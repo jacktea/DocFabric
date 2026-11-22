@@ -3,7 +3,6 @@ package core
 import (
 	"encoding/binary"
 	"encoding/json"
-	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -106,7 +105,7 @@ func TestEntityIDContracts(t *testing.T) {
 			t.Fatalf("ID %q is incompatible with core_id or OpenAPI Id", id)
 		}
 	}
-	prefixes := strings.Fields("p s c d a af ac sn faq fct api pv site pub bld act rb deact prv sac tm usr idp tok sess ed")
+	prefixes := strings.Fields("p s c d a af ac sn faq fct api pv site pub bld act rb deact prv sac tm usr idp tok sess ed rt ept")
 	for _, prefix := range prefixes {
 		id := newEntityID(prefix)
 		if !shape.MatchString(id) || !strings.HasPrefix(id, prefix+"_") {
@@ -119,25 +118,15 @@ func TestEntityIDContracts(t *testing.T) {
 }
 
 func TestKDocIDFormatsInFormalSchemas(t *testing.T) {
-	for _, tc := range []struct {
-		version   int
-		validator *kdoc.Validator
-		mark      string
-		attrs     string
-	}{
-		{1, kdoc.NewFormal(), "documentLink", `"occurrenceId":"link_01234567abcd","documentId":"d_0123456789abcdef"`},
-		{2, kdoc.NewFormalV2(), "crossSiteDocumentLink", `"occurrenceId":"xlink_01234567abcd","documentId":"d_0123456789abcdef","siteId":"site_0123456789abcdef"`},
-	} {
-		body := fmt.Sprintf(`{"schema":"kdoc","type":"document","version":%d,"content":[
-			{"type":"paragraph","id":"b-f7a763ed-8017-46cf-a6e6-e5598cf3f2aa","content":[{"type":"text","text":"Legacy block"}]},
-			{"type":"paragraph","id":"b_01234567abcd","content":[{"type":"text","text":"Link","marks":[{"type":%q,"attrs":{%s}}]}]}
-		]}`, tc.version, tc.mark, tc.attrs)
-		var document any
-		if err := json.Unmarshal([]byte(body), &document); err != nil {
-			t.Fatal(err)
-		}
-		if result, issues := tc.validator.Validate(document); result != kdoc.VerdictValid {
-			t.Fatalf("KDoc V%d rejected mixed IDs: %v", tc.version, issues)
-		}
+	body := `{"schema":"kdoc","type":"document","version":1,"content":[
+		{"type":"paragraph","id":"b-f7a763ed-8017-46cf-a6e6-e5598cf3f2aa","content":[{"type":"text","text":"Legacy block"}]},
+		{"type":"paragraph","id":"b_01234567abcd","content":[{"type":"text","text":"Link","marks":[{"type":"documentLink","attrs":{"occurrenceId":"link_01234567abcd","documentId":"d_0123456789abcdef"}}]}]}
+	]}`
+	var document any
+	if err := json.Unmarshal([]byte(body), &document); err != nil {
+		t.Fatal(err)
+	}
+	if result, issues := kdoc.NewFormal().Validate(document); result != kdoc.VerdictValid {
+		t.Fatalf("KDoc V1 rejected mixed IDs: %v", issues)
 	}
 }

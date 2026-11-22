@@ -839,6 +839,23 @@ a:hover {
   padding-left: 0.15rem;
 }
 
+/* A document page nested under another page keeps its indent and draws a
+ * vertical guide, so a wiki hierarchy reads as a tree rather than as a plain
+ * list of equally important entries. */
+.nav-page-item {
+  position: relative;
+}
+
+.nav-page-nested::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--nav-depth-indent) - 0.45rem);
+  top: 0.2rem;
+  bottom: 0.2rem;
+  border-inline-start: 1px solid var(--reader-control-line);
+  pointer-events: none;
+}
+
 .nav-page-item a,
 .nav-page-unavailable {
   display: block;
@@ -846,6 +863,16 @@ a:hover {
   padding: 0.35rem 0.55rem;
   border-radius: 7px;
   color: var(--reader-secondary);
+}
+
+/* A group nested below a document page (wiki hierarchy) keeps the section
+ * label rhythm without opening another <ul>. */
+.nav-subgroup-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--reader-muted);
+  padding: 0.3rem 0.55rem;
 }
 
 .nav-page-item a:hover {
@@ -1432,8 +1459,9 @@ a:hover {
 .feedback-status {
   width: 100%;
   min-height: 1.1em;
-  font-size: 0.6875rem;
-  color: var(--reader-muted);
+  font-size: 0.75rem;
+  /* Body text keeps >= 4.5:1 on the feedback container background. */
+  color: var(--reader-text);
 }
 
 .feedback-status:empty {
@@ -1938,7 +1966,7 @@ a:hover {
 
 .faq-chip {
   font-size: 0.625rem;
-  color: var(--reader-muted);
+  color: var(--reader-text);
   border: 1px solid var(--reader-border);
   border-radius: 999px;
   padding: 0.03rem 0.45rem;
@@ -2057,7 +2085,7 @@ a:hover {
   border: 1px dashed var(--reader-control-line);
   border-radius: var(--reader-radius);
   padding: 1rem 1.1rem;
-  color: var(--reader-muted);
+  color: var(--reader-text);
   font-size: 0.8125rem;
   background: var(--reader-container);
 }

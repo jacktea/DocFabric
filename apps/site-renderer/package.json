@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "lint": "prettier --plugin=prettier-plugin-astro --check \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\" && tsc --noEmit",
     "format": "prettier --plugin=prettier-plugin-astro --write \"package.json\" \"tsconfig.json\" \"astro.config.mjs\" \"README.md\" \"src/**/*.{ts,astro,css}\"",
-    "test": "node --experimental-strip-types --test src/tests/*.test.ts"
+    "test": "node --experimental-strip-types --test --test-concurrency=1 src/tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/node": "9.0.0",

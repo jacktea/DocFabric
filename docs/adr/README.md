@@ -140,10 +140,16 @@ Follow-ups
 - [ADR-047 — 读者访问/反馈事件、日聚合与 90 天保留期](ADR-047-analytics-events-retention.md) — P8-T004 / OpenAPI 0.56.0 additive / forward 0044 / PV 按页面加载、UV 按站点+UTC 日+匿名会话哈希去重 / 有帮助投票按站点+route+日+会话唯一 / 日聚合长期保留、原始明细 90 天 / Worker 调度与 advisory lock / 无 Core 事件、无身份/IP/UA。
 
 - [ADR-048 — 行内文档引用与冻结绑定](ADR-048-inline-document-links.md) — P2-T048，KDoc / Publication V1 可选扩展，OpenAPI 0.60.0，消费端先行。
-- [ADR-049 — 同 Project 跨站点文档引用](ADR-049-cross-site-document-links.md) — P3-T016，Accepted，D1–D6 已人工确认，正式合同待 P3-T017。
+- [ADR-049 — 同 Project 跨站点文档引用](ADR-049-cross-site-document-links.md) — P3-T016，**Superseded by [ADR-055](ADR-055-author-centric-document-links-and-excerpts.md)（2026-11-21）**；D1–D6 与 P3-T017/T018/T019 的历史交付仅作归档，不再是实现依据。
 
 - [ADR-050 — Space 元数据与 Organization 基本资料扩展](ADR-050-space-organization-settings.md)：Proposed；设置缺口补齐，正式合同尚待实施。
 
 - [ADR-051 — 管理端 shadcn/ui 组件体系与稳定版本升级](ADR-051-admin-ui-system.md)：Accepted（用户确认方向）；P2-E16 已收口。
 
 - [ADR-052 — 实体短 ID 策略、业务序列号与可读展示/路由规范](ADR-052-entity-id-readability-slugs.md)：Proposed；规划 `P2-E17`（`P2-T068`～`P2-T073`），实现与契约扩展待逐项授权。
+
+- [ADR-053 — 统一站点渲染运行时、受管访问入口与后台直达闭环](ADR-053-unified-site-runtime-and-entrypoints.md)：Accepted（2026-11-19 用户确认四项关键决策）；`P3-E05`（`P3-T020`～`P3-T025`）已 Done / `self_review_passed`。2026-11-20 增补「访问入口生命周期：撤销、还原与释放」，取代原「不可逆撤销」表述；`P3-E06` 的 `P3-T026` 还原与 `P3-T027` 释放均已 Done / `self_review_passed`（OpenAPI `0.74.0` / 迁移 `0054`），联合收口已于 2026-11-20 完成（Done / `self_review_passed`）。同日再次增补「站点 slug 与默认托管地址 1:1 派生」（`P3-E08` 的 `P3-T030`/`P3-T031` 均已 Done / `self_review_passed`，自审；`P3-E08` 收口待授权）：`managed_default` 改为原地派生、无撤销/还原/释放，`custom_domain`/`external` 生命周期不变（证据 [P3-T030](../issues/evidence/P3-T030.md)、[P3-T031](../issues/evidence/P3-T031.md)）。
+
+- [ADR-054 — 管理端嵌入 Core 与部署打包收口](ADR-054-console-embedding-and-deployment-packaging.md)：Accepted（2026-11-20 用户确认方向与否决项）；`P3-E07`（`P3-T028`～`P3-T029`）已交付——admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin`）、renderer 容器镜像与 compose `apps` profile、部署凭证仅经环境注入（UI 密钥生成/展示/动态修改与 renderer 维护页已否决并记录）。两项均 Done / `self_review_passed`（零契约变更，证据 [P3-T028](../issues/evidence/P3-T028.md)、[P3-T029](../issues/evidence/P3-T029.md)）。
+
+- [ADR-055 — 作者侧文档链接、发布期降级与冻结段落摘录（退役跨站点引用）](ADR-055-author-centric-document-links-and-excerpts.md)：Accepted（2026-11-21 用户确认三项产品决定与数据可清理）；作者只存 Document 身份，文档间链接在发布期按可见集合解析、缺失退化为文字；`documentRef + blockId` 冻结目标块到 Publication V2 `excerpts[]`，Reader 以标记 + hover/聚焦/点按浮层呈现；KDoc 保持 V1，Publication 升 V2；ADR-049 跨站点语法/入口/follow-arrive/handoff 与三张表整体退役，迁移 `0056`。`P3-E09`（`P3-T032`～`P3-T036`）执行中：`P3-T032` 合同/迁移 Done / `self_review_passed`，其余 Planned / 未分配。

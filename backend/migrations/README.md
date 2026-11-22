@@ -1,5 +1,9 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## P3-T033 publication reference diagnostics
+
+0057 preserves 0001–0056 and brings the manifest to **57 migrations / 128 tables**. `publication_reference_diagnostics` stores one immutable row per Publication snapshot with the build-time document link / excerpt resolution findings (`items` JSON array + `truncated`); the existing `core_publication_snapshot_immutable` trigger blocks any rewrite. The table is a publisher-only read model reached through the authenticated Publication detail operation; the manifest remains the only reader input and no target identity is stored for masked targets. See [P3-T033](../../docs/issues/phase-3/P3-T033.md).
+
 ## P3-T002 Site content sources
 
 0017 preserves 0001–0016 and brings the manifest to **17 migrations / 48 tables**. `site_sources` stores one replaceable JSON source list per Site (`{kind,label,spaceId,collectionId}`, at most 20, Space/Collection scopes only). A scope trigger rejects duplicates and out-of-Space/out-of-Project references so even trusted direct SQL cannot park illegal configuration; `core_capture_change` is replaced additively with a `site_sources` branch (site_id-keyed identity) and the same metadata-only event/audit pairing applies. Resolution stores nothing and recomputes from current document state. See ADR-021.

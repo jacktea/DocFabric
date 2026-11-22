@@ -153,6 +153,9 @@ func (s *projectSession) rollbackPublication(site, build string) (*projectRespon
 		return nil, err
 	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_rollback_requests(principal_id,site_id,request_key,fingerprint,response_body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,response_body=excluded.response_body,completed_at=clock_timestamp()`, s.principal, site, key, fp, raw)
+	if err == nil {
+		s.scheduleSiteInvalidation(site, "publication-rollback")
+	}
 	return &projectResponse{status: 201, body: out}, err
 }
 func (s *projectSession) publicationHistory(site string, q url.Values) (*projectResponse, error) {

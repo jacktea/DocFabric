@@ -653,6 +653,12 @@
             },
             "target": {
               "$ref": "#/$defs/navTarget"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/navNode"
+              }
             }
           }
         }

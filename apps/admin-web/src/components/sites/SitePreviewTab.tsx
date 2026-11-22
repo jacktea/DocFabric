@@ -28,6 +28,7 @@ import {
 import {
   previewFaqs,
   previewManifest,
+  previewResourceDataUrl,
   staleReasonLabels,
 } from "./sitePreview.ts";
 import {
@@ -243,10 +244,12 @@ function SitePreviewSession({
           v.mediaType !== asset.resource.mediaType
         )
           throw new Error("素材不匹配");
-        // SVG/PDF remain fixed downloadable resources; do not execute active media.
+        // The exact verified bytes render inside an <img>; SVG stays inert in
+        // that image context, while every non-image type stays a fixed
+        // downloadable resource.
         return [
           asset.assetId,
-          `data:${/^image\/(png|jpeg|gif|webp)$/.test(v.mediaType) ? v.mediaType : "application/octet-stream"};base64,${v.content}`,
+          previewResourceDataUrl(v.mediaType, v.content),
         ] as const;
       }),
     )
@@ -539,7 +542,9 @@ function SitePreviewSession({
             {error.referenceProblem ? (
               <PublicationReferenceDiagnostics
                 projectId={projectId}
-                report={error.referenceProblem}
+                items={error.referenceProblem.referenceDiagnostics}
+                truncated={error.referenceProblem.diagnosticsTruncated}
+                transient
               />
             ) : (
               error.issues?.map((i) => (
@@ -748,6 +753,8 @@ function SitePreviewSession({
                 preview.snapshot.summary.fallback > 0 ||
                 preview.snapshot.summary.archivedSpaces > 0 ||
                 preview.snapshot.summary.navDroppedPages > 0 ||
+                (preview.snapshot.summary.documentLinks?.textOnly ?? 0) > 0 ||
+                (preview.snapshot.referenceDiagnostics?.length ?? 0) > 0 ||
                 (preview.snapshot.summary.faqs !== undefined &&
                   (preview.snapshot.summary.faqs.hidden > 0 ||
                     preview.snapshot.summary.faqs.fallback > 0 ||
@@ -757,7 +764,17 @@ function SitePreviewSession({
                     role="status"
                     className="rounded-xl border border-warning-border bg-warning-surface p-3 text-sm text-warning-surface-foreground"
                   >
-                    存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
+                    存在隐藏、回退、归档排除、导航丢弃或引用告警，请核对解析结果。
+                  </div>
+                ) : null}
+                {(preview.snapshot.referenceDiagnostics ?? []).length > 0 ? (
+                  <div className="rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
+                    <PublicationReferenceDiagnostics
+                      projectId={projectId}
+                      items={preview.snapshot.referenceDiagnostics ?? []}
+                      truncated={preview.snapshot.diagnosticsTruncated}
+                      title="本预览快照的文档链接与摘录诊断"
+                    />
                   </div>
                 ) : null}
                 {resourceError ? (

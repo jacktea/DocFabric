@@ -180,9 +180,8 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 				return nil, invalid("/nodes"), nil
 			}
 		case "page":
-			if !n.Children.IsNull() {
-				return nil, invalid("/nodes"), nil
-			}
+			// A page is both a navigable document and an optional wiki parent:
+			// its children (pages/groups) are validated by the same walk.
 			if _, extra := navScope(n.SpaceId); extra {
 				return nil, invalid("/nodes"), nil
 			}
@@ -685,6 +684,19 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 				state := content(document)
 				item.Publishable, item.Fallback, item.UnusableReason = state.publishable, state.fallback, state.reason
 				claim(string(n.Route), string(n.NodeId))
+				// A page may carry manual child pages (wiki hierarchy); the
+				// parent stays a real document link and each child resolves
+				// with the same visibility rules.
+				if !n.Children.IsNull() {
+					children, _ := n.Children.Get()
+					resolved, err := resolve(children)
+					if err != nil {
+						return nil, err
+					}
+					if len(resolved) > 0 {
+						item.Children = nullable.NewNullableWithValue(resolved)
+					}
+				}
 			case "collection":
 				spaceId, _ := navScope(n.SpaceId)
 				collectionId, _ := navScope(n.CollectionId)

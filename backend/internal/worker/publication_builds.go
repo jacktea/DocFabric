@@ -131,20 +131,10 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		}
 		var publication, site, project, actor, token, state string
 		var manifest, theme []byte
-		var candidateBytes, readerBytes []byte
 		err = conn.QueryRow(ctx, `SELECT b.publication_id,b.site_id,b.project_id,b.created_by,b.metadata_version,b.state,p.manifest,p.effective_theme
   FROM publication_builds b JOIN publications p ON p.id=b.publication_id WHERE b.id=$1`, id).Scan(&publication, &site, &project, &actor, &token, &state, &manifest, &theme)
 		if err != nil {
 			return err
-		}
-		// P3-T018: the server-private candidate and exact Reader V2 bytes are
-		// fixed beside the snapshot. The Reader bytes become manifest.json; the
-		// candidate never enters the artifact.
-		var candidateJSON []byte
-		if e := conn.QueryRow(ctx, `SELECT candidate,reader FROM publication_cross_site_candidates WHERE publication_id=$1 AND site_id=$2 AND project_id=$3`, publication, site, project).Scan(&candidateJSON, &readerBytes); e == nil {
-			candidateBytes = candidateJSON
-		} else if !errors.Is(e, pgx.ErrNoRows) {
-			return e
 		}
 		if project != envelope.ProjectID || actor != envelope.ActorID || token != envelope.Versions.Metadata {
 			return errors.New("build event identity mismatch")
@@ -209,24 +199,13 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		var m buildManifest
-		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || (m.Version != 1 && m.Version != 2) || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("validating"); err != nil {
 			return err
 		}
 		files := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
-		if len(readerBytes) > 0 {
-			var wrapper struct {
-				Schema   string          `json:"schema"`
-				Version  int             `json:"version"`
-				Manifest json.RawMessage `json:"manifest"`
-			}
-			if json.Unmarshal(readerBytes, &wrapper) != nil || wrapper.Schema != "publication" || wrapper.Version != 2 || !jsonEqualBytes(wrapper.Manifest, manifest) {
-				return finish("SNAPSHOT_INVALID", "", "", 0)
-			}
-			files["manifest.json"] = readerBytes
-		}
 		total := len(files["manifest.json"]) + len(theme)
 		if total > 128<<20 {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
@@ -314,19 +293,13 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			files[r.Path] = content
 			total += len(content)
 		}
-		if len(candidateBytes) > 0 {
-			pinned := map[string][]byte{}
-			for path, body := range files {
-				if path == "manifest.json" || path == "effective-theme.json" {
-					continue
-				}
-				pinned[path] = body
-			}
-			if err = publicationcontract.ValidateCandidate(candidateBytes, files["manifest.json"], pinned); err != nil {
+		// V1 keeps its historical completeness rule; V2 owns the frozen
+		// excerpt closure and accepts dangling links/unavailable excerpts.
+		if m.Version == 2 {
+			if err := publicationcontract.ValidateV2(manifest, files); err != nil {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
-		}
-		if !core.ValidPublicationDocumentReferences(manifest, files) {
+		} else if !core.ValidPublicationDocumentReferences(manifest, files) {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("building"); err != nil {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type {
   ActivationComparison,
   PublicationBuild,
+  Site,
   SiteService,
 } from "../../services/siteService.ts";
 import {
@@ -21,6 +22,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { activationChanges, ACTIVATION_WARNINGS } from "./siteActivation.ts";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import {
   formatBuildPrefix,
   formatSnapshotPrefix,
@@ -146,12 +148,17 @@ export function PublicationActivationPanel({
   build,
   client,
   disabled,
+  liveSite,
+  onOpenEntrypoints,
   onActivated,
 }: {
   siteId: string;
   build: PublicationBuild;
   client: SiteService;
   disabled: boolean;
+  /** Current Site read model for the activation success open-live action. */
+  liveSite?: Site;
+  onOpenEntrypoints?: () => void;
   onActivated: () => void;
 }) {
   const [comparison, setComparison] = useState<ActivationComparison | null>(
@@ -268,10 +275,21 @@ export function PublicationActivationPanel({
       {success ? (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-surface-foreground"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-surface-foreground"
         >
-          <ConsoleIcon name="check_circle" size={16} />
-          激活成功，线上指针已切换至精确成功候选。
+          <ConsoleIcon name="check_circle" size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            激活成功，线上指针已切换至精确成功候选。
+          </span>
+          {liveSite ? (
+            <OpenLiveSiteButton
+              site={liveSite}
+              compact
+              size="xs"
+              testId="activation-live"
+              onOpenEntrypoints={onOpenEntrypoints}
+            />
+          ) : null}
         </div>
       ) : null}
       {comparison ? (

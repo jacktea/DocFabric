@@ -159,10 +159,6 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "Inline compact filter/alt-text inputs tied to asset picker toolbar contract.",
   ],
   [
-    "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
-    "Native <input type=radio> heading scope picker inside disabled <fieldset>.",
-  ],
-  [
     "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
     "Native <input type=radio> heading scope picker inside disabled <fieldset>.",
   ],

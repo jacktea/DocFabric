@@ -174,6 +174,28 @@ const body: KDocDocument = {
       ],
     },
     {
+      // P8-T008 演示：长段落中部的页内锚点坏链（#editor-footnote-1 的目标块
+      // 不存在），供治理「定位」演示行内高亮——闪烁窗口内只有“脚注 1”四个字
+      // 被标出，而不是整段。
+      type: "paragraph",
+      id: "editor-anchor-note",
+      content: [
+        {
+          type: "text",
+          text: "权限矩阵的完整取值范围与空间继承规则的推导过程，统一记录在本节末尾的汇总表中；关于默认角色分配的详细说明位于",
+        },
+        {
+          type: "text",
+          text: "脚注 1",
+          marks: [{ type: "link", attrs: { href: "#editor-footnote-1" } }],
+        },
+        {
+          type: "text",
+          text: "，而集合与知识空间边界的历史沿革另见附录的对应章节。若锚点缺失，治理面板会把该链接标记为坏链，便于在发布前修复，不影响其余引用的校验结果。",
+        },
+      ],
+    },
+    {
       type: "callout",
       id: "editor-tip",
       attrs: { kind: "info" },

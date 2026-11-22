@@ -1,0 +1,77 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "分支 codex/site-runtime-delivery；基线 6ceabb54a5d0a9f2a16537fe738475164dd86da7；工作树干净；P3-T022/P3-T024 均 Done/self_review_passed"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/lint.log",
+    "result": "Prettier（含 scripts/**）、tsc、workspace lint、gofmt -l、go vet ./... 全部通过；修复 P3-T020 两个文件的既有 gofmt 漂移"
+  },
+  {
+    "command": "pnpm test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/test.log",
+    "result": "根合同/脚本测试、TS 各包（admin 552 / site-renderer 104）与 Go 全部包通过；同步 0.72.0 冻结计数（protocol 1320/48、OpenAPI 187/592/161、search 42/65）"
+  },
+  {
+    "command": "pnpm build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/build.log",
+    "result": "Admin tsc+vite、Renderer、全部 packages 与 go build ./... 通过；仅既有 >500 kB chunk 提示"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/validate-contracts.log",
+    "result": "KDoc/Publication/FAQ/API payload/核心事件/OpenAPI 0.72.0 与 codegen 字节一致"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/codegen-check.log",
+    "result": "Codegen check: 0.72.0, 187 operations, Go interface / TS paths / manifest reproducible"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/db-smoke.log",
+    "result": "空库 52 迁移/130 表；0050→0052 升级与重放保留 Site organization_id/slug、入口 scheme/主入口回填；事务 DDL 回滚与漂移拒绝"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/db-constraints.log",
+    "result": "空库 + 升级探针约束矩阵通过；含 0050 slug 语法与既有历史/权限/搜索/FAQ/API 冻结"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/core-integration.log",
+    "result": "3507 响应（3380 前置 + 127 联合）/187 操作全覆盖/107 Publication manifest/1477 事件/42 kind/65 操作；含 TestSiteRuntimeAndEntrypointsIntegration"
+  },
+  {
+    "command": "node scripts/site-runtime-e2e.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T025/site-runtime-e2e.log",
+    "result": "57 条 PASS、0 error、0 unverified、11 张截图；真实隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/Renderer + Chromium；覆盖多站/零泄露/网关/激活回滚停用/受限登录与撤权/跨站/防接管/export+fixture/axe/1440+390/dev 命令"
+  },
+  {
+    "command": "git diff --check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "无空白错误"
+  }
+]

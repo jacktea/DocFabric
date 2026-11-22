@@ -119,14 +119,6 @@ test("P2-T068 denoising invariants: removes raw list/select IDs and manual 45-ch
     /editorialLabel\[variant\.editorialState\]\} ·\s*\{\s*" "\s*\}\s*\{item\.documentId\}/,
   );
 
-  const crossSiteSrc = readAdminSrc(
-    "components/editor/CrossSiteDocumentTargetPicker.tsx",
-  );
-  assert.doesNotMatch(
-    crossSiteSrc,
-    /\{item\.spaceName\} · \{item\.documentId\}/,
-  );
-
   const docEditorSrc = readAdminSrc("components/editor/DocumentEditor.tsx");
   assert.doesNotMatch(
     docEditorSrc,

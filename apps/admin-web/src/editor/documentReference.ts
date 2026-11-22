@@ -1,4 +1,4 @@
-import type { KDocNode } from "@docfabric/kdoc-renderer";
+import type { KDocMark, KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
   type EditorService,
@@ -10,10 +10,12 @@ import {
 export const referenceUnavailable = "目标不可用或不可见";
 export const referenceRefreshMs = 15_000;
 
-export interface ReferenceHeading {
+export interface ReferenceBlock {
   id: string;
-  title: string;
-  level: number;
+  type: string;
+  label: string;
+  preview: string;
+  depth: number;
 }
 
 export interface CurrentDocumentContext {
@@ -27,20 +29,64 @@ export interface CurrentDocumentContext {
 export type ReferenceSectionSource = "live" | "draft" | "approved";
 
 export interface ReferenceSections {
-  liveHeadings: ReferenceHeading[] | null;
+  liveBlocks: ReferenceBlock[] | null;
   draft: WorkingCopy | null;
-  draftHeadings: ReferenceHeading[];
+  draftBlocks: ReferenceBlock[];
   approved: Revision | null;
-  approvedHeadings: ReferenceHeading[];
+  approvedBlocks: ReferenceBlock[];
   hasVariant: boolean;
   variantArchived: boolean;
   defaultSource: ReferenceSectionSource | null;
 }
 
+/** Text-bearing blocks ADR-055 §5 allows as an excerpt root. */
+const excerptRootTypes = new Set([
+  "paragraph",
+  "heading",
+  "blockquote",
+  "codeBlock",
+  "divider",
+  "horizontalRule",
+  "bulletList",
+  "orderedList",
+  "taskList",
+  "table",
+  "callout",
+  "steps",
+  "tabs",
+  "details",
+]);
+
+/** Blocks that can never be frozen, no matter where they appear. */
+const excerptBindingTypes = new Set([
+  "image",
+  "attachment",
+  "snippetRef",
+  "documentRef",
+  "apiRef",
+  "embed",
+]);
+
+const blockLabels: Record<string, string> = {
+  paragraph: "段落",
+  blockquote: "引用块",
+  codeBlock: "代码块",
+  divider: "分隔线",
+  horizontalRule: "分隔线",
+  bulletList: "无序列表",
+  orderedList: "有序列表",
+  taskList: "任务列表",
+  table: "表格",
+  callout: "提示框",
+  steps: "步骤",
+  tabs: "标签页",
+  details: "折叠块",
+};
+
 /**
- * Document link switches default to enabled once all consumers support V1
- * inline links and V2 cross-site links. Setting the Vite build flag to
- * "false" or "0" disables the console entry for stop-write rollback.
+ * Document link switches default to enabled because every consumer supports
+ * V1 inline links. Setting the Vite build flag to "false" or "0" disables the
+ * console entry for stop-write rollback.
  */
 export function isDocumentLinkFlagEnabled(raw: unknown): boolean {
   if (typeof raw !== "string") return true;
@@ -90,15 +136,6 @@ export async function readApprovedReference(
   )
     throw new Error("已批准修订暂不可用");
   return revision;
-}
-
-export function* referenceBlocks(
-  nodes: readonly KDocNode[],
-): Generator<KDocNode> {
-  for (const node of nodes) {
-    yield node;
-    if (node.content) yield* referenceBlocks(node.content);
-  }
 }
 
 interface UnknownNode {
@@ -154,47 +191,93 @@ export function extractBodyBlockIds(body: unknown): Set<string> {
   return ids;
 }
 
-/** Extract heading sections from either KDoc or Tiptap JSON body content. */
-export function extractBodyHeadings(body: unknown): ReferenceHeading[] {
-  const headings: ReferenceHeading[] = [];
-  const walk = (value: unknown) => {
+function blockLabel(type: string, node: UnknownNode): string {
+  if (type === "heading") {
+    const level = Number(node.attrs?.level ?? 1);
+    return Number.isFinite(level) && level >= 1 && level <= 6
+      ? `标题 ${level}`
+      : "标题";
+  }
+  if (type === "codeBlock") {
+    const language = node.attrs?.language;
+    return typeof language === "string" && language
+      ? `代码块 · ${language}`
+      : "代码块";
+  }
+  return blockLabels[type] ?? type;
+}
+
+/**
+ * Extract every selectable text-bearing block from either KDoc or Tiptap JSON.
+ *
+ * The traversal mirrors extractBodyHeadings' boundary: it never descends into
+ * a listed block or a codeBlock, keeps the stable block ID, and de-duplicates
+ * by ID within one document. Binding leaves and snippet/document references
+ * are not offered because they cannot be frozen as a paragraph excerpt.
+ */
+export function extractBodyBlocks(body: unknown): ReferenceBlock[] {
+  const blocks: ReferenceBlock[] = [];
+  const seen = new Set<string>();
+  const walk = (value: unknown, depth: number) => {
     if (Array.isArray(value)) {
-      for (const item of value) walk(item);
+      for (const item of value) walk(item, depth);
       return;
     }
     if (!value || typeof value !== "object") return;
     const node = value as UnknownNode;
-    if (node.type === "codeBlock") return;
-    if (node.type === "heading") {
+    if (node.type === "text") return;
+    const type = typeof node.type === "string" ? node.type : "";
+    if (type === "codeBlock") {
       const id = nodeBlockId(node);
-      if (id) {
-        const level = Number(node.attrs?.level ?? 1);
-        headings.push({
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        blocks.push({
           id,
-          title: extractPlainText(node).trim() || "无标题章节",
-          level: Number.isFinite(level) && level >= 1 && level <= 6 ? level : 1,
+          type,
+          label: blockLabel(type, node),
+          preview: extractPlainText(node).trim() || "（空代码块）",
+          depth,
         });
       }
       return;
     }
-    if (Array.isArray(node.content)) walk(node.content);
+    if (excerptRootTypes.has(type)) {
+      const id = nodeBlockId(node);
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        blocks.push({
+          id,
+          type,
+          label: blockLabel(type, node),
+          preview:
+            type === "divider" || type === "horizontalRule"
+              ? "分隔线"
+              : extractPlainText(node).trim() || "（无文字内容）",
+          depth,
+        });
+      }
+      // A listed block is an excerpt root; its descendants are not separate
+      // choices, which keeps one reference per rendered block.
+      return;
+    }
+    if (Array.isArray(node.content)) walk(node.content, depth);
   };
-  if (Array.isArray(body)) walk(body);
+  if (Array.isArray(body)) walk(body, 0);
   else if (body && typeof body === "object")
-    walk((body as { content?: unknown }).content);
-  return headings;
+    walk((body as { content?: unknown }).content, 0);
+  return blocks;
 }
 
-export function headingsEqual(
-  a: readonly ReferenceHeading[],
-  b: readonly ReferenceHeading[],
+export function blocksEqual(
+  a: readonly ReferenceBlock[],
+  b: readonly ReferenceBlock[],
 ): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
     if (
       a[i].id !== b[i].id ||
-      a[i].title !== b[i].title ||
-      a[i].level !== b[i].level
+      a[i].type !== b[i].type ||
+      a[i].preview !== b[i].preview
     ) {
       return false;
     }
@@ -202,8 +285,99 @@ export function headingsEqual(
   return true;
 }
 
-export function referenceHeadings(nodes: readonly KDocNode[]) {
-  return extractBodyHeadings(nodes);
+interface ResolvedBodyBlock {
+  type: string;
+  content: import("@docfabric/kdoc-renderer").KDocNode[];
+}
+
+interface RawNode {
+  type?: unknown;
+  id?: unknown;
+  attrs?: Record<string, unknown>;
+  content?: unknown[];
+  text?: unknown;
+  marks?: unknown[];
+}
+
+/** Deep-normalize a Tiptap/KDoc subtree into the KDoc block shape. */
+function normalizeKdocNode(node: RawNode): KDocNode {
+  const attrs = { ...(node.attrs ?? {}) };
+  const id =
+    typeof node.id === "string"
+      ? node.id
+      : typeof attrs.id === "string"
+        ? (attrs.id as string)
+        : undefined;
+  delete attrs.id;
+  const type = node.type === "horizontalRule" ? "divider" : String(node.type);
+  const out: KDocNode = { type };
+  if (id) out.id = id;
+  if (
+    type !== "text" &&
+    (Object.keys(attrs).length > 0 || type !== "paragraph")
+  )
+    out.attrs = attrs as KDocNode["attrs"];
+  if (typeof node.text === "string") out.text = node.text;
+  if (Array.isArray(node.marks)) {
+    const marks = (node.marks as KDocMark[]).filter(
+      (mark) =>
+        mark &&
+        typeof mark === "object" &&
+        mark.type !== "link" &&
+        mark.type !== "documentLink",
+    );
+    if (marks.length > 0) out.marks = marks;
+  }
+  if (Array.isArray(node.content))
+    out.content = node.content.map((child) =>
+      normalizeKdocNode(child as RawNode),
+    );
+  return out;
+}
+
+/** A documentRef may target any block, but the frozen excerpt cannot contain
+ * images, attachments, snippets, refs, API leaves or embeds (ADR-055 §5). */
+function blockCanBeExcerpt(node: RawNode): boolean {
+  const type = String(node.type ?? "");
+  if (excerptBindingTypes.has(type)) return false;
+  if (!Array.isArray(node.content)) return true;
+  return node.content.every((child) => blockCanBeExcerpt(child as RawNode));
+}
+
+/**
+ * Locate one block by its stable ID in a KDoc or Tiptap body and return its
+ * normalized, link-degraded subtree. Returns null when the block is missing or
+ * its subtree contains a binding block.
+ */
+export function findBodyBlock(
+  body: unknown,
+  blockId: string,
+): ResolvedBodyBlock | null {
+  if (!blockId) return null;
+  let found: RawNode | null = null;
+  const walk = (value: unknown) => {
+    if (found) return;
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    const node = value as RawNode;
+    if (nodeBlockId(node) === blockId && node.type !== "text") {
+      found = node;
+      return;
+    }
+    if (Array.isArray(node.content)) walk(node.content);
+  };
+  if (Array.isArray(body)) walk(body);
+  else if (body && typeof body === "object")
+    walk((body as { content?: unknown }).content);
+  const node = found as RawNode | null;
+  if (!node || !blockCanBeExcerpt(node)) return null;
+  return {
+    type: String(node.type ?? ""),
+    content: [normalizeKdocNode(node)],
+  };
 }
 
 export async function readReferenceDraft(
@@ -249,11 +423,11 @@ export async function readReferenceSections(
   const variant = referenceVariant(document, locale);
   if (!isLiveCurrent && !variant) {
     return {
-      liveHeadings: null,
+      liveBlocks: null,
       draft: null,
-      draftHeadings: [],
+      draftBlocks: [],
       approved: null,
-      approvedHeadings: [],
+      approvedBlocks: [],
       hasVariant: false,
       variantArchived: false,
       defaultSource: null,
@@ -261,31 +435,31 @@ export async function readReferenceSections(
   }
   if (!isLiveCurrent && variant?.editorialState === "archived") {
     return {
-      liveHeadings: null,
+      liveBlocks: null,
       draft: null,
-      draftHeadings: [],
+      draftBlocks: [],
       approved: null,
-      approvedHeadings: [],
+      approvedBlocks: [],
       hasVariant: true,
       variantArchived: true,
       defaultSource: null,
     };
   }
   if (isLiveCurrent && currentDocument) {
-    const liveHeadings = extractBodyHeadings(currentDocument.body);
+    const liveBlocks = extractBodyBlocks(currentDocument.body);
     const approved = await readApprovedReference(
       service,
       document,
       locale,
       signal,
     );
-    const approvedHeadings = approved ? extractBodyHeadings(approved.body) : [];
+    const approvedBlocks = approved ? extractBodyBlocks(approved.body) : [];
     return {
-      liveHeadings,
+      liveBlocks,
       draft: null,
-      draftHeadings: liveHeadings,
+      draftBlocks: liveBlocks,
       approved,
-      approvedHeadings,
+      approvedBlocks,
       hasVariant: true,
       variantArchived: variant?.editorialState === "archived",
       defaultSource: "live",
@@ -295,15 +469,15 @@ export async function readReferenceSections(
     readApprovedReference(service, document, locale, signal),
     readReferenceDraft(service, document, locale, signal),
   ]);
-  const approvedHeadings = approved ? extractBodyHeadings(approved.body) : [];
-  const draftHeadings = draft ? extractBodyHeadings(draft.body) : [];
+  const approvedBlocks = approved ? extractBodyBlocks(approved.body) : [];
+  const draftBlocks = draft ? extractBodyBlocks(draft.body) : [];
   let defaultSource: ReferenceSectionSource | null = null;
-  if (draftHeadings.length > 0) {
+  if (draftBlocks.length > 0) {
     defaultSource =
-      approved && headingsEqual(draftHeadings, approvedHeadings)
+      approved && blocksEqual(draftBlocks, approvedBlocks)
         ? "approved"
         : "draft";
-  } else if (approvedHeadings.length > 0) {
+  } else if (approvedBlocks.length > 0) {
     defaultSource = "approved";
   } else if (draft) {
     defaultSource = "draft";
@@ -311,11 +485,11 @@ export async function readReferenceSections(
     defaultSource = "approved";
   }
   return {
-    liveHeadings: null,
+    liveBlocks: null,
     draft,
-    draftHeadings,
+    draftBlocks,
     approved,
-    approvedHeadings,
+    approvedBlocks,
     hasVariant: true,
     variantArchived: false,
     defaultSource,

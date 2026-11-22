@@ -31,6 +31,11 @@ import (
 )
 
 func main() {
+	// Container health probe (P3-T029): the worker has no HTTP port, so the
+	// distroless compose healthcheck pings its database dependency instead.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(worker.HealthcheckCommand(os.LookupEnv))
+	}
 	if handled, err := renderer.Child(os.Args[1:], os.Stdin, os.Stdout); handled {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

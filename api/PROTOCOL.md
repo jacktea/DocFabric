@@ -1,5 +1,85 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T037 — 导航文档层级（0.78.0）
+
+OpenAPI `0.78.0`（189 操作 / 599 contract cases / 1339 protocol entries）additively allows a `page` navigation node to own manual child pages:
+
+- `SiteNavigationNode.kind == "page"` 的 `children` 从固定 `null` 放宽为 `SiteNavigationNode[] | null`；`group`/`collection` 结构不变。父节点仍是一条真实文档链接（保留 `documentId`/`route`/发布状态），子节点独立参与路由唯一性、层级上限（4）、可见性与发布状态解析。
+- `ResolvedNavigationNode` 对 `page` 返回解析后的 `children`（父文档自身状态与各子项状态互不覆盖）；`SiteNavigationResolution` 的冲突、`lostSources`、可用内容调色板继续覆盖整棵树。
+- Publication Manifest V1/V2 的导航 `page` 节点新增可选 `children[]`（同一 `navNode` 递归形状）；旧快照不含该字段仍有效。Core 快照生成保留父节点自身 `target` 与路由，并递归降级子节点。
+- 迁移 `0058` 放宽 `core_site_navigation_shape()`：`page` 的 `children` 允许数组或 `null`；深度/节点数/唯一 id/唯一路由/同 Project 引用等约束仍由同一递归遍历强制执行。
+- 行为不变项：Collection 引用仍只产生只读生成子项，不能拥有手写子节点；`page` 子节点不改变 Space/Collection ACL、Document 归属或 Publication 激活语义。
+
+## P3-T033 — 构建期链接解析、摘录冻结与诊断（0.77.0）
+
+See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.77.0`（189 操作 / 599 contract cases / 1339 protocol entries）implements the build-time semantics behind the T032 contract:
+
+- `POST /sites/{siteId}/publications` 不再因悬空文档链接阻断：`documentLink` 目标在本 Publication 可见集合且锚点有效时生成 `bindings.documents[]`；否则读者渲染作者文字，`summary.documentLinks.textOnly` 与 `anchorMissing` 计数并产生 `document_link_text_only` / `anchor_missing` 构建告警。
+- `documentRef` 扫描把精确已批准目标块冻结到 V2 `excerpts[]`（不要求目标属于站点来源，不做语言回退）；`summary.excerpts` 以 `total = available + unavailable + bindingUnsupported + scopeRestricted` 计数，`outsideSources` / `audienceRisk` 是可用摘录的附加子集。受限/自定义权限目标未列入来源、绑定型块、无批准修订、块缺失、归档与不可读目标写 `available:false` 且不阻断构建。
+- `excerpts[]` 条目新增可选 `sourceLocale`（来源文档条目的目标语言），使同一 `sourceBlockId` 可按目标语言各冻结一次；新快照总是写入，历史单语言 fixture 可省略。`available:false` 条目仍不携带目标身份、标题、revision 或隐藏计数。
+- `GET /sites/{siteId}/publications/{publicationId}` 新增只读 `referenceDiagnostics[]` / `diagnosticsTruncated`：`PublicationReferenceDiagnostic` 增加可选 `referenceKind`（`document_link` / `excerpt`）与 `excerpt_*` 原因码；只有可读目标返回 `targetDocumentId`/`targetTitle`/`blockExcerpt`，不可读目标统一 `target_unavailable` 掩码。诊断存储于迁移 `0057` 的不可变 `publication_reference_diagnostics`（128 表 / 57 迁移），公开读者制品不读取该表。
+- 公开站点 `siteAudienceRisk` 把可用摘录目标纳入匿名暴露集合；覆盖不足时快照生成 422 `/documents/{documentId}/audience`，显式确认后允许；`excerpt_audience_risk` 告警使自动激活不成立。`HealthIssueReason` 新增 `excerpt_binding_unsupported`，当前内容健康报告仍与发布闭包分离。
+- 搜索投影接受 V1/V2 manifest，但只索引 `documents[]`，冻结摘录内容不进入读者索引。
+
+## P3-T032 — 链接与摘录合同收口（0.76.0）
+
+See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.76.0`（189 操作 / 599 contract cases / 1339 protocol entries）retires the explicit cross-site author model:
+
+- 删除 `GET /projects/{projectId}/cross-site-document-targets`、`listCrossSiteDocumentTargets`、`KDocV2`、`EditorialKDoc` 联合、`CrossSiteNavigation` / `CrossSiteNavigationArrival` planned path items、跨站点诊断/handoff/来源 schema 与 `PublicationReaderLink`。
+- `EditorialKDoc` 回归 `KDoc` V1；`documentRef` 语义要求非空 `blockId`（结构 Schema 兼容存量仍允许缺省）。
+- 构建告警枚举删除 `cross_site_text_only`，新增 `document_link_text_only`、`anchor_missing`、`excerpt_outside_sources`、`excerpt_scope_restricted`、`excerpt_unavailable`、`excerpt_binding_unsupported`、`excerpt_audience_risk`（语义实现归 P3-T033）。
+- `PublicSitePublication.manifest` 可为 V1 或 V2；V2 顶层 `excerpts[]` 形状见 `PublicationExcerpt` / `PublicationExcerptTarget`。`links` 字段与跨站点入口投影删除。
+- `DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` / `VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 删除；`DOCFABRIC_INLINE_DOCUMENT_LINKS` 保留。迁移 `0056` 删除 `publication_cross_site_candidates`、`cross_site_handoffs`、`cross_site_target_snapshots`（127 表 / 56 迁移）。
+
+## P3-T030 — 平台默认地址派生语义（0.75.0）
+
+See [ADR-053 增补](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) and [实施计划](../docs/plans/site-slug-derived-address-plan.md)。OpenAPI `0.75.0`（190 操作）把 `managed_default` 入口收敛为 `sites.slug` 的派生投影；`custom_domain`/`external` 的三态生命周期、验证底线与防接管规则完全不变：
+
+- 新增 `PUT /sites/{siteId}/default-runtime`（`setSiteDefaultRuntime`，body `{ "runtimeId": "rt_..." }` + 强 `If-Match`）。运行时必须属于站点所在组织、`active` 且 `managed_multi_site`，否则 422 `/runtimeId`。无 `managed_default` 行时按当前 slug 派生创建（无其他主入口时设主）；有行时原地更新 `runtimeId` 与派生地址并保持主入口标记。派生地址被任何非 `released` 行占用时整体 409 `ENTRYPOINT_CONFLICT`，无部分变更；成功后推送 `scheduleSiteInvalidation(siteId, "site-default-runtime-set")`，渲染器不重启。
+- `PATCH /sites/{siteId}/slug` 语义改为「地址跟随 slug 原地迁移」：同一事务更新 `sites.slug` 与 managed 行的 `(scheme, host, basePath)`，不撤销、不新建、不还原，行 id/主入口标记/运行时绑定不变。旧 slug 立即释放可复用；旧地址在解析缓存 TTL（2~5s）内失效。`syncDefaultEntrypoint` 退役：省略或 `true`，`false` 返回 422 `/syncDefaultEntrypoint`。slug 未变化时 no-op（保留强 ETag）。
+- 唯一性分层：`sites.slug` 组织内唯一（409 `SITE_SLUG_EXISTS`）；`(host, base_path)` 地址空间全局唯一（409 `ENTRYPOINT_CONFLICT`），同 host 同 slug（含跨组织共享 renderer host）一律拒绝，建议换 slug 或换运行时；不同 host 同名 slug 允许。每次地址写入先全局 preflight，数据库部分唯一索引兜底。
+- 新增问题码 `ENTRYPOINT_MANAGED_DERIVED`（409）：`revoke`/`restore`/`release`/`verify` 对 `managed_default` 行返回该码；已有 managed 行时 `createSiteEntrypoint(kind=managed_default)` 亦返回该码并指向 `setSiteDefaultRuntime`（首次绑定语义保留）。`set-primary` 对 managed 行照常可用；`primaryEntrypoint ?? defaultEntrypoint` 是分享链接回退顺序。
+- `updateOrganizationSiteRuntime` 在 `publicBaseUrl`/`routingMode` 变化时事务内级联重算该运行时下全部 managed 地址；任一冲突整体 409 回滚，无部分迁移。
+- `Site` 读模型新增只读 `defaultEntrypoint`（可为 null；未绑定运行时/无 managed 行时为 null），`primaryEntrypoint` 语义保持「显式主入口」。
+- 迁移 `0055`：放宽 `0045` identity 触发器（仅 managed 行允许改 `host`/`base_path`，`id`/`site_id`/`created_at` 仍不可变，租户行完全不可变，`DELETE` 仍拒绝）；每站至多一条 managed 行（部分唯一索引 `site_entrypoints_one_managed_default`）；managed 守卫要求 INSERT `active+verified`、UPDATE 不得迁出 `active` 或置 `verified=false`；存量按「派生一致行 → 主 managed 行 → 最近非 released 行」确定性收敛，多余行 `revoked → released` 归档、被归档主入口在站点无其他主入口时转移，无可用运行时站点保留 0 条；校正地址被租户入口或其他站点占用时迁移显式失败，不静默跳站。
+- 审计：平台地址变化走既有 `z_core_change`（`site-slug-update` / `site-default-runtime-set` / `site-runtime-update` 操作在 `sites` 与 `site_entrypoints` 行上的 update 事件，`mutationId` 相同、行 id 不变），不再产生 managed 的 revoke/insert 事件；历史 `Publication`、候选制品与已激活快照逐字节不变。
+
+## P3-T027 — SiteEntrypoint release (0.74.0)
+
+See [ADR-053 addendum](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) and [entrypoint lifecycle Spec](../docs/design/site-entrypoint-lifecycle-spec.md). OpenAPI `0.74.0` additively adds `releaseSiteEntrypoint`:
+
+- `POST /sites/{siteId}/entrypoints/{entrypointId}/release` with `{ "confirmed": true, "confirmTarget": "<host><basePath>" }`. Project administrator or admitted Site owner only; frozen when the Project or Site is archived (409 `ARCHIVED`). The entrypoint is looked up inside the Site scope, so another Site's entrypoint is 404 `NOT_FOUND`.
+- `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty); a mismatch is 422 `/confirmTarget` and never releases anything.
+- Only `revoked` rows can be released: an `active` row returns 409 `ENTRYPOINT_NOT_REVOKED`. An already released row returns `200` with the current representation and strong `ETag` (idempotent, no extra event). Migration `0054` only permits `revoked → released` and treats `released` as terminal, so restore/revoke/verify/set-primary on a released row return 409 `ENTRYPOINT_RELEASED`.
+- Release keeps the row for audit (migration `0045` still rejects `DELETE` and identity edits) but stops reserving `(host, basePath)`: the table-level unique constraint becomes the partial unique index `site_entrypoints_host_base_path_unreleased` over `state <> 'released'`, so any Site may register the same address again under the normal verification rules. `custom_domain`/`external` still need `verified=true` before runtime resolution.
+- Release clears `verified`, `verifiedAt`, `verificationToken`, `isPrimary` and `revokedAt`, sets `releasedAt`, assigns a new `metadataVersion`/strong `ETag`, pushes `scheduleSiteInvalidation(siteId, "site-entrypoint-release")`, and records the `site-entrypoint-release` operation in the existing `z_core_change` audit. `releaseSiteEntrypoint` never rewrites historical Publications.
+- `SiteEntrypoint.state` accepts `released` and `SiteEntrypoint.releasedAt` is `null | date-time`; `listSiteEntrypoints` keeps returning every state. `allocateSiteSlug` ignores released `/s/{slug}` rows so a freed slug can be allocated again, while revoked rows keep blocking it.
+
+## P3-T026 — SiteEntrypoint restore (0.73.0)
+
+See [ADR-053 addendum](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) and [entrypoint lifecycle Spec](../docs/design/site-entrypoint-lifecycle-spec.md). OpenAPI `0.73.0` additively adds `restoreSiteEntrypoint`:
+
+- `POST /sites/{siteId}/entrypoints/{entrypointId}/restore` (empty `{}` body). Project administrator or admitted Site owner only; frozen when the Project or Site is archived (409 `ARCHIVED`). The entrypoint is looked up inside the Site scope, so an entrypoint of another Site is 404 `NOT_FOUND`.
+- `revoked → active` for the SAME Site only; migration `0045` still forbids rebinding `siteId`/`host`/`basePath`, and migration `0053` rejects a non-`managed_default` restore that is not re-verified. `managed_default` keeps `verified=true` and resumes resolution; `custom_domain`/`external` return `verified=false`, `verifiedAt=null` and a fresh `verificationToken` (`dfv_...`) so they stay out of `state='active' AND verified=true` resolution until verified again.
+- Restoring an already active entrypoint returns `200` with the current representation and no extra event. A real restore assigns a new `metadataVersion`/strong `ETag`, pushes `scheduleSiteInvalidation(siteId, "site-entrypoint-restore")` and records the `site-entrypoint-restore` operation in the existing `z_core_change` audit.
+- Restore never promotes the entrypoint to primary and never rewrites historical Publications; `set-primary` still requires `active AND verified`.
+
+## P3-T020 — SiteRuntime, managed SiteEntrypoints and internal runtime resolution (0.72.0)
+
+See [ADR-053](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md). OpenAPI `0.72.0` adds Organization-scoped `SiteRuntime` administration (`listOrganizationSiteRuntimes`, `createOrganizationSiteRuntime`, `getOrganizationSiteRuntime`, `updateOrganizationSiteRuntime`, `checkOrganizationSiteRuntimeHealth`), Site-scoped `SiteEntrypoint` and readable `slug` management (`listSiteEntrypoints`, `createSiteEntrypoint`, `verifySiteEntrypoint`, `setSitePrimaryEntrypoint`, `revokeSiteEntrypoint`, `updateSiteSlug`), Additive read-model fields on `Site` (`slug`, `primaryEntrypoint`, `servingReady`), and the internal routing resolution endpoint `GET /internal/runtime/resolve` (`resolveRuntimeEntrypoint`).
+
+1. **Organization-scoped SiteRuntimes (`rt_...`)**:
+   - Organization members may list/read runtimes; non-administrators receive `internalUrl: null` to protect internal topology.
+   - Only Organization administrators may create (`Idempotency-Key`, 24h) or patch (`If-Match` strong ETag, 412/428) runtimes. Disabling the sole active default runtime when active sites rely on it is rejected with 409 `DEFAULT_RUNTIME_REQUIRED`.
+   - `internalUrl` accepts `http`/`https` without userinfo/query/fragment; SSRF checks reject unspecified, link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`, `metadata.google.internal`), multicast and (unless `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=true`) loopback targets before connecting and never follow HTTP redirects during `/_healthz` probes or `/_internal/invalidate` pushes.
+2. **Site-scoped Entrypoints (`ept_...`) and Organization-unique `slug`**:
+   - Creating a Site allocates an Organization-unique `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`) and, when an active default `managed_multi_site` runtime exists, creates an active verified primary `managed_default` entrypoint.
+   - `site_entrypoints` preserves migration `0045` anti-takeover immutability (`DELETE` and `(id, site_id, host, base_path, created_at)` edits forbidden). Attempting to bind an already claimed or revoked `(host, base_path)` returns 409 `ENTRYPOINT_CONFLICT`. Revocation sets `state='revoked'` and `is_primary=false`; since `0.73.0` the same Site may restore it (see P3-T026 above), and since `0.74.0` it may be released to free the address for any Site (see P3-T027 above). Only `active` and `verified` entrypoints may be set primary (atomic partial unique index per Site).
+   - `PATCH /sites/{siteId}/slug` requires `If-Match`, enforces Organization uniqueness (409 `SITE_SLUG_EXISTS`), optionally provisions a new `managed_default` entrypoint and revokes the old `managed_default` entrypoint, and never rewrites historical `publications`.
+3. **Internal Runtime Resolution (`rendererTokenAuth`)**:
+   - `GET /api/v1/internal/runtime/resolve?host=...&path=...` authenticates exclusively via `X-DocFabric-Renderer-Token` (`DOCFABRIC_RENDERER_SECRET`); anonymous, Bearer or browser session calls fail with 401.
+   - Returns only active verified entrypoint routing metadata and exact activation head pointers (`servingState`, `accessMode`, `activePublicationId`, `activeBuildId`, `mountPrefix`, `canonicalBaseUrl`); never returns drafts, titles or document content.
+
 ## P4-T003 — Admin Workspace Content Search (0.25.0)
 
 See [ADR-030](../docs/adr/ADR-030-search-projection-isolation.md). `GET /projects/{projectId}/search` delivers project-scoped administrative content search across all four editorial states (`draft`, `in_review`, `approved`, `archived`) with query-time Core permission trimming.

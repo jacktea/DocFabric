@@ -299,6 +299,13 @@ export const ORG_NAV_ITEMS: OrgNavItem[] = [
     path: "tokens",
   },
   {
+    id: "runtimes",
+    label: "站点渲染器",
+    icon: "hub",
+    section: "settings",
+    path: "runtimes",
+  },
+  {
     id: "settings",
     label: "组织设置",
     icon: "settings",

@@ -719,6 +719,28 @@
     outline-color: transparent;
   }
 }
+/* P8-T008: inside the flashing block, the exact text range or inline node
+   that carries the located reference gets a filled inline decoration, so a
+   link in the middle of a long paragraph is visible at locate time without
+   hunting for the character. View-layer only (inline decoration), never
+   written into the KDoc, and cleared together with the block flash. */
+.block-inline-highlight {
+  background-color: rgba(245, 158, 11, 0.24);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.6);
+  border-radius: 2px;
+  animation: block-inline-highlight-fade 2.6s ease-out forwards;
+}
+@keyframes block-inline-highlight-fade {
+  0%,
+  55% {
+    background-color: rgba(245, 158, 11, 0.24);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.6);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
 /* P2-T021: transient confirmation after copying a block link (a success
    notice, not an alert); floats in the page corner and clears itself. */
 .block-link-toast {

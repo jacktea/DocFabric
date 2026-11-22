@@ -1,7 +1,8 @@
 ---
 import type { PublicationManifest } from "../types";
 import { loadFaqPayload, loadReaderSource } from "../lib/loader";
-import { isPrivateMode } from "../lib/private";
+import { withMountPrefix } from "../lib/routes";
+import { isStaticRendererMode } from "../lib/runtime";
 import {
   faqCategoryCounts,
   faqEntriesForLocale,
@@ -11,10 +12,11 @@ import {
 } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
-export const prerender = !isPrivateMode();
-// Static exports resolve one build-time head; private SSR reuses the
-// request-scoped source set by middleware.
+export const prerender = isStaticRendererMode();
+// Static exports resolve one build-time head; request-scoped SSR reuses the
+// source set by middleware.
 const source = Astro.locals.source ?? loadReaderSource();
+const mountPrefix = source.mountPrefix ?? "";
 const manifest: PublicationManifest = source.manifest;
 const targetLocale = manifest.locales.default;
 const sections = homeGroups(manifest, targetLocale);
@@ -23,6 +25,8 @@ const siteName = manifest.site.name;
 const versionLabel = manifest.productVersion?.label ?? null;
 const faqEntries = faqEntriesForLocale(manifest, targetLocale);
 const faqIndex = faqIndexRoute(manifest, targetLocale);
+const faqHref = faqIndex ? withMountPrefix(mountPrefix, faqIndex) : null;
+const searchHref = withMountPrefix(mountPrefix, "/search");
 const faqPayloads = faqEntries.map((entry) => loadFaqPayload(source, entry));
 const faqCategories = faqCategoryCounts(faqPayloads);
 ---
@@ -40,7 +44,7 @@ const faqCategories = faqCategoryCounts(faqPayloads);
     <p class="hero-sub">浏览 {siteName} 的产品文档、常见问题与 API 参考。</p>
     <form
       class="hero-search"
-      action="/search"
+      action={searchHref}
       method="get"
       role="search"
       data-test="search-entry"
@@ -99,7 +103,9 @@ const faqCategories = faqCategoryCounts(faqPayloads);
               {section.entries.slice(0, 4).map((entry) => (
                 <li>
                   {entry.kind === "document" && entry.route ? (
-                    <a href={entry.route}>{entry.label}</a>
+                    <a href={withMountPrefix(mountPrefix, entry.route)}>
+                      {entry.label}
+                    </a>
                   ) : (
                     <span
                       class="home-card-unavailable"
@@ -122,7 +128,7 @@ const faqCategories = faqCategoryCounts(faqPayloads);
     </section>
   )}
 
-  {faqEntries.length > 0 && faqIndex ? (
+  {faqEntries.length > 0 && faqHref ? (
     <section class="home-section" aria-labelledby="home-faq-title">
       <div class="home-section-head">
         <h2 id="home-faq-title">常见问题 FAQ</h2>
@@ -136,12 +142,12 @@ const faqCategories = faqCategoryCounts(faqPayloads);
         <ul class="home-faq-categories">
           {faqCategories.map((category) => (
             <li>
-              <a href={faqIndex}>{category.name}</a>
+              <a href={faqHref}>{category.name}</a>
               <span class="home-faq-count">{category.count}</span>
             </li>
           ))}
         </ul>
-        <a class="home-faq-link" href={faqIndex} data-test="faq-entry">
+        <a class="home-faq-link" href={faqHref} data-test="faq-entry">
           浏览全部常见问题 →
         </a>
       </div>

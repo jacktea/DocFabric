@@ -53,10 +53,12 @@ export function useInlineDocumentLinks(
         locale={locale}
         currentDocument={getCurrentDocument?.()}
         replacing={request.replacing}
+        allowWholeDocument
         onClose={() => setPending(null)}
         onPick={(documentId, blockId) => {
           setPending(null);
-          request.apply({ documentId, blockId });
+          // blockId null means the whole document; the mark omits the attr.
+          request.apply(blockId ? { documentId, blockId } : { documentId });
         }}
       />
     ),

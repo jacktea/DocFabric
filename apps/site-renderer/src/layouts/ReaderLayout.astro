@@ -2,12 +2,14 @@
 import type { PublicationManifest, PublicationDocument } from "../types";
 import type { ReaderHeading } from "../lib/site";
 import { navSections, themeStyle } from "../lib/site";
+import { withMountPrefix } from "../lib/routes";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
 import { remoteReaderConfig } from "../lib/loader";
+import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
@@ -55,6 +57,7 @@ const {
 } = Astro.props;
 
 const siteName = manifest.site.name;
+const mountPrefix = source.mountPrefix ?? "";
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
   : `${siteName} 帮助中心`;
@@ -63,19 +66,23 @@ const pageTitle = currentRoute
 // open either.
 const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
 
-// P8-T004 analytics (ADR-047): remote static exports call Core cross-origin;
-// private SSR calls the same-origin middleware proxy so the reader credential
-// never leaves this origin. The offline fixture records nothing and says so.
+// P8-T004 analytics (ADR-047) / P3-T022 same-origin gateway: the managed
+// multi-site and restricted runtimes only serialize a mount-prefixed relative
+// endpoint, so the public HTML carries neither a Site id nor a Core base URL.
+// The standalone static export keeps its explicit cross-origin configuration;
+// the offline fixture records nothing and says so.
 const remote = remoteReaderConfig();
 const analyticsConfig: ReaderAnalyticsConfig | null = disableAnalytics
   ? null
-  : source.mode === "remote" && remote
+  : source.managed
     ? {
-        siteId: manifest.site.siteId,
-        coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
+        analyticsEndpoint: gatewayAnalyticsEndpoint(mountPrefix),
       }
-    : source.mode === "private"
-      ? { siteId: manifest.site.siteId, coreBaseUrl: "" }
+    : source.mode === "remote" && remote
+      ? {
+          siteId: manifest.site.siteId,
+          coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
+        }
       : null;
 const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   /</g,
@@ -113,6 +120,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           manifest={manifest}
           currentLocale={currentLocale}
           currentRoute={currentRoute}
+          mountPrefix={mountPrefix}
           navId="reader-nav"
         />
       )}
@@ -152,6 +160,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
             manifest={manifest}
             currentLocale={currentLocale}
             currentRoute={currentRoute}
+            mountPrefix={mountPrefix}
           />
         </div>
       )}
@@ -176,7 +185,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           ) : (
             currentRoute && (
               <nav aria-label="面包屑" class="breadcrumbs">
-                <a href="/">帮助中心</a>
+                <a href={withMountPrefix(mountPrefix, "/")}>帮助中心</a>
                 {breadcrumbGroup && (
                   <>
                     <span class="separator">/</span>
@@ -204,7 +213,11 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           <slot />
 
           {currentDocument && !hideFeedback && (
-            <ReaderFeedback config={analyticsConfig} />
+            <ReaderFeedback
+              config={analyticsConfig}
+              route={currentRoute}
+              demoMode={source.mode === "fixture"}
+            />
           )}
         </div>
       </main>
@@ -256,7 +269,14 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
 
     <Footer manifest={manifest} />
     <script>
-      import { revealKdocAnchor } from "@docfabric/kdoc-renderer";
+      import {
+        attachExcerptPopovers,
+        revealKdocAnchor,
+      } from "@docfabric/kdoc-renderer";
+
+      // ADR-055: one delegated interaction layer for every frozen excerpt
+      // marker on the page (hover, focus, click/tap; Escape/outside close).
+      attachExcerptPopovers(document.body);
 
       function revealFragment() {
         const id = window.location.hash.slice(1);
@@ -365,6 +385,13 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         set:html={analyticsConfigJson}
       />
     )}
+    {analyticsConfig && (
+      <script
+        type="application/json"
+        data-reader-route
+        set:html={JSON.stringify(currentRoute ?? "/").replace(/</g, "\\u003c")}
+      />
+    )}
     {analyticsConfig && <script>
       import {
         cookieVisitorValue,
@@ -401,8 +428,15 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           sessionStore,
         });
         // PV counts one successful page load. The request is fire-and-forget
-        // and never blocks or alters the reader page on failure.
-        void reportPageView(config, window.location.pathname, session);
+        // and never blocks or alters the reader page on failure. The route is
+        // the Site-internal manifest route, so a mount-prefixed deployment
+        // still reports the same reader route as a root deployment.
+        const routeElement = document.querySelector<HTMLScriptElement>(
+          "[data-reader-route]",
+        );
+        const pageRoute =
+          routeElement?.textContent?.trim() || window.location.pathname;
+        void reportPageView(config, pageRoute, session);
       }
     </script>}
   </body>

@@ -206,7 +206,7 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 	resolution := documentResolution{}
 	row, err := scanDocument(r.s.tx.QueryRow(r.s.ctx, selectDocument+" WHERE d.id=$1", target, r.s.principal))
 	if errors.Is(err, pgx.ErrNoRows) {
-		resolution.reason = coreapi.TargetUnavailable
+		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 		r.documents[key] = resolution
 		return resolution, nil
 	}
@@ -215,9 +215,9 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 	}
 	switch {
 	case row.role() == "" || row.project != r.project:
-		resolution.reason = coreapi.TargetUnavailable
+		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 	case row.projectArchived || row.spaceArchived:
-		resolution.reason = coreapi.TargetArchived
+		resolution.reason = coreapi.HealthIssueReasonTargetArchived
 		title, titleErr := r.readableDocumentTitle(target, locale)
 		if titleErr != nil {
 			return resolution, titleErr
@@ -230,7 +230,7 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 			Scan(&state, &approved)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			resolution.reason = coreapi.TargetLocaleMissing
+			resolution.reason = coreapi.HealthIssueReasonTargetLocaleMissing
 			title, titleErr := r.readableDocumentTitle(target, "")
 			if titleErr != nil {
 				return resolution, titleErr
@@ -239,14 +239,14 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 		case err != nil:
 			return resolution, err
 		case state == "archived":
-			resolution.reason = coreapi.TargetArchived
+			resolution.reason = coreapi.HealthIssueReasonTargetArchived
 			title, titleErr := r.readableDocumentTitle(target, locale)
 			if titleErr != nil {
 				return resolution, titleErr
 			}
 			resolution.title = title
 		case approved == nil:
-			resolution.reason = coreapi.TargetUnapproved
+			resolution.reason = coreapi.HealthIssueReasonTargetUnapproved
 			title, titleErr := r.readableDocumentTitle(target, locale)
 			if titleErr != nil {
 				return resolution, titleErr
@@ -285,14 +285,14 @@ func (r *healthResolver) snippet(id string, revision int, locale string) (snippe
 	res := snippetResolution{}
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		res.reason = coreapi.RevisionMissing
+		res.reason = coreapi.HealthIssueReasonRevisionMissing
 	case err != nil:
 		return res, err
 	case rev == nil:
-		res.reason = coreapi.RevisionMissing
+		res.reason = coreapi.HealthIssueReasonRevisionMissing
 		res.title = name
 	case approved == nil:
-		res.reason = coreapi.RevisionUnapproved
+		res.reason = coreapi.HealthIssueReasonRevisionUnapproved
 		res.title = name
 	default:
 		res.title = name
@@ -311,7 +311,7 @@ func (r *healthResolver) asset(id string) (assetResolution, error) {
  WHERE a.id=$1 AND a.project_id=$2`, id, r.project).Scan(&name, &exists)
 	res := assetResolution{}
 	if errors.Is(err, pgx.ErrNoRows) {
-		res.reason = coreapi.AssetMissing
+		res.reason = coreapi.HealthIssueReasonAssetMissing
 		r.assets[id] = res
 		return res, nil
 	}
@@ -320,7 +320,7 @@ func (r *healthResolver) asset(id string) (assetResolution, error) {
 	}
 	res.title = name
 	if !exists {
-		res.reason = coreapi.AssetMissing
+		res.reason = coreapi.HealthIssueReasonAssetMissing
 	}
 	r.assets[id] = res
 	return res, nil
@@ -341,17 +341,17 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
  WHERE d.id=$1 AND d.project_id=$2`, id, r.project).Scan(&name, &lifecycle, &revision, &validation, &document)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			resolution.reason = coreapi.TargetUnavailable
+			resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 		case err != nil:
 			return "", "", err
 		case lifecycle == "archived":
-			resolution.reason = coreapi.TargetArchived
+			resolution.reason = coreapi.HealthIssueReasonTargetArchived
 			resolution.name = name
 		case revision == nil:
-			resolution.reason = coreapi.RevisionMissing
+			resolution.reason = coreapi.HealthIssueReasonRevisionMissing
 			resolution.name = name
 		case validation != nil && *validation == "invalid":
-			resolution.reason = coreapi.RevisionInvalid
+			resolution.reason = coreapi.HealthIssueReasonRevisionInvalid
 			resolution.name = name
 		default:
 			resolution.name = name
@@ -366,11 +366,11 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
 	if !cached {
 		operations = map[string]bool{}
 		if resolution.document == nil {
-			return coreapi.RevisionInvalid, resolution.name, nil
+			return coreapi.HealthIssueReasonRevisionInvalid, resolution.name, nil
 		}
 		contract, err := openapiimport.Contract(*resolution.document)
 		if err != nil {
-			return coreapi.RevisionInvalid, resolution.name, nil
+			return coreapi.HealthIssueReasonRevisionInvalid, resolution.name, nil
 		}
 		for _, operation := range contract.Operations {
 			if !operation.OperationId.IsNull() {
@@ -381,7 +381,7 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
 		r.contractCache[id] = operations
 	}
 	if !operations[operationID] {
-		return coreapi.OperationMissing, resolution.name, nil
+		return coreapi.HealthIssueReasonOperationMissing, resolution.name, nil
 	}
 	return "", resolution.name, nil
 }
@@ -400,7 +400,7 @@ func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi
 	// targetTitle and blockExcerpt masked to null.
 	maskedTargetTitle := nullable.NewNullNullable[string]()
 	maskedExcerpt := nullable.NewNullNullable[string]()
-	if reason != coreapi.TargetUnavailable {
+	if reason != coreapi.HealthIssueReasonTargetUnavailable {
 		maskedTargetTitle = nullableText(targetTitle)
 		maskedExcerpt = nullableText(extractBlockExcerpt(sourceBody, ref.blockID, ref.pointer))
 	}
@@ -427,7 +427,9 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 				// against that exact context body instead of requiring a prior
 				// approved revision.
 				if ref.anchor != "" && !hasBlockId(selfBody, ref.anchor) {
-					issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
+					issues = append(issues, healthIssue(ref, coreapi.HealthIssueReasonAnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
+				} else if reason := excerptHealthReason(ref, selfBody); reason != "" {
+					issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
 				}
 				continue
 			}
@@ -437,7 +439,10 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 			}
 			reason := resolution.reason
 			if reason == "" && ref.anchor != "" && !hasBlockId(resolution.body, ref.anchor) {
-				reason = coreapi.AnchorMissing
+				reason = coreapi.HealthIssueReasonAnchorMissing
+			}
+			if reason == "" {
+				reason = excerptHealthReason(ref, resolution.body)
 			}
 			if reason != "" {
 				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, resolution.title, body))
@@ -468,10 +473,10 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 			}
 		case coreapi.HealthReferenceTypeBlockLink:
 			if ref.targetID == "" || !hasBlockId(selfBody, ref.targetID) {
-				issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
+				issues = append(issues, healthIssue(ref, coreapi.HealthIssueReasonAnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
 			}
 		case coreapi.HealthReferenceTypeExternalLink:
-			issues = append(issues, healthIssue(ref, coreapi.ExternalNotChecked, coreapi.HealthIssueStatusUnverified, sourceTitle, "", body))
+			issues = append(issues, healthIssue(ref, coreapi.HealthIssueReasonExternalNotChecked, coreapi.HealthIssueStatusUnverified, sourceTitle, "", body))
 		}
 	}
 	for _, issue := range issues {
@@ -493,6 +498,21 @@ func bodyMap(body any) map[string]any {
 	value := map[string]any{}
 	_ = json.Unmarshal(raw, &value)
 	return value
+}
+
+// excerptHealthReason reports a documentRef block whose target subtree would
+// contain a binding-type block and therefore cannot be frozen as a paragraph
+// excerpt. Inline documentLink occurrences are navigation, not excerpts, and
+// are never checked here.
+func excerptHealthReason(ref healthRef, target map[string]any) coreapi.HealthIssueReason {
+	if ref.occurrenceID != "" || ref.anchor == "" || target == nil {
+		return ""
+	}
+	located := findBlockByID(target, ref.anchor)
+	if located == nil || excerptSubtreeSupported(located.node) {
+		return ""
+	}
+	return coreapi.HealthIssueReasonExcerptBindingUnsupported
 }
 
 type healthContextSource struct {

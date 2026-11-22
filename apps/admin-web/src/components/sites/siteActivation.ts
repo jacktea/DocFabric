@@ -4,7 +4,13 @@ export const ACTIVATION_WARNINGS: Record<string, string> = {
   locale_fallback: "语言回退",
   archived_sources: "归档来源排除",
   navigation_dropped: "导航页面排除",
-  cross_site_text_only: "跨站点引用仅文字",
+  document_link_text_only: "文档链接降级为文字",
+  anchor_missing: "页内锚点缺失",
+  excerpt_outside_sources: "摘录来自来源之外",
+  excerpt_scope_restricted: "摘录受权限范围限制",
+  excerpt_unavailable: "摘录不可用",
+  excerpt_binding_unsupported: "摘录含绑定型内容",
+  excerpt_audience_risk: "摘录受众风险",
 };
 function stable(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
@@ -33,6 +39,7 @@ export function activationChanges(
     ["documents", "文档固定修订与正文"],
     ["snippets", "固定片段"],
     ["assets", "固定素材版本"],
+    ["excerpts", "冻结段落摘录"],
     ["resolution", "解析与告警记录"],
   ];
   const changed = fields

@@ -21,10 +21,6 @@ import (
 // no runtime cwd dependency or privately maintained body format.
 var documentValidator = kdoc.NewFormal()
 
-// documentValidatorV2 is the KDoc V2 schema validator (P3-T017). Reading V2
-// always works; writing only after the authorized switch (P3-T019).
-var documentValidatorV2 = kdoc.NewFormalV2()
-
 type documentInput struct {
 	locale, title, audience string
 	owner                   *string

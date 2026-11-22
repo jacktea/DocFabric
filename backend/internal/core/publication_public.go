@@ -25,7 +25,6 @@ var publicResourcePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)
 type publicHead struct {
 	site, publication, build string
 	manifest, theme          []byte
-	links                    []map[string]any
 	files                    map[string][]byte
 }
 
@@ -93,29 +92,9 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 	if err != nil {
 		return nil, err
 	}
-	// P3-T018: a cross-site snapshot stores its exact Reader V2 bytes beside the
-	// immutable V1 manifest. The artifact's manifest.json must be those bytes,
-	// while every pin is read from the verified inner V1 manifest.
+	// The activation head serves the immutable manifest bytes directly; the
+	// artifact's manifest.json must be the same JSON object.
 	artifactManifest := manifest
-	var links []map[string]any
-	var readerBytes []byte
-	err = tx.QueryRow(ctx, `SELECT reader FROM publication_cross_site_candidates WHERE publication_id=$1`, *publication).Scan(&readerBytes)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	if len(readerBytes) > 0 {
-		var wrapper struct {
-			Schema   string           `json:"schema"`
-			Version  int              `json:"version"`
-			Manifest json.RawMessage  `json:"manifest"`
-			Links    []map[string]any `json:"links"`
-		}
-		if json.Unmarshal(readerBytes, &wrapper) != nil || wrapper.Schema != "publication" || wrapper.Version != 2 || !jsonEqual(wrapper.Manifest, manifest) {
-			return nil, publicStorageProblem()
-		}
-		artifactManifest = wrapper.Manifest
-		links = wrapper.Links
-	}
 	var m struct {
 		Site struct {
 			Access struct {
@@ -193,11 +172,7 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 		}
 		files[f.Name] = b
 	}
-	if len(readerBytes) > 0 {
-		if !bytes.Equal(files["manifest.json"], readerBytes) {
-			return nil, publicStorageProblem()
-		}
-	} else if !jsonEqual(files["manifest.json"], manifest) {
+	if !jsonEqual(files["manifest.json"], manifest) {
 		return nil, publicStorageProblem()
 	}
 	if !jsonEqual(files["effective-theme.json"], theme) || len(files) != len(m.Assets)+len(m.Faqs)+len(m.Apis)+2 {
@@ -221,7 +196,7 @@ func (a *API) loadPublicHead(ctx context.Context, site string) (*publicHead, err
 			return nil, publicStorageProblem()
 		}
 	}
-	return &publicHead{site: site, publication: *publication, build: *build, manifest: manifest, theme: theme, links: links, files: files}, nil
+	return &publicHead{site: site, publication: *publication, build: *build, manifest: manifest, theme: theme, files: files}, nil
 }
 
 func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicSitePublicationRequestObject) (coreapi.GetPublicSitePublicationResponseObject, error) {
@@ -259,20 +234,6 @@ func (a *API) GetPublicSitePublication(ctx context.Context, r coreapi.GetPublicS
 		BuildId:        head.build,
 		Manifest:       manifest,
 		EffectiveTheme: theme,
-	}
-	if head.links != nil {
-		links := make([]coreapi.PublicationReaderLink, 0, len(head.links))
-		for _, link := range head.links {
-			pointer, _ := link["pointer"].(string)
-			handle, _ := link["handle"].(string)
-			value := coreapi.PublicationReaderLink{Pointer: pointer, Handle: coreapi.CrossSiteOpaqueToken(handle)}
-			if count, ok := link["runCount"].(float64); ok && count >= 1 {
-				number := int(count)
-				value.RunCount = &number
-			}
-			links = append(links, value)
-		}
-		body.Links = &links
 	}
 	return coreapi.GetPublicSitePublication200JSONResponse{
 		Headers: coreapi.GetPublicSitePublication200ResponseHeaders{CacheControl: "no-store"},

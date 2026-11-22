@@ -22,7 +22,7 @@ const SUMMARY_FIXTURE = {
   expired: 1,
   broken: 2,
   unassignedOwner: 3,
-  brokenReferences: 4,
+  brokenReferences: 5,
   unverifiedReferences: 2,
 };
 
@@ -163,7 +163,9 @@ test("Governance fixture service exposes loading, empty, error and detail states
     (error: unknown) => (error as { status?: number }).status === 503,
   );
   const health = await new FixtureGovernanceService().getHealth("doc-1");
-  assert.equal(health.summary.broken, 2);
+  // P8-T008: the fixture grew a broken block_link entry (editor-anchor-note)
+  // so the governance demo can exercise the inline locate highlight.
+  assert.equal(health.summary.broken, 3);
   assert.equal(health.summary.unverified, 1);
   assert.equal(health.contexts[0].issues[0].status, "broken");
   assert.equal(

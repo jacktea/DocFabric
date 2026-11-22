@@ -91,6 +91,48 @@ test("P3-T003: insert appends under the parent and move covers up/down/indent/ou
   );
 });
 
+test("P3-T037: a document page may parent manual child pages", () => {
+  const nested = [
+    makePage("p1", "指南", "/guide", "doc-a", [
+      makePage("p1a", "子页", "/guide/child", "doc-b"),
+    ]),
+    page("p2", "/six", "doc-c"),
+  ];
+  assert.deepEqual(
+    flattenNodes(nested).map((f) => [f.node.nodeId, f.depth, f.parentId]),
+    [
+      ["p1", 1, null],
+      ["p1a", 2, "p1"],
+      ["p2", 1, null],
+    ],
+  );
+  assert.equal(treeDepth(nested), 2);
+  assert.equal(findNode(nested, "p1a")?.documentId, "doc-b");
+  const updated = updateNode(nested, "p1a", (n) => ({ ...n, label: "改名" }));
+  assert.equal(findNode(updated, "p1a")?.label, "改名");
+  assert.equal(nested[0].children?.[0]?.label, "子页", "input tree immutable");
+  assert.deepEqual(
+    flattenNodes(removeNode(nested, "p1a")).map((f) => f.node.nodeId),
+    ["p1", "p2"],
+  );
+
+  // Indent under the previous document page, not only under a group.
+  const rootOnly = [page("a", "/a", "doc-a"), page("b", "/b", "doc-b")];
+  const indented = moveNode(rootOnly, "b", "indent");
+  assert.equal(indented.length, 1, "b becomes a child of a");
+  assert.equal(indented[0].children?.[0]?.nodeId, "b");
+  // A collection's children stay generated: it never becomes a manual parent.
+  const withCollection = [
+    makeCollection("c1", "集合", "/c", "space-1", "col-a"),
+    page("d", "/d", "doc-d"),
+  ];
+  assert.equal(
+    moveNode(withCollection, "d", "indent")[0]?.children,
+    null,
+    "collection references cannot own manual children",
+  );
+});
+
 test("P3-T003: draft issues block duplicate routes, the reserved home route and bounds", () => {
   const dup = [page("a", "/same", "doc-a"), page("b", "/same", "doc-b")];
   assert.ok(draftIssues(dup).some((i) => i.message.includes("重复")));

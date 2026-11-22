@@ -39,8 +39,24 @@ export interface PreviewNavigation {
   target?: { kind: "document"; documentId: string };
   children?: PreviewNavigation[];
 }
+export interface PreviewExcerptTarget {
+  documentId: string;
+  revision: number;
+  locale: PreviewDocument["locale"];
+  title: string;
+  blockId: string;
+  content: KDocDocument["content"];
+}
+export interface PreviewExcerpt {
+  sourceBlockId: string;
+  sourceLocale?: string;
+  available: boolean;
+  target?: PreviewExcerptTarget;
+}
 export interface PreviewManifest {
   site: { name: string };
+  schema: "publication";
+  version: 1 | 2;
   locales: { targets: string[]; default: string };
   productVersion: {
     name?: string;
@@ -48,6 +64,7 @@ export interface PreviewManifest {
     productVersionId?: string;
   } | null;
   documents: PreviewDocument[];
+  excerpts?: PreviewExcerpt[];
   faqs?: {
     faqId: string;
     route: string;
@@ -80,6 +97,23 @@ export const staleReasonLabels: Record<string, string> = {
 /** Explicit allowlist: relative in-preview routes are resolved separately. */
 export function previewSafeHref(href: string): string | undefined {
   return /^(https?:\/\/|mailto:)/i.test(href) ? href : undefined;
+}
+
+// Rich media that a browser can decode inside an `<img>` element. SVG stays
+// inert in the image context (no scripts, external loads or plugins), so it
+// renders exactly like the public reader instead of falling into the download
+// fallback. PDF and every other media type stay downloadable resources.
+const PREVIEW_IMAGE_TYPES = /^image\/(png|jpeg|gif|webp|svg\+xml|avif)$/;
+
+/** Data URL for the exact verified preview resource bytes. */
+export function previewResourceDataUrl(
+  mediaType: string,
+  content: string,
+): string {
+  const type = PREVIEW_IMAGE_TYPES.test(mediaType)
+    ? mediaType
+    : "application/octet-stream";
+  return `data:${type};base64,${content}`;
 }
 
 type FrozenFaqPayload = {

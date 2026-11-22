@@ -5082,26 +5082,452 @@ func (s *Server) ChangeAuthPassword(ctx context.Context, request coreapi.ChangeA
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
-func (s *Server) ListCrossSiteDocumentTargets(ctx context.Context, request coreapi.ListCrossSiteDocumentTargetsRequestObject) (coreapi.ListCrossSiteDocumentTargetsResponseObject, error) {
-	e, err := prepare(ctx, "listCrossSiteDocumentTargets", request)
+func (s *Server) ListOrganizationSiteRuntimes(ctx context.Context, request coreapi.ListOrganizationSiteRuntimesRequestObject) (coreapi.ListOrganizationSiteRuntimesResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationSiteRuntimes", request)
 	if err != nil {
 		return nil, err
 	}
 	switch e.Response.Status {
 	case 200:
-		var response coreapi.ListCrossSiteDocumentTargets200JSONResponse
+		var response coreapi.ListOrganizationSiteRuntimes200JSONResponse
 		return response, populate(&response, e)
 	case 400:
-		var response coreapi.ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse
+		var response coreapi.ListOrganizationSiteRuntimes400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
-		var response coreapi.ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse
+		var response coreapi.ListOrganizationSiteRuntimes401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 403:
-		var response coreapi.ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse
+		var response coreapi.ListOrganizationSiteRuntimes403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
-		var response coreapi.ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse
+		var response coreapi.ListOrganizationSiteRuntimes404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListOrganizationSiteRuntimes422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateOrganizationSiteRuntime(ctx context.Context, request coreapi.CreateOrganizationSiteRuntimeRequestObject) (coreapi.CreateOrganizationSiteRuntimeResponseObject, error) {
+	e, err := prepare(ctx, "createOrganizationSiteRuntime", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateOrganizationSiteRuntime201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetOrganizationSiteRuntime(ctx context.Context, request coreapi.GetOrganizationSiteRuntimeRequestObject) (coreapi.GetOrganizationSiteRuntimeResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationSiteRuntime", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationSiteRuntime200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateOrganizationSiteRuntime(ctx context.Context, request coreapi.UpdateOrganizationSiteRuntimeRequestObject) (coreapi.UpdateOrganizationSiteRuntimeResponseObject, error) {
+	e, err := prepare(ctx, "updateOrganizationSiteRuntime", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateOrganizationSiteRuntime200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateOrganizationSiteRuntime412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateOrganizationSiteRuntime428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) CheckOrganizationSiteRuntimeHealth(ctx context.Context, request coreapi.CheckOrganizationSiteRuntimeHealthRequestObject) (coreapi.CheckOrganizationSiteRuntimeHealthResponseObject, error) {
+	e, err := prepare(ctx, "checkOrganizationSiteRuntimeHealth", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CheckOrganizationSiteRuntimeHealth422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListSiteEntrypoints(ctx context.Context, request coreapi.ListSiteEntrypointsRequestObject) (coreapi.ListSiteEntrypointsResponseObject, error) {
+	e, err := prepare(ctx, "listSiteEntrypoints", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSiteEntrypoints200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSiteEntrypoints400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSiteEntrypoints401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSiteEntrypoints403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSiteEntrypoints404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSiteEntrypoints422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateSiteEntrypoint(ctx context.Context, request coreapi.CreateSiteEntrypointRequestObject) (coreapi.CreateSiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "createSiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateSiteEntrypoint201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) VerifySiteEntrypoint(ctx context.Context, request coreapi.VerifySiteEntrypointRequestObject) (coreapi.VerifySiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "verifySiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.VerifySiteEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.VerifySiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.VerifySiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.VerifySiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.VerifySiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.VerifySiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.VerifySiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) SetSitePrimaryEntrypoint(ctx context.Context, request coreapi.SetSitePrimaryEntrypointRequestObject) (coreapi.SetSitePrimaryEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "setSitePrimaryEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SetSitePrimaryEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SetSitePrimaryEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SetSitePrimaryEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SetSitePrimaryEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SetSitePrimaryEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SetSitePrimaryEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SetSitePrimaryEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RevokeSiteEntrypoint(ctx context.Context, request coreapi.RevokeSiteEntrypointRequestObject) (coreapi.RevokeSiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "revokeSiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RevokeSiteEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RevokeSiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RevokeSiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RevokeSiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RevokeSiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RevokeSiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RevokeSiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RestoreSiteEntrypoint(ctx context.Context, request coreapi.RestoreSiteEntrypointRequestObject) (coreapi.RestoreSiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "restoreSiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreSiteEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreSiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreSiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreSiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreSiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ReleaseSiteEntrypoint(ctx context.Context, request coreapi.ReleaseSiteEntrypointRequestObject) (coreapi.ReleaseSiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "releaseSiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReleaseSiteEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) UpdateSiteSlug(ctx context.Context, request coreapi.UpdateSiteSlugRequestObject) (coreapi.UpdateSiteSlugResponseObject, error) {
+	e, err := prepare(ctx, "updateSiteSlug", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateSiteSlug200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateSiteSlug400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateSiteSlug401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateSiteSlug403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateSiteSlug404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateSiteSlug409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateSiteSlug412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateSiteSlug422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateSiteSlug428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) SetSiteDefaultRuntime(ctx context.Context, request coreapi.SetSiteDefaultRuntimeRequestObject) (coreapi.SetSiteDefaultRuntimeResponseObject, error) {
+	e, err := prepare(ctx, "setSiteDefaultRuntime", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SetSiteDefaultRuntime200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ResolveRuntimeEntrypoint(ctx context.Context, request coreapi.ResolveRuntimeEntrypointRequestObject) (coreapi.ResolveRuntimeEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "resolveRuntimeEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResolveRuntimeEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResolveRuntimeEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResolveRuntimeEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResolveRuntimeEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResolveRuntimeEntrypoint422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)

@@ -26,7 +26,33 @@ type siteRow struct {
 
 const selectSite = `SELECT id,project_id,owner_user_id,
  COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=sites.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=sites.owner_user_id), '已移除成员'),
- lifecycle,serving_state,current_publication_id,(SELECT p.snapshot_no FROM publications p WHERE p.id=sites.current_publication_id AND p.site_id=sites.id),draft,metadata_version FROM sites`
+ lifecycle,serving_state,current_publication_id,(SELECT p.snapshot_no FROM publications p WHERE p.id=sites.current_publication_id AND p.site_id=sites.id),draft,metadata_version,
+ slug,
+ (SELECT jsonb_build_object(
+   'entrypointId', e.id,
+   'url', e.scheme || '://' || e.host || e.base_path,
+   'scheme', e.scheme,
+   'host', e.host,
+   'basePath', e.base_path,
+   'kind', e.kind,
+   'runtimeId', e.runtime_id,
+   'runtimeName', r.name,
+   'runtimeKind', r.kind,
+   'verified', e.verified
+ ) FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id WHERE e.site_id=sites.id AND e.state='active' AND e.is_primary=true LIMIT 1),
+ (SELECT jsonb_build_object(
+   'entrypointId', e.id,
+   'url', e.scheme || '://' || e.host || e.base_path,
+   'scheme', e.scheme,
+   'host', e.host,
+   'basePath', e.base_path,
+   'kind', e.kind,
+   'runtimeId', e.runtime_id,
+   'runtimeName', r.name,
+   'runtimeKind', r.kind,
+   'verified', e.verified
+ ) FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id WHERE e.site_id=sites.id AND e.kind='managed_default' AND e.state='active' AND e.verified=true LIMIT 1)
+ FROM sites`
 
 var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
 var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -38,7 +64,10 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	var snapshotNo *int
 	var draft []byte
 	var serving string
-	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &ownerDisplayName, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version)
+	var slug string
+	var primaryEntrypointJSON []byte
+	var defaultEntrypointJSON []byte
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &ownerDisplayName, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version, &slug, &primaryEntrypointJSON, &defaultEntrypointJSON)
 	if err != nil {
 		return r, err
 	}
@@ -55,6 +84,29 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	if snapshotNo != nil {
 		r.site.CurrentSnapshotNo = nullable.NewNullableWithValue(*snapshotNo)
 	}
+	r.site.Slug = &slug
+	r.site.PrimaryEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+	hasVerifiedPrimary := false
+	if len(primaryEntrypointJSON) > 0 && string(primaryEntrypointJSON) != "null" {
+		var summary coreapi.SiteEntrypointSummary
+		if err = json.Unmarshal(primaryEntrypointJSON, &summary); err != nil {
+			return r, err
+		}
+		r.site.PrimaryEntrypoint = nullable.NewNullableWithValue(summary)
+		hasVerifiedPrimary = summary.Verified
+	}
+	// The platform address is a read-only derived projection; share links fall
+	// back to it when no explicit primary entrypoint exists.
+	r.site.DefaultEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+	if len(defaultEntrypointJSON) > 0 && string(defaultEntrypointJSON) != "null" {
+		var summary coreapi.SiteEntrypointSummary
+		if err = json.Unmarshal(defaultEntrypointJSON, &summary); err != nil {
+			return r, err
+		}
+		r.site.DefaultEntrypoint = nullable.NewNullableWithValue(summary)
+	}
+	servingReady := serving == "serving" && publication != nil && *publication != "" && hasVerifiedPrimary
+	r.site.ServingReady = &servingReady
 	r.site.Authorization = p.Authorization
 	return r, nil
 }
@@ -230,9 +282,42 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 				original.OwnerDisplayName = nullable.NewNullableWithValue(name)
 			}
 		}
+		if original.Slug == nil {
+			var savedSlug string
+			if e := s.tx.QueryRow(s.ctx, "SELECT slug FROM sites WHERE id=$1", original.SiteId).Scan(&savedSlug); e == nil {
+				original.Slug = &savedSlug
+			}
+		}
+		if !original.PrimaryEntrypoint.IsSpecified() {
+			original.PrimaryEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+			if summary, e := loadPrimaryEntrypointSummary(s.ctx, s.tx, original.SiteId); e == nil && summary != nil {
+				original.PrimaryEntrypoint = nullable.NewNullableWithValue(*summary)
+			}
+		}
+		if !original.DefaultEntrypoint.IsSpecified() {
+			original.DefaultEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+			if summary, e := loadDefaultEntrypointSummary(s.ctx, s.tx, original.SiteId); e == nil && summary != nil {
+				original.DefaultEntrypoint = nullable.NewNullableWithValue(*summary)
+			}
+		}
+		if original.ServingReady == nil {
+			pubID, pubErr := original.CurrentPublicationId.Get()
+			primary, priErr := original.PrimaryEntrypoint.Get()
+			ready := original.ServingState == "serving" && pubErr == nil && pubID != "" && priErr == nil && primary.Verified
+			original.ServingReady = &ready
+		}
 		return &projectResponse{status: 201, body: original, etag: savedTag}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if s.api != nil && strings.TrimSpace(s.api.renderer.PublicURL) != "" {
+		if err = ensureBootstrapRuntimeTx(s.ctx, s.tx, p.OrganizationId, s.api.renderer); err != nil {
+			return nil, err
+		}
+	}
+	slug, err := allocateSiteSlug(s.ctx, s.tx, p.OrganizationId, name)
+	if err != nil {
 		return nil, err
 	}
 	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), ProductVersionId: p.DefaultProductVersionId, AccessMode: "public", ThemePreset: template}
@@ -241,8 +326,23 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 	}
 	id, version := newEntityID("site"), randomSecretToken()
 	data, _ := json.Marshal(d)
-	if _, err = s.tx.Exec(s.ctx, "INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) VALUES($1,$2,$3,$4,$5)", id, project, owner, data, version); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7)", id, project, p.OrganizationId, owner, slug, data, version); err != nil {
 		return nil, err
+	}
+	if defaultRT, hasDefaultRT, rtErr := loadActiveDefaultManagedRuntime(s.ctx, s.tx, p.OrganizationId); rtErr != nil {
+		return nil, rtErr
+	} else if hasDefaultRT {
+		if dScheme, dHost, dBasePath, dErr := deriveManagedEntrypoint(defaultRT, slug); dErr == nil {
+			if _, err = s.tx.Exec(s.ctx, `
+				INSERT INTO site_entrypoints(
+					id, site_id, runtime_id, kind, scheme, host, base_path,
+					renderer_url, priority, verified, is_primary, state,
+					verified_at, metadata_version
+				) VALUES ($1, $2, $3, 'managed_default', $4, $5, $6, NULL, 0, true, true, 'active', clock_timestamp(), $7)`,
+				newEntityID("ept"), id, defaultRT.dto.RuntimeId, dScheme, dHost, dBasePath, randomSecretToken()); err != nil {
+				return nil, err
+			}
+		}
 	}
 	r, err := s.loadSite(id, p, false)
 	if err != nil {

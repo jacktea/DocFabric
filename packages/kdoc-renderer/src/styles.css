@@ -698,6 +698,147 @@
   color: var(--kdoc-muted);
 }
 
+/* ADR-055: a documentRef marker shows the referenced block's text in a
+ * floating layer. The shared renderer emits this markup for the published
+ * reader and the admin site preview; the editor node view mirrors it. */
+.kdoc-body .kdoc-ref-wrapper {
+  position: relative;
+  margin: var(--kdoc-gap-block) 0;
+}
+
+.kdoc-body .kdoc-anchor-highlight {
+  outline: 2px solid var(--kdoc-brand, #5540d9);
+  outline-offset: 2px;
+  background-color: rgba(85, 64, 217, 0.08);
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+  border-radius: 4px;
+}
+
+.kdoc-body .kdoc-ref-marker {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kdoc-body .kdoc-ref-marker:hover,
+.kdoc-body .kdoc-ref-marker:focus-visible {
+  border-color: var(--kdoc-brand);
+}
+
+.kdoc-body .kdoc-ref-marker.kdoc-ref-static {
+  cursor: default;
+}
+
+.kdoc-body .kdoc-ref-marker.kdoc-ref-static:hover {
+  border-color: var(--kdoc-border);
+}
+
+.kdoc-body .kdoc-ref-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.kdoc-body .kdoc-ref-preview {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--kdoc-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Fallback placement for no-JS surfaces. Interactive surfaces call
+ * positionKdocPopover(), which switches this layer to fixed coordinates and
+ * clamps it inside the viewport (ADR-055 excerpt layer placement). */
+.kdoc-body .kdoc-ref-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 1rem));
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--kdoc-border);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  background: var(--kdoc-page);
+  box-shadow: 0 10px 30px rgb(15 23 42 / 18%);
+  overscroll-behavior: contain;
+}
+
+.kdoc-body .kdoc-ref-popover-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--kdoc-border);
+  padding-bottom: 0.4rem;
+}
+
+.kdoc-body .kdoc-ref-popover-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.kdoc-body .kdoc-ref-source {
+  color: var(--kdoc-muted);
+  font-size: 0.75rem;
+}
+
+.kdoc-body .kdoc-ref-close {
+  margin-inline-start: auto;
+  border: 0;
+  padding: 0 0.2rem;
+  background: transparent;
+  color: var(--kdoc-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kdoc-body .kdoc-ref-popover-body {
+  padding-top: 0.5rem;
+}
+
+.kdoc-body .kdoc-ref-popover-body > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-body .kdoc-ref-popover-body > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-body .kdoc-ref-popover-body .kdoc-missing {
+  margin: 0;
+}
+
+.kdoc-body .kdoc-ref-open {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--kdoc-link);
+}
+
 .kdoc-body .kdoc-missing {
   border: 1px dashed var(--kdoc-border);
   border-radius: 6px;

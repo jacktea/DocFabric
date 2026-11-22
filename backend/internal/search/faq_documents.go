@@ -378,8 +378,8 @@ func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte,
 	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
 		return nil, fmt.Errorf("parse publication manifest: %w", err)
 	}
-	if manifest.Schema != "publication" || manifest.Version != 1 {
-		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1", manifest.Schema, manifest.Version)
+	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2) {
+		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1 or v2", manifest.Schema, manifest.Version)
 	}
 	if manifest.PublicationID != publicationID {
 		return nil, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)

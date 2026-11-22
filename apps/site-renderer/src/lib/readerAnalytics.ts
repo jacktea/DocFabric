@@ -6,9 +6,14 @@
 // every failure is swallowed and reported as a non-blocking UI state.
 
 export interface ReaderAnalyticsConfig {
-  siteId: string;
-  /** Empty means same-origin private SSR; otherwise the Core origin. */
-  coreBaseUrl: string;
+  /** P3-T022 managed same-origin gateway, already mount-prefixed. */
+  analyticsEndpoint?: string;
+  /** Static SSG export only: explicit Core origin and Site identity. */
+  siteId?: string;
+  /** Empty means same-origin SSR; otherwise the Core origin. */
+  coreBaseUrl?: string;
+  /** Managed entrypoint prefix for same-origin gateway calls (P3-T021). */
+  mountPrefix?: string;
 }
 
 export interface FeedbackTally {
@@ -26,8 +31,12 @@ export function analyticsApiUrl(
   config: ReaderAnalyticsConfig,
   suffix: string,
 ): string {
+  if (config.analyticsEndpoint) {
+    return `${config.analyticsEndpoint.replace(/\/$/, "")}/${suffix}`;
+  }
   const base = (config.coreBaseUrl ?? "").replace(/\/$/, "");
-  return `${base}/api/v1/public/sites/${config.siteId}/analytics/${suffix}`;
+  const mountPrefix = config.mountPrefix ?? "";
+  return `${mountPrefix}${base}/api/v1/public/sites/${config.siteId}/analytics/${suffix}`;
 }
 
 export function normalizeVisitorSession(
@@ -101,12 +110,10 @@ export function utcDayKey(date: Date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function voteStorageKey(
-  siteId: string,
-  route: string,
-  day: string,
-): string {
-  return `docfabric.feedback.v1:${siteId}:${day}:${route}`;
+/** Local per-day vote memory. `scope` is a viewer-side page scope (the reader
+ * never learns the Site id in the managed runtime), not an internal identity. */
+export function voteStorageKey(scope: string, day: string): string {
+  return `docfabric.feedback.v1:${day}:${scope}`;
 }
 
 export type StoredVote = "helpful" | "not_helpful";
@@ -164,9 +171,10 @@ function parseTally(value: unknown): FeedbackTally | null {
   };
 }
 
-// Remote mode is cross-origin and anonymous; private mode is same-origin and
-// must carry the reader's own credential to the middleware proxy.
+// Remote static exports are cross-origin and anonymous; the managed runtime
+// is same-origin and must carry the reader's own credential to the gateway.
 function requestCredentials(config: ReaderAnalyticsConfig): RequestCredentials {
+  if (config.analyticsEndpoint) return "same-origin";
   return config.coreBaseUrl ? "omit" : "same-origin";
 }
 

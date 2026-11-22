@@ -2,9 +2,8 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记并已完成两项（Done / self_review_passed）：`P3-T028` 管理端内嵌 `/admin`、`P3-T029` renderer/Go 镜像与 compose `apps` profile（证据 [P3-T028](../evidence/P3-T028.md)、[P3-T029](../evidence/P3-T029.md)）；P3-E08 站点 slug 与默认托管地址 1:1 派生收敛（P3-T030～P3-T031）于 2026-11-20 登记，两项均已完成（Done / `self_review_passed`，自审；`P3-T030` 迁移/Core/契约、`P3-T031` Admin 交互与真实栈联合验收；证据 [P3-T030](../evidence/P3-T030.md)、[P3-T031](../evidence/P3-T031.md)）。2026-11-21 登记 P3-E09（P3-T032～P3-T036，五项均已完成）：按 [ADR-055](../../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役显式跨站点引用，改为作者侧文档身份链接、发布期文字降级与冻结段落摘录；`P3-T032` 已完成 KDoc V1 收敛、Publication V2 合同、OpenAPI `0.76.0`、跨站点退役与迁移 `0056`（Done / `self_review_passed`，自审，证据 [P3-T032](../evidence/P3-T032.md)）；`P3-T033` 已完成 Core/Worker 链接降级、摘录冻结、诊断/告警/Audience 风险、V2 写入与迁移 `0057`（OpenAPI `0.77.0`；Done / `self_review_passed`，自审，证据 [P3-T033](../evidence/P3-T033.md)）；`P3-T036` 已完成真实栈联合验收与数据清理演练（41 PASS / 0 unverified；证据 [P3-T036](../evidence/P3-T036.md)），P3-E09 批次已收口。2026-11-21 用户直报增补 `P3-T037`（阅读浮层、整篇文档链接、导航文档层级、搜索前缀与侧栏计数）已完成 Done / `self_review_passed`（自审，证据 [P3-T037](../evidence/P3-T037.md)）。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后 2026-11-16～17 的跨站点文档引用批次 P3-E04（P3-T015～T019）亦已全部 Done / self_review_passed。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 ## P3-E01
 
 Site Configuration & Resolution
@@ -51,3 +50,59 @@ Reader & Publishing Acceptance
 - [P3-T019](P3-T019.md)：作者入口与端到端联合验收，Done / self_review_passed（自审），见[证据](../evidence/P3-T019.md)。
 
 ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解析与受控 Reader 导航；P3-T019 已交付作者入口（OpenAPI 0.64.0 / 172 操作、`EditorialKDoc` 联合 V1／V2、`DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 默认关闭的写入开关、联合权限选择读、真实两站与停写回退联合验收）；P3-E04 全部交付，未 push／merge／deploy。
+
+## P3-E05
+
+### 统一站点渲染运行时、受管访问入口与后台直达闭环（2026-11-19，进行中）
+
+[统一站点运行时 Spec](../../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md) · [实施计划](../../plans/site-runtime-delivery-plan.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T020](P3-T020.md)：站点运行时（`SiteRuntime`）与受管入口契约、迁移与 Core API（Stage A），Done / `self_review_passed`（自审；OpenAPI `0.72.0` / 187 操作、迁移 `0052` / 130 表、Core `SiteRuntime`/`SiteEntrypoint`/`resolve` 与异步失效推送）
+- [P3-T021](P3-T021.md)：`site-renderer` 升级为无状态多站点统一运行时与不可变缓存（Stage B-1），Done / `self_review_passed`（自审；默认 multi-site server、`/_healthz` 与令牌失效端点、2～5s 解析缓存、SHA-256 single-flight Public 物化与 `/_pub` immutable 资源、Restricted 零缓存、`mountPrefix` 贯通与 legacy `basePath` 兼容、fixture/export/private 回归）
+- [P3-T022](P3-T022.md)：读者端全链路同源网关与受限站点本地账号登录（Stage B-2），Done / `self_review_passed`（自审；`{mountPrefix}/_gateway/{search,analytics/*}` 服务端代理、`/_docfabric/follow|arrive` 原 Host/全路径透明转发与单次消费、受限 401 OIDC+本地账号双入口与多组织选择、会话 Cookie 回种与站内 `returnTo` 校验、managed 公开 HTML 零 `siteId`/`coreBaseUrl`；site-renderer 104 tests）
+- [P3-T023](P3-T023.md)：管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断（Stage C-1），Done / `self_review_passed`（自审；组织导航「站点渲染器」路由、真实 Core `SiteRuntime` 服务（强 ETag/`If-Match`、`Idempotency-Key`、401/403/404/409/412/422/428 映射）、管理员新建/编辑/设默认/停用与 Core 侧一键探活、成员只读且双重隐藏 `internalUrl`、412 保留输入与确认重载、部署环境变量指引与离线 fixture；`apps/admin-web` lint 0 / 541 tests / build 0）
+- [P3-T024](P3-T024.md)：管理端站点域名入口配置与全链路「访问真实站点」直达闭环（Stage C-2），Done / `self_review_passed`（自审；站点「域名与入口」页签、0.72.0 入口/slug 服务与强 ETag 412 保留输入、运行时切换与不可逆撤销、外部静态导出指引、共享 `OpenLiveSiteButton` 四触点与五种访问状态、成员只读/归档冻结；`apps/admin-web` lint 0 / 552 tests / build 0）
+- [P3-T025](P3-T025.md)：统一站点运行时全栈联合验收、本地工作流与文档收口（Stage D），Done / `self_review_passed`（自审；真实隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/单一多站点 Renderer + Chromium 共 57 条 PASS，覆盖多站直达、公开 HTML 零内部标识与同源网关、激活/回滚/停用即时生效、受限本地登录与撤权 403、公开/受限跨站跳转、防接管、export/fixture、axe 0 与 1440/390；证据见 [P3-T025](../evidence/P3-T025.md)）
+
+## P3-E06
+
+### 站点访问入口生命周期：撤销后可还原、彻底删除（释放占位）（2026-11-20）
+
+[入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) · [实施计划](../../plans/site-entrypoint-lifecycle-plan.md)。`P3-T026` 与 `P3-T027` 均已完成（自审），`P3-E06` 联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审；联合证据 [P3-E06](../evidence/P3-E06.md)）；依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T026](P3-T026.md)：站点入口还原（撤销后同站点自助恢复；`managed_default` 直接恢复，`custom_domain`/`external` 强制重新验证；OpenAPI `0.73.0` / 188 操作、迁移 `0053`），Done / `self_review_passed`（自审；同站点还原 + 跨站点 404 + 幂等 + 归档 409 + 非 managed 必须重置 verified 的触发器兜底 + 审计 + Admin「已撤销历史 → 还原」1440/390 axe 0；证据 [P3-T026](../evidence/P3-T026.md)）
+- [P3-T027](P3-T027.md)：站点入口释放（彻底删除语义；`revoked → released` 终态、部分唯一索引释放 `(host, basePath)`、`allocateSiteSlug` 忽略已释放占位；OpenAPI `0.74.0` / 189 操作、迁移 `0054`），Done / `self_review_passed`（自审；active 409 + confirmTarget 422 + 幂等 + 终态 409 + 跨站重新登记/验证 + released slug 复用 + 审计 + Admin「彻底删除」/只读已释放区 1440/390 axe 0；证据 [P3-T027](../evidence/P3-T027.md)）
+- `P3-E06` 联合收口：真实栈同一次运行串联两项（`managed_default` 恢复即服务、`custom_domain` 重新验证前后 404→200、释放 409/422/终态与 DELETE 拒绝、跨站重新登记、slug 复用、审计与强 ETag），Admin 联合态只读区 axe 0；Done / `self_review_passed`（自审；80 条 report PASS / 0 unverified；证据 [P3-E06](../evidence/P3-E06.md)）
+
+## P3-E07
+
+### 部署打包收口：管理端嵌入 Core 与三单元交付（2026-11-20）
+
+[部署打包 Spec](../../design/deployment-packaging-spec.md) · [ADR-054](../../adr/ADR-054-console-embedding-and-deployment-packaging.md)（含 UI 密钥界面、renderer 维护页、Go 化 renderer 等否决记录）· [实施计划](../../plans/deployment-packaging-plan.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T028](P3-T028.md)：admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin` 同源托管、`DOCFABRIC_ADMIN_BASE` 注入 `/admin/` base、`console:embed` 构建编排、immutable/no-store 缓存头、同源 Origin 始终放行、路由/穿越回归；零契约变更；dev 工作流不变），Done / `self_review_passed`（自审；占位态与真实产物态 build/vet/test、admin 565 tests、真实栈浏览器登录→组织→项目→文档列表 + 14 PASS；证据 [P3-T028](../evidence/P3-T028.md)）
+- [P3-T029](P3-T029.md)：部署编排收口（renderer 容器镜像、Go 二进制镜像、compose `apps` profile 一条命令全栈、`DOCFABRIC_RENDERER_SECRET` 生成与注入口径文档、容器拓扑联合验收含受限站点回归），Done / `self_review_passed`（自审；多阶段非 root 镜像与 distroless server/worker、`gen-secret`/healthcheck 子命令、六服务 healthy + 浏览器登录/建站/发布/直达 + 激活 27ms/回滚 24ms + 受限 401/no-store/Vary/403 + `ALLOW_LOOPBACK=false` SSRF 正例，容器验收 15 PASS；零契约变更；证据 [P3-T029](../evidence/P3-T029.md)）
+- 批次门槛复核：2026-11-20 **Pass / `self_review_passed`**（自审，基线 `76b607e`，不写新功能）：容器 e2e 复跑 15 PASS / 0 unverified（激活 21ms / 回滚 29ms、镜像 ID 与交付一致）、`core:integration` 3549 / 189 / 1493、admin 565、renderer 104、`admin-console-browser` 14 PASS、`validate-contracts` / `codegen:check` / 根 `lint` 全 0；文档面核对一致并修正部署打包 Spec 头部过期声明（证据 [P3-E07](../evidence/P3-E07.md)）
+
+## P3-E08
+
+### 站点 slug 与默认托管地址 1:1 派生收敛（2026-11-20，已完成）
+
+[ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) · [实施计划](../../plans/site-slug-derived-address-plan.md) · 关联 [入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md)（`managed_default` 部分已被增补取代）。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁；两项均已 Done / `self_review_passed`（自审，非独立审查）。
+
+- [P3-T030](P3-T030.md)：平台默认地址派生语义（迁移 `0055`、OpenAPI `0.75.0`/190 操作、`setSiteDefaultRuntime`、`Site.defaultEntrypoint`、`ENTRYPOINT_MANAGED_DERIVED`、managed 行原地迁移与存量收敛），2026-11-20 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T030](../evidence/P3-T030.md)，真实栈改 slug/切运行时/级联/跨组织 409 全过）。
+- [P3-T031](P3-T031.md)：管理端「slug 即地址」交互（slug 地址预览、只读平台入口、租户生命周期保留、`primaryEntrypoint ?? defaultEntrypoint`）与真实栈联合验收，2026-11-20 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T031](../evidence/P3-T031.md)，26 场景 PASS（日志 27 条含完成行）含 axe 0/1440/390、412 保留草稿、级联冲突回滚与租户全生命周期）。
+
+## P3-E09
+
+### 作者侧文档链接、发布期降级与冻结段落摘录（2026-11-21，已完成）
+
+[ADR-055](../../adr/ADR-055-author-centric-document-links-and-excerpts.md) · [实施计划](../../plans/document-links-excerpts-plan.md)。退役 ADR-049 的显式跨站点引用模型：作者只存 Document/Space 身份；文档间链接目标不在本 Publication 可见集合时退化为作者文字；`documentRef + blockId` 在构建时冻结目标块内容，Reader 以标记 + hover/聚焦/点按浮层呈现；跨站点语法、作者入口、follow/arrive、handoff 与三张表整体删除，不做兼容。内容清理与迁移 `0056` 见实施计划 §4。依赖与 Owner 以 [registry.json](../registry.json) 为准；`P3-T032`、`P3-T033`、`P3-T034`、`P3-T035` 已完成（Done / `self_review_passed`，自审；证据 [P3-T032](../evidence/P3-T032.md)、[P3-T033](../evidence/P3-T033.md)、[P3-T034](../evidence/P3-T034.md)、[P3-T035](../evidence/P3-T035.md)），`P3-T036` 已完成（Done / `self_review_passed`，自审；真实栈联合验收 41 PASS / 0 unverified、数据清理演练 0055/130 → 0057/128、三处验收交互缺陷修复，证据 [P3-T036](../evidence/P3-T036.md)）；P3-E09 五项全部完成，批次已收口。
+
+- [P3-T032](P3-T032.md)：KDoc V1 收敛、Publication V2 `excerpts[]`、OpenAPI/生成物、跨站点合同删除与迁移 `0056`，Done / `self_review_passed`（自审；OpenAPI `0.76.0` / 189 操作、迁移 `0056` / 127 表、清理 dry-run ROLLBACK）
+- [P3-T033](P3-T033.md)：Core/Worker 链接降级、摘录冻结、诊断/告警与 Audience 风险，Done / `self_review_passed`（自审；OpenAPI `0.77.0` / 189 操作、迁移 `0057` / 128 表、V2 写入与 `sourceLocale` 多语言消歧、诊断表与 7 个告警码、V1/V2 构建）
+- [P3-T034](P3-T034.md)：Admin 文本块级引用选择、移除跨站入口、编辑态预览点击/浮层、站点预览 V2 与快照引用诊断，Done / `self_review_passed`（自审；零契约变更，OpenAPI `0.77.0` / 189 操作、迁移 `0057` / 128 表；admin 580 tests、kdoc-editor 63、kdoc-renderer 18）
+- [P3-T035](P3-T035.md)：共享渲染器/Reader Publication V2 摘录浮层、跨站运行时代码删除，Done / `self_review_passed`（自审；零契约变更，OpenAPI `0.77.0` / 189 操作、迁移 `0057` / 128 表；kdoc-renderer 34 tests、site-renderer 113 tests、V2 离线 fixture 与真实进程 4 PASS）
+- [P3-T036](P3-T036.md)：真实栈联合验收与数据清理演练，Done / `self_review_passed`（自审；隔离 PG/RustFS/Meili + 真实 Core/Worker/Admin/Renderer + Chromium **41 PASS / 0 unverified**；Audience 风险、链接/摘录矩阵、hover/键盘/触屏、axe 1440/390、V1/V2/回滚、受限鉴权、权限与 Admin 发布页/预览；数据清理 0055/130 表 → 0057/128 表；修复触屏 tap、Admin 预览 hover→click、锚点跳转高亮；证据 [P3-T036](../evidence/P3-T036.md)）
+- [P3-T037](P3-T037.md)：用户直报阅读/编排修复，Done / `self_review_passed`（自审；OpenAPI `0.78.0` / 189 操作、迁移 `0058` / 128 表；摘录浮层 fixed 夹取/滚动重定位/打开原文锚点，page 子节点导航，行内整篇文档链接，搜索挂载前缀，知识空间侧栏计数；证据 [P3-T037](../evidence/P3-T037.md)）；2026-11-21 follow-up 完成真实栈 **55 PASS / 0 unverified** 复核与五项缺陷修复（浮层向上翻转、Admin 预览点击、编辑器 NodeView 点击、Admin 预览 SVG、阅读端层级可视）
+

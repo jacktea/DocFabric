@@ -30,6 +30,7 @@ import {
   EditorError,
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+import type { InlineHighlightTarget } from "@docfabric/kdoc-editor/core";
 import {
   compareRevisions,
   lineDiff,
@@ -76,6 +77,10 @@ export interface RevisionReviewProps {
   scenario?: string;
   initialView?: ReviewViewMode;
   highlightBlockId?: string | null;
+  /** P8-T008: inline target context; block_link marks are matchable in the
+   * rendered preview (`a[href="#targetId"]`), documentRef cards are not
+   * (the card DOM carries only the node's own id) and fall back to block. */
+  highlightInlineTarget?: InlineHighlightTarget | null;
   onBack?: () => void;
 }
 
@@ -114,6 +119,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   scenario = "",
   initialView,
   highlightBlockId,
+  highlightInlineTarget,
   onBack,
 }) => {
   const service = useMemo(() => {
@@ -312,8 +318,23 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "center" });
     target.classList.add("block-highlight");
-    return () => target.classList.remove("block-highlight");
-  }, [fullPreview, highlightBlockId, viewMode]);
+    // P8-T008: flash the exact link text inside the block when the deep link
+    // carries a block_link inline target. Rendered documentRef cards carry no
+    // documentId in their DOM, so document_reference falls back to the block.
+    let inlined: Element[] = [];
+    if (highlightInlineTarget?.referenceType === "block_link") {
+      inlined = [
+        ...target.querySelectorAll(
+          `a[href="#${CSS.escape(highlightInlineTarget.targetId)}"]`,
+        ),
+      ];
+      for (const el of inlined) el.classList.add("block-inline-highlight");
+    }
+    return () => {
+      target.classList.remove("block-highlight");
+      for (const el of inlined) el.classList.remove("block-inline-highlight");
+    };
+  }, [fullPreview, highlightBlockId, highlightInlineTarget, viewMode]);
   useEffect(() => {
     if (!targetRev) {
       setFullPreview(null);

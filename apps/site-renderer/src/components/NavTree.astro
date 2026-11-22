@@ -1,15 +1,23 @@
 ---
 import type { PublicationManifest, NavNode } from "../types";
 import { navSections, type NavSection } from "../lib/site";
+import { withMountPrefix } from "../lib/routes";
 
 interface Props {
   manifest: PublicationManifest;
   currentLocale: string;
   currentRoute: string | null;
+  mountPrefix?: string;
   navId?: string;
 }
 
-const { manifest, currentLocale, currentRoute, navId } = Astro.props;
+const {
+  manifest,
+  currentLocale,
+  currentRoute,
+  mountPrefix = "",
+  navId,
+} = Astro.props;
 const sections = navSections(manifest, currentLocale);
 const UNAVAILABLE_TITLE: Record<string, string> = {
   faq: "请通过站点 FAQ 导航进入",
@@ -26,10 +34,20 @@ const UNAVAILABLE_TITLE: Record<string, string> = {
       )}
       <ul class="nav-page-list">
         {section.entries.map((entry) => (
-          <li class="nav-page-item">
-            {entry.kind === "document" && entry.route ? (
+          <li
+            class:list={["nav-page-item", entry.depth > 0 && "nav-page-nested"]}
+            data-depth={entry.depth}
+            style={
+              entry.depth > 0
+                ? `padding-inline-start: ${entry.depth * 0.8}rem; --nav-depth-indent: ${entry.depth * 0.8}rem`
+                : undefined
+            }
+          >
+            {entry.kind === "group" ? (
+              <span class="nav-subgroup-label">{entry.label}</span>
+            ) : entry.kind === "document" && entry.route ? (
               <a
-                href={entry.route}
+                href={withMountPrefix(mountPrefix, entry.route)}
                 class={entry.route === currentRoute ? "active" : ""}
                 aria-current={entry.route === currentRoute ? "page" : undefined}
               >

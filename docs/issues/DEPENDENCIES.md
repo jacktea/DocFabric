@@ -4,7 +4,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-全部 Issue 与 Gate 均为 Done；当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
+全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）；`P3-E07` 部署打包收口（`P3-T028`、`P3-T029`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；`P3-E08` 站点 slug 与默认托管地址 1:1 派生收敛（`P3-T030`、`P3-T031`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，自审；证据 [P3-T030](evidence/P3-T030.md)、[P3-T031](evidence/P3-T031.md)）。2026-11-21 登记 `P3-E09`（`P3-T032`～`P3-T036`）：按 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役跨站点引用，改为作者侧文档身份链接、发布期文字降级与 Publication V2 冻结段落摘录；`P3-T032` 已完成合同/迁移、`P3-T033` 已完成 Core/Worker 构建语义、`P3-T034` 已完成 Admin 编校与站点预览、`P3-T035` 已完成 Reader/共享渲染器 V2 摘录浮层与跨站运行时代码删除（均 Done / `self_review_passed`，自审，证据 [P3-T032](evidence/P3-T032.md)、[P3-T033](evidence/P3-T033.md)、[P3-T034](evidence/P3-T034.md)、[P3-T035](evidence/P3-T035.md)），`P3-T036` 已完成（Done / `self_review_passed`，自审，证据 [P3-T036](evidence/P3-T036.md)）；P3-E09 批次五项全部完成并收口，registry 当前无 Planned/Ready 任务，后续由用户调度。批次增补依赖见下方各节。
 
 ## Gate 汇总
 
@@ -194,3 +194,57 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P2-T071](phase-2/P2-T071.md) | P2-T068, P8-EXIT |
 | [P2-T072](phase-2/P2-T072.md) | P2-T070, P2-T071 |
 | [P2-T073](phase-2/P2-T073.md) | P2-T069, P2-T072 |
+
+## 2026-11-19 P3-E05 统一站点渲染运行时、受管访问入口与后台直达闭环
+
+六项均已 Done / `self_review_passed`（自审），批次于 2026-11-20 收口；证据 [P3-T025](evidence/P3-T025.md)。[实施计划](../plans/site-runtime-delivery-plan.md) · [Spec](../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T020](phase-3/P3-T020.md) | P3-EXIT, P3-T018, P7-EXIT, P2-T073 |
+| [P3-T021](phase-3/P3-T021.md) | P3-T020 |
+| [P3-T022](phase-3/P3-T022.md) | P3-T021, P7-T009, P8-EXIT |
+| [P3-T023](phase-3/P3-T023.md) | P3-T020, P2-T067 |
+| [P3-T024](phase-3/P3-T024.md) | P3-T020, P3-T023, P2-T067 |
+| [P3-T025](phase-3/P3-T025.md) | P3-T022, P3-T024 |
+
+## 2026-11-20 P3-E06 站点访问入口生命周期：还原与释放
+
+`P3-T026` 与 `P3-T027` 均已完成（Done / `self_review_passed`，证据 [P3-T026](evidence/P3-T026.md)、[P3-T027](evidence/P3-T027.md)）；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，自审，证据 [P3-E06](evidence/P3-E06.md)），不重开 `P3-EXIT` 历史结论。[实施计划](../plans/site-entrypoint-lifecycle-plan.md) · [Spec](../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T026](phase-3/P3-T026.md) | P3-T024, P3-T025（Done） |
+| [P3-T027](phase-3/P3-T027.md) | P3-T026（Done） |
+
+## 2026-11-20 P3-E07 部署打包收口：管理端嵌入 Core 与三单元交付
+
+`P3-T028` 管理端内嵌 `/admin` 与 `P3-T029` renderer/Go 镜像 + compose `apps` profile 均已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；批次门槛复核已于 2026-11-20 在基线 `76b607e` 上完成，交付验证全部复现（容器 e2e 15 PASS、`core:integration` 3549/189/1493、admin 565、renderer 104、契约与 lint 全 0），Pass / `self_review_passed`（自审，证据 [P3-E07](evidence/P3-E07.md)）。后续由用户调度。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T028](phase-3/P3-T028.md) | P7-T009（Done） |
+| [P3-T029](phase-3/P3-T029.md) | P3-T028（Done）, P3-T025（Done） |
+
+## 2026-11-20 P3-E08 站点 slug 与默认托管地址 1:1 派生收敛
+
+`P3-T030`（迁移/契约/Core）与 `P3-T031`（Admin/联合验收）于 2026-11-20 登记，均已 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T030](evidence/P3-T030.md)、[P3-T031](evidence/P3-T031.md)）。目标语义：`managed_default` 改为 slug 一对一原地派生（无撤销/还原/释放），`custom_domain`/`external` 保留三态生命周期；`sites.slug` 组织内唯一，`(host, basePath)` 地址空间全局唯一。[实施计划](../plans/site-slug-derived-address-plan.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T030](phase-3/P3-T030.md) | P3-T025（Done）, P3-T027（Done） |
+| [P3-T031](phase-3/P3-T031.md) | P3-T030 |
+
+## 2026-11-21 P3-E09 作者侧文档链接、发布期降级与冻结段落摘录
+
+`P3-T032`～`P3-T036` 于 2026-11-21 登记；`P3-T032`、`P3-T033`、`P3-T034`、`P3-T035` 已完成（Done / `self_review_passed`，自审，证据 [P3-T032](evidence/P3-T032.md)、[P3-T033](evidence/P3-T033.md)、[P3-T034](evidence/P3-T034.md)、[P3-T035](evidence/P3-T035.md)），`P3-T036` 已完成（Done / `self_review_passed`，自审，证据 [P3-T036](evidence/P3-T036.md)）。按 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役 ADR-049 跨站点引用：KDoc 保持 V1，`documentRef` 要求 `blockId`；Publication 升 V2 并新增冻结 `excerpts[]`；文档间链接目标缺失退化为作者文字且不阻断构建；跨站点语法/入口/follow-arrive/handoff/三张表整体删除，旧 V2 内容按[实施计划](../plans/document-links-excerpts-plan.md)清理。T032 合同/迁移、T033 Core/Worker 构建语义、T034 Admin 编校与站点预览、T035 Reader V2 浮层与跨站运行时代码删除、T036 真实栈联合验收与数据清理演练均已落地；P3-E09 批次已收口。
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T032](phase-3/P3-T032.md) | P3-T031（Done）；T032 本身 Done / `self_review_passed` |
+| [P3-T033](phase-3/P3-T033.md) | P3-T032（Done）；T033 本身 Done / `self_review_passed` |
+| [P3-T034](phase-3/P3-T034.md) | P3-T032, P3-T033（Done）；T034 本身 Done / `self_review_passed` |
+| [P3-T035](phase-3/P3-T035.md) | P3-T032, P3-T033（Done）；T035 本身 Done / `self_review_passed` |
+| [P3-T036](phase-3/P3-T036.md) | P3-T033, P3-T034, P3-T035（均 Done）；T036 本身 Done / `self_review_passed` |
+
+P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。

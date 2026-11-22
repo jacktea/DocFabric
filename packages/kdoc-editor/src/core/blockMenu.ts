@@ -111,8 +111,6 @@ export function blockTypeIcon(
       return "snippet";
     case "documentRef":
       return "file-text";
-    case "crossSiteDocumentRef":
-      return "external-link";
     default:
       return "text-type";
   }
@@ -158,7 +156,6 @@ const INSERT_META: Record<
   attachment: { icon: "paperclip", tone: "sky" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
-  crossSiteDocumentRef: { icon: "external-link", tone: "indigo" },
 };
 
 const COMMON_ORDER: readonly string[] = [
@@ -168,7 +165,6 @@ const COMMON_ORDER: readonly string[] = [
   "table",
   "snippetRef",
   "documentRef",
-  "crossSiteDocumentRef",
 ];
 
 /** 将宿主传入或核心 insertKinds 分组为“基础（图标网格）”和“常用（列表）”。 */

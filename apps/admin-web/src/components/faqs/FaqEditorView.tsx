@@ -63,10 +63,6 @@ import {
   HttpSnippetService,
 } from "../../services/snippetService.ts";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
-import {
-  HttpDocumentService,
-  defaultDocumentService,
-} from "../../services/documentService.ts";
 import type {
   CoreEditorialAction,
   CoreFaq,
@@ -257,7 +253,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [addLocaleTarget, setAddLocaleTarget] = useState<string | null>(null);
   const [assetPickerRequest, setAssetPickerRequest] =
     useState<KdocAssetRequest | null>(null);
-  const [documentPickerOpen, setDocumentPickerOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [conflict, setConflict] = useState<FaqConflictContext | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
@@ -999,19 +994,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               答案（ANSWER · 受限块集合）
             </div>
             <p className="text-[10px] text-muted-foreground mb-2">
-              可用块：段落、项目符号/编号列表、引用、提示块（callout）、相关文档、图片、代码块；不提供标题/表格/Tabs/API
-              引用/步骤。
+              可用块：段落、项目符号/编号列表、引用、提示块（callout）、图片、代码块；不提供标题/表格/Tabs/API
+              引用/步骤，也不提供文档段落摘录入口。
             </p>
             <div className="mb-2 flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="xs"
-                type="button"
-                disabled={!writable || previewMode}
-                onClick={() => setDocumentPickerOpen(true)}
-              >
-                + 相关文档
-              </Button>
               <Button
                 variant="outline"
                 size="xs"
@@ -1068,7 +1054,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     uploadEditorImage(assetService, projectId, file)
                   }
                   onRequestAsset={(request) => setAssetPickerRequest(request)}
-                  onRequestDocumentRef={() => setDocumentPickerOpen(true)}
                 />
               </div>
             ) : (
@@ -1359,7 +1344,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <div className="text-[11px] text-muted-foreground">解析中…</div>
             ) : relatedDocs.items.length === 0 ? (
               <div className="text-[11px] text-muted-foreground">
-                答案中没有 documentRef 引用；使用答案上方「+ 相关文档」插入。
+                答案中的文档引用仅作为已有内容显示；FAQ 段落摘录入口尚未开放。
               </div>
             ) : (
               <ul className="space-y-1.5">
@@ -1984,17 +1969,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
       {/* 相关文档选择（同 Project 文档）；插入锚点由引擎 handle 保留 */}
       {inlineLinks.picker}
-      {documentPickerOpen && (
-        <RelatedDocumentPicker
-          projectId={projectId}
-          demo={demoMode}
-          onPick={(documentId) => {
-            setDocumentPickerOpen(false);
-            kdocRef.current?.insertDocumentRef(documentId);
-          }}
-          onClose={() => setDocumentPickerOpen(false)}
-        />
-      )}
       <ConfirmAction
         open={pendingNavConfirm !== null}
         onOpenChange={(open) => {
@@ -2186,102 +2160,6 @@ const AddLocaleDialog: React.FC<{
 };
 
 /**
- * 相关文档选择：同 Project、当前主体可读的 Document（listProjectDocuments，
- * P2-T015 语义）。documentRef 不复制内容、不改目标文档所属 Space。
+ * FAQ 答案保留已有 documentRef 的只读渲染；P3-T034 隐藏了整篇文档插入入口，
+ * 段落摘录入口按 ADR-055 第一版不在 FAQ 开放。
  */
-const RelatedDocumentPicker: React.FC<{
-  projectId: string;
-  demo: boolean;
-  onPick: (documentId: string) => void;
-  onClose: () => void;
-}> = ({ projectId, demo, onPick, onClose }) => {
-  const [items, setItems] = useState<{ id: string; title: string }[] | null>(
-    null,
-  );
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      try {
-        // demo 模式走离线文档种子；真实模式与文档列表页同款 HttpDocumentService。
-        const service = demo
-          ? defaultDocumentService
-          : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS);
-        const res = await service.listDocuments(projectId, {});
-        if (!active) return;
-        setItems(res.documents.map((d) => ({ id: d.id, title: d.title })));
-      } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "加载文档失败");
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [projectId, demo]);
-  const filtered = (items ?? []).filter((d) =>
-    d.title.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  return (
-    <ModalDialog
-      label="选择相关文档"
-      title="插入相关文档"
-      layout="panel"
-      size="md"
-      onClose={onClose}
-      footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">
-            相关文档引用固定同 Project；unavailable/missing
-            状态不显示标题与摘要。
-          </span>
-          <Button type="button" variant="outline" onClick={onClose}>
-            取消
-          </Button>
-        </div>
-      }
-    >
-      <Input
-        type="text"
-        aria-label="搜索文档"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="搜索同 Project 文档标题"
-      />
-      <div className="max-h-72 overflow-y-auto space-y-1.5">
-        {error && (
-          <div
-            role="alert"
-            className="text-[13px] text-destructive-surface-foreground bg-destructive-surface border border-destructive-border rounded-lg px-3 py-2"
-          >
-            {error}
-          </div>
-        )}
-        {items === null && !error && (
-          <div className="text-[13px] text-muted-foreground text-center py-6">
-            正在加载文档…
-          </div>
-        )}
-        {items !== null && filtered.length === 0 && (
-          <div className="text-[13px] text-muted-foreground italic text-center py-6">
-            当前 Project 无可选文档
-          </div>
-        )}
-        {filtered.map((d) => (
-          <Button
-            variant="outline"
-            size="sm"
-            key={d.id}
-            type="button"
-            onClick={() => onPick(d.id)}
-            className="w-full justify-start text-left px-3 py-2"
-          >
-            <span className="font-medium text-foreground">
-              {d.title || d.id}
-            </span>
-          </Button>
-        ))}
-      </div>
-    </ModalDialog>
-  );
-};

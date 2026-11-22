@@ -1,0 +1,190 @@
+{
+  "schema": "publication",
+  "version": 2,
+  "publicationId": "airplm-v2-reader",
+  "site": {
+    "siteId": "airplm-help-center",
+    "projectId": "airplm",
+    "name": "AirPLM Help Center",
+    "access": { "mode": "public" }
+  },
+  "theme": {
+    "name": "default",
+    "tokens": {
+      "primaryColor": "#1A5E48",
+      "backgroundColor": "#FFFFFF",
+      "textColor": "#1A2821",
+      "fontFamily": "system-sans"
+    }
+  },
+  "locales": {
+    "default": "en",
+    "targets": ["en"],
+    "missingTranslation": "hide"
+  },
+  "productVersion": null,
+  "navigation": [
+    {
+      "targetLocale": "en",
+      "items": [
+        {
+          "kind": "page",
+          "id": "nav-guide",
+          "label": "Guide",
+          "target": { "kind": "document", "documentId": "guide" }
+        },
+        {
+          "kind": "page",
+          "id": "nav-target",
+          "label": "Target guide",
+          "target": { "kind": "document", "documentId": "target" }
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "documentId": "guide",
+      "spaceId": "space-guide",
+      "revision": 4,
+      "locale": { "target": "en", "actual": "en", "fallback": false },
+      "audience": "Public",
+      "title": "Guide",
+      "route": "/en/v1/guide",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "guide-intro",
+            "content": [{ "type": "text", "text": "Guide body" }]
+          },
+          {
+            "type": "paragraph",
+            "id": "guide-link",
+            "content": [
+              {
+                "type": "text",
+                "text": "Target guide",
+                "marks": [
+                  {
+                    "type": "documentLink",
+                    "attrs": {
+                      "occurrenceId": "link-target",
+                      "documentId": "target",
+                      "blockId": "target-block"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "id": "guide-anchors",
+            "content": [
+              {
+                "type": "text",
+                "text": "Jump to intro",
+                "marks": [
+                  { "type": "link", "attrs": { "href": "#guide-intro" } }
+                ]
+              },
+              { "type": "text", "text": " " },
+              {
+                "type": "text",
+                "text": "Jump to missing",
+                "marks": [
+                  { "type": "link", "attrs": { "href": "#missing-block" } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "documentRef",
+            "id": "ref-available",
+            "attrs": { "documentId": "target", "blockId": "target-block" }
+          },
+          {
+            "type": "documentRef",
+            "id": "ref-unavailable",
+            "attrs": { "documentId": "hidden", "blockId": "secret-block" }
+          }
+        ]
+      },
+      "bindings": {
+        "assets": [],
+        "snippets": [],
+        "documents": [
+          {
+            "blockId": "guide-link",
+            "occurrenceId": "link-target",
+            "documentId": "target",
+            "targetLocale": "en"
+          },
+          {
+            "blockId": "ref-available",
+            "documentId": "target",
+            "targetLocale": "en"
+          }
+        ],
+        "apis": []
+      }
+    },
+    {
+      "documentId": "target",
+      "spaceId": "space-guide",
+      "revision": 2,
+      "locale": { "target": "en", "actual": "en", "fallback": false },
+      "audience": "Public",
+      "title": "Target guide",
+      "route": "/en/v1/target",
+      "body": {
+        "schema": "kdoc",
+        "version": 1,
+        "type": "document",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "target-block",
+            "content": [{ "type": "text", "text": "Frozen target text" }]
+          }
+        ]
+      },
+      "bindings": { "assets": [], "snippets": [], "documents": [], "apis": [] }
+    }
+  ],
+  "snippets": [],
+  "faqs": [],
+  "apis": [],
+  "assets": [],
+  "resolution": { "hidden": [], "archivedSpaces": [] },
+  "excerpts": [
+    {
+      "sourceBlockId": "ref-available",
+      "sourceLocale": "en",
+      "available": true,
+      "target": {
+        "documentId": "target",
+        "revision": 2,
+        "locale": { "target": "en", "actual": "en", "fallback": false },
+        "title": "Target guide",
+        "blockId": "target-block",
+        "content": [
+          {
+            "type": "paragraph",
+            "id": "target-block",
+            "content": [{ "type": "text", "text": "Frozen target text" }]
+          }
+        ]
+      }
+    },
+    {
+      "sourceBlockId": "ref-unavailable",
+      "sourceLocale": "en",
+      "available": false
+    }
+  ]
+}

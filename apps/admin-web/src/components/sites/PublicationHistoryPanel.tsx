@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PublicationHistory,
   RollbackComparison,
+  Site,
   SiteService,
 } from "../../services/siteService.ts";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../patterns/index.ts";
 import { activationChanges } from "./siteActivation.ts";
 import { rollbackDocumentChanges } from "./siteRollback.ts";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import {
   formatBuildPrefix,
   formatSnapshotPrefix,
@@ -42,11 +44,16 @@ export function PublicationHistoryPanel({
   siteId,
   client,
   disabled,
+  liveSite,
+  onOpenEntrypoints,
   onChanged,
 }: {
   siteId: string;
   client: SiteService;
   disabled: boolean;
+  /** Current Site read model for the rollback success open-live action. */
+  liveSite?: Site;
+  onOpenEntrypoints?: () => void;
   onChanged: () => void;
 }) {
   const [history, setHistory] = useState<PublicationHistory | null>(null),
@@ -209,10 +216,21 @@ export function PublicationHistoryPanel({
       {success ? (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-surface-foreground"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-surface-foreground"
         >
-          <ConsoleIcon name="check_circle" size={16} />
-          回滚成功，已复用历史制品并追加切换记录。
+          <ConsoleIcon name="check_circle" size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            回滚成功，已复用历史制品并追加切换记录。
+          </span>
+          {liveSite ? (
+            <OpenLiveSiteButton
+              site={liveSite}
+              compact
+              size="xs"
+              testId="rollback-live"
+              onOpenEntrypoints={onOpenEntrypoints}
+            />
+          ) : null}
         </div>
       ) : null}
       {!loading && history

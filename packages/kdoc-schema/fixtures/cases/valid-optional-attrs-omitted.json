@@ -18,7 +18,8 @@
       "type": "documentRef",
       "id": "optional-doc-block",
       "attrs": {
-        "documentId": "document-1"
+        "documentId": "document-1",
+        "blockId": "optional-target-block"
       }
     },
     {

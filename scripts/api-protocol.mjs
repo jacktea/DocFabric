@@ -15,6 +15,8 @@ function listIdentity(item) {
     item.publicationId ??
     item.revision ??
     item.version ??
+    item.runtimeId ??
+    item.entrypointId ??
     item.siteId ??
     item.assetId ??
     item.snippetId ??
@@ -53,15 +55,7 @@ export function checkResponseSemantics(operation, status, input) {
         body.nextCursor === null || body.items.length > 0,
         "nonterminal page makes no progress",
       );
-      // P3-T019: each cross-site target row is a (Site, Document) pair, so one
-      // Site repeats across Documents; identity and ordering are the pair on
-      // the frozen server order (Site id, then Document id).
-      const identities =
-        operation === "listCrossSiteDocumentTargets"
-          ? body.items.map(
-              (/** @type {any} */ item) => `${item.siteId}|${item.documentId}`,
-            )
-          : body.items.map(listIdentity);
+      const identities = body.items.map(listIdentity);
       fail(
         new Set(identities).size === identities.length,
         "duplicate list identity",
@@ -359,6 +353,9 @@ export function checkResponseSemantics(operation, status, input) {
         "saveSnippetDraft",
         "approveSnippetRevision",
         "archiveSnippet",
+        "updateOrganizationSiteRuntime",
+        "updateSiteSlug",
+        "setSiteDefaultRuntime",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -531,6 +528,52 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (
+      [
+        "listOrganizationSiteRuntimes",
+        "createOrganizationSiteRuntime",
+        "getOrganizationSiteRuntime",
+        "updateOrganizationSiteRuntime",
+        "checkOrganizationSiteRuntimeHealth",
+      ].includes(operationId) &&
+      body.organizationId !== request.path?.organizationId
+    )
+      errors.push("SiteRuntime Organization mismatch");
+    if (
+      [
+        "getOrganizationSiteRuntime",
+        "updateOrganizationSiteRuntime",
+        "checkOrganizationSiteRuntimeHealth",
+      ].includes(operationId) &&
+      body.runtimeId !== request.path?.runtimeId
+    )
+      errors.push("SiteRuntime identity mismatch");
+    if (
+      [
+        "listSiteEntrypoints",
+        "createSiteEntrypoint",
+        "verifySiteEntrypoint",
+        "setSitePrimaryEntrypoint",
+        "revokeSiteEntrypoint",
+        "restoreSiteEntrypoint",
+        "releaseSiteEntrypoint",
+        "updateSiteSlug",
+        "setSiteDefaultRuntime",
+      ].includes(operationId) &&
+      body.siteId !== request.path?.siteId
+    )
+      errors.push("SiteEntrypoint Site mismatch");
+    if (
+      [
+        "verifySiteEntrypoint",
+        "setSitePrimaryEntrypoint",
+        "revokeSiteEntrypoint",
+        "restoreSiteEntrypoint",
+        "releaseSiteEntrypoint",
+      ].includes(operationId) &&
+      body.entrypointId !== request.path?.entrypointId
+    )
+      errors.push("SiteEntrypoint identity mismatch");
     if (
       ["getOrganizationProfile", "updateOrganizationProfile"].includes(
         operationId,

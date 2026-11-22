@@ -15,6 +15,8 @@ export const publicationFixtureFiles = [
   "airplm/normal.json",
   "airplm/hide.json",
   "airplm/fallback.json",
+  "airplm/reader-v2.json",
+  "airplm/reader-v2-expected.json",
   "airplm/normal-expected.json",
   "airplm/hide-expected.json",
   "airplm/fallback-expected.json",
@@ -206,9 +208,8 @@ export function checkPublicationFixtures(root = fixtureRoot) {
   }
   const actual = inventory(root)
     .filter((p) => !p.endsWith(".md"))
-    // P3-T017 cross-site fixtures are owned and validated by
-    // scripts/cross-site-publication.test.mjs.
-    .filter((p) => !relative(root, p).startsWith("cross-site-v2/"))
+    // P3-T032 V2 excerpt fixtures are owned by publication-contract.mjs.
+    .filter((p) => !relative(root, p).startsWith("excerpts-v2/"))
     .map((p) => relative(root, p))
     .sort();
   assert.deepEqual(

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { PublicationManifest } from "../types";
 import {
   breadcrumbLabel,
+  documentBreadcrumb,
   homeGroups,
   localeAlternatives,
   navSections,
@@ -170,6 +171,56 @@ test("nav sections keep FAQ entries visible but explicitly unavailable", () => {
   assert.equal(faq?.route, null);
 });
 
+test("P3-T037: document pages nest child pages depth-first", () => {
+  const nested = {
+    ...manifest,
+    navigation: [
+      {
+        targetLocale: "en",
+        items: [
+          {
+            kind: "page" as const,
+            id: "p1",
+            label: "指南",
+            target: { kind: "document", documentId: "doc-1" },
+            children: [
+              {
+                kind: "page" as const,
+                id: "p1a",
+                label: "子页",
+                target: { kind: "document", documentId: "doc-2" },
+              },
+            ],
+          },
+          {
+            kind: "page" as const,
+            id: "p3",
+            label: "末尾",
+            target: { kind: "document", documentId: "doc-3" },
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(
+    orderedPages(nested, "en").map((page) => page.documentId),
+    ["doc-1", "doc-2", "doc-3"],
+    "parent document precedes its nested children",
+  );
+  const root = navSections(nested, "en")[0];
+  assert.deepEqual(
+    root.entries.map((entry) => [entry.label, entry.depth]),
+    [
+      ["指南", 0],
+      ["子页", 1],
+      ["末尾", 0],
+    ],
+  );
+  const pages = orderedPages(nested, "en");
+  assert.deepEqual(prevNext(pages, "/en/doc-1").next, pages[1]);
+  assert.deepEqual(prevNext(pages, "/en/doc-2").next, pages[2]);
+});
+
 test("home groups show every group with entries, nested included", () => {
   const groups = homeGroups(manifest, "en");
   assert.deepEqual(
@@ -187,6 +238,48 @@ test("breadcrumb resolves the outermost containing group", () => {
   assert.equal(breadcrumbLabel(manifest, "en", "doc-3"), "嵌套");
   assert.equal(breadcrumbLabel(manifest, "en", "doc-1"), "指南");
   assert.equal(breadcrumbLabel(manifest, "en", "missing"), null);
+});
+
+test("document breadcrumb carries every page ancestor with its route", () => {
+  const nested = {
+    ...manifest,
+    navigation: [
+      {
+        targetLocale: "en",
+        items: [
+          {
+            kind: "group" as const,
+            id: "g1",
+            label: "指南",
+            children: [
+              {
+                kind: "page" as const,
+                id: "p1",
+                label: "入门",
+                target: { kind: "document" as const, documentId: "doc-1" },
+                children: [
+                  {
+                    kind: "page" as const,
+                    id: "p1a",
+                    label: "子页",
+                    target: { kind: "document" as const, documentId: "doc-2" },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(documentBreadcrumb(nested, "en", "doc-1"), [
+    { label: "指南", route: null },
+  ]);
+  assert.deepEqual(documentBreadcrumb(nested, "en", "doc-2"), [
+    { label: "指南", route: null },
+    { label: "入门", route: "/en/doc-1" },
+  ]);
+  assert.deepEqual(documentBreadcrumb(nested, "en", "missing"), []);
 });
 
 test("locale alternatives expose variants, fallback and missing translations", () => {

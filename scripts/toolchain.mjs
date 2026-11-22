@@ -2,7 +2,10 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { documentLinkBindingFixture } from "./publication-contract.mjs";
+import {
+  documentLinkBindingFixture,
+  excerptFixtureFiles,
+} from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
@@ -17,22 +20,8 @@ import {
 } from "./api-codegen.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// P3-T017 cross-site contracts are versioned separately from the V1 inputs.
-// Ownership is explicit: every file must exist and the strict validator runs.
-export const crossSiteContractFiles = [
-  "packages/kdoc-schema/schema-v2.json",
-  "packages/publication-schema/candidate-v2.schema.json",
-  "packages/publication-schema/reader-v2.schema.json",
-  "packages/publication-schema/faq-payload-v2.schema.json",
-  "packages/publication-schema/handoff-v1.schema.json",
-  "packages/publication-schema/fixtures/cross-site-v2/candidate.json",
-  "packages/publication-schema/fixtures/cross-site-v2/reader.json",
-  "packages/publication-schema/fixtures/cross-site-v2/faq.json",
-  "packages/publication-schema/fixtures/cross-site-v2/resource-text.json",
-  "scripts/cross-site-kdoc.mjs",
-  "scripts/cross-site-publication.mjs",
-  "scripts/cross-site-publication.test.mjs",
-];
+// P3-T032 retires the cross-site contracts. Package ownership below is explicit:
+// a resurrected V2/reader/candidate/handoff file is unowned and fails validation.
 const ignored = new Set([
   "node_modules",
   ".git",
@@ -116,6 +105,7 @@ export function plan(root, action) {
     ];
     const publicationFiles = [
       "packages/publication-schema/schema.json",
+      "packages/publication-schema/schema-v2.json",
       "packages/publication-schema/examples/valid.json",
       "packages/publication-schema/examples/fallback.json",
       "packages/publication-schema/examples/invalid.json",
@@ -124,11 +114,16 @@ export function plan(root, action) {
       "packages/publication-schema/examples/faq-payload.json",
       "packages/publication-schema/api-payload.schema.json",
       "packages/publication-schema/examples/api-payload.json",
+      "packages/publication-schema/fixtures/excerpts-v2/valid.json",
+      "packages/publication-schema/fixtures/excerpts-v2/invalid-missing-excerpt.json",
+      "packages/publication-schema/fixtures/excerpts-v2/invalid-orphan-excerpt.json",
+      "packages/publication-schema/fixtures/excerpts-v2/invalid-unavailable-target.json",
       "scripts/publication-contract.mjs",
       "scripts/faq-payload-contract.mjs",
       "scripts/api-payload-contract.mjs",
       "scripts/publication-fixture.mjs",
       documentLinkBindingFixture,
+      ...excerptFixtureFiles,
       ...publicationFixtureFiles.map(
         (p) => "packages/publication-schema/fixtures/" + p,
       ),
@@ -147,7 +142,6 @@ export function plan(root, action) {
         ![
           ...kdocFiles,
           ...publicationFiles,
-          ...crossSiteContractFiles,
           ...searchProjectionFiles,
           ...searchProjectionFixtureFiles,
           ...openapiFiles,
@@ -187,15 +181,7 @@ export function plan(root, action) {
         add("node", [join(root, "scripts/api-payload-contract.mjs")]);
         add("node", [join(root, "scripts/publication-fixture.mjs")]);
       }
-      const hasCrossSite = crossSiteContractFiles.some((path) =>
-        existsSync(join(root, path)),
-      );
-      if (hasCrossSite) {
-        for (const path of crossSiteContractFiles)
-          if (!existsSync(join(root, path)))
-            throw new Error(`Missing cross-site validation input: ${path}`);
-        add("node", [join(root, "scripts/cross-site-publication.test.mjs")]);
-      }
+
       if (hasSearchProjection) {
         for (const path of [
           ...searchProjectionFiles,

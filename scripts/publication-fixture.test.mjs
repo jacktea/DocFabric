@@ -39,11 +39,12 @@ function mutate(root, file, change) {
   writeFileSync(path, JSON.stringify(value));
 }
 
-test("AirPLM three complete offline packages reproduce exact expected inputs and warnings", () => {
+test("AirPLM four complete offline packages reproduce exact expected inputs and warnings", () => {
   assert.deepEqual(checkPublicationFixtures(), [
     { name: "normal", documents: 6, warnings: 0 },
     { name: "hide", documents: 5, warnings: 1 },
     { name: "fallback", documents: 6, warnings: 1 },
+    { name: "reader-v2", documents: 2, warnings: 0 },
   ]);
   const normal = manifest("normal"),
     hide = manifest("hide"),

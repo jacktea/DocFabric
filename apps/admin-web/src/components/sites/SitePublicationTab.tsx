@@ -2,6 +2,7 @@ import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnosti
 import type { SiteRequestError } from "../../services/siteService.ts";
 import { PublicationHistoryPanel } from "./PublicationHistoryPanel.tsx";
 import { PublicationBuildPanel } from "./PublicationBuildPanel.tsx";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
@@ -64,10 +65,12 @@ export function SitePublicationTab({
   site,
   onSiteUpdated,
   onOpenAccessTab,
+  onOpenEntrypoints,
 }: {
   site: Tagged<Site>;
   onSiteUpdated?: (updated: Tagged<Site>) => void;
   onOpenAccessTab?: () => void;
+  onOpenEntrypoints?: () => void;
 }) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -456,9 +459,17 @@ export function SitePublicationTab({
               ) : null}
             </div>
           </div>
-          <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
-            {activePublication ? "线上服务使用此快照" : "尚未上线"}
-          </StatusBadge>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <OpenLiveSiteButton
+              site={site.value}
+              size="xs"
+              testId="publication-live"
+              onOpenEntrypoints={onOpenEntrypoints}
+            />
+            <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
+              {activePublication ? "线上服务使用此快照" : "尚未上线"}
+            </StatusBadge>
+          </div>
         </div>
 
         {error ? (
@@ -472,7 +483,9 @@ export function SitePublicationTab({
             {error.referenceProblem ? (
               <PublicationReferenceDiagnostics
                 projectId={site.value.projectId}
-                report={error.referenceProblem}
+                items={error.referenceProblem.referenceDiagnostics}
+                truncated={error.referenceProblem.diagnosticsTruncated}
+                transient
               />
             ) : issues.length > 0 ? (
               <ul className="list-disc space-y-1 pl-5 text-xs">
@@ -588,6 +601,8 @@ export function SitePublicationTab({
                   siteId={siteId}
                   publicationId={selected.publicationId}
                   client={client}
+                  liveSite={site.value}
+                  onOpenEntrypoints={onOpenEntrypoints}
                   onActivated={() => syncActive(true)}
                   archived={archived || !canPublish}
                 />
@@ -650,10 +665,20 @@ export function SitePublicationTab({
                     </ul>
                   </div>
                 </div>
+                {(selected.referenceDiagnostics ?? []).length > 0 ? (
+                  <div className="rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
+                    <PublicationReferenceDiagnostics
+                      projectId={site.value.projectId}
+                      items={selected.referenceDiagnostics ?? []}
+                      truncated={selected.diagnosticsTruncated}
+                      title="本快照的文档链接与摘录诊断"
+                    />
+                  </div>
+                ) : null}
                 <div className="rounded-xl border border-border bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-foreground">
-                      Manifest（Publication V1）
+                      Manifest（Publication V1/V2）
                     </h3>
                     <Button
                       type="button"
@@ -705,6 +730,8 @@ export function SitePublicationTab({
         siteId={siteId}
         client={client}
         disabled={!canPublish || archived}
+        liveSite={site.value}
+        onOpenEntrypoints={onOpenEntrypoints}
         onChanged={() => syncActive(false)}
       />
 

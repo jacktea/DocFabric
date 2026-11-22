@@ -164,17 +164,6 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 	if err != nil {
 		return nil, err
 	}
-	// ADR-049 D5: a frozen text-only cross-site decision is a non-blocking
-	// warning. The decision is stored with the snapshot, so a retry reproduces
-	// the same warning set instead of observing a later target state.
-	var textOnly int
-	err = s.tx.QueryRow(s.ctx, `SELECT COALESCE((SELECT text_only_count FROM publication_cross_site_candidates WHERE publication_id=$1),0)`, publication).Scan(&textOnly)
-	if err != nil {
-		return nil, err
-	}
-	if textOnly > 0 {
-		warnings = append(warnings, "cross_site_text_only")
-	}
 	encoded, _ := json.Marshal(warnings)
 	id := newEntityID("bld")
 	var buildNo int

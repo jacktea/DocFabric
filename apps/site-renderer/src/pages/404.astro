@@ -1,8 +1,10 @@
 ---
 import { loadReaderSource } from "../lib/loader";
+import { withMountPrefix } from "../lib/routes";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
 const source = Astro.locals.source ?? loadReaderSource();
+const homeHref = withMountPrefix(source.mountPrefix ?? "", "/");
 ---
 
 <ReaderLayout
@@ -17,7 +19,7 @@ const source = Astro.locals.source ?? loadReaderSource();
     <h1>页面不存在</h1>
     <p>当前发布中没有这个地址的页面。它可能在后续发布中被移动或移除。</p>
     <p>
-      <a href="/">返回帮助中心首页</a>
+      <a href={homeHref}>返回帮助中心首页</a>
     </p>
   </section>
 </ReaderLayout>

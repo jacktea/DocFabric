@@ -401,6 +401,9 @@ export function OrganizationSettings({
               </li>
             ))}
           </ul>
+          <p className="mt-3 px-3 text-xs leading-5 text-muted-foreground">
+            站点渲染器维护组织级渲染运行时、对外基址与内网探活地址；仅组织管理员可编辑与探活。站点访问入口归各站点的「域名与入口」。
+          </p>
         </Section>
       }
     >

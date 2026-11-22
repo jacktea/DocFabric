@@ -42,13 +42,9 @@ type SearchClient interface {
 // the object store owns immutable Asset version bytes only.
 type API struct {
 	inlineDocumentLinks bool
-	// crossSiteDocumentLinks is the authorized KDoc V2 write switch (P3-T019 /
-	// ADR-049). Reading V2 always works; only writing requires this flag, and
-	// only an isolated acceptance environment enables it.
-	crossSiteDocumentLinks bool
-	db                     *pgxpool.Pool
-	storage                ObjectStore
-	search                 SearchClient
+	db                  *pgxpool.Pool
+	storage             ObjectStore
+	search              SearchClient
 	// metrics records raw search detail for the two query surfaces
 	// (P4-T006/ADR-031). It is best-effort: a failed insert never changes a
 	// search response, and a nil writer (skeleton without a pool) records
@@ -62,10 +58,39 @@ type API struct {
 	// policy (P7-T003/ADR-040). The zero value keeps provider configuration
 	// unavailable rather than falling back to plaintext.
 	identity IdentityConfig
-	// navigationClient fetches the verified target page from its registered
-	// entrypoint during cross-site arrival (P3-T018). The zero value falls back
-	// to a bounded default client.
-	navigationClient *http.Client
+	// renderer configures default SiteRuntime provisioning and internal runtime
+	// resolution/invalidation authentication (P3-T020/ADR-053).
+	renderer           RendererConfig
+	rendererHTTPClient *http.Client
+}
+
+// RendererConfig configures default managed SiteRuntime provisioning and the
+// shared secret for internal renderer resolution and invalidation callbacks
+// (P3-T020/ADR-053).
+type RendererConfig struct {
+	PublicURL     string
+	InternalURL   string
+	RoutingMode   string
+	Secret        string
+	AllowLoopback bool
+}
+
+// WithRenderer attaches the multi-site renderer bootstrap and internal token
+// policy. RoutingMode defaults to "path".
+func (a *API) WithRenderer(cfg RendererConfig) *API {
+	if cfg.RoutingMode == "" {
+		cfg.RoutingMode = "path"
+	}
+	a.renderer = cfg
+	return a
+}
+
+// WithRendererHTTPClient overrides the HTTP client used for outbound health
+// probes, HTTP domain challenges and internal invalidation pushes (testing
+// only). Production callers keep the default SSRF-safe client.
+func (a *API) WithRendererHTTPClient(client *http.Client) *API {
+	a.rendererHTTPClient = client
+	return a
 }
 
 // IdentityConfig is the server-only identity integration policy. SecretKey is
@@ -76,8 +101,9 @@ type IdentityConfig struct {
 	CookieSecure bool
 	HTTPTimeout  time.Duration
 	// ConsoleOrigins is the exact Origin allowlist for cookie-authenticated
-	// unsafe requests and password login (ADR-043). Empty keeps the same-host
-	// fallback for loopback development; deployed consoles should set it.
+	// unsafe requests and password login (ADR-043/P3-T028). Same-host origins
+	// are always accepted (embedded /admin console); the allowlist covers
+	// externally hosted consoles such as the Vite dev server.
 	ConsoleOrigins []string
 }
 
@@ -96,14 +122,6 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 		cfg.HTTPTimeout = defaultOIDCTimeout
 	}
 	a.identity = cfg
-	return a
-}
-
-// WithNavigationHTTPClient replaces the managed-entry upstream client
-// (P3-T018). Tests use a loopback renderer; the running server keeps the
-// bounded default.
-func (a *API) WithNavigationHTTPClient(client *http.Client) *API {
-	a.navigationClient = client
 	return a
 }
 
@@ -145,14 +163,6 @@ func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient
 // WithInlineDocumentLinks configures write admission before the API serves requests.
 func (a *API) WithInlineDocumentLinks(enabled bool) *API {
 	a.inlineDocumentLinks = enabled
-	return a
-}
-
-// WithCrossSiteDocumentLinks enables the KDoc V2 write switch (P3-T019). The
-// zero value keeps every V2 body ingress rejected; strict readers accept V2
-// regardless so a stopped-write deployment can still read written content.
-func (a *API) WithCrossSiteDocumentLinks(enabled bool) *API {
-	a.crossSiteDocumentLinks = enabled
 	return a
 }
 
@@ -377,10 +387,6 @@ func (a *API) ListProjectDocuments(ctx context.Context, r coreapi.ListProjectDoc
 	return a.projectOperation(ctx, "project-document-list", r.ProjectId, r)
 }
 
-func (a *API) ListCrossSiteDocumentTargets(ctx context.Context, r coreapi.ListCrossSiteDocumentTargetsRequestObject) (coreapi.ListCrossSiteDocumentTargetsResponseObject, error) {
-	return a.projectOperation(ctx, "cross-site-document-targets", r.ProjectId, r)
-}
-
 func (a *API) ListSpaces(ctx context.Context, r coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {
 	return a.projectOperation(ctx, "space-list", r.ProjectId, r)
 }
@@ -562,4 +568,64 @@ func (a *API) RollbackSitePublication(ctx context.Context, r coreapi.RollbackSit
 
 func (a *API) SearchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
 	return a.searchProject(ctx, r)
+}
+
+func (a *API) ListOrganizationSiteRuntimes(ctx context.Context, r coreapi.ListOrganizationSiteRuntimesRequestObject) (coreapi.ListOrganizationSiteRuntimesResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-list", r.OrganizationId, r)
+}
+
+func (a *API) CreateOrganizationSiteRuntime(ctx context.Context, r coreapi.CreateOrganizationSiteRuntimeRequestObject) (coreapi.CreateOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-create", r.OrganizationId, r)
+}
+
+func (a *API) GetOrganizationSiteRuntime(ctx context.Context, r coreapi.GetOrganizationSiteRuntimeRequestObject) (coreapi.GetOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-get", r.OrganizationId, r)
+}
+
+func (a *API) UpdateOrganizationSiteRuntime(ctx context.Context, r coreapi.UpdateOrganizationSiteRuntimeRequestObject) (coreapi.UpdateOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-update", r.OrganizationId, r)
+}
+
+func (a *API) CheckOrganizationSiteRuntimeHealth(ctx context.Context, r coreapi.CheckOrganizationSiteRuntimeHealthRequestObject) (coreapi.CheckOrganizationSiteRuntimeHealthResponseObject, error) {
+	return a.checkOrganizationSiteRuntimeHealth(ctx, r)
+}
+
+func (a *API) ListSiteEntrypoints(ctx context.Context, r coreapi.ListSiteEntrypointsRequestObject) (coreapi.ListSiteEntrypointsResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-list", r.SiteId, r)
+}
+
+func (a *API) CreateSiteEntrypoint(ctx context.Context, r coreapi.CreateSiteEntrypointRequestObject) (coreapi.CreateSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-create", r.SiteId, r)
+}
+
+func (a *API) VerifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntrypointRequestObject) (coreapi.VerifySiteEntrypointResponseObject, error) {
+	return a.verifySiteEntrypoint(ctx, r)
+}
+
+func (a *API) SetSitePrimaryEntrypoint(ctx context.Context, r coreapi.SetSitePrimaryEntrypointRequestObject) (coreapi.SetSitePrimaryEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-set-primary", r.SiteId, r)
+}
+
+func (a *API) RevokeSiteEntrypoint(ctx context.Context, r coreapi.RevokeSiteEntrypointRequestObject) (coreapi.RevokeSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-revoke", r.SiteId, r)
+}
+
+func (a *API) RestoreSiteEntrypoint(ctx context.Context, r coreapi.RestoreSiteEntrypointRequestObject) (coreapi.RestoreSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-restore", r.SiteId, r)
+}
+
+func (a *API) ReleaseSiteEntrypoint(ctx context.Context, r coreapi.ReleaseSiteEntrypointRequestObject) (coreapi.ReleaseSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-release", r.SiteId, r)
+}
+
+func (a *API) UpdateSiteSlug(ctx context.Context, r coreapi.UpdateSiteSlugRequestObject) (coreapi.UpdateSiteSlugResponseObject, error) {
+	return a.projectOperation(ctx, "site-slug-update", r.SiteId, r)
+}
+
+func (a *API) SetSiteDefaultRuntime(ctx context.Context, r coreapi.SetSiteDefaultRuntimeRequestObject) (coreapi.SetSiteDefaultRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-default-runtime-set", r.SiteId, r)
+}
+
+func (a *API) ResolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRuntimeEntrypointRequestObject) (coreapi.ResolveRuntimeEntrypointResponseObject, error) {
+	return a.resolveRuntimeEntrypoint(ctx, r)
 }

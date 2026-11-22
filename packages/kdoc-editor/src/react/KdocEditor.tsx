@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { EditorContent } from "@tiptap/react";
 import { Button } from "@docfabric/ui/components/button";
@@ -92,6 +93,7 @@ import {
   type ImageAlign,
   type ImageAssetSizeHint,
   type ImageDisplayRef,
+  type InlineHighlightTarget,
   type KdocPreviewHostRef,
 } from "../core/index.ts";
 import {
@@ -121,17 +123,6 @@ import {
   type DocumentLinkRequest,
 } from "../core/documentLinks.ts";
 export type { DocumentLinkRequest } from "../core/documentLinks.ts";
-import {
-  crossSiteDocumentLinkRequest,
-  crossSiteDocumentLinkSelection,
-  removeCrossSiteDocumentLink,
-  type CrossSiteDocumentLinkRequest,
-  type CrossSiteDocumentRefTarget,
-} from "../core/crossSiteDocumentLinks.ts";
-export type {
-  CrossSiteDocumentLinkRequest,
-  CrossSiteDocumentRefTarget,
-} from "../core/crossSiteDocumentLinks.ts";
 import { useKdocEditor } from "./useKdocEditor.ts";
 
 export type KdocEditorMode = "edit" | "preview";
@@ -193,12 +184,6 @@ export interface KdocEditorProps {
   onRequestDocumentRef?: (blockId: string) => void;
   documentLinkProject?: string;
   onRequestDocumentLink?: (request: DocumentLinkRequest) => void;
-  /** P3-T019 跨站点块引用选择器请求（结果经 handle 回填）。 */
-  onRequestCrossSiteDocumentRef?: (blockId: string) => void;
-  /** P3-T019 跨站点行内引用选择器请求。 */
-  onRequestCrossSiteDocumentLink?: (
-    request: CrossSiteDocumentLinkRequest,
-  ) => void;
   onRequestSnippetRef?: (blockId: string) => void;
   onCopyBlockLink?: (blockId: string) => void;
   onDownloadAttachment?: (assetId: string) => void;
@@ -210,6 +195,13 @@ export interface KdocEditorProps {
   emptyHint?: string;
   /** 显示期定位（宿主从 URL 解析）；引擎不读取浏览器地址栏状态。 */
   highlightBlockId?: string | null;
+  /**
+   * P8-T008：与 highlightBlockId 配套的行内目标上下文（治理「定位」深链）。
+   * 闪烁窗口内对块内承载引用的文本/行内节点施加 inline decoration；仅在
+   * highlightBlockId 存在时生效，无匹配回退纯块级。宿主需保持其引用稳定
+   * （如按 hash useMemo），否则闪烁 effect 会在每次重渲染时重启。
+   */
+  highlightInlineTarget?: InlineHighlightTarget | null;
 }
 
 export interface KdocEditorHandle {
@@ -228,15 +220,10 @@ export interface KdocEditorHandle {
     sizeHint?: ImageAssetSizeHint,
   ): void;
   insertSnippetRef(snippetId: string, revision: number): void;
-  insertDocumentRef(documentId: string, blockId?: string): void;
+  insertDocumentRef(documentId: string, blockId: string): void;
   changeDocumentRef(
     referenceId: string,
-    target?: { documentId: string; blockId?: string },
-  ): void;
-  insertCrossSiteDocumentRef(target: CrossSiteDocumentRefTarget): void;
-  changeCrossSiteDocumentRef(
-    referenceId: string,
-    target?: CrossSiteDocumentRefTarget,
+    target?: { documentId: string; blockId: string },
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   scrollToBlock(blockId: string): boolean;
@@ -282,8 +269,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestDocumentRef,
       documentLinkProject,
       onRequestDocumentLink,
-      onRequestCrossSiteDocumentRef,
-      onRequestCrossSiteDocumentLink,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -292,6 +277,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       className,
       emptyHint,
       highlightBlockId,
+      highlightInlineTarget,
     },
     ref,
   ) {
@@ -314,7 +300,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onChange,
       onRequestAsset,
       onRequestDocumentRef,
-      onRequestCrossSiteDocumentRef,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -323,7 +308,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onChange,
       onRequestAsset,
       onRequestDocumentRef,
-      onRequestCrossSiteDocumentRef,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -494,8 +478,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (
         !isCell &&
         sel.empty &&
-        !documentLinkSelection(e.state)?.occurrenceId &&
-        !crossSiteDocumentLinkSelection(e.state)?.occurrenceId
+        !documentLinkSelection(e.state)?.occurrenceId
       ) {
         setBubbleAnchor(null);
         return;
@@ -718,6 +701,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     // P2-T021: block link highlight — a node decoration in editor state, never
     // written into the document. Works in the working editor and preview.
+    // P8-T008: the same meta also carries the optional inline target context
+    // so the exact reference text flashes inside the block.
     useEffect(() => {
       if (!editor || !highlightBlockId) return;
       const blockId = highlightBlockId;
@@ -725,11 +710,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const clear = () => {
         if (editor.isDestroyed) return;
         editor.view.dispatch(
-          editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+          editor.view.state.tr.setMeta(blockHighlightKey, {
+            blockId: null,
+            inline: null,
+          }),
         );
       };
       editor.view.dispatch(
-        editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+        editor.view.state.tr.setMeta(blockHighlightKey, {
+          blockId,
+          inline: highlightInlineTarget ?? null,
+        }),
       );
       let raf = 0;
       let tries = 0;
@@ -748,7 +739,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         window.clearTimeout(timer);
         clear();
       };
-    }, [editor, highlightBlockId]);
+    }, [editor, highlightBlockId, highlightInlineTarget]);
 
     useEffect(() => {
       return () => {
@@ -764,6 +755,64 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const timer = window.setTimeout(() => setBlockLinkCopied(false), 2600);
       return () => window.clearTimeout(timer);
     }, [blockLinkCopied]);
+
+    // P3-T034: read-only preview navigation. Same-document `#blockId` links
+    // scroll/flash the target; documentLink marks open the target document.
+    // Reference popovers own their clicks and are excluded here.
+    const previewNavigate = (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!preview || !editor || editor.isDestroyed) return;
+      const target = event.target as HTMLElement | null;
+      if (!target || target.closest(".kdoc-ref-wrapper")) return;
+      const documentLink = target.closest<HTMLElement>(
+        "[data-kdoc-document-id]",
+      );
+      if (documentLink) {
+        event.preventDefault();
+        event.stopPropagation();
+        const documentId = documentLink.dataset.kdocDocumentId ?? "";
+        const blockId = documentLink.dataset.kdocDocumentBlock || undefined;
+        if (documentId)
+          void previewHost.current?.documentReferences?.open(
+            documentId,
+            blockId,
+          );
+        return;
+      }
+      const anchor = target.closest<HTMLAnchorElement>("a.kdoc-link");
+      const href = anchor?.getAttribute("href") ?? "";
+      if (!href.startsWith("#")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const blockId = decodeURIComponent(href.slice(1));
+      if (!blockId) return;
+      const element = editor.view.dom.querySelector<HTMLElement>(
+        `[data-block-id="${CSS.escape(blockId)}"]`,
+      );
+      if (!element) return;
+      if (scrollHighlightTimerRef.current) {
+        window.clearTimeout(scrollHighlightTimerRef.current);
+        scrollHighlightTimerRef.current = 0;
+      }
+      editor.view.dispatch(
+        editor.view.state.tr.setMeta(blockHighlightKey, {
+          blockId,
+          // Same-document TOC/preview jumps never carry an inline target;
+          // an explicit null clears any leftover inline highlight.
+          inline: null,
+        }),
+      );
+      element.scrollIntoView({ block: "center" });
+      scrollHighlightTimerRef.current = window.setTimeout(() => {
+        if (editor.isDestroyed) return;
+        editor.view.dispatch(
+          editor.view.state.tr.setMeta(blockHighlightKey, {
+            blockId: null,
+            inline: null,
+          }),
+        );
+        scrollHighlightTimerRef.current = 0;
+      }, 2600);
+    };
 
     useEffect(() => {
       if (menu)
@@ -1259,15 +1308,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         return;
       }
-      if (kind === "crossSiteDocumentRef") {
-        closeMenu();
-        pendingInsertAnchor.current = anchor ?? null;
-        pendingInsertForceAfter.current = forceAfter;
-        callbacksRef.current.onRequestCrossSiteDocumentRef?.(
-          blockIdAt(insertAnchorPos(anchor)) ?? "",
-        );
-        return;
-      }
       if (kind === "snippetRef") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
@@ -1644,7 +1684,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           );
         },
         insertDocumentRef(documentId, blockId) {
-          if (!editor?.isEditable) return;
+          if (!editor?.isEditable || !blockId) return;
           const anchor = pendingInsertAnchor.current;
           const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
@@ -1657,66 +1697,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               attrs: {
                 id: newBlockId(),
                 documentId,
-                ...(blockId ? { blockId } : {}),
+                blockId,
               },
             },
             forceAfter,
           );
-        },
-        insertCrossSiteDocumentRef(target) {
-          if (!editor?.isEditable) return;
-          const anchor = pendingInsertAnchor.current;
-          const forceAfter = pendingInsertForceAfter.current;
-          pendingInsertAnchor.current = null;
-          pendingInsertForceAfter.current = false;
-          editor.view.dispatch(closeHistory(editor.state.tr));
-          insertBlockAt(
-            insertAnchorPos(anchor),
-            {
-              type: "crossSiteDocumentRef",
-              attrs: {
-                id: newBlockId(),
-                siteId: target.siteId,
-                documentId: target.documentId,
-                ...(target.blockId ? { blockId: target.blockId } : {}),
-                label: target.label,
-              },
-            },
-            forceAfter,
-          );
-        },
-        changeCrossSiteDocumentRef(referenceId, target) {
-          if (!editor?.isEditable) return;
-          let position: number | undefined;
-          editor.state.doc.descendants((node, pos) => {
-            if (
-              node.type.name === "crossSiteDocumentRef" &&
-              node.attrs.id === referenceId
-            ) {
-              position = pos;
-              return false;
-            }
-            return position === undefined;
-          });
-          if (position === undefined) return;
-          const node = editor.state.doc.nodeAt(position);
-          if (!node) return;
-          const transaction = closeHistory(editor.state.tr);
-          if (target) {
-            // The author label is preserved unless the picker changes it; the
-            // target identity is always replaced as a whole.
-            transaction.setNodeMarkup(position, undefined, {
-              ...node.attrs,
-              siteId: target.siteId,
-              documentId: target.documentId,
-              blockId: target.blockId,
-              label: target.label || node.attrs.label,
-            });
-          } else {
-            transaction.delete(position, position + node.nodeSize);
-          }
-          editor.view.focus();
-          editor.view.dispatch(transaction);
         },
         changeDocumentRef(referenceId, target) {
           if (!editor?.isEditable) return;
@@ -1778,7 +1763,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             scrollHighlightTimerRef.current = 0;
           }
           editor.view.dispatch(
-            editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+            editor.view.state.tr.setMeta(blockHighlightKey, {
+              blockId,
+              inline: null,
+            }),
           );
           el.scrollIntoView({ block: "center" });
           scrollHighlightTimerRef.current = window.setTimeout(() => {
@@ -1786,6 +1774,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             editor.view.dispatch(
               editor.view.state.tr.setMeta(blockHighlightKey, {
                 blockId: null,
+                inline: null,
               }),
             );
             scrollHighlightTimerRef.current = 0;
@@ -1818,14 +1807,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const documentLinkRange = onRequestDocumentLink
       ? documentLinkSelection(editor.state)
       : null;
-    const crossSiteLinkRange = onRequestCrossSiteDocumentLink
-      ? crossSiteDocumentLinkSelection(editor.state)
-      : null;
     const bubbleMounted =
       !!bubbleAnchor &&
-      (selection ||
-        Boolean(documentLinkRange?.occurrenceId) ||
-        Boolean(crossSiteLinkRange?.occurrenceId)) &&
+      (selection || Boolean(documentLinkRange?.occurrenceId)) &&
       !dragging &&
       !menu &&
       !disabled;
@@ -2423,29 +2407,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     onClick={() => removeDocumentLink(editor.view)}
                   />
                 )}
-                {crossSiteLinkRange && onRequestCrossSiteDocumentLink && (
-                  <IconButton
-                    icon="external-link"
-                    label={
-                      crossSiteLinkRange.occurrenceId
-                        ? "更换跨站点文档链接"
-                        : "插入跨站点文档链接"
-                    }
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      const request = crossSiteDocumentLinkRequest(editor.view);
-                      if (request) onRequestCrossSiteDocumentLink(request);
-                    }}
-                  />
-                )}
-                {crossSiteLinkRange?.occurrenceId && (
-                  <IconButton
-                    icon="unlink"
-                    label="移除跨站点文档链接"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => removeCrossSiteDocumentLink(editor.view)}
-                  />
-                )}
                 <span className="editor-bubble-sep" />
                 <TextColorControl
                   color={currentTextColor()}
@@ -2766,6 +2727,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           className="editor-body"
           data-empty={editor.isEmpty ? "true" : undefined}
           style={bodyStyle}
+          onClickCapture={previewNavigate}
         >
           <EditorContent editor={editor} />
         </div>

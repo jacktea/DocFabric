@@ -13,13 +13,13 @@ import {
 /**
  * Shared editor dialog surface.
  *
- * Every editor dialog (link, document reference, cross-site target, submit,
- * archive, history, locale/collection/version pickers, comparison) is hosted
- * by the console `@docfabric/ui` Dialog so Portal stacking, scroll lock,
- * focus trapping, Esc dismissal and the shared panel proportions match the rest
- * of the admin console. The previous focused control is captured before Radix
- * autofocus commits and restored on close, which keeps the ProseMirror
- * selection and its toolbar focus path intact.
+ * Every editor dialog (link, document reference, submit, archive, history,
+ * locale/collection/version pickers, comparison) is hosted by the console
+ * `@docfabric/ui` Dialog so Portal stacking, scroll lock, focus trapping, Esc
+ * dismissal and the shared panel proportions match the rest of the admin
+ * console. The previous focused control is captured before Radix autofocus
+ * commits and restored on close, which keeps the ProseMirror selection and its
+ * toolbar focus path intact.
  */
 export function EditorDialog({
   title,

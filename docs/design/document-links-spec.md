@@ -1,7 +1,7 @@
 # 文档链接与站点发布解析 Spec
 
 - 日期：2026-11-16
-- 状态：**P2-E14（P2-T047～T049）与 P3-E04（P3-T015～T019）已全部交付，Done / self_review_passed**（站内编辑闭环见 [P2-T047](../issues/evidence/P2-T047.md)，联合验收见 [P3-T015](../issues/evidence/P3-T015.md) 与 [P3-T019](../issues/evidence/P3-T019.md)）。L01–L12 为回归基线。
+- 状态：**部分被 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 取代（2026-11-21）**。P2-E14（P2-T047～T049）与 P3-E04（P3-T015～T019）的历史交付仍有效（站内编辑闭环见 [P2-T047](../issues/evidence/P2-T047.md)，联合验收见 [P3-T015](../issues/evidence/P3-T015.md) 与 [P3-T019](../issues/evidence/P3-T019.md)）；但 §4 的“目标缺失阻断构建”改为“退化为作者文字 + 告警”，§6/§7 的跨站点行内/块引用与跨站设计已退役。新模型、Publication V2 与摘录规则以 ADR-055 为准；L01–L12 保留为回归基线并按 ADR-055 调整预期。
 - 基线：`codex/phase-7-internal-knowledge-access@828418c5d42a426817f045479a7292ea1537e470`；规划开始时工作树干净。执行前须重新检查。
 - 目标：作者能建立同一 Project 内跨 Space 的文档／章节引用，读者能在发布页面直接跳转；错误在发布前可解释、可定位。
 - 范围：先交付现有块引用闭环，再按正式合同扩展行内引用。跨 Site 单独做设计，跨 Project 不在实现范围。

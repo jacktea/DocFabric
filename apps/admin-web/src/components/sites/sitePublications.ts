@@ -205,6 +205,64 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
     { label: "导航树", value: summary.navigationTrees, hint: "每目标语言一棵" },
     { label: "固定 Snippet", value: summary.snippets, hint: "精确已批准修订" },
     { label: "固定素材版本", value: summary.assets, hint: "生成时最新版本" },
+    ...(summary.documentLinks
+      ? [
+          {
+            label: "文档链接（已解析）",
+            value: summary.documentLinks.resolved,
+            hint: "目标在本次发布可见集合且锚点有效",
+          },
+          {
+            label: "文档链接降级为文字",
+            value: summary.documentLinks.textOnly,
+            hint: "目标不在发布范围或锚点缺失；读者只看到作者文字",
+          },
+          {
+            label: "其中锚点缺失",
+            value: summary.documentLinks.anchorMissing,
+            hint: "目标文档可见但固定正文没有该块",
+          },
+        ]
+      : []),
+    ...(summary.excerpts
+      ? [
+          {
+            label: "段落摘录（总数）",
+            value: summary.excerpts.total,
+            hint: "每个 documentRef 恰有一条冻结/占位记录",
+          },
+          {
+            label: "可用摘录",
+            value: summary.excerpts.available,
+            hint: "目标块已冻结进 Publication V2 excerpts",
+          },
+          {
+            label: "不可用摘录",
+            value: summary.excerpts.unavailable,
+            hint: "缺少已批准修订、块缺失或不可读取",
+          },
+          {
+            label: "受限范围摘录",
+            value: summary.excerpts.scopeRestricted,
+            hint: "目标空间非 inherit 且未列入本站来源",
+          },
+          {
+            label: "绑定型块摘录",
+            value: summary.excerpts.bindingUnsupported,
+            hint: "目标块子树含素材/片段/引用，无法冻结",
+          },
+          {
+            label: "来源外摘录",
+            value: summary.excerpts.outsideSources,
+            hint: "内容已冻结，但目标不在本站来源（仅发布者可见）",
+          },
+          {
+            label: "受众风险摘录",
+            value: summary.excerpts.audienceRisk,
+            hint: "公开站点含非 Public 受众内容，需风险确认",
+          },
+        ]
+      : []),
     ...faqRows,
   ];
 }

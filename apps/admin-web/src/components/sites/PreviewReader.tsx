@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
+  attachExcerptPopovers,
   renderKdocHtml,
   revealKdocAnchor,
   type KDocNode,
@@ -143,6 +144,40 @@ export function PreviewReader({
           typeof attrs.blockId === "string" ? `#${attrs.blockId}` : "";
         return { href: hrefFor(target.route + anchor), title: target.title };
       },
+      // Publication V2: the shared renderer owns the marker/popover markup
+      // (T035); this host only selects the frozen entry for this document and
+      // resolves the optional same-snapshot "open original" route.
+      resolveExcerpt(blockId) {
+        if (manifest.version !== 2 || !document) return null;
+        const excerpt = (manifest.excerpts ?? []).find(
+          (candidate) =>
+            candidate.sourceBlockId === blockId &&
+            (!candidate.sourceLocale ||
+              candidate.sourceLocale === document.locale.target),
+        );
+        if (!excerpt) return null;
+        if (!excerpt.available || !excerpt.target) return { available: false };
+        const target = excerpt.target;
+        const targetDocument = manifest.documents.find(
+          (candidate) =>
+            candidate.documentId === target.documentId &&
+            candidate.locale.target === target.locale.target,
+        );
+        return {
+          available: true,
+          target: {
+            documentId: target.documentId,
+            revision: target.revision,
+            locale: target.locale.target,
+            title: target.title,
+            blockId: target.blockId,
+            content: target.content as KDocNode[],
+          },
+          href: targetDocument
+            ? hrefFor(targetDocument.route + "#" + target.blockId)
+            : undefined,
+        };
+      },
     });
     return renderKdocHtml(document.body.content as KDocNode[], {
       context: contextFor(document.bindings),
@@ -165,6 +200,15 @@ export function PreviewReader({
     }
   }, [anchor, document?.route, navigationStarted, markup]);
 
+  // One shared interaction layer for every marker, identical to the public
+  // reader: pointer focus cannot open-then-close on a single tap, hover stays
+  // visual, and Escape/outside clicks restore marker focus.
+  useEffect(() => {
+    const container = article.current;
+    if (!container) return;
+    return attachExcerptPopovers(container);
+  }, [markup]);
+
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const copy = target.closest<HTMLElement>("[data-copy-code]");
@@ -172,22 +216,20 @@ export function PreviewReader({
       copyCode(copy);
       return;
     }
+    if (target.closest<HTMLElement>(".kdoc-ref-wrapper")) return;
     const link = target.closest<HTMLAnchorElement>("a");
-    if (
-      link?.href === window.location.href &&
-      anchor &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.shiftKey &&
-      !event.altKey
-    ) {
-      const fragment = window.document.getElementById(
-        "preview-block-" + anchor,
-      );
-      if (fragment && article.current?.contains(fragment)) {
-        event.preventDefault();
-        revealKdocAnchor(fragment);
-      }
+    if (!link) return;
+    const url = new URL(link.href, window.location.href);
+    const previewRoute = new URLSearchParams(url.hash.split("?")[1] ?? "").get(
+      "previewRoute",
+    );
+    if (!previewRoute || !document) return;
+    const [route, fragment] = previewRoute.split("#");
+    if (!fragment || route !== document.route) return;
+    const element = window.document.getElementById("preview-block-" + fragment);
+    if (element && article.current?.contains(element)) {
+      event.preventDefault();
+      revealKdocAnchor(element);
     }
   };
 

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 type stubPinger struct {
@@ -111,5 +112,68 @@ func TestRouterCoreRoutes(t *testing.T) {
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v2/projects", nil))
 	if recorder.Code != http.StatusNotFound {
 		t.Fatalf("unknown path = %d, want 404", recorder.Code)
+	}
+}
+
+// navigationStub was removed with the P3-T032 cross-site route retirement.
+type coreStub struct {
+	coreapi.StrictServerInterface
+}
+
+func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
+	router := NewRouter(stubPinger{}, coreStub{})
+
+	// GET /admin redirects to the trailing-slash base.
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	if recorder.Code != http.StatusSeeOther {
+		t.Fatalf("/admin = %d, want 303", recorder.Code)
+	}
+	if location := recorder.Header().Get("Location"); location != "/admin/" {
+		t.Fatalf("/admin location = %q, want /admin/", location)
+	}
+
+	// GET /admin/ serves the embedded console (placeholder or real build).
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/admin/ = %d, want 200", recorder.Code)
+	}
+	if cacheControl := recorder.Header().Get("Cache-Control"); cacheControl != "no-store" {
+		t.Fatalf("/admin/ cache-control = %q, want no-store", cacheControl)
+	}
+
+	// A deep console path stays inside the console subtree.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/org/project/documents", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/admin deep path = %d, want 200 from the console", recorder.Code)
+	}
+
+	// Health, the API surface and an unknown site-root path keep their semantics.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/healthz = %d, want 200", recorder.Code)
+	}
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/readyz = %d, want 200", recorder.Code)
+	}
+
+	// P3-T032 removed the managed cross-site catch-all: Core no longer serves
+	// Site-root follow/arrive paths.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/s/brand-site/page", nil))
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("site root path = %d, want 404", recorder.Code)
+	}
+
+	// The Core API mount is unchanged.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/projects", nil))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("/api/v1/projects binding failure = %d, want 400", recorder.Code)
 	}
 }

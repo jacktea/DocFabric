@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.71.0
+  version: 0.78.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -71,8 +71,16 @@ info:
     monotonic sequence numbers (`snapshotNo` / `buildNo`, `currentSnapshotNo` /
     `currentBuildNo`, `activeSnapshotNo` / `activeBuildNo`) to Publication,
     Build, Preview, History, Comparison, Site and Theme resolution DTOs without
-    modifying Publication Manifest V1 or historical artifacts. See
-    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052
+    modifying Publication Manifest V1 or historical artifacts. P3-T020 additively
+    adds Organization-scoped SiteRuntime administration, Site readable slugs,
+    managed SiteEntrypoints with domain-takeover protection, read-model fields
+    (`slug`, `primaryEntrypoint`, `servingReady`) on Site, and the internal
+    rendererTokenAuth runtime resolution endpoint. P3-T026 additively adds
+    `restoreSiteEntrypoint`: a revoked entrypoint can return to active for the
+    same Site (never rebinding `host`/`basePath`), and `custom_domain` /
+    `external` rows come back unverified with a fresh verification token so
+    runtime resolution still requires `verified=true`. See
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -7577,148 +7585,525 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
-  /projects/{projectId}/cross-site-document-targets:
+  /organizations/{organizationId}/site-runtimes:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
     get:
-      tags: [Documents]
-      operationId: listCrossSiteDocumentTargets
-      summary: Select jointly readable Site and Document targets
+      tags: [Organizations]
+      operationId: listOrganizationSiteRuntimes
+      summary: List SiteRuntimes configured for an Organization
       description: >-
-        P3-T019 (ADR-049 D1/D2). Filter by Project, effective Site and Document
-        read access, and the optional consuming Site exclusion before counting
-        or paginating. Cursor is bound to the caller, Project, query, locale,
-        exclusion and current permission generation. Hidden, foreign and
-        missing targets are indistinguishable. `published` is an availability
-        hint for the requested locale and grants no read or publication
-        permission; draft targets remain selectable.
-      parameters:
-        - {
-            name: projectId,
-            in: path,
-            required: true,
-            schema: { $ref: "#/components/schemas/Id" },
-          }
-        - {
-            name: locale,
-            in: query,
-            required: true,
-            schema: { $ref: "#/components/schemas/Locale" },
-          }
-        - { name: query, in: query, schema: { type: string, maxLength: 200 } }
-        - {
-            name: consumingSiteId,
-            in: query,
-            schema: { $ref: "#/components/schemas/Id" },
-          }
-        - { $ref: "#/components/parameters/Cursor" }
-        - { $ref: "#/components/parameters/Limit" }
+        Active Organization members may read configured rendering runtimes.
+        Non-administrators receive `internalUrl: null` to protect internal
+        topology; only Organization administrators see `internalUrl`.
       responses:
         "200":
-          description: Visible choices only
+          description: SiteRuntimes for this Organization
           headers:
-            Cache-Control:
-              { $ref: "#/components/headers/CrossSiteNavigationCache" }
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
-              schema:
-                { $ref: "#/components/schemas/CrossSiteDocumentTargetPage" }
+              schema: { $ref: "#/components/schemas/SiteRuntimeList" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Organizations]
+      operationId: createOrganizationSiteRuntime
+      summary: Create a SiteRuntime for an Organization
+      description: >-
+        Requires Organization administrator role and Idempotency-Key (24h).
+        Validates `publicBaseUrl` and applies SSRF checks to `internalUrl`
+        when provided. Setting `isDefault: true` atomically clears any previous
+        default runtime in the Organization.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSiteRuntime" }
+      responses:
+        "201":
+          description: SiteRuntime created or replayed
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRuntime" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdempotencyRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/site-runtimes/{runtimeId}:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/RuntimeId" }
+    get:
+      tags: [Organizations]
+      operationId: getOrganizationSiteRuntime
+      summary: Read one Organization SiteRuntime
+      description: >-
+        Active Organization members may read one runtime with strong ETag.
+        `internalUrl` is masked as null for non-administrators.
+      responses:
+        "200":
+          description: SiteRuntime representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRuntime" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    patch:
+      tags: [Organizations]
+      operationId: updateOrganizationSiteRuntime
+      summary: Update an Organization SiteRuntime
+      description: >-
+        Requires Organization administrator role and exact If-Match strong ETag.
+        Protects against disabling the sole active default runtime when sites
+        depend on it without replacement (`DEFAULT_RUNTIME_REQUIRED`). Never
+        rewrites historical Publications.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSiteRuntime" }
+      responses:
+        "200":
+          description: SiteRuntime updated
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRuntime" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteRuntimeConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /organizations/{organizationId}/site-runtimes/{runtimeId}/health-check:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/RuntimeId" }
+    post:
+      tags: [Organizations]
+      operationId: checkOrganizationSiteRuntimeHealth
+      summary: Probe health of a configured SiteRuntime
+      description: >-
+        Organization administrators or Project members with Site management
+        permissions may trigger an SSRF-validated `/_healthz` probe without
+        following redirects. Never leaks `internalUrl` to non-administrators.
+      responses:
+        "200":
+          description: Health probe result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteRuntimeHealthResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Sites]
+      operationId: listSiteEntrypoints
+      summary: List entrypoints bound to a Site
+      description: >-
+        Project members may inspect all active, pending and revoked entrypoints
+        ordered by `isPrimary DESC, priority DESC, createdAt ASC`.
+      responses:
+        "200":
+          description: Site entrypoints
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypointList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Sites]
+      operationId: createSiteEntrypoint
+      summary: Register a new entrypoint for a Site
+      description: >-
+        Project administrator or admitted Site owner only; frozen when Project
+        or Site is archived. Requires Idempotency-Key. Rejects any
+        `(host, basePath)` already claimed by another active or revoked row to
+        prevent domain takeover (`ENTRYPOINT_CONFLICT`). Since `0.75.0`
+        `kind: managed_default` only performs the first-ever binding for a Site
+        without a platform address; once a managed row exists the request
+        returns `409 ENTRYPOINT_MANAGED_DERIVED` and rebinding goes through
+        `setSiteDefaultRuntime`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSiteEntrypoint" }
+      responses:
+        "201":
+          description: Entrypoint created or replayed
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointCreateConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/verify:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: verifySiteEntrypoint
+      summary: Verify a Site entrypoint
+      description: >-
+        Project administrator or Site owner only; frozen on archive. Supports
+        `manual_attest` or SSRF-safe `http_challenge` against
+        `/.well-known/docfabric-verify`. Managed default rows are born verified
+        and return `409 ENTRYPOINT_MANAGED_DERIVED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifySiteEntrypoint" }
+      responses:
+        "200":
+          description: Entrypoint verification result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointVerifyConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/set-primary:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: setSitePrimaryEntrypoint
+      summary: Promote an active verified entrypoint to primary
+      description: >-
+        Project administrator or Site owner only; frozen on archive. Requires an
+        active, verified entrypoint and atomically swaps `isPrimary` within one
+        transaction.
+      responses:
+        "200":
+          description: Updated primary entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointPrimaryConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/revoke:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: revokeSiteEntrypoint
+      summary: Revoke a Site entrypoint
+      description: >-
+        Project administrator or Site owner only; frozen on archive. Marks the
+        entrypoint `revoked` in place, stops it from serving and retains the
+        `(host, basePath)` lock until the entrypoint is explicitly released;
+        other Sites cannot claim the address while it is revoked. Since
+        `0.73.0` the same Site may restore it; since `0.74.0` a revoked entry
+        can be released into the terminal `released` state. A released
+        entrypoint rejects revoke with `409 ENTRYPOINT_RELEASED`. Since
+        `0.75.0` a `managed_default` row is a derived projection without a
+        lifecycle and rejects revoke with `409 ENTRYPOINT_MANAGED_DERIVED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevokeSiteEntrypoint" }
+      responses:
+        "200":
+          description: Revoked entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointRevokeConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/restore:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: restoreSiteEntrypoint
+      summary: Restore a revoked Site entrypoint in the same Site
+      description: >-
+        Project administrator or Site owner only; frozen when the Project or
+        Site is archived. Returns a revoked entrypoint to `active` for the SAME
+        Site only (the 0045 identity trigger still forbids rebinding
+        `siteId`/`host`/`basePath`). `custom_domain` and `external` go back
+        unverified with a fresh `verificationToken` and stay out of runtime
+        resolution until verified again. Restoring an already active row
+        returns `200` idempotently without an extra event; a `released` row is
+        terminal and returns `409 ENTRYPOINT_RELEASED`. Since `0.75.0` a
+        `managed_default` row follows the Site slug instead of a lifecycle and
+        rejects restore with `409 ENTRYPOINT_MANAGED_DERIVED`. The response
+        carries a new strong ETag derived from `metadataVersion`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreSiteEntrypoint" }
+      responses:
+        "200":
+          description: Restored or already active entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointRestoreConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/release:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: releaseSiteEntrypoint
+      summary: Release a revoked Site entrypoint and free its address
+      description: >-
+        Project administrator or Site owner only; frozen when the Project or
+        Site is archived. Terminally releases a `revoked` entrypoint so the
+        `(host, basePath)` slot stops being reserved: the row is kept for audit
+        (the 0045 identity trigger still rejects `DELETE`) but any Site may
+        register the same address again under the normal verification rules.
+        Only `revoked` rows can be released, and `confirmTarget` must equal the
+        stored `host + basePath` exactly. Releasing an already released row
+        returns `200` idempotently with the current strong ETag; an `active`
+        row returns `409 ENTRYPOINT_NOT_REVOKED`; a `managed_default` row is
+        derived from the Site slug and returns `409 ENTRYPOINT_MANAGED_DERIVED`.
+        Releasing clears verification,
+        primary status and the fresh `releasedAt` marks the terminal state. The
+        response carries a new strong ETag derived from `metadataVersion`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReleaseSiteEntrypoint" }
+      responses:
+        "200":
+          description: Released or already released entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointReleaseConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/slug:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    patch:
+      tags: [Sites]
+      operationId: updateSiteSlug
+      summary: Update a Site Organization-unique readable slug
+      description: >-
+        Project administrator or Site owner only; requires If-Match strong ETag
+        and is frozen on archive. Since `0.75.0` the slug rename is an in-place
+        platform address migration: `sites.slug` and the single
+        `managed_default` row's `(host, basePath)` are updated in one
+        transaction without revoking, inserting or restoring rows, and the old
+        address stops resolving within the runtime cache TTL. The rename is
+        rejected with `409 ENTRYPOINT_CONFLICT` when another non-released row
+        already holds the derived address (pick another slug or runtime) and
+        with `409 SITE_SLUG_EXISTS` on an Organization slug duplicate; the old
+        slug is released immediately and may be reused by another Site in the
+        same Organization. `syncDefaultEntrypoint` is retired: omit it or pass
+        `true`, `false` returns `422`. Never modifies historical Publications.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSiteSlug" }
+      responses:
+        "200":
+          description: Updated Site representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteSlugConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /sites/{siteId}/default-runtime:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [Sites]
+      operationId: setSiteDefaultRuntime
+      summary: Bind or rebind the Site platform address to a SiteRuntime
+      description: >-
+        Project administrator or Site owner only; requires an exact If-Match
+        strong ETag on the Site and is frozen on archive. The runtime must
+        belong to the Site's Organization, be `active` and `managed_multi_site`.
+        When the Site has no `managed_default` row one is created from the
+        current slug (and becomes primary if the Site has no other primary);
+        otherwise the existing row's `runtimeId` and derived `(host, basePath)`
+        are updated in place, keeping the primary flag. The derived address is
+        globally unique across all non-released rows: a conflict returns
+        `409 ENTRYPOINT_CONFLICT` with no partial change. The renderer picks up
+        the new address via the usual invalidation push without a restart.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetSiteDefaultRuntime" }
+      responses:
+        "200":
+          description: Updated Site representation with the new defaultEntrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SetSiteDefaultRuntimeConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /internal/runtime/resolve:
+    get:
+      tags: [Sites]
+      operationId: resolveRuntimeEntrypoint
+      summary: Internal read-only runtime routing resolution
+      description: >-
+        Internal multi-site renderer endpoint authenticated solely via
+        `X-DocFabric-Renderer-Token` matching `DOCFABRIC_RENDERER_SECRET`.
+        Resolves normalized `(host, path)` to active verified entrypoint routing
+        metadata and exact activation head pointers, without disclosing drafts
+        or document content.
+      security:
+        - rendererTokenAuth: []
+      parameters:
+        - name: host
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 255 }
+        - name: path
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        "200":
+          description: Matched entrypoint routing and active head pointers
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/RuntimeEntrypointResolution" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/RendererUnauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
-  pathItems:
-    CrossSiteNavigation:
-      x-docfabric-planned-path: /_docfabric/follow/{handle}
-      get:
-        operationId: followCrossSiteDocumentLink
-        summary: Follow a handle at a verified source entrypoint
-        description: >-
-          Planned for P3-T018. Host and managed prefix establish the source Site.
-          Authorize the current serving source Active before handle lookup, then
-          check the current target Active and its access mode. Location is the
-          verified target entrypoint plus a single opaque handoff. The redirect
-          contains no source credentials, preview tokens, target title, content
-          route, arbitrary return URL or client-supplied target.
-        security: [{}, { cookieAuth: [] }, { bearerAuth: [] }]
-        parameters:
-          - {
-              name: handle,
-              in: path,
-              required: true,
-              schema: { $ref: "#/components/schemas/CrossSiteOpaqueToken" },
-            }
-        responses:
-          "303":
-            description: Continue at the verified target entrypoint
-            headers:
-              Cache-Control:
-                { $ref: "#/components/headers/CrossSiteNavigationCache" }
-              Referrer-Policy:
-                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
-              Location:
-                {
-                  required: true,
-                  schema:
-                    {
-                      type: string,
-                      pattern: "^https://[^/?#]+/[^?#]*_docfabric/arrive/[a-f0-9]{64}$",
-                    },
-                }
-          "401": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "403": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "404": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "503": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-    CrossSiteNavigationArrival:
-      x-docfabric-planned-path: /_docfabric/arrive/{ticket}
-      get:
-        operationId: redeemCrossSiteDocumentHandoff
-        summary: Recheck and serve the exact target at a verified entrypoint
-        description: >-
-          Planned for P3-T018. The target Host and managed prefix are server-bound.
-          Recheck the current source binding, source authorization and current
-          target Active. Restricted targets independently require their own
-          Reader session. A login continuation is local and server-bound.
-          After checks, consume the handoff atomically and serve the verified
-          target artifact, never a mutable slug alone.
-        security: [{}, { cookieAuth: [] }, { bearerAuth: [] }]
-        parameters:
-          - {
-              name: ticket,
-              in: path,
-              required: true,
-              schema: { $ref: "#/components/schemas/CrossSiteOpaqueToken" },
-            }
-        responses:
-          "200":
-            description: Authorized exact target content
-            headers:
-              Cache-Control:
-                { $ref: "#/components/headers/CrossSiteNavigationCache" }
-              Referrer-Policy:
-                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
-            content:
-              text/html:
-                schema: { type: string }
-          "303":
-            description: Optional same-entrypoint login, with a server-bound continuation
-            headers:
-              Cache-Control:
-                { $ref: "#/components/headers/CrossSiteNavigationCache" }
-              Referrer-Policy:
-                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
-              Location:
-                {
-                  required: true,
-                  schema:
-                    {
-                      type: string,
-                      pattern: "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$",
-                    },
-                }
-          "401": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "403": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "404": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
-          "503": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
   securitySchemes:
     bearerAuth:
       type: http
@@ -7736,6 +8121,14 @@ components:
         SameSite=Lax, revocable; accepted only when no Authorization header is
         present and grants exactly the same permissions as the same user's
         bearer credential.
+    rendererTokenAuth:
+      type: apiKey
+      in: header
+      name: X-DocFabric-Renderer-Token
+      description: >-
+        Shared internal secret between Core and multi-site renderers
+        (DOCFABRIC_RENDERER_SECRET, ADR-053). Never accepts user bearer tokens,
+        browser cookies or anonymous requests.
   parameters:
     SnippetId:
       {
@@ -7804,6 +8197,16 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    RuntimeId:
+      name: runtimeId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    EntrypointId:
+      name: entrypointId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     UserId:
       name: userId
       in: path
@@ -7857,12 +8260,6 @@ components:
       description: Exact Locale variant; never silently fall back to a different variant
       schema: { $ref: "#/components/schemas/Locale" }
   headers:
-    CrossSiteNavigationCache:
-      required: true
-      schema: { type: string, enum: [no-store] }
-    CrossSiteNavigationReferrer:
-      required: true
-      schema: { type: string, enum: [no-referrer] }
     CacheControl:
       description: Never cache authorized content, errors or replay results
       required: true
@@ -7896,15 +8293,6 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/OrganizationProfile" }
-    CrossSiteNavigationFailure:
-      description: Generic failure carrying source-side trace correlation only
-      headers:
-        Cache-Control: { $ref: "#/components/headers/CrossSiteNavigationCache" }
-        Referrer-Policy:
-          { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/CrossSiteNavigationProblem" }
     AssetCleanupStatus:
       description: Cleanup status and candidate page. During scanning the candidate page is empty.
       headers:
@@ -8054,108 +8442,92 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
+    RendererUnauthenticated:
+      description: Missing or invalid internal renderer token; no object information.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/UnauthenticatedProblem" }
+    SiteRuntimeConflict:
+      description: SiteRuntime state or derived-address conflict; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/SiteRuntimeConflictProblem" }
+    SiteEntrypointCreateConflict:
+      description: Archive, idempotency or domain-conflict rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteEntrypointCreateConflictProblem" }
+    SiteEntrypointVerifyConflict:
+      description: Archive, revoked or released entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteEntrypointVerifyConflictProblem" }
+    SiteEntrypointPrimaryConflict:
+      description: Archive, revoked, released or unverified entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SiteEntrypointPrimaryConflictProblem",
+            }
+    SiteEntrypointRevokeConflict:
+      description: Archive or terminal released entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteEntrypointRevokeConflictProblem" }
+    SiteEntrypointRestoreConflict:
+      description: Archive or terminal released entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SiteEntrypointRestoreConflictProblem",
+            }
+    SiteEntrypointReleaseConflict:
+      description: Archive or not-revoked entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SiteEntrypointReleaseConflictProblem",
+            }
+    SetSiteDefaultRuntimeConflict:
+      description: Archive or derived-address conflict rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SetSiteDefaultRuntimeConflictProblem",
+            }
+    SiteSlugConflict:
+      description: Archive, duplicate Organization slug or entrypoint takeover conflict; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/SiteSlugConflictProblem" }
   schemas:
-    CrossSiteOpaqueToken:
-      type: string
-      pattern: "^[a-f0-9]{64}$"
-      description: 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
-    CrossSiteDocumentTargetChoice:
-      type: object
-      additionalProperties: false
-      required:
-        [
-          siteId,
-          siteName,
-          documentId,
-          documentTitle,
-          spaceId,
-          spaceName,
-          published,
-        ]
-      properties:
-        siteId: { $ref: "#/components/schemas/Id" }
-        siteName: { $ref: "#/components/schemas/Name" }
-        documentId: { $ref: "#/components/schemas/Id" }
-        documentTitle: { $ref: "#/components/schemas/Name" }
-        spaceId: { $ref: "#/components/schemas/Id" }
-        spaceName: { $ref: "#/components/schemas/Name" }
-        published:
-          {
-            type: boolean,
-            description: Availability hint for the requested locale. It grants no read or publication permission.,
-          }
-    CrossSiteDocumentTargetPage:
-      type: object
-      additionalProperties: false
-      required: [items, nextCursor]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/CrossSiteDocumentTargetChoice" }
-        nextCursor:
-          oneOf:
-            [{ $ref: "#/components/schemas/CursorToken" }, { type: "null" }]
-    CrossSiteDiagnosticSource:
-      type: object
-      additionalProperties: false
-      required: [kind, id, revision, requestLocale, sourceBlockId, pointer]
-      properties:
-        kind: { type: string, enum: [document, faq, snippet] }
-        id: { $ref: "#/components/schemas/Id" }
-        revision: { $ref: "#/components/schemas/RevisionNumber" }
-        requestLocale: { $ref: "#/components/schemas/Locale" }
-        sourceBlockId: { $ref: "#/components/schemas/Id" }
-        occurrenceId: { $ref: "#/components/schemas/Id" }
-        pointer:
-          {
-            type: string,
-            pattern: "^(/content/(0|[1-9][0-9]*))+(/marks/(0|[1-9][0-9]*))?$",
-          }
-    CrossSiteDiagnostic:
-      description: >-
-        Return the masked variant for missing, hidden and out-of-project targets.
-        Detailed reasons require effective read access to both the target Site
-        and Document, in addition to authorized source diagnostic access.
-      oneOf:
-        - $ref: "#/components/schemas/CrossSiteMaskedDiagnostic"
-        - $ref: "#/components/schemas/CrossSiteVisibleDiagnostic"
-    CrossSiteMaskedDiagnostic:
-      type: object
-      additionalProperties: false
-      required: [source, code]
-      properties:
-        source: { $ref: "#/components/schemas/CrossSiteDiagnosticSource" }
-        code: { type: string, enum: [unavailable] }
-    CrossSiteVisibleDiagnostic:
-      type: object
-      additionalProperties: false
-      required: [source, code]
-      properties:
-        source: { $ref: "#/components/schemas/CrossSiteDiagnosticSource" }
-        code:
-          type: string
-          enum:
-            [
-              same_site,
-              incompatible_access,
-              locale_unavailable,
-              anchor_unavailable,
-              entry_unavailable,
-              target_unpublished,
-              target_stopped,
-              entrypoint_unavailable,
-            ]
-    CrossSiteNavigationProblem:
-      type: object
-      additionalProperties: false
-      required: [code, traceId]
-      properties:
-        code:
-          {
-            type: string,
-            enum: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, SERVICE_UNAVAILABLE],
-          }
-        traceId: { type: string, pattern: "^[a-f0-9]{32}$" }
     PublicationRollback:
       {
         "type": "object",
@@ -8833,7 +9205,13 @@ components:
                         "locale_fallback",
                         "archived_sources",
                         "navigation_dropped",
-                        "cross_site_text_only",
+                        "document_link_text_only",
+                        "anchor_missing",
+                        "excerpt_outside_sources",
+                        "excerpt_scope_restricted",
+                        "excerpt_unavailable",
+                        "excerpt_binding_unsupported",
+                        "excerpt_audience_risk",
                       ],
                   },
               },
@@ -9748,12 +10126,16 @@ components:
           revision_invalid,
           asset_missing,
           operation_missing,
+          excerpt_binding_unsupported,
           external_not_checked,
         ]
       description: >-
         Fixed diagnostic vocabulary. target_unavailable masks absent, cross-
         Project and caller-unreadable Document/Snippet/Asset/API targets so a
         hidden identity is never distinguished from a missing one.
+        excerpt_binding_unsupported means the referenced block subtree contains
+        image/attachment/snippetRef/documentRef/apiRef/embed content that
+        cannot be frozen as a paragraph excerpt.
     HealthIssueSummary:
       type: object
       additionalProperties: false
@@ -9936,28 +10318,16 @@ components:
     KDoc:
       $ref: ../packages/kdoc-schema/schema.json
       description: >-
-        Formal KDoc V1. Validators enforce unique block IDs and contiguous,
-        non-overlapping documentLink occurrences. Document, FAQ and Snippet
-        write operations reject documentLink when its existing rollout switch is off.
-        Cross-site KDoc V2 is a separately versioned language; the editorial
-        envelopes accept both and the running server rejects every V2 write
-        until the authorized cross-site write switch is enabled (P3-T019).
-    KDocV2:
-      $ref: ../packages/kdoc-schema/schema-v2.json
-      description: >-
-        Formal KDoc V2 (P3-T017, ADR-049): the strict V1 superset plus the
-        explicit crossSiteDocumentRef block and crossSiteDocumentLink mark.
-        Accepted at read boundaries; accepted at write boundaries only while
-        the authorized cross-site write switch is enabled.
+        Formal KDoc V1. Validators enforce unique block IDs, contiguous
+        non-overlapping documentLink occurrences, and a non-empty blockId on
+        every documentRef. Document, FAQ and Snippet write operations reject
+        documentLink when its existing rollout switch is off.
     EditorialKDoc:
+      $ref: "#/components/schemas/KDoc"
       description: >-
         Editorial body language for Document, FAQ and Snippet working copies and
-        revisions: KDoc V1 or the cross-site V2 language. V2 carries only
-        editorial identity (siteId/documentId/optional blockId plus author
-        text); routing, authorization and target details never appear here.
-      oneOf:
-        - $ref: "#/components/schemas/KDoc"
-        - $ref: "#/components/schemas/KDocV2"
+        revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was
+        retired and no Site identity is stored in the body.
     WorkingCopy:
       type: object
       additionalProperties: false
@@ -11312,6 +11682,13 @@ components:
         occurrenceId:
           $ref: "#/components/schemas/Id"
           description: Present for an inline link; blockId identifies its source text block.
+        referenceKind:
+          type: string
+          enum: [document_link, excerpt]
+          description: Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+          x-enum-varnames:
+            - PublicationReferenceDocumentLink
+            - PublicationReferenceExcerpt
         reason:
           type: string
           enum:
@@ -11323,6 +11700,11 @@ components:
               target_unapproved,
               target_archived,
               anchor_missing,
+              excerpt_outside_sources,
+              excerpt_scope_restricted,
+              excerpt_unavailable,
+              excerpt_binding_unsupported,
+              excerpt_audience_risk,
             ]
           x-enum-varnames:
             - PublicationReferenceTargetUnavailable
@@ -11332,6 +11714,11 @@ components:
             - PublicationReferenceTargetUnapproved
             - PublicationReferenceTargetArchived
             - PublicationReferenceAnchorMissing
+            - PublicationReferenceExcerptOutsideSources
+            - PublicationReferenceExcerptScopeRestricted
+            - PublicationReferenceExcerptUnavailable
+            - PublicationReferenceExcerptBindingUnsupported
+            - PublicationReferenceExcerptAudienceRisk
         targetDocumentId:
           $ref: "#/components/schemas/Id"
           description: Present only when the caller can read the target Document.
@@ -11916,6 +12303,28 @@ components:
             "currentPublicationId":
               { "$ref": "#/components/schemas/NullableId" },
             "currentSnapshotNo": { "type": ["integer", "null"], "minimum": 1 },
+            "slug": { "$ref": "#/components/schemas/SiteSlug" },
+            "primaryEntrypoint":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteEntrypointSummary" },
+                    { "type": "null" },
+                  ],
+              },
+            "defaultEntrypoint":
+              {
+                "description":
+                  "Read-only derived platform address (the Site's single
+                  managed_default row); null when the Site has no usable
+                  managed runtime. Never an input field.",
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteEntrypointSummary" },
+                    { "type": "null" },
+                  ],
+              },
+            "servingReady": { "type": "boolean" },
             "draft": { "$ref": "#/components/schemas/SiteDraft" },
             "authorization":
               { "$ref": "#/components/schemas/AuthorizationContext" },
@@ -12206,6 +12615,49 @@ components:
               { "$ref": "#/components/schemas/PublicationSnapshotFaqSummary" },
             "apis":
               { "$ref": "#/components/schemas/PublicationSnapshotApiSummary" },
+            "documentLinks":
+              { "$ref": "#/components/schemas/PublicationDocumentLinkSummary" },
+            "excerpts":
+              { "$ref": "#/components/schemas/PublicationExcerptSummary" },
+          },
+      }
+    PublicationDocumentLinkSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resolved", "textOnly", "anchorMissing"],
+        "description": "Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.",
+        "properties":
+          {
+            "resolved": { "type": "integer", "minimum": 0 },
+            "textOnly": { "type": "integer", "minimum": 0 },
+            "anchorMissing": { "type": "integer", "minimum": 0 },
+          },
+      }
+    PublicationExcerptSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "total",
+            "available",
+            "unavailable",
+            "bindingUnsupported",
+            "scopeRestricted",
+            "outsideSources",
+            "audienceRisk",
+          ],
+        "description": "Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.",
+        "properties":
+          {
+            "total": { "type": "integer", "minimum": 0 },
+            "available": { "type": "integer", "minimum": 0 },
+            "unavailable": { "type": "integer", "minimum": 0 },
+            "bindingUnsupported": { "type": "integer", "minimum": 0 },
+            "scopeRestricted": { "type": "integer", "minimum": 0 },
+            "outsideSources": { "type": "integer", "minimum": 0 },
+            "audienceRisk": { "type": "integer", "minimum": 0 },
           },
       }
     PublicationSnapshotApiSummary:
@@ -12346,8 +12798,19 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.",
+                "description": "Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts.",
               },
+            "referenceDiagnostics":
+              {
+                "type": "array",
+                "maxItems": 100,
+                "description": "Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact.",
+                "items":
+                  {
+                    "$ref": "#/components/schemas/PublicationReferenceDiagnostic",
+                  },
+              },
+            "diagnosticsTruncated": { "type": "boolean" },
           },
       }
     PublicationList:
@@ -12375,7 +12838,7 @@ components:
         "additionalProperties": false,
         "required":
           ["siteId", "publicationId", "buildId", "manifest", "effectiveTheme"],
-        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route.",
+        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).",
         "properties":
           {
             "siteId": { "$ref": "#/components/schemas/Id" },
@@ -12384,33 +12847,65 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact.",
+                "description": "Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets.",
               },
             "effectiveTheme": { "$ref": "#/components/schemas/ThemeTokenSet" },
-            "links":
-              {
-                "type": "array",
-                "items":
-                  { "$ref": "#/components/schemas/PublicationReaderLink" },
-              },
           },
       }
-    PublicationReaderLink:
+    PublicationExcerptTarget:
       {
         "type": "object",
         "additionalProperties": false,
-        "required": ["pointer", "handle"],
-        "description": "Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential.",
+        "required":
+          ["documentId", "revision", "locale", "title", "blockId", "content"],
+        "description": "Exact approved target block frozen into a Publication V2 excerpt. Presentational only, with no route or access claim.",
         "properties":
           {
-            "pointer":
+            "documentId": { "$ref": "#/components/schemas/Id" },
+            "revision": { "$ref": "#/components/schemas/RevisionNumber" },
+            "locale":
               {
-                "type": "string",
-                "pattern": "^/(documents|snippets)/(0|[1-9][0-9]*)/body(/content/(0|[1-9][0-9]*))+$",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["target", "actual", "fallback"],
+                "properties":
+                  {
+                    "target": { "$ref": "#/components/schemas/Locale" },
+                    "actual": { "$ref": "#/components/schemas/Locale" },
+                    "fallback": { "type": "boolean" },
+                  },
               },
-            "runCount":
-              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-            "handle": { "$ref": "#/components/schemas/CrossSiteOpaqueToken" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "blockId": { "$ref": "#/components/schemas/Id" },
+            "content":
+              {
+                "type": "array",
+                "minItems": 1,
+                "items":
+                  {
+                    "type": "object",
+                    "description": "KDoc V1 block subtree, carried verbatim.",
+                  },
+              },
+          },
+      }
+    PublicationExcerpt:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceBlockId", "available"],
+        "description": "One top-level Publication V2 excerpt keyed by the source documentRef block and its source target locale. available false carries no target identity, title, revision or hidden count.",
+        "properties":
+          {
+            "sourceBlockId": { "$ref": "#/components/schemas/Id" },
+            "sourceLocale":
+              {
+                "allOf": [{ "$ref": "#/components/schemas/Locale" }],
+                "description": "Target locale of the source document entry that owns the documentRef. New snapshots always set it so one block can be frozen once per published locale; historical single-locale fixtures may omit it.",
+              },
+            "available": { "type": "boolean" },
+            "target":
+              { "$ref": "#/components/schemas/PublicationExcerptTarget" },
           },
       }
     PublicationResourceContent:
@@ -12928,7 +13423,21 @@ components:
                 {
                   "properties":
                     {
-                      "children": { "type": "null" },
+                      "children":
+                        {
+                          "anyOf":
+                            [
+                              {
+                                "type": "array",
+                                "maxItems": 200,
+                                "items":
+                                  {
+                                    "$ref": "#/components/schemas/SiteNavigationNode",
+                                  },
+                              },
+                              { "type": "null" },
+                            ],
+                        },
                       "documentId": { "$ref": "#/components/schemas/Id" },
                       "spaceId": { "type": "null" },
                       "collectionId": { "type": "null" },
@@ -15835,3 +16344,512 @@ components:
         status: { type: integer, const: 503 }
         code: { type: string, const: ANALYTICS_UNAVAILABLE }
         traceId: { $ref: "#/components/schemas/Id" }
+    SiteSlug:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    SiteRuntimeKind:
+      type: string
+      enum: [managed_multi_site, external_static]
+    SiteRuntimeRoutingMode:
+      type: string
+      enum: [path, subdomain]
+    SiteRuntimeState:
+      type: string
+      enum: [active, disabled]
+    SiteEntrypointKind:
+      type: string
+      enum: [managed_default, custom_domain, external]
+    SiteEntrypointScheme:
+      type: string
+      enum: [http, https]
+    SiteEntrypointState:
+      type: string
+      enum: [active, revoked, released]
+    SiteRuntimeHealthStatus:
+      type: string
+      enum: [healthy, unhealthy, external]
+    SiteEntrypointSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          entrypointId,
+          url,
+          scheme,
+          host,
+          basePath,
+          kind,
+          runtimeId,
+          runtimeName,
+          runtimeKind,
+          verified,
+        ]
+      properties:
+        entrypointId: { $ref: "#/components/schemas/Id" }
+        url: { type: string, minLength: 1, maxLength: 2048 }
+        scheme: { $ref: "#/components/schemas/SiteEntrypointScheme" }
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
+        basePath:
+          type: string
+          maxLength: 256
+          pattern: "^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$"
+        kind: { $ref: "#/components/schemas/SiteEntrypointKind" }
+        runtimeId: { $ref: "#/components/schemas/NullableId" }
+        runtimeName:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 200 }
+            - { type: "null" }
+        runtimeKind:
+          anyOf:
+            - { $ref: "#/components/schemas/SiteRuntimeKind" }
+            - { type: "null" }
+        verified: { type: boolean }
+    SiteRuntime:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          runtimeId,
+          organizationId,
+          name,
+          kind,
+          publicBaseUrl,
+          routingMode,
+          internalUrl,
+          isDefault,
+          state,
+          siteCount,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        runtimeId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        kind: { $ref: "#/components/schemas/SiteRuntimeKind" }
+        publicBaseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        routingMode: { $ref: "#/components/schemas/SiteRuntimeRoutingMode" }
+        internalUrl:
+          anyOf:
+            - { $ref: "#/components/schemas/AbsoluteUrl" }
+            - { type: "null" }
+        isDefault: { type: boolean }
+        state: { $ref: "#/components/schemas/SiteRuntimeState" }
+        siteCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SiteRuntimeList:
+      type: object
+      additionalProperties: false
+      required: [organizationId, items]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SiteRuntime" }
+    CreateSiteRuntime:
+      type: object
+      additionalProperties: false
+      required: [name, kind, publicBaseUrl]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        kind: { $ref: "#/components/schemas/SiteRuntimeKind" }
+        publicBaseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        routingMode: { $ref: "#/components/schemas/SiteRuntimeRoutingMode" }
+        internalUrl:
+          anyOf:
+            - { $ref: "#/components/schemas/AbsoluteUrl" }
+            - { type: "null" }
+        isDefault: { type: boolean }
+    UpdateSiteRuntime:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        publicBaseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        routingMode: { $ref: "#/components/schemas/SiteRuntimeRoutingMode" }
+        internalUrl:
+          anyOf:
+            - { $ref: "#/components/schemas/AbsoluteUrl" }
+            - { type: "null" }
+        isDefault: { type: boolean }
+        state: { $ref: "#/components/schemas/SiteRuntimeState" }
+    SiteRuntimeHealthResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          runtimeId,
+          organizationId,
+          status,
+          latencyMs,
+          rendererMode,
+          version,
+          checkedAt,
+          diagnosticCode,
+        ]
+      properties:
+        runtimeId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        status: { $ref: "#/components/schemas/SiteRuntimeHealthStatus" }
+        latencyMs:
+          anyOf:
+            - { type: integer, minimum: 0 }
+            - { type: "null" }
+        rendererMode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+        version:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 128 }
+            - { type: "null" }
+        checkedAt: { type: string, format: date-time }
+        diagnosticCode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+    SiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          entrypointId,
+          siteId,
+          projectId,
+          kind,
+          scheme,
+          host,
+          basePath,
+          url,
+          runtimeId,
+          runtimeName,
+          runtimeKind,
+          runtimeState,
+          priority,
+          verified,
+          isPrimary,
+          state,
+          verificationToken,
+          createdAt,
+          verifiedAt,
+          revokedAt,
+          releasedAt,
+        ]
+      properties:
+        entrypointId: { $ref: "#/components/schemas/Id" }
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        kind: { $ref: "#/components/schemas/SiteEntrypointKind" }
+        scheme: { $ref: "#/components/schemas/SiteEntrypointScheme" }
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
+        basePath:
+          type: string
+          maxLength: 256
+          pattern: "^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$"
+        url: { type: string, minLength: 1, maxLength: 2048 }
+        runtimeId: { $ref: "#/components/schemas/NullableId" }
+        runtimeName:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 200 }
+            - { type: "null" }
+        runtimeKind:
+          anyOf:
+            - { $ref: "#/components/schemas/SiteRuntimeKind" }
+            - { type: "null" }
+        runtimeState:
+          anyOf:
+            - { $ref: "#/components/schemas/SiteRuntimeState" }
+            - { type: "null" }
+        priority: { type: integer }
+        verified: { type: boolean }
+        isPrimary: { type: boolean }
+        state: { $ref: "#/components/schemas/SiteEntrypointState" }
+        verificationToken:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 128 }
+            - { type: "null" }
+        createdAt: { type: string, format: date-time }
+        verifiedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        revokedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        releasedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    SiteEntrypointList:
+      type: object
+      additionalProperties: false
+      required: [siteId, projectId, siteSlug, items]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        siteSlug: { $ref: "#/components/schemas/SiteSlug" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SiteEntrypoint" }
+    CreateSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { $ref: "#/components/schemas/SiteEntrypointKind" }
+        runtimeId: { $ref: "#/components/schemas/NullableId" }
+        scheme: { $ref: "#/components/schemas/SiteEntrypointScheme" }
+        host:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
+        basePath:
+          type: string
+          maxLength: 256
+          pattern: "^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$"
+        priority: { type: integer }
+        setAsPrimary: { type: boolean }
+    VerifySiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [manual_attest, http_challenge]
+    RevokeSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required: [confirmed]
+      properties:
+        confirmed: { type: boolean, const: true }
+    RestoreSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      description: >-
+        Empty request object; the path identifies the Site and entrypoint.
+        `custom_domain` and `external` rows always return to the unverified
+        state, so no client-supplied field can skip re-verification.
+      properties: {}
+    ReleaseSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required: [confirmed, confirmTarget]
+      description: >-
+        Destructive confirmation for releasing a revoked entrypoint. The typed
+        `confirmTarget` must equal the stored `host + basePath` exactly (just
+        the host when `basePath` is empty), so freeing an address is never a
+        one-click action.
+      properties:
+        confirmed: { type: boolean, const: true }
+        confirmTarget: { type: string, minLength: 1, maxLength: 512 }
+    UpdateSiteSlug:
+      type: object
+      additionalProperties: false
+      required: [slug]
+      properties:
+        slug: { $ref: "#/components/schemas/SiteSlug" }
+        syncDefaultEntrypoint:
+          type: boolean
+          description: >-
+            Retired since 0.75.0: the platform address always follows the slug
+            in place. Omit the field or send true; false is rejected with 422.
+    SetSiteDefaultRuntime:
+      type: object
+      additionalProperties: false
+      required: [runtimeId]
+      properties:
+        runtimeId: { $ref: "#/components/schemas/Id" }
+    RuntimeEntrypointResolution:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          matched,
+          entrypointId,
+          siteId,
+          organizationId,
+          mountPrefix,
+          servingState,
+          accessMode,
+          activePublicationId,
+          activeBuildId,
+          canonicalBaseUrl,
+        ]
+      properties:
+        matched: { type: boolean, const: true }
+        entrypointId: { $ref: "#/components/schemas/Id" }
+        siteId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        mountPrefix:
+          type: string
+          maxLength: 256
+          pattern: "^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$"
+        servingState: { $ref: "#/components/schemas/ServingState" }
+        accessMode:
+          type: string
+          enum: [public, restricted]
+        activePublicationId: { $ref: "#/components/schemas/NullableId" }
+        activeBuildId: { $ref: "#/components/schemas/NullableId" }
+        canonicalBaseUrl: { type: string, minLength: 1, maxLength: 2048 }
+    DefaultRuntimeRequiredProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:default-runtime-required"
+        title: { type: string, const: "Default site runtime required" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: DEFAULT_RUNTIME_REQUIRED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SiteRuntimeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/DefaultRuntimeRequiredProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }
+    EntrypointConflictProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-conflict"
+        title: { type: string, const: "Site entrypoint already exists" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_CONFLICT }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointRevokedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-revoked"
+        title: { type: string, const: "Site entrypoint is revoked" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_REVOKED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointNotVerifiedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-not-verified"
+        title: { type: string, const: "Site entrypoint is not verified" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_NOT_VERIFIED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointReleasedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-released"
+        title: { type: string, const: "Site entrypoint is released" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_RELEASED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointNotRevokedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-not-revoked"
+        title: { type: string, const: "Site entrypoint is not revoked" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_NOT_REVOKED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SiteSlugExistsProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:site-slug-exists"
+        title: { type: string, const: "Site slug already exists" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: SITE_SLUG_EXISTS }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointManagedDerivedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-managed-derived"
+        title:
+          {
+            type: string,
+            const: "Managed default entrypoint is derived from the Site slug",
+          }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_MANAGED_DERIVED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    SiteEntrypointCreateConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SiteEntrypointVerifyConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SiteEntrypointPrimaryConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointNotVerifiedProblem" }
+    SiteEntrypointRevokeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SiteEntrypointRestoreConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SiteEntrypointReleaseConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointNotRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SetSiteDefaultRuntimeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }
+    SiteSlugConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/SiteSlugExistsProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }

@@ -16,5 +16,8 @@
     "format": "prettier --write package.json tsconfig.json src tests README.md",
     "build": "tsc",
     "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4"
   }
 }

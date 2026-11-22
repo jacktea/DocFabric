@@ -12,7 +12,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
-import { inspectCrossSiteDocumentLinks } from "./cross-site-kdoc.mjs";
 import { compileKDoc, schemaPath } from "./kdoc-contract.mjs";
 
 export const VERDICT_VALID = "valid";
@@ -477,6 +476,78 @@ export function createKDocValidator(
   }
 
   /**
+   * P3-T032: a documentRef block always identifies the target block it
+   * excerpts. The schema keeps blockId optional for stored bodies; writes must
+   * carry a non-empty blockId through this semantic layer.
+   * @param {any} document
+   * @returns {Issue[]}
+   */
+  function documentRefIssues(document) {
+    /** @type {Issue[]} */
+    const issues = [];
+    const visit = (/** @type {any} */ node, /** @type {string} */ path) => {
+      if (node === null || typeof node !== "object") return;
+      if (node.type === "documentRef") {
+        const blockId = node.attrs?.blockId;
+        if (typeof blockId !== "string" || blockId === "")
+          issues.push({
+            path: `${path}/attrs/blockId`,
+            code: "document_ref_block_id_required",
+            message: "documentRef must carry a non-empty blockId",
+          });
+      }
+      if (Array.isArray(node.content))
+        node.content.forEach(
+          (/** @type {any} */ child, /** @type {number} */ index) =>
+            visit(child, `${path}/content/${index}`),
+        );
+    };
+    visit(document, "");
+    return issues;
+  }
+
+  /**
+   * Structural-only validation for immutable stored content: authoring
+   * semantics such as the documentRef blockId requirement apply to new writes,
+   * not to history that predates them.
+   * @param {any} document
+   * @returns {{verdict: string, issues: Issue[]}}
+   */
+  function validateStructure(document) {
+    const ok = validateRoot(document);
+    const rawErrors = /** @type {any[]} */ (validateRoot.errors ?? []).slice();
+    if (!ok) {
+      return {
+        verdict: VERDICT_INVALID,
+        issues: sortIssues(
+          normalizeErrors(rawErrors, document, schema, schema),
+        ),
+      };
+    }
+    return { verdict: VERDICT_VALID, issues: [] };
+  }
+
+  /**
+   * Integrity-only validation for stored content: structural shape, duplicate
+   * block identities and document link occurrence consistency. Write-only
+   * semantics that postdate stored history (for example documentRef blockId)
+   * are excluded.
+   * @param {any} document
+   * @returns {{verdict: string, issues: Issue[]}}
+   */
+  function validateIntegrity(document) {
+    const structural = validateStructure(document);
+    if (structural.verdict !== VERDICT_VALID) return structural;
+    const semantic = [
+      ...duplicateIssues(document),
+      ...inspectDocumentLinks(document).issues,
+    ];
+    if (semantic.length)
+      return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };
+    return { verdict: VERDICT_VALID, issues: [] };
+  }
+
+  /**
    * @param {any} document
    * @returns {{verdict: string, issues: Issue[]}}
    */
@@ -494,16 +565,14 @@ export function createKDocValidator(
     const semantic = [
       ...duplicateIssues(document),
       ...inspectDocumentLinks(document).issues,
-      ...(schema.properties.version.const === 2
-        ? inspectCrossSiteDocumentLinks(document).issues
-        : []),
+      ...documentRefIssues(document),
     ];
     if (semantic.length)
       return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };
     return { verdict: VERDICT_VALID, issues: [] };
   }
 
-  return { validate };
+  return { validate, validateStructure, validateIntegrity };
 }
 
 /**

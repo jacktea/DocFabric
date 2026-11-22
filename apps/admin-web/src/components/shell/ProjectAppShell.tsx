@@ -16,6 +16,11 @@ import {
   type TeamService,
 } from "../../services/teamService.ts";
 import { HttpSiteService } from "../../services/siteService.ts";
+import {
+  DefaultSpaceService,
+  HttpSpaceService,
+  type SpaceService,
+} from "../../services/spaceService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
@@ -95,6 +100,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   // 侧栏计数只来自列表读取（文档/FAQ/成员/站点）：演示模式读 fixture 数据，
   // 真实模式读接口，失败或无权时省略徽标，不回退到 fixtures 的常量。
   const [navCounts, setNavCounts] = useState<Record<string, number>>({});
+  // 空间列表创建成功后由 SpaceListView 广播；侧栏计数在 shell 层统一刷新，
+  // 不依赖路由切换（创建空间停留在列表页，activeRoute 不变）。
+  const [countsVersion, setCountsVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setCountsVersion((value) => value + 1);
+    window.addEventListener("docfabric:spaces-changed", refresh);
+    return () =>
+      window.removeEventListener("docfabric:spaces-changed", refresh);
+  }, []);
   const projectId = currentProject.id;
   const sitesLength = currentProject.sites?.length ?? 0;
   useEffect(() => {
@@ -110,6 +124,9 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     const teams: TeamService = demo
       ? new FixtureTeamService()
       : new HttpTeamService();
+    const spaces: SpaceService = demo
+      ? new DefaultSpaceService()
+      : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS);
     // 演示模式的站点挂在 project fixture 上；真实模式没有站点内联字段，
     // 只能读站点上下文，读不到就不显示徽标。
     const siteCount: Promise<number> = demo
@@ -121,21 +138,23 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       documents.listDocuments(projectId).then((result) => result.summary.total),
       countAllFaqs(faqs, projectId),
       countAllMembers(teams, projectId),
+      spaces.listSpaces(projectId).then((result) => result.summary.totalSpaces),
       siteCount,
-    ]).then(([documentCount, faqCount, memberCount, sites]) => {
+    ]).then(([documentCount, faqCount, memberCount, spaceCount, sites]) => {
       if (!alive) return;
       const next: Record<string, number> = {};
       if (documentCount.status === "fulfilled")
         next.documents = documentCount.value;
       if (faqCount.status === "fulfilled") next.faq = faqCount.value;
       if (memberCount.status === "fulfilled") next.members = memberCount.value;
+      if (spaceCount.status === "fulfilled") next.spaces = spaceCount.value;
       if (sites.status === "fulfilled") next.sites = sites.value;
       setNavCounts(next);
     });
     return () => {
       alive = false;
     };
-  }, [demo, projectId, sitesLength]);
+  }, [demo, projectId, sitesLength, countsVersion]);
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);

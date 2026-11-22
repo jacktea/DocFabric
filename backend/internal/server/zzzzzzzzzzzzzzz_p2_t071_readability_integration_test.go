@@ -309,15 +309,18 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
 		if confirm.status != 201 {
 			t.Fatalf("confirm risk=%d %s", confirm.status, confirm.raw)
 		}
-		// Erin (site owner, no access to t71sp_priv/t71doc_secret) creates preview and gets 422 referenceDiagnostics.
+		// Erin (site owner, no access to t71sp_priv/t71doc_secret) creates a
+		// preview. P3-T033 no longer blocks generation on document references;
+		// the frozen diagnostics ride on the preview's snapshot detail.
 		diagResp := req("POST", "/sites/"+siteID+"/previews", "t71ed", map[string]any{}, map[string]string{"Idempotency-Key": "t71-prev-diag-idemp-0001"})
-		if diagResp.status != 422 {
-			t.Fatalf("expected 422 reference diagnostics, got %d %s", diagResp.status, diagResp.raw)
+		if diagResp.status != 201 {
+			t.Fatalf("expected 201 preview, got %d %s", diagResp.status, diagResp.raw)
 		}
 		if strings.Contains(diagResp.raw, "Classified Secret Title") || strings.Contains(diagResp.raw, "Foreign Secret Title") {
 			t.Fatalf("unauthorized target title leaked in publication diagnostics: %s", diagResp.raw)
 		}
-		diags := diagResp.body["referenceDiagnostics"].([]any)
+		snapshot, _ := diagResp.body["snapshot"].(map[string]any)
+		diags, _ := snapshot["referenceDiagnostics"].([]any)
 		if len(diags) == 0 {
 			t.Fatalf("expected referenceDiagnostics items")
 		}

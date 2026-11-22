@@ -1,6 +1,8 @@
 import { Card, ConsoleIcon as Icon, Button } from "@docfabric/ui";
 import { CopyableId } from "../patterns/CopyableId.tsx";
 import { formatSnapshotPrefix } from "../sites/sitePublications.ts";
+import { OpenLiveSiteButton } from "../sites/OpenLiveSiteButton.tsx";
+import { siteEntryAddress } from "../../services/siteService.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -86,9 +88,11 @@ function ContentStatCard(props: {
 function SiteSlotCard({
   slot,
   onOpen,
+  onOpenEntrypoints,
 }: {
   slot: SiteSlotState;
   onOpen: (id: string) => void;
+  onOpenEntrypoints: (id: string) => void;
 }) {
   if (slot.available)
     return (
@@ -102,7 +106,7 @@ function SiteSlotCard({
           </span>
         </div>
         <p className="text-xs text-muted-foreground break-all">
-          {slot.site.draft.canonicalUrl || "未配置规范 URL"}
+          {siteEntryAddress(slot.site) || "尚未配置访问地址"}
         </p>
         <p className="text-xs text-muted-foreground">
           {slot.site.draft.defaultLocale} ·{" "}
@@ -128,14 +132,23 @@ function SiteSlotCard({
             <span>尚无当前 Publication</span>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-primary"
-          onClick={() => onOpen(slot.site.siteId)}
-        >
-          管理站点 →
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <OpenLiveSiteButton
+            site={slot.site}
+            compact
+            size="xs"
+            testId={`overview-live-${slot.site.siteId}`}
+            onOpenEntrypoints={() => onOpenEntrypoints(slot.site.siteId)}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary"
+            onClick={() => onOpen(slot.site.siteId)}
+          >
+            管理站点 →
+          </Button>
+        </div>
       </Card>
     );
   if (slot.reason === "site_slot_empty")
@@ -569,6 +582,11 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
               slot={slot}
               onOpen={(id) =>
                 navigate(`sites?siteId=${encodeURIComponent(id)}`)
+              }
+              onOpenEntrypoints={(id) =>
+                navigate(
+                  `sites?siteId=${encodeURIComponent(id)}&siteTab=entrypoints`,
+                )
               }
             />
           ))}

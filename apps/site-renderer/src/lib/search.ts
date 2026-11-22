@@ -18,8 +18,13 @@ export type ReaderSearchKind = (typeof READER_SEARCH_KINDS)[number];
 export const FAQ_CATEGORY_KEY_PATTERN = /^cat-[0-9a-f]{12}$/;
 
 export interface SearchPageConfig {
-  siteId: string;
-  coreBaseUrl: string;
+  /** P3-T022 managed same-origin gateway, already mount-prefixed. */
+  searchEndpoint?: string;
+  /** Static SSG export only: explicit Core origin and Site identity. */
+  siteId?: string;
+  coreBaseUrl?: string;
+  /** Managed entrypoint prefix for same-origin fetches. */
+  mountPrefix?: string;
 }
 
 /** Escape every HTML character; the only markup ever restored afterwards is
@@ -37,13 +42,15 @@ export function escapeHighlightHtml(value: string): string {
 }
 
 /** One shareable search URL for the given query/filters/page. Empty segments
- * are dropped so the clean form submits to /search itself. */
+ * are dropped so the clean form submits to /search itself. `mountPrefix` keeps
+ * history/pagination links inside a managed entrypoint (P3-T021). */
 export function buildSearchUrl(
   query: string,
   locale: string | null,
   page: number,
   kind: ReaderSearchKind | null = null,
   category: string | null = null,
+  mountPrefix: string = "",
 ): string {
   const params = new URLSearchParams();
   const q = query.trim();
@@ -54,7 +61,8 @@ export function buildSearchUrl(
   const offset = Math.max(0, page) * READER_SEARCH_PAGE_SIZE;
   if (offset > 0) params.set("offset", String(offset));
   const querystring = params.toString();
-  return querystring ? `/search?${querystring}` : "/search";
+  const base = `${mountPrefix}/search`;
+  return querystring ? `${base}?${querystring}` : base;
 }
 
 export interface SearchUrlState {
@@ -196,9 +204,9 @@ export function faqCategoryRows(
     }));
 }
 
-/** Build the gateway URL for one search request. `coreBaseUrl` may be empty in
- * private SSR mode, which keeps the browser fetch same-origin and lets the
- * middleware forward the reader credential. */
+/** Build the gateway URL for one search request. The managed runtime only
+ * serializes the mount-prefixed same-origin endpoint; the explicit Core
+ * origin + Site form remains for the standalone static export. */
 export function searchApiUrl(
   config: SearchPageConfig,
   query: string,
@@ -207,7 +215,6 @@ export function searchApiUrl(
   kind: ReaderSearchKind | null = null,
   category: string | null = null,
 ): string {
-  const base = config.coreBaseUrl.replace(/\/$/, "");
   const params = new URLSearchParams();
   params.set("q", query.trim());
   if (locale) params.set("locale", locale);
@@ -215,5 +222,10 @@ export function searchApiUrl(
   if (category) params.set("category", category);
   params.set("offset", String(offset));
   params.set("limit", String(READER_SEARCH_PAGE_SIZE));
-  return `${base}/api/v1/public/sites/${config.siteId}/search?${params.toString()}`;
+  if (config.searchEndpoint) {
+    return `${config.searchEndpoint}?${params.toString()}`;
+  }
+  const base = (config.coreBaseUrl ?? "").replace(/\/$/, "");
+  const mountPrefix = config.mountPrefix ?? "";
+  return `${mountPrefix}${base}/api/v1/public/sites/${config.siteId}/search?${params.toString()}`;
 }

@@ -52,6 +52,13 @@
     "0048_organization_profile.sql",
     "0049_publication_sequence_numbers.sql",
     "0050_document_collection_slugs.sql",
-    "0051_user_usernames.sql"
+    "0051_user_usernames.sql",
+    "0052_site_runtimes_and_entrypoints.sql",
+    "0053_site_entrypoint_restore.sql",
+    "0054_site_entrypoint_release.sql",
+    "0055_site_default_address_derivation.sql",
+    "0056_retire_cross_site.sql",
+    "0057_publication_reference_diagnostics.sql",
+    "0058_navigation_nested_pages.sql"
   ]
 }

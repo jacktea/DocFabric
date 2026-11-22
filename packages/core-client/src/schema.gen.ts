@@ -2622,7 +2622,268 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/projects/{projectId}/cross-site-document-targets": {
+  "/organizations/{organizationId}/site-runtimes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List SiteRuntimes configured for an Organization
+     * @description Active Organization members may read configured rendering runtimes. Non-administrators receive `internalUrl: null` to protect internal topology; only Organization administrators see `internalUrl`.
+     */
+    get: operations["listOrganizationSiteRuntimes"];
+    put?: never;
+    /**
+     * Create a SiteRuntime for an Organization
+     * @description Requires Organization administrator role and Idempotency-Key (24h). Validates `publicBaseUrl` and applies SSRF checks to `internalUrl` when provided. Setting `isDefault: true` atomically clears any previous default runtime in the Organization.
+     */
+    post: operations["createOrganizationSiteRuntime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/site-runtimes/{runtimeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Organization SiteRuntime
+     * @description Active Organization members may read one runtime with strong ETag. `internalUrl` is masked as null for non-administrators.
+     */
+    get: operations["getOrganizationSiteRuntime"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update an Organization SiteRuntime
+     * @description Requires Organization administrator role and exact If-Match strong ETag. Protects against disabling the sole active default runtime when sites depend on it without replacement (`DEFAULT_RUNTIME_REQUIRED`). Never rewrites historical Publications.
+     */
+    patch: operations["updateOrganizationSiteRuntime"];
+    trace?: never;
+  };
+  "/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Probe health of a configured SiteRuntime
+     * @description Organization administrators or Project members with Site management permissions may trigger an SSRF-validated `/_healthz` probe without following redirects. Never leaks `internalUrl` to non-administrators.
+     */
+    post: operations["checkOrganizationSiteRuntimeHealth"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List entrypoints bound to a Site
+     * @description Project members may inspect all active, pending and revoked entrypoints ordered by `isPrimary DESC, priority DESC, createdAt ASC`.
+     */
+    get: operations["listSiteEntrypoints"];
+    put?: never;
+    /**
+     * Register a new entrypoint for a Site
+     * @description Project administrator or admitted Site owner only; frozen when Project or Site is archived. Requires Idempotency-Key. Rejects any `(host, basePath)` already claimed by another active or revoked row to prevent domain takeover (`ENTRYPOINT_CONFLICT`). Since `0.75.0` `kind: managed_default` only performs the first-ever binding for a Site without a platform address; once a managed row exists the request returns `409 ENTRYPOINT_MANAGED_DERIVED` and rebinding goes through `setSiteDefaultRuntime`.
+     */
+    post: operations["createSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Verify a Site entrypoint
+     * @description Project administrator or Site owner only; frozen on archive. Supports `manual_attest` or SSRF-safe `http_challenge` against `/.well-known/docfabric-verify`. Managed default rows are born verified and return `409 ENTRYPOINT_MANAGED_DERIVED`.
+     */
+    post: operations["verifySiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/set-primary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Promote an active verified entrypoint to primary
+     * @description Project administrator or Site owner only; frozen on archive. Requires an active, verified entrypoint and atomically swaps `isPrimary` within one transaction.
+     */
+    post: operations["setSitePrimaryEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Revoke a Site entrypoint
+     * @description Project administrator or Site owner only; frozen on archive. Marks the entrypoint `revoked` in place, stops it from serving and retains the `(host, basePath)` lock until the entrypoint is explicitly released; other Sites cannot claim the address while it is revoked. Since `0.73.0` the same Site may restore it; since `0.74.0` a revoked entry can be released into the terminal `released` state. A released entrypoint rejects revoke with `409 ENTRYPOINT_RELEASED`. Since `0.75.0` a `managed_default` row is a derived projection without a lifecycle and rejects revoke with `409 ENTRYPOINT_MANAGED_DERIVED`.
+     */
+    post: operations["revokeSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore a revoked Site entrypoint in the same Site
+     * @description Project administrator or Site owner only; frozen when the Project or Site is archived. Returns a revoked entrypoint to `active` for the SAME Site only (the 0045 identity trigger still forbids rebinding `siteId`/`host`/`basePath`). `custom_domain` and `external` go back unverified with a fresh `verificationToken` and stay out of runtime resolution until verified again. Restoring an already active row returns `200` idempotently without an extra event; a `released` row is terminal and returns `409 ENTRYPOINT_RELEASED`. Since `0.75.0` a `managed_default` row follows the Site slug instead of a lifecycle and rejects restore with `409 ENTRYPOINT_MANAGED_DERIVED`. The response carries a new strong ETag derived from `metadataVersion`.
+     */
+    post: operations["restoreSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Release a revoked Site entrypoint and free its address
+     * @description Project administrator or Site owner only; frozen when the Project or Site is archived. Terminally releases a `revoked` entrypoint so the `(host, basePath)` slot stops being reserved: the row is kept for audit (the 0045 identity trigger still rejects `DELETE`) but any Site may register the same address again under the normal verification rules. Only `revoked` rows can be released, and `confirmTarget` must equal the stored `host + basePath` exactly. Releasing an already released row returns `200` idempotently with the current strong ETag; an `active` row returns `409 ENTRYPOINT_NOT_REVOKED`; a `managed_default` row is derived from the Site slug and returns `409 ENTRYPOINT_MANAGED_DERIVED`. Releasing clears verification, primary status and the fresh `releasedAt` marks the terminal state. The response carries a new strong ETag derived from `metadataVersion`.
+     */
+    post: operations["releaseSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/slug": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a Site Organization-unique readable slug
+     * @description Project administrator or Site owner only; requires If-Match strong ETag and is frozen on archive. Since `0.75.0` the slug rename is an in-place platform address migration: `sites.slug` and the single `managed_default` row's `(host, basePath)` are updated in one transaction without revoking, inserting or restoring rows, and the old address stops resolving within the runtime cache TTL. The rename is rejected with `409 ENTRYPOINT_CONFLICT` when another non-released row already holds the derived address (pick another slug or runtime) and with `409 SITE_SLUG_EXISTS` on an Organization slug duplicate; the old slug is released immediately and may be reused by another Site in the same Organization. `syncDefaultEntrypoint` is retired: omit it or pass `true`, `false` returns `422`. Never modifies historical Publications.
+     */
+    patch: operations["updateSiteSlug"];
+    trace?: never;
+  };
+  "/sites/{siteId}/default-runtime": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Bind or rebind the Site platform address to a SiteRuntime
+     * @description Project administrator or Site owner only; requires an exact If-Match strong ETag on the Site and is frozen on archive. The runtime must belong to the Site's Organization, be `active` and `managed_multi_site`. When the Site has no `managed_default` row one is created from the current slug (and becomes primary if the Site has no other primary); otherwise the existing row's `runtimeId` and derived `(host, basePath)` are updated in place, keeping the primary flag. The derived address is globally unique across all non-released rows: a conflict returns `409 ENTRYPOINT_CONFLICT` with no partial change. The renderer picks up the new address via the usual invalidation push without a restart.
+     */
+    put: operations["setSiteDefaultRuntime"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/internal/runtime/resolve": {
     parameters: {
       query?: never;
       header?: never;
@@ -2630,10 +2891,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Select jointly readable Site and Document targets
-     * @description P3-T019 (ADR-049 D1/D2). Filter by Project, effective Site and Document read access, and the optional consuming Site exclusion before counting or paginating. Cursor is bound to the caller, Project, query, locale, exclusion and current permission generation. Hidden, foreign and missing targets are indistinguishable. `published` is an availability hint for the requested locale and grants no read or publication permission; draft targets remain selectable.
+     * Internal read-only runtime routing resolution
+     * @description Internal multi-site renderer endpoint authenticated solely via `X-DocFabric-Renderer-Token` matching `DOCFABRIC_RENDERER_SECRET`. Resolves normalized `(host, path)` to active verified entrypoint routing metadata and exact activation head pointers, without disclosing drafts or document content.
      */
-    get: operations["listCrossSiteDocumentTargets"];
+    get: operations["resolveRuntimeEntrypoint"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2646,60 +2907,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** @description 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials. */
-    CrossSiteOpaqueToken: string;
-    CrossSiteDocumentTargetChoice: {
-      siteId: components["schemas"]["Id"];
-      siteName: components["schemas"]["Name"];
-      documentId: components["schemas"]["Id"];
-      documentTitle: components["schemas"]["Name"];
-      spaceId: components["schemas"]["Id"];
-      spaceName: components["schemas"]["Name"];
-      /** @description Availability hint for the requested locale. It grants no read or publication permission. */
-      published: boolean;
-    };
-    CrossSiteDocumentTargetPage: {
-      items: components["schemas"]["CrossSiteDocumentTargetChoice"][];
-      nextCursor: components["schemas"]["CursorToken"] | null;
-    };
-    CrossSiteDiagnosticSource: {
-      /** @enum {string} */
-      kind: "document" | "faq" | "snippet";
-      id: components["schemas"]["Id"];
-      revision: components["schemas"]["RevisionNumber"];
-      requestLocale: components["schemas"]["Locale"];
-      sourceBlockId: components["schemas"]["Id"];
-      occurrenceId?: components["schemas"]["Id"];
-      pointer: string;
-    };
-    /** @description Return the masked variant for missing, hidden and out-of-project targets. Detailed reasons require effective read access to both the target Site and Document, in addition to authorized source diagnostic access. */
-    CrossSiteDiagnostic:
-      | components["schemas"]["CrossSiteMaskedDiagnostic"]
-      | components["schemas"]["CrossSiteVisibleDiagnostic"];
-    CrossSiteMaskedDiagnostic: {
-      source: components["schemas"]["CrossSiteDiagnosticSource"];
-      /** @enum {string} */
-      code: "unavailable";
-    };
-    CrossSiteVisibleDiagnostic: {
-      source: components["schemas"]["CrossSiteDiagnosticSource"];
-      /** @enum {string} */
-      code:
-        | "same_site"
-        | "incompatible_access"
-        | "locale_unavailable"
-        | "anchor_unavailable"
-        | "entry_unavailable"
-        | "target_unpublished"
-        | "target_stopped"
-        | "entrypoint_unavailable";
-    };
-    CrossSiteNavigationProblem: {
-      /** @enum {string} */
-      code:
-        "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "SERVICE_UNAVAILABLE";
-      traceId: string;
-    };
     PublicationRollback: {
       rollbackId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
@@ -2968,7 +3175,13 @@ export interface components {
         | "locale_fallback"
         | "archived_sources"
         | "navigation_dropped"
-        | "cross_site_text_only"
+        | "document_link_text_only"
+        | "anchor_missing"
+        | "excerpt_outside_sources"
+        | "excerpt_scope_restricted"
+        | "excerpt_unavailable"
+        | "excerpt_binding_unsupported"
+        | "excerpt_audience_risk"
       )[];
       error:
         | (
@@ -3409,7 +3622,7 @@ export interface components {
      */
     HealthIssueStatus: "broken" | "unverified";
     /**
-     * @description Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+     * @description Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
      * @enum {string}
      */
     HealthIssueReason:
@@ -3423,6 +3636,7 @@ export interface components {
       | "revision_invalid"
       | "asset_missing"
       | "operation_missing"
+      | "excerpt_binding_unsupported"
       | "external_not_checked";
     /** @description Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken. */
     HealthIssueSummary: {
@@ -3531,22 +3745,8 @@ export interface components {
       type: "document";
       content: components["schemas"]["KDoc_block"][];
     };
-    /**
-     * KDoc V2
-     * @description Editorial KDoc with explicit cross-site document references. The closed V1 language is retained; cross-site writes are disabled.
-     */
-    KDocV2: {
-      /** @constant */
-      schema: "kdoc";
-      /** @constant */
-      version: 2;
-      /** @constant */
-      type: "document";
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here. */
-    EditorialKDoc:
-      components["schemas"]["KDoc"] | components["schemas"]["KDocV2"];
+    /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body. */
+    EditorialKDoc: components["schemas"]["KDoc"];
     /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
     WorkingCopy: {
       documentId: components["schemas"]["Id"];
@@ -4164,6 +4364,11 @@ export interface components {
       pointer: string;
       /** @description Present for an inline link; blockId identifies its source text block. */
       occurrenceId?: components["schemas"]["Id"];
+      /**
+       * @description Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+       * @enum {string}
+       */
+      referenceKind?: "document_link" | "excerpt";
       /** @enum {string} */
       reason:
         | "target_unavailable"
@@ -4172,7 +4377,12 @@ export interface components {
         | "locale_hidden"
         | "target_unapproved"
         | "target_archived"
-        | "anchor_missing";
+        | "anchor_missing"
+        | "excerpt_outside_sources"
+        | "excerpt_scope_restricted"
+        | "excerpt_unavailable"
+        | "excerpt_binding_unsupported"
+        | "excerpt_audience_risk";
       /** @description Present only when the caller can read the target Document. */
       targetDocumentId?: components["schemas"]["Id"];
       /** @description Target document title when readable by the caller; null when reason is target_unavailable. */
@@ -4417,6 +4627,11 @@ export interface components {
       servingState: components["schemas"]["ServingState"];
       currentPublicationId: components["schemas"]["NullableId"];
       currentSnapshotNo?: number | null;
+      slug?: components["schemas"]["SiteSlug"];
+      primaryEntrypoint?: components["schemas"]["SiteEntrypointSummary"] | null;
+      /** @description Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field. */
+      defaultEntrypoint?: components["schemas"]["SiteEntrypointSummary"] | null;
+      servingReady?: boolean;
       draft: components["schemas"]["SiteDraft"];
       authorization: components["schemas"]["AuthorizationContext"];
     };
@@ -4521,6 +4736,24 @@ export interface components {
       assets: number;
       faqs?: components["schemas"]["PublicationSnapshotFaqSummary"];
       apis?: components["schemas"]["PublicationSnapshotApiSummary"];
+      documentLinks?: components["schemas"]["PublicationDocumentLinkSummary"];
+      excerpts?: components["schemas"]["PublicationExcerptSummary"];
+    };
+    /** @description Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset. */
+    PublicationDocumentLinkSummary: {
+      resolved: number;
+      textOnly: number;
+      anchorMissing: number;
+    };
+    /** @description Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available. */
+    PublicationExcerptSummary: {
+      total: number;
+      available: number;
+      unavailable: number;
+      bindingUnsupported: number;
+      scopeRestricted: number;
+      outsideSources: number;
+      audienceRisk: number;
     };
     PublicationSnapshotApiSummary: {
       definitions: number;
@@ -4564,28 +4797,45 @@ export interface components {
       createdAt: string;
       summary: components["schemas"]["PublicationSnapshotSummary"];
       effectiveTheme: components["schemas"]["ThemeTokenSet"];
-      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. */
+      /** @description Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts. */
       manifest: Record<string, never>;
+      /** @description Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact. */
+      referenceDiagnostics?: components["schemas"]["PublicationReferenceDiagnostic"][];
+      diagnosticsTruncated?: boolean;
     };
     PublicationList: {
       items: components["schemas"]["PublicationSnapshot"][];
       nextCursor: string | null;
     };
-    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route. */
+    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). */
     PublicSitePublication: {
       siteId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
       buildId: components["schemas"]["Id"];
-      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact. */
+      /** @description Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets. */
       manifest: Record<string, never>;
       effectiveTheme: components["schemas"]["ThemeTokenSet"];
-      links?: components["schemas"]["PublicationReaderLink"][];
     };
-    /** @description Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential. */
-    PublicationReaderLink: {
-      pointer: string;
-      runCount?: number;
-      handle: components["schemas"]["CrossSiteOpaqueToken"];
+    /** @description Exact approved target block frozen into a Publication V2 excerpt. Presentational only, with no route or access claim. */
+    PublicationExcerptTarget: {
+      documentId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      locale: {
+        target: components["schemas"]["Locale"];
+        actual: components["schemas"]["Locale"];
+        fallback: boolean;
+      };
+      title: string;
+      blockId: components["schemas"]["Id"];
+      content: Record<string, never>[];
+    };
+    /** @description One top-level Publication V2 excerpt keyed by the source documentRef block and its source target locale. available false carries no target identity, title, revision or hidden count. */
+    PublicationExcerpt: {
+      sourceBlockId: components["schemas"]["Id"];
+      /** @description Target locale of the source document entry that owns the documentRef. New snapshots always set it so one block can be frozen once per published locale; historical single-locale fixtures may omit it. */
+      sourceLocale?: components["schemas"]["Locale"];
+      available: boolean;
+      target?: components["schemas"]["PublicationExcerptTarget"];
     };
     /** @description One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use. */
     PublicationResourceContent: {
@@ -5830,6 +6080,283 @@ export interface components {
       code: "ANALYTICS_UNAVAILABLE";
       traceId: components["schemas"]["Id"];
     };
+    SiteSlug: string;
+    /** @enum {string} */
+    SiteRuntimeKind: "managed_multi_site" | "external_static";
+    /** @enum {string} */
+    SiteRuntimeRoutingMode: "path" | "subdomain";
+    /** @enum {string} */
+    SiteRuntimeState: "active" | "disabled";
+    /** @enum {string} */
+    SiteEntrypointKind: "managed_default" | "custom_domain" | "external";
+    /** @enum {string} */
+    SiteEntrypointScheme: "http" | "https";
+    /** @enum {string} */
+    SiteEntrypointState: "active" | "revoked" | "released";
+    /** @enum {string} */
+    SiteRuntimeHealthStatus: "healthy" | "unhealthy" | "external";
+    SiteEntrypointSummary: {
+      entrypointId: components["schemas"]["Id"];
+      url: string;
+      scheme: components["schemas"]["SiteEntrypointScheme"];
+      host: string;
+      basePath: string;
+      kind: components["schemas"]["SiteEntrypointKind"];
+      runtimeId: components["schemas"]["NullableId"];
+      runtimeName: string | null;
+      runtimeKind: components["schemas"]["SiteRuntimeKind"] | null;
+      verified: boolean;
+    };
+    SiteRuntime: {
+      runtimeId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      name: string;
+      kind: components["schemas"]["SiteRuntimeKind"];
+      publicBaseUrl: components["schemas"]["AbsoluteUrl"];
+      routingMode: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault: boolean;
+      state: components["schemas"]["SiteRuntimeState"];
+      siteCount: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    SiteRuntimeList: {
+      organizationId: components["schemas"]["Id"];
+      items: components["schemas"]["SiteRuntime"][];
+    };
+    CreateSiteRuntime: {
+      name: string;
+      kind: components["schemas"]["SiteRuntimeKind"];
+      publicBaseUrl: components["schemas"]["AbsoluteUrl"];
+      routingMode?: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl?: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault?: boolean;
+    };
+    UpdateSiteRuntime: {
+      name?: string;
+      publicBaseUrl?: components["schemas"]["AbsoluteUrl"];
+      routingMode?: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl?: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault?: boolean;
+      state?: components["schemas"]["SiteRuntimeState"];
+    };
+    SiteRuntimeHealthResult: {
+      runtimeId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      status: components["schemas"]["SiteRuntimeHealthStatus"];
+      latencyMs: number | null;
+      rendererMode: string | null;
+      version: string | null;
+      /** Format: date-time */
+      checkedAt: string;
+      diagnosticCode: string | null;
+    };
+    SiteEntrypoint: {
+      entrypointId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      kind: components["schemas"]["SiteEntrypointKind"];
+      scheme: components["schemas"]["SiteEntrypointScheme"];
+      host: string;
+      basePath: string;
+      url: string;
+      runtimeId: components["schemas"]["NullableId"];
+      runtimeName: string | null;
+      runtimeKind: components["schemas"]["SiteRuntimeKind"] | null;
+      runtimeState: components["schemas"]["SiteRuntimeState"] | null;
+      priority: number;
+      verified: boolean;
+      isPrimary: boolean;
+      state: components["schemas"]["SiteEntrypointState"];
+      verificationToken: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      verifiedAt: string | null;
+      revokedAt: string | null;
+      releasedAt: string | null;
+    };
+    SiteEntrypointList: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      siteSlug: components["schemas"]["SiteSlug"];
+      items: components["schemas"]["SiteEntrypoint"][];
+    };
+    CreateSiteEntrypoint: {
+      kind: components["schemas"]["SiteEntrypointKind"];
+      runtimeId?: components["schemas"]["NullableId"];
+      scheme?: components["schemas"]["SiteEntrypointScheme"];
+      host?: string;
+      basePath?: string;
+      priority?: number;
+      setAsPrimary?: boolean;
+    };
+    VerifySiteEntrypoint: {
+      /** @enum {string} */
+      mode: "manual_attest" | "http_challenge";
+    };
+    RevokeSiteEntrypoint: {
+      /** @constant */
+      confirmed: true;
+    };
+    /** @description Empty request object; the path identifies the Site and entrypoint. `custom_domain` and `external` rows always return to the unverified state, so no client-supplied field can skip re-verification. */
+    RestoreSiteEntrypoint: Record<string, never>;
+    /** @description Destructive confirmation for releasing a revoked entrypoint. The typed `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty), so freeing an address is never a one-click action. */
+    ReleaseSiteEntrypoint: {
+      /** @constant */
+      confirmed: true;
+      confirmTarget: string;
+    };
+    UpdateSiteSlug: {
+      slug: components["schemas"]["SiteSlug"];
+      /** @description Retired since 0.75.0: the platform address always follows the slug in place. Omit the field or send true; false is rejected with 422. */
+      syncDefaultEntrypoint?: boolean;
+    };
+    SetSiteDefaultRuntime: {
+      runtimeId: components["schemas"]["Id"];
+    };
+    RuntimeEntrypointResolution: {
+      /** @constant */
+      matched: true;
+      entrypointId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      mountPrefix: string;
+      servingState: components["schemas"]["ServingState"];
+      /** @enum {string} */
+      accessMode: "public" | "restricted";
+      activePublicationId: components["schemas"]["NullableId"];
+      activeBuildId: components["schemas"]["NullableId"];
+      canonicalBaseUrl: string;
+    };
+    DefaultRuntimeRequiredProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:default-runtime-required";
+      /** @constant */
+      title: "Default site runtime required";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "DEFAULT_RUNTIME_REQUIRED";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteRuntimeConflictProblem:
+      | components["schemas"]["DefaultRuntimeRequiredProblem"]
+      | components["schemas"]["EntrypointConflictProblem"];
+    EntrypointConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-conflict";
+      /** @constant */
+      title: "Site entrypoint already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointRevokedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-revoked";
+      /** @constant */
+      title: "Site entrypoint is revoked";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_REVOKED";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointNotVerifiedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-not-verified";
+      /** @constant */
+      title: "Site entrypoint is not verified";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_NOT_VERIFIED";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointReleasedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-released";
+      /** @constant */
+      title: "Site entrypoint is released";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_RELEASED";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointNotRevokedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-not-revoked";
+      /** @constant */
+      title: "Site entrypoint is not revoked";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_NOT_REVOKED";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteSlugExistsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:site-slug-exists";
+      /** @constant */
+      title: "Site slug already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "SITE_SLUG_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointManagedDerivedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-managed-derived";
+      /** @constant */
+      title: "Managed default entrypoint is derived from the Site slug";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_MANAGED_DERIVED";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteEntrypointCreateConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["EntrypointConflictProblem"]
+      | components["schemas"]["EntrypointManagedDerivedProblem"];
+    SiteEntrypointVerifyConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointRevokedProblem"]
+      | components["schemas"]["EntrypointReleasedProblem"]
+      | components["schemas"]["EntrypointManagedDerivedProblem"];
+    SiteEntrypointPrimaryConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointRevokedProblem"]
+      | components["schemas"]["EntrypointReleasedProblem"]
+      | components["schemas"]["EntrypointNotVerifiedProblem"];
+    SiteEntrypointRevokeConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointReleasedProblem"]
+      | components["schemas"]["EntrypointManagedDerivedProblem"];
+    SiteEntrypointRestoreConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointReleasedProblem"]
+      | components["schemas"]["EntrypointManagedDerivedProblem"];
+    SiteEntrypointReleaseConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointNotRevokedProblem"]
+      | components["schemas"]["EntrypointManagedDerivedProblem"];
+    SetSiteDefaultRuntimeConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointConflictProblem"];
+    SiteSlugConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["SiteSlugExistsProblem"]
+      | components["schemas"]["EntrypointConflictProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -6223,422 +6750,6 @@ export interface components {
         fontSize?: number;
       };
     };
-    /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
-    KDocV2_id: string;
-    KDocV2_block:
-      | components["schemas"]["KDocV2_heading"]
-      | components["schemas"]["KDocV2_paragraph"]
-      | components["schemas"]["KDocV2_blockquote"]
-      | components["schemas"]["KDocV2_codeBlock"]
-      | components["schemas"]["KDocV2_divider"]
-      | components["schemas"]["KDocV2_bulletList"]
-      | components["schemas"]["KDocV2_orderedList"]
-      | components["schemas"]["KDocV2_taskList"]
-      | components["schemas"]["KDocV2_image"]
-      | components["schemas"]["KDocV2_attachment"]
-      | components["schemas"]["KDocV2_table"]
-      | components["schemas"]["KDocV2_callout"]
-      | components["schemas"]["KDocV2_steps"]
-      | components["schemas"]["KDocV2_tabs"]
-      | components["schemas"]["KDocV2_details"]
-      | components["schemas"]["KDocV2_snippetRef"]
-      | components["schemas"]["KDocV2_documentRef"]
-      | components["schemas"]["KDocV2_apiRef"]
-      | components["schemas"]["KDocV2_embed"]
-      | components["schemas"]["KDocV2_crossSiteDocumentRef"];
-    KDocV2_inline:
-      | components["schemas"]["KDocV2_text"]
-      | components["schemas"]["KDocV2_hardBreak"]
-      | components["schemas"]["KDocV2_mention"];
-    KDocV2_heading: {
-      /** @constant */
-      type: "heading";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        level: number;
-        /** @enum {unknown} */
-        align?: "left" | "center" | "right" | "justify";
-        indent?: number;
-      };
-      content: components["schemas"]["KDocV2_inline"][];
-    };
-    KDocV2_paragraph: {
-      /** @constant */
-      type: "paragraph";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @enum {unknown} */
-        align?: "left" | "center" | "right" | "justify";
-        indent?: number;
-      };
-      content: components["schemas"]["KDocV2_inline"][];
-    };
-    KDocV2_blockquote: {
-      /** @constant */
-      type: "blockquote";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_codeBlock: {
-      /** @constant */
-      type: "codeBlock";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        language?: string;
-      };
-      content: components["schemas"]["KDocV2_codeText"][];
-    };
-    KDocV2_codeText: {
-      /** @constant */
-      type: "text";
-      text: string;
-    };
-    KDocV2_divider: {
-      /** @constant */
-      type: "divider";
-      id: components["schemas"]["KDocV2_id"];
-    };
-    KDocV2_bulletList: {
-      /** @constant */
-      type: "bulletList";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_listItem"][];
-    };
-    KDocV2_orderedList: {
-      /** @constant */
-      type: "orderedList";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        start: number;
-      };
-      content: components["schemas"]["KDocV2_listItem"][];
-    };
-    KDocV2_listItem: {
-      /** @constant */
-      type: "listItem";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_taskList: {
-      /** @constant */
-      type: "taskList";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_taskItem"][];
-    };
-    KDocV2_taskItem: {
-      /** @constant */
-      type: "taskItem";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        checked: boolean;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_image: {
-      /** @constant */
-      type: "image";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        assetId: components["schemas"]["KDocV2_id"];
-        altText?: string;
-        /** @description Display width in whole CSS px (1..2000); presentation-only. */
-        width?: number;
-        /** @description Display height in whole CSS px (1..2000); presentation-only. */
-        height?: number;
-        /**
-         * @description Horizontal placement inside the image block; absent means left.
-         * @enum {unknown}
-         */
-        align?: "left" | "center" | "right";
-      };
-    };
-    KDocV2_attachment: {
-      /** @constant */
-      type: "attachment";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        assetId: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_table: {
-      /** @constant */
-      type: "table";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /**
-         * @description Outer table frame style; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Outer table frame width in whole CSS px. */
-        borderWidth?: number;
-        /** @description Outer table frame color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Outer table frame opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_tableRow"][];
-    };
-    KDocV2_tableRow: {
-      /** @constant */
-      type: "tableRow";
-      id: components["schemas"]["KDocV2_id"];
-      content: (
-        | components["schemas"]["KDocV2_tableCell"]
-        | components["schemas"]["KDocV2_tableHeader"]
-      )[];
-    };
-    KDocV2_tableCell: {
-      /** @constant */
-      type: "tableCell";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @description Number of grid columns the cell spans (merge width). */
-        colspan?: number;
-        /** @description Number of grid rows the cell spans (merge height). */
-        rowspan?: number;
-        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
-        colwidth?: number[];
-        /** @description Cell background color as 6-digit hex. */
-        backgroundColor?: string;
-        /** @description Cell background opacity percentage; omitted means 100. */
-        backgroundOpacity?: number;
-        /**
-         * @description Cell border style on all four sides; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Cell border width in whole CSS px on all four sides. */
-        borderWidth?: number;
-        /** @description Cell border color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Cell border opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_tableHeader: {
-      /** @constant */
-      type: "tableHeader";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @description Number of grid columns the cell spans (merge width). */
-        colspan?: number;
-        /** @description Number of grid rows the cell spans (merge height). */
-        rowspan?: number;
-        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
-        colwidth?: number[];
-        /** @description Cell background color as 6-digit hex. */
-        backgroundColor?: string;
-        /** @description Cell background opacity percentage; omitted means 100. */
-        backgroundOpacity?: number;
-        /**
-         * @description Cell border style on all four sides; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Cell border width in whole CSS px on all four sides. */
-        borderWidth?: number;
-        /** @description Cell border color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Cell border opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_callout: {
-      /** @constant */
-      type: "callout";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        /** @enum {unknown} */
-        kind: "info" | "tip" | "warning" | "danger";
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_steps: {
-      /** @constant */
-      type: "steps";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_step"][];
-    };
-    KDocV2_step: {
-      /** @constant */
-      type: "step";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_tabs: {
-      /** @constant */
-      type: "tabs";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_tab"][];
-    };
-    KDocV2_tab: {
-      /** @constant */
-      type: "tab";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        label: string;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_details: {
-      /** @constant */
-      type: "details";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        summary: string;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_snippetRef: {
-      /** @constant */
-      type: "snippetRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        snippetId: components["schemas"]["KDocV2_id"];
-        /** @description Exact revision number; approved state and ownership must be checked by the service. */
-        revision: number;
-      };
-    };
-    KDocV2_documentRef: {
-      /** @constant */
-      type: "documentRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_apiRef: {
-      /** @constant */
-      type: "apiRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        apiDefinitionId: components["schemas"]["KDocV2_id"];
-        operationId?: string;
-      };
-    };
-    KDocV2_embed: {
-      /** @constant */
-      type: "embed";
-      id: components["schemas"]["KDocV2_id"];
-      attrs:
-        | {
-            /** @constant */
-            provider: "youtube";
-            resourceId: string;
-          }
-        | {
-            /** @constant */
-            provider: "vimeo";
-            resourceId: string;
-          };
-    };
-    KDocV2_text: {
-      /** @constant */
-      type: "text";
-      text: string;
-      marks?: components["schemas"]["KDocV2_mark"][];
-    };
-    KDocV2_hardBreak: {
-      /** @constant */
-      type: "hardBreak";
-    };
-    KDocV2_mention: {
-      /** @constant */
-      type: "mention";
-      attrs: {
-        userId: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_mark:
-      | components["schemas"]["KDocV2_bold"]
-      | components["schemas"]["KDocV2_italic"]
-      | components["schemas"]["KDocV2_underline"]
-      | components["schemas"]["KDocV2_strike"]
-      | components["schemas"]["KDocV2_code"]
-      | components["schemas"]["KDocV2_highlight"]
-      | components["schemas"]["KDocV2_link"]
-      | components["schemas"]["KDocV2_documentLink"]
-      | components["schemas"]["KDocV2_textStyle"]
-      | components["schemas"]["KDocV2_crossSiteDocumentLink"];
-    KDocV2_documentLink: {
-      /** @constant */
-      type: "documentLink";
-      attrs: {
-        occurrenceId: components["schemas"]["KDocV2_id"];
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_bold: {
-      /** @constant */
-      type: "bold";
-    };
-    KDocV2_italic: {
-      /** @constant */
-      type: "italic";
-    };
-    KDocV2_underline: {
-      /** @constant */
-      type: "underline";
-    };
-    KDocV2_strike: {
-      /** @constant */
-      type: "strike";
-    };
-    KDocV2_code: {
-      /** @constant */
-      type: "code";
-    };
-    KDocV2_highlight: {
-      /** @constant */
-      type: "highlight";
-      attrs?: {
-        /** @description Text highlight background color as 6-digit hex; omitted means the reader default. */
-        color?: string;
-        /** @description Text highlight background opacity percentage; omitted means 100. */
-        opacity?: number;
-      };
-    };
-    KDocV2_link: {
-      /** @constant */
-      type: "link";
-      attrs: {
-        href: string;
-      };
-    };
-    KDocV2_textStyle: {
-      /** @constant */
-      type: "textStyle";
-      attrs: {
-        color?: string;
-        fontSize?: number;
-      };
-    };
-    KDocV2_crossSiteDocumentRef: {
-      /** @constant */
-      type: "crossSiteDocumentRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-        siteId: components["schemas"]["KDocV2_id"];
-        label: string;
-      };
-    };
-    KDocV2_crossSiteDocumentLink: {
-      /** @constant */
-      type: "crossSiteDocumentLink";
-      attrs: {
-        occurrenceId: components["schemas"]["KDocV2_id"];
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-        siteId: components["schemas"]["KDocV2_id"];
-      };
-    };
   };
   responses: {
     /** @description Organization profile and its current representation validator */
@@ -6650,17 +6761,6 @@ export interface components {
       };
       content: {
         "application/json": components["schemas"]["OrganizationProfile"];
-      };
-    };
-    /** @description Generic failure carrying source-side trace correlation only */
-    CrossSiteNavigationFailure: {
-      headers: {
-        "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-        "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-        [name: string]: unknown;
-      };
-      content: {
-        "application/problem+json": components["schemas"]["CrossSiteNavigationProblem"];
       };
     };
     /** @description Cleanup status and candidate page. During scanning the candidate page is empty. */
@@ -6875,6 +6975,106 @@ export interface components {
         "application/problem+json": components["schemas"]["StorageUnavailableProblem"];
       };
     };
+    /** @description Missing or invalid internal renderer token; no object information. */
+    RendererUnauthenticated: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["UnauthenticatedProblem"];
+      };
+    };
+    /** @description SiteRuntime state or derived-address conflict; no mutation. */
+    SiteRuntimeConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteRuntimeConflictProblem"];
+      };
+    };
+    /** @description Archive, idempotency or domain-conflict rejection; no mutation. */
+    SiteEntrypointCreateConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointCreateConflictProblem"];
+      };
+    };
+    /** @description Archive, revoked or released entrypoint rejection; no mutation. */
+    SiteEntrypointVerifyConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointVerifyConflictProblem"];
+      };
+    };
+    /** @description Archive, revoked, released or unverified entrypoint rejection; no mutation. */
+    SiteEntrypointPrimaryConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointPrimaryConflictProblem"];
+      };
+    };
+    /** @description Archive or terminal released entrypoint rejection; no mutation. */
+    SiteEntrypointRevokeConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointRevokeConflictProblem"];
+      };
+    };
+    /** @description Archive or terminal released entrypoint rejection; no mutation. */
+    SiteEntrypointRestoreConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointRestoreConflictProblem"];
+      };
+    };
+    /** @description Archive or not-revoked entrypoint rejection; no mutation. */
+    SiteEntrypointReleaseConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointReleaseConflictProblem"];
+      };
+    };
+    /** @description Archive or derived-address conflict rejection; no mutation. */
+    SetSiteDefaultRuntimeConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SetSiteDefaultRuntimeConflictProblem"];
+      };
+    };
+    /** @description Archive, duplicate Organization slug or entrypoint takeover conflict; no mutation. */
+    SiteSlugConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteSlugConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -6892,6 +7092,8 @@ export interface components {
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
+    RuntimeId: components["schemas"]["Id"];
+    EntrypointId: components["schemas"]["Id"];
     UserId: components["schemas"]["Id"];
     ApiTokenId: components["schemas"]["Id"];
     TeamId: components["schemas"]["Id"];
@@ -6907,8 +7109,6 @@ export interface components {
   };
   requestBodies: never;
   headers: {
-    CrossSiteNavigationCache: "no-store";
-    CrossSiteNavigationReferrer: "no-referrer";
     /** @description Never cache authorized content, errors or replay results */
     CacheControl: "no-store";
     /** @description Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly. */
@@ -6922,48 +7122,7 @@ export interface components {
     /** @description Seconds the client should wait before retrying a throttled login */
     RetryAfter: string;
   };
-  pathItems: {
-    CrossSiteNavigation: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      /**
-       * Follow a handle at a verified source entrypoint
-       * @description Planned for P3-T018. Host and managed prefix establish the source Site. Authorize the current serving source Active before handle lookup, then check the current target Active and its access mode. Location is the verified target entrypoint plus a single opaque handoff. The redirect contains no source credentials, preview tokens, target title, content route, arbitrary return URL or client-supplied target.
-       */
-      get: operations["followCrossSiteDocumentLink"];
-      put?: never;
-      post?: never;
-      delete?: never;
-      options?: never;
-      head?: never;
-      patch?: never;
-      trace?: never;
-    };
-    CrossSiteNavigationArrival: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      /**
-       * Recheck and serve the exact target at a verified entrypoint
-       * @description Planned for P3-T018. The target Host and managed prefix are server-bound. Recheck the current source binding, source authorization and current target Active. Restricted targets independently require their own Reader session. A login continuation is local and server-bound. After checks, consume the handoff atomically and serve the verified target artifact, never a mutable slug alone.
-       */
-      get: operations["redeemCrossSiteDocumentHandoff"];
-      put?: never;
-      post?: never;
-      delete?: never;
-      options?: never;
-      head?: never;
-      patch?: never;
-      trace?: never;
-    };
-  };
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
@@ -13303,103 +13462,507 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  listCrossSiteDocumentTargets: {
+  listOrganizationSiteRuntimes: {
     parameters: {
-      query: {
-        locale: components["schemas"]["Locale"];
-        query?: string;
-        consumingSiteId?: components["schemas"]["Id"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
-        cursor?: components["parameters"]["Cursor"];
-        limit?: components["parameters"]["Limit"];
-      };
+      query?: never;
       header?: never;
       path: {
-        projectId: components["schemas"]["Id"];
+        organizationId: components["parameters"]["OrganizationId"];
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Visible choices only */
+      /** @description SiteRuntimes for this Organization */
       200: {
         headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+          "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CrossSiteDocumentTargetPage"];
+          "application/json": components["schemas"]["SiteRuntimeList"];
         };
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
-  followCrossSiteDocumentLink: {
+  createOrganizationSiteRuntime: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
       path: {
-        handle: components["schemas"]["CrossSiteOpaqueToken"];
+        organizationId: components["parameters"]["OrganizationId"];
       };
       cookie?: never;
     };
-    requestBody?: never;
-    responses: {
-      /** @description Continue at the verified target entrypoint */
-      303: {
-        headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-          Location: string;
-          [name: string]: unknown;
-        };
-        content?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSiteRuntime"];
       };
-      401: components["responses"]["CrossSiteNavigationFailure"];
-      403: components["responses"]["CrossSiteNavigationFailure"];
-      404: components["responses"]["CrossSiteNavigationFailure"];
-      503: components["responses"]["CrossSiteNavigationFailure"];
     };
-  };
-  redeemCrossSiteDocumentHandoff: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        ticket: components["schemas"]["CrossSiteOpaqueToken"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
     responses: {
-      /** @description Authorized exact target content */
-      200: {
+      /** @description SiteRuntime created or replayed */
+      201: {
         headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
-          "text/html": string;
+          "application/json": components["schemas"]["SiteRuntime"];
         };
       };
-      /** @description Optional same-entrypoint login, with a server-bound continuation */
-      303: {
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationSiteRuntime: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SiteRuntime representation */
+      200: {
         headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-          Location: string;
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": components["schemas"]["SiteRuntime"];
+        };
       };
-      401: components["responses"]["CrossSiteNavigationFailure"];
-      403: components["responses"]["CrossSiteNavigationFailure"];
-      404: components["responses"]["CrossSiteNavigationFailure"];
-      503: components["responses"]["CrossSiteNavigationFailure"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganizationSiteRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSiteRuntime"];
+      };
+    };
+    responses: {
+      /** @description SiteRuntime updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntime"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteRuntimeConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  checkOrganizationSiteRuntimeHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Health probe result */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntimeHealthResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSiteEntrypoints: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site entrypoints */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypointList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Entrypoint created or replayed */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointCreateConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  verifySiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VerifySiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Entrypoint verification result */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointVerifyConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setSitePrimaryEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Updated primary entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointPrimaryConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  revokeSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RevokeSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Revoked entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointRevokeConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Restored or already active entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointRestoreConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  releaseSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReleaseSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Released or already released entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointReleaseConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateSiteSlug: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSiteSlug"];
+      };
+    };
+    responses: {
+      /** @description Updated Site representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteSlugConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  setSiteDefaultRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetSiteDefaultRuntime"];
+      };
+    };
+    responses: {
+      /** @description Updated Site representation with the new defaultEntrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SetSiteDefaultRuntimeConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  resolveRuntimeEntrypoint: {
+    parameters: {
+      query: {
+        host: string;
+        path: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Matched entrypoint routing and active head pointers */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuntimeEntrypointResolution"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["RendererUnauthenticated"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
 }

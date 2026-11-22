@@ -1,0 +1,14 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "documentRef",
+      "id": "missing-block",
+      "attrs": {
+        "documentId": "document-1"
+      }
+    }
+  ]
+}

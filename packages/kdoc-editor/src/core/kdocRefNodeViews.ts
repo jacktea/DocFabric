@@ -1,11 +1,19 @@
 // Editor-side NodeViews for KDoc reference leaves whose visible rendering
 // needs runtime data: snippetRef expands the exact pinned revision body and
-// documentRef shows the target document title. Both render the canonical
-// shared markup, so edit mode, read-only preview and the published reader
-// agree on the block frame and typography.
+// documentRef shows the referenced block's text with an excerpt popover. Both
+// render the canonical shared markup, so edit mode, read-only preview and the
+// published reader agree on the block frame and typography.
 
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { KDocNode } from "@docfabric/kdoc-renderer";
+import type { EditorView } from "@tiptap/pm/view";
+import {
+  isInsideKdocPopover,
+  positionKdocPopover,
+  renderKdocHtml,
+  repositionOpenKdocPopovers,
+  resetKdocPopoverPosition,
+  type KDocNode,
+} from "@docfabric/kdoc-renderer";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import { prepareKdocPreview } from "./kdocPreview.ts";
 
@@ -129,51 +137,122 @@ export class SnippetRefNodeView {
   }
 }
 
-/** KDoc documentRef: canonical card with the target document's title. */
+const excerptText = (nodes: KDocNode[] | undefined): string => {
+  let text = "";
+  for (const node of nodes ?? []) {
+    if (node.type === "text") text += node.text ?? "";
+    else if (node.type === "hardBreak") text += " ";
+    if (node.content) text += excerptText(node.content);
+  }
+  return text;
+};
+
+const sourceLabel = (source: "live" | "draft" | "approved" | undefined) =>
+  source === "approved"
+    ? "已批准修订"
+    : source === "draft"
+      ? "最新草稿"
+      : source === "live"
+        ? "当前草稿"
+        : "";
+
+/** Only one reference popover may be open at a time. */
+let closeActiveRefPopover: (() => void) | null = null;
+
+/**
+ * KDoc documentRef: one referenced-block marker. Click, keyboard focus and tap
+ * open the frozen (or live/draft) target block in a floating layer; hover is
+ * only a visual affordance. Closing restores focus to the marker. Editing
+ * actions stay inside the popover and are hidden in read-only preview.
+ */
 export class DocumentRefNodeView {
   dom: HTMLElement;
   private node: ProseMirrorNode;
   private hostRef: KdocPreviewHostRef;
+  private view: EditorView;
   private title: HTMLElement;
+  private preview: HTMLElement;
+  private badge: HTMLElement;
+  private trigger: HTMLButtonElement | null = null;
+  private popover: HTMLElement | null = null;
+  private popoverTitle: HTMLElement | null = null;
+  private popoverSource: HTMLElement | null = null;
+  private popoverWarning: HTMLElement | null = null;
+  private popoverBody: HTMLElement | null = null;
   private openButton?: HTMLButtonElement;
+  private retryButton?: HTMLButtonElement;
   private request?: AbortController;
   private interval?: number;
+  private pointerActive = false;
+  private pointerReset?: number;
+  private openReason: "focus" | "click" | null = null;
 
-  constructor(props: { node: ProseMirrorNode }, hostRef: KdocPreviewHostRef) {
+  constructor(
+    props: { node: ProseMirrorNode; view: EditorView },
+    hostRef: KdocPreviewHostRef,
+  ) {
     this.node = props.node;
+    this.view = props.view;
     this.hostRef = hostRef;
     const managed = hostRef.current?.documentReferences;
-    this.dom = document.createElement(managed ? "div" : "a");
-    this.dom.className = "kdoc-ref-card";
+    this.dom = document.createElement("div");
+    this.dom.className = "kdoc-ref-wrapper";
     this.dom.setAttribute("contenteditable", "false");
     this.applyBlockId();
-    const badge = document.createElement("span");
-    badge.className = "kdoc-ref-badge";
-    badge.textContent = "相关文档";
+
+    this.badge = document.createElement("span");
+    this.badge.className = "kdoc-ref-badge";
+    this.badge.textContent = "段落引用";
     this.title = document.createElement("span");
     this.title.className = "kdoc-ref-title";
-    this.dom.append(badge, this.title);
+    this.preview = document.createElement("span");
+    this.preview.className = "kdoc-ref-preview";
 
     if (managed) {
-      const actions = document.createElement("div");
-      actions.className = "kdoc-ref-actions";
-      this.openButton = this.button("打开目标", () => {
-        const documentId = attrString(this.node.attrs, "documentId");
-        const blockId = attrString(this.node.attrs, "blockId") || undefined;
-        if (documentId) {
-          void this.hostRef.current?.documentReferences
-            ?.open(documentId, blockId)
-            .finally(() => {
-              if (this.dom.isConnected) void this.resolve(false);
-            });
+      this.trigger = document.createElement("button");
+      this.trigger.type = "button";
+      this.trigger.className = "kdoc-ref-marker";
+      this.trigger.setAttribute("aria-haspopup", "dialog");
+      this.trigger.setAttribute("aria-expanded", "false");
+      const text = document.createElement("span");
+      text.className = "kdoc-ref-text";
+      text.append(this.title, this.preview);
+      const arrow = document.createElement("span");
+      arrow.className = "kdoc-ref-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "⌄";
+      this.trigger.append(this.badge, text, arrow);
+      this.popover = this.buildPopover();
+      this.dom.append(this.trigger, this.popover);
+      this.trigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        // Pointer press focuses the marker before the click; the focusin
+        // opener must not turn into an immediate close on the same gesture.
+        const pointerOwned = this.pointerActive;
+        this.clearPointer();
+        if (this.popover?.hidden) this.open(false, "click");
+        else if (this.openReason === "focus" && pointerOwned)
+          this.openReason = "click";
+        else this.close(false);
+      });
+      this.dom.addEventListener("pointerdown", this.markPointer);
+      this.dom.addEventListener("focusin", () => {
+        if (this.pointerActive) return;
+        this.open(false, "focus");
+      });
+      this.dom.addEventListener("focusout", () => {
+        window.setTimeout(() => {
+          if (this.dom.contains(document.activeElement)) return;
+          this.close(false);
+        }, 0);
+      });
+      this.dom.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          this.close(true);
         }
       });
-      actions.append(
-        this.openButton,
-        this.button("更换目标", () => this.edit("replace"), true),
-        this.button("移除引用", () => this.edit("remove"), true),
-      );
-      this.dom.append(actions);
+      document.addEventListener("pointerdown", this.outsidePointer, true);
       this.interval = window.setInterval(() => {
         if (!document.hidden) void this.resolve(false);
       }, managed.refreshMs);
@@ -181,16 +260,69 @@ export class DocumentRefNodeView {
       window.addEventListener("offline", this.revalidate);
       window.addEventListener("online", this.revalidate);
       document.addEventListener("visibilitychange", this.revalidate);
+      document.addEventListener("scroll", this.onScroll, true);
+      window.addEventListener("resize", this.onResize);
     } else {
-      this.dom.setAttribute("href", "#");
-      const arrow = document.createElement("span");
-      arrow.className = "kdoc-ref-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = "→";
-      this.dom.append(arrow);
-      this.dom.addEventListener("click", (event) => event.preventDefault());
+      const marker = document.createElement("div");
+      marker.className = "kdoc-ref-marker kdoc-ref-static";
+      marker.append(this.badge, this.title);
+      this.dom.append(marker);
     }
     void this.resolve(true);
+  }
+
+  private buildPopover() {
+    const popover = document.createElement("div");
+    popover.className = "kdoc-ref-popover";
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", "引用内容");
+    popover.tabIndex = -1;
+    popover.hidden = true;
+
+    const head = document.createElement("div");
+    head.className = "kdoc-ref-popover-head";
+    this.popoverTitle = document.createElement("span");
+    this.popoverTitle.className = "kdoc-ref-popover-title";
+    this.popoverSource = document.createElement("span");
+    this.popoverSource.className = "kdoc-ref-source";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "kdoc-ref-close";
+    close.setAttribute("aria-label", "关闭引用浮层");
+    close.textContent = "×";
+    close.addEventListener("click", () => this.close(true));
+    head.append(this.popoverTitle, this.popoverSource, close);
+
+    this.popoverWarning = document.createElement("p");
+    this.popoverWarning.className = "kdoc-ref-warning";
+    this.popoverWarning.hidden = true;
+
+    this.popoverBody = document.createElement("div");
+    this.popoverBody.className = "kdoc-ref-popover-body kdoc-body";
+
+    const actions = document.createElement("div");
+    actions.className = "kdoc-ref-actions";
+    this.retryButton = this.button("重试读取", () => void this.resolve(true));
+    this.retryButton.hidden = true;
+    this.openButton = this.button("打开目标", () => {
+      const documentId = attrString(this.node.attrs, "documentId");
+      const blockId = attrString(this.node.attrs, "blockId") || undefined;
+      if (documentId) {
+        void this.hostRef.current?.documentReferences
+          ?.open(documentId, blockId)
+          .finally(() => {
+            if (this.dom.isConnected) void this.resolve(false);
+          });
+      }
+    });
+    actions.append(
+      this.retryButton,
+      this.openButton,
+      this.button("更换目标", () => this.edit("replace"), true),
+      this.button("移除引用", () => this.edit("remove"), true),
+    );
+    popover.append(head, this.popoverWarning, this.popoverBody, actions);
+    return popover;
   }
 
   private button(label: string, action: () => void, edit = false) {
@@ -203,6 +335,7 @@ export class DocumentRefNodeView {
   }
 
   private edit(action: "replace" | "remove") {
+    if (!this.view.editable) return;
     const id = attrString(this.node.attrs, "id");
     if (id) this.hostRef.current?.documentReferences?.[action](id);
   }
@@ -213,6 +346,80 @@ export class DocumentRefNodeView {
     else this.dom.removeAttribute("data-block-id");
   }
 
+  private markPointer = () => {
+    this.pointerActive = true;
+    if (this.pointerReset !== undefined) window.clearTimeout(this.pointerReset);
+    // Cover the whole gesture: touch focuses after touchend and only then
+    // synthesizes the click, so a single macrotask is not enough.
+    this.pointerReset = window.setTimeout(() => {
+      this.pointerActive = false;
+      this.pointerReset = undefined;
+    }, 1500);
+  };
+
+  private clearPointer = () => {
+    this.pointerActive = false;
+    if (this.pointerReset !== undefined) {
+      window.clearTimeout(this.pointerReset);
+      this.pointerReset = undefined;
+    }
+  };
+
+  private setOpen(open: boolean) {
+    if (!this.popover || !this.trigger) return;
+    if (open) {
+      if (closeActiveRefPopover && closeActiveRefPopover !== this.closePopover)
+        closeActiveRefPopover();
+      closeActiveRefPopover = this.closePopover;
+      this.popover.hidden = false;
+      this.trigger.setAttribute("aria-expanded", "true");
+      positionKdocPopover(this.popover, this.trigger);
+    } else {
+      this.popover.hidden = true;
+      this.trigger.setAttribute("aria-expanded", "false");
+      resetKdocPopoverPosition(this.popover);
+      this.openReason = null;
+      if (closeActiveRefPopover === this.closePopover)
+        closeActiveRefPopover = null;
+    }
+  }
+
+  private closePopover = () => this.setOpen(false);
+
+  private open(restoreFocus: boolean, reason: "focus" | "click" = "click") {
+    if (!this.popover) return;
+    if (this.popover.hidden) {
+      this.openReason = reason;
+      this.setOpen(true);
+    }
+    if (restoreFocus) this.trigger?.focus();
+  }
+
+  private close(restoreFocus: boolean) {
+    if (!this.popover) return;
+    const wasOpen = !this.popover.hidden;
+    this.setOpen(false);
+    // Restoring focus must not scroll the editor back to the marker; that is
+    // the visible jump users hit after closing a layer further down the page.
+    if (wasOpen && restoreFocus) this.trigger?.focus({ preventScroll: true });
+  }
+
+  private outsidePointer = (event: PointerEvent) => {
+    if (!this.dom.contains(event.target as Node | null)) this.close(false);
+  };
+
+  // A fixed layer must stay anchored to its marker while the editor scroller
+  // moves. Reposition instead of closing (closing would swallow the popover
+  // actions); a marker that leaves the viewport closes its layer. Scrolling the
+  // excerpt body itself is reading, not navigation.
+  private onScroll = (event: Event) => {
+    if (!this.popover || this.popover.hidden) return;
+    if (isInsideKdocPopover(event.target)) return;
+    repositionOpenKdocPopovers(this.dom);
+  };
+
+  private onResize = () => repositionOpenKdocPopovers(this.dom);
+
   private revalidate = () => {
     void this.resolve(true);
   };
@@ -221,11 +428,30 @@ export class DocumentRefNodeView {
     this.request?.abort();
     const { signal } = (this.request = new AbortController());
     const documentId = attrString(this.node.attrs, "documentId");
+    const blockId = attrString(this.node.attrs, "blockId") || undefined;
     const host = this.hostRef.current;
     const unavailable = "目标不可用或不可见";
     if (!host || !documentId) return;
+    if (host.documentReferences && !blockId) {
+      this.title.textContent = "引用缺少目标块";
+      this.preview.textContent = "请更换目标；整篇文档卡片已不再支持。";
+      if (this.badge) this.badge.textContent = "引用不可用";
+      if (this.retryButton) this.retryButton.hidden = true;
+      if (this.openButton) this.openButton.disabled = true;
+      if (this.popoverTitle) this.popoverTitle.textContent = "";
+      if (this.popoverSource) this.popoverSource.textContent = "";
+      if (this.popoverWarning) this.popoverWarning.hidden = true;
+      if (this.popoverBody) {
+        this.popoverBody.textContent = "";
+        this.popoverBody.append(
+          missingCard("引用缺少目标块，请更换目标。整篇文档卡片已不再支持。"),
+        );
+      }
+      return;
+    }
     if (host.documentReferences && (clear || document.hidden)) {
-      this.title.textContent = document.hidden ? "" : "正在读取目标…";
+      this.title.textContent = document.hidden ? "" : "正在读取引用…";
+      this.preview.textContent = "";
       if (this.openButton) this.openButton.disabled = true;
       if (document.hidden) return;
     } else if (!host.documentReferences) {
@@ -235,14 +461,70 @@ export class DocumentRefNodeView {
       if (host.documentReferences) {
         const result = await host.documentReferences.resolve(
           documentId,
-          attrString(this.node.attrs, "blockId") || undefined,
+          blockId,
           signal,
         );
         if (signal.aborted) return;
-        this.title.textContent = result.issue
-          ? `${result.title} · ${result.issue}`
-          : result.title;
-        if (this.openButton) this.openButton.disabled = Boolean(result.issue);
+        if (result.issue) {
+          this.title.textContent = result.title || unavailable;
+          this.preview.textContent = result.issue;
+          if (this.badge) this.badge.textContent = "引用不可用";
+          if (this.retryButton) this.retryButton.hidden = false;
+          if (this.popoverTitle) this.popoverTitle.textContent = "";
+          if (this.popoverSource) this.popoverSource.textContent = "";
+          if (this.popoverWarning) this.popoverWarning.hidden = true;
+          if (this.popoverBody) {
+            this.popoverBody.textContent = "";
+            this.popoverBody.append(
+              missingCard(result.title ? result.issue : unavailable),
+            );
+          }
+          if (this.openButton) this.openButton.disabled = true;
+          return;
+        }
+        this.title.textContent = result.title;
+        if (this.badge) this.badge.textContent = "段落引用";
+        if (this.retryButton) this.retryButton.hidden = true;
+        if (this.openButton) this.openButton.disabled = false;
+        const excerpt = result.excerpt;
+        this.preview.textContent = excerpt
+          ? excerptText(excerpt.content).trim().slice(0, 140) ||
+            "（无文字内容）"
+          : "";
+        if (this.popoverTitle) this.popoverTitle.textContent = result.title;
+        if (this.popoverSource) {
+          this.popoverSource.textContent = excerpt
+            ? `${sourceLabel(excerpt.source)} · ${excerpt.locale}`
+            : "";
+        }
+        if (this.popoverWarning) {
+          this.popoverWarning.textContent = result.warning ?? "";
+          this.popoverWarning.hidden = !result.warning;
+        }
+        if (this.popoverBody) {
+          this.popoverBody.textContent = "";
+          if (excerpt) {
+            const template = document.createElement("template");
+            template.innerHTML = renderKdocHtml(excerpt.content, {
+              emitIds: false,
+            });
+            // The popover is a nested preview: its blocks must not join the
+            // editor's global [data-block-id] lookup space.
+            for (const el of template.content.querySelectorAll(
+              "[data-block-id]",
+            ))
+              el.removeAttribute("data-block-id");
+            this.popoverBody.append(template.content);
+          } else {
+            this.popoverBody.append(missingCard("引用内容不可用。"));
+          }
+        }
+        if (this.popover) {
+          this.popover.setAttribute(
+            "aria-label",
+            result.title ? `引用内容：${result.title}` : "引用内容",
+          );
+        }
       } else {
         const result = await host.documentTitles.getDocumentTitle(
           documentId,
@@ -253,7 +535,15 @@ export class DocumentRefNodeView {
     } catch {
       if (signal.aborted || !host.documentReferences) return;
       this.title.textContent = unavailable;
+      this.preview.textContent = "目标不可用或不可见";
+      if (this.badge) this.badge.textContent = "引用不可用";
+      if (this.retryButton) this.retryButton.hidden = false;
       if (this.openButton) this.openButton.disabled = true;
+      if (this.popoverBody) {
+        this.popoverBody.textContent = "";
+        this.popoverBody.append(missingCard(unavailable));
+      }
+      if (this.popoverWarning) this.popoverWarning.hidden = true;
     }
   }
 
@@ -270,98 +560,21 @@ export class DocumentRefNodeView {
 
   destroy() {
     this.request?.abort();
+    this.clearPointer();
     window.clearInterval(this.interval);
     window.removeEventListener("focus", this.revalidate);
     window.removeEventListener("offline", this.revalidate);
     window.removeEventListener("online", this.revalidate);
     document.removeEventListener("visibilitychange", this.revalidate);
+    document.removeEventListener("scroll", this.onScroll, true);
+    window.removeEventListener("resize", this.onResize);
+    document.removeEventListener("pointerdown", this.outsidePointer, true);
+    if (closeActiveRefPopover === this.closePopover)
+      closeActiveRefPopover = null;
   }
 
   stopEvent(event: Event): boolean {
-    return (
-      event.target instanceof HTMLElement &&
-      Boolean(event.target.closest("button"))
-    );
-  }
-
-  ignoreMutation(): boolean {
-    return true;
-  }
-}
-
-/**
- * KDoc crossSiteDocumentRef (P3-T019): the card shows only the author label and
- * the cross-site badge. The explicit Site/Document identity never renders as a
- * title, route or domain; 更换目标/移除引用 are host actions. No target
- * resolution happens here, so no private information can leak into the editor.
- */
-export class CrossSiteDocumentRefNodeView {
-  dom: HTMLElement;
-  private node: ProseMirrorNode;
-  private hostRef: KdocPreviewHostRef;
-  private label: HTMLElement;
-
-  constructor(props: { node: ProseMirrorNode }, hostRef: KdocPreviewHostRef) {
-    this.node = props.node;
-    this.hostRef = hostRef;
-    const managed = hostRef.current?.crossSiteReferences;
-    this.dom = document.createElement("div");
-    this.dom.className = "kdoc-ref-card kdoc-cross-site-ref";
-    this.dom.setAttribute("contenteditable", "false");
-    this.applyBlockId();
-    const badge = document.createElement("span");
-    badge.className = "kdoc-ref-badge";
-    badge.textContent = "跨站点文档";
-    this.label = document.createElement("span");
-    this.label.className = "kdoc-ref-title";
-    this.label.textContent =
-      attrString(this.node.attrs, "label") || "跨站点文档";
-    this.dom.append(badge, this.label);
-    if (managed) {
-      const actions = document.createElement("div");
-      actions.className = "kdoc-ref-actions";
-      const button = (text: string, action: () => void) => {
-        const element = document.createElement("button");
-        element.type = "button";
-        element.className = "kdoc-ref-edit-action";
-        element.textContent = text;
-        element.addEventListener("click", action);
-        return element;
-      };
-      actions.append(
-        button("更换目标", () => this.edit("replace")),
-        button("移除引用", () => this.edit("remove")),
-      );
-      this.dom.append(actions);
-    }
-  }
-
-  private edit(action: "replace" | "remove") {
-    const id = attrString(this.node.attrs, "id");
-    if (id) this.hostRef.current?.crossSiteReferences?.[action](id);
-  }
-
-  private applyBlockId() {
-    const id = attrString(this.node.attrs, "id");
-    if (id) this.dom.setAttribute("data-block-id", id);
-    else this.dom.removeAttribute("data-block-id");
-  }
-
-  update(node: ProseMirrorNode): boolean {
-    if (node.type.name !== "crossSiteDocumentRef") return false;
-    this.node = node;
-    this.applyBlockId();
-    this.label.textContent = attrString(node.attrs, "label") || "跨站点文档";
-    return true;
-  }
-
-  destroy() {}
-
-  stopEvent(event: Event): boolean {
-    return (
-      event.target instanceof HTMLElement &&
-      Boolean(event.target.closest("button"))
-    );
+    return event.target instanceof Node && this.dom.contains(event.target);
   }
 
   ignoreMutation(): boolean {

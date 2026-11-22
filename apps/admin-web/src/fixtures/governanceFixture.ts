@@ -51,7 +51,7 @@ export const FIXTURE_GOVERNANCE_DOCUMENTS: CoreGovernanceDocument[] = [
     ownerUserId: "user-admin",
     reviewDate: yesterday,
     expirationDate: null,
-    brokenReferences: 2,
+    brokenReferences: 3,
     unverifiedReferences: 1,
     variants: [
       {
@@ -333,6 +333,16 @@ export function fixtureGovernanceHealth(
               },
             ),
             issue(
+              // P8-T008 演示：长段落中部的页内锚点坏链，指针精确到 link mark；
+              // 编辑器 fixture 的 editor-anchor-note 段内“脚注 1”携带对应 href。
+              "/content/2/content/1/marks/0",
+              "editor-anchor-note",
+              "block_link",
+              "editor-footnote-1",
+              "broken",
+              "anchor_missing",
+            ),
+            issue(
               "/content/5",
               "editor-ref-asset",
               "asset_reference",
@@ -364,7 +374,7 @@ export function fixtureGovernanceHealth(
             ),
           ],
           issuesTruncated: false,
-          summary: { references: 5, broken: 2, unverified: 1 },
+          summary: { references: 6, broken: 3, unverified: 1 },
         },
         {
           kind: "revision",
@@ -375,7 +385,7 @@ export function fixtureGovernanceHealth(
           summary: { references: 4, broken: 0, unverified: 0 },
         },
       ],
-      summary: { references: 9, broken: 2, unverified: 1 },
+      summary: { references: 10, broken: 3, unverified: 1 },
     };
   }
   if (documentId === "doc-3") {

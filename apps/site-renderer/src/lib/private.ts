@@ -4,9 +4,12 @@ import type {
   ThemeTokens,
   PublicationApi,
   PublicationFaq,
-  PublicationReaderLink,
 } from "../types";
-import type { ReaderSource } from "./loader";
+import { publicationManifestProblem, type ReaderSource } from "./loader.ts";
+import { mountAssetPrefix } from "./routes.ts";
+
+/** Reader resource proxy prefix inside a Site (legacy + restricted runtime). */
+export const PRIVATE_RESOURCE_PREFIX = "/publication";
 
 // P7-T004 Private Site SSR (ADR-041). The runtime never queries Core drafts:
 // it re-reads the exact restricted activation head with the reader's own
@@ -20,7 +23,6 @@ export interface PublicationEnvelope {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
-  links?: PublicationReaderLink[];
 }
 
 export interface PrivateReaderConfig {
@@ -53,6 +55,24 @@ export function privateReaderConfig(
   };
 }
 
+/**
+ * P3-T021 multi-site restricted context: the Site, Organization and canonical
+ * base URL come from the Core runtime resolution instead of process env.
+ */
+export function privateReaderConfigForEntrypoint(
+  coreBaseUrl: string,
+  siteId: string,
+  organizationId: string | null,
+  canonicalBaseUrl: string | null,
+): PrivateReaderConfig {
+  return {
+    siteId,
+    coreBaseUrl: coreBaseUrl.replace(/\/$/, ""),
+    organizationId: organizationId || null,
+    publicUrl: canonicalBaseUrl || null,
+  };
+}
+
 /** Forward only reader credentials; the SSR server never mints or extends one. */
 export function readerCredentialHeaders(
   request: Request,
@@ -79,9 +99,9 @@ export function checkPrivateEnvelope(
   envelope: PublicationEnvelope,
 ): "public" | "restricted" {
   const m = envelope?.manifest;
-  if (!m) throw new Error("Private publication rejected: missing manifest");
-  if (m.schema !== "publication" || m.version !== 1) {
-    throw new Error("Private publication rejected: schema/version");
+  const problem = publicationManifestProblem(m);
+  if (problem) {
+    throw new Error(`Private publication rejected: ${problem}`);
   }
   if (m.publicationId !== envelope.publicationId) {
     throw new Error("Private publication rejected: publicationId mismatch");
@@ -92,32 +112,6 @@ export function checkPrivateEnvelope(
   const mode = m.site?.access?.mode;
   if (mode !== "public" && mode !== "restricted") {
     throw new Error("Private publication rejected: unknown access mode");
-  }
-  if (
-    !Array.isArray(m.documents) ||
-    !Array.isArray(m.assets) ||
-    !Array.isArray(m.faqs) ||
-    !Array.isArray(m.apis)
-  ) {
-    throw new Error("Private publication rejected: malformed arrays");
-  }
-  if (envelope.links !== undefined) {
-    if (!Array.isArray(envelope.links)) {
-      throw new Error("Private publication rejected: malformed links");
-    }
-    for (const link of envelope.links) {
-      if (
-        !link ||
-        typeof link.pointer !== "string" ||
-        !/^\/(documents|snippets)\/(0|[1-9][0-9]*)\/body(\/content\/(0|[1-9][0-9]*))+$/.test(
-          link.pointer,
-        ) ||
-        typeof link.handle !== "string" ||
-        !/^[a-f0-9]{64}$/.test(link.handle)
-      ) {
-        throw new Error("Private publication rejected: malformed link");
-      }
-    }
   }
   return mode;
 }
@@ -189,20 +183,18 @@ export async function fetchPrivatePayloads(
 export function privateReaderSource(
   envelope: PublicationEnvelope,
   payloads: Map<string, Buffer>,
+  mountPrefix: string = process.env.DOCFABRIC_MANAGED_PREFIX ?? "",
 ): ReaderSource {
-  const links = new Map<string, PublicationReaderLink>();
-  for (const link of envelope.links ?? []) links.set(link.pointer, link);
-  const managedPrefix = process.env.DOCFABRIC_MANAGED_PREFIX ?? "";
   return {
     mode: "private",
     manifest: envelope.manifest,
     effectiveTheme: envelope.effectiveTheme,
     publicationId: envelope.publicationId,
     buildId: envelope.buildId,
-    assetPrefix: "/publication/",
+    assetPrefix: mountAssetPrefix(mountPrefix, `${PRIVATE_RESOURCE_PREFIX}/`),
     payloads,
-    links,
-    managedPrefix,
+    mountPrefix,
+    managed: true,
   };
 }
 

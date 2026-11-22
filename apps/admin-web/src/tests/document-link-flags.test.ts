@@ -29,7 +29,7 @@ test("isDocumentLinkFlagEnabled defaults to true and respects explicit false/0 o
   }
 });
 
-test("inline and cross-site editor hooks use static import.meta.env flags with HttpEditorService guard", () => {
+test("inline editor hook uses the static import.meta.env flag with HttpEditorService guard", () => {
   const inlineSrc = readAdminSrc(
     "components/editor/useInlineDocumentLinks.tsx",
   );
@@ -38,13 +38,4 @@ test("inline and cross-site editor hooks use static import.meta.env flags with H
     /isDocumentLinkFlagEnabled\(\s*import\.meta\.env\.VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS,?\s*\)/,
   );
   assert.match(inlineSrc, /service instanceof HttpEditorService/);
-
-  const crossSiteSrc = readAdminSrc(
-    "components/editor/useCrossSiteDocumentLinks.tsx",
-  );
-  assert.match(
-    crossSiteSrc,
-    /isDocumentLinkFlagEnabled\(\s*import\.meta\.env\.VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS,?\s*\)/,
-  );
-  assert.match(crossSiteSrc, /service instanceof HttpEditorService/);
 });

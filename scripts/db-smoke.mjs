@@ -74,13 +74,14 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "127");
+  assert.equal(tableCount, "128");
   const expectedTables = [
+    "site_runtimes",
+    "site_runtime_create_requests",
+    "site_entrypoint_create_requests",
     "site_deactivations",
     "site_deactivate_requests",
     "site_entrypoints",
-    "publication_cross_site_candidates",
-    "cross_site_handoffs",
     "publication_rollbacks",
     "publication_rollback_requests",
     "publication_history_list_snapshots",
@@ -111,6 +112,7 @@ try {
     "publications",
     "publication_faq_payloads",
     "publication_api_payloads",
+    "publication_reference_diagnostics",
     "publication_create_requests",
     "publication_list_snapshots",
     "sites",
@@ -202,7 +204,6 @@ try {
     "api_definition_requests",
     "api_definition_list_snapshots",
     "api_definition_revision_list_snapshots",
-    "cross_site_target_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -354,8 +355,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     JOIN collections c ON m.collection_id=c.id`;
   const legacyMembership = upgradeQuery(membershipQuery);
   const events = upgradeQuery("SELECT count(*) FROM outbox_events");
-  applyUpgrade(migrations);
-  applyUpgrade(migrations);
+  const upTo51 = migrations.filter((migration) => migration.version <= 51);
+  assert.equal(upTo51.at(-1)?.version, 51);
+  applyUpgrade(upTo51);
+  applyUpgrade(upTo51);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
     "51",
@@ -366,6 +369,45 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     ),
     "legacy-user-1:jane.doe,legacy-user-2:jane.doe-2,legacy-user-3:tag,legacy-user-4:NULL",
   );
+  // Seed pre-0052 sites, site_entrypoints and site_list_snapshots to verify 0051 -> 0052 backfill.
+  upgradeQuery(`
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('old-project-2','old-org','Project Two','en','basis2');
+    INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version,created_at) VALUES
+      ('old-site-1','old-project','legacy-user-1','{"name":"Help Center"}'::jsonb,'smeta1','2026-10-01T00:00:00Z'),
+      ('old-site-2','old-project-2','legacy-user-1','{"name":"Help Center"}'::jsonb,'smeta2','2026-10-02T00:00:00Z'),
+      ('old-site-3','old-project','legacy-user-1','{"name":"帮助中心"}'::jsonb,'smeta3','2026-10-03T00:00:00Z');
+    INSERT INTO site_entrypoints(id,site_id,host,base_path,renderer_url,priority,verified,verified_at,metadata_version) VALUES
+      ('old-ept-1','old-site-1','localhost:4321','/docs','http://127.0.0.1:4321',5,true,clock_timestamp(),'em1'),
+      ('old-ept-2','old-site-1','docs.example.test','','https://renderer.internal',10,true,clock_timestamp(),'em2'),
+      ('old-ept-3','old-site-2','sub.example.test','','https://renderer.internal',1,false,NULL,'em3');
+    INSERT INTO site_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
+      VALUES ('old-site-list','legacy-user-1','old-project',50,0,'[{"siteId":"old-site-1","projectId":"old-project"}]'::jsonb,0,clock_timestamp()+interval '10 minutes');
+  `);
+  applyUpgrade(migrations);
+  applyUpgrade(migrations);
+  assert.equal(
+    upgradeQuery("SELECT max(version) FROM schema_migrations"),
+    "57",
+  );
+  assert.equal(
+    upgradeQuery(
+      "SELECT string_agg(id||':'||organization_id||':'||slug||':'||metadata_version, ',' ORDER BY id COLLATE \"C\") FROM sites",
+    ),
+    `old-site-1:old-org:help-center:smeta1,old-site-2:old-org:help-center-2:smeta2,old-site-3:old-org:${upgradeQuery("SELECT 'site-'||left(encode(sha256(convert_to('old-site-3','UTF8')),'hex'),12)")}:smeta3`,
+  );
+  assert.equal(
+    upgradeQuery(
+      "SELECT string_agg(id||':'||scheme||':'||kind||':'||is_primary, ',' ORDER BY id COLLATE \"C\") FROM site_entrypoints",
+    ),
+    "old-ept-1:http:custom_domain:false,old-ept-2:https:custom_domain:true,old-ept-3:https:custom_domain:false",
+  );
+  assert.equal(
+    upgradeQuery(
+      "SELECT items->0->>'slug' FROM site_list_snapshots WHERE handle='old-site-list'",
+    ),
+    "help-center",
+  );
   assert.equal(upgradeQuery(membershipQuery), legacyMembership);
   assert.equal(upgradeQuery("SELECT count(*) FROM outbox_events"), events);
   assert.equal(
@@ -375,7 +417,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   console.log(
-    "PASS: 0050 to 0051 upgrade and replay preserve old IDs, membership, metadata bases, outbox and derived usernames. Legacy Slugs remain optional.",
+    "PASS: 0050 to 0054 upgrade and replay preserve old IDs, membership, metadata bases, outbox, derived usernames, Site org/slug, SiteEntrypoint scheme/primary backfill, the 0053 restore guard and the 0054 release schema.",
   );
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,

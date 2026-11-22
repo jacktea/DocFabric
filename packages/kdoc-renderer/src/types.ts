@@ -22,8 +22,8 @@ export interface KDocNode {
 
 export interface KDocDocument {
   schema: "kdoc";
-  /** V1 editorial body or the P3-T017 cross-site V2 language (P3-T019 reads). */
-  version: 1 | 2;
+  /** KDoc V1 is the only editorial language since P3-T032. */
+  version: 1;
   type: "document";
   content: KDocNode[];
 }

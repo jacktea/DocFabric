@@ -1,6 +1,6 @@
 # 本地开发基础设施（Docker Compose）
 
-由 [P0-T018](../docs/issues/phase-0/P0-T018.md) 交付。三个服务，不多不少：
+由 [P0-T018](../docs/issues/phase-0/P0-T018.md) 交付。默认 profile 为三个基础设施服务，不多不少：
 
 | 服务        | 镜像（按 digest 固定）                                                         | 版本    | 127.0.0.1 端口 | 用途            |
 | ----------- | ------------------------------------------------------------------------------ | ------- | -------------- | --------------- |
@@ -8,15 +8,18 @@
 | RustFS      | `rustfs/rustfs@sha256:9ca955…`                                                 | 1.0.3   | 9000（S3 API） | S3 兼容对象存储 |
 | Meilisearch | `getmeili/meilisearch@sha256:ff5466…`                                          | v1.55.0 | 7700           | 可重建搜索投影  |
 
+可选 `--profile apps` 在同一网络上追加三个应用单元（`server` / `worker` / `renderer`，见[应用 profile](#应用-profile一条命令拉起三单元p3-t029)）；没有该 profile 时栈的行为与 P0-T018 完全一致。
+
 已知限制：RustFS 1.0.3 镜像接受 `--console-enable` / `RUSTFS_CONSOLE_ENABLE` 但实际不启动 Web 控制台（实测 9001 与 9000 同为 S3 API），本栈因此只发布 9000；镜像升级时再评估控制台。
 
 - 2026-10-19 人工决定：本地基础设施以 RustFS（S3 兼容）替代 MinIO；S3 兼容边界不变，生产仍为 S3 兼容对象存储（ADR-002 已注记）。
-- 非目标：Redis/Kafka（Phase 0 不引入）、生产部署、实际发布或额外服务。本目录不是生产部署配置。
+- 非目标：Redis/Kafka（Phase 0 不引入）、Kubernetes/Helm/CI 发布流水线、HTTPS 终止与证书管理。默认 profile 是本地开发栈；`apps` profile 只提供可自托管的编排起点，不因它引入上述未交付能力。
 
 ## 文件
 
-- [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；镜像、端口、卷、健康检查与环境变量约定。
-- [.env.example](.env.example) — 环境变量样例。全部为非秘密开发占位值；`deploy/.env`（gitignored）可覆盖，禁止提交真实秘密。
+- [compose.yaml](compose.yaml) — 项目名固定 `docfabric-dev`；默认三个基础设施服务，`apps` profile 追加三个应用单元；镜像、端口、卷、健康检查与环境变量约定。
+- [docker/](docker/) — 应用镜像定义：[backend.Dockerfile](docker/backend.Dockerfile)（`server` / `worker` 两个 target，server 内嵌 `/admin`）与 [site-renderer.Dockerfile](docker/site-renderer.Dockerfile)（多阶段、非 root）。
+- [.env.example](.env.example) — 环境变量样例（基础设施 + `apps` profile）。全部为非秘密开发占位值；`deploy/.env`（gitignored）可覆盖，禁止提交真实秘密。
 - [postgres/init/01-app-role.sh](postgres/init/01-app-role.sh) — 首次初始化空数据卷时创建最小权限应用角色（登录 + public schema DML）。仅运行一次；重建角色需显式 `down -v`。
 
 ## 启动
@@ -67,6 +70,60 @@ go run ./cmd/server   # cwd=backend/；/readyz 同时报告 database 与 storage
 ```
 
 Worker（`go run ./cmd/worker`）只使用 libpq 变量。Core server 自 P1-T007 起必须配置 RustFS/S3 兼容对象存储（缺失变量或桶不可达均 exit 1 并指明变量/端点），用于不可变 Asset 版本字节；`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` 须与 `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY` 一致，端点端口与 `RUSTFS_HOST_PORT` 一致。RustFS 的 `/health` 早于 S3 API 就绪返回 200，server 在配置超时内对 5xx/连接失败做有界重试。Meilisearch 的应用消费方在 Phase 4 接入；当前就绪性通过 `/health` 端点与健康检查验证（均带密钥约定的开发占位值，见 [.env.example](.env.example)）。
+
+## 应用 profile：一条命令拉起三单元（P3-T029）
+
+`--profile apps` 在既有三基础设施之上追加三个应用单元，组成 [ADR-054](../docs/adr/ADR-054-console-embedding-and-deployment-packaging.md) 定义的「三个可启动单元」形态（交付口径见[部署打包 Spec](../docs/design/deployment-packaging-spec.md)）：
+
+| 服务     | 镜像（同一构建上下文）                                | 端口（默认 127.0.0.1）      | 健康检查                                              |
+| -------- | ----------------------------------------------------- | --------------------------- | ----------------------------------------------------- |
+| server   | `docfabric/docfabric-server:local`（内嵌 `/admin`）   | `8080` → `/admin/` `/api/v1` | 二进制自探 `GET /readyz`                              |
+| worker   | `docfabric/docfabric-worker:local`                    | 无 HTTP 端口                | 二进制自探 PostgreSQL（`docfabric-worker healthcheck`） |
+| renderer | `docfabric/site-renderer:local`（非 root `node`）     | `4321`                      | 容器内 `fetch http://127.0.0.1:4321/_healthz`         |
+
+三个单元都与基础设施同网（服务名 `postgres` / `rustfs` / `meilisearch` 即内网地址）；`server` 等待基础设施与 `renderer` healthy 后启动，`worker` 等待三个基础设施 healthy。
+
+### 首次启动
+
+```sh
+# 1) 生成本地覆盖文件并替换密钥（deploy/.env 已被 gitignore）
+cp deploy/.env.example deploy/.env
+#    DOCFABRIC_RENDERER_SECRET 可用容器内二进制生成（只写到 stdout，不落盘）：
+docker compose -f deploy/compose.yaml --profile apps run --rm --no-deps server gen-secret
+
+# 2) 首次启动：先在空库上完成版本化迁移，再一条命令拉起六服务
+#    （server 启动时会同步默认 SiteRuntime 并查询 organizations，schema 缺失即
+#     exit 1；因此首次初始化必须让迁移先于 server 执行）
+docker compose -f deploy/compose.yaml --profile apps up -d --wait postgres rustfs meilisearch
+DOCFABRIC_DB_CONTAINER=docfabric-dev-postgres-1 PGDATABASE=docfabric pnpm db:migrate
+docker compose -f deploy/compose.yaml --profile apps up -d --build --wait
+docker compose -f deploy/compose.yaml --profile apps ps
+
+# 3) 首个组织管理员（可信运维命令，不是 HTTP 注册入口）
+cd backend
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app \
+  PGDATABASE=docfabric go run ./cmd/identity-bootstrap \
+  --user-id admin --organization-id acme --display-name "Admin" \
+  --organization-name "Acme" --email admin@example.com --password '<至少 8 位>'
+cd ..
+```
+
+浏览器打开 `http://localhost:8080/admin/`（server 内嵌管理端），登录后即可建站、配置来源、构建激活，并从「访问真实站点 ↗」打开 `http://localhost:4321/s/<slug>`。
+
+- 首次初始化的顺序是 **基础设施 → 迁移 → 应用**；schema 建立后，日常/重启只需 `docker compose -f deploy/compose.yaml --profile apps up -d --wait` 一条命令（六服务全部 healthy）。
+- 迁移与首个管理员是**显式**步骤：`/readyz` 只报告数据库与对象存储连通性，不代表 schema 已迁移或已有管理员。
+- `DOCFABRIC_RENDERER_PUBLIC_URL`（`deploy/.env`）必须等于浏览器实际访问 renderer 的 origin（含端口）；托管入口按 Host 精确匹配，改端口/域名时必须同时改它并重新 `up -d`。
+- `DOCFABRIC_RENDERER_INTERNAL_URL` 固定为 `http://renderer:4321`，走容器网络；因此生产默认 `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false` 不需要放开环回。把它改成 `http://127.0.0.1:4321` 会被 SSRF 守卫拒绝（这正是该守卫的正例场景）。
+- `DOCFABRIC_RENDERER_SECRET` 同一个值注入 server 与 renderer 两端；轮换 = 同时改两端并重新部署（ADR-054 不做在线轮换/界面配置）。
+- 干净的离线验收脚本：`node scripts/compose-apps-e2e.mjs`（见 [P3-T029 证据](../docs/issues/evidence/P3-T029.md)），它用独立 compose 项目名与宿主端口，不触碰默认开发栈的数据卷。
+
+### 拓扑与反向代理
+
+- **拓扑 A（单域名同源）**：前置反代（Caddy/Nginx/Traefik 等，不在本目录）终止 TLS，把 `/admin`、`/api/v1` 与站点路径转发到 `127.0.0.1:8080` / `127.0.0.1:4321`；`DOCFABRIC_RENDERER_PUBLIC_URL` 用该公网 origin。
+- **拓扑 B（多品牌独立域名）**：反代必须保留浏览器原始 `Host` 转发到 renderer，并把各域名的 `DOCFABRIC_RENDERER_PUBLIC_URL` 对应的 `(Host, path)` 与站点入口对齐；HTTPS 终止、DNS 与证书仍归前置反代。
+- 端口默认只绑定 `127.0.0.1`。需要直接从网络访问时用 `DOCFABRIC_APPS_BIND=0.0.0.0`（同时确认主机防火墙），并在前面补 HTTPS。
+
+`stop` / `down` 对应用与基础设施一视同仁：只停/删容器，命名卷保留；`down -v` 仍是唯一破坏性清卷入口，仅限人工显式执行。应用层没有独立持久化：renderer 的 `/_pub` 物化缓存写在容器 `/tmp`（可随时重建），业务数据全部在 PostgreSQL / RustFS。
 
 ## 停止与数据生命周期
 

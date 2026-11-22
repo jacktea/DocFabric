@@ -28,6 +28,9 @@ const privateSameOrigin: ReaderAnalyticsConfig = {
   siteId: "site-1",
   coreBaseUrl: "",
 };
+const managedGateway: ReaderAnalyticsConfig = {
+  analyticsEndpoint: "/s/help/_gateway/analytics",
+};
 const session = "0123456789abcdef0123456789abcdef";
 
 test("analytics URLs keep the reader gateway convention", () => {
@@ -42,6 +45,12 @@ test("analytics URLs keep the reader gateway convention", () => {
   assert.equal(
     analyticsApiUrl(privateSameOrigin, "feedback"),
     "/api/v1/public/sites/site-1/analytics/feedback",
+  );
+  // P3-T022 managed runtime: only the mount-prefixed same-origin endpoint is
+  // serialized into the reader page; no Site id or Core origin is involved.
+  assert.equal(
+    analyticsApiUrl(managedGateway, "feedback"),
+    "/s/help/_gateway/analytics/feedback",
   );
 });
 
@@ -108,8 +117,8 @@ test("visitor cookie parsing and the 30-day first-party cookie", () => {
 test("UTC day and per-day local vote state", () => {
   assert.equal(utcDayKey(new Date("2026-11-15T23:59:59Z")), "2026-11-15");
   assert.equal(utcDayKey(new Date("2026-11-16T00:00:01Z")), "2026-11-16");
-  const key = voteStorageKey("site-1", "/docs/a", "2026-11-15");
-  assert.equal(key, "docfabric.feedback.v1:site-1:2026-11-15:/docs/a");
+  const key = voteStorageKey("/docs/a", "2026-11-15");
+  assert.equal(key, "docfabric.feedback.v1:2026-11-15:/docs/a");
   const store = new Map<string, string>();
   const storage = {
     getItem: (name: string) => store.get(name) ?? null,

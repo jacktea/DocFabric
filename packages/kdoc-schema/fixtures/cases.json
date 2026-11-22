@@ -1091,6 +1091,17 @@
           "message": "must be equal to constant"
         }
       ]
+    },
+    {
+      "file": "cases/invalid-document-ref-missing-block.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/blockId",
+          "code": "document_ref_block_id_required",
+          "message": "documentRef must carry a non-empty blockId"
+        }
+      ]
     }
   ]
 }

@@ -20,6 +20,7 @@
     "format": "node scripts/toolchain.mjs format",
     "test": "node scripts/toolchain.mjs test",
     "build": "node scripts/toolchain.mjs build",
+    "console:embed": "node scripts/console-embed.mjs",
     "validate-contracts": "node scripts/toolchain.mjs validate-contracts"
   },
   "devDependencies": {

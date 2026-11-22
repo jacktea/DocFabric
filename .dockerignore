@@ -1,0 +1,40 @@
+# Docker build context for deploy/docker/*.Dockerfile (P3-T029).
+#
+# Both images build from the repository root because the workspace packages
+# (@docfabric/kdoc-renderer, @docfabric/admin-web) are pnpm workspace
+# dependencies. Everything here is either rebuilt inside the image or never
+# needed by the build.
+
+# VCS and editor state
+.git
+.gitignore
+.idea
+.vscode
+
+# Dependencies and generated build output (rebuilt in the build stage)
+**/node_modules
+**/dist
+**/.astro
+**/.cache
+**/.vite
+**/.turbo
+**/*.tsbuildinfo
+# Fixture-mode public assets are generated locally and never used by the
+# multi-site image build.
+apps/site-renderer/public
+
+# Local secrets and runtime configuration
+.env
+.env.*
+deploy/.env
+!deploy/.env.example
+
+# Documentation, evidence and screenshots are not build inputs
+docs
+history
+.agents
+
+# Local binaries and logs
+backend/bin
+**/*.log
+.DS_Store

@@ -55,6 +55,7 @@ import {
   downloadAssetContent,
   insertKinds,
   parseBlockId,
+  parseInlineHighlightTarget,
   type AttachmentActions,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
@@ -68,12 +69,14 @@ import { EditorSession } from "../../editor/editorSession.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import {
   extractBodyBlockIds,
+  findBodyBlock,
   readApprovedReference,
   readReferenceDraft,
   readReferenceTarget,
   referenceRefreshMs,
   referenceUnavailable,
   referenceVariant,
+  type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
 
 import {
@@ -87,11 +90,6 @@ import {
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
-import {
-  useCrossSiteDocumentLinks,
-  type CrossSiteBlockPickerState,
-} from "./useCrossSiteDocumentLinks.tsx";
-import type { CrossSiteDocumentPick } from "./CrossSiteDocumentTargetPicker.tsx";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
@@ -622,6 +620,17 @@ function EditorWorkspace({
   // the working editor scrolls and highlights, and on a preview it does the
   // same read-only. The highlight is a temporary DOM class, never persisted.
   const highlightBlockId = parseBlockId(window.location.hash);
+  // P8-T008 governance locate: inline target context (referenceType/targetId/
+  // anchor) parsed next to blockId; the editor highlights the exact link text
+  // or documentRef node inside the flashing block, falling back to the plain
+  // block highlight when nothing matches. Memoized on the hash so unrelated
+  // re-renders keep a stable object identity — the editor's flash effect
+  // depends on it and must not restart on every keystroke-driven render.
+  const highlightInlineTarget = useMemo(
+    () => parseInlineHighlightTarget(window.location.hash),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hash is the reactive input; WorkspaceSlot re-renders this tree on hashchange
+    [window.location.hash],
+  );
   const exitPreview = useCallback(() => {
     window.location.hash = exitPreviewHash(window.location.hash);
   }, []);
@@ -959,54 +968,6 @@ function EditorWorkspace({
       body: latestValueRef.current,
     }),
   );
-  // P3-T019: block refs and inline links read the current node identity for the
-  // 更换目标 flow; the engine keeps the author label unless the picker changes it.
-  const crossSiteRefTarget = (
-    referenceId: string,
-  ): CrossSiteDocumentPick | undefined => {
-    let found: CrossSiteDocumentPick | undefined;
-    const walk = (node: {
-      type?: string;
-      attrs?: Record<string, unknown>;
-      content?: unknown[];
-    }) => {
-      if (found) return;
-      if (
-        node.type === "crossSiteDocumentRef" &&
-        node.attrs?.id === referenceId
-      ) {
-        found = {
-          siteId: String(node.attrs.siteId ?? ""),
-          documentId: String(node.attrs.documentId ?? ""),
-          ...(typeof node.attrs.blockId === "string"
-            ? { blockId: node.attrs.blockId }
-            : {}),
-          label: String(node.attrs.label ?? ""),
-        };
-        return;
-      }
-      for (const child of node.content ?? []) walk(child as never);
-    };
-    walk(latestValueRef.current as never);
-    return found;
-  };
-  const crossSite = useCrossSiteDocumentLinks(
-    s.service,
-    projectId,
-    s.snapshot.draft.value.locale,
-    !disabled && !previewMode,
-    (pick: CrossSiteDocumentPick, state: CrossSiteBlockPickerState) => {
-      if (state.referenceId)
-        kdocRef.current?.changeCrossSiteDocumentRef(state.referenceId, pick);
-      else kdocRef.current?.insertCrossSiteDocumentRef(pick);
-    },
-  );
-  const insertKindsForEditor = crossSite.enabled
-    ? [
-        ...documentInsertKinds,
-        ["crossSiteDocumentRef", "跨站点文档引用"] as const,
-      ]
-    : documentInsertKinds;
   const resolveReference = async (
     documentId: string,
     blockId: string | undefined,
@@ -1026,6 +987,19 @@ function EditorWorkspace({
       (translatedTitle
         ? `${translatedTitle.title} (${translatedTitle.locale})`
         : documentId);
+    const bodyHasBlock = (body: unknown) =>
+      Boolean(blockId && extractBodyBlockIds(body).has(blockId));
+    const excerptFrom = (body: unknown, source: ReferenceSectionSource) => {
+      const block = blockId ? findBodyBlock(body, blockId) : null;
+      return block
+        ? { content: block.content, source, locale }
+        : (null as null | {
+            content: import("@docfabric/kdoc-renderer").KDocNode[];
+            source: ReferenceSectionSource;
+            locale: string;
+          });
+    };
+    const bindingIssue = "该块包含素材、片段或其他引用，不能作为段落摘录。";
     const isSelf =
       documentId === s.snapshot.document.documentId && locale === d.locale;
     if (isSelf) {
@@ -1034,16 +1008,21 @@ function EditorWorkspace({
         return {
           title,
           issue: undefined,
+          excerpt: null,
+          warning: undefined,
           revision: null as Revision | null,
           document,
           variant,
           inLiveSelf: true,
         };
       }
-      if (extractBodyBlockIds(latestValueRef.current).has(blockId)) {
+      const liveExcerpt = excerptFrom(latestValueRef.current, "live");
+      if (liveExcerpt) {
         return {
           title,
           issue: undefined,
+          excerpt: liveExcerpt,
+          warning: undefined,
           revision: null as Revision | null,
           document,
           variant,
@@ -1056,11 +1035,31 @@ function EditorWorkspace({
         locale,
         signal,
       );
-      if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+      const approvedExcerpt = approved
+        ? excerptFrom(approved.body, "approved")
+        : null;
+      if (approvedExcerpt) {
         return {
           title,
           issue: undefined,
+          excerpt: approvedExcerpt,
+          warning: "当前草稿中不存在该块，预览显示已批准修订内容。",
           revision: approved,
+          document,
+          variant,
+          inLiveSelf: false,
+        };
+      }
+      if (
+        bodyHasBlock(latestValueRef.current) ||
+        (approved && bodyHasBlock(approved.body))
+      ) {
+        return {
+          title,
+          issue: bindingIssue,
+          excerpt: null,
+          warning: undefined,
+          revision: null as Revision | null,
           document,
           variant,
           inLiveSelf: false,
@@ -1069,6 +1068,8 @@ function EditorWorkspace({
       return {
         title,
         issue: "当前草稿中找不到目标块",
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1079,6 +1080,8 @@ function EditorWorkspace({
       return {
         title: baseTitle,
         issue: undefined,
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1091,21 +1094,55 @@ function EditorWorkspace({
       locale,
       signal,
     );
-    if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+    const approvedExcerpt = approved
+      ? excerptFrom(approved.body, "approved")
+      : null;
+    if (approvedExcerpt) {
       return {
         title: baseTitle,
         issue: undefined,
+        excerpt: approvedExcerpt,
+        warning: undefined,
         revision: approved,
         document,
         variant,
         inLiveSelf: false,
       };
     }
-    const draft = await readReferenceDraft(s.service, document, locale, signal);
-    if (draft && extractBodyBlockIds(draft.body).has(blockId)) {
+    if (approved && bodyHasBlock(approved.body)) {
       return {
-        title: `${baseTitle}（草稿章节）`,
+        title: baseTitle,
+        issue: bindingIssue,
+        excerpt: null,
+        warning: undefined,
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    const draft = await readReferenceDraft(s.service, document, locale, signal);
+    const draftExcerpt = draft ? excerptFrom(draft.body, "draft") : null;
+    if (draftExcerpt) {
+      return {
+        title: `${baseTitle}（草稿块）`,
         issue: undefined,
+        excerpt: draftExcerpt,
+        warning: approved
+          ? "该块只在最新草稿中；批准前站点发布时摘录不可用。"
+          : "目标文档尚未批准；站点发布时该摘录不可用，批准后可发布。",
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    if (draft && bodyHasBlock(draft.body)) {
+      return {
+        title: baseTitle,
+        issue: bindingIssue,
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1115,6 +1152,8 @@ function EditorWorkspace({
     return {
       title: baseTitle,
       issue: !variant ? `${locale} 语言变体不可用` : "目标文档中找不到目标块",
+      excerpt: null,
+      warning: undefined,
       revision: null as Revision | null,
       document,
       variant,
@@ -1216,18 +1255,6 @@ function EditorWorkspace({
       },
       remove(referenceId) {
         if (!disabled) kdocRef.current?.changeDocumentRef(referenceId);
-      },
-    },
-    crossSiteReferences: {
-      replace(referenceId) {
-        if (!disabled)
-          crossSite.openBlockPicker({
-            referenceId,
-            initial: crossSiteRefTarget(referenceId),
-          });
-      },
-      remove(referenceId) {
-        if (!disabled) kdocRef.current?.changeCrossSiteDocumentRef(referenceId);
       },
     },
   };
@@ -1394,6 +1421,7 @@ function EditorWorkspace({
         demo={s.service.demo}
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
+        highlightInlineTarget={highlightInlineTarget}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
@@ -1840,7 +1868,6 @@ function EditorWorkspace({
             </header>
             <KdocEditor
               {...inlineLinks.editorProps}
-              {...crossSite.editorProps}
               ref={kdocRef}
               value={s.content()}
               onChange={(value) => {
@@ -1860,7 +1887,7 @@ function EditorWorkspace({
               attachmentDisplay={attachmentDisplay}
               attachmentActions={attachmentActionsRef}
               previewHost={previewHost}
-              insertKinds={insertKindsForEditor}
+              insertKinds={documentInsertKinds}
               snippetApproved={snippetApproved}
               ariaLabel="文档正文"
               locale={s.snapshot.draft.value.locale}
@@ -1877,6 +1904,7 @@ function EditorWorkspace({
               onCopyBlockLink={copyBlockLink}
               onDownloadAttachment={downloadAttachment}
               highlightBlockId={highlightBlockId}
+              highlightInlineTarget={highlightInlineTarget}
               emptyHint="从这里开始。输入内容，或输入 “/” 插入内容…"
             />
           </div>
@@ -3219,7 +3247,6 @@ function EditorWorkspace({
           );
         })()}
       {inlineLinks.picker}
-      {crossSite.picker}
       {referencePicker && !disabled && (
         <DocumentReferencePicker
           service={s.service}
@@ -3237,6 +3264,9 @@ function EditorWorkspace({
           replacing={Boolean(referencePicker.referenceId)}
           onClose={() => setReferencePicker(null)}
           onPick={(documentId, blockId) => {
+            // Block references always name an excerpt block; only inline links
+            // accept the whole-document target and never reach this picker.
+            if (!blockId) return;
             if (referencePicker.referenceId)
               kdocRef.current?.changeDocumentRef(referencePicker.referenceId, {
                 documentId,

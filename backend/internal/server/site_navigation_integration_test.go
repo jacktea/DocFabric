@@ -163,6 +163,10 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		return map[string]any{"kind": "page", "nodeId": nodeId, "label": label, "route": route,
 			"children": nil, "documentId": document, "spaceId": nil, "collectionId": nil}
 	}
+	nestedPage := func(nodeId, label, route, document string, children ...map[string]any) map[string]any {
+		return map[string]any{"kind": "page", "nodeId": nodeId, "label": label, "route": route,
+			"children": children, "documentId": document, "spaceId": nil, "collectionId": nil}
+	}
 	collectionNode := func(nodeId, label, route, sp, col string) map[string]any {
 		return map[string]any{"kind": "collection", "nodeId": nodeId, "label": label, "route": route,
 			"children": nil, "documentId": nil, "spaceId": sp, "collectionId": col}
@@ -204,8 +208,8 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		before := count("SELECT count(*) FROM core_change_audit WHERE project_id='nvp'")
 		replaced := request("PUT", path+"/navigation", "nvown", nav(
 			group("g1", "文档", "/docs",
-				page("p1", "指南", "/docs/guide", "nd4"),
-				page("p2", "草稿", "/docs/draft", "nd2"),
+				nestedPage("p1", "指南", "/docs/guide", "nd4",
+					page("p2", "草稿", "/docs/draft", "nd2")),
 				collectionNode("c1", "集合", "/docs/col", "nvsp1", "nvcA"),
 			),
 			collectionNode("c2", "外部", "/col-c", "nvsp1", "nvcB"),
@@ -227,7 +231,7 @@ func TestSiteNavigationIntegration(t *testing.T) {
 			"cross-space-collection": `{"nodes":[{"kind":"collection","nodeId":"a","label":"A","route":"/x","children":null,"documentId":null,"spaceId":"nvsp2","collectionId":"nvcA"}]}`,
 			"missing-collection":     `{"nodes":[{"kind":"collection","nodeId":"a","label":"A","route":"/x","children":null,"documentId":null,"spaceId":"nvsp1","collectionId":"nope"}]}`,
 			"group-with-document":    `{"nodes":[{"kind":"group","nodeId":"a","label":"A","route":"/x","children":[],"documentId":"nd4","spaceId":null,"collectionId":null}]}`,
-			"page-with-children":     `{"nodes":[{"kind":"page","nodeId":"a","label":"A","route":"/x","children":[],"documentId":"nd4","spaceId":null,"collectionId":null}]}`,
+			"page-child-foreign-doc": `{"nodes":[{"kind":"page","nodeId":"a","label":"A","route":"/x","children":[{"kind":"page","nodeId":"b","label":"B","route":"/x/b","children":null,"documentId":"nd9","spaceId":null,"collectionId":null}],"documentId":"nd4","spaceId":null,"collectionId":null}]}`,
 			"unknown-kind":           `{"nodes":[{"kind":"folder","nodeId":"a","label":"A","route":"/x","children":null,"documentId":null,"spaceId":null,"collectionId":null}]}`,
 			"too-deep":               `{"nodes":[{"kind":"group","nodeId":"a","label":"A","route":"/1","children":[{"kind":"group","nodeId":"b","label":"B","route":"/1/2","children":[{"kind":"group","nodeId":"c","label":"C","route":"/1/2/3","children":[{"kind":"group","nodeId":"d","label":"D","route":"/1/2/3/4","children":[{"kind":"page","nodeId":"e","label":"E","route":"/1/2/3/4/5","children":null,"documentId":"nd4","spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}]}`,
 		}
@@ -277,6 +281,10 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		}
 		if p := nodes["p2"]; p == nil || p["publishable"] != false || p["unusableReason"] != "no_approved_revision" {
 			t.Fatal("draft page must be unusable", nodes["p2"])
+		}
+		if kids, ok := nodes["p1"]["children"].([]any); !ok || len(kids) != 1 ||
+			kids[0].(map[string]any)["nodeId"] != "p2" {
+			t.Fatal("a page keeps its manually nested child page", nodes["p1"]["children"])
 		}
 		c1 := nodes["c1"]
 		if c1 == nil || c1["state"] != "ok" || c1["generatedCount"] != float64(2) || c1["publishableCount"] != float64(1) {

@@ -1,5 +1,5 @@
-// Derive the adapter's browser validators and metadata from the formal KDoc
-// schemas: V1 (schema.json) plus the P3-T019 V2 language (schema-v2.json).
+// Derive the adapter's browser validator and metadata from the formal KDoc
+// schema: V1 (schema.json) is the only language since P3-T032.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -77,16 +77,10 @@ function buildOutputs(schema) {
 }
 
 const v1 = buildOutputs(loadSchema("schema.json"));
-const v2 = buildOutputs(loadSchema("schema-v2.json"));
 const outputs = {
   "validator.js": v1.validator,
   "nodes.ts":
     "export const nodeSpecs = " + JSON.stringify(v1.metadata) + " as const;\n",
-  "validator-v2.js": v2.validator,
-  "nodes-v2.ts":
-    "export const nodeSpecsV2 = " +
-    JSON.stringify(v2.metadata) +
-    " as const;\n",
 };
 for (const [file, content] of Object.entries(outputs)) {
   const url = new URL(
@@ -104,10 +98,8 @@ for (const [file, content] of Object.entries(outputs)) {
     throw new Error("Adapter generated output drift: " + fileURLToPath(url));
 }
 console.log(
-  "KDoc adapter static validators + node metadata (V1 " +
+  "KDoc adapter static validator + node metadata (V1 " +
     Object.keys(v1.metadata).length +
-    " nodes, V2 " +
-    Object.keys(v2.metadata).length +
     " nodes): " +
     (process.argv[2] === "write" ? "generated" : "exact match"),
 );

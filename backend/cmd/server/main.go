@@ -16,6 +16,16 @@ import (
 )
 
 func main() {
+	// Container helper commands (P3-T029): the distroless image has no shell.
+	// They run before configuration loading and never touch the database.
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "gen-secret":
+			os.Exit(server.GenSecretCommand())
+		case "healthcheck":
+			os.Exit(server.HealthcheckCommand(os.Args[2:]))
+		}
+	}
 	cfg, err := server.LoadConfig(os.LookupEnv)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "server configuration error: %v\n", err)

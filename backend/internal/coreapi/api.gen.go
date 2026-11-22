@@ -1474,6 +1474,66 @@ func (e CursorProblemType) Valid() bool {
 	}
 }
 
+// Defines values for DefaultRuntimeRequiredProblemCode.
+const (
+	DEFAULTRUNTIMEREQUIRED DefaultRuntimeRequiredProblemCode = "DEFAULT_RUNTIME_REQUIRED"
+)
+
+// Valid indicates whether the value is a known member of the DefaultRuntimeRequiredProblemCode enum.
+func (e DefaultRuntimeRequiredProblemCode) Valid() bool {
+	switch e {
+	case DEFAULTRUNTIMEREQUIRED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DefaultRuntimeRequiredProblemStatus.
+const (
+	DefaultRuntimeRequiredProblemStatusN409 DefaultRuntimeRequiredProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the DefaultRuntimeRequiredProblemStatus enum.
+func (e DefaultRuntimeRequiredProblemStatus) Valid() bool {
+	switch e {
+	case DefaultRuntimeRequiredProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DefaultRuntimeRequiredProblemTitle.
+const (
+	DefaultSiteRuntimeRequired DefaultRuntimeRequiredProblemTitle = "Default site runtime required"
+)
+
+// Valid indicates whether the value is a known member of the DefaultRuntimeRequiredProblemTitle enum.
+func (e DefaultRuntimeRequiredProblemTitle) Valid() bool {
+	switch e {
+	case DefaultSiteRuntimeRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DefaultRuntimeRequiredProblemType.
+const (
+	UrnDocfabricProblemDefaultRuntimeRequired DefaultRuntimeRequiredProblemType = "urn:docfabric:problem:default-runtime-required"
+)
+
+// Valid indicates whether the value is a known member of the DefaultRuntimeRequiredProblemType enum.
+func (e DefaultRuntimeRequiredProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemDefaultRuntimeRequired:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentConflictCode.
 const (
 	DocumentConflictCodeDOCUMENTCONFLICT DocumentConflictCode = "DOCUMENT_CONFLICT"
@@ -1816,6 +1876,366 @@ func (e EffectivePermissionSourceScope) Valid() bool {
 	}
 }
 
+// Defines values for EntrypointConflictProblemCode.
+const (
+	ENTRYPOINTCONFLICT EntrypointConflictProblemCode = "ENTRYPOINT_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointConflictProblemCode enum.
+func (e EntrypointConflictProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTCONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointConflictProblemStatus.
+const (
+	EntrypointConflictProblemStatusN409 EntrypointConflictProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointConflictProblemStatus enum.
+func (e EntrypointConflictProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointConflictProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointConflictProblemTitle.
+const (
+	SiteEntrypointAlreadyExists EntrypointConflictProblemTitle = "Site entrypoint already exists"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointConflictProblemTitle enum.
+func (e EntrypointConflictProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointConflictProblemType.
+const (
+	UrnDocfabricProblemEntrypointConflict EntrypointConflictProblemType = "urn:docfabric:problem:entrypoint-conflict"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointConflictProblemType enum.
+func (e EntrypointConflictProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemCode.
+const (
+	ENTRYPOINTMANAGEDDERIVED EntrypointManagedDerivedProblemCode = "ENTRYPOINT_MANAGED_DERIVED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemCode enum.
+func (e EntrypointManagedDerivedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTMANAGEDDERIVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemStatus.
+const (
+	EntrypointManagedDerivedProblemStatusN409 EntrypointManagedDerivedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemStatus enum.
+func (e EntrypointManagedDerivedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointManagedDerivedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemTitle.
+const (
+	ManagedDefaultEntrypointIsDerivedFromTheSiteSlug EntrypointManagedDerivedProblemTitle = "Managed default entrypoint is derived from the Site slug"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemTitle enum.
+func (e EntrypointManagedDerivedProblemTitle) Valid() bool {
+	switch e {
+	case ManagedDefaultEntrypointIsDerivedFromTheSiteSlug:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemType.
+const (
+	UrnDocfabricProblemEntrypointManagedDerived EntrypointManagedDerivedProblemType = "urn:docfabric:problem:entrypoint-managed-derived"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemType enum.
+func (e EntrypointManagedDerivedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointManagedDerived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemCode.
+const (
+	ENTRYPOINTNOTREVOKED EntrypointNotRevokedProblemCode = "ENTRYPOINT_NOT_REVOKED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemCode enum.
+func (e EntrypointNotRevokedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTNOTREVOKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemStatus.
+const (
+	EntrypointNotRevokedProblemStatusN409 EntrypointNotRevokedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemStatus enum.
+func (e EntrypointNotRevokedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointNotRevokedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemTitle.
+const (
+	SiteEntrypointIsNotRevoked EntrypointNotRevokedProblemTitle = "Site entrypoint is not revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemTitle enum.
+func (e EntrypointNotRevokedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsNotRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemType.
+const (
+	UrnDocfabricProblemEntrypointNotRevoked EntrypointNotRevokedProblemType = "urn:docfabric:problem:entrypoint-not-revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemType enum.
+func (e EntrypointNotRevokedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointNotRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotVerifiedProblemCode.
+const (
+	ENTRYPOINTNOTVERIFIED EntrypointNotVerifiedProblemCode = "ENTRYPOINT_NOT_VERIFIED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotVerifiedProblemCode enum.
+func (e EntrypointNotVerifiedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTNOTVERIFIED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotVerifiedProblemStatus.
+const (
+	EntrypointNotVerifiedProblemStatusN409 EntrypointNotVerifiedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotVerifiedProblemStatus enum.
+func (e EntrypointNotVerifiedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointNotVerifiedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotVerifiedProblemTitle.
+const (
+	SiteEntrypointIsNotVerified EntrypointNotVerifiedProblemTitle = "Site entrypoint is not verified"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotVerifiedProblemTitle enum.
+func (e EntrypointNotVerifiedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsNotVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotVerifiedProblemType.
+const (
+	UrnDocfabricProblemEntrypointNotVerified EntrypointNotVerifiedProblemType = "urn:docfabric:problem:entrypoint-not-verified"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotVerifiedProblemType enum.
+func (e EntrypointNotVerifiedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointNotVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemCode.
+const (
+	ENTRYPOINTRELEASED EntrypointReleasedProblemCode = "ENTRYPOINT_RELEASED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemCode enum.
+func (e EntrypointReleasedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTRELEASED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemStatus.
+const (
+	EntrypointReleasedProblemStatusN409 EntrypointReleasedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemStatus enum.
+func (e EntrypointReleasedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointReleasedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemTitle.
+const (
+	SiteEntrypointIsReleased EntrypointReleasedProblemTitle = "Site entrypoint is released"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemTitle enum.
+func (e EntrypointReleasedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsReleased:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemType.
+const (
+	UrnDocfabricProblemEntrypointReleased EntrypointReleasedProblemType = "urn:docfabric:problem:entrypoint-released"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemType enum.
+func (e EntrypointReleasedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointReleased:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointRevokedProblemCode.
+const (
+	ENTRYPOINTREVOKED EntrypointRevokedProblemCode = "ENTRYPOINT_REVOKED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointRevokedProblemCode enum.
+func (e EntrypointRevokedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTREVOKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointRevokedProblemStatus.
+const (
+	EntrypointRevokedProblemStatusN409 EntrypointRevokedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointRevokedProblemStatus enum.
+func (e EntrypointRevokedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointRevokedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointRevokedProblemTitle.
+const (
+	SiteEntrypointIsRevoked EntrypointRevokedProblemTitle = "Site entrypoint is revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointRevokedProblemTitle enum.
+func (e EntrypointRevokedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointRevokedProblemType.
+const (
+	UrnDocfabricProblemEntrypointRevoked EntrypointRevokedProblemType = "urn:docfabric:problem:entrypoint-revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointRevokedProblemType enum.
+func (e EntrypointRevokedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FaqCategoryLifecycle.
 const (
 	FaqCategoryLifecycleActive   FaqCategoryLifecycle = "active"
@@ -2100,43 +2520,46 @@ func (e HealthContextKind) Valid() bool {
 
 // Defines values for HealthIssueReason.
 const (
-	AnchorMissing       HealthIssueReason = "anchor_missing"
-	AssetMissing        HealthIssueReason = "asset_missing"
-	ExternalNotChecked  HealthIssueReason = "external_not_checked"
-	OperationMissing    HealthIssueReason = "operation_missing"
-	RevisionInvalid     HealthIssueReason = "revision_invalid"
-	RevisionMissing     HealthIssueReason = "revision_missing"
-	RevisionUnapproved  HealthIssueReason = "revision_unapproved"
-	TargetArchived      HealthIssueReason = "target_archived"
-	TargetLocaleMissing HealthIssueReason = "target_locale_missing"
-	TargetUnapproved    HealthIssueReason = "target_unapproved"
-	TargetUnavailable   HealthIssueReason = "target_unavailable"
+	HealthIssueReasonAnchorMissing             HealthIssueReason = "anchor_missing"
+	HealthIssueReasonAssetMissing              HealthIssueReason = "asset_missing"
+	HealthIssueReasonExcerptBindingUnsupported HealthIssueReason = "excerpt_binding_unsupported"
+	HealthIssueReasonExternalNotChecked        HealthIssueReason = "external_not_checked"
+	HealthIssueReasonOperationMissing          HealthIssueReason = "operation_missing"
+	HealthIssueReasonRevisionInvalid           HealthIssueReason = "revision_invalid"
+	HealthIssueReasonRevisionMissing           HealthIssueReason = "revision_missing"
+	HealthIssueReasonRevisionUnapproved        HealthIssueReason = "revision_unapproved"
+	HealthIssueReasonTargetArchived            HealthIssueReason = "target_archived"
+	HealthIssueReasonTargetLocaleMissing       HealthIssueReason = "target_locale_missing"
+	HealthIssueReasonTargetUnapproved          HealthIssueReason = "target_unapproved"
+	HealthIssueReasonTargetUnavailable         HealthIssueReason = "target_unavailable"
 )
 
 // Valid indicates whether the value is a known member of the HealthIssueReason enum.
 func (e HealthIssueReason) Valid() bool {
 	switch e {
-	case AnchorMissing:
+	case HealthIssueReasonAnchorMissing:
 		return true
-	case AssetMissing:
+	case HealthIssueReasonAssetMissing:
 		return true
-	case ExternalNotChecked:
+	case HealthIssueReasonExcerptBindingUnsupported:
 		return true
-	case OperationMissing:
+	case HealthIssueReasonExternalNotChecked:
 		return true
-	case RevisionInvalid:
+	case HealthIssueReasonOperationMissing:
 		return true
-	case RevisionMissing:
+	case HealthIssueReasonRevisionInvalid:
 		return true
-	case RevisionUnapproved:
+	case HealthIssueReasonRevisionMissing:
 		return true
-	case TargetArchived:
+	case HealthIssueReasonRevisionUnapproved:
 		return true
-	case TargetLocaleMissing:
+	case HealthIssueReasonTargetArchived:
 		return true
-	case TargetUnapproved:
+	case HealthIssueReasonTargetLocaleMissing:
 		return true
-	case TargetUnavailable:
+	case HealthIssueReasonTargetUnapproved:
+		return true
+	case HealthIssueReasonTargetUnavailable:
 		return true
 	default:
 		return false
@@ -3543,25 +3966,43 @@ func (e PublicationBuildState) Valid() bool {
 
 // Defines values for PublicationBuildWarnings.
 const (
-	ArchivedSources   PublicationBuildWarnings = "archived_sources"
-	CrossSiteTextOnly PublicationBuildWarnings = "cross_site_text_only"
-	HiddenContent     PublicationBuildWarnings = "hidden_content"
-	LocaleFallback    PublicationBuildWarnings = "locale_fallback"
-	NavigationDropped PublicationBuildWarnings = "navigation_dropped"
+	PublicationBuildWarningsAnchorMissing             PublicationBuildWarnings = "anchor_missing"
+	PublicationBuildWarningsArchivedSources           PublicationBuildWarnings = "archived_sources"
+	PublicationBuildWarningsDocumentLinkTextOnly      PublicationBuildWarnings = "document_link_text_only"
+	PublicationBuildWarningsExcerptAudienceRisk       PublicationBuildWarnings = "excerpt_audience_risk"
+	PublicationBuildWarningsExcerptBindingUnsupported PublicationBuildWarnings = "excerpt_binding_unsupported"
+	PublicationBuildWarningsExcerptOutsideSources     PublicationBuildWarnings = "excerpt_outside_sources"
+	PublicationBuildWarningsExcerptScopeRestricted    PublicationBuildWarnings = "excerpt_scope_restricted"
+	PublicationBuildWarningsExcerptUnavailable        PublicationBuildWarnings = "excerpt_unavailable"
+	PublicationBuildWarningsHiddenContent             PublicationBuildWarnings = "hidden_content"
+	PublicationBuildWarningsLocaleFallback            PublicationBuildWarnings = "locale_fallback"
+	PublicationBuildWarningsNavigationDropped         PublicationBuildWarnings = "navigation_dropped"
 )
 
 // Valid indicates whether the value is a known member of the PublicationBuildWarnings enum.
 func (e PublicationBuildWarnings) Valid() bool {
 	switch e {
-	case ArchivedSources:
+	case PublicationBuildWarningsAnchorMissing:
 		return true
-	case CrossSiteTextOnly:
+	case PublicationBuildWarningsArchivedSources:
 		return true
-	case HiddenContent:
+	case PublicationBuildWarningsDocumentLinkTextOnly:
 		return true
-	case LocaleFallback:
+	case PublicationBuildWarningsExcerptAudienceRisk:
 		return true
-	case NavigationDropped:
+	case PublicationBuildWarningsExcerptBindingUnsupported:
+		return true
+	case PublicationBuildWarningsExcerptOutsideSources:
+		return true
+	case PublicationBuildWarningsExcerptScopeRestricted:
+		return true
+	case PublicationBuildWarningsExcerptUnavailable:
+		return true
+	case PublicationBuildWarningsHiddenContent:
+		return true
+	case PublicationBuildWarningsLocaleFallback:
+		return true
+	case PublicationBuildWarningsNavigationDropped:
 		return true
 	default:
 		return false
@@ -3726,19 +4167,34 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 
 // Defines values for PublicationReferenceDiagnosticReason.
 const (
-	PublicationReferenceAnchorMissing     PublicationReferenceDiagnosticReason = "anchor_missing"
-	PublicationReferenceLocaleHidden      PublicationReferenceDiagnosticReason = "locale_hidden"
-	PublicationReferenceSourceExcluded    PublicationReferenceDiagnosticReason = "source_excluded"
-	PublicationReferenceTargetArchived    PublicationReferenceDiagnosticReason = "target_archived"
-	PublicationReferenceTargetUnapproved  PublicationReferenceDiagnosticReason = "target_unapproved"
-	PublicationReferenceTargetUnavailable PublicationReferenceDiagnosticReason = "target_unavailable"
-	PublicationReferenceVersionExcluded   PublicationReferenceDiagnosticReason = "version_excluded"
+	PublicationReferenceAnchorMissing             PublicationReferenceDiagnosticReason = "anchor_missing"
+	PublicationReferenceExcerptAudienceRisk       PublicationReferenceDiagnosticReason = "excerpt_audience_risk"
+	PublicationReferenceExcerptBindingUnsupported PublicationReferenceDiagnosticReason = "excerpt_binding_unsupported"
+	PublicationReferenceExcerptOutsideSources     PublicationReferenceDiagnosticReason = "excerpt_outside_sources"
+	PublicationReferenceExcerptScopeRestricted    PublicationReferenceDiagnosticReason = "excerpt_scope_restricted"
+	PublicationReferenceExcerptUnavailable        PublicationReferenceDiagnosticReason = "excerpt_unavailable"
+	PublicationReferenceLocaleHidden              PublicationReferenceDiagnosticReason = "locale_hidden"
+	PublicationReferenceSourceExcluded            PublicationReferenceDiagnosticReason = "source_excluded"
+	PublicationReferenceTargetArchived            PublicationReferenceDiagnosticReason = "target_archived"
+	PublicationReferenceTargetUnapproved          PublicationReferenceDiagnosticReason = "target_unapproved"
+	PublicationReferenceTargetUnavailable         PublicationReferenceDiagnosticReason = "target_unavailable"
+	PublicationReferenceVersionExcluded           PublicationReferenceDiagnosticReason = "version_excluded"
 )
 
 // Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticReason enum.
 func (e PublicationReferenceDiagnosticReason) Valid() bool {
 	switch e {
 	case PublicationReferenceAnchorMissing:
+		return true
+	case PublicationReferenceExcerptAudienceRisk:
+		return true
+	case PublicationReferenceExcerptBindingUnsupported:
+		return true
+	case PublicationReferenceExcerptOutsideSources:
+		return true
+	case PublicationReferenceExcerptScopeRestricted:
+		return true
+	case PublicationReferenceExcerptUnavailable:
 		return true
 	case PublicationReferenceLocaleHidden:
 		return true
@@ -3751,6 +4207,24 @@ func (e PublicationReferenceDiagnosticReason) Valid() bool {
 	case PublicationReferenceTargetUnavailable:
 		return true
 	case PublicationReferenceVersionExcluded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceDiagnosticReferenceKind.
+const (
+	PublicationReferenceDocumentLink PublicationReferenceDiagnosticReferenceKind = "document_link"
+	PublicationReferenceExcerpt      PublicationReferenceDiagnosticReferenceKind = "excerpt"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticReferenceKind enum.
+func (e PublicationReferenceDiagnosticReferenceKind) Valid() bool {
+	switch e {
+	case PublicationReferenceDocumentLink:
+		return true
+	case PublicationReferenceExcerpt:
 		return true
 	default:
 		return false
@@ -3916,6 +4390,21 @@ func (e RedirectNotAllowedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ReleaseSiteEntrypointConfirmed.
+const (
+	ReleaseSiteEntrypointConfirmedTrue ReleaseSiteEntrypointConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the ReleaseSiteEntrypointConfirmed enum.
+func (e ReleaseSiteEntrypointConfirmed) Valid() bool {
+	switch e {
+	case ReleaseSiteEntrypointConfirmedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResolvedNavigationNodeKind.
 const (
 	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
@@ -4021,6 +4510,21 @@ func (e ResourcePreconditionProblemType) Valid() bool {
 	}
 }
 
+// Defines values for RevokeSiteEntrypointConfirmed.
+const (
+	RevokeSiteEntrypointConfirmedTrue RevokeSiteEntrypointConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the RevokeSiteEntrypointConfirmed enum.
+func (e RevokeSiteEntrypointConfirmed) Valid() bool {
+	switch e {
+	case RevokeSiteEntrypointConfirmedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RollbackPolicyAccessMode.
 const (
 	RollbackPolicyAccessModePublic     RollbackPolicyAccessMode = "public"
@@ -4060,6 +4564,39 @@ func (e RollbackPolicyAudiences) Valid() bool {
 	case RollbackPolicyAudiencesPrivate:
 		return true
 	case RollbackPolicyAudiencesPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RuntimeEntrypointResolutionAccessMode.
+const (
+	RuntimeEntrypointResolutionAccessModePublic     RuntimeEntrypointResolutionAccessMode = "public"
+	RuntimeEntrypointResolutionAccessModeRestricted RuntimeEntrypointResolutionAccessMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the RuntimeEntrypointResolutionAccessMode enum.
+func (e RuntimeEntrypointResolutionAccessMode) Valid() bool {
+	switch e {
+	case RuntimeEntrypointResolutionAccessModePublic:
+		return true
+	case RuntimeEntrypointResolutionAccessModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RuntimeEntrypointResolutionMatched.
+const (
+	RuntimeEntrypointResolutionMatchedTrue RuntimeEntrypointResolutionMatched = true
+)
+
+// Valid indicates whether the value is a known member of the RuntimeEntrypointResolutionMatched enum.
+func (e RuntimeEntrypointResolutionMatched) Valid() bool {
+	switch e {
+	case RuntimeEntrypointResolutionMatchedTrue:
 		return true
 	default:
 		return false
@@ -4198,6 +4735,66 @@ func (e SiteDraftMissingLocalePolicy) Valid() bool {
 	}
 }
 
+// Defines values for SiteEntrypointKind.
+const (
+	SiteEntrypointKindCustomDomain   SiteEntrypointKind = "custom_domain"
+	SiteEntrypointKindExternal       SiteEntrypointKind = "external"
+	SiteEntrypointKindManagedDefault SiteEntrypointKind = "managed_default"
+)
+
+// Valid indicates whether the value is a known member of the SiteEntrypointKind enum.
+func (e SiteEntrypointKind) Valid() bool {
+	switch e {
+	case SiteEntrypointKindCustomDomain:
+		return true
+	case SiteEntrypointKindExternal:
+		return true
+	case SiteEntrypointKindManagedDefault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteEntrypointScheme.
+const (
+	SiteEntrypointSchemeHttp  SiteEntrypointScheme = "http"
+	SiteEntrypointSchemeHttps SiteEntrypointScheme = "https"
+)
+
+// Valid indicates whether the value is a known member of the SiteEntrypointScheme enum.
+func (e SiteEntrypointScheme) Valid() bool {
+	switch e {
+	case SiteEntrypointSchemeHttp:
+		return true
+	case SiteEntrypointSchemeHttps:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteEntrypointState.
+const (
+	SiteEntrypointStateActive   SiteEntrypointState = "active"
+	SiteEntrypointStateReleased SiteEntrypointState = "released"
+	SiteEntrypointStateRevoked  SiteEntrypointState = "revoked"
+)
+
+// Valid indicates whether the value is a known member of the SiteEntrypointState enum.
+func (e SiteEntrypointState) Valid() bool {
+	switch e {
+	case SiteEntrypointStateActive:
+		return true
+	case SiteEntrypointStateReleased:
+		return true
+	case SiteEntrypointStateRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteNavigationNodeKind.
 const (
 	SiteNavigationNodeKindCollection SiteNavigationNodeKind = "collection"
@@ -4285,6 +4882,81 @@ func (e SitePreviewSummaryStaleReasons) Valid() bool {
 	}
 }
 
+// Defines values for SiteRuntimeHealthStatus.
+const (
+	SiteRuntimeHealthStatusExternal  SiteRuntimeHealthStatus = "external"
+	SiteRuntimeHealthStatusHealthy   SiteRuntimeHealthStatus = "healthy"
+	SiteRuntimeHealthStatusUnhealthy SiteRuntimeHealthStatus = "unhealthy"
+)
+
+// Valid indicates whether the value is a known member of the SiteRuntimeHealthStatus enum.
+func (e SiteRuntimeHealthStatus) Valid() bool {
+	switch e {
+	case SiteRuntimeHealthStatusExternal:
+		return true
+	case SiteRuntimeHealthStatusHealthy:
+		return true
+	case SiteRuntimeHealthStatusUnhealthy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRuntimeKind.
+const (
+	ExternalStatic   SiteRuntimeKind = "external_static"
+	ManagedMultiSite SiteRuntimeKind = "managed_multi_site"
+)
+
+// Valid indicates whether the value is a known member of the SiteRuntimeKind enum.
+func (e SiteRuntimeKind) Valid() bool {
+	switch e {
+	case ExternalStatic:
+		return true
+	case ManagedMultiSite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRuntimeRoutingMode.
+const (
+	SiteRuntimeRoutingModePath      SiteRuntimeRoutingMode = "path"
+	SiteRuntimeRoutingModeSubdomain SiteRuntimeRoutingMode = "subdomain"
+)
+
+// Valid indicates whether the value is a known member of the SiteRuntimeRoutingMode enum.
+func (e SiteRuntimeRoutingMode) Valid() bool {
+	switch e {
+	case SiteRuntimeRoutingModePath:
+		return true
+	case SiteRuntimeRoutingModeSubdomain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteRuntimeState.
+const (
+	SiteRuntimeStateActive   SiteRuntimeState = "active"
+	SiteRuntimeStateDisabled SiteRuntimeState = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the SiteRuntimeState enum.
+func (e SiteRuntimeState) Valid() bool {
+	switch e {
+	case SiteRuntimeStateActive:
+		return true
+	case SiteRuntimeStateDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteSearchHitKind.
 const (
 	SiteSearchHitKindApiContract SiteSearchHitKind = "api_contract"
@@ -4300,6 +4972,66 @@ func (e SiteSearchHitKind) Valid() bool {
 	case SiteSearchHitKindDocument:
 		return true
 	case SiteSearchHitKindFaq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSlugExistsProblemCode.
+const (
+	SITESLUGEXISTS SiteSlugExistsProblemCode = "SITE_SLUG_EXISTS"
+)
+
+// Valid indicates whether the value is a known member of the SiteSlugExistsProblemCode enum.
+func (e SiteSlugExistsProblemCode) Valid() bool {
+	switch e {
+	case SITESLUGEXISTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSlugExistsProblemStatus.
+const (
+	SiteSlugExistsProblemStatusN409 SiteSlugExistsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the SiteSlugExistsProblemStatus enum.
+func (e SiteSlugExistsProblemStatus) Valid() bool {
+	switch e {
+	case SiteSlugExistsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSlugExistsProblemTitle.
+const (
+	SiteSlugAlreadyExists SiteSlugExistsProblemTitle = "Site slug already exists"
+)
+
+// Valid indicates whether the value is a known member of the SiteSlugExistsProblemTitle enum.
+func (e SiteSlugExistsProblemTitle) Valid() bool {
+	switch e {
+	case SiteSlugAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteSlugExistsProblemType.
+const (
+	UrnDocfabricProblemSiteSlugExists SiteSlugExistsProblemType = "urn:docfabric:problem:site-slug-exists"
+)
+
+// Valid indicates whether the value is a known member of the SiteSlugExistsProblemType enum.
+func (e SiteSlugExistsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemSiteSlugExists:
 		return true
 	default:
 		return false
@@ -4783,6 +5515,24 @@ func (e VariantSummaryEditorialState) Valid() bool {
 	case VariantSummaryEditorialStateDraft:
 		return true
 	case VariantSummaryEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VerifySiteEntrypointMode.
+const (
+	HttpChallenge VerifySiteEntrypointMode = "http_challenge"
+	ManualAttest  VerifySiteEntrypointMode = "manual_attest"
+)
+
+// Valid indicates whether the value is a known member of the VerifySiteEntrypointMode enum.
+func (e VerifySiteEntrypointMode) Valid() bool {
+	switch e {
+	case HttpChallenge:
+		return true
+	case ManualAttest:
 		return true
 	default:
 		return false
@@ -6261,7 +7011,7 @@ type CreateDocument struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -6280,7 +7030,7 @@ type CreateDocument struct {
 
 // CreateFaq defines model for CreateFaq.
 type CreateFaq struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -6302,7 +7052,7 @@ type CreateFaqCategory struct {
 
 // CreateFaqLocale defines model for CreateFaqLocale.
 type CreateFaqLocale struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -6385,15 +7135,36 @@ type CreateSite struct {
 // CreateSiteTemplate defines model for CreateSite.Template.
 type CreateSiteTemplate string
 
+// CreateSiteEntrypoint defines model for CreateSiteEntrypoint.
+type CreateSiteEntrypoint struct {
+	BasePath     *string                       `json:"basePath,omitempty"`
+	Host         *string                       `json:"host,omitempty"`
+	Kind         SiteEntrypointKind            `json:"kind"`
+	Priority     *int                          `json:"priority,omitempty"`
+	RuntimeId    nullable.Nullable[NullableId] `json:"runtimeId,omitempty"`
+	Scheme       *SiteEntrypointScheme         `json:"scheme,omitempty"`
+	SetAsPrimary *bool                         `json:"setAsPrimary,omitempty"`
+}
+
 // CreateSitePreview defines model for CreateSitePreview.
 type CreateSitePreview = map[string]interface{}
 
 // CreateSitePublication defines model for CreateSitePublication.
 type CreateSitePublication = map[string]interface{}
 
+// CreateSiteRuntime defines model for CreateSiteRuntime.
+type CreateSiteRuntime struct {
+	InternalUrl   nullable.Nullable[AbsoluteUrl] `json:"internalUrl,omitempty"`
+	IsDefault     *bool                          `json:"isDefault,omitempty"`
+	Kind          SiteRuntimeKind                `json:"kind"`
+	Name          string                         `json:"name"`
+	PublicBaseUrl AbsoluteUrl                    `json:"publicBaseUrl"`
+	RoutingMode   *SiteRuntimeRoutingMode        `json:"routingMode,omitempty"`
+}
+
 // CreateSnippet defines model for CreateSnippet.
 type CreateSnippet struct {
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -6431,28 +7202,6 @@ type CreationProblem struct {
 	union json.RawMessage
 }
 
-// CrossSiteDocumentTargetChoice defines model for CrossSiteDocumentTargetChoice.
-type CrossSiteDocumentTargetChoice struct {
-	DocumentId    Id   `json:"documentId"`
-	DocumentTitle Name `json:"documentTitle"`
-
-	// Published Availability hint for the requested locale. It grants no read or publication permission.
-	Published bool `json:"published"`
-	SiteId    Id   `json:"siteId"`
-	SiteName  Name `json:"siteName"`
-	SpaceId   Id   `json:"spaceId"`
-	SpaceName Name `json:"spaceName"`
-}
-
-// CrossSiteDocumentTargetPage defines model for CrossSiteDocumentTargetPage.
-type CrossSiteDocumentTargetPage struct {
-	Items      []CrossSiteDocumentTargetChoice `json:"items"`
-	NextCursor nullable.Nullable[CursorToken]  `json:"nextCursor"`
-}
-
-// CrossSiteOpaqueToken 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
-type CrossSiteOpaqueToken = string
-
 // CursorProblem defines model for CursorProblem.
 type CursorProblem struct {
 	Code    CursorProblemCode   `json:"code"`
@@ -6476,6 +7225,27 @@ type CursorProblemType string
 
 // CursorToken defines model for CursorToken.
 type CursorToken = string
+
+// DefaultRuntimeRequiredProblem defines model for DefaultRuntimeRequiredProblem.
+type DefaultRuntimeRequiredProblem struct {
+	Code    DefaultRuntimeRequiredProblemCode   `json:"code"`
+	Status  DefaultRuntimeRequiredProblemStatus `json:"status"`
+	Title   DefaultRuntimeRequiredProblemTitle  `json:"title"`
+	TraceId Id                                  `json:"traceId"`
+	Type    DefaultRuntimeRequiredProblemType   `json:"type"`
+}
+
+// DefaultRuntimeRequiredProblemCode defines model for DefaultRuntimeRequiredProblem.Code.
+type DefaultRuntimeRequiredProblemCode string
+
+// DefaultRuntimeRequiredProblemStatus defines model for DefaultRuntimeRequiredProblem.Status.
+type DefaultRuntimeRequiredProblemStatus int
+
+// DefaultRuntimeRequiredProblemTitle defines model for DefaultRuntimeRequiredProblem.Title.
+type DefaultRuntimeRequiredProblemTitle string
+
+// DefaultRuntimeRequiredProblemType defines model for DefaultRuntimeRequiredProblem.Type.
+type DefaultRuntimeRequiredProblemType string
 
 // Document Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
 type Document struct {
@@ -6637,10 +7407,8 @@ type EditorialDecision struct {
 // EditorialDecisionAction defines model for EditorialDecision.Action.
 type EditorialDecisionAction string
 
-// EditorialKDoc Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
-type EditorialKDoc struct {
-	union json.RawMessage
-}
+// EditorialKDoc Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+type EditorialKDoc = KDoc
 
 // EditorialProblem defines model for EditorialProblem.
 type EditorialProblem struct {
@@ -6713,6 +7481,132 @@ type EffectivePermissionSourceKind string
 
 // EffectivePermissionSourceScope defines model for EffectivePermissionSource.Scope.
 type EffectivePermissionSourceScope string
+
+// EntrypointConflictProblem defines model for EntrypointConflictProblem.
+type EntrypointConflictProblem struct {
+	Code    EntrypointConflictProblemCode   `json:"code"`
+	Status  EntrypointConflictProblemStatus `json:"status"`
+	Title   EntrypointConflictProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    EntrypointConflictProblemType   `json:"type"`
+}
+
+// EntrypointConflictProblemCode defines model for EntrypointConflictProblem.Code.
+type EntrypointConflictProblemCode string
+
+// EntrypointConflictProblemStatus defines model for EntrypointConflictProblem.Status.
+type EntrypointConflictProblemStatus int
+
+// EntrypointConflictProblemTitle defines model for EntrypointConflictProblem.Title.
+type EntrypointConflictProblemTitle string
+
+// EntrypointConflictProblemType defines model for EntrypointConflictProblem.Type.
+type EntrypointConflictProblemType string
+
+// EntrypointManagedDerivedProblem defines model for EntrypointManagedDerivedProblem.
+type EntrypointManagedDerivedProblem struct {
+	Code    EntrypointManagedDerivedProblemCode   `json:"code"`
+	Status  EntrypointManagedDerivedProblemStatus `json:"status"`
+	Title   EntrypointManagedDerivedProblemTitle  `json:"title"`
+	TraceId Id                                    `json:"traceId"`
+	Type    EntrypointManagedDerivedProblemType   `json:"type"`
+}
+
+// EntrypointManagedDerivedProblemCode defines model for EntrypointManagedDerivedProblem.Code.
+type EntrypointManagedDerivedProblemCode string
+
+// EntrypointManagedDerivedProblemStatus defines model for EntrypointManagedDerivedProblem.Status.
+type EntrypointManagedDerivedProblemStatus int
+
+// EntrypointManagedDerivedProblemTitle defines model for EntrypointManagedDerivedProblem.Title.
+type EntrypointManagedDerivedProblemTitle string
+
+// EntrypointManagedDerivedProblemType defines model for EntrypointManagedDerivedProblem.Type.
+type EntrypointManagedDerivedProblemType string
+
+// EntrypointNotRevokedProblem defines model for EntrypointNotRevokedProblem.
+type EntrypointNotRevokedProblem struct {
+	Code    EntrypointNotRevokedProblemCode   `json:"code"`
+	Status  EntrypointNotRevokedProblemStatus `json:"status"`
+	Title   EntrypointNotRevokedProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    EntrypointNotRevokedProblemType   `json:"type"`
+}
+
+// EntrypointNotRevokedProblemCode defines model for EntrypointNotRevokedProblem.Code.
+type EntrypointNotRevokedProblemCode string
+
+// EntrypointNotRevokedProblemStatus defines model for EntrypointNotRevokedProblem.Status.
+type EntrypointNotRevokedProblemStatus int
+
+// EntrypointNotRevokedProblemTitle defines model for EntrypointNotRevokedProblem.Title.
+type EntrypointNotRevokedProblemTitle string
+
+// EntrypointNotRevokedProblemType defines model for EntrypointNotRevokedProblem.Type.
+type EntrypointNotRevokedProblemType string
+
+// EntrypointNotVerifiedProblem defines model for EntrypointNotVerifiedProblem.
+type EntrypointNotVerifiedProblem struct {
+	Code    EntrypointNotVerifiedProblemCode   `json:"code"`
+	Status  EntrypointNotVerifiedProblemStatus `json:"status"`
+	Title   EntrypointNotVerifiedProblemTitle  `json:"title"`
+	TraceId Id                                 `json:"traceId"`
+	Type    EntrypointNotVerifiedProblemType   `json:"type"`
+}
+
+// EntrypointNotVerifiedProblemCode defines model for EntrypointNotVerifiedProblem.Code.
+type EntrypointNotVerifiedProblemCode string
+
+// EntrypointNotVerifiedProblemStatus defines model for EntrypointNotVerifiedProblem.Status.
+type EntrypointNotVerifiedProblemStatus int
+
+// EntrypointNotVerifiedProblemTitle defines model for EntrypointNotVerifiedProblem.Title.
+type EntrypointNotVerifiedProblemTitle string
+
+// EntrypointNotVerifiedProblemType defines model for EntrypointNotVerifiedProblem.Type.
+type EntrypointNotVerifiedProblemType string
+
+// EntrypointReleasedProblem defines model for EntrypointReleasedProblem.
+type EntrypointReleasedProblem struct {
+	Code    EntrypointReleasedProblemCode   `json:"code"`
+	Status  EntrypointReleasedProblemStatus `json:"status"`
+	Title   EntrypointReleasedProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    EntrypointReleasedProblemType   `json:"type"`
+}
+
+// EntrypointReleasedProblemCode defines model for EntrypointReleasedProblem.Code.
+type EntrypointReleasedProblemCode string
+
+// EntrypointReleasedProblemStatus defines model for EntrypointReleasedProblem.Status.
+type EntrypointReleasedProblemStatus int
+
+// EntrypointReleasedProblemTitle defines model for EntrypointReleasedProblem.Title.
+type EntrypointReleasedProblemTitle string
+
+// EntrypointReleasedProblemType defines model for EntrypointReleasedProblem.Type.
+type EntrypointReleasedProblemType string
+
+// EntrypointRevokedProblem defines model for EntrypointRevokedProblem.
+type EntrypointRevokedProblem struct {
+	Code    EntrypointRevokedProblemCode   `json:"code"`
+	Status  EntrypointRevokedProblemStatus `json:"status"`
+	Title   EntrypointRevokedProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    EntrypointRevokedProblemType   `json:"type"`
+}
+
+// EntrypointRevokedProblemCode defines model for EntrypointRevokedProblem.Code.
+type EntrypointRevokedProblemCode string
+
+// EntrypointRevokedProblemStatus defines model for EntrypointRevokedProblem.Status.
+type EntrypointRevokedProblemStatus int
+
+// EntrypointRevokedProblemTitle defines model for EntrypointRevokedProblem.Title.
+type EntrypointRevokedProblemTitle string
+
+// EntrypointRevokedProblemType defines model for EntrypointRevokedProblem.Type.
+type EntrypointRevokedProblemType string
 
 // Faq defines model for Faq.
 type Faq struct {
@@ -6881,7 +7775,7 @@ type FaqRelatedDocumentsSource string
 
 // FaqRevision Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.
 type FaqRevision struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -6906,7 +7800,7 @@ type FaqRevisionList struct {
 
 // FaqSaveWorkingCopy Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.
 type FaqSaveWorkingCopy struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -6945,7 +7839,7 @@ type FaqVariantSummaryEditorialState string
 
 // FaqWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 type FaqWorkingCopy struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -7054,7 +7948,7 @@ type HealthIssue struct {
 	OperationId nullable.Nullable[string] `json:"operationId"`
 	Pointer     string                    `json:"pointer"`
 
-	// Reason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+	// Reason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
 	Reason HealthIssueReason `json:"reason"`
 
 	// ReferenceType KDoc V1 reference kind; block_link is an in-document
@@ -7071,7 +7965,7 @@ type HealthIssue struct {
 	TargetTitle nullable.Nullable[string] `json:"targetTitle,omitempty"`
 }
 
-// HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+// HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
 type HealthIssueReason string
 
 // HealthIssueStatus unverified is used only for external links that were not fetched
@@ -7241,547 +8135,6 @@ type KDoc struct {
 	Schema  interface{} `json:"schema"`
 	Type    interface{} `json:"type"`
 	Version interface{} `json:"version"`
-}
-
-// KDocV2 Editorial KDoc with explicit cross-site document references. The closed V1 language is retained; cross-site writes are disabled.
-type KDocV2 struct {
-	Content []KDocV2Block `json:"content"`
-	Schema  interface{}   `json:"schema"`
-	Type    interface{}   `json:"type"`
-	Version interface{}   `json:"version"`
-}
-
-// KDocV2ApiRef defines model for KDocV2_apiRef.
-type KDocV2ApiRef struct {
-	Attrs struct {
-		// ApiDefinitionId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		ApiDefinitionId KDocV2Id `json:"apiDefinitionId"`
-		OperationId     *string  `json:"operationId,omitempty"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Attachment defines model for KDocV2_attachment.
-type KDocV2Attachment struct {
-	Attrs struct {
-		// AssetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		AssetId KDocV2Id `json:"assetId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Block defines model for KDocV2_block.
-type KDocV2Block struct {
-	union json.RawMessage
-}
-
-// KDocV2Blockquote defines model for KDocV2_blockquote.
-type KDocV2Blockquote struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Bold defines model for KDocV2_bold.
-type KDocV2Bold struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2BulletList defines model for KDocV2_bulletList.
-type KDocV2BulletList struct {
-	Content []KDocV2ListItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Callout defines model for KDocV2_callout.
-type KDocV2Callout struct {
-	Attrs struct {
-		Kind interface{} `json:"kind"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Code defines model for KDocV2_code.
-type KDocV2Code struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CodeBlock defines model for KDocV2_codeBlock.
-type KDocV2CodeBlock struct {
-	Attrs struct {
-		Language *string `json:"language,omitempty"`
-	} `json:"attrs"`
-	Content []KDocV2CodeText `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CodeText defines model for KDocV2_codeText.
-type KDocV2CodeText struct {
-	Text string      `json:"text"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CrossSiteDocumentLink defines model for KDocV2_crossSiteDocumentLink.
-type KDocV2CrossSiteDocumentLink struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-
-		// OccurrenceId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		OccurrenceId KDocV2Id `json:"occurrenceId"`
-
-		// SiteId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SiteId KDocV2Id `json:"siteId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CrossSiteDocumentRef defines model for KDocV2_crossSiteDocumentRef.
-type KDocV2CrossSiteDocumentRef struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-		Label      string   `json:"label"`
-
-		// SiteId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SiteId KDocV2Id `json:"siteId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Details defines model for KDocV2_details.
-type KDocV2Details struct {
-	Attrs struct {
-		Summary string `json:"summary"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Divider defines model for KDocV2_divider.
-type KDocV2Divider struct {
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2DocumentLink defines model for KDocV2_documentLink.
-type KDocV2DocumentLink struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-
-		// OccurrenceId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		OccurrenceId KDocV2Id `json:"occurrenceId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2DocumentRef defines model for KDocV2_documentRef.
-type KDocV2DocumentRef struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Embed defines model for KDocV2_embed.
-type KDocV2Embed struct {
-	Attrs KDocV2Embed_Attrs `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2EmbedAttrs0 defines model for KDocV2Embed.Attrs.0.
-type KDocV2EmbedAttrs0 struct {
-	Provider   interface{} `json:"provider"`
-	ResourceId string      `json:"resourceId"`
-}
-
-// KDocV2EmbedAttrs1 defines model for KDocV2Embed.Attrs.1.
-type KDocV2EmbedAttrs1 struct {
-	Provider   interface{} `json:"provider"`
-	ResourceId string      `json:"resourceId"`
-}
-
-// KDocV2Embed_Attrs defines model for KDocV2Embed.Attrs.
-type KDocV2Embed_Attrs struct {
-	union json.RawMessage
-}
-
-// KDocV2HardBreak defines model for KDocV2_hardBreak.
-type KDocV2HardBreak struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Heading defines model for KDocV2_heading.
-type KDocV2Heading struct {
-	Attrs struct {
-		Align  interface{} `json:"align,omitempty"`
-		Indent *int        `json:"indent,omitempty"`
-		Level  int         `json:"level"`
-	} `json:"attrs"`
-	Content []KDocV2Inline `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Highlight defines model for KDocV2_highlight.
-type KDocV2Highlight struct {
-	Attrs *struct {
-		// Color Text highlight background color as 6-digit hex; omitted means the reader default.
-		Color *string `json:"color,omitempty"`
-
-		// Opacity Text highlight background opacity percentage; omitted means 100.
-		Opacity *int `json:"opacity,omitempty"`
-	} `json:"attrs,omitempty"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-type KDocV2Id = string
-
-// KDocV2Image defines model for KDocV2_image.
-type KDocV2Image struct {
-	Attrs struct {
-		// Align Horizontal placement inside the image block; absent means left.
-		Align   interface{} `json:"align,omitempty"`
-		AltText *string     `json:"altText,omitempty"`
-
-		// AssetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		AssetId KDocV2Id `json:"assetId"`
-
-		// Height Display height in whole CSS px (1..2000); presentation-only.
-		Height *int `json:"height,omitempty"`
-
-		// Width Display width in whole CSS px (1..2000); presentation-only.
-		Width *int `json:"width,omitempty"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Inline defines model for KDocV2_inline.
-type KDocV2Inline struct {
-	union json.RawMessage
-}
-
-// KDocV2Italic defines model for KDocV2_italic.
-type KDocV2Italic struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Link defines model for KDocV2_link.
-type KDocV2Link struct {
-	Attrs struct {
-		Href string `json:"href"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2ListItem defines model for KDocV2_listItem.
-type KDocV2ListItem struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Mark defines model for KDocV2_mark.
-type KDocV2Mark struct {
-	union json.RawMessage
-}
-
-// KDocV2Mention defines model for KDocV2_mention.
-type KDocV2Mention struct {
-	Attrs struct {
-		// UserId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		UserId KDocV2Id `json:"userId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2OrderedList defines model for KDocV2_orderedList.
-type KDocV2OrderedList struct {
-	Attrs struct {
-		Start int `json:"start"`
-	} `json:"attrs"`
-	Content []KDocV2ListItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Paragraph defines model for KDocV2_paragraph.
-type KDocV2Paragraph struct {
-	Attrs *struct {
-		Align  interface{} `json:"align,omitempty"`
-		Indent *int        `json:"indent,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Inline `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2SnippetRef defines model for KDocV2_snippetRef.
-type KDocV2SnippetRef struct {
-	Attrs struct {
-		// Revision Exact revision number; approved state and ownership must be checked by the service.
-		Revision int `json:"revision"`
-
-		// SnippetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SnippetId KDocV2Id `json:"snippetId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Step defines model for KDocV2_step.
-type KDocV2Step struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Steps defines model for KDocV2_steps.
-type KDocV2Steps struct {
-	Content []KDocV2Step `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Strike defines model for KDocV2_strike.
-type KDocV2Strike struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Tab defines model for KDocV2_tab.
-type KDocV2Tab struct {
-	Attrs struct {
-		Label string `json:"label"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Table defines model for KDocV2_table.
-type KDocV2Table struct {
-	Attrs *struct {
-		// BorderColor Outer table frame color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Outer table frame opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Outer table frame style; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Outer table frame width in whole CSS px.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2TableRow `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableCell defines model for KDocV2_tableCell.
-type KDocV2TableCell struct {
-	Attrs *struct {
-		// BackgroundColor Cell background color as 6-digit hex.
-		BackgroundColor *string `json:"backgroundColor,omitempty"`
-
-		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
-		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
-
-		// BorderColor Cell border color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Cell border opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Cell border width in whole CSS px on all four sides.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-
-		// Colspan Number of grid columns the cell spans (merge width).
-		Colspan *int `json:"colspan,omitempty"`
-
-		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
-		Colwidth *[]int `json:"colwidth,omitempty"`
-
-		// Rowspan Number of grid rows the cell spans (merge height).
-		Rowspan *int `json:"rowspan,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableHeader defines model for KDocV2_tableHeader.
-type KDocV2TableHeader struct {
-	Attrs *struct {
-		// BackgroundColor Cell background color as 6-digit hex.
-		BackgroundColor *string `json:"backgroundColor,omitempty"`
-
-		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
-		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
-
-		// BorderColor Cell border color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Cell border opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Cell border width in whole CSS px on all four sides.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-
-		// Colspan Number of grid columns the cell spans (merge width).
-		Colspan *int `json:"colspan,omitempty"`
-
-		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
-		Colwidth *[]int `json:"colwidth,omitempty"`
-
-		// Rowspan Number of grid rows the cell spans (merge height).
-		Rowspan *int `json:"rowspan,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableRow defines model for KDocV2_tableRow.
-type KDocV2TableRow struct {
-	Content []KDocV2TableRow_Content_Item `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableRow_Content_Item defines model for KDocV2_tableRow.content.Item.
-type KDocV2TableRow_Content_Item struct {
-	union json.RawMessage
-}
-
-// KDocV2Tabs defines model for KDocV2_tabs.
-type KDocV2Tabs struct {
-	Content []KDocV2Tab `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TaskItem defines model for KDocV2_taskItem.
-type KDocV2TaskItem struct {
-	Attrs struct {
-		Checked bool `json:"checked"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TaskList defines model for KDocV2_taskList.
-type KDocV2TaskList struct {
-	Content []KDocV2TaskItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Text defines model for KDocV2_text.
-type KDocV2Text struct {
-	Marks *[]KDocV2Mark `json:"marks,omitempty"`
-	Text  string        `json:"text"`
-	Type  interface{}   `json:"type"`
-}
-
-// KDocV2TextStyle defines model for KDocV2_textStyle.
-type KDocV2TextStyle struct {
-	Attrs struct {
-		Color    *string `json:"color,omitempty"`
-		FontSize *int    `json:"fontSize,omitempty"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Underline defines model for KDocV2_underline.
-type KDocV2Underline struct {
-	Type interface{} `json:"type"`
 }
 
 // KDocApiRef defines model for KDoc_apiRef.
@@ -8973,13 +9326,12 @@ type ProjectVersionList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
-// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route.
+// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
 type PublicSitePublication struct {
-	BuildId        Id                       `json:"buildId"`
-	EffectiveTheme ThemeTokenSet            `json:"effectiveTheme"`
-	Links          *[]PublicationReaderLink `json:"links,omitempty"`
+	BuildId        Id            `json:"buildId"`
+	EffectiveTheme ThemeTokenSet `json:"effectiveTheme"`
 
-	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact.
+	// Manifest Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets.
 	Manifest      map[string]interface{} `json:"manifest"`
 	PublicationId Id                     `json:"publicationId"`
 	SiteId        Id                     `json:"siteId"`
@@ -9069,6 +9421,24 @@ type PublicationCandidateProblem struct {
 	union json.RawMessage
 }
 
+// PublicationDocumentLinkSummary Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.
+type PublicationDocumentLinkSummary struct {
+	AnchorMissing int `json:"anchorMissing"`
+	Resolved      int `json:"resolved"`
+	TextOnly      int `json:"textOnly"`
+}
+
+// PublicationExcerptSummary Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.
+type PublicationExcerptSummary struct {
+	AudienceRisk       int `json:"audienceRisk"`
+	Available          int `json:"available"`
+	BindingUnsupported int `json:"bindingUnsupported"`
+	OutsideSources     int `json:"outsideSources"`
+	ScopeRestricted    int `json:"scopeRestricted"`
+	Total              int `json:"total"`
+	Unavailable        int `json:"unavailable"`
+}
+
 // PublicationHealth Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists.
 type PublicationHealth struct {
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -9139,14 +9509,6 @@ type PublicationList struct {
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
 
-// PublicationReaderLink Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential.
-type PublicationReaderLink struct {
-	// Handle 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
-	Handle   CrossSiteOpaqueToken `json:"handle"`
-	Pointer  string               `json:"pointer"`
-	RunCount *int                 `json:"runCount,omitempty"`
-}
-
 // PublicationReferenceDiagnostic defines model for PublicationReferenceDiagnostic.
 type PublicationReferenceDiagnostic struct {
 	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -9160,11 +9522,14 @@ type PublicationReferenceDiagnostic struct {
 	OccurrenceId *Id `json:"occurrenceId,omitempty"`
 
 	// Pointer RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision.
-	Pointer    string                                   `json:"pointer"`
-	Reason     PublicationReferenceDiagnosticReason     `json:"reason"`
-	Revision   RevisionNumber                           `json:"revision"`
-	SourceId   Id                                       `json:"sourceId"`
-	SourceKind PublicationReferenceDiagnosticSourceKind `json:"sourceKind"`
+	Pointer string                               `json:"pointer"`
+	Reason  PublicationReferenceDiagnosticReason `json:"reason"`
+
+	// ReferenceKind Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+	ReferenceKind *PublicationReferenceDiagnosticReferenceKind `json:"referenceKind,omitempty"`
+	Revision      RevisionNumber                               `json:"revision"`
+	SourceId      Id                                           `json:"sourceId"`
+	SourceKind    PublicationReferenceDiagnosticSourceKind     `json:"sourceKind"`
 
 	// SourceTitle Source document, FAQ question, or snippet display name.
 	SourceTitle nullable.Nullable[string] `json:"sourceTitle,omitempty"`
@@ -9181,6 +9546,9 @@ type PublicationReferenceDiagnostic struct {
 
 // PublicationReferenceDiagnosticReason defines model for PublicationReferenceDiagnostic.Reason.
 type PublicationReferenceDiagnosticReason string
+
+// PublicationReferenceDiagnosticReferenceKind Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+type PublicationReferenceDiagnosticReferenceKind string
 
 // PublicationReferenceDiagnosticSourceKind defines model for PublicationReferenceDiagnostic.SourceKind.
 type PublicationReferenceDiagnosticSourceKind string
@@ -9268,17 +9636,21 @@ type PublicationSnapshotApiSummary struct {
 
 // PublicationSnapshotDetail defines model for PublicationSnapshotDetail.
 type PublicationSnapshotDetail struct {
-	CreatedAt       time.Time     `json:"createdAt"`
-	CreatedByUserId Id            `json:"createdByUserId"`
-	EffectiveTheme  ThemeTokenSet `json:"effectiveTheme"`
+	CreatedAt            time.Time     `json:"createdAt"`
+	CreatedByUserId      Id            `json:"createdByUserId"`
+	DiagnosticsTruncated *bool         `json:"diagnosticsTruncated,omitempty"`
+	EffectiveTheme       ThemeTokenSet `json:"effectiveTheme"`
 
-	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.
-	Manifest      map[string]interface{}     `json:"manifest"`
-	ProjectId     Id                         `json:"projectId"`
-	PublicationId Id                         `json:"publicationId"`
-	SiteId        Id                         `json:"siteId"`
-	SnapshotNo    *int                       `json:"snapshotNo,omitempty"`
-	Summary       PublicationSnapshotSummary `json:"summary"`
+	// Manifest Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts.
+	Manifest      map[string]interface{} `json:"manifest"`
+	ProjectId     Id                     `json:"projectId"`
+	PublicationId Id                     `json:"publicationId"`
+
+	// ReferenceDiagnostics Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact.
+	ReferenceDiagnostics *[]PublicationReferenceDiagnostic `json:"referenceDiagnostics,omitempty"`
+	SiteId               Id                                `json:"siteId"`
+	SnapshotNo           *int                              `json:"snapshotNo,omitempty"`
+	Summary              PublicationSnapshotSummary        `json:"summary"`
 }
 
 // PublicationSnapshotFaqSummary defines model for PublicationSnapshotFaqSummary.
@@ -9297,10 +9669,16 @@ type PublicationSnapshotFaqSummary struct {
 
 // PublicationSnapshotSummary defines model for PublicationSnapshotSummary.
 type PublicationSnapshotSummary struct {
-	Apis                     *PublicationSnapshotApiSummary `json:"apis,omitempty"`
-	ArchivedSpaces           int                            `json:"archivedSpaces"`
-	Assets                   int                            `json:"assets"`
-	DedupedCandidates        int                            `json:"dedupedCandidates"`
+	Apis              *PublicationSnapshotApiSummary `json:"apis,omitempty"`
+	ArchivedSpaces    int                            `json:"archivedSpaces"`
+	Assets            int                            `json:"assets"`
+	DedupedCandidates int                            `json:"dedupedCandidates"`
+
+	// DocumentLinks Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.
+	DocumentLinks *PublicationDocumentLinkSummary `json:"documentLinks,omitempty"`
+
+	// Excerpts Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.
+	Excerpts                 *PublicationExcerptSummary     `json:"excerpts,omitempty"`
 	ExcludedArchivedVariant  int                            `json:"excludedArchivedVariant"`
 	ExcludedVersionMismatch  int                            `json:"excludedVersionMismatch"`
 	Fallback                 int                            `json:"fallback"`
@@ -9375,6 +9753,15 @@ type RedirectNotAllowedProblemTitle string
 
 // RedirectNotAllowedProblemType defines model for RedirectNotAllowedProblem.Type.
 type RedirectNotAllowedProblemType string
+
+// ReleaseSiteEntrypoint Destructive confirmation for releasing a revoked entrypoint. The typed `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty), so freeing an address is never a one-click action.
+type ReleaseSiteEntrypoint struct {
+	ConfirmTarget string                         `json:"confirmTarget"`
+	Confirmed     ReleaseSiteEntrypointConfirmed `json:"confirmed"`
+}
+
+// ReleaseSiteEntrypointConfirmed defines model for ReleaseSiteEntrypoint.Confirmed.
+type ReleaseSiteEntrypointConfirmed bool
 
 // RenameAssetFolder defines model for RenameAssetFolder.
 type RenameAssetFolder struct {
@@ -9493,6 +9880,9 @@ type ResourcePreconditionProblemTitle string
 // ResourcePreconditionProblemType defines model for ResourcePreconditionProblem.Type.
 type ResourcePreconditionProblemType string
 
+// RestoreSiteEntrypoint Empty request object; the path identifies the Site and entrypoint. `custom_domain` and `external` rows always return to the unverified state, so no client-supplied field can skip re-verification.
+type RestoreSiteEntrypoint = map[string]interface{}
+
 // Revision Immutable content snapshot at documentId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.
 type Revision struct {
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -9501,7 +9891,7 @@ type Revision struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body       EditorialKDoc `json:"body"`
 	DocumentId Id            `json:"documentId"`
 
@@ -9525,6 +9915,14 @@ type RevisionNumber = int
 type RevisionProblem struct {
 	union json.RawMessage
 }
+
+// RevokeSiteEntrypoint defines model for RevokeSiteEntrypoint.
+type RevokeSiteEntrypoint struct {
+	Confirmed RevokeSiteEntrypointConfirmed `json:"confirmed"`
+}
+
+// RevokeSiteEntrypointConfirmed defines model for RevokeSiteEntrypoint.Confirmed.
+type RevokeSiteEntrypointConfirmed bool
 
 // RollbackComparison defines model for RollbackComparison.
 type RollbackComparison struct {
@@ -9554,9 +9952,31 @@ type RollbackPolicyAccessMode string
 // RollbackPolicyAudiences defines model for RollbackPolicy.Audiences.
 type RollbackPolicyAudiences string
 
+// RuntimeEntrypointResolution defines model for RuntimeEntrypointResolution.
+type RuntimeEntrypointResolution struct {
+	AccessMode          RuntimeEntrypointResolutionAccessMode `json:"accessMode"`
+	ActiveBuildId       nullable.Nullable[NullableId]         `json:"activeBuildId"`
+	ActivePublicationId nullable.Nullable[NullableId]         `json:"activePublicationId"`
+	CanonicalBaseUrl    string                                `json:"canonicalBaseUrl"`
+	EntrypointId        Id                                    `json:"entrypointId"`
+	Matched             RuntimeEntrypointResolutionMatched    `json:"matched"`
+	MountPrefix         string                                `json:"mountPrefix"`
+	OrganizationId      Id                                    `json:"organizationId"`
+
+	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
+	ServingState ServingState `json:"servingState"`
+	SiteId       Id           `json:"siteId"`
+}
+
+// RuntimeEntrypointResolutionAccessMode defines model for RuntimeEntrypointResolution.AccessMode.
+type RuntimeEntrypointResolutionAccessMode string
+
+// RuntimeEntrypointResolutionMatched defines model for RuntimeEntrypointResolution.Matched.
+type RuntimeEntrypointResolutionMatched bool
+
 // SaveSnippetDraft defines model for SaveSnippetDraft.
 type SaveSnippetDraft struct {
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -9571,7 +9991,7 @@ type SaveWorkingCopy struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -9609,6 +10029,16 @@ type SelectLoginOrganizationRequest struct {
 // ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 type ServingState string
 
+// SetSiteDefaultRuntime defines model for SetSiteDefaultRuntime.
+type SetSiteDefaultRuntime struct {
+	RuntimeId Id `json:"runtimeId"`
+}
+
+// SetSiteDefaultRuntimeConflictProblem defines model for SetSiteDefaultRuntimeConflictProblem.
+type SetSiteDefaultRuntimeConflictProblem struct {
+	union json.RawMessage
+}
+
 // Sha256 Lowercase hex SHA-256 of the exact stored bytes
 type Sha256 = string
 
@@ -9618,15 +10048,21 @@ type Site struct {
 	Authorization        AuthorizationContext          `json:"authorization"`
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
-	Draft                SiteDraft                     `json:"draft"`
-	Lifecycle            Lifecycle                     `json:"lifecycle"`
-	OwnerDisplayName     nullable.Nullable[string]     `json:"ownerDisplayName,omitempty"`
-	OwnerUserId          Id                            `json:"ownerUserId"`
-	ProjectId            Id                            `json:"projectId"`
+
+	// DefaultEntrypoint Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field.
+	DefaultEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"defaultEntrypoint,omitempty"`
+	Draft             SiteDraft                                `json:"draft"`
+	Lifecycle         Lifecycle                                `json:"lifecycle"`
+	OwnerDisplayName  nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
+	OwnerUserId       Id                                       `json:"ownerUserId"`
+	PrimaryEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
+	ProjectId         Id                                       `json:"projectId"`
+	ServingReady      *bool                                    `json:"servingReady,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
 	SiteId       Id           `json:"siteId"`
+	Slug         *SiteSlug    `json:"slug,omitempty"`
 }
 
 // SiteAudienceConfirmation defines model for SiteAudienceConfirmation.
@@ -9738,6 +10174,92 @@ type SiteDraftAccessMode string
 // SiteDraftMissingLocalePolicy defines model for SiteDraft.MissingLocalePolicy.
 type SiteDraftMissingLocalePolicy string
 
+// SiteEntrypoint defines model for SiteEntrypoint.
+type SiteEntrypoint struct {
+	BasePath          string                              `json:"basePath"`
+	CreatedAt         time.Time                           `json:"createdAt"`
+	EntrypointId      Id                                  `json:"entrypointId"`
+	Host              string                              `json:"host"`
+	IsPrimary         bool                                `json:"isPrimary"`
+	Kind              SiteEntrypointKind                  `json:"kind"`
+	Priority          int                                 `json:"priority"`
+	ProjectId         Id                                  `json:"projectId"`
+	ReleasedAt        nullable.Nullable[time.Time]        `json:"releasedAt"`
+	RevokedAt         nullable.Nullable[time.Time]        `json:"revokedAt"`
+	RuntimeId         nullable.Nullable[NullableId]       `json:"runtimeId"`
+	RuntimeKind       nullable.Nullable[SiteRuntimeKind]  `json:"runtimeKind"`
+	RuntimeName       nullable.Nullable[string]           `json:"runtimeName"`
+	RuntimeState      nullable.Nullable[SiteRuntimeState] `json:"runtimeState"`
+	Scheme            SiteEntrypointScheme                `json:"scheme"`
+	SiteId            Id                                  `json:"siteId"`
+	State             SiteEntrypointState                 `json:"state"`
+	Url               string                              `json:"url"`
+	VerificationToken nullable.Nullable[string]           `json:"verificationToken"`
+	Verified          bool                                `json:"verified"`
+	VerifiedAt        nullable.Nullable[time.Time]        `json:"verifiedAt"`
+}
+
+// SiteEntrypointCreateConflictProblem defines model for SiteEntrypointCreateConflictProblem.
+type SiteEntrypointCreateConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointKind defines model for SiteEntrypointKind.
+type SiteEntrypointKind string
+
+// SiteEntrypointList defines model for SiteEntrypointList.
+type SiteEntrypointList struct {
+	Items     []SiteEntrypoint `json:"items"`
+	ProjectId Id               `json:"projectId"`
+	SiteId    Id               `json:"siteId"`
+	SiteSlug  SiteSlug         `json:"siteSlug"`
+}
+
+// SiteEntrypointPrimaryConflictProblem defines model for SiteEntrypointPrimaryConflictProblem.
+type SiteEntrypointPrimaryConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointReleaseConflictProblem defines model for SiteEntrypointReleaseConflictProblem.
+type SiteEntrypointReleaseConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointRestoreConflictProblem defines model for SiteEntrypointRestoreConflictProblem.
+type SiteEntrypointRestoreConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointRevokeConflictProblem defines model for SiteEntrypointRevokeConflictProblem.
+type SiteEntrypointRevokeConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointScheme defines model for SiteEntrypointScheme.
+type SiteEntrypointScheme string
+
+// SiteEntrypointState defines model for SiteEntrypointState.
+type SiteEntrypointState string
+
+// SiteEntrypointSummary defines model for SiteEntrypointSummary.
+type SiteEntrypointSummary struct {
+	BasePath     string                             `json:"basePath"`
+	EntrypointId Id                                 `json:"entrypointId"`
+	Host         string                             `json:"host"`
+	Kind         SiteEntrypointKind                 `json:"kind"`
+	RuntimeId    nullable.Nullable[NullableId]      `json:"runtimeId"`
+	RuntimeKind  nullable.Nullable[SiteRuntimeKind] `json:"runtimeKind"`
+	RuntimeName  nullable.Nullable[string]          `json:"runtimeName"`
+	Scheme       SiteEntrypointScheme               `json:"scheme"`
+	Url          string                             `json:"url"`
+	Verified     bool                               `json:"verified"`
+}
+
+// SiteEntrypointVerifyConflictProblem defines model for SiteEntrypointVerifyConflictProblem.
+type SiteEntrypointVerifyConflictProblem struct {
+	union json.RawMessage
+}
+
 // SiteList defines model for SiteList.
 type SiteList struct {
 	Items      []Site                    `json:"items"`
@@ -9833,6 +10355,57 @@ type SitePreviewSummaryList struct {
 	Items []SitePreviewSummary `json:"items"`
 }
 
+// SiteRuntime defines model for SiteRuntime.
+type SiteRuntime struct {
+	CreatedAt      time.Time                      `json:"createdAt"`
+	InternalUrl    nullable.Nullable[AbsoluteUrl] `json:"internalUrl"`
+	IsDefault      bool                           `json:"isDefault"`
+	Kind           SiteRuntimeKind                `json:"kind"`
+	Name           string                         `json:"name"`
+	OrganizationId Id                             `json:"organizationId"`
+	PublicBaseUrl  AbsoluteUrl                    `json:"publicBaseUrl"`
+	RoutingMode    SiteRuntimeRoutingMode         `json:"routingMode"`
+	RuntimeId      Id                             `json:"runtimeId"`
+	SiteCount      int                            `json:"siteCount"`
+	State          SiteRuntimeState               `json:"state"`
+	UpdatedAt      time.Time                      `json:"updatedAt"`
+}
+
+// SiteRuntimeConflictProblem defines model for SiteRuntimeConflictProblem.
+type SiteRuntimeConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteRuntimeHealthResult defines model for SiteRuntimeHealthResult.
+type SiteRuntimeHealthResult struct {
+	CheckedAt      time.Time                 `json:"checkedAt"`
+	DiagnosticCode nullable.Nullable[string] `json:"diagnosticCode"`
+	LatencyMs      nullable.Nullable[int]    `json:"latencyMs"`
+	OrganizationId Id                        `json:"organizationId"`
+	RendererMode   nullable.Nullable[string] `json:"rendererMode"`
+	RuntimeId      Id                        `json:"runtimeId"`
+	Status         SiteRuntimeHealthStatus   `json:"status"`
+	Version        nullable.Nullable[string] `json:"version"`
+}
+
+// SiteRuntimeHealthStatus defines model for SiteRuntimeHealthStatus.
+type SiteRuntimeHealthStatus string
+
+// SiteRuntimeKind defines model for SiteRuntimeKind.
+type SiteRuntimeKind string
+
+// SiteRuntimeList defines model for SiteRuntimeList.
+type SiteRuntimeList struct {
+	Items          []SiteRuntime `json:"items"`
+	OrganizationId Id            `json:"organizationId"`
+}
+
+// SiteRuntimeRoutingMode defines model for SiteRuntimeRoutingMode.
+type SiteRuntimeRoutingMode string
+
+// SiteRuntimeState defines model for SiteRuntimeState.
+type SiteRuntimeState string
+
 // SiteSearchFacets Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads.
 type SiteSearchFacets struct {
 	FaqCategories *map[string]int `json:"faqCategories,omitempty"`
@@ -9884,6 +10457,35 @@ type SiteSearchResult struct {
 	Offset int              `json:"offset"`
 	Total  int              `json:"total"`
 }
+
+// SiteSlug defines model for SiteSlug.
+type SiteSlug = string
+
+// SiteSlugConflictProblem defines model for SiteSlugConflictProblem.
+type SiteSlugConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteSlugExistsProblem defines model for SiteSlugExistsProblem.
+type SiteSlugExistsProblem struct {
+	Code    SiteSlugExistsProblemCode   `json:"code"`
+	Status  SiteSlugExistsProblemStatus `json:"status"`
+	Title   SiteSlugExistsProblemTitle  `json:"title"`
+	TraceId Id                          `json:"traceId"`
+	Type    SiteSlugExistsProblemType   `json:"type"`
+}
+
+// SiteSlugExistsProblemCode defines model for SiteSlugExistsProblem.Code.
+type SiteSlugExistsProblemCode string
+
+// SiteSlugExistsProblemStatus defines model for SiteSlugExistsProblem.Status.
+type SiteSlugExistsProblemStatus int
+
+// SiteSlugExistsProblemTitle defines model for SiteSlugExistsProblem.Title.
+type SiteSlugExistsProblemTitle string
+
+// SiteSlugExistsProblemType defines model for SiteSlugExistsProblem.Type.
+type SiteSlugExistsProblemType string
 
 // SiteSource defines model for SiteSource.
 type SiteSource struct {
@@ -10040,7 +10642,7 @@ type SnippetDraft struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -10092,7 +10694,7 @@ type SnippetRevision struct {
 	ApprovedAt nullable.Nullable[time.Time]  `json:"approvedAt"`
 	ApprovedBy nullable.Nullable[NullableId] `json:"approvedBy"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body      EditorialKDoc `json:"body"`
 	CreatedAt time.Time     `json:"createdAt"`
 
@@ -10411,6 +11013,24 @@ type UpdateSite struct {
 	OwnerUserId Id `json:"ownerUserId"`
 }
 
+// UpdateSiteRuntime defines model for UpdateSiteRuntime.
+type UpdateSiteRuntime struct {
+	InternalUrl   nullable.Nullable[AbsoluteUrl] `json:"internalUrl,omitempty"`
+	IsDefault     *bool                          `json:"isDefault,omitempty"`
+	Name          *string                        `json:"name,omitempty"`
+	PublicBaseUrl *AbsoluteUrl                   `json:"publicBaseUrl,omitempty"`
+	RoutingMode   *SiteRuntimeRoutingMode        `json:"routingMode,omitempty"`
+	State         *SiteRuntimeState              `json:"state,omitempty"`
+}
+
+// UpdateSiteSlug defines model for UpdateSiteSlug.
+type UpdateSiteSlug struct {
+	Slug SiteSlug `json:"slug"`
+
+	// SyncDefaultEntrypoint Retired since 0.75.0: the platform address always follows the slug in place. Omit the field or send true; false is rejected with 422.
+	SyncDefaultEntrypoint *bool `json:"syncDefaultEntrypoint,omitempty"`
+}
+
 // UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
 type UpdateSpace struct {
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -10460,6 +11080,14 @@ type VariantSummary struct {
 // VariantSummaryEditorialState Editorial display only; no global published state and no API-definition review state
 type VariantSummaryEditorialState string
 
+// VerifySiteEntrypoint defines model for VerifySiteEntrypoint.
+type VerifySiteEntrypoint struct {
+	Mode VerifySiteEntrypointMode `json:"mode"`
+}
+
+// VerifySiteEntrypointMode defines model for VerifySiteEntrypoint.Mode.
+type VerifySiteEntrypointMode string
+
 // VersionKey Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
 type VersionKey = string
 
@@ -10501,7 +11129,7 @@ type WorkingCopy struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body       EditorialKDoc `json:"body"`
 	DocumentId Id            `json:"documentId"`
 
@@ -10529,6 +11157,9 @@ type Cursor = CursorToken
 // DocumentId defines model for DocumentId.
 type DocumentId = Id
 
+// EntrypointId defines model for EntrypointId.
+type EntrypointId = Id
+
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
@@ -10549,6 +11180,9 @@ type OrganizationId = Id
 
 // ProjectId defines model for ProjectId.
 type ProjectId = Id
+
+// RuntimeId defines model for RuntimeId.
+type RuntimeId = Id
 
 // SnippetId defines model for SnippetId.
 type SnippetId = Id
@@ -10619,8 +11253,38 @@ type OrganizationProfileResult = OrganizationProfile
 // PreconditionRequired defines model for PreconditionRequired.
 type PreconditionRequired = PreconditionRequiredProblem
 
+// RendererUnauthenticated defines model for RendererUnauthenticated.
+type RendererUnauthenticated = UnauthenticatedProblem
+
 // RevisionRejected defines model for RevisionRejected.
 type RevisionRejected = RevisionProblem
+
+// SetSiteDefaultRuntimeConflict defines model for SetSiteDefaultRuntimeConflict.
+type SetSiteDefaultRuntimeConflict = SetSiteDefaultRuntimeConflictProblem
+
+// SiteEntrypointCreateConflict defines model for SiteEntrypointCreateConflict.
+type SiteEntrypointCreateConflict = SiteEntrypointCreateConflictProblem
+
+// SiteEntrypointPrimaryConflict defines model for SiteEntrypointPrimaryConflict.
+type SiteEntrypointPrimaryConflict = SiteEntrypointPrimaryConflictProblem
+
+// SiteEntrypointReleaseConflict defines model for SiteEntrypointReleaseConflict.
+type SiteEntrypointReleaseConflict = SiteEntrypointReleaseConflictProblem
+
+// SiteEntrypointRestoreConflict defines model for SiteEntrypointRestoreConflict.
+type SiteEntrypointRestoreConflict = SiteEntrypointRestoreConflictProblem
+
+// SiteEntrypointRevokeConflict defines model for SiteEntrypointRevokeConflict.
+type SiteEntrypointRevokeConflict = SiteEntrypointRevokeConflictProblem
+
+// SiteEntrypointVerifyConflict defines model for SiteEntrypointVerifyConflict.
+type SiteEntrypointVerifyConflict = SiteEntrypointVerifyConflictProblem
+
+// SiteRuntimeConflict defines model for SiteRuntimeConflict.
+type SiteRuntimeConflict = SiteRuntimeConflictProblem
+
+// SiteSlugConflict defines model for SiteSlugConflict.
+type SiteSlugConflict = SiteSlugConflictProblem
 
 // SnippetRejected defines model for SnippetRejected.
 type SnippetRejected = SnippetProblem
@@ -10926,6 +11590,12 @@ type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// ResolveRuntimeEntrypointParams defines parameters for ResolveRuntimeEntrypoint.
+type ResolveRuntimeEntrypointParams struct {
+	Host string `form:"host" json:"host"`
+	Path string `form:"path" json:"path"`
+}
+
 // UpdateOrganizationProfileParams defines parameters for UpdateOrganizationProfile.
 type UpdateOrganizationProfileParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -10985,6 +11655,18 @@ type CreateOrganizationMemberParams struct {
 
 // UpdateOrganizationMemberParams defines parameters for UpdateOrganizationMember.
 type UpdateOrganizationMemberParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// CreateOrganizationSiteRuntimeParams defines parameters for CreateOrganizationSiteRuntime.
+type CreateOrganizationSiteRuntimeParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateOrganizationSiteRuntimeParams defines parameters for UpdateOrganizationSiteRuntime.
+type UpdateOrganizationSiteRuntimeParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
 }
@@ -11129,17 +11811,6 @@ type QueryAssetsParams struct {
 
 // QueryAssetsParamsScope defines parameters for QueryAssets.
 type QueryAssetsParamsScope string
-
-// ListCrossSiteDocumentTargetsParams defines parameters for ListCrossSiteDocumentTargets.
-type ListCrossSiteDocumentTargetsParams struct {
-	Locale          Locale  `form:"locale" json:"locale"`
-	Query           *string `form:"query,omitempty" json:"query,omitempty"`
-	ConsumingSiteId *Id     `form:"consumingSiteId,omitempty" json:"consumingSiteId,omitempty"`
-
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
-}
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
@@ -11438,10 +12109,22 @@ type DeactivateSiteParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// SetSiteDefaultRuntimeParams defines parameters for SetSiteDefaultRuntime.
+type SetSiteDefaultRuntimeParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// CreateSiteEntrypointParams defines parameters for CreateSiteEntrypoint.
+type CreateSiteEntrypointParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ListSitePublicationHistoryParams defines parameters for ListSitePublicationHistory.
@@ -11514,6 +12197,12 @@ type CreateSiteActivationBuildParams struct {
 // CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody defines parameters for CreateSiteActivationBuild.
 type CreateSiteActivationBuild409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// UpdateSiteSlugParams defines parameters for UpdateSiteSlug.
+type UpdateSiteSlugParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
 }
 
 // ReplaceSiteSourcesParams defines parameters for ReplaceSiteSources.
@@ -11747,6 +12436,12 @@ type UpdateOrganizationMemberJSONRequestBody = UpdateOrganizationMember
 // ResetOrganizationMemberPasswordJSONRequestBody defines body for ResetOrganizationMemberPassword for application/json ContentType.
 type ResetOrganizationMemberPasswordJSONRequestBody = ResetOrganizationMemberPasswordRequest
 
+// CreateOrganizationSiteRuntimeJSONRequestBody defines body for CreateOrganizationSiteRuntime for application/json ContentType.
+type CreateOrganizationSiteRuntimeJSONRequestBody = CreateSiteRuntime
+
+// UpdateOrganizationSiteRuntimeJSONRequestBody defines body for UpdateOrganizationSiteRuntime for application/json ContentType.
+type UpdateOrganizationSiteRuntimeJSONRequestBody = UpdateSiteRuntime
+
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
 
@@ -11816,8 +12511,26 @@ type RollbackSitePublicationJSONRequestBody = ConfirmRollback
 // DeactivateSiteJSONRequestBody defines body for DeactivateSite for application/json ContentType.
 type DeactivateSiteJSONRequestBody = ConfirmDeactivation
 
+// SetSiteDefaultRuntimeJSONRequestBody defines body for SetSiteDefaultRuntime for application/json ContentType.
+type SetSiteDefaultRuntimeJSONRequestBody = SetSiteDefaultRuntime
+
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
+
+// CreateSiteEntrypointJSONRequestBody defines body for CreateSiteEntrypoint for application/json ContentType.
+type CreateSiteEntrypointJSONRequestBody = CreateSiteEntrypoint
+
+// ReleaseSiteEntrypointJSONRequestBody defines body for ReleaseSiteEntrypoint for application/json ContentType.
+type ReleaseSiteEntrypointJSONRequestBody = ReleaseSiteEntrypoint
+
+// RestoreSiteEntrypointJSONRequestBody defines body for RestoreSiteEntrypoint for application/json ContentType.
+type RestoreSiteEntrypointJSONRequestBody = RestoreSiteEntrypoint
+
+// RevokeSiteEntrypointJSONRequestBody defines body for RevokeSiteEntrypoint for application/json ContentType.
+type RevokeSiteEntrypointJSONRequestBody = RevokeSiteEntrypoint
+
+// VerifySiteEntrypointJSONRequestBody defines body for VerifySiteEntrypoint for application/json ContentType.
+type VerifySiteEntrypointJSONRequestBody = VerifySiteEntrypoint
 
 // ReplaceSiteNavigationJSONRequestBody defines body for ReplaceSiteNavigation for application/json ContentType.
 type ReplaceSiteNavigationJSONRequestBody = ReplaceSiteNavigation
@@ -11836,6 +12549,9 @@ type CreatePublicationBuildJSONRequestBody = CreatePublicationBuild
 
 // CreateSiteActivationBuildJSONRequestBody defines body for CreateSiteActivationBuild for application/json ContentType.
 type CreateSiteActivationBuildJSONRequestBody = CreateActivationBuild
+
+// UpdateSiteSlugJSONRequestBody defines body for UpdateSiteSlug for application/json ContentType.
+type UpdateSiteSlugJSONRequestBody = UpdateSiteSlug
 
 // ReplaceSiteSourcesJSONRequestBody defines body for ReplaceSiteSources for application/json ContentType.
 type ReplaceSiteSourcesJSONRequestBody = ReplaceSiteSources
@@ -12424,68 +13140,6 @@ func (t *DocumentWriteProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsKDoc returns the union data inside the EditorialKDoc as a KDoc
-func (t EditorialKDoc) AsKDoc() (KDoc, error) {
-	var body KDoc
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDoc overwrites any union data inside the EditorialKDoc as the provided KDoc
-func (t *EditorialKDoc) FromKDoc(v KDoc) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDoc performs a merge with any union data inside the EditorialKDoc, using the provided KDoc
-func (t *EditorialKDoc) MergeKDoc(v KDoc) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2 returns the union data inside the EditorialKDoc as a KDocV2
-func (t EditorialKDoc) AsKDocV2() (KDocV2, error) {
-	var body KDocV2
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2 overwrites any union data inside the EditorialKDoc as the provided KDocV2
-func (t *EditorialKDoc) FromKDocV2(v KDocV2) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2 performs a merge with any union data inside the EditorialKDoc, using the provided KDocV2
-func (t *EditorialKDoc) MergeKDocV2(v KDocV2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t EditorialKDoc) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *EditorialKDoc) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsKeyReusedProblem returns the union data inside the IdempotencyProblem as a KeyReusedProblem
 func (t IdempotencyProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
 	var body KeyReusedProblem
@@ -12746,1018 +13400,6 @@ func (t IdentityRejectedProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdentityRejectedProblem) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Heading returns the union data inside the KDocV2Block as a KDocV2Heading
-func (t KDocV2Block) AsKDocV2Heading() (KDocV2Heading, error) {
-	var body KDocV2Heading
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Heading overwrites any union data inside the KDocV2Block as the provided KDocV2Heading
-func (t *KDocV2Block) FromKDocV2Heading(v KDocV2Heading) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Heading performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Heading
-func (t *KDocV2Block) MergeKDocV2Heading(v KDocV2Heading) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Paragraph returns the union data inside the KDocV2Block as a KDocV2Paragraph
-func (t KDocV2Block) AsKDocV2Paragraph() (KDocV2Paragraph, error) {
-	var body KDocV2Paragraph
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Paragraph overwrites any union data inside the KDocV2Block as the provided KDocV2Paragraph
-func (t *KDocV2Block) FromKDocV2Paragraph(v KDocV2Paragraph) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Paragraph performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Paragraph
-func (t *KDocV2Block) MergeKDocV2Paragraph(v KDocV2Paragraph) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Blockquote returns the union data inside the KDocV2Block as a KDocV2Blockquote
-func (t KDocV2Block) AsKDocV2Blockquote() (KDocV2Blockquote, error) {
-	var body KDocV2Blockquote
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Blockquote overwrites any union data inside the KDocV2Block as the provided KDocV2Blockquote
-func (t *KDocV2Block) FromKDocV2Blockquote(v KDocV2Blockquote) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Blockquote performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Blockquote
-func (t *KDocV2Block) MergeKDocV2Blockquote(v KDocV2Blockquote) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CodeBlock returns the union data inside the KDocV2Block as a KDocV2CodeBlock
-func (t KDocV2Block) AsKDocV2CodeBlock() (KDocV2CodeBlock, error) {
-	var body KDocV2CodeBlock
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CodeBlock overwrites any union data inside the KDocV2Block as the provided KDocV2CodeBlock
-func (t *KDocV2Block) FromKDocV2CodeBlock(v KDocV2CodeBlock) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CodeBlock performs a merge with any union data inside the KDocV2Block, using the provided KDocV2CodeBlock
-func (t *KDocV2Block) MergeKDocV2CodeBlock(v KDocV2CodeBlock) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Divider returns the union data inside the KDocV2Block as a KDocV2Divider
-func (t KDocV2Block) AsKDocV2Divider() (KDocV2Divider, error) {
-	var body KDocV2Divider
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Divider overwrites any union data inside the KDocV2Block as the provided KDocV2Divider
-func (t *KDocV2Block) FromKDocV2Divider(v KDocV2Divider) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Divider performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Divider
-func (t *KDocV2Block) MergeKDocV2Divider(v KDocV2Divider) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2BulletList returns the union data inside the KDocV2Block as a KDocV2BulletList
-func (t KDocV2Block) AsKDocV2BulletList() (KDocV2BulletList, error) {
-	var body KDocV2BulletList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2BulletList overwrites any union data inside the KDocV2Block as the provided KDocV2BulletList
-func (t *KDocV2Block) FromKDocV2BulletList(v KDocV2BulletList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2BulletList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2BulletList
-func (t *KDocV2Block) MergeKDocV2BulletList(v KDocV2BulletList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2OrderedList returns the union data inside the KDocV2Block as a KDocV2OrderedList
-func (t KDocV2Block) AsKDocV2OrderedList() (KDocV2OrderedList, error) {
-	var body KDocV2OrderedList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2OrderedList overwrites any union data inside the KDocV2Block as the provided KDocV2OrderedList
-func (t *KDocV2Block) FromKDocV2OrderedList(v KDocV2OrderedList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2OrderedList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2OrderedList
-func (t *KDocV2Block) MergeKDocV2OrderedList(v KDocV2OrderedList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TaskList returns the union data inside the KDocV2Block as a KDocV2TaskList
-func (t KDocV2Block) AsKDocV2TaskList() (KDocV2TaskList, error) {
-	var body KDocV2TaskList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TaskList overwrites any union data inside the KDocV2Block as the provided KDocV2TaskList
-func (t *KDocV2Block) FromKDocV2TaskList(v KDocV2TaskList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TaskList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2TaskList
-func (t *KDocV2Block) MergeKDocV2TaskList(v KDocV2TaskList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Image returns the union data inside the KDocV2Block as a KDocV2Image
-func (t KDocV2Block) AsKDocV2Image() (KDocV2Image, error) {
-	var body KDocV2Image
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Image overwrites any union data inside the KDocV2Block as the provided KDocV2Image
-func (t *KDocV2Block) FromKDocV2Image(v KDocV2Image) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Image performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Image
-func (t *KDocV2Block) MergeKDocV2Image(v KDocV2Image) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Attachment returns the union data inside the KDocV2Block as a KDocV2Attachment
-func (t KDocV2Block) AsKDocV2Attachment() (KDocV2Attachment, error) {
-	var body KDocV2Attachment
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Attachment overwrites any union data inside the KDocV2Block as the provided KDocV2Attachment
-func (t *KDocV2Block) FromKDocV2Attachment(v KDocV2Attachment) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Attachment performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Attachment
-func (t *KDocV2Block) MergeKDocV2Attachment(v KDocV2Attachment) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Table returns the union data inside the KDocV2Block as a KDocV2Table
-func (t KDocV2Block) AsKDocV2Table() (KDocV2Table, error) {
-	var body KDocV2Table
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Table overwrites any union data inside the KDocV2Block as the provided KDocV2Table
-func (t *KDocV2Block) FromKDocV2Table(v KDocV2Table) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Table performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Table
-func (t *KDocV2Block) MergeKDocV2Table(v KDocV2Table) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Callout returns the union data inside the KDocV2Block as a KDocV2Callout
-func (t KDocV2Block) AsKDocV2Callout() (KDocV2Callout, error) {
-	var body KDocV2Callout
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Callout overwrites any union data inside the KDocV2Block as the provided KDocV2Callout
-func (t *KDocV2Block) FromKDocV2Callout(v KDocV2Callout) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Callout performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Callout
-func (t *KDocV2Block) MergeKDocV2Callout(v KDocV2Callout) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Steps returns the union data inside the KDocV2Block as a KDocV2Steps
-func (t KDocV2Block) AsKDocV2Steps() (KDocV2Steps, error) {
-	var body KDocV2Steps
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Steps overwrites any union data inside the KDocV2Block as the provided KDocV2Steps
-func (t *KDocV2Block) FromKDocV2Steps(v KDocV2Steps) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Steps performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Steps
-func (t *KDocV2Block) MergeKDocV2Steps(v KDocV2Steps) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Tabs returns the union data inside the KDocV2Block as a KDocV2Tabs
-func (t KDocV2Block) AsKDocV2Tabs() (KDocV2Tabs, error) {
-	var body KDocV2Tabs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Tabs overwrites any union data inside the KDocV2Block as the provided KDocV2Tabs
-func (t *KDocV2Block) FromKDocV2Tabs(v KDocV2Tabs) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Tabs performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Tabs
-func (t *KDocV2Block) MergeKDocV2Tabs(v KDocV2Tabs) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Details returns the union data inside the KDocV2Block as a KDocV2Details
-func (t KDocV2Block) AsKDocV2Details() (KDocV2Details, error) {
-	var body KDocV2Details
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Details overwrites any union data inside the KDocV2Block as the provided KDocV2Details
-func (t *KDocV2Block) FromKDocV2Details(v KDocV2Details) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Details performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Details
-func (t *KDocV2Block) MergeKDocV2Details(v KDocV2Details) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2SnippetRef returns the union data inside the KDocV2Block as a KDocV2SnippetRef
-func (t KDocV2Block) AsKDocV2SnippetRef() (KDocV2SnippetRef, error) {
-	var body KDocV2SnippetRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2SnippetRef overwrites any union data inside the KDocV2Block as the provided KDocV2SnippetRef
-func (t *KDocV2Block) FromKDocV2SnippetRef(v KDocV2SnippetRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2SnippetRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2SnippetRef
-func (t *KDocV2Block) MergeKDocV2SnippetRef(v KDocV2SnippetRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2DocumentRef returns the union data inside the KDocV2Block as a KDocV2DocumentRef
-func (t KDocV2Block) AsKDocV2DocumentRef() (KDocV2DocumentRef, error) {
-	var body KDocV2DocumentRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2DocumentRef overwrites any union data inside the KDocV2Block as the provided KDocV2DocumentRef
-func (t *KDocV2Block) FromKDocV2DocumentRef(v KDocV2DocumentRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2DocumentRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2DocumentRef
-func (t *KDocV2Block) MergeKDocV2DocumentRef(v KDocV2DocumentRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2ApiRef returns the union data inside the KDocV2Block as a KDocV2ApiRef
-func (t KDocV2Block) AsKDocV2ApiRef() (KDocV2ApiRef, error) {
-	var body KDocV2ApiRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2ApiRef overwrites any union data inside the KDocV2Block as the provided KDocV2ApiRef
-func (t *KDocV2Block) FromKDocV2ApiRef(v KDocV2ApiRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2ApiRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2ApiRef
-func (t *KDocV2Block) MergeKDocV2ApiRef(v KDocV2ApiRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Embed returns the union data inside the KDocV2Block as a KDocV2Embed
-func (t KDocV2Block) AsKDocV2Embed() (KDocV2Embed, error) {
-	var body KDocV2Embed
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Embed overwrites any union data inside the KDocV2Block as the provided KDocV2Embed
-func (t *KDocV2Block) FromKDocV2Embed(v KDocV2Embed) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Embed performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Embed
-func (t *KDocV2Block) MergeKDocV2Embed(v KDocV2Embed) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CrossSiteDocumentRef returns the union data inside the KDocV2Block as a KDocV2CrossSiteDocumentRef
-func (t KDocV2Block) AsKDocV2CrossSiteDocumentRef() (KDocV2CrossSiteDocumentRef, error) {
-	var body KDocV2CrossSiteDocumentRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CrossSiteDocumentRef overwrites any union data inside the KDocV2Block as the provided KDocV2CrossSiteDocumentRef
-func (t *KDocV2Block) FromKDocV2CrossSiteDocumentRef(v KDocV2CrossSiteDocumentRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CrossSiteDocumentRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2CrossSiteDocumentRef
-func (t *KDocV2Block) MergeKDocV2CrossSiteDocumentRef(v KDocV2CrossSiteDocumentRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Block) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Block) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2EmbedAttrs0 returns the union data inside the KDocV2Embed_Attrs as a KDocV2EmbedAttrs0
-func (t KDocV2Embed_Attrs) AsKDocV2EmbedAttrs0() (KDocV2EmbedAttrs0, error) {
-	var body KDocV2EmbedAttrs0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2EmbedAttrs0 overwrites any union data inside the KDocV2Embed_Attrs as the provided KDocV2EmbedAttrs0
-func (t *KDocV2Embed_Attrs) FromKDocV2EmbedAttrs0(v KDocV2EmbedAttrs0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2EmbedAttrs0 performs a merge with any union data inside the KDocV2Embed_Attrs, using the provided KDocV2EmbedAttrs0
-func (t *KDocV2Embed_Attrs) MergeKDocV2EmbedAttrs0(v KDocV2EmbedAttrs0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2EmbedAttrs1 returns the union data inside the KDocV2Embed_Attrs as a KDocV2EmbedAttrs1
-func (t KDocV2Embed_Attrs) AsKDocV2EmbedAttrs1() (KDocV2EmbedAttrs1, error) {
-	var body KDocV2EmbedAttrs1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2EmbedAttrs1 overwrites any union data inside the KDocV2Embed_Attrs as the provided KDocV2EmbedAttrs1
-func (t *KDocV2Embed_Attrs) FromKDocV2EmbedAttrs1(v KDocV2EmbedAttrs1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2EmbedAttrs1 performs a merge with any union data inside the KDocV2Embed_Attrs, using the provided KDocV2EmbedAttrs1
-func (t *KDocV2Embed_Attrs) MergeKDocV2EmbedAttrs1(v KDocV2EmbedAttrs1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Embed_Attrs) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Embed_Attrs) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Text returns the union data inside the KDocV2Inline as a KDocV2Text
-func (t KDocV2Inline) AsKDocV2Text() (KDocV2Text, error) {
-	var body KDocV2Text
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Text overwrites any union data inside the KDocV2Inline as the provided KDocV2Text
-func (t *KDocV2Inline) FromKDocV2Text(v KDocV2Text) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Text performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2Text
-func (t *KDocV2Inline) MergeKDocV2Text(v KDocV2Text) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2HardBreak returns the union data inside the KDocV2Inline as a KDocV2HardBreak
-func (t KDocV2Inline) AsKDocV2HardBreak() (KDocV2HardBreak, error) {
-	var body KDocV2HardBreak
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2HardBreak overwrites any union data inside the KDocV2Inline as the provided KDocV2HardBreak
-func (t *KDocV2Inline) FromKDocV2HardBreak(v KDocV2HardBreak) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2HardBreak performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2HardBreak
-func (t *KDocV2Inline) MergeKDocV2HardBreak(v KDocV2HardBreak) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Mention returns the union data inside the KDocV2Inline as a KDocV2Mention
-func (t KDocV2Inline) AsKDocV2Mention() (KDocV2Mention, error) {
-	var body KDocV2Mention
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Mention overwrites any union data inside the KDocV2Inline as the provided KDocV2Mention
-func (t *KDocV2Inline) FromKDocV2Mention(v KDocV2Mention) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Mention performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2Mention
-func (t *KDocV2Inline) MergeKDocV2Mention(v KDocV2Mention) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Inline) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Inline) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Bold returns the union data inside the KDocV2Mark as a KDocV2Bold
-func (t KDocV2Mark) AsKDocV2Bold() (KDocV2Bold, error) {
-	var body KDocV2Bold
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Bold overwrites any union data inside the KDocV2Mark as the provided KDocV2Bold
-func (t *KDocV2Mark) FromKDocV2Bold(v KDocV2Bold) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Bold performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Bold
-func (t *KDocV2Mark) MergeKDocV2Bold(v KDocV2Bold) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Italic returns the union data inside the KDocV2Mark as a KDocV2Italic
-func (t KDocV2Mark) AsKDocV2Italic() (KDocV2Italic, error) {
-	var body KDocV2Italic
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Italic overwrites any union data inside the KDocV2Mark as the provided KDocV2Italic
-func (t *KDocV2Mark) FromKDocV2Italic(v KDocV2Italic) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Italic performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Italic
-func (t *KDocV2Mark) MergeKDocV2Italic(v KDocV2Italic) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Underline returns the union data inside the KDocV2Mark as a KDocV2Underline
-func (t KDocV2Mark) AsKDocV2Underline() (KDocV2Underline, error) {
-	var body KDocV2Underline
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Underline overwrites any union data inside the KDocV2Mark as the provided KDocV2Underline
-func (t *KDocV2Mark) FromKDocV2Underline(v KDocV2Underline) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Underline performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Underline
-func (t *KDocV2Mark) MergeKDocV2Underline(v KDocV2Underline) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Strike returns the union data inside the KDocV2Mark as a KDocV2Strike
-func (t KDocV2Mark) AsKDocV2Strike() (KDocV2Strike, error) {
-	var body KDocV2Strike
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Strike overwrites any union data inside the KDocV2Mark as the provided KDocV2Strike
-func (t *KDocV2Mark) FromKDocV2Strike(v KDocV2Strike) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Strike performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Strike
-func (t *KDocV2Mark) MergeKDocV2Strike(v KDocV2Strike) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Code returns the union data inside the KDocV2Mark as a KDocV2Code
-func (t KDocV2Mark) AsKDocV2Code() (KDocV2Code, error) {
-	var body KDocV2Code
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Code overwrites any union data inside the KDocV2Mark as the provided KDocV2Code
-func (t *KDocV2Mark) FromKDocV2Code(v KDocV2Code) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Code performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Code
-func (t *KDocV2Mark) MergeKDocV2Code(v KDocV2Code) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Highlight returns the union data inside the KDocV2Mark as a KDocV2Highlight
-func (t KDocV2Mark) AsKDocV2Highlight() (KDocV2Highlight, error) {
-	var body KDocV2Highlight
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Highlight overwrites any union data inside the KDocV2Mark as the provided KDocV2Highlight
-func (t *KDocV2Mark) FromKDocV2Highlight(v KDocV2Highlight) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Highlight performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Highlight
-func (t *KDocV2Mark) MergeKDocV2Highlight(v KDocV2Highlight) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Link returns the union data inside the KDocV2Mark as a KDocV2Link
-func (t KDocV2Mark) AsKDocV2Link() (KDocV2Link, error) {
-	var body KDocV2Link
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Link overwrites any union data inside the KDocV2Mark as the provided KDocV2Link
-func (t *KDocV2Mark) FromKDocV2Link(v KDocV2Link) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Link performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Link
-func (t *KDocV2Mark) MergeKDocV2Link(v KDocV2Link) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2DocumentLink returns the union data inside the KDocV2Mark as a KDocV2DocumentLink
-func (t KDocV2Mark) AsKDocV2DocumentLink() (KDocV2DocumentLink, error) {
-	var body KDocV2DocumentLink
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2DocumentLink overwrites any union data inside the KDocV2Mark as the provided KDocV2DocumentLink
-func (t *KDocV2Mark) FromKDocV2DocumentLink(v KDocV2DocumentLink) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2DocumentLink performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2DocumentLink
-func (t *KDocV2Mark) MergeKDocV2DocumentLink(v KDocV2DocumentLink) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TextStyle returns the union data inside the KDocV2Mark as a KDocV2TextStyle
-func (t KDocV2Mark) AsKDocV2TextStyle() (KDocV2TextStyle, error) {
-	var body KDocV2TextStyle
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TextStyle overwrites any union data inside the KDocV2Mark as the provided KDocV2TextStyle
-func (t *KDocV2Mark) FromKDocV2TextStyle(v KDocV2TextStyle) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TextStyle performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2TextStyle
-func (t *KDocV2Mark) MergeKDocV2TextStyle(v KDocV2TextStyle) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CrossSiteDocumentLink returns the union data inside the KDocV2Mark as a KDocV2CrossSiteDocumentLink
-func (t KDocV2Mark) AsKDocV2CrossSiteDocumentLink() (KDocV2CrossSiteDocumentLink, error) {
-	var body KDocV2CrossSiteDocumentLink
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CrossSiteDocumentLink overwrites any union data inside the KDocV2Mark as the provided KDocV2CrossSiteDocumentLink
-func (t *KDocV2Mark) FromKDocV2CrossSiteDocumentLink(v KDocV2CrossSiteDocumentLink) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CrossSiteDocumentLink performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2CrossSiteDocumentLink
-func (t *KDocV2Mark) MergeKDocV2CrossSiteDocumentLink(v KDocV2CrossSiteDocumentLink) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Mark) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Mark) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2TableCell returns the union data inside the KDocV2TableRow_Content_Item as a KDocV2TableCell
-func (t KDocV2TableRow_Content_Item) AsKDocV2TableCell() (KDocV2TableCell, error) {
-	var body KDocV2TableCell
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TableCell overwrites any union data inside the KDocV2TableRow_Content_Item as the provided KDocV2TableCell
-func (t *KDocV2TableRow_Content_Item) FromKDocV2TableCell(v KDocV2TableCell) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TableCell performs a merge with any union data inside the KDocV2TableRow_Content_Item, using the provided KDocV2TableCell
-func (t *KDocV2TableRow_Content_Item) MergeKDocV2TableCell(v KDocV2TableCell) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TableHeader returns the union data inside the KDocV2TableRow_Content_Item as a KDocV2TableHeader
-func (t KDocV2TableRow_Content_Item) AsKDocV2TableHeader() (KDocV2TableHeader, error) {
-	var body KDocV2TableHeader
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TableHeader overwrites any union data inside the KDocV2TableRow_Content_Item as the provided KDocV2TableHeader
-func (t *KDocV2TableRow_Content_Item) FromKDocV2TableHeader(v KDocV2TableHeader) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TableHeader performs a merge with any union data inside the KDocV2TableRow_Content_Item, using the provided KDocV2TableHeader
-func (t *KDocV2TableRow_Content_Item) MergeKDocV2TableHeader(v KDocV2TableHeader) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2TableRow_Content_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2TableRow_Content_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -14986,6 +14628,68 @@ func (t *RevisionProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the SetSiteDefaultRuntimeConflictProblem as a ArchivedProblem
+func (t SetSiteDefaultRuntimeConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SetSiteDefaultRuntimeConflictProblem as the provided ArchivedProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SetSiteDefaultRuntimeConflictProblem, using the provided ArchivedProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SetSiteDefaultRuntimeConflictProblem as a EntrypointConflictProblem
+func (t SetSiteDefaultRuntimeConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SetSiteDefaultRuntimeConflictProblem as the provided EntrypointConflictProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SetSiteDefaultRuntimeConflictProblem, using the provided EntrypointConflictProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SetSiteDefaultRuntimeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SetSiteDefaultRuntimeConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsSiteAudienceCoverage0 returns the union data inside the SiteAudienceCoverage as a SiteAudienceCoverage0
 func (t SiteAudienceCoverage) AsSiteAudienceCoverage0() (SiteAudienceCoverage0, error) {
 	var body SiteAudienceCoverage0
@@ -15240,6 +14944,788 @@ func (t *SiteAudienceExposure) UnmarshalJSON(b []byte) error {
 		}
 	}
 
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a ArchivedProblem
+func (t SiteEntrypointCreateConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointCreateConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a KeyReusedProblem
+func (t SiteEntrypointCreateConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided KeyReusedProblem
+func (t *SiteEntrypointCreateConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided KeyReusedProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a KeyPendingProblem
+func (t SiteEntrypointCreateConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided KeyPendingProblem
+func (t *SiteEntrypointCreateConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided KeyPendingProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a EntrypointConflictProblem
+func (t SiteEntrypointCreateConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided EntrypointConflictProblem
+func (t *SiteEntrypointCreateConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided EntrypointConflictProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointCreateConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointCreateConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointCreateConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointCreateConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a ArchivedProblem
+func (t SiteEntrypointPrimaryConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointPrimaryConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointPrimaryConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointRevokedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a EntrypointRevokedProblem
+func (t SiteEntrypointPrimaryConflictProblem) AsEntrypointRevokedProblem() (EntrypointRevokedProblem, error) {
+	var body EntrypointRevokedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointRevokedProblem overwrites any union data inside the SiteEntrypointPrimaryConflictProblem as the provided EntrypointRevokedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) FromEntrypointRevokedProblem(v EntrypointRevokedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointRevokedProblem performs a merge with any union data inside the SiteEntrypointPrimaryConflictProblem, using the provided EntrypointRevokedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) MergeEntrypointRevokedProblem(v EntrypointRevokedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointPrimaryConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointPrimaryConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointPrimaryConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointNotVerifiedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a EntrypointNotVerifiedProblem
+func (t SiteEntrypointPrimaryConflictProblem) AsEntrypointNotVerifiedProblem() (EntrypointNotVerifiedProblem, error) {
+	var body EntrypointNotVerifiedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointNotVerifiedProblem overwrites any union data inside the SiteEntrypointPrimaryConflictProblem as the provided EntrypointNotVerifiedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) FromEntrypointNotVerifiedProblem(v EntrypointNotVerifiedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointNotVerifiedProblem performs a merge with any union data inside the SiteEntrypointPrimaryConflictProblem, using the provided EntrypointNotVerifiedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) MergeEntrypointNotVerifiedProblem(v EntrypointNotVerifiedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointPrimaryConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointPrimaryConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a ArchivedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointNotRevokedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a EntrypointNotRevokedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsEntrypointNotRevokedProblem() (EntrypointNotRevokedProblem, error) {
+	var body EntrypointNotRevokedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointNotRevokedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided EntrypointNotRevokedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromEntrypointNotRevokedProblem(v EntrypointNotRevokedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointNotRevokedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided EntrypointNotRevokedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeEntrypointNotRevokedProblem(v EntrypointNotRevokedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointReleaseConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointReleaseConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a ArchivedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointRestoreConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointRestoreConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a ArchivedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointRevokeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointRevokeConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a ArchivedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointRevokedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a EntrypointRevokedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsEntrypointRevokedProblem() (EntrypointRevokedProblem, error) {
+	var body EntrypointRevokedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointRevokedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided EntrypointRevokedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointRevokedProblem(v EntrypointRevokedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointRevokedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointRevokedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointRevokedProblem(v EntrypointRevokedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointVerifyConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointVerifyConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsDefaultRuntimeRequiredProblem returns the union data inside the SiteRuntimeConflictProblem as a DefaultRuntimeRequiredProblem
+func (t SiteRuntimeConflictProblem) AsDefaultRuntimeRequiredProblem() (DefaultRuntimeRequiredProblem, error) {
+	var body DefaultRuntimeRequiredProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDefaultRuntimeRequiredProblem overwrites any union data inside the SiteRuntimeConflictProblem as the provided DefaultRuntimeRequiredProblem
+func (t *SiteRuntimeConflictProblem) FromDefaultRuntimeRequiredProblem(v DefaultRuntimeRequiredProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDefaultRuntimeRequiredProblem performs a merge with any union data inside the SiteRuntimeConflictProblem, using the provided DefaultRuntimeRequiredProblem
+func (t *SiteRuntimeConflictProblem) MergeDefaultRuntimeRequiredProblem(v DefaultRuntimeRequiredProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SiteRuntimeConflictProblem as a EntrypointConflictProblem
+func (t SiteRuntimeConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SiteRuntimeConflictProblem as the provided EntrypointConflictProblem
+func (t *SiteRuntimeConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SiteRuntimeConflictProblem, using the provided EntrypointConflictProblem
+func (t *SiteRuntimeConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRuntimeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRuntimeConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteSlugConflictProblem as a ArchivedProblem
+func (t SiteSlugConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteSlugConflictProblem as the provided ArchivedProblem
+func (t *SiteSlugConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteSlugConflictProblem, using the provided ArchivedProblem
+func (t *SiteSlugConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSiteSlugExistsProblem returns the union data inside the SiteSlugConflictProblem as a SiteSlugExistsProblem
+func (t SiteSlugConflictProblem) AsSiteSlugExistsProblem() (SiteSlugExistsProblem, error) {
+	var body SiteSlugExistsProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSiteSlugExistsProblem overwrites any union data inside the SiteSlugConflictProblem as the provided SiteSlugExistsProblem
+func (t *SiteSlugConflictProblem) FromSiteSlugExistsProblem(v SiteSlugExistsProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSiteSlugExistsProblem performs a merge with any union data inside the SiteSlugConflictProblem, using the provided SiteSlugExistsProblem
+func (t *SiteSlugConflictProblem) MergeSiteSlugExistsProblem(v SiteSlugExistsProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SiteSlugConflictProblem as a EntrypointConflictProblem
+func (t SiteSlugConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SiteSlugConflictProblem as the provided EntrypointConflictProblem
+func (t *SiteSlugConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SiteSlugConflictProblem, using the provided EntrypointConflictProblem
+func (t *SiteSlugConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteSlugConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteSlugConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
 	return err
 }
 
@@ -17864,6 +18350,9 @@ type ServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
+	// ResolveRuntimeEntrypoint Internal read-only runtime routing resolution
+	// (GET /internal/runtime/resolve)
+	ResolveRuntimeEntrypoint(w http.ResponseWriter, r *http.Request, params ResolveRuntimeEntrypointParams)
 	// GetOrganizationProfile Read Organization basic profile
 	// (GET /organizations/{organizationId})
 	GetOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id)
@@ -17912,6 +18401,21 @@ type ServerInterface interface {
 	// ResetOrganizationMemberPassword Reset one member's local password
 	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
 	ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
+	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
+	// (GET /organizations/{organizationId}/site-runtimes)
+	ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId)
+	// CreateOrganizationSiteRuntime Create a SiteRuntime for an Organization
+	// (POST /organizations/{organizationId}/site-runtimes)
+	CreateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationSiteRuntimeParams)
+	// GetOrganizationSiteRuntime Read one Organization SiteRuntime
+	// (GET /organizations/{organizationId}/site-runtimes/{runtimeId})
+	GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId)
+	// UpdateOrganizationSiteRuntime Update an Organization SiteRuntime
+	// (PATCH /organizations/{organizationId}/site-runtimes/{runtimeId})
+	UpdateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId, params UpdateOrganizationSiteRuntimeParams)
+	// CheckOrganizationSiteRuntimeHealth Probe health of a configured SiteRuntime
+	// (POST /organizations/{organizationId}/site-runtimes/{runtimeId}/health-check)
+	CheckOrganizationSiteRuntimeHealth(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListTeamsParams)
@@ -17972,9 +18476,6 @@ type ServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
-	// ListCrossSiteDocumentTargets Select jointly readable Site and Document targets
-	// (GET /projects/{projectId}/cross-site-document-targets)
-	ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request, projectId Id, params ListCrossSiteDocumentTargetsParams)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
@@ -18092,9 +18593,33 @@ type ServerInterface interface {
 	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
 	// (POST /sites/{siteId}/deactivate)
 	DeactivateSite(w http.ResponseWriter, r *http.Request, siteId Id, params DeactivateSiteParams)
+	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
+	// (PUT /sites/{siteId}/default-runtime)
+	SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
+	// ListSiteEntrypoints List entrypoints bound to a Site
+	// (GET /sites/{siteId}/entrypoints)
+	ListSiteEntrypoints(w http.ResponseWriter, r *http.Request, siteId Id)
+	// CreateSiteEntrypoint Register a new entrypoint for a Site
+	// (POST /sites/{siteId}/entrypoints)
+	CreateSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteEntrypointParams)
+	// ReleaseSiteEntrypoint Release a revoked Site entrypoint and free its address
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/release)
+	ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
+	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
+	RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
+	// RevokeSiteEntrypoint Revoke a Site entrypoint
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
+	RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
+	// SetSitePrimaryEntrypoint Promote an active verified entrypoint to primary
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/set-primary)
+	SetSitePrimaryEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
+	// VerifySiteEntrypoint Verify a Site entrypoint
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/verify)
+	VerifySiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
 	// ListSitePublicationHistory Exact build history and live artifact availability (P3-T009)
 	// (GET /sites/{siteId}/history)
 	ListSitePublicationHistory(w http.ResponseWriter, r *http.Request, siteId Id, params ListSitePublicationHistoryParams)
@@ -18143,6 +18668,9 @@ type ServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
+	// UpdateSiteSlug Update a Site Organization-unique readable slug
+	// (PATCH /sites/{siteId}/slug)
+	UpdateSiteSlug(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteSlugParams)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -20627,6 +21155,52 @@ func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ResolveRuntimeEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) ResolveRuntimeEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResolveRuntimeEntrypointParams
+
+	// ------------- Required query parameter "host" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "host", r.URL.Query(), &params.Host, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "host"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "host", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveRuntimeEntrypoint(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetOrganizationProfile operation middleware
 func (siw *ServerInterfaceWrapper) GetOrganizationProfile(w http.ResponseWriter, r *http.Request) {
 
@@ -21358,6 +21932,219 @@ func (siw *ServerInterfaceWrapper) ResetOrganizationMemberPassword(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResetOrganizationMemberPassword(w, r, organizationId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOrganizationSiteRuntimes operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationSiteRuntimes(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOrganizationSiteRuntime operation middleware
+func (siw *ServerInterfaceWrapper) CreateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateOrganizationSiteRuntimeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOrganizationSiteRuntime(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOrganizationSiteRuntime operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "runtimeId" -------------
+	var runtimeId RuntimeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runtimeId", r.PathValue("runtimeId"), &runtimeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runtimeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationSiteRuntime(w, r, organizationId, runtimeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganizationSiteRuntime operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "runtimeId" -------------
+	var runtimeId RuntimeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runtimeId", r.PathValue("runtimeId"), &runtimeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runtimeId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateOrganizationSiteRuntimeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganizationSiteRuntime(w, r, organizationId, runtimeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckOrganizationSiteRuntimeHealth operation middleware
+func (siw *ServerInterfaceWrapper) CheckOrganizationSiteRuntimeHealth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "runtimeId" -------------
+	var runtimeId RuntimeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runtimeId", r.PathValue("runtimeId"), &runtimeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runtimeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckOrganizationSiteRuntimeHealth(w, r, organizationId, runtimeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22450,100 +23237,6 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.QueryAssets(w, r, projectId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListCrossSiteDocumentTargets operation middleware
-func (siw *ServerInterfaceWrapper) ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "projectId" -------------
-	var projectId Id
-
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ListCrossSiteDocumentTargetsParams
-
-	// ------------- Required query parameter "locale" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "query" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "query", r.URL.Query(), &params.Query, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "query"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "query", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "consumingSiteId" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "consumingSiteId", r.URL.Query(), &params.ConsumingSiteId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "consumingSiteId"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "consumingSiteId", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "cursor" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListCrossSiteDocumentTargets(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24800,6 +25493,60 @@ func (siw *ServerInterfaceWrapper) DeactivateSite(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// SetSiteDefaultRuntime operation middleware
+func (siw *ServerInterfaceWrapper) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetSiteDefaultRuntimeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSiteDefaultRuntime(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -24845,6 +25592,261 @@ func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveSiteDraft(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSiteEntrypoints operation middleware
+func (siw *ServerInterfaceWrapper) ListSiteEntrypoints(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSiteEntrypoints(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) CreateSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSiteEntrypointParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSiteEntrypoint(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReleaseSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReleaseSiteEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreSiteEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeSiteEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSitePrimaryEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) SetSitePrimaryEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSitePrimaryEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifySiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) VerifySiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifySiteEntrypoint(w, r, siteId, entrypointId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -25597,6 +26599,60 @@ func (siw *ServerInterfaceWrapper) GetPublicationHealth(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicationHealth(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSiteSlug operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSiteSlug(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSiteSlugParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSiteSlug(w, r, siteId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27112,6 +28168,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/related-documents", wrapper.GetFaqRelatedDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/runtime/resolve", wrapper.ResolveRuntimeEntrypoint)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.GetOrganizationProfile)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.UpdateOrganizationProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
@@ -27128,6 +28185,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.RemoveOrganizationMember)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.UpdateOrganizationMember)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}/password-reset", wrapper.ResetOrganizationMemberPassword)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.ListOrganizationSiteRuntimes)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes", wrapper.CreateOrganizationSiteRuntime)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}", wrapper.GetOrganizationSiteRuntime)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}", wrapper.UpdateOrganizationSiteRuntime)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check", wrapper.CheckOrganizationSiteRuntimeHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
@@ -27148,7 +28210,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/cross-site-document-targets", wrapper.ListCrossSiteDocumentTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
@@ -27188,7 +28249,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.GetSiteRollbackComparison)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.RollbackSitePublication)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/deactivate", wrapper.DeactivateSite)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/default-runtime", wrapper.SetSiteDefaultRuntime)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.ListSiteEntrypoints)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.CreateSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/release", wrapper.ReleaseSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/restore", wrapper.RestoreSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/revoke", wrapper.RevokeSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/set-primary", wrapper.SetSitePrimaryEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/verify", wrapper.VerifySiteEntrypoint)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/history", wrapper.ListSitePublicationHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.GetSiteNavigation)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/navigation", wrapper.ReplaceSiteNavigation)
@@ -27205,6 +28274,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds-with-activation", wrapper.CreateSiteActivationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/health", wrapper.GetPublicationHealth)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}/slug", wrapper.UpdateSiteSlug)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
@@ -27390,6 +28460,15 @@ type PreconditionRequiredApplicationProblemPlusJSONResponse struct {
 	Headers PreconditionRequiredResponseHeaders
 }
 
+type RendererUnauthenticatedResponseHeaders struct {
+	CacheControl string
+}
+type RendererUnauthenticatedApplicationProblemPlusJSONResponse struct {
+	Body UnauthenticatedProblem
+
+	Headers RendererUnauthenticatedResponseHeaders
+}
+
 type RevisionRejectedResponseHeaders struct {
 	CacheControl string
 }
@@ -27397,6 +28476,87 @@ type RevisionRejectedApplicationProblemPlusJSONResponse struct {
 	Body RevisionProblem
 
 	Headers RevisionRejectedResponseHeaders
+}
+
+type SetSiteDefaultRuntimeConflictResponseHeaders struct {
+	CacheControl string
+}
+type SetSiteDefaultRuntimeConflictApplicationProblemPlusJSONResponse struct {
+	Body SetSiteDefaultRuntimeConflictProblem
+
+	Headers SetSiteDefaultRuntimeConflictResponseHeaders
+}
+
+type SiteEntrypointCreateConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointCreateConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointCreateConflictProblem
+
+	Headers SiteEntrypointCreateConflictResponseHeaders
+}
+
+type SiteEntrypointPrimaryConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointPrimaryConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointPrimaryConflictProblem
+
+	Headers SiteEntrypointPrimaryConflictResponseHeaders
+}
+
+type SiteEntrypointReleaseConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointReleaseConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointReleaseConflictProblem
+
+	Headers SiteEntrypointReleaseConflictResponseHeaders
+}
+
+type SiteEntrypointRestoreConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointRestoreConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointRestoreConflictProblem
+
+	Headers SiteEntrypointRestoreConflictResponseHeaders
+}
+
+type SiteEntrypointRevokeConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointRevokeConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointRevokeConflictProblem
+
+	Headers SiteEntrypointRevokeConflictResponseHeaders
+}
+
+type SiteEntrypointVerifyConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointVerifyConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointVerifyConflictProblem
+
+	Headers SiteEntrypointVerifyConflictResponseHeaders
+}
+
+type SiteRuntimeConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteRuntimeConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteRuntimeConflictProblem
+
+	Headers SiteRuntimeConflictResponseHeaders
+}
+
+type SiteSlugConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteSlugConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteSlugConflictProblem
+
+	Headers SiteSlugConflictResponseHeaders
 }
 
 type SnippetRejectedResponseHeaders struct {
@@ -34504,6 +35664,104 @@ func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCrea
 	return err
 }
 
+type ResolveRuntimeEntrypointRequestObject struct {
+	Params ResolveRuntimeEntrypointParams
+}
+
+type ResolveRuntimeEntrypointResponseObject interface {
+	VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error
+}
+
+type ResolveRuntimeEntrypoint200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResolveRuntimeEntrypoint200JSONResponse struct {
+	Body    RuntimeEntrypointResolution
+	Headers ResolveRuntimeEntrypoint200ResponseHeaders
+}
+
+func (response ResolveRuntimeEntrypoint200JSONResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveRuntimeEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveRuntimeEntrypoint400ApplicationProblemPlusJSONResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveRuntimeEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	RendererUnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveRuntimeEntrypoint401ApplicationProblemPlusJSONResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveRuntimeEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveRuntimeEntrypoint404ApplicationProblemPlusJSONResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveRuntimeEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveRuntimeEntrypoint422ApplicationProblemPlusJSONResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOrganizationProfileRequestObject struct {
 	OrganizationId Id `json:"organizationId"`
 }
@@ -36591,6 +37849,667 @@ type ResetOrganizationMemberPassword422ApplicationProblemPlusJSONResponse struct
 }
 
 func (response ResetOrganizationMemberPassword422ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimesRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+}
+
+type ListOrganizationSiteRuntimesResponseObject interface {
+	VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationSiteRuntimes200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListOrganizationSiteRuntimes200JSONResponse struct {
+	Body    SiteRuntimeList
+	Headers ListOrganizationSiteRuntimes200ResponseHeaders
+}
+
+func (response ListOrganizationSiteRuntimes200JSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimes400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationSiteRuntimes400ApplicationProblemPlusJSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimes401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationSiteRuntimes401ApplicationProblemPlusJSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimes403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationSiteRuntimes403ApplicationProblemPlusJSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimes404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationSiteRuntimes404ApplicationProblemPlusJSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationSiteRuntimes422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationSiteRuntimes422ApplicationProblemPlusJSONResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntimeRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         CreateOrganizationSiteRuntimeParams
+	Body           *CreateOrganizationSiteRuntimeJSONRequestBody
+}
+
+type CreateOrganizationSiteRuntimeResponseObject interface {
+	VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error
+}
+
+type CreateOrganizationSiteRuntime201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateOrganizationSiteRuntime201JSONResponse struct {
+	Body    SiteRuntime
+	Headers CreateOrganizationSiteRuntime201ResponseHeaders
+}
+
+func (response CreateOrganizationSiteRuntime201JSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse struct {
+	IdempotencyRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntimeRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	RuntimeId      RuntimeId      `json:"runtimeId"`
+}
+
+type GetOrganizationSiteRuntimeResponseObject interface {
+	VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationSiteRuntime200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetOrganizationSiteRuntime200JSONResponse struct {
+	Body    SiteRuntime
+	Headers GetOrganizationSiteRuntime200ResponseHeaders
+}
+
+func (response GetOrganizationSiteRuntime200JSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntimeRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	RuntimeId      RuntimeId      `json:"runtimeId"`
+	Params         UpdateOrganizationSiteRuntimeParams
+	Body           *UpdateOrganizationSiteRuntimeJSONRequestBody
+}
+
+type UpdateOrganizationSiteRuntimeResponseObject interface {
+	VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganizationSiteRuntime200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateOrganizationSiteRuntime200JSONResponse struct {
+	Body    SiteRuntime
+	Headers UpdateOrganizationSiteRuntime200ResponseHeaders
+}
+
+func (response UpdateOrganizationSiteRuntime200JSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime400ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime401ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime403ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime404ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse struct {
+	SiteRuntimeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime409ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime412ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime422ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationSiteRuntime428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationSiteRuntime428ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealthRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	RuntimeId      RuntimeId      `json:"runtimeId"`
+}
+
+type CheckOrganizationSiteRuntimeHealthResponseObject interface {
+	VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error
+}
+
+type CheckOrganizationSiteRuntimeHealth200ResponseHeaders struct {
+	CacheControl string
+}
+
+type CheckOrganizationSiteRuntimeHealth200JSONResponse struct {
+	Body    SiteRuntimeHealthResult
+	Headers CheckOrganizationSiteRuntimeHealth200ResponseHeaders
+}
+
+func (response CheckOrganizationSiteRuntimeHealth200JSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealth400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CheckOrganizationSiteRuntimeHealth400ApplicationProblemPlusJSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealth401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CheckOrganizationSiteRuntimeHealth401ApplicationProblemPlusJSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealth403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CheckOrganizationSiteRuntimeHealth403ApplicationProblemPlusJSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealth404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CheckOrganizationSiteRuntimeHealth404ApplicationProblemPlusJSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckOrganizationSiteRuntimeHealth422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CheckOrganizationSiteRuntimeHealth422ApplicationProblemPlusJSONResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -39157,106 +41076,6 @@ func (response QueryAssets422ApplicationProblemPlusJSONResponse) VisitQueryAsset
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargetsRequestObject struct {
-	ProjectId Id `json:"projectId"`
-	Params    ListCrossSiteDocumentTargetsParams
-}
-
-type ListCrossSiteDocumentTargetsResponseObject interface {
-	VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error
-}
-
-type ListCrossSiteDocumentTargets200ResponseHeaders struct {
-	CacheControl string
-}
-
-type ListCrossSiteDocumentTargets200JSONResponse struct {
-	Body    CrossSiteDocumentTargetPage
-	Headers ListCrossSiteDocumentTargets200ResponseHeaders
-}
-
-func (response ListCrossSiteDocumentTargets200JSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44355,6 +46174,177 @@ func (response DeactivateSite422ApplicationProblemPlusJSONResponse) VisitDeactiv
 	return err
 }
 
+type SetSiteDefaultRuntimeRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params SetSiteDefaultRuntimeParams
+	Body   *SetSiteDefaultRuntimeJSONRequestBody
+}
+
+type SetSiteDefaultRuntimeResponseObject interface {
+	VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error
+}
+
+type SetSiteDefaultRuntime200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type SetSiteDefaultRuntime200JSONResponse struct {
+	Body    Site
+	Headers SetSiteDefaultRuntime200ResponseHeaders
+}
+
+func (response SetSiteDefaultRuntime200JSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse struct {
+	SetSiteDefaultRuntimeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -44522,6 +46512,937 @@ func (response SaveSiteDraft428ApplicationProblemPlusJSONResponse) VisitSaveSite
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypointsRequestObject struct {
+	SiteId Id `json:"siteId"`
+}
+
+type ListSiteEntrypointsResponseObject interface {
+	VisitListSiteEntrypointsResponse(w http.ResponseWriter) error
+}
+
+type ListSiteEntrypoints200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSiteEntrypoints200JSONResponse struct {
+	Body    SiteEntrypointList
+	Headers ListSiteEntrypoints200ResponseHeaders
+}
+
+func (response ListSiteEntrypoints200JSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypoints400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteEntrypoints400ApplicationProblemPlusJSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypoints401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteEntrypoints401ApplicationProblemPlusJSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypoints403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteEntrypoints403ApplicationProblemPlusJSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypoints404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteEntrypoints404ApplicationProblemPlusJSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSiteEntrypoints422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListSiteEntrypoints422ApplicationProblemPlusJSONResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypointRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params CreateSiteEntrypointParams
+	Body   *CreateSiteEntrypointJSONRequestBody
+}
+
+type CreateSiteEntrypointResponseObject interface {
+	VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type CreateSiteEntrypoint201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateSiteEntrypoint201JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers CreateSiteEntrypoint201ResponseHeaders
+}
+
+func (response CreateSiteEntrypoint201JSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointCreateConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *ReleaseSiteEntrypointJSONRequestBody
+}
+
+type ReleaseSiteEntrypointResponseObject interface {
+	VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type ReleaseSiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReleaseSiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers ReleaseSiteEntrypoint200ResponseHeaders
+}
+
+func (response ReleaseSiteEntrypoint200JSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointReleaseConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *RestoreSiteEntrypointJSONRequestBody
+}
+
+type RestoreSiteEntrypointResponseObject interface {
+	VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type RestoreSiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreSiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers RestoreSiteEntrypoint200ResponseHeaders
+}
+
+func (response RestoreSiteEntrypoint200JSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointRestoreConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *RevokeSiteEntrypointJSONRequestBody
+}
+
+type RevokeSiteEntrypointResponseObject interface {
+	VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type RevokeSiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+}
+
+type RevokeSiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers RevokeSiteEntrypoint200ResponseHeaders
+}
+
+func (response RevokeSiteEntrypoint200JSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointRevokeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+}
+
+type SetSitePrimaryEntrypointResponseObject interface {
+	VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error
+}
+
+type SetSitePrimaryEntrypoint200ResponseHeaders struct {
+	CacheControl string
+}
+
+type SetSitePrimaryEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers SetSitePrimaryEntrypoint200ResponseHeaders
+}
+
+func (response SetSitePrimaryEntrypoint200JSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint400ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint401ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint403ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint404ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointPrimaryConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint409ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSitePrimaryEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SetSitePrimaryEntrypoint422ApplicationProblemPlusJSONResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *VerifySiteEntrypointJSONRequestBody
+}
+
+type VerifySiteEntrypointResponseObject interface {
+	VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type VerifySiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+}
+
+type VerifySiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers VerifySiteEntrypoint200ResponseHeaders
+}
+
+func (response VerifySiteEntrypoint200JSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointVerifyConflictApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifySiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response VerifySiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46629,6 +49550,177 @@ func (response GetPublicationHealth422ApplicationProblemPlusJSONResponse) VisitG
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlugRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params UpdateSiteSlugParams
+	Body   *UpdateSiteSlugJSONRequestBody
+}
+
+type UpdateSiteSlugResponseObject interface {
+	VisitUpdateSiteSlugResponse(w http.ResponseWriter) error
+}
+
+type UpdateSiteSlug200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateSiteSlug200JSONResponse struct {
+	Body    Site
+	Headers UpdateSiteSlug200ResponseHeaders
+}
+
+func (response UpdateSiteSlug200JSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug400ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug401ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug403ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug404ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug409ApplicationProblemPlusJSONResponse struct {
+	SiteSlugConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug409ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug412ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug422ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSiteSlug428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSiteSlug428ApplicationProblemPlusJSONResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50523,6 +53615,9 @@ type StrictServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
+	// ResolveRuntimeEntrypoint Internal read-only runtime routing resolution
+	// (GET /internal/runtime/resolve)
+	ResolveRuntimeEntrypoint(ctx context.Context, request ResolveRuntimeEntrypointRequestObject) (ResolveRuntimeEntrypointResponseObject, error)
 	// GetOrganizationProfile Read Organization basic profile
 	// (GET /organizations/{organizationId})
 	GetOrganizationProfile(ctx context.Context, request GetOrganizationProfileRequestObject) (GetOrganizationProfileResponseObject, error)
@@ -50571,6 +53666,21 @@ type StrictServerInterface interface {
 	// ResetOrganizationMemberPassword Reset one member's local password
 	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
 	ResetOrganizationMemberPassword(ctx context.Context, request ResetOrganizationMemberPasswordRequestObject) (ResetOrganizationMemberPasswordResponseObject, error)
+	// ListOrganizationSiteRuntimes List SiteRuntimes configured for an Organization
+	// (GET /organizations/{organizationId}/site-runtimes)
+	ListOrganizationSiteRuntimes(ctx context.Context, request ListOrganizationSiteRuntimesRequestObject) (ListOrganizationSiteRuntimesResponseObject, error)
+	// CreateOrganizationSiteRuntime Create a SiteRuntime for an Organization
+	// (POST /organizations/{organizationId}/site-runtimes)
+	CreateOrganizationSiteRuntime(ctx context.Context, request CreateOrganizationSiteRuntimeRequestObject) (CreateOrganizationSiteRuntimeResponseObject, error)
+	// GetOrganizationSiteRuntime Read one Organization SiteRuntime
+	// (GET /organizations/{organizationId}/site-runtimes/{runtimeId})
+	GetOrganizationSiteRuntime(ctx context.Context, request GetOrganizationSiteRuntimeRequestObject) (GetOrganizationSiteRuntimeResponseObject, error)
+	// UpdateOrganizationSiteRuntime Update an Organization SiteRuntime
+	// (PATCH /organizations/{organizationId}/site-runtimes/{runtimeId})
+	UpdateOrganizationSiteRuntime(ctx context.Context, request UpdateOrganizationSiteRuntimeRequestObject) (UpdateOrganizationSiteRuntimeResponseObject, error)
+	// CheckOrganizationSiteRuntimeHealth Probe health of a configured SiteRuntime
+	// (POST /organizations/{organizationId}/site-runtimes/{runtimeId}/health-check)
+	CheckOrganizationSiteRuntimeHealth(ctx context.Context, request CheckOrganizationSiteRuntimeHealthRequestObject) (CheckOrganizationSiteRuntimeHealthResponseObject, error)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(ctx context.Context, request ListTeamsRequestObject) (ListTeamsResponseObject, error)
@@ -50631,9 +53741,6 @@ type StrictServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
-	// ListCrossSiteDocumentTargets Select jointly readable Site and Document targets
-	// (GET /projects/{projectId}/cross-site-document-targets)
-	ListCrossSiteDocumentTargets(ctx context.Context, request ListCrossSiteDocumentTargetsRequestObject) (ListCrossSiteDocumentTargetsResponseObject, error)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -50751,9 +53858,33 @@ type StrictServerInterface interface {
 	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
 	// (POST /sites/{siteId}/deactivate)
 	DeactivateSite(ctx context.Context, request DeactivateSiteRequestObject) (DeactivateSiteResponseObject, error)
+	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
+	// (PUT /sites/{siteId}/default-runtime)
+	SetSiteDefaultRuntime(ctx context.Context, request SetSiteDefaultRuntimeRequestObject) (SetSiteDefaultRuntimeResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
+	// ListSiteEntrypoints List entrypoints bound to a Site
+	// (GET /sites/{siteId}/entrypoints)
+	ListSiteEntrypoints(ctx context.Context, request ListSiteEntrypointsRequestObject) (ListSiteEntrypointsResponseObject, error)
+	// CreateSiteEntrypoint Register a new entrypoint for a Site
+	// (POST /sites/{siteId}/entrypoints)
+	CreateSiteEntrypoint(ctx context.Context, request CreateSiteEntrypointRequestObject) (CreateSiteEntrypointResponseObject, error)
+	// ReleaseSiteEntrypoint Release a revoked Site entrypoint and free its address
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/release)
+	ReleaseSiteEntrypoint(ctx context.Context, request ReleaseSiteEntrypointRequestObject) (ReleaseSiteEntrypointResponseObject, error)
+	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
+	RestoreSiteEntrypoint(ctx context.Context, request RestoreSiteEntrypointRequestObject) (RestoreSiteEntrypointResponseObject, error)
+	// RevokeSiteEntrypoint Revoke a Site entrypoint
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
+	RevokeSiteEntrypoint(ctx context.Context, request RevokeSiteEntrypointRequestObject) (RevokeSiteEntrypointResponseObject, error)
+	// SetSitePrimaryEntrypoint Promote an active verified entrypoint to primary
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/set-primary)
+	SetSitePrimaryEntrypoint(ctx context.Context, request SetSitePrimaryEntrypointRequestObject) (SetSitePrimaryEntrypointResponseObject, error)
+	// VerifySiteEntrypoint Verify a Site entrypoint
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/verify)
+	VerifySiteEntrypoint(ctx context.Context, request VerifySiteEntrypointRequestObject) (VerifySiteEntrypointResponseObject, error)
 	// ListSitePublicationHistory Exact build history and live artifact availability (P3-T009)
 	// (GET /sites/{siteId}/history)
 	ListSitePublicationHistory(ctx context.Context, request ListSitePublicationHistoryRequestObject) (ListSitePublicationHistoryResponseObject, error)
@@ -50802,6 +53933,9 @@ type StrictServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(ctx context.Context, request GetPublicationHealthRequestObject) (GetPublicationHealthResponseObject, error)
+	// UpdateSiteSlug Update a Site Organization-unique readable slug
+	// (PATCH /sites/{siteId}/slug)
+	UpdateSiteSlug(ctx context.Context, request UpdateSiteSlugRequestObject) (UpdateSiteSlugResponseObject, error)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
@@ -52530,6 +55664,32 @@ func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ResolveRuntimeEntrypoint operation middleware
+func (sh *strictHandler) ResolveRuntimeEntrypoint(w http.ResponseWriter, r *http.Request, params ResolveRuntimeEntrypointParams) {
+	var request ResolveRuntimeEntrypointRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveRuntimeEntrypoint(ctx, request.(ResolveRuntimeEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveRuntimeEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveRuntimeEntrypointResponseObject); ok {
+		if err := validResponse.VisitResolveRuntimeEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetOrganizationProfile operation middleware
 func (sh *strictHandler) GetOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id) {
 	var request GetOrganizationProfileRequestObject
@@ -53003,6 +56163,155 @@ func (sh *strictHandler) ResetOrganizationMemberPassword(w http.ResponseWriter, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResetOrganizationMemberPasswordResponseObject); ok {
 		if err := validResponse.VisitResetOrganizationMemberPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOrganizationSiteRuntimes operation middleware
+func (sh *strictHandler) ListOrganizationSiteRuntimes(w http.ResponseWriter, r *http.Request, organizationId OrganizationId) {
+	var request ListOrganizationSiteRuntimesRequestObject
+
+	request.OrganizationId = organizationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationSiteRuntimes(ctx, request.(ListOrganizationSiteRuntimesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationSiteRuntimes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationSiteRuntimesResponseObject); ok {
+		if err := validResponse.VisitListOrganizationSiteRuntimesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOrganizationSiteRuntime operation middleware
+func (sh *strictHandler) CreateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationSiteRuntimeParams) {
+	var request CreateOrganizationSiteRuntimeRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body CreateOrganizationSiteRuntimeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateOrganizationSiteRuntime(ctx, request.(CreateOrganizationSiteRuntimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOrganizationSiteRuntime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOrganizationSiteRuntimeResponseObject); ok {
+		if err := validResponse.VisitCreateOrganizationSiteRuntimeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrganizationSiteRuntime operation middleware
+func (sh *strictHandler) GetOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId) {
+	var request GetOrganizationSiteRuntimeRequestObject
+
+	request.OrganizationId = organizationId
+	request.RuntimeId = runtimeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationSiteRuntime(ctx, request.(GetOrganizationSiteRuntimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationSiteRuntime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationSiteRuntimeResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationSiteRuntimeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganizationSiteRuntime operation middleware
+func (sh *strictHandler) UpdateOrganizationSiteRuntime(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId, params UpdateOrganizationSiteRuntimeParams) {
+	var request UpdateOrganizationSiteRuntimeRequestObject
+
+	request.OrganizationId = organizationId
+	request.RuntimeId = runtimeId
+	request.Params = params
+
+	var body UpdateOrganizationSiteRuntimeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganizationSiteRuntime(ctx, request.(UpdateOrganizationSiteRuntimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganizationSiteRuntime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganizationSiteRuntimeResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganizationSiteRuntimeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckOrganizationSiteRuntimeHealth operation middleware
+func (sh *strictHandler) CheckOrganizationSiteRuntimeHealth(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, runtimeId RuntimeId) {
+	var request CheckOrganizationSiteRuntimeHealthRequestObject
+
+	request.OrganizationId = organizationId
+	request.RuntimeId = runtimeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CheckOrganizationSiteRuntimeHealth(ctx, request.(CheckOrganizationSiteRuntimeHealthRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckOrganizationSiteRuntimeHealth")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckOrganizationSiteRuntimeHealthResponseObject); ok {
+		if err := validResponse.VisitCheckOrganizationSiteRuntimeHealthResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -53595,33 +56904,6 @@ func (sh *strictHandler) QueryAssets(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(QueryAssetsResponseObject); ok {
 		if err := validResponse.VisitQueryAssetsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ListCrossSiteDocumentTargets operation middleware
-func (sh *strictHandler) ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request, projectId Id, params ListCrossSiteDocumentTargetsParams) {
-	var request ListCrossSiteDocumentTargetsRequestObject
-
-	request.ProjectId = projectId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ListCrossSiteDocumentTargets(ctx, request.(ListCrossSiteDocumentTargetsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListCrossSiteDocumentTargets")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListCrossSiteDocumentTargetsResponseObject); ok {
-		if err := validResponse.VisitListCrossSiteDocumentTargetsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -54783,6 +58065,40 @@ func (sh *strictHandler) DeactivateSite(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// SetSiteDefaultRuntime operation middleware
+func (sh *strictHandler) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams) {
+	var request SetSiteDefaultRuntimeRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body SetSiteDefaultRuntimeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSiteDefaultRuntime(ctx, request.(SetSiteDefaultRuntimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSiteDefaultRuntime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSiteDefaultRuntimeResponseObject); ok {
+		if err := validResponse.VisitSetSiteDefaultRuntimeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SaveSiteDraft operation middleware
 func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams) {
 	var request SaveSiteDraftRequestObject
@@ -54810,6 +58126,229 @@ func (sh *strictHandler) SaveSiteDraft(w http.ResponseWriter, r *http.Request, s
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveSiteDraftResponseObject); ok {
 		if err := validResponse.VisitSaveSiteDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSiteEntrypoints operation middleware
+func (sh *strictHandler) ListSiteEntrypoints(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request ListSiteEntrypointsRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSiteEntrypoints(ctx, request.(ListSiteEntrypointsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSiteEntrypoints")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSiteEntrypointsResponseObject); ok {
+		if err := validResponse.VisitListSiteEntrypointsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSiteEntrypoint operation middleware
+func (sh *strictHandler) CreateSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteEntrypointParams) {
+	var request CreateSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body CreateSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSiteEntrypoint(ctx, request.(CreateSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitCreateSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReleaseSiteEntrypoint operation middleware
+func (sh *strictHandler) ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request ReleaseSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body ReleaseSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReleaseSiteEntrypoint(ctx, request.(ReleaseSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReleaseSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReleaseSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitReleaseSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreSiteEntrypoint operation middleware
+func (sh *strictHandler) RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request RestoreSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body RestoreSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreSiteEntrypoint(ctx, request.(RestoreSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitRestoreSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeSiteEntrypoint operation middleware
+func (sh *strictHandler) RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request RevokeSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body RevokeSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeSiteEntrypoint(ctx, request.(RevokeSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitRevokeSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSitePrimaryEntrypoint operation middleware
+func (sh *strictHandler) SetSitePrimaryEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request SetSitePrimaryEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSitePrimaryEntrypoint(ctx, request.(SetSitePrimaryEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSitePrimaryEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSitePrimaryEntrypointResponseObject); ok {
+		if err := validResponse.VisitSetSitePrimaryEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifySiteEntrypoint operation middleware
+func (sh *strictHandler) VerifySiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request VerifySiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body VerifySiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.VerifySiteEntrypoint(ctx, request.(VerifySiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifySiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerifySiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitVerifySiteEntrypointResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -55286,6 +58825,40 @@ func (sh *strictHandler) GetPublicationHealth(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicationHealthResponseObject); ok {
 		if err := validResponse.VisitGetPublicationHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSiteSlug operation middleware
+func (sh *strictHandler) UpdateSiteSlug(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteSlugParams) {
+	var request UpdateSiteSlugRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body UpdateSiteSlugJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSiteSlug(ctx, request.(UpdateSiteSlugRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSiteSlug")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSiteSlugResponseObject); ok {
+		if err := validResponse.VisitUpdateSiteSlugResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

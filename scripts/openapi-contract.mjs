@@ -235,11 +235,6 @@ export const routes = {
     "get",
   ],
   listProjectDocuments: ["/projects/{projectId}/documents", "get"],
-  // P3-T019 cross-site author target selection (ADR-049 D1/D2).
-  listCrossSiteDocumentTargets: [
-    "/projects/{projectId}/cross-site-document-targets",
-    "get",
-  ],
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
   getDocument: ["/documents/{documentId}", "get"],
@@ -307,6 +302,52 @@ export const routes = {
     "/organizations/{organizationId}/api-tokens/{tokenId}",
     "delete",
   ],
+  // P3-T020 Organization SiteRuntimes, Site Entrypoints/Slug and internal resolve.
+  listOrganizationSiteRuntimes: [
+    "/organizations/{organizationId}/site-runtimes",
+    "get",
+  ],
+  createOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes",
+    "post",
+  ],
+  getOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}",
+    "get",
+  ],
+  updateOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}",
+    "patch",
+  ],
+  checkOrganizationSiteRuntimeHealth: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check",
+    "post",
+  ],
+  listSiteEntrypoints: ["/sites/{siteId}/entrypoints", "get"],
+  createSiteEntrypoint: ["/sites/{siteId}/entrypoints", "post"],
+  verifySiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/verify",
+    "post",
+  ],
+  setSitePrimaryEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/set-primary",
+    "post",
+  ],
+  revokeSiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/revoke",
+    "post",
+  ],
+  restoreSiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/restore",
+    "post",
+  ],
+  releaseSiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/release",
+    "post",
+  ],
+  updateSiteSlug: ["/sites/{siteId}/slug", "patch"],
+  setSiteDefaultRuntime: ["/sites/{siteId}/default-runtime", "put"],
+  resolveRuntimeEntrypoint: ["/internal/runtime/resolve", "get"],
   loginWithPassword: ["/auth/login", "post"],
   selectLoginOrganization: ["/auth/login/organization", "post"],
   listAuthOrganizations: ["/auth/organizations", "get"],
@@ -358,6 +399,7 @@ const privateReaderWriteOperations = new Set([
   "recordSitePageView",
   "submitSiteFeedback",
 ]);
+const rendererTokenOperations = new Set(["resolveRuntimeEntrypoint"]);
 
 /** @param {any} value @param {(value:any)=>void} visit */
 function walk(value, visit) {
@@ -439,6 +481,13 @@ export async function loadOpenAPI(
             JSON.stringify([{ bearerAuth: [] }, { cookieAuth: [] }]),
           `${op.operationId} must accept bearerAuth or cookieAuth`,
         );
+      } else if (rendererTokenOperations.has(op.operationId)) {
+        assert(
+          method === "get" &&
+            JSON.stringify(op.security) ===
+              JSON.stringify([{ rendererTokenAuth: [] }]),
+          `${op.operationId} must require rendererTokenAuth`,
+        );
       } else if (op.security !== undefined) {
         assert(false, "No anonymous operation override");
       }
@@ -471,7 +520,9 @@ export async function loadOpenAPI(
         // declares 401, and the callback declares its 403 assertion errors.
         ...(identityAuth || (publicReader && !privateReader)
           ? []
-          : ["401", "403"]),
+          : rendererTokenOperations.has(op.operationId)
+            ? ["401", "404"]
+            : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" && !privateReader ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&
@@ -503,18 +554,12 @@ export async function loadOpenAPI(
     raw.components.schemas.KDoc.$ref,
     "../packages/kdoc-schema/schema.json",
   );
-  // P3-T019: the editorial envelopes accept KDoc V1 or V2 through the
-  // EditorialKDoc union; both formal schema files stay the single source.
-  assert.equal(
-    raw.components.schemas.KDocV2.$ref,
-    "../packages/kdoc-schema/schema-v2.json",
-  );
+  // P3-T032: EditorialKDoc is exactly KDoc V1; the cross-site V2 source is gone.
   walk(raw, (node) => {
     if (node.$ref)
       assert(
         node.$ref.startsWith("#/") ||
-          node.$ref === "../packages/kdoc-schema/schema.json" ||
-          node.$ref === "../packages/kdoc-schema/schema-v2.json",
+          node.$ref === "../packages/kdoc-schema/schema.json",
         "Unowned external reference",
       );
   });
@@ -561,13 +606,6 @@ export function compileAPI(api) {
     readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
   );
   ajv.addSchema(kdocSchema);
-  const kdocV2Schema = JSON.parse(
-    readFileSync(
-      resolve(repoRoot, "packages/kdoc-schema/schema-v2.json"),
-      "utf8",
-    ),
-  );
-  ajv.addSchema(kdocV2Schema);
   /** Rebase only local OAS schema references for standalone Ajv compilation.
    * @param {any} value @returns {any} */
   const rebase = (value) => {
@@ -579,9 +617,7 @@ export function compileAPI(api) {
         key === "$ref"
           ? child === "../packages/kdoc-schema/schema.json"
             ? kdocSchema.$id
-            : child === "../packages/kdoc-schema/schema-v2.json"
-              ? kdocV2Schema.$id
-              : child.replace("#/components/schemas/", "urn:docfabric:api:")
+            : child.replace("#/components/schemas/", "urn:docfabric:api:")
           : rebase(child),
       ]),
     );
@@ -593,11 +629,8 @@ export function compileAPI(api) {
   for (const name of Object.keys(api.components.schemas))
     ajv.getSchema("urn:docfabric:api:" + name);
   const kdoc = createKDocValidator();
-  // P3-T019: editorial envelopes accept KDoc V1 or the cross-site V2 language,
-  // so the semantic layer follows the body's own version marker.
-  const kdocV2 = createKDocValidator(kdocV2Schema);
-  /** @param {any} schema @param {unknown} input */
-  function validate(schema, input) {
+  /** @param {any} schema @param {unknown} input @param {"authoring"|"integrity"} [mode] */
+  function validate(schema, input, mode = "authoring") {
     const check = ajv.compile(rebase(schema));
     const ok = check(input);
     const errors = (check.errors ?? []).map(
@@ -606,7 +639,12 @@ export function compileAPI(api) {
     if (ok)
       walk(input, (node) => {
         if (node.schema === "kdoc") {
-          const result = (node.version === 2 ? kdocV2 : kdoc).validate(node);
+          // Responses carry stored history: write-only semantics that postdate
+          // it are not part of response integrity.
+          const result =
+            mode === "integrity"
+              ? kdoc.validateIntegrity(node)
+              : kdoc.validate(node);
           for (const issue of result.issues)
             errors.push(`KDoc ${issue.path}: ${issue.message}`);
         }
@@ -696,6 +734,7 @@ export function compileAPI(api) {
           },
         },
         input,
+        "integrity",
       );
       if (result.valid)
         result.errors.push(

@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jacktea/DocFabric/backend/internal/console"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/search"
@@ -87,18 +88,11 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 		coreHandler = readers.PublicReaderHandler(coreHandler)
 	}
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
-	// P3-T018: managed cross-site entrypoints are Site-root operations, not
-	// Core /api/v1 operations. The Host header plus the registered managed
-	// prefix decide the Site before any token or target is consulted.
-	if navigation, ok := coreAPI.(interface {
-		ServeCrossSiteNavigation(http.ResponseWriter, *http.Request) bool
-	}); ok {
-		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			if !navigation.ServeCrossSiteNavigation(w, r) {
-				http.NotFound(w, r)
-			}
-		})
-	}
+	// P3-T028: the production admin-web build is embedded in the binary and
+	// served same-origin under /admin. The longest-pattern match layers on top
+	// of the routes above without changing any of them.
+	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
+	mux.Handle("GET /admin/", console.Handler())
 	return mux
 }
 
@@ -210,8 +204,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		}
 	}
 	coreInstance := core.NewWithStorage(pool, store).
-		WithInlineDocumentLinks(cfg.InlineDocumentLinks).
-		WithCrossSiteDocumentLinks(cfg.CrossSiteDocumentLinks)
+		WithInlineDocumentLinks(cfg.InlineDocumentLinks)
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}
@@ -221,7 +214,18 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		CookieSecure:   cfg.SessionCookieSecure,
 		HTTPTimeout:    cfg.OIDCHTTPTimeout,
 		ConsoleOrigins: cfg.ConsoleOrigins,
+	}).WithRenderer(core.RendererConfig{
+		PublicURL:     cfg.RendererPublicURL,
+		InternalURL:   cfg.RendererInternalURL,
+		RoutingMode:   cfg.RendererRoutingMode,
+		Secret:        cfg.RendererSecret,
+		AllowLoopback: cfg.RendererAllowLoopback,
 	})
+	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
+		_ = listener.Close()
+		pool.Close()
+		return fmt.Errorf("sync bootstrap site runtimes: %w", err)
+	}
 	httpServer := &http.Server{
 		Handler:           NewRouter(pool, coreInstance, store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
@@ -229,6 +233,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.Serve(listener) }()
 	logger.Info("http server listening", "addr", listener.Addr().String(), "api", "/api/v1")
+	logger.Info("admin console mounted", "path", console.Prefix, "embedded_build", console.Built())
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)

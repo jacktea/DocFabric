@@ -1,7 +1,6 @@
 ---
 import type {
   PublicationManifest,
-  PublicationReaderLink,
   Bindings,
   KDocNode,
   ReaderSource,
@@ -17,27 +16,34 @@ import {
   resolveDocumentRef,
   resolveSnippet,
 } from "../lib/loader";
+import { findExcerpt, reachableBlockIds } from "../lib/kdoc";
+import { withMountPrefix } from "../lib/routes";
 
 interface Props {
   nodes: KDocNode[];
   manifest: PublicationManifest;
   bindings: Bindings;
   source: ReaderSource;
-  /** Frozen Reader V2 entries keyed by absolute manifest pointer. */
-  links?: Map<string, PublicationReaderLink>;
+  /** Target locale of the body being rendered; keys the V2 excerpt closure. */
+  sourceLocale?: string;
   /** Absolute pointer root of this body, e.g. `/documents/0/body`. */
   pointerPrefix?: string;
 }
 
 const { nodes, manifest, bindings, source } = Astro.props;
-const links = Astro.props.links ?? source.links ?? new Map();
+const sourceLocale = Astro.props.sourceLocale ?? "";
 const pointerPrefix = Astro.props.pointerPrefix ?? "";
+const mountPrefix = source.mountPrefix ?? "";
+// A same-document `#blockId` link only stays a link when this body (or an
+// expanded snippet inside it) actually emits that block id; otherwise the
+// author text is kept and no dangling fragment is generated.
+const blockIds = reachableBlockIds(nodes, bindings, manifest);
 
 // The published reader owns only data resolution: immutable manifest
 // bindings, digest-checked resources and frozen routes. Block structure,
 // classes, fallback copy and typography come from the shared renderer, so the
 // same KDoc also renders identically in the editor and admin preview.
-const contextFor = (scope: Bindings): KdocRenderContext => ({
+const contextFor = (scope: Bindings, locale: string): KdocRenderContext => ({
   resolveImage(blockId) {
     const binding = scope.assets.find((b) => b.blockId === blockId);
     if (!binding) return null;
@@ -64,7 +70,7 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
     const prefix = index >= 0 ? `/snippets/${index}/body` : undefined;
     return {
       content: snippet.body.content as RenderNode[],
-      context: contextFor(snippet.bindings),
+      context: contextFor(snippet.bindings, snippet.locale),
       pointerPrefix: prefix,
     };
   },
@@ -81,25 +87,49 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
       binding,
       typeof attrs.blockId === "string" ? attrs.blockId : undefined,
     );
-    return target ? { href: target.route, title: target.title } : null;
-  },
-  // Reader V2: the renderer path already starts at the manifest pointer root,
-  // so the resolver key is the absolute pointer it hands back.
-  resolveCrossSite(pointer) {
-    const link = links.get(pointer);
-    const prefix = source.managedPrefix ?? "";
-    return link
+    return target
       ? {
-          href: `${prefix}/_docfabric/follow/${link.handle}`,
-          runCount: link.runCount,
+          href: withMountPrefix(mountPrefix, target.route),
+          title: target.title,
         }
       : null;
+  },
+  // Publication V2: the Worker already froze the exact target block. An
+  // unavailable entry is rendered as a neutral placeholder and never exposes
+  // target identity; V1 manifests have no excerpts and keep the card path.
+  resolveExcerpt(blockId) {
+    const excerpt = findExcerpt(manifest, locale, blockId);
+    if (!excerpt) return null;
+    if (!excerpt.available || !excerpt.target) return { available: false };
+    const target = excerpt.target;
+    // "Open original" exists only when the target is part of this
+    // Publication's visible set (a documentRef binding was frozen for it).
+    const binding = scope.documents.find(
+      (b) => b.blockId === blockId && !b.occurrenceId,
+    );
+    const resolved = binding
+      ? resolveDocumentRef(manifest, binding, target.blockId)
+      : null;
+    return {
+      available: true,
+      target: {
+        documentId: target.documentId,
+        revision: target.revision,
+        locale: target.locale.target,
+        title: target.title,
+        blockId: target.blockId,
+        content: target.content as RenderNode[],
+      },
+      // resolveDocumentRef already appends the exact frozen block anchor.
+      href: resolved ? withMountPrefix(mountPrefix, resolved.route) : undefined,
+    };
   },
 });
 
 const html = renderKdocHtml(nodes as RenderNode[], {
-  context: contextFor(bindings),
+  context: contextFor(bindings, sourceLocale),
   pointerPrefix,
+  blockHref: (blockId) => (blockIds.has(blockId) ? `#${blockId}` : undefined),
 });
 ---
 

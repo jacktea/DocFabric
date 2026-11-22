@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -61,16 +62,18 @@ func snapshotIssues(issues ...[2]string) *projectResponse {
 // target locale every identity pins its exact approved revision (native or an
 // explicit fallback to the default locale) or lands in a hidden class.
 type pinnedFunnel struct {
-	pinned         map[string]map[string]*pinnedDocument
-	hidden         map[string][]map[string]any
-	excluded       map[string]map[string]coreapi.PublicationReferenceDiagnosticReason
-	summary        coreapi.PublicationSnapshotSummary
-	archivedOrder  []string
-	documents      []string // deduplicated identities, C-collation sorted
-	documentSlugs  map[string]*string
-	productVersion string
-	faqs           *faqFunnel
-	apis           *apiFunnel
+	pinned          map[string]map[string]*pinnedDocument
+	hidden          map[string][]map[string]any
+	excluded        map[string]map[string]coreapi.PublicationReferenceDiagnosticReason
+	summary         coreapi.PublicationSnapshotSummary
+	archivedOrder   []string
+	documents       []string // deduplicated identities, C-collation sorted
+	documentSlugs   map[string]*string
+	sourceSpaces    map[string]bool // explicit space sources (incl. archived entries)
+	sourceDocuments map[string]bool // documents explicitly listed through a Collection source
+	productVersion  string
+	faqs            *faqFunnel
+	apis            *apiFunnel
 }
 
 func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi.SiteDraft) (*pinnedFunnel, error) {
@@ -86,11 +89,13 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 	}
 	f := &pinnedFunnel{
-		pinned:        map[string]map[string]*pinnedDocument{},
-		hidden:        map[string][]map[string]any{},
-		excluded:      map[string]map[string]coreapi.PublicationReferenceDiagnosticReason{},
-		summary:       coreapi.PublicationSnapshotSummary{},
-		archivedOrder: []string{},
+		pinned:          map[string]map[string]*pinnedDocument{},
+		hidden:          map[string][]map[string]any{},
+		excluded:        map[string]map[string]coreapi.PublicationReferenceDiagnosticReason{},
+		summary:         coreapi.PublicationSnapshotSummary{},
+		archivedOrder:   []string{},
+		sourceSpaces:    map[string]bool{},
+		sourceDocuments: map[string]bool{},
 	}
 	identities := map[string]bool{}
 	archived := map[string]bool{}
@@ -106,6 +111,11 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 		if err != nil {
 			return nil, err
+		}
+		if e.Kind == "space" && space != "" {
+			// Explicit source membership for the excerpt permission boundary;
+			// an archived entry still proves the publisher listed the scope.
+			f.sourceSpaces[space] = true
 		}
 		if lifecycle == "archived" {
 			if !archived[space] {
@@ -132,6 +142,9 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			}
 			f.summary.RawReferences++
 			identities[document] = true
+			if e.Kind == "collection" {
+				f.sourceDocuments[document] = true
+			}
 		}
 		if e := rows.Err(); e != nil {
 			rows.Close()
@@ -338,9 +351,17 @@ type audienceExposure struct {
 
 // audienceExposures lists one entry per distinct (kind, identity, audience)
 // pair, sorted deterministically and keeping the smallest title when the same
-// pair is pinned in several locales.
-func audienceExposures(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin) []audienceExposure {
+// pair is pinned in several locales. extras carries the frozen excerpt targets
+// of a public Site, which are anonymous exposure even when the target document
+// itself is not published there.
+func audienceExposures(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin, extras []audienceExposure) []audienceExposure {
 	titles := map[audiencePair]string{}
+	for _, extra := range extras {
+		key := audiencePair{kind: extra.kind, id: extra.id, audience: extra.audience}
+		if existing, has := titles[key]; !has || extra.title < existing {
+			titles[key] = extra.title
+		}
+	}
 	for _, targets := range pinned {
 		for _, pin := range targets {
 			if pin.audience == "Public" {
@@ -384,8 +405,8 @@ func audienceExposures(pinned map[string]map[string]*pinnedDocument, faqs map[st
 
 // audiencePairs collects the distinct non-Public pairs a public site would
 // publish right now, sorted for deterministic comparison and diagnostics.
-func audiencePairs(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin) []audiencePair {
-	exposures := audienceExposures(pinned, faqs)
+func audiencePairs(pinned map[string]map[string]*pinnedDocument, faqs map[string]map[string]*faqPin, extras []audienceExposure) []audiencePair {
+	exposures := audienceExposures(pinned, faqs, extras)
 	out := make([]audiencePair, len(exposures))
 	for i, exposure := range exposures {
 		out[i] = audiencePair{exposure.kind, exposure.id, exposure.audience}
@@ -551,6 +572,20 @@ func publicationBuildWarnings(raw []byte) ([]string, error) {
 	add(summary.Fallback > 0, "locale_fallback")
 	add(summary.ArchivedSpaces > 0, "archived_sources")
 	add(summary.NavDroppedPages > 0, "navigation_dropped")
+	// P3-T033: document links degrade to text and documentRef excerpts may be
+	// unavailable; every such snapshot carries a closed-vocabulary warning so
+	// automatic activation never absorbs the degradation silently.
+	if summary.DocumentLinks != nil {
+		add(summary.DocumentLinks.TextOnly > 0, "document_link_text_only")
+		add(summary.DocumentLinks.AnchorMissing > 0, "anchor_missing")
+	}
+	if summary.Excerpts != nil {
+		add(summary.Excerpts.Unavailable > 0, "excerpt_unavailable")
+		add(summary.Excerpts.BindingUnsupported > 0, "excerpt_binding_unsupported")
+		add(summary.Excerpts.ScopeRestricted > 0, "excerpt_scope_restricted")
+		add(summary.Excerpts.OutsideSources > 0, "excerpt_outside_sources")
+		add(summary.Excerpts.AudienceRisk > 0, "excerpt_audience_risk")
+	}
 	if summary.Faqs != nil {
 		add(summary.Faqs.Hidden > 0, "hidden_content")
 		add(summary.Faqs.Fallback > 0, "locale_fallback")
@@ -653,13 +688,42 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	ids := funnel.documents
 	targets := draft.EnabledLocales
 
+	// Load each pinned revision body once; revisions are immutable, so a late
+	// concurrent approval cannot change what this snapshot freezes.
+	if err = s.loadPinnedBodies(funnel, targets); err != nil {
+		return nil, err
+	}
+
+	// Resolve every document source before the Audience gate: frozen excerpts
+	// can publish content from outside the Site sources, so they join the same
+	// anonymous-exposure denominator as published documents and FAQs.
+	resolver := newPublicationResolver(s, project, id, draft, funnel)
+	documentResolutions := map[string]map[string]sourceResolution{}
+	for _, key := range targetKeys(targets) {
+		documentResolutions[key] = map[string]sourceResolution{}
+		for _, document := range ids {
+			pin := pinned[key][document]
+			if pin == nil {
+				continue
+			}
+			resolution, e := resolver.resolveSource(sourceDocumentMode, "document", document, pin.actual, pin.target, pin.revision, pin.body, pin.title)
+			if e != nil {
+				if errors.Is(e, errDuplicateExcerptSource) {
+					return snapshotIssues([2]string{"/excerpts", "inconsistent"}), nil
+				}
+				return nil, e
+			}
+			documentResolutions[key][document] = resolution
+		}
+	}
+
 	// Public-site Audience risk gate (ADR-003 rule 7): non-Public
 	// classifications enter an anonymous snapshot only under a stored
 	// administrator confirmation that covers every currently flagged
 	// (document, audience) pair. Unconfirmed or outgrown risk keeps the
 	// original per-document pointers with zero side effects.
 	if draft.AccessMode == "public" {
-		flagged := audiencePairs(funnel.pinned, faqPins(funnel.faqs))
+		flagged := audiencePairs(funnel.pinned, faqPins(funnel.faqs), resolver.exposures)
 		if len(flagged) > 0 {
 			coveredPairs, err := s.loadAudienceCoverage(id)
 			if err != nil {
@@ -686,34 +750,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					issues = append(issues, [2]string{"/faqs/" + faq + "/audience", "inconsistent"})
 				}
 				return snapshotIssues(issues...), nil
-			}
-		}
-	}
-
-	// Load each pinned revision body once; revisions are immutable, so a late
-	// concurrent approval cannot change what this snapshot freezes.
-	for _, key := range targetKeys(targets) {
-		for document, pin := range pinned[key] {
-			var body []byte
-			if e := s.tx.QueryRow(s.ctx, "SELECT body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", document, pin.actual, pin.revision).Scan(&body); e != nil {
-				return nil, e
-			}
-			if e := json.Unmarshal(body, &pin.body); e != nil {
-				return nil, e
-			}
-		}
-	}
-
-	references := publicationReferences{
-		session: s, project: project, funnel: funnel, read: map[string]documentRow{},
-		items: []coreapi.PublicationReferenceDiagnostic{},
-	}
-	for _, key := range targetKeys(targets) {
-		for _, document := range ids {
-			if pin := pinned[key][document]; pin != nil {
-				if err := references.check("document", document, pin.actual, pin.target, pin.revision, pin.body); err != nil {
-					return nil, err
-				}
 			}
 		}
 	}
@@ -805,7 +841,20 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route))) {
 						return nil, false
 					}
-					out = append(out, map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}})
+					entry := map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}}
+					// Manual nested pages: keep the parent's own route and
+					// target, then lower descendants under it.
+					if !n.Children.IsNull() {
+						children, _ := n.Children.Get()
+						lowered, ok := lower(children)
+						if !ok {
+							return nil, false
+						}
+						if len(lowered) > 0 {
+							entry["children"] = lowered
+						}
+					}
+					out = append(out, entry)
 				case "collection":
 					children := []map[string]any{}
 					for _, member := range members[string(n.NodeId)] {
@@ -864,7 +913,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// exact dependency inside this snapshot (Renderer never re-resolves).
 	assets := map[string]*assetPin{}
 	snippets := map[string]map[string]any{}
-	snippetSources := map[string]*sourceFreeze{}
 	// Each queued snippet carries the block pointer that referenced it, so a
 	// failed exact-revision lookup reports the offending reference block.
 	type snippetRef struct {
@@ -874,10 +922,14 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		pointer   string
 	}
 	var snippetQueue []snippetRef
-	bindingsFor := func(pointerPrefix string, body map[string]any, localeForBinding, targetLabel string) (map[string]any, *[2]string) {
+	// fixedBindings covers the exact-version dependency families; document
+	// bindings come from the P3-T033 resolution pass and are merged per source.
+	type fixedBindings struct {
+		assets, snippets, apis []map[string]any
+	}
+	bindingsFor := func(pointerPrefix string, body map[string]any, localeForBinding, targetLabel string) (fixedBindings, *[2]string) {
 		bindAssets := []map[string]any{}
 		bindSnippets := []map[string]any{}
-		bindDocuments := []map[string]any{}
 		bindApis := []map[string]any{}
 		var walk func(blocks []map[string]any) *[2]string
 		walk = func(blocks []map[string]any) *[2]string {
@@ -955,36 +1007,31 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			return nil
 		}
 		if reject := walk(kdocBlocks(body)); reject != nil {
-			return nil, reject
+			return fixedBindings{}, reject
 		}
 		sortByBlock := func(list []map[string]any) {
 			sort.Slice(list, func(i, j int) bool { return list[i]["blockId"].(string) < list[j]["blockId"].(string) })
 		}
 		sortByBlock(bindAssets)
 		sortByBlock(bindSnippets)
-		for _, ref := range kdocHealthRefs(body) {
-			if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
-				continue
-			}
-			binding := map[string]any{"blockId": ref.blockID, "documentId": ref.targetID, "targetLocale": targetLabel}
-			if ref.occurrenceID != "" {
-				binding["occurrenceId"] = ref.occurrenceID
-			}
-			bindDocuments = append(bindDocuments, binding)
-		}
-		sort.SliceStable(bindDocuments, func(i, j int) bool {
-			return bindDocuments[i]["blockId"].(string) < bindDocuments[j]["blockId"].(string)
-		})
 		sortByBlock(bindApis)
-		return map[string]any{"assets": bindAssets, "snippets": bindSnippets, "documents": bindDocuments, "apis": bindApis}, nil
+		return fixedBindings{assets: bindAssets, snippets: bindSnippets, apis: bindApis}, nil
+	}
+	// mergeBindings joins one source resolution's document bindings with the
+	// exact asset/snippet/API pins. Deterministic order keeps manifest bytes
+	// stable for the same snapshot input.
+	mergeBindings := func(fixed fixedBindings, documents []map[string]any) map[string]any {
+		sorted := make([]map[string]any, len(documents))
+		copy(sorted, documents)
+		sort.SliceStable(sorted, func(i, j int) bool {
+			leftOccurrence, _ := sorted[i]["occurrenceId"].(string)
+			rightOccurrence, _ := sorted[j]["occurrenceId"].(string)
+			return sorted[i]["blockId"].(string)+"\x00"+leftOccurrence < sorted[j]["blockId"].(string)+"\x00"+rightOccurrence
+		})
+		return map[string]any{"assets": fixed.assets, "snippets": fixed.snippets, "documents": sorted, "apis": fixed.apis}
 	}
 
 	manifestDocuments := []map[string]any{}
-	// P3-T018: every fixed body is read exactly once. Cross-site bodies keep
-	// their editorial bytes only in the server-private candidate; the manifest
-	// receives the text-only projection.
-	freezer := newCrossSiteFreezer(s.ctx, s.tx, project, id, string(draft.AccessMode))
-	crossSiteSources := []*sourceFreeze{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		names := make([]string, 0, len(pinned[key]))
@@ -994,26 +1041,16 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		sort.Strings(names)
 		for _, document := range names {
 			pin := pinned[key][document]
-			source, e := freezer.freeze("document", document, pin.target, pin.revision, pin.body, "/documents/"+strconv.Itoa(len(manifestDocuments))+"/body")
-			if e != nil {
-				if reject := crossSiteRejection(e); reject != nil {
-					return reject, nil
-				}
-				return nil, e
-			}
-			bindings, reject := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
+			fixed, reject := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
 			if reject != nil {
 				return snapshotIssues(*reject), nil
 			}
+			bindings := mergeBindings(fixed, documentResolutions[key][document].bindings)
 			summary.Visible++
 			if pin.fallback {
 				summary.Fallback++
 			}
 			body := pin.body
-			if source.body["version"] == float64(2) || len(source.links) > 0 {
-				body = kdoc.ProjectCrossSiteBody(pin.body)
-			}
-			crossSiteSources = append(crossSiteSources, source)
 			manifestDocuments = append(manifestDocuments, map[string]any{
 				"documentId": document, "spaceId": pin.space, "revision": pin.revision,
 				"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
@@ -1071,25 +1108,21 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					return nil, e
 				}
 				pin.answer = answerBody
-				bindings, reject := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
+				fixed, reject := bindingsFor("/faqs/"+faq, answerBody, pin.actual, pin.target)
 				if reject != nil {
 					return snapshotIssues(*reject), nil
 				}
-				if err := references.check("faq", faq, pin.actual, pin.target, pin.revision, answerBody); err != nil {
+				// FAQ first version keeps V1 payload bindings only; documentRefs
+				// in an answer never freeze an excerpt.
+				resolution, err := resolver.resolveSource(sourceFAQMode, "faq", faq, pin.actual, pin.target, pin.revision, answerBody, pin.question)
+				if err != nil {
+					if errors.Is(err, errDuplicateExcerptSource) {
+						return snapshotIssues([2]string{"/excerpts", "inconsistent"}), nil
+					}
 					return nil, err
 				}
-				source, e := freezer.freeze("faq", faq, pin.target, pin.revision, answerBody, "/answer")
-				if e != nil {
-					if reject := crossSiteRejection(e); reject != nil {
-						return reject, nil
-					}
-					return nil, e
-				}
-				crossSiteSources = append(crossSiteSources, source)
+				bindings := mergeBindings(fixed, resolution.bindings)
 				readerAnswer := answerBody
-				if source.body["version"] == float64(2) || len(source.links) > 0 {
-					readerAnswer = kdoc.ProjectCrossSiteBody(answerBody)
-				}
 				categories := []map[string]any{}
 				for _, category := range pin.categories {
 					categories = append(categories, map[string]any{
@@ -1110,7 +1143,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					"bindings":                    bindings,
 					"categories":                  categories,
 				}
-				payloadJSON, err := faqPayloadFreeze(payload, source)
+				payloadJSON, err := json.Marshal(payload)
 				if err != nil {
 					return nil, err
 				}
@@ -1202,9 +1235,10 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		inProgress[snippetKey] = true
 		var body []byte
 		var approvedAt *time.Time
-		err := s.tx.QueryRow(s.ctx, `SELECT r.body,r.approved_at FROM snippet_revisions r JOIN snippets n ON n.id=r.snippet_id
+		var snippetName string
+		err := s.tx.QueryRow(s.ctx, `SELECT r.body,r.approved_at,n.name FROM snippet_revisions r JOIN snippets n ON n.id=r.snippet_id
 		 WHERE r.snippet_id=$1 AND r.revision_no=$2 AND r.locale=$3 AND n.project_id=$4`,
-			snippetID, revisionNumber, locale, project).Scan(&body, &approvedAt)
+			snippetID, revisionNumber, locale, project).Scan(&body, &approvedAt, &snippetName)
 		if err != nil || approvedAt == nil {
 			return snapshotIssues([2]string{item.pointer, "inconsistent"}), nil
 		}
@@ -1212,32 +1246,22 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		if e := json.Unmarshal(body, &snippetBody); e != nil {
 			return nil, e
 		}
-		bindings, reject := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
+		fixed, reject := bindingsFor("/snippets/"+snippetID, snippetBody, locale, locale)
 		if reject != nil {
 			return snapshotIssues(*reject), nil
 		}
-		if err := references.check("snippet", snippetID, locale, locale, revisionNumber, snippetBody); err != nil {
+		resolution, err := resolver.resolveSource(sourceSnippetMode, "snippet", snippetID, locale, locale, revisionNumber, snippetBody, snippetName)
+		if err != nil {
+			if errors.Is(err, errDuplicateExcerptSource) {
+				return snapshotIssues([2]string{"/excerpts", "inconsistent"}), nil
+			}
 			return nil, err
 		}
-		source, e := freezer.freeze("snippet", snippetID, locale, revisionNumber, snippetBody, "")
-		if e != nil {
-			if reject := crossSiteRejection(e); reject != nil {
-				return reject, nil
-			}
-			return nil, e
-		}
-		crossSiteSources = append(crossSiteSources, source)
-		snippetSources[snippetKey] = source
+		bindings := mergeBindings(fixed, resolution.bindings)
 		readerSnippetBody := snippetBody
-		if source.body["version"] == float64(2) || len(source.links) > 0 {
-			readerSnippetBody = kdoc.ProjectCrossSiteBody(snippetBody)
-		}
 		snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": readerSnippetBody, "bindings": bindings}
 		done[snippetKey] = true
 		delete(inProgress, snippetKey)
-	}
-	if references.blocked {
-		return references.rejection(), nil
 	}
 	snippetList := make([]map[string]any, 0, len(snippets))
 	for _, value := range snippets {
@@ -1249,14 +1273,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return left["snippetId"].(string)+"/"+strconv.FormatInt(left["revision"].(int64), 10)+"/"+left["locale"].(string) <
 			right["snippetId"].(string)+"/"+strconv.FormatInt(right["revision"].(int64), 10)+"/"+right["locale"].(string)
 	})
-	// Reader link pointers are absolute into the Reader manifest, so snippet
-	// links are rebased onto their final sorted entry index.
-	for index, entry := range snippetList {
-		key := entry["snippetId"].(string) + "/" + strconv.FormatInt(entry["revision"].(int64), 10) + "/" + entry["locale"].(string)
-		if source := snippetSources[key]; source != nil {
-			source.rebaseReaderLinks("/snippets/" + strconv.Itoa(index) + "/body")
-		}
-	}
 	// Explicit cycle check over the frozen binding graph: the queue's
 	// done/inProgress bookkeeping alone cannot catch A→B→A once A finishes,
 	// and the manifest forbids cyclic snippet dependencies outright.
@@ -1337,6 +1353,16 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	summary.Snippets = len(snippetList)
 	summary.Assets = len(manifestAssets)
 	summary.NavigationTrees = len(manifestNavigation)
+	excerpts, referenceDiagnostics, diagnosticsTruncated := resolver.finalize()
+	summary.DocumentLinks = &coreapi.PublicationDocumentLinkSummary{
+		Resolved: resolver.links.resolved, TextOnly: resolver.links.textOnly, AnchorMissing: resolver.links.anchorMissing,
+	}
+	summary.Excerpts = &coreapi.PublicationExcerptSummary{
+		Total: resolver.excerpts.total, Available: resolver.excerpts.available,
+		Unavailable: resolver.excerpts.unavailable, BindingUnsupported: resolver.excerpts.bindingUnsupported,
+		ScopeRestricted: resolver.excerpts.scopeRestricted, OutsideSources: resolver.excerpts.outsideSources,
+		AudienceRisk: resolver.excerpts.audienceRisk,
+	}
 
 	publicationID := newEntityID("pub")
 	var happened time.Time
@@ -1348,7 +1374,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		missingPolicy = "fallback-to-default"
 	}
 	manifest := map[string]any{
-		"schema": "publication", "version": 1, "publicationId": publicationID,
+		"schema": "publication", "version": 2, "publicationId": publicationID,
 		"site":           map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
 		"theme":          manifestTheme,
 		"locales":        map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
@@ -1360,19 +1386,26 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		"apis":           manifestApis,
 		"assets":         manifestAssets,
 		"resolution":     map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
+		"excerpts":       excerpts,
 	}
 	manifestJSON, err := json.Marshal(manifest)
 	if err != nil {
 		return nil, err
 	}
-	crossSiteArtifact := false
-	for _, source := range crossSiteSources {
-		if source.body["version"] == float64(2) || len(source.links) > 0 {
-			crossSiteArtifact = true
-			break
-		}
+	// Self-check the new snapshot against the same frozen V2 closure the
+	// Worker enforces, so a resolver defect can never become a stored build.
+	selfFiles := map[string][]byte{}
+	for _, payload := range faqPayloadRows {
+		selfFiles[payload.path] = payload.content
+	}
+	if err = publicationcontract.ValidateV2(manifestJSON, selfFiles); err != nil {
+		return nil, fmt.Errorf("generated publication V2 manifest is invalid: %w", err)
 	}
 	summaryJSON, _ := json.Marshal(summary)
+	diagnosticsJSON, err := json.Marshal(referenceDiagnostics)
+	if err != nil {
+		return nil, err
+	}
 	version := randomSecretToken()
 	var snapshotNo int
 	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(snapshot_no), 0) + 1 FROM publications WHERE site_id=$1`, id).Scan(&snapshotNo); err != nil {
@@ -1382,10 +1415,9 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		publicationID, id, project, snapshotNo, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
 		return nil, err
 	}
-	if crossSiteArtifact {
-		if err := s.insertCrossSiteCandidate(publicationID, id, project, crossSiteSources, manifest, freezer.textOnly); err != nil {
-			return nil, err
-		}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_reference_diagnostics(publication_id,items,truncated) VALUES($1,$2,$3)`,
+		publicationID, diagnosticsJSON, diagnosticsTruncated); err != nil {
+		return nil, err
 	}
 	for _, payload := range faqPayloadRows {
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,'application/json',$6,$7)`,
@@ -1592,6 +1624,22 @@ func (s *projectSession) getPublication(site, id string) (*projectResponse, erro
 	if err = json.Unmarshal(row.manifest, &detail.Manifest); err != nil {
 		return nil, err
 	}
-	tag := `"` + digest(row.version+string(row.manifest)) + `"`
+	// P3-T033: the publisher-only resolution diagnostics are frozen beside the
+	// snapshot. Historical rows predate the table and read as an empty page.
+	var diagnosticsJSON []byte
+	diagnosticsTruncated := false
+	err = s.tx.QueryRow(s.ctx, `SELECT items,truncated FROM publication_reference_diagnostics WHERE publication_id=$1`, id).Scan(&diagnosticsJSON, &diagnosticsTruncated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		diagnosticsJSON = []byte("[]")
+	} else if err != nil {
+		return nil, err
+	}
+	diagnostics := []coreapi.PublicationReferenceDiagnostic{}
+	if err = json.Unmarshal(diagnosticsJSON, &diagnostics); err != nil {
+		return nil, err
+	}
+	detail.ReferenceDiagnostics = &diagnostics
+	detail.DiagnosticsTruncated = &diagnosticsTruncated
+	tag := `"` + digest(row.version+string(row.manifest)+string(diagnosticsJSON)) + `"`
 	return &projectResponse{status: 200, body: detail, etag: tag}, nil
 }
