@@ -73,12 +73,12 @@ func TestDocumentGovernanceIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('gvspace','gvp','Guides'),('gvarch','gvp','Archive'),('gvforeignspace','gvfp','Foreign');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('gvdoc','gvp','gvspace','gm1'),('gvarchdoc','gvp','gvarch','gm1'),('gvforeigndoc','gvfp','gvforeignspace','gm1');
  INSERT INTO document_variants(document_id,locale) VALUES('gvdoc','en'),('gvarchdoc','en'),('gvforeigndoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('gvdoc','en',1,'gw1','Governance guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp1","content":[{"type":"text","text":"stable body"}]}]}'),
-  ('gvarchdoc','en',1,'gw2','Archived guide','Internal','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp2","content":[{"type":"text","text":"archive body"}]}]}');
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-  ('gvdoc','en','gvwc1','Governance guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp1","content":[{"type":"text","text":"stable body"}]}]}'),
-  ('gvarchdoc','en','gvwc2','Archived guide','Internal','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp2","content":[{"type":"text","text":"archive body"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('gvdoc','en',1,'gw1','Governance guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp1","content":[{"type":"text","text":"stable body"}]}]}'),
+  ('gvarchdoc','en',1,'gw2','Archived guide','Internal','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp2","content":[{"type":"text","text":"archive body"}]}]}');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('gvdoc','en','gvwc1','Governance guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp1","content":[{"type":"text","text":"stable body"}]}]}'),
+  ('gvarchdoc','en','gvwc2','Archived guide','Internal','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"gvp2","content":[{"type":"text","text":"archive body"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id IN ('gvdoc','gvarchdoc');`)
 	tokens := map[string]string{}
 	for _, user := range []string{"gvadmin", "gveditor", "gvviewer", "gvowner", "gvforeign"} {

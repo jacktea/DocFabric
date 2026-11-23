@@ -199,7 +199,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		var m buildManifest
-		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || (m.Version != 1 && m.Version != 2) || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || (m.Version != 1 && m.Version != 2 && m.Version != 3) || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("validating"); err != nil {
@@ -293,14 +293,22 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			files[r.Path] = content
 			total += len(content)
 		}
-		// V1 keeps its historical completeness rule; V2 owns the frozen
-		// excerpt closure and accepts dangling links/unavailable excerpts.
-		if m.Version == 2 {
+		// V1 keeps its historical completeness rule; V2 and V3 own the frozen
+		// excerpt closure and accept dangling links/unavailable excerpts, with
+		// V3 additionally enforcing retired product-version fields and V3 FAQ payloads.
+		switch m.Version {
+		case 3:
+			if err := publicationcontract.ValidateV3(manifest, files); err != nil {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+		case 2:
 			if err := publicationcontract.ValidateV2(manifest, files); err != nil {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}
-		} else if !core.ValidPublicationDocumentReferences(manifest, files) {
-			return finish("SNAPSHOT_INVALID", "", "", 0)
+		default:
+			if !core.ValidPublicationDocumentReferences(manifest, files) {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
 		}
 		if err = stage("building"); err != nil {
 			return err

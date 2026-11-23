@@ -16,14 +16,12 @@ import (
 // ADR-038). A source contributes exactly one identity; the only publishable
 // content is an exact immutable api_definition_revisions row. The newest
 // revision decides usability: an invalid newest revision is never replaced by
-// an older valid one, and product-version applicability filters the definition
-// without making apiVersion a product version. Snapshots freeze the exact
-// revision (raw bytes plus a normalized contract) per target locale so a later
-// revision never rewrites an activated Publication.
+// an older valid one. Snapshots freeze the exact revision (raw bytes plus a
+// normalized contract) per target locale so a later revision never rewrites an
+// activated Publication.
 
 type apiDefinitionRef struct {
 	id, slug, name, description, lifecycle string
-	applicable                             []string
 	hasRevision                            bool
 	revision                               int64
 	apiVersion, openapiVersion             string
@@ -37,26 +35,24 @@ type apiDefinitionRef struct {
 type apiExclusion string
 
 const (
-	apiExcludedArchived      apiExclusion = "archived_definition"
-	apiExcludedMissing       apiExclusion = "missing_revision"
-	apiExcludedInvalid       apiExclusion = "invalid_revision"
-	apiExcludedVersionMismat apiExclusion = "version_mismatch"
+	apiExcludedArchived apiExclusion = "archived_definition"
+	apiExcludedMissing  apiExclusion = "missing_revision"
+	apiExcludedInvalid  apiExclusion = "invalid_revision"
 )
 
 // apiSourceSet is the stored-state-free candidate view of one Site's
 // api_definition sources. Every selected definition stays observable with its
 // exclusion reason; only eligible definitions reach the manifest.
 type apiSourceSet struct {
-	present       bool
-	order         []string
-	refs          map[string]*apiDefinitionRef
-	exclusions    map[string]apiExclusion
-	perEntry      map[int]int
-	eligible      []*apiDefinitionRef
-	archivedIDs   []string
-	missing       int
-	invalid       int
-	versionMismat int
+	present     bool
+	order       []string
+	refs        map[string]*apiDefinitionRef
+	exclusions  map[string]apiExclusion
+	perEntry    map[int]int
+	eligible    []*apiDefinitionRef
+	archivedIDs []string
+	missing     int
+	invalid     int
 }
 
 func sourceApiDefinitionID(e *coreapi.SiteSource) (string, bool) {
@@ -70,7 +66,7 @@ func sourceApiDefinitionID(e *coreapi.SiteSource) (string, bool) {
 	return string(value), true
 }
 
-const selectApiDefinitionSource = `SELECT d.id,d.slug,d.name,d.description,d.lifecycle,d.applicable_product_version_ids,
+const selectApiDefinitionSource = `SELECT d.id,d.slug,d.name,d.description,d.lifecycle,
   r.revision_no,r.api_version,r.openapi_version,r.source_format,r.document,r.byte_size,r.sha256,r.validation->>'state'
   FROM api_definitions d
   LEFT JOIN LATERAL (
@@ -82,7 +78,7 @@ const selectApiDefinitionSource = `SELECT d.id,d.slug,d.name,d.description,d.lif
 // apiSourceCandidates loads every selected definition once. Existence is
 // Project-scoped; archived definitions and definitions without a usable
 // newest revision resolve to nothing and surface through counters.
-func (s *projectSession) apiSourceCandidates(project string, entries []coreapi.SiteSource, productVersion string) (apiSourceSet, error) {
+func (s *projectSession) apiSourceCandidates(project string, entries []coreapi.SiteSource) (apiSourceSet, error) {
 	set := apiSourceSet{
 		refs:        map[string]*apiDefinitionRef{},
 		exclusions:  map[string]apiExclusion{},
@@ -122,8 +118,6 @@ func (s *projectSession) apiSourceCandidates(project string, entries []coreapi.S
 			exclusion = apiExcludedMissing
 		case ref.validationState == "invalid":
 			exclusion = apiExcludedInvalid
-		case productVersion != "" && !apiCoversVersion(ref.applicable, productVersion):
-			exclusion = apiExcludedVersionMismat
 		}
 		set.exclusions[id] = exclusion
 		if exclusion == "" {
@@ -140,8 +134,6 @@ func (s *projectSession) apiSourceCandidates(project string, entries []coreapi.S
 			set.missing++
 		case apiExcludedInvalid:
 			set.invalid++
-		case apiExcludedVersionMismat:
-			set.versionMismat++
 		default:
 			set.eligible = append(set.eligible, set.refs[id])
 		}
@@ -152,28 +144,17 @@ func (s *projectSession) apiSourceCandidates(project string, entries []coreapi.S
 	return set, nil
 }
 
-func apiCoversVersion(applicable []string, productVersion string) bool {
-	for _, candidate := range applicable {
-		if candidate == productVersion {
-			return true
-		}
-	}
-	return false
-}
-
 func (s *projectSession) loadApiDefinitionSource(id, project string) (*apiDefinitionRef, error) {
 	var ref apiDefinitionRef
-	var applicable []byte
 	var revision *int64
 	var apiVersion, openapiVersion, sourceFormat, document, sha, state *string
 	var byteSize *int64
 	err := s.tx.QueryRow(s.ctx, selectApiDefinitionSource, id, project).Scan(
-		&ref.id, &ref.slug, &ref.name, &ref.description, &ref.lifecycle, &applicable,
+		&ref.id, &ref.slug, &ref.name, &ref.description, &ref.lifecycle,
 		&revision, &apiVersion, &openapiVersion, &sourceFormat, &document, &byteSize, &sha, &state)
 	if err != nil {
 		return nil, err
 	}
-	_ = json.Unmarshal(applicable, &ref.applicable)
 	if revision != nil {
 		ref.hasRevision = true
 		ref.revision = *revision
@@ -221,7 +202,7 @@ func (s *projectSession) resolveApiFunnel(set apiSourceSet, draft coreapi.SiteDr
 		Definitions:             len(set.eligible),
 		Published:               len(set.eligible),
 		Entries:                 len(set.eligible) * len(draft.EnabledLocales),
-		NoUsableRevision:        set.missing + set.invalid + set.versionMismat,
+		NoUsableRevision:        set.missing + set.invalid,
 		ExcludedInvalidRevision: set.invalid,
 		ExcludedMissingRevision: set.missing,
 		ArchivedDefinitions:     archived,
@@ -244,7 +225,7 @@ func (s *projectSession) apiSourceResolution(set apiSourceSet, targets int) core
 	return coreapi.SiteSourceApiResolution{
 		Definitions:             len(set.order),
 		Candidates:              len(set.eligible),
-		NoUsableRevision:        set.missing + set.invalid + set.versionMismat,
+		NoUsableRevision:        set.missing + set.invalid,
 		ExcludedInvalidRevision: set.invalid,
 		ExcludedMissingRevision: set.missing,
 		ArchivedDefinitions:     archived,

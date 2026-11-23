@@ -1,0 +1,441 @@
+package publicationcontract
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+)
+
+var v3ManifestKeys = []string{
+	"schema", "version", "publicationId", "site", "theme", "locales",
+	"navigation", "documents", "snippets", "faqs", "apis", "assets",
+	"resolution", "excerpts",
+}
+
+var v3ManifestKeySet = func() map[string]bool {
+	set := make(map[string]bool, len(v3ManifestKeys))
+	for _, k := range v3ManifestKeys {
+		set[k] = true
+	}
+	return set
+}()
+
+var v3FaqPayloadKeys = []string{
+	"schema", "version", "projectId", "faqId", "revision", "locale",
+	"question", "audience", "answer", "bindings", "categories",
+}
+
+var v3FaqPayloadKeySet = func() map[string]bool {
+	set := make(map[string]bool, len(v3FaqPayloadKeys))
+	for _, k := range v3FaqPayloadKeys {
+		set[k] = true
+	}
+	return set
+}()
+
+// ValidateV3 checks one V3 manifest and its FAQ payload (plus any staged
+// asset/API resource) bytes. Unlike V2, V3 enforces the closed top-level V3
+// manifest and FAQ Payload V3 envelopes (rejecting productVersion and
+// applicableProductVersionIds), checks resource digest consistency, and preserves
+// the frozen excerpt closure and binding checks.
+func ValidateV3(raw []byte, files map[string][]byte) error {
+	var manifest map[string]any
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		return fmt.Errorf("publication manifest is not JSON: %w", err)
+	}
+	targets, projectID, err := validateV3Envelope(manifest)
+	if err != nil {
+		return err
+	}
+
+	documents := objects(manifest["documents"])
+	snippets := objects(manifest["snippets"])
+	faqs := objects(manifest["faqs"])
+	apis := objects(manifest["apis"])
+	assets := objects(manifest["assets"])
+
+	documentLocales := map[string]map[string]bool{}
+	documentBodies := map[string]map[string]map[string]any{}
+	for _, entry := range documents {
+		locale := object(entry["locale"])
+		documentID := text(entry["documentId"])
+		targetLocale := text(locale["target"])
+		if locale == nil || !targets[targetLocale] {
+			return fmt.Errorf("document %q carries an unconfigured target locale", documentID)
+		}
+		if documentLocales[documentID] == nil {
+			documentLocales[documentID] = map[string]bool{}
+			documentBodies[documentID] = map[string]map[string]any{}
+		}
+		documentLocales[documentID][targetLocale] = true
+		documentBodies[documentID][targetLocale] = object(entry["body"])
+	}
+
+	snippetKeys := map[string]bool{}
+	for _, entry := range snippets {
+		snippetKeys[snippetKey(text(entry["snippetId"]), number(entry["revision"]), text(entry["locale"]))] = true
+	}
+	assetKeys := map[string]bool{}
+	for _, entry := range assets {
+		assetKeys[text(entry["assetId"])+"/"+strconv.FormatInt(number(entry["version"]), 10)] = true
+	}
+	apiKeys := map[string]bool{}
+	for _, entry := range apis {
+		apiKeys[text(entry["apiDefinitionId"])+"/"+strconv.FormatInt(number(entry["definitionRevision"]), 10)+"/"+text(object(entry["locale"])["target"])] = true
+	}
+
+	if err := validateV3Resources(assets, faqs, apis, files); err != nil {
+		return err
+	}
+
+	refs, refOrder, err := collectV3DocumentRefs(documents, snippets, targets)
+	if err != nil {
+		return err
+	}
+	if err := validateV3Excerpts(objects(manifest["excerpts"]), refs, refOrder, targets); err != nil {
+		return err
+	}
+
+	for _, entry := range documents {
+		locale := text(object(entry["locale"])["target"])
+		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+			return fmt.Errorf("document %q: %w", text(entry["documentId"]), err)
+		}
+	}
+	for _, entry := range snippets {
+		locale := text(entry["locale"])
+		if err := validateEntryBindings(object(entry["body"]), object(entry["bindings"]), locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+			return fmt.Errorf("snippet %q: %w", text(entry["snippetId"]), err)
+		}
+	}
+	return validateV3Faqs(faqs, projectID, files, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys)
+}
+
+func validateV3Envelope(manifest map[string]any) (map[string]bool, string, error) {
+	if _, has := manifest["productVersion"]; has {
+		return nil, "", fmt.Errorf("publication V3 manifest must not contain productVersion")
+	}
+	if text(manifest["schema"]) != "publication" {
+		return nil, "", fmt.Errorf("publication manifest schema is not publication")
+	}
+	v, ok := manifest["version"].(float64)
+	if !ok || v != 3 {
+		return nil, "", fmt.Errorf("publication manifest is not version 3")
+	}
+	for _, key := range v3ManifestKeys {
+		if _, present := manifest[key]; !present {
+			return nil, "", fmt.Errorf("publication V3 manifest missing required field %q", key)
+		}
+	}
+	for key := range manifest {
+		if !v3ManifestKeySet[key] {
+			return nil, "", fmt.Errorf("publication V3 manifest contains unexpected field %q", key)
+		}
+	}
+	if text(manifest["publicationId"]) == "" {
+		return nil, "", fmt.Errorf("publication V3 manifest has empty publicationId")
+	}
+	site := object(manifest["site"])
+	projectID := text(site["projectId"])
+	if site == nil || text(site["siteId"]) == "" || projectID == "" {
+		return nil, "", fmt.Errorf("publication V3 manifest has invalid site")
+	}
+	if object(manifest["theme"]) == nil || object(manifest["resolution"]) == nil {
+		return nil, "", fmt.Errorf("publication V3 manifest has invalid theme or resolution")
+	}
+	for _, arrayKey := range []string{"navigation", "documents", "snippets", "faqs", "apis", "assets", "excerpts"} {
+		if _, isArr := manifest[arrayKey].([]any); !isArr {
+			return nil, "", fmt.Errorf("publication V3 manifest field %q is not an array", arrayKey)
+		}
+	}
+	locales := object(manifest["locales"])
+	if locales == nil {
+		return nil, "", fmt.Errorf("publication V3 manifest has invalid locales")
+	}
+	targets := stringSet(locales["targets"])
+	if len(targets) == 0 || targets[""] {
+		return nil, "", fmt.Errorf("publication V3 manifest has no valid target locales")
+	}
+	if !targets[text(locales["default"])] {
+		return nil, "", fmt.Errorf("publication V3 default locale is not in targets")
+	}
+	missing := text(locales["missingTranslation"])
+	if missing != "hide" && missing != "fallback-to-default" {
+		return nil, "", fmt.Errorf("publication V3 manifest has invalid missingTranslation policy %q", missing)
+	}
+	return targets, projectID, nil
+}
+
+func validateV3Resources(assets, faqs, apis []map[string]any, files map[string][]byte) error {
+	seen := map[string][2]string{}
+	record := func(kind string, resource map[string]any, verifyFile bool) error {
+		if resource == nil {
+			return fmt.Errorf("%s entry missing resource metadata", kind)
+		}
+		path := text(resource["path"])
+		sha := text(resource["sha256"])
+		mediaType := text(resource["mediaType"])
+		if path == "" || !isSHA256Hex(sha) || mediaType == "" {
+			return fmt.Errorf("%s resource %q has malformed path, sha256 or mediaType", kind, path)
+		}
+		if prev, exists := seen[path]; exists && (prev[0] != sha || prev[1] != mediaType) {
+			return fmt.Errorf("resource path %q has conflicting immutable metadata", path)
+		}
+		seen[path] = [2]string{sha, mediaType}
+		if verifyFile {
+			if raw, ok := files[path]; ok && sha256Hex(raw) != sha {
+				return fmt.Errorf("%s resource %q sha256 mismatch", kind, path)
+			}
+		}
+		return nil
+	}
+	for _, entry := range assets {
+		if err := record("asset", object(entry["resource"]), true); err != nil {
+			return err
+		}
+	}
+	for _, entry := range apis {
+		if err := record("API", object(entry["payload"]), true); err != nil {
+			return err
+		}
+	}
+	for _, entry := range faqs {
+		if err := record("FAQ", object(entry["payload"]), false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func collectV3DocumentRefs(documents, snippets []map[string]any, targets map[string]bool) (map[string]documentRef, []string, error) {
+	refs := map[string]documentRef{}
+	refOrder := []string{}
+	collect := func(sourceKind, sourceID, sourceLocale string, body map[string]any) error {
+		if verdict, issues := formal.ValidateIntegrity(body); verdict != kdoc.VerdictValid {
+			return fmt.Errorf("%s %q body is not valid KDoc: %v", sourceKind, sourceID, issues)
+		}
+		if !targets[sourceLocale] {
+			return fmt.Errorf("%s %q carries an unconfigured source locale %q", sourceKind, sourceID, sourceLocale)
+		}
+		for _, node := range walkDocumentRefs(body) {
+			id := text(node["id"])
+			if id == "" {
+				return fmt.Errorf("%s %q has a documentRef without a stable block id", sourceKind, sourceID)
+			}
+			key := documentRefKey(id, sourceLocale)
+			if _, duplicate := refs[key]; duplicate {
+				return fmt.Errorf("documentRef source block id %q is not unique per source locale", id)
+			}
+			attrs := object(node["attrs"])
+			refs[key] = documentRef{
+				sourceKind: sourceKind, sourceID: sourceID, locale: sourceLocale,
+				documentID: text(attrs["documentId"]), blockID: text(attrs["blockId"]),
+			}
+			refOrder = append(refOrder, key)
+		}
+		return nil
+	}
+	for _, entry := range documents {
+		body := object(entry["body"])
+		if body == nil {
+			return nil, nil, fmt.Errorf("document %q has no body", text(entry["documentId"]))
+		}
+		if err := collect("document", text(entry["documentId"]), text(object(entry["locale"])["target"]), body); err != nil {
+			return nil, nil, err
+		}
+	}
+	for _, entry := range snippets {
+		body := object(entry["body"])
+		if body == nil {
+			return nil, nil, fmt.Errorf("snippet %q has no body", text(entry["snippetId"]))
+		}
+		if err := collect("snippet", text(entry["snippetId"]), text(entry["locale"]), body); err != nil {
+			return nil, nil, err
+		}
+	}
+	return refs, refOrder, nil
+}
+
+func validateV3Excerpts(excerpts []map[string]any, refs map[string]documentRef, refOrder []string, targets map[string]bool) error {
+	covered := map[string]bool{}
+	for _, entry := range excerpts {
+		sourceBlockID := text(entry["sourceBlockId"])
+		refKey := ""
+		if sourceLocale := text(entry["sourceLocale"]); sourceLocale != "" {
+			refKey = documentRefKey(sourceBlockID, sourceLocale)
+		} else {
+			matches := []string{}
+			for key := range refs {
+				if strings.HasPrefix(key, sourceBlockID+"\x00") {
+					matches = append(matches, key)
+				}
+			}
+			switch len(matches) {
+			case 0:
+				return fmt.Errorf("excerpt %q does not name a manifest documentRef", sourceBlockID)
+			case 1:
+				refKey = matches[0]
+			default:
+				return fmt.Errorf("excerpt %q must name its source locale when the block is frozen for several locales", sourceBlockID)
+			}
+		}
+		ref, known := refs[refKey]
+		if !known {
+			return fmt.Errorf("excerpt %q does not name a manifest documentRef", sourceBlockID)
+		}
+		if covered[refKey] {
+			return fmt.Errorf("excerpt %q@%s appears more than once", sourceBlockID, ref.locale)
+		}
+		covered[refKey] = true
+		if locale := text(entry["sourceLocale"]); locale != "" && locale != ref.locale {
+			return fmt.Errorf("excerpt %q source locale does not match its documentRef entry", sourceBlockID)
+		}
+		available, _ := entry["available"].(bool)
+		if !available {
+			if _, hasTarget := entry["target"]; hasTarget {
+				return fmt.Errorf("unavailable excerpt %q carries a target", sourceBlockID)
+			}
+			continue
+		}
+		target := object(entry["target"])
+		if target == nil {
+			return fmt.Errorf("available excerpt %q has no target", sourceBlockID)
+		}
+		if text(target["documentId"]) != ref.documentID || text(target["blockId"]) != ref.blockID {
+			return fmt.Errorf("excerpt %q target does not match its documentRef identity", sourceBlockID)
+		}
+		if number(target["revision"]) < 1 || text(target["title"]) == "" {
+			return fmt.Errorf("excerpt %q target is missing a revision or title", sourceBlockID)
+		}
+		locale := object(target["locale"])
+		if locale == nil || !targets[text(locale["target"])] {
+			return fmt.Errorf("excerpt %q locale is not a configured target", sourceBlockID)
+		}
+		if text(locale["target"]) != ref.locale {
+			return fmt.Errorf("excerpt %q must freeze the source document's target locale", sourceBlockID)
+		}
+		if fallback, _ := locale["fallback"].(bool); fallback || text(locale["target"]) != text(locale["actual"]) {
+			return fmt.Errorf("excerpt %q must freeze the exact target locale without fallback", sourceBlockID)
+		}
+		content, _ := target["content"].([]any)
+		if len(content) == 0 {
+			return fmt.Errorf("excerpt %q has no frozen content", sourceBlockID)
+		}
+		for _, item := range content {
+			block, _ := item.(map[string]any)
+			if block == nil || containsBindingBlock(block) {
+				return fmt.Errorf("excerpt %q content is not text-only KDoc", sourceBlockID)
+			}
+		}
+		frozen := map[string]any{"schema": "kdoc", "version": float64(1), "type": "document", "content": content}
+		if verdict, issues := formal.ValidateIntegrity(frozen); verdict != kdoc.VerdictValid {
+			return fmt.Errorf("excerpt %q content is not valid KDoc: %v", sourceBlockID, issues)
+		}
+	}
+	for _, refKey := range refOrder {
+		if !covered[refKey] {
+			ref := refs[refKey]
+			return fmt.Errorf("documentRef %q@%s has no excerpt", ref.documentID, ref.locale)
+		}
+	}
+	return nil
+}
+
+func validateV3Faqs(
+	faqs []map[string]any,
+	projectID string,
+	files map[string][]byte,
+	documentLocales map[string]map[string]bool,
+	documentBodies map[string]map[string]map[string]any,
+	snippetKeys, assetKeys, apiKeys map[string]bool,
+) error {
+	for _, entry := range faqs {
+		faqID := text(entry["faqId"])
+		entryLocale := object(entry["locale"])
+		locale := text(entryLocale["target"])
+		resource := object(entry["payload"])
+		path := text(resource["path"])
+		rawPayload, ok := files[path]
+		if !ok {
+			return fmt.Errorf("FAQ %q payload %q is missing", faqID, path)
+		}
+		if sha256Hex(rawPayload) != text(resource["sha256"]) {
+			return fmt.Errorf("FAQ %q payload %q sha256 mismatch", faqID, path)
+		}
+		var payload map[string]any
+		if json.Unmarshal(rawPayload, &payload) != nil {
+			return fmt.Errorf("FAQ %q payload is not JSON", faqID)
+		}
+		if _, has := payload["applicableProductVersionIds"]; has {
+			return fmt.Errorf("FAQ %q V3 payload must not contain applicableProductVersionIds", faqID)
+		}
+		for _, key := range v3FaqPayloadKeys {
+			if _, present := payload[key]; !present {
+				return fmt.Errorf("FAQ %q V3 payload missing required field %q", faqID, key)
+			}
+		}
+		for key := range payload {
+			if !v3FaqPayloadKeySet[key] {
+				return fmt.Errorf("FAQ %q V3 payload contains unexpected field %q", faqID, key)
+			}
+		}
+		pv, ok := payload["version"].(float64)
+		if text(payload["schema"]) != "faq-payload" || !ok || pv != 3 {
+			return fmt.Errorf("FAQ %q payload is not a V3 faq-payload", faqID)
+		}
+		if text(payload["faqId"]) != faqID || text(payload["projectId"]) != projectID {
+			return fmt.Errorf("FAQ %q payload identity mismatch", faqID)
+		}
+		if number(payload["revision"]) < 1 || number(payload["revision"]) != number(entry["revision"]) {
+			return fmt.Errorf("FAQ %q payload revision mismatch", faqID)
+		}
+		if text(payload["question"]) == "" || text(payload["audience"]) == "" {
+			return fmt.Errorf("FAQ %q payload missing question or audience", faqID)
+		}
+		payloadLocale := object(payload["locale"])
+		if payloadLocale == nil || text(payloadLocale["target"]) != locale {
+			return fmt.Errorf("FAQ %q payload locale mismatch", faqID)
+		}
+		if _, isArr := payload["categories"].([]any); !isArr {
+			return fmt.Errorf("FAQ %q payload categories is not an array", faqID)
+		}
+		answer := object(payload["answer"])
+		if answer == nil {
+			return fmt.Errorf("FAQ %q payload has no answer", faqID)
+		}
+		if verdict, issues := formal.ValidateIntegrity(answer); verdict != kdoc.VerdictValid {
+			return fmt.Errorf("FAQ %q answer is not valid KDoc: %v", faqID, issues)
+		}
+		bindings := object(payload["bindings"])
+		if bindings == nil {
+			return fmt.Errorf("FAQ %q payload has no bindings object", faqID)
+		}
+		if err := validateEntryBindings(answer, bindings, locale, documentLocales, documentBodies, snippetKeys, assetKeys, apiKeys); err != nil {
+			return fmt.Errorf("FAQ %q: %w", faqID, err)
+		}
+	}
+	return nil
+}
+
+func sha256Hex(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+func isSHA256Hex(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}

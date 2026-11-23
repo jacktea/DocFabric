@@ -67,9 +67,9 @@ func TestSiteDeactivationIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('sdspacea','sdproj','Kept'),('sdspaceb','sdproj','Archived');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('sddoca','sdproj','sdspacea','sdm1'),('sddocb','sdproj','sdspaceb','sdm2');
  INSERT INTO document_variants(document_id,locale) VALUES('sddoca','en'),('sddocb','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('sddoca','en',1,'sdw1','Kept guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"sdp1","content":[{"type":"text","text":"Space A body"}]},{"type":"image","id":"sdimg1","attrs":{"assetId":"sdasset","altText":"kept alt"}}]}'),
-  ('sddocb','en',1,'sdw2','Archived guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"sdp2","content":[{"type":"text","text":"Space B body"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('sddoca','en',1,'sdw1','Kept guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"sdp1","content":[{"type":"text","text":"Space A body"}]},{"type":"image","id":"sdimg1","attrs":{"assetId":"sdasset","altText":"kept alt"}}]}'),
+  ('sddocb','en',1,'sdw2','Archived guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"sdp2","content":[{"type":"text","text":"Space B body"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id IN ('sddoca','sddocb');
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('sdasset','sdproj','Logo','alt')`)
 	exec(`INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('sdasset',1,$1,'image/png',$2,$3)`,

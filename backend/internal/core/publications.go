@@ -16,14 +16,15 @@ import (
 	"github.com/oapi-codegen/nullable"
 )
 
-// P3-T005: immutable Publication snapshot generation. One transaction reads the
-// Site draft (sources, navigation, theme, locale policy, product-version
-// context) under the Site write lock, materializes the ADR-021 funnel into a
-// Publication Manifest V1, validates the snapshot invariants and stores the
-// result write-once. Nothing here builds artifacts, previews, activates or
-// rolls back (P3-T006..T009) and the Site's current Publication pointer never
-// changes; the stored effective theme keeps the full eight-token set for the
-// future activation baseline while the V1 manifest carries its frozen subset.
+// P3-T005 (upgraded to V3 by P2-T082 / ADR-057): immutable Publication snapshot
+// generation. One transaction reads the Site draft (sources, navigation, theme,
+// locale policy) under the Site write lock, materializes the ADR-021 funnel into
+// a Publication Manifest V3 (and FAQ Payload V3), validates the snapshot
+// invariants via publicationcontract.ValidateV3 and stores the result
+// write-once. Nothing here builds artifacts, previews, activates or rolls back
+// and the Site's current Publication pointer never changes; the stored effective
+// theme keeps the full eight-token set for the future activation baseline while
+// the V3 manifest carries its frozen subset.
 const selectPublication = `SELECT id,site_id,project_id,snapshot_no,manifest,effective_theme,summary,created_by,created_at,metadata_version FROM publications`
 
 type publicationRow struct {
@@ -71,7 +72,6 @@ type pinnedFunnel struct {
 	documentSlugs   map[string]*string
 	sourceSpaces    map[string]bool // explicit space sources (incl. archived entries)
 	sourceDocuments map[string]bool // documents explicitly listed through a subtree source
-	productVersion  string
 	faqs            *faqFunnel
 	apis            *apiFunnel
 }
@@ -174,8 +174,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 
 	targets := draft.EnabledLocales
 	defaultKey := normalizeLocale(draft.DefaultLocale)
-	productVersion := f.productVersion
-	apiSet, err := s.apiSourceCandidates(project, entries, productVersion)
+	apiSet, err := s.apiSourceCandidates(project, entries)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +239,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			return nil, e
 		}
 		rows.Close()
-		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience,dr.applicable_product_version_ids FROM document_revisions dr
+		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience FROM document_revisions dr
 		JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
 		WHERE dr.document_id = ANY($1)`, ids)
 		if e != nil {
@@ -248,8 +247,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 		for rows.Next() {
 			var document, locale, title, audience string
-			var applicability []byte
-			if e := rows.Scan(&document, &locale, &title, &audience, &applicability); e != nil {
+			if e := rows.Scan(&document, &locale, &title, &audience); e != nil {
 				rows.Close()
 				return nil, e
 			}
@@ -257,9 +255,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			if approved[key] == nil {
 				approved[key] = map[string]approvedRevision{}
 			}
-			var versions []string
-			_ = json.Unmarshal(applicability, &versions)
-			approved[key][document] = approvedRevision{title: title, audience: audience, applicable: versions}
+			approved[key][document] = approvedRevision{title: title, audience: audience}
 		}
 		if e := rows.Err(); e != nil {
 			rows.Close()
@@ -267,24 +263,13 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 		rows.Close()
 	}
-	covers := func(revision approvedRevision) bool {
-		if productVersion == "" {
-			return true
-		}
-		for _, candidate := range revision.applicable {
-			if candidate == productVersion {
-				return true
-			}
-		}
-		return false
-	}
 	native := func(document, key string) *approvedRevision {
 		variant, has := variants[key][document]
 		if !has || variant.state == "archived" || variant.approved == 0 {
 			return nil
 		}
 		revision, ok := approved[key][document]
-		if !ok || !covers(revision) {
+		if !ok {
 			return nil
 		}
 		return &revision
@@ -316,11 +301,9 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			case variant.state == "archived":
 				f.summary.ExcludedArchivedVariant++
 				f.excluded[key][document] = "target_archived"
-			case variant.approved == 0:
+			default:
 				f.summary.HiddenNoApprovedRevision++
 				f.excluded[key][document] = "target_unapproved"
-			default:
-				f.excluded[key][document] = "version_excluded"
 			}
 			f.summary.Hidden++
 			f.hidden[key] = append(f.hidden[key], map[string]any{"kind": "document", "documentId": document, "spaceId": spaces[document], "targetLocale": target, "reason": "missing_approved_translation"})
@@ -452,9 +435,8 @@ type pinnedDocument struct {
 }
 
 type approvedRevision struct {
-	title      string
-	audience   string
-	applicable []string
+	title    string
+	audience string
 }
 
 type docVariant struct {
@@ -963,9 +945,9 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				case "apiRef":
 					// ADR-038: an apiRef consumer binds the exact Revision the
 					// current API funnel froze for this target locale. A
-					// reference outside that fixed set (unknown, archived,
-					// unusable revision or product-version mismatch) is
-					// inconsistent instead of silently resolving "latest".
+					// reference outside that fixed set (unknown, archived, or
+					// unusable revision) is inconsistent instead of silently
+					// resolving "latest".
 					attrs, _ := block["attrs"].(map[string]any)
 					apiDefinitionId, _ := attrs["apiDefinitionId"].(string)
 					var definitionRevision int64
@@ -1104,8 +1086,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				if reject != nil {
 					return snapshotIssues(*reject), nil
 				}
-				// FAQ first version keeps V1 payload bindings only; documentRefs
-				// in an answer never freeze an excerpt.
+				// FAQ payload upgrades to V3 alongside Publication V3 (ADR-057);
+				// documentRefs in an answer never freeze an excerpt.
 				resolution, err := resolver.resolveSource(sourceFAQMode, "faq", faq, pin.actual, pin.target, pin.revision, answerBody, pin.question)
 				if err != nil {
 					if errors.Is(err, errDuplicateExcerptSource) {
@@ -1121,19 +1103,14 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						"categoryId": category.id, "name": category.name, "sortOrder": category.sortOrder,
 					})
 				}
-				applicable := pin.applicable
-				if applicable == nil {
-					applicable = []string{}
-				}
 				payload := map[string]any{
-					"schema": "faq-payload", "version": 1,
+					"schema": "faq-payload", "version": 3,
 					"projectId": project, "faqId": faq, "revision": pin.revision,
 					"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
 					"question": pin.question, "audience": pin.audience,
-					"applicableProductVersionIds": applicable,
-					"answer":                      readerAnswer,
-					"bindings":                    bindings,
-					"categories":                  categories,
+					"answer":     readerAnswer,
+					"bindings":   bindings,
+					"categories": categories,
 				}
 				payloadJSON, err := json.Marshal(payload)
 				if err != nil {
@@ -1319,14 +1296,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if err != nil {
 		return nil, err
 	}
-	productVersionValue := any(nil)
-	if funnel.productVersion != "" {
-		var label string
-		if e := s.tx.QueryRow(s.ctx, "SELECT name FROM project_versions WHERE id=$1 AND project_id=$2", funnel.productVersion, project).Scan(&label); e != nil {
-			return snapshotIssues([2]string{"/productVersionId", "inconsistent"}), nil
-		}
-		productVersionValue = map[string]any{"productVersionId": funnel.productVersion, "label": label}
-	}
 	hiddenList := []map[string]any{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
@@ -1366,32 +1335,31 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		missingPolicy = "fallback-to-default"
 	}
 	manifest := map[string]any{
-		"schema": "publication", "version": 2, "publicationId": publicationID,
-		"site":           map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
-		"theme":          manifestTheme,
-		"locales":        map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
-		"productVersion": productVersionValue,
-		"navigation":     manifestNavigation,
-		"documents":      manifestDocuments,
-		"snippets":       snippetList,
-		"faqs":           manifestFaqs,
-		"apis":           manifestApis,
-		"assets":         manifestAssets,
-		"resolution":     map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
-		"excerpts":       excerpts,
+		"schema": "publication", "version": 3, "publicationId": publicationID,
+		"site":       map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
+		"theme":      manifestTheme,
+		"locales":    map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
+		"navigation": manifestNavigation,
+		"documents":  manifestDocuments,
+		"snippets":   snippetList,
+		"faqs":       manifestFaqs,
+		"apis":       manifestApis,
+		"assets":     manifestAssets,
+		"resolution": map[string]any{"hidden": hiddenList, "archivedSpaces": archivedOrder},
+		"excerpts":   excerpts,
 	}
 	manifestJSON, err := json.Marshal(manifest)
 	if err != nil {
 		return nil, err
 	}
-	// Self-check the new snapshot against the same frozen V2 closure the
+	// Self-check the new snapshot against the same frozen V3 closure the
 	// Worker enforces, so a resolver defect can never become a stored build.
 	selfFiles := map[string][]byte{}
 	for _, payload := range faqPayloadRows {
 		selfFiles[payload.path] = payload.content
 	}
-	if err = publicationcontract.ValidateV2(manifestJSON, selfFiles); err != nil {
-		return nil, fmt.Errorf("generated publication V2 manifest is invalid: %w", err)
+	if err = publicationcontract.ValidateV3(manifestJSON, selfFiles); err != nil {
+		return nil, fmt.Errorf("generated publication V3 manifest is invalid: %w", err)
 	}
 	summaryJSON, _ := json.Marshal(summary)
 	diagnosticsJSON, err := json.Marshal(referenceDiagnostics)

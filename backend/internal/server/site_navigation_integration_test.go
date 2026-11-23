@@ -52,8 +52,6 @@ func TestSiteNavigationIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('nvo','nvad','administrator'),('nvo','nvown','viewer'),('nvo','nvviewer','viewer'),('nvo','nveditor','editor');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('nvp','nvo','Navigation','en','nv0'),('nvp2','nvo','Other','en','nv0');
  INSERT INTO project_memberships VALUES('nvp','nvad','administrator'),('nvp','nvown','viewer'),('nvp','nvviewer','viewer'),('nvp','nveditor','editor'),('nvp2','nvad','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('nvv','nvp','v1','One','active','nv1'),('nvv2','nvp','v2','Two','active','nv2');
- UPDATE projects SET default_product_version_id='nvv' WHERE id='nvp';
  INSERT INTO spaces(id,project_id,name) VALUES('nvsp1','nvp','One'),('nvsp2','nvp','Two'),('nvsp3','nvp','Three'),('nvx','nvp2','Foreign');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
    ('nd1','nvp','nvsp1','m1'),('nd2','nvp','nvsp1','m2'),('nd3','nvp','nvsp1','m3'),('nd4','nvp','nvsp1','m4'),
@@ -80,17 +78,17 @@ func TestSiteNavigationIntegration(t *testing.T) {
    ('nd3','en','draft',NULL),('nd3','zh-CN','draft',NULL),('nd4','zh-CN','draft',NULL),
    ('nd5','en','draft',NULL),('nd5','zh-CN','draft',NULL),('nd6','en','draft',NULL),
    ('nd7','en','draft',NULL),('nd8','en','draft',NULL),('nd9','en','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-   ('nd1','en','wc1','Guide','Public','["nvv"]','` + body + `'),('nd2','en','wc2','Draft','Public','["nvv"]','` + body + `');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('nd1','en',1,'wc1','Guide','Public','["nvv"]','` + body + `'),
-   ('nd3','en',1,'w3','Other version','Public','["nvv2"]','` + body + `'),
-   ('nd3','zh-CN',1,'w3z','其他版本','Public','["nvv2"]','` + body + `'),
-   ('nd4','zh-CN',1,'w4','指南','Public','["nvv"]','` + body + `'),
-   ('nd5','en',1,'w5','Old','Public','["nvv"]','` + body + `'),
-   ('nd5','zh-CN',1,'w5z','旧内容','Public','["nvv"]','` + body + `'),
-   ('nd6','en',1,'w6','Six','Public','["nvv"]','` + body + `'),
-   ('nd8','en',1,'w8','Archived space','Public','["nvv"]','` + body + `');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+   ('nd1','en','wc1','Guide','Public','` + body + `'),('nd2','en','wc2','Draft','Public','` + body + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('nd1','en',1,'wc1','Guide','Public','` + body + `'),
+   ('nd3','en',1,'w3','Other version','Public','` + body + `'),
+   ('nd3','zh-CN',1,'w3z','其他版本','Public','` + body + `'),
+   ('nd4','zh-CN',1,'w4','指南','Public','` + body + `'),
+   ('nd5','en',1,'w5','Old','Public','` + body + `'),
+   ('nd5','zh-CN',1,'w5z','旧内容','Public','` + body + `'),
+   ('nd6','en',1,'w6','Six','Public','` + body + `'),
+   ('nd8','en',1,'w8','Archived space','Public','` + body + `');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('nd1','nd3','nd4','nd6','nd8')
    OR (document_id='nd5' AND locale IN ('en','zh-CN'));`)
 	exec("UPDATE document_variants SET editorial_state='archived' WHERE document_id='nd5'")
@@ -210,7 +208,6 @@ func TestSiteNavigationIntegration(t *testing.T) {
 	draft["enabledLocales"] = []string{"en", "zh-CN"}
 	draft["missingLocalePolicy"] = "fallback"
 	draft["fallbackLocale"] = "zh-CN"
-	draft["productVersionId"] = "nvv"
 	saved := request("PUT", path+"/draft", "nvad", draft, tag(created))
 	want(saved, 200, "")
 	// Sources: the palette covers nvcA (via nvsp1) and nvcC (plus its child nvcC_sub),
@@ -342,17 +339,22 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		if kids["nd1"]["route"] != "/docs/col/page-42c6813b3a" {
 			t.Fatal("generated route derives from the collection route", kids["nd1"])
 		}
+		if _, hasPV := r.body["productVersionId"]; hasPV {
+			t.Fatal("unexpected productVersionId on navigation resolution", r.body)
+		}
 		c2 := nodes["c2"]
-		if c2 == nil || c2["generatedCount"] != float64(2) || c2["publishableCount"] != float64(0) {
-			t.Fatal("version/archived children", c2)
+		if c2 == nil || c2["generatedCount"] != float64(2) || c2["publishableCount"] != float64(1) {
+			t.Fatal("publishable/archived children", c2)
 		}
 		reasons := map[string]any{}
+		publishable := map[string]any{}
 		for _, raw := range c2["children"].([]any) {
 			k := raw.(map[string]any)
 			reasons[k["documentId"].(string)] = k["unusableReason"]
+			publishable[k["documentId"].(string)] = k["publishable"]
 		}
-		if reasons["nd3"] != "version_mismatch" || reasons["nd5"] != "archived_variant" {
-			t.Fatal("unusable reasons", reasons)
+		if publishable["nd3"] != true || reasons["nd3"] != nil || reasons["nd5"] != "archived_variant" {
+			t.Fatal("unusable reasons", publishable, reasons)
 		}
 		if len(r.body["lostSources"].([]any)) != 0 || len(r.body["conflicts"].([]any)) != 0 {
 			t.Fatal("clean tree must report neither", r.body["lostSources"], r.body["conflicts"])
@@ -480,18 +482,18 @@ func TestSiteNavigationIntegration(t *testing.T) {
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
    ('nvd_1','en','draft',NULL),('nvd_2','en','draft',NULL),('nvd_3','en','draft',NULL),
    ('nvd_4','en','draft',NULL),('nvd_5','en','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-   ('nvd_1','en','nwc1','First','Public','["nvv"]','` + body + `'),
-   ('nvd_2','en','nwc2','Second','Public','["nvv"]','` + body + `'),
-   ('nvd_3','en','nwc3','Third','Public','["nvv"]','` + body + `'),
-   ('nvd_4','en','nwc4','Fourth','Public','["nvv"]','` + body + `'),
-   ('nvd_5','en','nwc5','Fifth','Public','["nvv"]','` + body + `');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('nvd_1','en',1,'nw1','First','Public','["nvv"]','` + body + `'),
-   ('nvd_2','en',1,'nw2','Second','Public','["nvv"]','` + body + `'),
-   ('nvd_3','en',1,'nw3','Third','Public','["nvv"]','` + body + `'),
-   ('nvd_4','en',1,'nw4','Fourth','Public','["nvv"]','` + body + `'),
-   ('nvd_5','en',1,'nw5','Fifth','Public','["nvv"]','` + body + `');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+   ('nvd_1','en','nwc1','First','Public','` + body + `'),
+   ('nvd_2','en','nwc2','Second','Public','` + body + `'),
+   ('nvd_3','en','nwc3','Third','Public','` + body + `'),
+   ('nvd_4','en','nwc4','Fourth','Public','` + body + `'),
+   ('nvd_5','en','nwc5','Fifth','Public','` + body + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('nvd_1','en',1,'nw1','First','Public','` + body + `'),
+   ('nvd_2','en',1,'nw2','Second','Public','` + body + `'),
+   ('nvd_3','en',1,'nw3','Third','Public','` + body + `'),
+   ('nvd_4','en',1,'nw4','Fourth','Public','` + body + `'),
+   ('nvd_5','en',1,'nw5','Fifth','Public','` + body + `');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('nvd_1','nvd_2','nvd_3','nvd_4','nvd_5');`)
 		curSrc := request("GET", path+"/sources", "nvown", nil, nil)
 		want(curSrc, 200, "")

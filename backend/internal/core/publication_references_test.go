@@ -93,4 +93,22 @@ func TestFrozenDocumentLinks(t *testing.T) {
 			})
 		}
 	}
+
+	// Publication V3 + FAQ Payload V3 compatibility: valid V3 passes; malformed
+	// or orphan document binding in V3 fails.
+	v3Manifest := read("publication-schema", "fixtures", "v3", "valid.json")
+	v3Faq := read("publication-schema", "examples", "faq-payload-v3.json")
+	v3Files := map[string][]byte{"faq/faq-1-r7.json": v3Faq}
+	if !ValidPublicationDocumentReferences(v3Manifest, v3Files) {
+		t.Fatal("V3 manifest and V3 FAQ payload rejected")
+	}
+	var brokenV3 map[string]any
+	decode(v3Manifest, &brokenV3)
+	docBindings := manifestEntries(brokenV3["documents"])[0]["bindings"].(map[string]any)
+	docBindings["documents"] = append(docBindings["documents"].([]any), map[string]any{
+		"blockId": "orphan-block", "documentId": "doc-missing", "targetLocale": "en",
+	})
+	if ValidPublicationDocumentReferences(encode(brokenV3), v3Files) {
+		t.Fatal("V3 manifest with invalid document binding accepted")
+	}
 }

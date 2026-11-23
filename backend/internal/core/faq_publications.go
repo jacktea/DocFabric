@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/json"
 	"errors"
 	"sort"
 
@@ -134,7 +133,6 @@ type faqPin struct {
 	revision   int64
 	question   string
 	audience   string
-	applicable []string
 	answer     map[string]any
 	categories []faqCategoryRef
 	route      string
@@ -152,12 +150,11 @@ type faqFunnel struct {
 }
 
 type faqVariantInfo struct {
-	state      string
-	approved   bool
-	revision   int64
-	question   string
-	audience   string
-	applicable []string
+	state    string
+	approved bool
+	revision int64
+	question string
+	audience string
 }
 
 func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraft, set faqSourceSet) (*faqFunnel, error) {
@@ -181,7 +178,7 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 		return f, nil
 	}
 	rows, err := s.tx.Query(s.ctx, `SELECT fv.faq_id,fv.locale,fv.editorial_state,fv.approved_revision,
- fr.question,fr.audience,fr.applicable_product_version_ids
+ fr.question,fr.audience
  FROM faq_variants fv
  LEFT JOIN faq_revisions fr ON fr.faq_id=fv.faq_id AND fr.locale=fv.locale AND fr.revision_no=fv.approved_revision
  WHERE fv.faq_id = ANY($1)`, ids)
@@ -193,8 +190,7 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 		var faq, locale, state string
 		var approved *int64
 		var question, audience *string
-		var applicability *[]byte
-		if err := rows.Scan(&faq, &locale, &state, &approved, &question, &audience, &applicability); err != nil {
+		if err := rows.Scan(&faq, &locale, &state, &approved, &question, &audience); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -213,9 +209,6 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 		if audience != nil {
 			info.audience = *audience
 		}
-		if applicability != nil {
-			_ = json.Unmarshal(*applicability, &info.applicable)
-		}
 		variants[key][faq] = info
 	}
 	if err := rows.Err(); err != nil {
@@ -225,21 +218,9 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 	rows.Close()
 
 	defaultKey := normalizeLocale(draft.DefaultLocale)
-	productVersion := ""
-	covers := func(info faqVariantInfo) bool {
-		if productVersion == "" {
-			return true
-		}
-		for _, candidate := range info.applicable {
-			if candidate == productVersion {
-				return true
-			}
-		}
-		return false
-	}
 	native := func(faq, key string) *faqVariantInfo {
 		info, has := variants[key][faq]
-		if !has || info.state == "archived" || !info.approved || !covers(info) {
+		if !has || info.state == "archived" || !info.approved {
 			return nil
 		}
 		return &info
@@ -264,7 +245,7 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 				f.pinned[key][faq] = &faqPin{
 					faq: faq, target: target, actual: target, revision: info.revision,
 					question: info.question, audience: info.audience,
-					applicable: info.applicable, categories: set.categories[faq],
+					categories: set.categories[faq],
 				}
 				f.summary.Visible++
 				continue
@@ -274,7 +255,7 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 				f.pinned[key][faq] = &faqPin{
 					faq: faq, target: target, actual: draft.DefaultLocale, fallback: true,
 					revision: info.revision, question: info.question, audience: info.audience,
-					applicable: info.applicable, categories: set.categories[faq],
+					categories: set.categories[faq],
 				}
 				f.summary.Visible++
 				f.summary.Fallback++

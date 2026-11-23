@@ -145,20 +145,20 @@ func TestDocumentHealthIntegration(t *testing.T) {
   ('hvdoc','en'),('hvdoc2','en'),('hvtarget','en'),
   ('hvunapproved','en'),('hvarchdoc','en'),
   ('hvpublishdoc','en'),('hvforeign','en');`)
-	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-  ('hvdoc','en','hw1','Broken','Public','[]',$1),
-  ('hvdoc2','en','hw2','Deduped','Public','[]',$2),
-  ('hvtarget','en','hw3','Target','Public','[]',$3),
-  ('hvunapproved','en','hw4','Unapproved','Public','[]',$4),
-  ('hvarchdoc','en','hw5','Archived','Internal','[]',$4),
-  ('hvpublishdoc','en','hw6','Publish','Public','[]',$5),
-  ('hvforeign','en','hw7','Foreign','Public','[]',$4)`,
+	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('hvdoc','en','hw1','Broken','Public',$1),
+  ('hvdoc2','en','hw2','Deduped','Public',$2),
+  ('hvtarget','en','hw3','Target','Public',$3),
+  ('hvunapproved','en','hw4','Unapproved','Public',$4),
+  ('hvarchdoc','en','hw5','Archived','Internal',$4),
+  ('hvpublishdoc','en','hw6','Publish','Public',$5),
+  ('hvforeign','en','hw7','Foreign','Public',$4)`,
 		string(brokenJSON), string(simpleJSON), string(anchorJSON), string(simpleJSON), string(publishJSON))
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('hvdoc','en',1,'hw1','Broken','Public','[]',$1),('hvdoc','en',2,'hw1','Review','Public','[]',$6),
-  ('hvdoc2','en',1,'hw2','Deduped','Public','[]',$2),('hvtarget','en',1,'hw3','Target','Public','[]',$3),
-  ('hvarchdoc','en',1,'hw5','Archived','Internal','[]',$4),
-  ('hvpublishdoc','en',1,'hw6','Publish','Public','[]',$5),('hvforeign','en',1,'hw7','Foreign','Public','[]',$4)`,
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('hvdoc','en',1,'hw1','Broken','Public',$1),('hvdoc','en',2,'hw1','Review','Public',$6),
+  ('hvdoc2','en',1,'hw2','Deduped','Public',$2),('hvtarget','en',1,'hw3','Target','Public',$3),
+  ('hvarchdoc','en',1,'hw5','Archived','Internal',$4),
+  ('hvpublishdoc','en',1,'hw6','Publish','Public',$5),('hvforeign','en',1,'hw7','Foreign','Public',$4)`,
 		string(brokenJSON), string(simpleJSON), string(anchorJSON), string(simpleJSON), string(publishJSON), string(reviewJSON))
 	exec(`UPDATE document_variants v SET editorial_state=u.state::core_editorial_state,approved_revision=u.approved,review_revision=u.review
  FROM (VALUES ('hvdoc','in_review',1,2),('hvdoc2','approved',1,1),('hvtarget','approved',1,NULL::integer),
@@ -169,12 +169,12 @@ func TestDocumentHealthIntegration(t *testing.T) {
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('hvasset','hvp','Diagram','Diagram');
  INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES
   ('hvasset',1,'hv/asset/v1','image/png',0,repeat('0',64));
- INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,lifecycle,metadata_version) VALUES
-  ('hvapi','hvp','health-api','Health API','Healthy.','[]','active','ha1'),
-  ('hvarchapi','hvp','archived-api','Archived API','Archived.','[]','active','ha2'),
-  ('hvmissingapi','hvp','missing-api','Missing API','No revision.','[]','active','ha3'),
-  ('hvinvalidapi','hvp','invalid-api','Invalid API','Invalid.','[]','active','ha4'),
-  ('hvforeignapi','hvfp','foreign-api','Foreign API','Foreign.','[]','active','ha5');`)
+ INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version) VALUES
+  ('hvapi','hvp','health-api','Health API','Healthy.','active','ha1'),
+  ('hvarchapi','hvp','archived-api','Archived API','Archived.','active','ha2'),
+  ('hvmissingapi','hvp','missing-api','Missing API','No revision.','active','ha3'),
+  ('hvinvalidapi','hvp','invalid-api','Invalid API','Invalid.','active','ha4'),
+  ('hvforeignapi','hvfp','foreign-api','Foreign API','Foreign.','active','ha5');`)
 	exec(`INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES
   ('hvsnip',1,'en',$1,clock_timestamp(),'hvadmin'),('hvsnip',2,'en',$1,NULL,NULL)`, string(simpleJSON))
 	exec(`INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,stats,validation,imported_by,byte_size,sha256) VALUES

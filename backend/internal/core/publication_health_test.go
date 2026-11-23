@@ -141,3 +141,45 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPublicationHealthStrictBindingModeAcrossManifestVersions(t *testing.T) {
+	sourceBody := map[string]any{
+		"schema": "kdoc", "version": 1, "type": "document",
+		"content": []any{
+			map[string]any{"type": "documentRef", "id": "ref-doc", "attrs": map[string]any{"documentId": "missing-doc", "blockId": "b-1"}},
+		},
+	}
+	emptyBindings := map[string]any{"documents": []any{}, "snippets": []any{}, "assets": []any{}, "apis": []any{}}
+
+	for _, tc := range []struct {
+		version    float64
+		wantIssues int
+	}{
+		{version: 1, wantIssues: 1}, // V1 strict binding rejects missing document binding
+		{version: 2, wantIssues: 0}, // V2 allows degraded documentRef without binding
+		{version: 3, wantIssues: 0}, // V3 preserves V2 non-strict excerpt degradation
+	} {
+		manifest := map[string]any{
+			"schema":  "publication",
+			"version": tc.version,
+			"documents": []any{
+				map[string]any{
+					"documentId": "source",
+					"locale":     map[string]any{"target": "en", "actual": "en", "fallback": false},
+					"body":       sourceBody,
+					"bindings":   emptyBindings,
+				},
+			},
+		}
+		closure := publicationHealthClosure(manifest)
+		collector := &publicationIssueCollector{
+			closure: closure,
+			strict:  manifestNumber(manifest, "version") == 1,
+			issues:  []coreapi.PublicationHealthIssue{},
+		}
+		collector.checkBindings("/documents/source", "en", "en", "Source Doc", sourceBody, emptyBindings)
+		if len(collector.issues) != tc.wantIssues {
+			t.Fatalf("manifest version %v issues=%d, want %d (%#v)", tc.version, len(collector.issues), tc.wantIssues, collector.issues)
+		}
+	}
+}

@@ -85,21 +85,20 @@ func TestApiPublicationIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('aporg','apadmin','administrator'),('apo2','apadmin','administrator');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('approj','aporg','API Site','en','ap0'),('apro2','apo2','Other','en','ap02');
  INSERT INTO project_memberships VALUES('approj','apadmin','administrator'),('apro2','apadmin','administrator');
- INSERT INTO project_versions(id,project_id,name,key,metadata_version) VALUES('apv1','approj','AirPLM 9.0','9.0','apv1'),('apv2','apro2','Other 1.0','1.0','apv2');
  INSERT INTO spaces(id,project_id,name) VALUES('apspace','approj','Guides'),('apotherspace','apro2','Other');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('apdoc','approj','apspace','ap1'),('apotherdoc','apro2','apotherspace','ap-other-1');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES('apdoc','en','draft',NULL),('apotherdoc','en','draft',NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('apdoc','en',1,'apwc1','Related guide','Public','[]',$1);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('apdoc','en',1,'apwc1','Related guide','Public',$1);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='apdoc' AND locale='en';
- INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,lifecycle,metadata_version) VALUES
- ('apok','approj','accounts-api','Accounts API','Accounts and balances.','["apv1"]','active','ad1'),
- ('apinvalid','approj','legacy-api','Legacy API','Old surface.','[]','active','ad2'),
- ('apmissing','approj','pending-api','Pending API','No revision yet.','[]','active','ad3'),
- ('apversion','approj','beta-api','Beta API','Other product line.','["apv2"]','active','ad4'),
- ('apvar','approj','staff-api','Staff API','Staff surface.','["apv1"]','active','ad5'),
- ('aparchived','approj','retired-api','Retired API','Retired.','[]','active','ad6'),
- ('apforeign','apro2','foreign-api','Foreign API','Other project.','[]','active','ad7');
+ INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version) VALUES
+ ('apok','approj','accounts-api','Accounts API','Accounts and balances.','active','ad1'),
+ ('apinvalid','approj','legacy-api','Legacy API','Old surface.','active','ad2'),
+ ('apmissing','approj','pending-api','Pending API','No revision yet.','active','ad3'),
+ ('apversion','approj','beta-api','Beta API','Other product line.','active','ad4'),
+ ('apvar','approj','staff-api','Staff API','Staff surface.','active','ad5'),
+ ('aparchived','approj','retired-api','Retired API','Retired.','active','ad6'),
+ ('apforeign','apro2','foreign-api','Foreign API','Other project.','active','ad7');
  INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,stats,validation,imported_by,byte_size,sha256,created_at) VALUES
  ('apok',1,'1.3.0','3.0.3','yaml',$2,'{}','{"state":"valid"}','apadmin',$3,$4,clock_timestamp()-interval '2 days'),
  ('apok',2,'1.4.0','3.0.3','yaml',$2,'{}','{"state":"valid"}','apadmin',$3,$4,clock_timestamp()-interval '1 day'),
@@ -197,7 +196,6 @@ func TestApiPublicationIntegration(t *testing.T) {
 	_, siteTag, siteRead := request("apadmin", "GET", base, nil, nil)
 	draft := siteRead["draft"].(map[string]any)
 	draft["enabledLocales"] = []string{"en", "zh"}
-	draft["productVersionId"] = "apv1"
 	draft["missingLocalePolicy"] = "hide"
 	status, _, saved := request("apadmin", "PUT", base+"/draft", draft, map[string]string{"If-Match": siteTag})
 	want(status, saved, 200, "")
@@ -232,10 +230,12 @@ func TestApiPublicationIntegration(t *testing.T) {
 	status, _, resolution := request("apadmin", "GET", base+"/sources/resolution", nil, nil)
 	want(status, resolution, 200, "")
 	apiResolution := resolution["apis"].(map[string]any)
-	if apiResolution["definitions"] != float64(6) || apiResolution["candidates"] != float64(2) ||
-		apiResolution["publishedRevisions"] != float64(4) || apiResolution["noUsableRevision"] != float64(3) ||
-		apiResolution["excludedInvalidRevision"] != float64(1) || apiResolution["excludedMissingRevision"] != float64(1) ||
-		apiResolution["excludedVersionMismatch"] != float64(1) {
+	if _, hasVersionMismatch := apiResolution["excludedVersionMismatch"]; hasVersionMismatch {
+		t.Fatalf("unexpected excludedVersionMismatch on API resolution: %v", apiResolution)
+	}
+	if apiResolution["definitions"] != float64(6) || apiResolution["candidates"] != float64(3) ||
+		apiResolution["publishedRevisions"] != float64(6) || apiResolution["noUsableRevision"] != float64(2) ||
+		apiResolution["excludedInvalidRevision"] != float64(1) || apiResolution["excludedMissingRevision"] != float64(1) {
 		t.Fatalf("API draft funnel wrong: %v", apiResolution)
 	}
 	archived := apiResolution["archivedDefinitions"].([]any)
@@ -269,8 +269,14 @@ func TestApiPublicationIntegration(t *testing.T) {
 	if err := json.Unmarshal([]byte(manifestText), &manifest); err != nil {
 		t.Fatal(err)
 	}
+	if manifest["schema"] != "publication" || manifest["version"] != float64(3) {
+		t.Fatalf("manifest schema/version wrong: schema=%v version=%v", manifest["schema"], manifest["version"])
+	}
+	if _, hasPV := manifest["productVersion"]; hasPV {
+		t.Fatalf("V3 manifest must not contain productVersion: %v", manifest["productVersion"])
+	}
 	apis := manifest["apis"].([]any)
-	if len(apis) != 4 {
+	if len(apis) != 6 {
 		t.Fatalf("manifest apis wrong: %d", len(apis))
 	}
 	for _, raw := range apis {
@@ -305,12 +311,12 @@ func TestApiPublicationIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	apiSummary := summary["apis"].(map[string]any)
-	if apiSummary["definitions"] != float64(2) || apiSummary["published"] != float64(2) ||
-		apiSummary["entries"] != float64(4) || apiSummary["noUsableRevision"] != float64(3) {
+	if apiSummary["definitions"] != float64(3) || apiSummary["published"] != float64(3) ||
+		apiSummary["entries"] != float64(6) || apiSummary["noUsableRevision"] != float64(2) {
 		t.Fatalf("API snapshot summary wrong: %v", apiSummary)
 	}
 	payloadRows := scalar(`SELECT count(*)::text FROM publication_api_payloads WHERE publication_id=$1`, publication)
-	if payloadRows != "4" {
+	if payloadRows != "6" {
 		t.Fatalf("API payload rows wrong: %s", payloadRows)
 	}
 	payloadText := func(definition, locale string) string {
@@ -378,7 +384,7 @@ func TestApiPublicationIntegration(t *testing.T) {
 			apiFiles++
 		}
 	}
-	if len(zr.File) != 6 || apiFiles != 4 {
+	if len(zr.File) != 8 || apiFiles != 6 {
 		t.Fatalf("artifact file set wrong: %d total / %d API payloads", len(zr.File), apiFiles)
 	}
 	status, _, comparison := request("apadmin", "GET", base+"/builds/"+build1+"/activation", nil, nil)
@@ -390,7 +396,7 @@ func TestApiPublicationIntegration(t *testing.T) {
 	status, publicHead := publicRequest("/public/sites/" + site + "/publication")
 	want(status, publicHead, 200, "")
 	publicApis := publicHead["manifest"].(map[string]any)["apis"].([]any)
-	if len(publicApis) != 4 {
+	if len(publicApis) != 6 {
 		t.Fatal("public manifest lost API entries")
 	}
 	path := ""
@@ -424,7 +430,7 @@ func TestApiPublicationIntegration(t *testing.T) {
 	}
 	status, _, resolution2 := request("apadmin", "GET", base+"/sources/resolution", nil, nil)
 	want(status, resolution2, 200, "")
-	if resolution2["apis"].(map[string]any)["candidates"] != float64(2) {
+	if resolution2["apis"].(map[string]any)["candidates"] != float64(3) {
 		t.Fatalf("resolution drifted after new revision: %v", resolution2["apis"])
 	}
 	status, _, snapshot2 := request("apadmin", "POST", base+"/publications", map[string]any{}, nil)
@@ -443,7 +449,7 @@ func TestApiPublicationIntegration(t *testing.T) {
 	status, _, resolution3 := request("apadmin", "GET", base+"/sources/resolution", nil, nil)
 	want(status, resolution3, 200, "")
 	apis3 := resolution3["apis"].(map[string]any)
-	if apis3["candidates"] != float64(1) {
+	if apis3["candidates"] != float64(2) {
 		t.Fatalf("archived definition still candidate: %v", apis3)
 	}
 	archived3 := apis3["archivedDefinitions"].([]any)
@@ -461,16 +467,17 @@ func TestApiPublicationIntegration(t *testing.T) {
 	}
 
 	// ---- apiRef binds the exact frozen Revision; outside that set is 422 ----
-	// apok is archived and apversion is product-version mismatched, so apvar is
-	// the only fixed definition. A consumer referencing it binds r1 for the
-	// document's target locale; a consumer referencing apversion must not
-	// resolve "latest" or silently drop the block.
+	// apok is archived and apinvalid has an invalid latest revision, so apvar is
+	// one of the active fixed candidates while apinvalid is outside the funnel. A
+	// consumer referencing apvar binds r1 for the document's target locale; a
+	// consumer referencing apinvalid must not resolve an older valid revision or
+	// silently drop the block.
 	exec(`INSERT INTO spaces(id,project_id,name) VALUES('aprefspace','approj','Bindings'),('aprefbad','approj','Bad');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('aprefgood','approj','aprefspace','ap-ref-1'),('aprefbad','approj','aprefbad','ap-ref-2');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES('aprefgood','en','draft',NULL),('aprefbad','en','draft',NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('aprefgood','en',1,'ap-ref-wc','API reference','Public','["apv1"]',$1),
-        ('aprefbad','en',1,'ap-ref-wc-2','Bad reference','Public','["apv1"]',$2);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('aprefgood','en',1,'ap-ref-wc','API reference','Public',$1),
+        ('aprefbad','en',1,'ap-ref-wc-2','Bad reference','Public',$2);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('aprefgood','aprefbad') AND locale='en'`,
 		jsonText(map[string]any{
 			"schema": "kdoc", "version": 1, "type": "document",
@@ -478,7 +485,7 @@ func TestApiPublicationIntegration(t *testing.T) {
 		}),
 		jsonText(map[string]any{
 			"schema": "kdoc", "version": 1, "type": "document",
-			"content": []any{map[string]any{"type": "apiRef", "id": "ap-ref-bad", "attrs": map[string]any{"apiDefinitionId": "apversion"}}},
+			"content": []any{map[string]any{"type": "apiRef", "id": "ap-ref-bad", "attrs": map[string]any{"apiDefinitionId": "apinvalid"}}},
 		}))
 	_, refTag, _ := request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, refSources := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{

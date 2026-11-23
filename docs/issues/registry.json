@@ -3861,14 +3861,21 @@
       "phase": 2,
       "epic": "P2-E19",
       "title": "发布构建升级 Publication V3 / FAQ V3 与移除站点版本过滤（Core + Worker）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T080",
         "P2-T081"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T082.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T082.md",
+      "baseline": "codex/retire-product-versions@f36e8bb4",
+      "started_at": "2026-11-23",
+      "completed_at": "2026-11-23",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T082.md"
+      ]
     },
     {
       "id": "P2-T083",

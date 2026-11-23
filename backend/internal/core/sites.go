@@ -156,15 +156,15 @@ func (s *projectSession) siteOwner(project, owner string) (*projectResponse, err
 	}
 	return nil, err
 }
-func (s *projectSession) validateSiteDraft(project string) (coreapi.SiteDraft, *projectResponse, error) {
+func (s *projectSession) validateSiteDraft() (coreapi.SiteDraft, *projectResponse, error) {
 	var d coreapi.SiteDraft
-	keys := []string{"name", "description", "basePath", "canonicalUrl", "defaultLocale", "enabledLocales", "missingLocalePolicy", "fallbackLocale", "productVersionId", "accessMode", "themePreset"}
+	keys := []string{"name", "description", "basePath", "canonicalUrl", "defaultLocale", "enabledLocales", "missingLocalePolicy", "fallbackLocale", "accessMode", "themePreset"}
 	if len(s.wire.body) != len(keys) {
 		return d, invalid(""), nil
 	}
 	for _, k := range keys {
 		v, ok := s.wire.body[k]
-		if !ok || (string(v) == "null" && k != "fallbackLocale" && k != "productVersionId") {
+		if !ok || (string(v) == "null" && k != "fallbackLocale") {
 			return d, invalid("/" + k), nil
 		}
 	}
@@ -381,7 +381,7 @@ func (s *projectSession) site(id, op string) (*projectResponse, error) {
 		}
 		r.site.OwnerDisplayName = nullable.NewNullableWithValue(ownerName)
 	} else {
-		d, reject, e := s.validateSiteDraft(project)
+		d, reject, e := s.validateSiteDraft()
 		if reject != nil || e != nil {
 			return reject, e
 		}

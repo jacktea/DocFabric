@@ -69,8 +69,6 @@ func TestSitePublicationsIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('pbo','pbad','administrator'),('pbo','pbown','viewer'),('pbo','pbviewer','viewer'),('pbo','pbeditor','editor');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('pbp','pbo','Publish','en','pb0'),('pbp2','pbo','Other','en','pb0');
  INSERT INTO project_memberships VALUES('pbp','pbad','administrator'),('pbp','pbown','viewer'),('pbp','pbviewer','viewer'),('pbp','pbeditor','editor'),('pbp2','pbad','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('pbv1','pbp','v1','One','active','pbv'),('pbv2','pbp','v2','Two','active','pbv');
- UPDATE projects SET default_product_version_id='pbv1' WHERE id='pbp';
  INSERT INTO spaces(id,project_id,name) VALUES('pbsp','pbp','Main'),('pbarch','pbp','Archive');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
    ('pbdoc1','pbp','pbsp','m1'),('pbdoc2','pbp','pbsp','m2'),('pbdoc3','pbp','pbsp','m3'),('pbdoc4','pbp','pbsp','m4'),
@@ -91,17 +89,17 @@ func TestSitePublicationsIntegration(t *testing.T) {
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
    ('pbdoc1','en','draft',NULL),('pbdoc2','en','draft',NULL),('pbdoc2','zh-CN','draft',NULL),('pbdoc3','zh-CN','draft',NULL),
    ('pbdoc4','en','draft',NULL),('pbdoc5','en','draft',NULL),('pbdoc6','en','draft',NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('pbdoc4','en',1,'w4','Draft only','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
-   ('pbdoc5','en',1,'w5','Archived space doc','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
-   ('pbdoc6','en',1,'w6','Other version','Public','["pbv2"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('pbdoc4','en',1,'w4','Draft only','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
+   ('pbdoc5','en',1,'w5','Archived space doc','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb),
+   ('pbdoc6','en',1,'w6','Other version','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc5','pbdoc6');
  UPDATE spaces SET lifecycle='archived' WHERE id='pbarch';`)
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('pbdoc1','en',1,'w1','Guide','Public','["pbv1"]',$1::jsonb),
-   ('pbdoc2','en',1,'w2','Basics','Public','["pbv1"]',$2::jsonb),
-   ('pbdoc2','zh-CN',1,'w2z','基础','Public','["pbv1"]',$3::jsonb),
-   ('pbdoc3','zh-CN',1,'w3z','其他指南','Public','["pbv1"]',$4::jsonb)`, pd1Body, pd2EnBody, pd2ZhBody, pd3ZhBody)
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('pbdoc1','en',1,'w1','Guide','Public',$1::jsonb),
+   ('pbdoc2','en',1,'w2','Basics','Public',$2::jsonb),
+   ('pbdoc2','zh-CN',1,'w2z','基础','Public',$3::jsonb),
+   ('pbdoc3','zh-CN',1,'w3z','其他指南','Public',$4::jsonb)`, pd1Body, pd2EnBody, pd2ZhBody, pd3ZhBody)
 	exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc1','pbdoc2','pbdoc3')`)
 	tokens := map[string]string{}
 	for _, user := range []string{"pbad", "pbown", "pbviewer", "pbeditor"} {
@@ -187,7 +185,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 	site := created.body["siteId"].(string)
 	base := "/sites/" + site
 	draft := func(policy, fallback string, access string) map[string]any {
-		body := map[string]any{"name": "Help", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": policy, "productVersionId": "pbv1", "accessMode": access, "themePreset": "help-center"}
+		body := map[string]any{"name": "Help", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": policy, "accessMode": access, "themePreset": "help-center"}
 		if fallback == "" {
 			body["fallbackLocale"] = nil
 		} else {
@@ -245,8 +243,8 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		exec(`INSERT INTO spaces(id,project_id,name) VALUES('pbpriv','pbp','Private');
 			 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pbdoc12','pbp','pbpriv','m12');
 			 INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('pbdoc12','en','draft');
-			 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-			   ('pbdoc12','en',1,'w12','Internal handbook','Internal','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc12-intro","content":[{"type":"text","text":"Internal only"}]}]}'::jsonb);
+			 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+			   ('pbdoc12','en',1,'w12','Internal handbook','Internal','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc12-intro","content":[{"type":"text","text":"Internal only"}]}]}'::jsonb);
 			 UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='pbdoc12';`)
 		withPrivate := append(append([]map[string]any{}, siteSources...), map[string]any{"kind": "space", "label": "Private", "spaceId": "pbpriv", "rootNodeId": nil})
 		privateSources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": withPrivate}, map[string]string{"If-Match": sources.etag})
@@ -320,19 +318,22 @@ func TestSitePublicationsIntegration(t *testing.T) {
 			t.Fatalf("missing summary %s", first.raw)
 		}
 		for field, expected := range map[string]float64{
-			"rawReferences": 7, "dedupedCandidates": 5, "visible": 4, "fallback": 0,
-			"hidden": 6, "hiddenMissingLocale": 4, "hiddenNoApprovedRevision": 1,
-			"excludedVersionMismatch": 1, "excludedArchivedVariant": 0, "archivedSpaces": 1,
+			"rawReferences": 7, "dedupedCandidates": 5, "visible": 5, "fallback": 0,
+			"hidden": 5, "hiddenMissingLocale": 4, "hiddenNoApprovedRevision": 1,
+			"excludedArchivedVariant": 0, "archivedSpaces": 1,
 			"navDroppedPages": 3, "navigationTrees": 2, "snippets": 1, "assets": 1,
 		} {
 			if summary[field] != expected {
 				t.Fatalf("summary %s: want %v got %v (%s)", field, expected, summary[field], first.raw)
 			}
 		}
+		if _, hasMismatch := summary["excludedVersionMismatch"]; hasMismatch {
+			t.Fatalf("unexpected excludedVersionMismatch on summary: %v", summary)
+		}
 		detail := request("GET", base+"/publications/"+publication, "pbown", nil, nil)
 		want(detail, 200, "")
 		manifest, _ := detail.body["manifest"].(map[string]any)
-		if manifest == nil || manifest["schema"] != "publication" || manifest["version"] != float64(2) {
+		if manifest == nil || manifest["schema"] != "publication" || manifest["version"] != float64(3) {
 			t.Fatalf("manifest envelope wrong %s", detail.raw)
 		}
 		// pd1 carries the legacy whole-document documentRef (no blockId); the
@@ -362,13 +363,12 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		if locales["default"] != "en" || locales["missingTranslation"] != "hide" {
 			t.Fatalf("locales lowering wrong %v", locales)
 		}
-		product, _ := manifest["productVersion"].(map[string]any)
-		if product["productVersionId"] != "pbv1" || product["label"] != "One" {
-			t.Fatalf("productVersion lowering wrong %v", product)
+		if _, hasPV := manifest["productVersion"]; hasPV {
+			t.Fatalf("V3 manifest must not contain productVersion: %v", manifest["productVersion"])
 		}
 		documents, _ := manifest["documents"].([]any)
-		if len(documents) != 4 {
-			t.Fatalf("want 4 pinned documents got %d (%s)", len(documents), detail.raw)
+		if len(documents) != 5 {
+			t.Fatalf("want 5 pinned documents got %d (%s)", len(documents), detail.raw)
 		}
 		routes := map[string]string{}
 		for _, item := range documents {
@@ -382,9 +382,12 @@ func TestSitePublicationsIntegration(t *testing.T) {
 				t.Fatalf("route %s: want %s got %s", key, expected, routes[key])
 			}
 		}
+		if routes["pbdoc6@en"] == "" {
+			t.Fatalf("expected pbdoc6@en route in V3 manifest: %v", routes)
+		}
 		hidden, _ := manifest["resolution"].(map[string]any)["hidden"].([]any)
-		if len(hidden) != 6 {
-			t.Fatalf("want 6 hidden records got %d", len(hidden))
+		if len(hidden) != 5 {
+			t.Fatalf("want 5 hidden records got %d", len(hidden))
 		}
 		archived, _ := manifest["resolution"].(map[string]any)["archivedSpaces"].([]any)
 		if len(archived) != 1 || archived[0] != "pbarch" {
@@ -421,8 +424,8 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		// The stored manifest survives later approvals, asset replacements,
 		// theme edits and trusted direct SQL untouched.
 		before := manifestBytes(t, pool, publication)
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-		 VALUES('pbdoc2','en',2,'w2b','Basics v2','Public','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+		 VALUES('pbdoc2','en',2,'w2b','Basics v2','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb);
 		 UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id='pbdoc2' AND locale='en';
 		 INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('pbasset',2,'pb-key-2','image/png',1,repeat('b',64));`)
 		if after := manifestBytes(t, pool, publication); string(after) != string(before) {
@@ -507,7 +510,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		poison := func(id, body string, audience string) {
 			exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES($1,'pbp','pbsp','m')`, id)
 			exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,'en','draft')`, id)
-			exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES($1,'en',1,'w','Poison',$2,'["pbv1"]',$3::jsonb)`, id, audience, body)
+			exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES($1,'en',1,'w','Poison',$2,$3::jsonb)`, id, audience, body)
 			exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id=$1 AND locale='en'`, id)
 		}
 		reject := func(key, pointer string) {
@@ -578,7 +581,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		second := request("POST", "/projects/pbp/sites", "pbad", map[string]any{"name": "Fallback", "template": "blank", "ownerUserId": "pbown"}, map[string]string{"Idempotency-Key": "pb-site-create-0002"})
 		want(second, 201, "")
 		other := second.body["siteId"].(string)
-		otherDraft := map[string]any{"name": "Fallback", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": "fallback", "fallbackLocale": "en", "productVersionId": nil, "accessMode": "public", "themePreset": "blank"}
+		otherDraft := map[string]any{"name": "Fallback", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": "fallback", "fallbackLocale": "en", "accessMode": "public", "themePreset": "blank"}
 		savedOther := request("PUT", "/sites/"+other+"/draft", "pbad", otherDraft, map[string]string{"If-Match": second.etag})
 		want(savedOther, 200, "")
 		sourced := request("PUT", "/sites/"+other+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main", "spaceId": "pbsp", "rootNodeId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", "/sites/"+other+"/sources", "pbad", nil, nil))})
@@ -629,9 +632,9 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		exec(`INSERT INTO spaces(id,project_id,name) VALUES('pbsp2','pbp2','Main 2'),('pbsp2_pub','pbp2','Public 2');
 		 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pbdoc2_1','pbp2','pbsp2','m2_1'),('pbdoc2_2','pbp2','pbsp2_pub','m2_2');
 		 INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('pbdoc2_1','en','draft'),('pbdoc2_2','en','draft');
-		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-		   ('pbdoc2_1','en',1,'w2_1','Seq customer doc','Customer','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p1","content":[{"type":"text","text":"Seq"}]}]}'::jsonb),
-		   ('pbdoc2_2','en',1,'w2_2','Seq public doc','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p2","content":[{"type":"text","text":"Seq pub"}]}]}'::jsonb);
+		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+		   ('pbdoc2_1','en',1,'w2_1','Seq customer doc','Customer','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p1","content":[{"type":"text","text":"Seq"}]}]}'::jsonb),
+		   ('pbdoc2_2','en',1,'w2_2','Seq public doc','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p2","content":[{"type":"text","text":"Seq pub"}]}]}'::jsonb);
 		 UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc2_1','pbdoc2_2');`)
 		seqSite := request("POST", "/projects/pbp2/sites", "pbad", map[string]any{"name": "SeqSite", "template": "blank", "ownerUserId": "pbad"}, map[string]string{"Idempotency-Key": "pb-seq-site-0001"})
 		want(seqSite, 201, "")
@@ -741,32 +744,32 @@ func TestSitePublicationsIntegration(t *testing.T) {
    ('psd_d1','en','draft',NULL),('psd_d2','en','draft',NULL),('psd_d3','en','draft',NULL),('psd_d4','en','draft',NULL),
    ('psd_doc_root','en','draft',NULL),
    ('psd_doc_root_child','en','draft',NULL),('psd_doc_root_child','zh-CN','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-   ('psd_draft_in_folder','en','wc1','Draft Only','Public','[]','` + kdocEmpty + `'),
-   ('psd_unapproved_parent','en','wc2','Hidden Parent','Public','[]','` + kdocEmpty + `'),
-   ('psd_promoted','en','wc3e','Promoted Guide','Public','[]','` + kdocEmpty + `'),
-   ('psd_promoted','zh-CN','wc3z','上浮指南','Public','[]','` + kdocEmpty + `'),
-   ('psd_visible_parent','en','wc4e','Overview','Public','[]','` + kdocEmpty + `'),
-   ('psd_visible_child','en','wc5e','Setup','Public','[]','` + kdocEmpty + `'),
-   ('psd_d1','en','wc6e','D1','Public','[]','` + kdocEmpty + `'),
-   ('psd_d2','en','wc7e','D2','Public','[]','` + kdocEmpty + `'),
-   ('psd_d3','en','wc8e','D3','Public','[]','` + kdocEmpty + `'),
-   ('psd_d4','en','wc9e','D4','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root','en','wc10e','Doc Root','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root_child','en','wc11e','Doc Root Child','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root_child','zh-CN','wc11z','根文档子页','Public','[]','` + kdocEmpty + `');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('psd_promoted','en',1,'sw3e','Promoted Guide','Public','[]','` + kdocEmpty + `'),
-   ('psd_promoted','zh-CN',1,'sw3z','上浮指南','Public','[]','` + kdocEmpty + `'),
-   ('psd_visible_parent','en',1,'sw4e','Overview','Public','[]','` + kdocEmpty + `'),
-   ('psd_visible_child','en',1,'sw5e','Setup','Public','[]','` + kdocEmpty + `'),
-   ('psd_d1','en',1,'sw6e','D1','Public','[]','` + kdocEmpty + `'),
-   ('psd_d2','en',1,'sw7e','D2','Public','[]','` + kdocEmpty + `'),
-   ('psd_d3','en',1,'sw8e','D3','Public','[]','` + kdocEmpty + `'),
-   ('psd_d4','en',1,'sw9e','D4','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root','en',1,'sw10e','Doc Root','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root_child','en',1,'sw11e','Doc Root Child','Public','[]','` + kdocEmpty + `'),
-   ('psd_doc_root_child','zh-CN',1,'sw11z','根文档子页','Public','[]','` + kdocEmpty + `');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+   ('psd_draft_in_folder','en','wc1','Draft Only','Public','` + kdocEmpty + `'),
+   ('psd_unapproved_parent','en','wc2','Hidden Parent','Public','` + kdocEmpty + `'),
+   ('psd_promoted','en','wc3e','Promoted Guide','Public','` + kdocEmpty + `'),
+   ('psd_promoted','zh-CN','wc3z','上浮指南','Public','` + kdocEmpty + `'),
+   ('psd_visible_parent','en','wc4e','Overview','Public','` + kdocEmpty + `'),
+   ('psd_visible_child','en','wc5e','Setup','Public','` + kdocEmpty + `'),
+   ('psd_d1','en','wc6e','D1','Public','` + kdocEmpty + `'),
+   ('psd_d2','en','wc7e','D2','Public','` + kdocEmpty + `'),
+   ('psd_d3','en','wc8e','D3','Public','` + kdocEmpty + `'),
+   ('psd_d4','en','wc9e','D4','Public','` + kdocEmpty + `'),
+   ('psd_doc_root','en','wc10e','Doc Root','Public','` + kdocEmpty + `'),
+   ('psd_doc_root_child','en','wc11e','Doc Root Child','Public','` + kdocEmpty + `'),
+   ('psd_doc_root_child','zh-CN','wc11z','根文档子页','Public','` + kdocEmpty + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('psd_promoted','en',1,'sw3e','Promoted Guide','Public','` + kdocEmpty + `'),
+   ('psd_promoted','zh-CN',1,'sw3z','上浮指南','Public','` + kdocEmpty + `'),
+   ('psd_visible_parent','en',1,'sw4e','Overview','Public','` + kdocEmpty + `'),
+   ('psd_visible_child','en',1,'sw5e','Setup','Public','` + kdocEmpty + `'),
+   ('psd_d1','en',1,'sw6e','D1','Public','` + kdocEmpty + `'),
+   ('psd_d2','en',1,'sw7e','D2','Public','` + kdocEmpty + `'),
+   ('psd_d3','en',1,'sw8e','D3','Public','` + kdocEmpty + `'),
+   ('psd_d4','en',1,'sw9e','D4','Public','` + kdocEmpty + `'),
+   ('psd_doc_root','en',1,'sw10e','Doc Root','Public','` + kdocEmpty + `'),
+   ('psd_doc_root_child','en',1,'sw11e','Doc Root Child','Public','` + kdocEmpty + `'),
+   ('psd_doc_root_child','zh-CN',1,'sw11z','根文档子页','Public','` + kdocEmpty + `');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('psd_promoted','psd_visible_parent','psd_visible_child','psd_d1','psd_d2','psd_d3','psd_d4','psd_doc_root','psd_doc_root_child');`)
 		subSite := request("POST", "/projects/pbp2/sites", "pbad", map[string]any{"name": "SubtreeSite", "template": "help-center", "ownerUserId": "pbad"}, map[string]string{"Idempotency-Key": "pb-subtree-site-0001"})
 		want(subSite, 201, "")

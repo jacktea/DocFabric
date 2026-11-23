@@ -61,7 +61,7 @@ func TestSitePreviewsIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('pvspace','pvp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pvdoc','pvp','pvspace','pvm');
  INSERT INTO document_variants(document_id,locale) VALUES('pvdoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('pvdoc','en',1,'pvw','Build guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"pvimage","attrs":{"assetId":"pvasset","altText":"fixed alt"}}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('pvdoc','en',1,'pvw','Build guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"pvimage","attrs":{"assetId":"pvasset","altText":"fixed alt"}}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='pvdoc';
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('pvasset','pvp','Logo','default alt');`)
 	original := []byte("fixed resource bytes v1")
@@ -381,7 +381,7 @@ func TestSitePreviewsIntegration(t *testing.T) {
 		path := "/documents/" + did
 		r = fresh()
 		w := request("GET", path+"/draft?locale=en", "pvadmin", nil, nil)
-		edit := map[string]any{"title": "Edited draft", "audience": "Public", "applicableProductVersionIds": []string{}, "body": w.body["body"], "expectedApprovedRevision": nil}
+		edit := map[string]any{"title": "Edited draft", "audience": "Public", "body": w.body["body"], "expectedApprovedRevision": nil}
 		want(request("PUT", path+"/draft?locale=en", "pvadmin", edit, map[string]string{"If-Match": w.etag}), 200, "")
 		stale(r, "content_changed")
 		r = fresh()

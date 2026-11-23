@@ -123,11 +123,6 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 			('rte_proj1', 'rte_viewer', 'viewer'),
 			('rte_proj2', 'rte_admin', 'administrator'),
 			('rte_projf', 'rte_foreign', 'administrator');
-		INSERT INTO project_versions(id, project_id, key, name, status, metadata_version) VALUES
-			('rte_v1', 'rte_proj1', 'v1.0', 'v1.0', 'active', 'srv0'),
-			('rte_v2', 'rte_proj2', 'v1.0', 'v1.0', 'active', 'srv0');
-		UPDATE projects SET default_product_version_id = 'rte_v1' WHERE id = 'rte_proj1';
-		UPDATE projects SET default_product_version_id = 'rte_v2' WHERE id = 'rte_proj2';
 	`)
 
 	tokens := map[string]string{}
@@ -921,7 +916,7 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	// path would auto-provision a bootstrap runtime), so it starts without a
 	// platform address.
 	exec(`INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES
-		('rte_org3site','rte_proj3','rte_org3','rte_org3admin','partner-hub','{"name":"Partner Hub","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en-US","enabledLocales":["en-US"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'s3meta1')`)
+		('rte_org3site','rte_proj3','rte_org3','rte_org3admin','partner-hub','{"name":"Partner Hub","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en-US","enabledLocales":["en-US"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'s3meta1')`)
 	org3SiteID := "rte_org3site"
 	org3Get := request(http.MethodGet, "/sites/"+org3SiteID, "rte_org3admin", nil, nil)
 	want(org3Get, 200, "")

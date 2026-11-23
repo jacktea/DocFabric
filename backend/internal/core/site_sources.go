@@ -11,9 +11,8 @@ import (
 
 // Site content sources are draft configuration (ADR-021). Resolution is a
 // stored-state-free recomputation: candidates come from current document
-// identities, usable content only from exact approved revision pointers and
-// their frozen applicability. Nothing here mutates source content or the
-// current Publication pointer.
+// identities, usable content only from exact approved revision pointers.
+// Nothing here mutates source content or the current Publication pointer.
 const selectSiteSources = `SELECT sources,metadata_version FROM site_sources`
 
 type siteSourceRow struct {
@@ -239,10 +238,10 @@ func (s *projectSession) siteSources(id string, write bool) (*projectResponse, e
 
 // siteResolution recomputes the draft funnel. Overlapping sources deduplicate
 // by document identity; archived Spaces resolve to nothing and surface in
-// archivedSpaces; per target Locale only exact approved pointers and their
-// frozen applicability decide usability. The default hide policy warns and
-// hides missing target translations; fallback counts every explicit fallback
-// use and never masquerades it.
+// archivedSpaces; per target Locale only exact approved pointers decide
+// usability. The default hide policy warns and hides missing target
+// translations; fallback counts every explicit fallback use and never
+// masquerades it.
 func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 	project, reject, err := s.siteProject(id)
 	if reject != nil || err != nil {
@@ -275,12 +274,11 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		MissingLocalePolicy: coreapi.SiteSourceResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
 		ArchivedSpaces:      []string{}, Sources: []coreapi.SiteSourceResolutionEntry{}, Locales: []coreapi.LocaleResolution{},
 	}
-	productVersion := ""
 	faqSet, err := s.faqSourceCandidates(project, entries)
 	if err != nil {
 		return nil, err
 	}
-	apiSet, err := s.apiSourceCandidates(project, entries, productVersion)
+	apiSet, err := s.apiSourceCandidates(project, entries)
 	if err != nil {
 		return nil, err
 	}
@@ -421,51 +419,11 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		return nil, e
 	}
 	rows.Close()
-	// applicableAt maps normalized Locale to the identities whose exact
-	// approved revision covers the Site product-version context (a null
-	// context disables the filter).
-	applicableAt := map[string]map[string]bool{}
-	rows, err = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.applicable_product_version_ids FROM document_revisions dr
- JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
- WHERE dr.document_id = ANY($1)`, ids)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var document, locale string
-		var applicability []byte
-		if e := rows.Scan(&document, &locale, &applicability); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		key := normalizeLocale(locale)
-		if applicableAt[key] == nil {
-			applicableAt[key] = map[string]bool{}
-		}
-		if productVersion == "" {
-			applicableAt[key][document] = true
-			continue
-		}
-		var versions []string
-		if json.Unmarshal(applicability, &versions) == nil {
-			for _, candidate := range versions {
-				if candidate == productVersion {
-					applicableAt[key][document] = true
-					break
-				}
-			}
-		}
-	}
-	if e := rows.Err(); e != nil {
-		rows.Close()
-		return nil, e
-	}
-	rows.Close()
 	usableAt := func(locale string) map[string]bool {
 		usable := map[string]bool{}
 		for document := range identities {
 			v, has := variants[locale][document]
-			if !has || v.archived || !v.approved || !applicableAt[locale][document] {
+			if !has || v.archived || !v.approved {
 				continue
 			}
 			usable[document] = true
