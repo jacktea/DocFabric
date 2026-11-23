@@ -669,15 +669,16 @@ export function SiteNavigationTab({
                         <Button
                           type="button"
                           variant="outline"
-                          size="xs"
+                          size="icon-xs"
                           aria-label={`删除 ${node.label}`}
+                          title="删除"
                           disabled={busy}
                           onClick={() => {
                             setNodes((l) => removeNode(l, node.nodeId));
                             if (selected === node.nodeId) setSelected(null);
                           }}
                         >
-                          删除
+                          <ConsoleIcon name="delete" size={13} />
                         </Button>
                       </span>
                     </div>
