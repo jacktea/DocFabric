@@ -88,7 +88,6 @@ test("deleting an empty definition removes it, its slug and replay records", asy
       slug: "airplm-billing-draft",
       name: "重建的计费 API",
       description: "删除后重新创建。",
-      applicableProductVersionIds: ["version-airplm-v30"],
     },
     "key-recreate",
   );
@@ -123,7 +122,6 @@ test("a zero-revision definition can be archived and then deleted", async () => 
       slug: "airplm-empty-archived",
       name: "待清理草稿",
       description: "测试归档后删除。",
-      applicableProductVersionIds: ["version-airplm-v30"],
     },
     "key-empty-archived",
   );

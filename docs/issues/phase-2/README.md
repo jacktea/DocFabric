@@ -200,7 +200,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E19
 
-彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级（2026-11-23 退出后增补）。[ADR-057](../../adr/ADR-057-retire-product-versions-and-publication-v3.md) · [Spec](../../design/retire-product-versions-spec.md) · [实施计划](../../plans/retire-product-versions-plan.md)。彻底退役 `ProjectVersion`、项目默认版本、文档/FAQ/API 适用版本数组与站点版本过滤层（Superseded [ADR-013](../../adr/ADR-013-product-versions.md)，废止冻结规则 #8）；新立 Publication V3 与 FAQ Payload V3（V1/V2 历史只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与版本列。目前 `P2-T080`（[证据](../evidence/P2-T080.md)）、`P2-T081`（[证据](../evidence/P2-T081.md)）、`P2-T082`（[证据](../evidence/P2-T082.md)）与 `P2-T083`（[证据](../evidence/P2-T083.md)）均已完成并自审通过，`P2-T084`～`P2-T085` 仍处于 `Planned`，待逐项授权开工，不改变既有历史阶段 Gate。
+彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级（2026-11-23 退出后增补）。[ADR-057](../../adr/ADR-057-retire-product-versions-and-publication-v3.md) · [Spec](../../design/retire-product-versions-spec.md) · [实施计划](../../plans/retire-product-versions-plan.md)。彻底退役 `ProjectVersion`、项目默认版本、文档/FAQ/API 适用版本数组与站点版本过滤层（Superseded [ADR-013](../../adr/ADR-013-product-versions.md)，废止冻结规则 #8）；新立 Publication V3 与 FAQ Payload V3（V1/V2 历史只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与版本列。目前 `P2-T080`（[证据](../evidence/P2-T080.md)）、`P2-T081`（[证据](../evidence/P2-T081.md)）、`P2-T082`（[证据](../evidence/P2-T082.md)）、`P2-T083`（[证据](../evidence/P2-T083.md)）与 `P2-T084`（[证据](../evidence/P2-T084.md)）均已完成并自审通过，`P2-T085` 仍处于 `Planned`，待授权开工，不改变既有历史阶段 Gate。
 
 - [P2-T080 — 产品版本退役契约收口（OpenAPI 0.80.0 / Publication V3 / FAQ V3 / Search / Events）与迁移 0060](P2-T080.md)
 - [P2-T081 — Core 项目与内容模块退役产品版本（Version / Project / Document / FAQ / API）](P2-T081.md)

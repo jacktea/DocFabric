@@ -36,11 +36,6 @@ const SnippetEditorView = React.lazy(() =>
     default: module.SnippetEditorView,
   })),
 );
-const VersionManagementView = React.lazy(() =>
-  import("../versions/VersionManagementView.tsx").then((module) => ({
-    default: module.VersionManagementView,
-  })),
-);
 const ProjectSettingsView = React.lazy(() =>
   import("../settings/ProjectSettingsView.tsx").then((module) => ({
     default: module.ProjectSettingsView,
@@ -429,28 +424,17 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
-  // P2-T011 产品版本管理与项目设置 (对应原型 f02bdc8ccb33426b8de9c424de5f7339 / 8c2535dcecfb4c51a60002373fcbfb38)
-  if (activeRoute === "versions" || activeRoute === "settings") {
+  // P2-T011 项目设置 (对应原型 8c2535dcecfb4c51a60002373fcbfb38)
+  if (activeRoute === "settings") {
     const routeDemo = editorParams.get("demo") === "fixture";
     return (
-      <React.Suspense
-        fallback={slotLoadingFallback(
-          `正在加载${activeRoute === "versions" ? "版本管理" : "项目设置"}…`,
-        )}
-      >
-        {activeRoute === "versions" ? (
-          <VersionManagementView
-            currentProject={currentProject}
-            demo={routeDemo}
-          />
-        ) : (
-          <ProjectSettingsView
-            key={currentProject.id}
-            currentProject={currentProject}
-            organizationName={organizationName}
-            demo={routeDemo}
-          />
-        )}
+      <React.Suspense fallback={slotLoadingFallback("正在加载项目设置…")}>
+        <ProjectSettingsView
+          key={currentProject.id}
+          currentProject={currentProject}
+          organizationName={organizationName}
+          demo={routeDemo}
+        />
       </React.Suspense>
     );
   }

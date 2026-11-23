@@ -428,51 +428,6 @@ const SSO_REVIEW_BODY: KDocDocument = {
   ],
 };
 
-const DEMO_AVAILABLE_VERSIONS = (projectId: string, spaceId: string) => [
-  {
-    versionId: "ver-2-1",
-    projectId,
-    key: "v2.1",
-    name: "AirPLM v2.1 LTS",
-    status: "maintenance" as const,
-    authorization: {
-      principalId: "demo-user",
-      organizationId: "demo-org",
-      projectId,
-      spaceId,
-      role: "editor" as const,
-    },
-  },
-  {
-    versionId: "ver-3-0",
-    projectId,
-    key: "v3.0",
-    name: "AirPLM v3.0 Current",
-    status: "active" as const,
-    authorization: {
-      principalId: "demo-user",
-      organizationId: "demo-org",
-      projectId,
-      spaceId,
-      role: "editor" as const,
-    },
-  },
-  {
-    versionId: "ver-3-1",
-    projectId,
-    key: "v3.1",
-    name: "AirPLM v3.1 Preview",
-    status: "active" as const,
-    authorization: {
-      principalId: "demo-user",
-      organizationId: "demo-org",
-      projectId,
-      spaceId,
-      role: "editor" as const,
-    },
-  },
-];
-
 /** Explicit in-memory demo only. Production errors never fall back to this service. */
 export class FixtureEditorService implements EditorService {
   readonly demo = true;
@@ -564,7 +519,6 @@ export class FixtureEditorService implements EditorService {
         requestedLocale: locale,
         defaultLocale: space?.defaultLocale ?? d.variants[0]?.locale ?? "zh-CN",
         spaceName: d.spaceName,
-        availableVersions: DEMO_AVAILABLE_VERSIONS(d.projectId, d.spaceId),
         actions,
         frozen,
       });
@@ -579,7 +533,6 @@ export class FixtureEditorService implements EditorService {
           sourceWorkingCopyVersion: "demo-wc-rev23",
           title: "SSO 统一身份认证与 SAML 规范",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           body: structuredClone(SSO_BASE_BODY) as WorkingCopy["body"],
         },
         {
@@ -589,7 +542,6 @@ export class FixtureEditorService implements EditorService {
           sourceWorkingCopyVersion: "demo-wc-rev24",
           title: "SSO 统一身份认证与 SAML 规范",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           body: structuredClone(SSO_REVIEW_BODY) as WorkingCopy["body"],
         },
       ];
@@ -606,8 +558,6 @@ export class FixtureEditorService implements EditorService {
           locale,
           title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
           audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
-          applicableProductVersionIds:
-            variant.applicableProductVersionIds ?? [],
           workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
           approvedRevision: isReview ? 23 : variant.approvedRevision,
           body: (this.scenario === "empty"
@@ -673,7 +623,6 @@ export class FixtureEditorService implements EditorService {
       frozen,
       spaceName: d.spaceName,
       projectDefaultLocale: "zh-CN",
-      availableVersions: DEMO_AVAILABLE_VERSIONS(d.projectId, d.spaceId),
     };
     return structuredClone(this.snapshot!);
   }
@@ -726,11 +675,6 @@ export class FixtureEditorService implements EditorService {
       sourceDraft?.audience ??
       (sourceVariant?.audience as WorkingCopy["audience"]) ??
       "Customer";
-    const versions =
-      input.applicableProductVersionIds ??
-      sourceDraft?.applicableProductVersionIds ??
-      sourceVariant?.applicableProductVersionIds ??
-      [];
     const nextBody: WorkingCopy["body"] = input.copyFromLocale
       ? structuredClone(sourceDraft?.body ?? (body as WorkingCopy["body"]))
       : (input.body ?? {
@@ -755,7 +699,6 @@ export class FixtureEditorService implements EditorService {
         approvedRevision: null,
         reviewRevision: null,
         audience,
-        applicableProductVersionIds: versions,
       },
     ];
     d.locales = d.variants.map((v) => v.locale);
@@ -767,7 +710,6 @@ export class FixtureEditorService implements EditorService {
         locale: input.locale,
         title,
         audience,
-        applicableProductVersionIds: versions,
         workingCopyVersion: wcVer,
         approvedRevision: null,
         body: nextBody,
@@ -858,7 +800,6 @@ export class FixtureEditorService implements EditorService {
           locale: v.locale,
           title: v.title,
           audience: (v.audience as WorkingCopy["audience"]) ?? "Customer",
-          applicableProductVersionIds: v.applicableProductVersionIds ?? [],
           workingCopyVersion: wcVer,
           approvedRevision: null,
           body: structuredClone(body) as WorkingCopy["body"],
@@ -973,7 +914,6 @@ export class FixtureEditorService implements EditorService {
         ...this.snapshot.draft.value,
         title: input.title,
         audience: input.audience,
-        applicableProductVersionIds: input.applicableProductVersionIds,
         body: structuredClone(input.body),
         workingCopyVersion: version,
       },
@@ -988,7 +928,6 @@ export class FixtureEditorService implements EditorService {
               ...v,
               title: input.title,
               audience: input.audience,
-              applicableProductVersionIds: input.applicableProductVersionIds,
             }
           : v,
       ),
@@ -1134,9 +1073,6 @@ export class FixtureEditorService implements EditorService {
       locale,
       title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
       audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
-      applicableProductVersionIds: [
-        ...(variant.applicableProductVersionIds ?? []),
-      ],
       workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
       approvedRevision: isReview ? 23 : variant.approvedRevision,
       body: (this.scenario === "empty"

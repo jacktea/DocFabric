@@ -35,14 +35,10 @@ export function adaptCoreProject(
     orgId: core.organizationId,
     code: extra?.code ?? code,
     name: core.name,
-    // Project 契约只暴露 defaultProductVersionId，不含版本的 key/名称。
-    // 这里保持显示位为空，而不是把「是否配置了默认产品版本」伪造成版本标签：
-    // 那句长文案曾出现在侧栏头部、项目卡片和切换器徽标里，喧宾夺主。
-    version: extra?.version ?? "",
     description:
       extra?.description ??
       `${core.name} 知识库与多端发布渠道管理（默认语言：${core.defaultLocale}）`,
-    // 正式契约只提供 Project 身份、生命周期、默认语言/版本与授权上下文；
+    // 正式契约只提供 Project 身份、生命周期、默认语言与授权上下文；
     // 团队、统计、最近访问/更新时间均无口径，如实标记为未提供而不是伪造。
     team: extra?.team ?? "未提供",
     contentCount: extra?.contentCount ?? 0,
@@ -235,7 +231,6 @@ export class DefaultProjectService implements ProjectService {
         (p) =>
           p.name.toLowerCase().includes(term) ||
           p.code.toLowerCase().includes(term) ||
-          p.version.toLowerCase().includes(term) ||
           p.team.toLowerCase().includes(term) ||
           p.description.toLowerCase().includes(term),
       );
@@ -330,7 +325,6 @@ export class DefaultProjectService implements ProjectService {
       name: request.name.trim(),
       lifecycle: "active",
       defaultLocale: request.defaultLocale,
-      defaultProductVersionId: null,
       authorization: {
         principalId: "user-admin",
         organizationId: request.organizationId,

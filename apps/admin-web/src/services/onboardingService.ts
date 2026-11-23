@@ -589,7 +589,6 @@ export class FixtureOnboardingService implements OnboardingService {
       name: "AirPLM",
       lifecycle: "active",
       defaultLocale: "zh-CN",
-      defaultProductVersionId: null,
       authorization,
     };
     const spaces: CoreSpace[] = [

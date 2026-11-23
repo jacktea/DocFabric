@@ -402,7 +402,6 @@ export class FixtureFaqService implements FaqService {
             approvedRevision: 4,
             question: "如何配置企业 SSO？",
             audience: "Customer",
-            applicableProductVersionIds: ["ver-3-0"],
             answer: ssoAnswer,
           },
         ],
@@ -415,7 +414,6 @@ export class FixtureFaqService implements FaqService {
             approvedRevision: 1,
             question: "How to configure enterprise SSO?",
             audience: "Customer",
-            applicableProductVersionIds: ["ver-3-0"],
             answer: asAnswer({
               schema: "kdoc",
               version: 1,
@@ -498,7 +496,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-sso-zh-6",
           question: "如何配置企业 SSO？",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           answer: ssoAnswer,
         },
         {
@@ -508,7 +505,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-sso-zh-5",
           question: "如何配置企业 SSO（旧版）？",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           answer: asAnswer({
             schema: "kdoc",
             version: 1,
@@ -525,7 +521,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-sso-en-1",
           question: "How to configure enterprise SSO?",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           answer: asAnswer({
             schema: "kdoc",
             version: 1,
@@ -561,7 +556,6 @@ export class FixtureFaqService implements FaqService {
             approvedRevision: null,
             question: "为什么导入 Excel 后部分字段为空？",
             audience: "Partner",
-            applicableProductVersionIds: [],
             answer: asAnswer({
               schema: "kdoc",
               version: 1,
@@ -606,7 +600,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-excel-zh-2",
           question: "为什么导入 Excel 后部分字段为空？",
           audience: "Partner",
-          applicableProductVersionIds: [],
           answer: asAnswer({
             schema: "kdoc",
             version: 1,
@@ -626,7 +619,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-excel-zh-1",
           question: "为什么导入 Excel 后部分字段为空？",
           audience: "Partner",
-          applicableProductVersionIds: [],
           answer: asAnswer({
             schema: "kdoc",
             version: 1,
@@ -662,7 +654,6 @@ export class FixtureFaqService implements FaqService {
             approvedRevision: 3,
             question: "如何导出带水印的 PDF 规格说明书？",
             audience: "Customer",
-            applicableProductVersionIds: ["ver-3-0"],
             answer: asAnswer({
               schema: "kdoc",
               version: 1,
@@ -715,7 +706,6 @@ export class FixtureFaqService implements FaqService {
           sourceWorkingCopyVersion: "faqwc-pdf-zh-8",
           question: "如何导出带水印的 PDF 规格说明书？",
           audience: "Customer",
-          applicableProductVersionIds: ["ver-3-0"],
           answer: asAnswer({
             schema: "kdoc",
             version: 1,
@@ -805,7 +795,6 @@ export class FixtureFaqService implements FaqService {
         approvedRevision: ed?.approved ?? null,
         reviewRevision: ed?.review ?? null,
         audience: draft.audience,
-        applicableProductVersionIds: [...draft.applicableProductVersionIds],
       });
     }
     entry.faq.variants = variants;
@@ -876,9 +865,6 @@ export class FixtureFaqService implements FaqService {
             approvedRevision: null,
             question: input.question,
             audience: input.audience,
-            applicableProductVersionIds: [
-              ...(input.applicableProductVersionIds ?? []),
-            ],
             answer: structuredClone(input.answer),
           },
         ],
@@ -921,7 +907,6 @@ export class FixtureFaqService implements FaqService {
       approvedRevision: null,
       question: input.question,
       audience: input.audience,
-      applicableProductVersionIds: [...input.applicableProductVersionIds],
       answer: structuredClone(input.answer),
     });
     entry.draftEtags.set(
@@ -1016,9 +1001,6 @@ export class FixtureFaqService implements FaqService {
       // 审核中保存不移动审核目标：仅更新 WorkingCopy。
       draft.question = input.question;
       draft.audience = input.audience;
-      draft.applicableProductVersionIds = [
-        ...input.applicableProductVersionIds,
-      ];
       draft.answer = structuredClone(input.answer);
       draft.workingCopyVersion = `faqwc-${faqId}-${locale}-rev-${++this.versionCounter}`;
       entry.draftEtags.set(locale, `"${draft.workingCopyVersion}-etag"`);
@@ -1030,7 +1012,6 @@ export class FixtureFaqService implements FaqService {
     }
     draft.question = input.question;
     draft.audience = input.audience;
-    draft.applicableProductVersionIds = [...input.applicableProductVersionIds];
     draft.answer = structuredClone(input.answer);
     draft.workingCopyVersion = `faqwc-${faqId}-${locale}-rev-${++this.versionCounter}`;
     entry.draftEtags.set(locale, `"${draft.workingCopyVersion}-etag"`);
@@ -1080,7 +1061,6 @@ export class FixtureFaqService implements FaqService {
       sourceWorkingCopyVersion: draft.workingCopyVersion,
       question: draft.question,
       audience: draft.audience,
-      applicableProductVersionIds: [...draft.applicableProductVersionIds],
       answer: structuredClone(draft.answer),
     };
     entry.revisions.push(created);

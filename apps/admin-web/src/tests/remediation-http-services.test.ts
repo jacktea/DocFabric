@@ -67,7 +67,6 @@ const project = {
   name: "AirPLM",
   lifecycle: "active",
   defaultLocale: "zh-CN",
-  defaultProductVersionId: "version-v1",
   authorization: AUTH,
 };
 

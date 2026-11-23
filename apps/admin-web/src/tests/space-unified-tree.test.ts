@@ -421,7 +421,6 @@ test("HttpEditorService & HttpDocumentService: duplicateDocument, createVariant 
         approvedRevision: 2,
         reviewRevision: null,
         audience: "Customer" as const,
-        applicableProductVersionIds: [],
       },
     ],
     authorization: authCtx,
@@ -670,6 +669,17 @@ test("projectRoutes: canonical space/tree hashes and legacy document deep-link p
   assert.equal(legacyQuery.route, "documents");
   assert.equal(legacyQuery.deepLinkDocumentId, "doc-3");
   assert.equal(legacyQuery.query.get("intent"), "governance_review");
+
+  // Retired versions route smoothly falls back to Project Overview (ADR-057)
+  const retiredCanonical = parseProjectHash("#/projects/proj-1/versions");
+  assert.equal(retiredCanonical.scope, "project");
+  assert.equal(retiredCanonical.projectKey, "proj-1");
+  assert.equal(retiredCanonical.route, "overview");
+
+  const retiredLegacy = parseProjectHash("#/project/airplm/versions?tab=old");
+  assert.equal(retiredLegacy.scope, "project");
+  assert.equal(retiredLegacy.projectKey, "airplm");
+  assert.equal(retiredLegacy.route, "overview");
 });
 
 test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, workspace top-left tree toggle, Dirty Guard three options, Properties zero Collection, and subtree selectors", () => {

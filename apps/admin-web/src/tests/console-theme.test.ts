@@ -144,7 +144,6 @@ test("project management views share unified console layout contract and have no
     "../components/spaces/SpaceListView.tsx",
     "../components/spaces/SpaceWorkspaceView.tsx",
     "../components/sites/SiteManagementView.tsx",
-    "../components/versions/VersionManagementView.tsx",
     "../components/members/MembersPermissionsView.tsx",
     "../components/settings/ProjectSettingsView.tsx",
     "../components/search/ProjectSearchView.tsx",
@@ -185,7 +184,6 @@ test("project management views share unified console layout contract and have no
 test("normal console views do not render persistent relogin buttons", () => {
   const checkedViews = [
     "../components/documents/DocumentManagementView.tsx",
-    "../components/versions/VersionManagementView.tsx",
     "../components/sites/SiteManagementView.tsx",
     "../components/spaces/SpacePermissionsTab.tsx",
   ];

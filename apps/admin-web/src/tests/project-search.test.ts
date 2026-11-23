@@ -53,7 +53,6 @@ test("HttpSearchService: serializes query options correctly and sets headers", a
       categoryId: "fcat-getting-started",
       locale: "zh-CN",
       editorialState: "approved",
-      productVersionId: "v3.0",
       offset: 10,
       limit: 20,
     });
@@ -67,7 +66,6 @@ test("HttpSearchService: serializes query options correctly and sets headers", a
     assert.equal(parsed.searchParams.get("categoryId"), "fcat-getting-started");
     assert.equal(parsed.searchParams.get("locale"), "zh-CN");
     assert.equal(parsed.searchParams.get("editorialState"), "approved");
-    assert.equal(parsed.searchParams.get("productVersionId"), "v3.0");
     assert.equal(parsed.searchParams.get("offset"), "10");
     assert.equal(parsed.searchParams.get("limit"), "20");
     assert.equal(

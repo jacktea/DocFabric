@@ -66,7 +66,9 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
     process.exit(1);
   }
   const validateV3 = compileFaqPayloadV3();
-  const exampleV3 = loadFaqPayloadV3Example();
+  const exampleV3 = /** @type {Record<string, unknown>} */ (
+    loadFaqPayloadV3Example()
+  );
   if (!validateV3(exampleV3)) {
     console.error(JSON.stringify(validateV3.errors, null, 2));
     process.exit(1);

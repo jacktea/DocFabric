@@ -56,9 +56,10 @@ export interface PreviewExcerpt {
 export interface PreviewManifest {
   site: { name: string };
   schema: "publication";
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   locales: { targets: string[]; default: string };
-  productVersion: {
+  /** 仅历史 V1/V2 Publication 可能携带；V3 不含该字段。 */
+  productVersion?: {
     name?: string;
     label?: string;
     productVersionId?: string;

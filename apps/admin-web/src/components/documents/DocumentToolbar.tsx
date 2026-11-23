@@ -7,14 +7,10 @@ interface DocumentToolbarProps {
   filters: DocumentFilterParams;
   onFilterChange: (filters: Partial<DocumentFilterParams>) => void;
   onResetFilters: () => void;
-  /** 适用版本筛选选项：真实模式由 listProjectVersions 提供契约键位。 */
-  versionOptions?: string[];
   /** 契约是否提供成员名册（负责人显示名）；Phase 7 前真实模式为 false。 */
   ownerDirectory?: boolean;
 }
 
-/** T003 演示键位（真实模式由服务提供契约口径，缺省保留冻结演示选项）。 */
-const DEMO_VERSION_OPTIONS = ["v3.0", "v2.1", "v1.x", "全版本"];
 const DEMO_OWNER_OPTIONS = ["李文华", "刘芳", "王敏", "陈晨", "研发效能团队"];
 
 export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
@@ -22,10 +18,8 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   filters,
   onFilterChange,
   onResetFilters,
-  versionOptions,
   ownerDirectory = true,
 }) => {
-  const versions = versionOptions ?? DEMO_VERSION_OPTIONS;
   const ownerOptions = ownerDirectory ? DEMO_OWNER_OPTIONS : [];
 
   return (
@@ -40,7 +34,6 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           filters.spaceId,
           filters.subtreeRootNodeId,
           filters.editorialState,
-          filters.version,
           filters.audience,
           filters.locale,
           filters.owner,
@@ -80,17 +73,6 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
             { value: "in_review", label: "审核中" },
             { value: "approved", label: "已批准" },
             { value: "archived", label: "已归档" },
-          ],
-        },
-        {
-          id: "document-filter-3",
-
-          label: "适用版本",
-          value: filters.version ?? "all",
-          onChange: (val) => onFilterChange({ version: val }),
-          options: [
-            { value: "all", label: "全部版本" },
-            ...versions.map((v) => ({ value: v, label: v })),
           ],
         },
         {

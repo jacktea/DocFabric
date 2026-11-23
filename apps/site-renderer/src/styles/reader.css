@@ -459,19 +459,6 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.search-filter-note {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  margin: 0;
-  color: var(--reader-secondary);
-}
-
-.search-filter-version-note {
-  font-weight: 400;
-  color: var(--reader-muted);
-  font-size: 0.75rem;
-}
-
 .search-results {
   min-width: 0;
 }
@@ -732,17 +719,6 @@ a:hover {
   width: 16px;
   height: 16px;
   display: block;
-}
-
-.version-badge {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  padding: 0.25rem 0.5rem;
-  color: var(--reader-secondary);
-  background: var(--reader-page);
-  border: 1px solid var(--reader-control-line);
-  border-radius: 7px;
-  white-space: nowrap;
 }
 
 .locale-switcher {
@@ -1148,17 +1124,6 @@ a:hover {
 
 .hero-search button:hover {
   background: var(--reader-brand-strong);
-}
-
-.hero-version {
-  margin-top: 0.9rem;
-  color: var(--reader-muted);
-  font-size: 0.75rem;
-}
-
-.hero-version strong {
-  color: var(--reader-secondary);
-  font-weight: 600;
 }
 
 .home-section {
@@ -1689,8 +1654,7 @@ a:hover {
     padding: 0.3rem 0.45rem;
   }
 
-  .search-box .search-label,
-  .version-badge {
+  .search-box .search-label {
     display: none;
   }
 
@@ -1971,12 +1935,6 @@ a:hover {
   border-radius: 999px;
   padding: 0.03rem 0.45rem;
   background: var(--reader-container);
-}
-
-.faq-chip-version {
-  background: var(--reader-selected);
-  color: var(--reader-brand);
-  border-color: var(--reader-selection-line);
 }
 
 .faq-chip-fallback {

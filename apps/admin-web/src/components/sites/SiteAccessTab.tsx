@@ -755,7 +755,7 @@ export function SiteAccessTab({
               })}
             </ul>
             <p className="mt-2 text-xs text-success-surface-foreground">
-              来源、语言、版本或内容分类扩大后，此确认自动不足并需重新确认。
+              来源、语言或内容分类扩大后，此确认自动不足并需重新确认。
             </p>
           </div>
         )}

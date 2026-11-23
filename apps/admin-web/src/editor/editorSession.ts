@@ -63,7 +63,6 @@ export class EditorSession {
     this.draft = {
       title: d.title,
       audience: d.audience,
-      applicableProductVersionIds: [...d.applicableProductVersionIds],
       body: structuredClone(d.body),
       expectedApprovedRevision: d.approvedRevision,
     };
@@ -300,48 +299,6 @@ export class EditorSession {
     this.draft = {
       ...this.draft,
       audience,
-    };
-    this.dirty = true;
-    this.generation++;
-    this.error = "";
-    this.cache();
-  }
-  addApplicableProductVersion(versionId: string) {
-    if (
-      !this.writable ||
-      this.busy ||
-      this.pending ||
-      this.archiveKey ||
-      this.recoveryPending
-    )
-      return;
-    if (this.draft.applicableProductVersionIds.includes(versionId)) return;
-    this.draft = {
-      ...this.draft,
-      applicableProductVersionIds: [
-        ...this.draft.applicableProductVersionIds,
-        versionId,
-      ],
-    };
-    this.dirty = true;
-    this.generation++;
-    this.error = "";
-    this.cache();
-  }
-  removeApplicableProductVersion(versionId: string) {
-    if (
-      !this.writable ||
-      this.busy ||
-      this.pending ||
-      this.archiveKey ||
-      this.recoveryPending
-    )
-      return;
-    if (!this.draft.applicableProductVersionIds.includes(versionId)) return;
-    this.draft = {
-      ...this.draft,
-      applicableProductVersionIds:
-        this.draft.applicableProductVersionIds.filter((id) => id !== versionId),
     };
     this.dirty = true;
     this.generation++;

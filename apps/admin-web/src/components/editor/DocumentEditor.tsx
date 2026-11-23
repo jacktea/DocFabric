@@ -718,7 +718,6 @@ function EditorWorkspace({
     | "archive"
     | "history"
     | "compare"
-    | "version_picker"
     | "add_variant"
     | "duplicate"
     | "edit_reference"
@@ -2316,66 +2315,6 @@ function EditorWorkspace({
                 受众为内容分类，非 RBAC 访问权限
               </div>
             </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-muted-foreground block font-medium">
-                  适用产品版本
-                </label>
-                {s.writable && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    disabled={s.busy}
-                    className="text-[11px] text-primary hover:underline disabled:opacity-40"
-                    onClick={() => setModal("version_picker")}
-                  >
-                    + 添加版本
-                  </Button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {s.draft.applicableProductVersionIds.length === 0 ? (
-                  <span className="text-muted-foreground text-xs italic">
-                    未指定适用版本
-                  </span>
-                ) : (
-                  s.draft.applicableProductVersionIds.map((vid) => {
-                    const ver = (s.snapshot.availableVersions ?? []).find(
-                      (v) => v.versionId === vid,
-                    );
-                    const label = ver ? ver.key : vid;
-                    return (
-                      <span
-                        key={vid}
-                        className="inline-flex items-center bg-muted text-foreground px-2 py-0.5 rounded text-xs border border-border font-mono"
-                      >
-                        {label}
-                        {s.writable && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            disabled={s.busy}
-                            aria-label={`移除版本 ${label}`}
-                            className="ml-1.5 h-auto p-0.5 text-muted-foreground hover:text-destructive-surface-foreground disabled:opacity-40"
-                            onClick={() => {
-                              s.removeApplicableProductVersion(vid);
-                              refresh();
-                            }}
-                          >
-                            <EditorIcon name="x" size={10} />
-                          </Button>
-                        )}
-                      </span>
-                    );
-                  })
-                )}
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                产品默认版本仅影响新建文档初始值，不更改既有适用版本
-              </div>
-            </div>
           </div>
 
           {/* SECTION 4: 治理与复审（P8-T001） */}
@@ -3216,68 +3155,6 @@ function EditorWorkspace({
           }}
         />
       )}
-      {modal === "version_picker" &&
-        (() => {
-          const available = (s.snapshot.availableVersions ?? []).filter(
-            (v) => !s.draft.applicableProductVersionIds.includes(v.versionId),
-          );
-          return (
-            <ModalDialog
-              label="添加适用产品版本"
-              title="添加适用产品版本"
-              description="选择此文档适用的产品版本。修改适用版本随当前草稿保存。"
-              layout="panel"
-              size="md"
-              onClose={() => setModal(null)}
-              footer={
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setModal(null)}
-                >
-                  取消
-                </Button>
-              }
-            >
-              {available.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-[13px] text-muted-foreground">
-                  所有项目版本均已添加或暂无可用版本。
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {available.map((v) => (
-                    <div
-                      key={v.versionId}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-foreground">
-                          {v.key}
-                        </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {v.name} ({v.status})
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="xs"
-                        className="shrink-0"
-                        onClick={() => {
-                          s.addApplicableProductVersion(v.versionId);
-                          refresh();
-                          setModal(null);
-                        }}
-                      >
-                        添加
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ModalDialog>
-          );
-        })()}
       {modal === "edit_reference" &&
         selectedRef &&
         (() => {

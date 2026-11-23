@@ -9,10 +9,6 @@ import {
   resolveTableRowIconPlacement,
   formatPaginationSummary,
 } from "../components/patterns/patternHelpers.ts";
-import {
-  FixtureProjectAdminService,
-  HttpProjectAdminService,
-} from "../services/projectAdminService.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const adminSrcRoot = path.resolve(__dirname, "..");
@@ -87,59 +83,6 @@ test("P2-T056 PaginationBar: formats server totals and preserves masked/unknown 
   assert.equal(maskedEnd, "第 2 页 · 当前页 1 条（已到末页）");
 });
 
-test("P2-T056 ProjectAdminService.listVersions: supports single-page server cursor slices while keeping legacy no-arg full read", async () => {
-  const fixture = new FixtureProjectAdminService();
-  // Default no-arg call returns all fixture versions with nextCursor null
-  const full = await fixture.listVersions("project-airplm");
-  assert.equal(full.items.length, 3);
-  assert.equal(full.nextCursor, null);
-
-  // Cursor-sliced call returns exact page slices ordered by versionId ascending
-  const page1 = await fixture.listVersions("project-airplm", { limit: 2 });
-  assert.equal(page1.items.length, 2);
-  assert.ok(
-    page1.nextCursor,
-    "page 1 must provide nextCursor when more items exist",
-  );
-
-  const page2 = await fixture.listVersions("project-airplm", {
-    cursor: page1.nextCursor,
-    limit: 2,
-  });
-  assert.equal(page2.items.length, 1);
-  assert.equal(page2.nextCursor, null);
-  assert.notEqual(page2.items[0].versionId, page1.items[0].versionId);
-  assert.notEqual(page2.items[0].versionId, page1.items[1].versionId);
-
-  // HttpProjectAdminService single-page cursor mode passes exact limit/cursor query params
-  const urls: string[] = [];
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    urls.push(String(input));
-    return new Response(
-      JSON.stringify({
-        items: [page1.items[0]],
-        nextCursor: "cur-2",
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
-  }) as typeof fetch;
-  try {
-    const http = new HttpProjectAdminService("/api/v1");
-    const single = await http.listVersions("proj-1", {
-      cursor: "cur-1",
-      limit: 1,
-    });
-    assert.equal(single.items.length, 1);
-    assert.equal(single.nextCursor, "cur-2");
-    assert.equal(urls.length, 1);
-    assert.match(urls[0], /limit=1/);
-    assert.match(urls[0], /cursor=cur-1/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
 test("P2-T056 patterns architecture: exports required components, separates TanStack adapter, and bans client sorting/slicing", () => {
   const indexSrc = fs.readFileSync(
     path.join(adminSrcRoot, "components/patterns/index.ts"),
@@ -202,7 +145,7 @@ test("P2-T056 patterns architecture: exports required components, separates TanS
   );
 });
 
-test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagementView, ConsoleLayout, ListStates, and showcase", () => {
+test("P2-T056 samples & compat convergence: OrganizationSettings, ConsoleLayout, ListStates, and showcase", () => {
   const orgSrc = fs.readFileSync(
     path.join(
       adminSrcRoot,
@@ -218,25 +161,6 @@ test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagem
   assert.match(orgSrc, /ConfirmAction/);
   assert.doesNotMatch(orgSrc, /OverlayDialog/);
   assert.doesNotMatch(orgSrc, /console-input|console-button|console-panel/);
-
-  const verSrc = fs.readFileSync(
-    path.join(adminSrcRoot, "components/versions/VersionManagementView.tsx"),
-    "utf8",
-  );
-  assert.match(verSrc, /ListPage/);
-  assert.match(verSrc, /FilterToolbar/);
-  assert.match(verSrc, /DataTable/);
-  assert.match(verSrc, /StatusBadge/);
-  assert.match(verSrc, /AsyncState/);
-  assert.match(verSrc, /FormField/);
-  assert.match(verSrc, /FormActions/);
-  assert.match(verSrc, /SheetContent/);
-  assert.match(verSrc, /DialogContent/);
-  assert.doesNotMatch(verSrc, /EditorDialog|UiSelect|useDialogAccessibility/);
-  assert.doesNotMatch(
-    verSrc,
-    /bg-emerald-50|bg-amber-50|bg-rose-50|text-slate-/,
-  );
 
   assert.equal(
     fs.existsSync(
@@ -309,7 +233,6 @@ test("TableRowActions adoption: unified table action columns use TableRowActions
     "components/spaces/SpacePermissionsTab.tsx",
     "components/sites/SiteManagementView.tsx",
     "components/sites/SiteSourcesTab.tsx",
-    "components/versions/VersionManagementView.tsx",
     "components/api/ApiDefinitionManagementView.tsx",
     "components/organizations/OrganizationMembersView.tsx",
     "components/members/MembersPermissionsView.tsx",

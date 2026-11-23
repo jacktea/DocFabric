@@ -172,7 +172,6 @@ if (document) {
 const { prev, next } = prevNext(pages, route);
 const faqCategories = faqCategoryCounts(indexPayloads);
 const faqPageCount = indexPayloads.length;
-const faqVersionLabel = manifest.productVersion?.label ?? null;
 ---
 
 <ReaderLayout
@@ -301,11 +300,6 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
                       {chips.map((category) => (
                         <span class="faq-chip">{category.name}</span>
                       ))}
-                      {faqVersionLabel && (
-                        <span class="faq-chip faq-chip-version">
-                          适用版本 {faqVersionLabel}
-                        </span>
-                      )}
                       {entry.locale.fallback && (
                         <span class="faq-chip faq-chip-fallback">未翻译</span>
                       )}
@@ -387,11 +381,6 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
           {faqChips(faqPayload).map((category) => (
             <span class="faq-chip">{category.name}</span>
           ))}
-          {faqVersionLabel && (
-            <span class="meta-chip" title="适用版本由当前发布固定">
-              适用版本 {faqVersionLabel}
-            </span>
-          )}
           {faq.locale.fallback && (
             <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
           )}
@@ -415,11 +404,6 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
         <div class="article-meta">
           {isFallback && (
             <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
-          )}
-          {manifest.productVersion && (
-            <span class="meta-chip" title="适用版本由当前发布固定">
-              适用版本 {manifest.productVersion.label}
-            </span>
           )}
         </div>
       </header>

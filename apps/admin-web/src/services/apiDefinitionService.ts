@@ -149,7 +149,7 @@ export function apiDefinitionHttpError(
       message = "幂等键已被其他请求占用（409），请重试。";
       break;
     case "VALIDATION_FAILED":
-      message = "输入校验失败（422）：请检查名称、slug、描述与适用产品版本。";
+      message = "输入校验失败（422）：请检查名称、slug 或描述。";
       break;
     case "FORBIDDEN":
       message = "服务器拒绝：当前身份不具备该 API Definition 操作权限（403）。";
@@ -1263,7 +1263,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-platform",
       "AirPLM 平台 API",
       "平台级项目、成员与审计接口。",
-      ["version-airplm-v30"],
       "active",
       [
         fixtureRevision(
@@ -1293,7 +1292,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-public-api",
       "AirPLM Public API",
       "P6-T004 只读契约阅读的演示定义：接口、数据模型与安全方案。",
-      ["version-airplm-v30"],
       "active",
       [
         fixtureRevision(
@@ -1330,7 +1328,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-bom",
       "AirPLM BOM API",
       "物料清单读取接口。",
-      ["version-airplm-v30", "version-airplm-v21"],
       "active",
       [
         fixtureRevision(
@@ -1374,7 +1371,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-legacy",
       "AirPLM 旧版导出 API",
       "过渡期导出接口，仍缺席 responses 与 operationId。",
-      [],
       "active",
       [
         fixtureRevision(
@@ -1411,7 +1407,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-billing-draft",
       "AirPLM 计费 API（草稿）",
       "已创建但尚未导入任何 OpenAPI 文档。",
-      ["version-airplm-v30"],
       "active",
       [],
     );
@@ -1420,7 +1415,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       "airplm-deprecated-reports",
       "AirPLM 报表 API（已归档）",
       "已归档的历史报表接口，保留只读修订。",
-      ["version-airplm-v21"],
       "archived",
       [
         fixtureRevision(
@@ -1446,7 +1440,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
     slug: string,
     name: string,
     description: string,
-    applicableProductVersionIds: string[],
     lifecycle: "active" | "archived",
     revisions: CoreApiDefinitionRevision[],
   ) {
@@ -1460,7 +1453,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
         lifecycle,
         ownerUserId: null,
         ownerTeamId: null,
-        applicableProductVersionIds: [...applicableProductVersionIds],
         revisionCount: revisions.length,
         latestRevision: revisions.length
           ? latestRevision(revisions[revisions.length - 1])
@@ -1560,7 +1552,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       input.slug,
       input.name,
       input.description,
-      [...(input.applicableProductVersionIds ?? [])],
       "active",
       [],
     );
@@ -1604,11 +1595,6 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
     const patch: Partial<CoreApiDefinition> = {};
     if (input.name !== undefined) patch.name = input.name;
     if (input.description !== undefined) patch.description = input.description;
-    if (input.applicableProductVersionIds !== undefined) {
-      patch.applicableProductVersionIds = [
-        ...new Set(input.applicableProductVersionIds),
-      ];
-    }
     if (input.ownerUserId !== undefined) patch.ownerUserId = input.ownerUserId;
     if (input.ownerTeamId !== undefined) patch.ownerTeamId = input.ownerTeamId;
     this.touch(entry, patch);

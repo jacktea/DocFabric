@@ -62,7 +62,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
-  const [versions, setVersions] = useState<string[]>([]);
   const [summary, setSummary] = useState<DocumentSummaryCounts>({
     total: 0,
     draft: 0,
@@ -81,7 +80,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     search: "",
     spaceId: "all",
     editorialState: "all",
-    version: "all",
     audience: "all",
     locale: "all",
     owner: "all",
@@ -107,7 +105,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [pageSize, setPageSize] = useState(50);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // 加载文档列表、知识空间与适用版本选项（真实模式读取正式契约）
+  // 加载文档列表与知识空间（真实模式读取正式契约）
   const load = useCallback(async () => {
     listRequest.current?.abort();
     const controller = new AbortController();
@@ -115,16 +113,14 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [result, spaceList, versionList] = await Promise.all([
+      const [result, spaceList] = await Promise.all([
         docService.listDocuments(currentProject.id, filters, controller.signal),
         docService.listSpaces(currentProject.id),
-        docService.listVersions(currentProject.id),
       ]);
       if (controller.signal.aborted) return;
       setDocuments(result.documents);
       setSummary(result.summary);
       setSpaces(spaceList);
-      setVersions(versionList);
     } catch (err) {
       if (controller.signal.aborted) return;
       setDocuments([]);
@@ -197,7 +193,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       search: "",
       spaceId: "all",
       editorialState: "all",
-      version: "all",
       audience: "all",
       locale: "all",
       owner: "all",
@@ -302,7 +297,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               filters={filters}
               onFilterChange={handleFilterChange}
               onResetFilters={handleResetFilters}
-              versionOptions={docService.demo ? undefined : versions}
               ownerDirectory={docService.capabilities.ownerDirectory}
             />
           </>

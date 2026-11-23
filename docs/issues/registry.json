@@ -3904,15 +3904,22 @@
       "phase": 2,
       "epic": "P2-E19",
       "title": "Admin-Web 清理版本界面并适配 0.80.0 与 Site-Renderer 适配 Publication V3",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T081",
         "P2-T082",
         "P2-T083"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T084.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T084.md",
+      "baseline": "codex/retire-product-versions@d447ce42",
+      "started_at": "2026-11-23",
+      "completed_at": "2026-11-23",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T084.md"
+      ]
     },
     {
       "id": "P2-T085",

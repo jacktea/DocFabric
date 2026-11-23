@@ -179,7 +179,6 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
     defaultLocale: "en",
     fallbackLocale: null,
     missingLocalePolicy: "hide",
-    productVersionId: null,
     rawReferences: 5,
     dedupedCandidates: 4,
     archivedSpaces: [],
@@ -188,7 +187,6 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
       candidates: 0,
       noUsableRevision: 0,
       excludedInvalidRevision: 0,
-      excludedVersionMismatch: 0,
       excludedMissingRevision: 0,
       archivedDefinitions: [],
       publishedRevisions: 0,
@@ -204,7 +202,6 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
         fallback: 0,
         hiddenMissingLocale: 0,
         hiddenNoApprovedRevision: 1,
-        excludedVersionMismatch: 0,
         excludedArchivedVariant: 0,
       },
       {
@@ -213,7 +210,6 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
         fallback: 1,
         hiddenMissingLocale: 2,
         hiddenNoApprovedRevision: 0,
-        excludedVersionMismatch: 0,
         excludedArchivedVariant: 0,
       },
     ],
@@ -242,7 +238,6 @@ test("P3-T002: funnel rows keep hide vs fallback distinguishable and every fallb
       row.usable +
       row.hiddenMissingLocale +
       row.hiddenNoApprovedRevision +
-      row.excludedVersionMismatch +
       row.excludedArchivedVariant;
     assert.equal(total, 4);
   }

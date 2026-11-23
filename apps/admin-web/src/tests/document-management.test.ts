@@ -50,7 +50,6 @@ test("Document Management: Single row per Document Identity (no duplication by l
         approvedRevision: 10,
         reviewRevision: null,
         audience: "Customer",
-        applicableProductVersionIds: ["v3.0"],
       },
       {
         locale: "en-US",
@@ -59,7 +58,6 @@ test("Document Management: Single row per Document Identity (no duplication by l
         approvedRevision: 10,
         reviewRevision: null,
         audience: "Customer",
-        applicableProductVersionIds: ["v3.0"],
       },
       {
         locale: "ja-JP",
@@ -68,7 +66,6 @@ test("Document Management: Single row per Document Identity (no duplication by l
         approvedRevision: null,
         reviewRevision: null,
         audience: "Customer",
-        applicableProductVersionIds: ["v3.0"],
       },
     ],
     authorization: {

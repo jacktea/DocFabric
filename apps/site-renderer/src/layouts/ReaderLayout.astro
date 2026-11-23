@@ -268,11 +268,32 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
     </div>
 
     <Footer manifest={manifest} />
+    {analyticsConfig && (
+      <script
+        type="application/json"
+        data-reader-analytics-config
+        set:html={analyticsConfigJson}
+      />
+    )}
+    {analyticsConfig && (
+      <script
+        type="application/json"
+        data-reader-route
+        set:html={JSON.stringify(currentRoute ?? "/").replace(/</g, "\\u003c")}
+      />
+    )}
     <script>
       import {
         attachExcerptPopovers,
         revealKdocAnchor,
       } from "@docfabric/kdoc-renderer";
+      import {
+        cookieVisitorValue,
+        ensureVisitorSession,
+        reportPageView,
+        visitorCookie,
+        type ReaderAnalyticsConfig,
+      } from "../lib/readerAnalytics";
 
       // ADR-055: one delegated interaction layer for every frozen excerpt
       // marker on the page (hover, focus, click/tap; Escape/outside close).
@@ -377,29 +398,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           );
         }
       });
-    </script>
-    {analyticsConfig && (
-      <script
-        type="application/json"
-        data-reader-analytics-config
-        set:html={analyticsConfigJson}
-      />
-    )}
-    {analyticsConfig && (
-      <script
-        type="application/json"
-        data-reader-route
-        set:html={JSON.stringify(currentRoute ?? "/").replace(/</g, "\\u003c")}
-      />
-    )}
-    {analyticsConfig && <script>
-      import {
-        cookieVisitorValue,
-        ensureVisitorSession,
-        reportPageView,
-        visitorCookie,
-        type ReaderAnalyticsConfig,
-      } from "../lib/readerAnalytics";
 
       const configElement = document.querySelector<HTMLScriptElement>(
         "[data-reader-analytics-config]",
@@ -438,6 +436,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           routeElement?.textContent?.trim() || window.location.pathname;
         void reportPageView(config, pageRoute, session);
       }
-    </script>}
+    </script>
   </body>
 </html>

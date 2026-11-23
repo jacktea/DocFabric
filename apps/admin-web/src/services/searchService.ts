@@ -15,7 +15,6 @@ export interface SearchQueryOptions {
   categoryId?: string;
   locale?: string;
   editorialState?: "draft" | "in_review" | "approved" | "archived";
-  productVersionId?: string;
   offset?: number;
   limit?: number;
 }
@@ -74,9 +73,6 @@ export class HttpSearchService implements SearchService {
     }
     if (options.editorialState) {
       url.searchParams.set("editorialState", options.editorialState);
-    }
-    if (options.productVersionId) {
-      url.searchParams.set("productVersionId", options.productVersionId);
     }
     if (options.offset !== undefined) {
       url.searchParams.set("offset", String(options.offset));
@@ -154,8 +150,6 @@ export class FixtureSearchService implements SearchService {
         bodySnippet:
           "...支持 SAML 2.0 与 OIDC 协议接入<mark>SSO</mark>企业身份源。管理员可配置 IdP 元数据以实现免密统一登录...",
         audience: "Internal",
-        applicableProductVersionIds: ["v3.0"],
-        applicableProductVersionKeys: ["v3.0"],
         updatedAt: new Date(Date.now() - 7200000).toISOString(),
         approvedRevision: null,
         reviewRevision: null,
@@ -181,8 +175,6 @@ export class FixtureSearchService implements SearchService {
         bodySnippet:
           "...AirPLM 支持通过组织级身份提供商接入企业单点登录 (<mark>SSO</mark>)。管理员可以根据现有体系完成对接...",
         audience: "Customer",
-        applicableProductVersionIds: ["v3.0"],
-        applicableProductVersionKeys: ["v3.0"],
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
         approvedRevision: 6,
         reviewRevision: null,
@@ -210,8 +202,6 @@ export class FixtureSearchService implements SearchService {
         title: "SSO 登录凭证回调与验签",
         bodySnippet:
           "...处理外部 IdP 回传的 SAML Assertion 或 OIDC Code，完成 <mark>SSO</mark> 令牌置换与会话初始化...",
-        applicableProductVersionIds: ["v3.0"],
-        applicableProductVersionKeys: ["v3.0"],
         updatedAt: new Date(Date.now() - 172800000).toISOString(),
         highlights: {
           title: "<mark>SSO</mark> 登录凭证回调与验签",
@@ -233,8 +223,6 @@ export class FixtureSearchService implements SearchService {
         bodySnippet:
           "...警告：生产环境更新 <mark>SSO</mark> 签名证书时必须保留双证书重叠期，避免全员鉴权中断...",
         audience: "Internal",
-        applicableProductVersionIds: ["v3.0", "v2.1"],
-        applicableProductVersionKeys: ["v3.0", "v2.1"],
         updatedAt: new Date(Date.now() - 259200000).toISOString(),
         approvedRevision: 4,
         reviewRevision: null,

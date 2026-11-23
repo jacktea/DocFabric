@@ -34,7 +34,6 @@ export function activationChanges(
   const fields: [string, string][] = [
     ["site", "站点配置"],
     ["locales", "语言配置"],
-    ["productVersion", "产品版本上下文"],
     ["navigation", "导航"],
     ["documents", "文档固定修订与正文"],
     ["snippets", "固定片段"],

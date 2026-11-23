@@ -883,14 +883,6 @@
       "p2_t058_note": "Migrated onto ListPage, Section, AsyncState, StatusBadge, FormField, FormActions, and @docfabric/ui Dialog/Checkbox/Label/Input/Textarea/Alert/Button with loadSeqRef/detailSeqRef guards, midnight accent-foreground contrast compliance, and preserved If-Match/409/412 semantics."
     },
     {
-      "path": "apps/admin-web/src/components/versions/VersionManagementView.tsx",
-      "issue": "P2-T056",
-      "status": "Done",
-      "baseline_sha256": "ed5e96830bdf9593f3f64b87b316d8f996eec099d8b83ebd0016d30a702575c7",
-      "evidence": "docs/issues/evidence/P2-T056.md",
-      "p2_t056_note": "Migrated to ListPage, FilterToolbar, Section, DataTable, PaginationBar, StatusBadge, AsyncState, FormField, FormActions, and @docfabric/ui Sheet/Dialog/Select/Alert with zero EditorDialog/UiSelect/useDialogAccessibility/hardcoded colors; preserves 4-role matrix, server cursor pagination, duplicate 409 & conflict 412 input retention, one-way transitions, and default-version non-retroactive rule."
-    },
-    {
       "path": "apps/admin-web/src/main.tsx",
       "issue": "P2-T057",
       "status": "Done",
@@ -1355,10 +1347,7 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t064_editors": {
@@ -1376,10 +1365,7 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t065_review_recovery": {
@@ -1397,10 +1383,7 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "retired_shims": [
@@ -1520,9 +1503,7 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": [
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T067"]
     }
   },
   "p2_t067_exit": {

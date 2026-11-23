@@ -14,10 +14,12 @@ test("Project Switcher Filtering & Search Logic", () => {
   assert.equal(searchResults[0].name, "GateFlow");
   assert.equal(searchResults[0].code, "GF");
 
-  // Search by version
-  const vSearch = FIXTURE_PROJECTS.filter((p) => p.version.includes("v3.0"));
-  assert.equal(vSearch.length, 1);
-  assert.equal(vSearch[0].name, "AirPLM");
+  // Search by code
+  const codeSearch = FIXTURE_PROJECTS.filter((p) =>
+    p.code.toLowerCase().includes("ap"),
+  );
+  assert.equal(codeSearch.length, 1);
+  assert.equal(codeSearch[0].name, "AirPLM");
 
   // Starred projects
   const starred = FIXTURE_PROJECTS.filter((p) => p.starred);

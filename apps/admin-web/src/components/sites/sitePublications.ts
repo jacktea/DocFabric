@@ -134,11 +134,6 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
           hint: "hidden 分类",
         },
         {
-          label: "FAQ 产品版本不符",
-          value: faq.excludedVersionMismatch,
-          hint: "hidden 分类",
-        },
-        {
           label: "FAQ 归档语言变体",
           value: faq.excludedArchivedVariant,
           hint: "hidden 分类",
@@ -180,11 +175,6 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
     {
       label: "无已批准修订",
       value: summary.hiddenNoApprovedRevision,
-      hint: "hidden 分类",
-    },
-    {
-      label: "产品版本不符",
-      value: summary.excludedVersionMismatch,
       hint: "hidden 分类",
     },
     {
@@ -272,7 +262,6 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
 const POINTER_LABELS: [RegExp, string][] = [
   [/^\/accessMode$/, "访问模式受限：当前仅支持公开或受限模式"],
   [/^\/fallbackLocale$/, "回退语言必须等于默认语言"],
-  [/^\/productVersionId$/, "产品版本上下文不可用"],
   [/^\/routes$/, "读者路由冲突"],
   [/^\/snippets$/, "Snippet 依赖无法固定（未批准或成环）"],
   [/^\/documents\/([^/]+)\/audience$/, "文档 $1 的 Audience 需管理员风险确认"],

@@ -23,7 +23,6 @@ const {
 } = Astro.props;
 const siteName = manifest.site.name;
 const mountPrefix = source.mountPrefix ?? "";
-const versionLabel = manifest.productVersion?.label ?? null;
 const alternatives = currentDocument
   ? localeAlternatives(manifest, currentDocument)
   : [];
@@ -153,11 +152,6 @@ const apiLocaleAlternative = (
         </svg>
         <span class="search-label">搜索文档…</span>
       </a>
-      {versionLabel && (
-        <span class="version-badge" title="适用版本由当前发布固定">
-          {versionLabel}
-        </span>
-      )}
       {manifest.locales.targets.length > 1 && (
         <nav class="locale-switcher" aria-label="语言切换">
           {manifest.locales.targets.map((locale) => {

@@ -6,10 +6,6 @@ import {
   verifySpaceSettingsBrowser,
 } from "./space-settings-browser.mjs";
 import { verifyOrganizationSettingsBrowser } from "./organization-settings-browser.mjs";
-import {
-  verifyVersionManagementArchivedProject,
-  verifyVersionManagementBrowser,
-} from "./version-management-browser.mjs";
 
 /** @typedef {Parameters<typeof verifySpaceSettingsBrowser>[0] & {member: Parameters<typeof setupActivePublication>[0], faqAnswer: unknown}} Options */
 
@@ -293,14 +289,6 @@ export async function verifyJointSettings(options) {
   assert.deepEqual(afterSpace.organization, initialSettings.organization);
   assert.deepEqual(await observe("after-space-settings"), before);
 
-  await verifyVersionManagementBrowser({
-    ...options,
-    spaceId: spacePublic,
-    documentId: publishedDocument,
-    activePublication: head,
-  });
-  assert.deepEqual(await observe("after-version-management"), before);
-
   await verifyOrganizationSettingsBrowser({
     ...options,
     spaceId: spacePublic,
@@ -342,12 +330,6 @@ export async function verifyJointSettings(options) {
   );
   assert.equal(projectReject.body.code, "ARCHIVED");
   assert.deepEqual(await observe("after-project-archive"), before);
-  await verifyVersionManagementArchivedProject({
-    ...options,
-    spaceId: spacePublic,
-    documentId: publishedDocument,
-    activePublication: head,
-  });
   console.log(
     "PASS P2-T052: both settings journeys and archive preserve one live Active Publication and its pinned content",
   );

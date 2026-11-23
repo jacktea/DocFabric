@@ -86,14 +86,21 @@ test("Reader Layout, Branding & Navigation Invariants", () => {
   const gsPath = path.join(distDir, "en/v1/getting-started/index.html");
   const gsHtml = fs.readFileSync(gsPath, "utf8");
 
-  // Brand and version
+  // Brand without retired product version badge
   assert.ok(
     gsHtml.includes("AirPLM Help Center"),
     "Must include site brand name",
   );
   assert.ok(
-    gsHtml.includes("AirPLM 1.0"),
-    "Must include product version label",
+    !gsHtml.includes("AirPLM 1.0") &&
+      !gsHtml.includes("version-badge") &&
+      !gsHtml.includes("适用版本"),
+    "Reader article must not render retired product version badges or labels",
+  );
+  const homeHtml = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+  assert.ok(
+    !homeHtml.includes("hero-version") && !homeHtml.includes("AirPLM 1.0"),
+    "Reader home must not render retired product version markers",
   );
 
   // Navigation tree
@@ -284,7 +291,13 @@ test("Reader Search Page: honest offline shell in fixture mode", () => {
   // Engine-directive literals are already forbidden on the whole
   // apps/packages tree by the browser-isolation scan, so they are not spelled
   // out anywhere in this file.
-  for (const banned of ["documentId", "publicationId"]) {
+  for (const banned of [
+    "documentId",
+    "publicationId",
+    'aria-label="适用版本"',
+    "version-badge",
+    "适用版本由当前发布固定",
+  ]) {
     assert.ok(
       !searchHtml.includes(banned),
       `search page must not contain ${banned}`,
@@ -331,6 +344,51 @@ test("Fallback and Hide Fixture SSG Verification", () => {
   assert.ok(
     fs.existsSync(path.join(distDir, "en/v1/create-user/index.html")),
     "English document must still be rendered when only zh-CN is hidden",
+  );
+
+  // Re-build normal fixture so dist stays in standard state
+  execFileSync("pnpm", ["exec", "astro", "build"], {
+    cwd: siteRendererDir,
+    env: { ...process.env, DOCFABRIC_FIXTURE: "normal" },
+  });
+});
+
+test("P2-T084: Publication V3 & FAQ V3 SSG Verification", () => {
+  fs.rmSync(distDir, { recursive: true, force: true });
+  execFileSync("pnpm", ["exec", "astro", "build"], {
+    cwd: siteRendererDir,
+    env: { ...process.env, DOCFABRIC_FIXTURE: "reader-v3" },
+  });
+
+  const guideHtml = fs.readFileSync(
+    path.join(distDir, "en/v1/guide/index.html"),
+    "utf8",
+  );
+  assert.ok(guideHtml.includes("Guide body"), "V3 document body must render");
+  assert.ok(
+    guideHtml.includes("Frozen target text"),
+    "V3 available documentRef excerpt must render",
+  );
+  assert.ok(
+    !guideHtml.includes("version-badge") &&
+      !guideHtml.includes("适用版本") &&
+      !guideHtml.includes("hero-version"),
+    "V3 document page must not render retired product version markers",
+  );
+
+  const faqHtml = fs.readFileSync(
+    path.join(distDir, "en/faq/sign-in/index.html"),
+    "utf8",
+  );
+  assert.ok(faqHtml.includes("How do I sign in?"), "V3 FAQ title must render");
+  assert.ok(
+    faqHtml.includes("Use your organization email address or SSO provider."),
+    "V3 FAQ payload answer must render",
+  );
+  assert.ok(faqHtml.includes("Account"), "V3 FAQ category chip must render");
+  assert.ok(
+    !faqHtml.includes("适用版本") && !faqHtml.includes("version-badge"),
+    "V3 FAQ page must not render retired product version markers",
   );
 
   // Re-build normal fixture so dist stays in standard state

@@ -25,7 +25,6 @@ const homeHref = withMountPrefix(mountPrefix, "/");
 const manifest: PublicationManifest = source.manifest;
 const targetLocale = manifest.locales.default;
 const siteName = manifest.site.name;
-const versionLabel = manifest.productVersion?.label ?? null;
 const remote = remoteReaderConfig();
 // P5-T005: category names for the opaque facet keys come from the same frozen
 // FAQ payloads the engine family is built from. The union across Locales is
@@ -208,16 +207,6 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
             </li>
           </ul>
         </section>
-
-        {versionLabel && (
-          <section class="search-filter-group" aria-label="适用版本">
-            <h3>适用版本</h3>
-            <p class="search-filter-note">
-              {versionLabel}
-              <span class="search-filter-version-note">（由当前发布固定）</span>
-            </p>
-          </section>
-        )}
       </aside>
 
       <section

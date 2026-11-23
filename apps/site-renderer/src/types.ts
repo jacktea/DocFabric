@@ -121,8 +121,8 @@ export interface PublicationFaq {
   };
 }
 
-/** Closed Publication FAQ payload V1 (P5-T004). */
-export interface FaqPayload {
+/** Closed Publication FAQ payload V1 (historical read-only, P5-T004). */
+export interface FaqPayloadV1 {
   schema: "faq-payload";
   version: 1;
   projectId: string;
@@ -140,6 +140,16 @@ export interface FaqPayload {
   bindings: Bindings;
   categories: FaqCategoryRef[];
 }
+
+/** Closed Publication FAQ payload V3 (retires applicableProductVersionIds, ADR-057). */
+export interface FaqPayloadV3 extends Omit<
+  FaqPayloadV1,
+  "version" | "applicableProductVersionIds"
+> {
+  version: 3;
+}
+
+export type FaqPayload = FaqPayloadV1 | FaqPayloadV3;
 
 /** Closed normalized contract carried by one fixed api-payload (P6-T004/T005). */
 export interface ApiContractConstraints {
@@ -448,5 +458,14 @@ export interface PublicationManifestV2 extends Omit<
   excerpts: PublicationExcerpt[];
 }
 
-/** Publication V1 stays readable; new snapshots are V2 (ADR-055 §7). */
-export type PublicationManifest = PublicationManifestV1 | PublicationManifestV2;
+export interface PublicationManifestV3 extends Omit<
+  PublicationManifestV1,
+  "version" | "productVersion"
+> {
+  version: 3;
+  excerpts: PublicationExcerpt[];
+}
+
+/** Publication V1/V2 stay readable; new snapshots are V3 without productVersion (ADR-057). */
+export type PublicationManifest =
+  PublicationManifestV1 | PublicationManifestV2 | PublicationManifestV3;

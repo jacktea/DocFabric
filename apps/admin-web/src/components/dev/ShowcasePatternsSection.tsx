@@ -15,24 +15,13 @@ import {
   TabsList,
   TabsTrigger,
 } from "@docfabric/ui";
-import { FIXTURE_PROJECTS } from "../../fixtures/mockData.ts";
 import {
   OrganizationProfileError,
   type OrganizationProfileScope,
   type OrganizationProfileService,
   type TaggedOrganizationProfile,
 } from "../../services/organizationProfileService.ts";
-import {
-  adminHttpError,
-  FIXTURE_CORE_PROJECT,
-  FixtureProjectAdminService,
-  type CoreProject,
-  type CoreProjectVersion,
-  type ListVersionsOptions,
-  type ProjectAdminService,
-} from "../../services/projectAdminService.ts";
 import { OrganizationSettings } from "../organizations/OrganizationSettings.tsx";
-import { VersionManagementView } from "../versions/VersionManagementView.tsx";
 import {
   AsyncState,
   DataTable,
@@ -73,7 +62,7 @@ const ALL_SERVER_ROWS: readonly ShowcaseServerRow[] = [
   },
   {
     id: "DOC-202",
-    title: "产品版本默认值不回溯规则说明",
+    title: "空间受众与默认语言规则说明",
     space: "架构规范",
     status: "审核中",
     tone: "warning",
@@ -128,15 +117,6 @@ type OrgScenario =
   | "conflict-412"
   | "validation-422"
   | "loading"
-  | "error"
-  | "unauthorized";
-
-type VersionScenario =
-  | "admin"
-  | "readonly"
-  | "archived"
-  | "cursor-paginated"
-  | "empty"
   | "error"
   | "unauthorized";
 
@@ -233,107 +213,11 @@ function createShowcaseOrgService(
   };
 }
 
-function createShowcaseVersionService(
-  scenario: VersionScenario,
-): ProjectAdminService {
-  const baseProject: CoreProject = structuredClone(FIXTURE_CORE_PROJECT);
-  if (scenario === "readonly") {
-    baseProject.authorization = {
-      ...baseProject.authorization,
-      role: "viewer",
-    };
-  }
-  if (scenario === "archived") {
-    baseProject.lifecycle = "archived";
-  }
-
-  let extraVersions: CoreProjectVersion[] | undefined;
-  if (scenario === "empty") {
-    extraVersions = [];
-  } else if (scenario === "cursor-paginated") {
-    extraVersions = [
-      {
-        versionId: "ver-01",
-        projectId: baseProject.projectId,
-        key: "v1.0",
-        name: "AirPLM 1.0 基础版",
-        status: "archived",
-        authorization: baseProject.authorization,
-      },
-      {
-        versionId: "ver-02",
-        projectId: baseProject.projectId,
-        key: "v2.0",
-        name: "AirPLM 2.0 稳定版",
-        status: "maintenance",
-        authorization: baseProject.authorization,
-      },
-      {
-        versionId: "ver-03",
-        projectId: baseProject.projectId,
-        key: "v3.0",
-        name: "AirPLM 3.0 企业增强版",
-        status: "active",
-        authorization: baseProject.authorization,
-      },
-      {
-        versionId: "ver-04",
-        projectId: baseProject.projectId,
-        key: "v3.1",
-        name: "AirPLM 3.1 协同演进版",
-        status: "active",
-        authorization: baseProject.authorization,
-      },
-      {
-        versionId: "ver-05",
-        projectId: baseProject.projectId,
-        key: "v3.2",
-        name: "AirPLM 3.2 预发布版",
-        status: "active",
-        authorization: baseProject.authorization,
-      },
-    ];
-    baseProject.defaultProductVersionId = "ver-03";
-  }
-
-  const inner = new FixtureProjectAdminService(baseProject, extraVersions);
-  return {
-    demo: true,
-    async getProject(projectId: string) {
-      if (scenario === "error") {
-        throw adminHttpError(503, { code: "UNAVAILABLE" }, "showcase");
-      }
-      if (scenario === "unauthorized") {
-        throw adminHttpError(403, { code: "FORBIDDEN" }, "showcase");
-      }
-      return await inner.getProject(projectId);
-    },
-    updateProject: (projectId, input, etag) =>
-      inner.updateProject(projectId, input, etag),
-    archiveProject: (projectId, idempotencyKey) =>
-      inner.archiveProject(projectId, idempotencyKey),
-    async listVersions(projectId: string, options?: ListVersionsOptions) {
-      if (scenario === "error") {
-        throw adminHttpError(503, { code: "UNAVAILABLE" }, "showcase");
-      }
-      if (scenario === "unauthorized") {
-        throw adminHttpError(403, { code: "FORBIDDEN" }, "showcase");
-      }
-      return await inner.listVersions(projectId, options);
-    },
-    createVersion: (projectId, input, idempotencyKey) =>
-      inner.createVersion(projectId, input, idempotencyKey),
-    getVersion: (versionId) => inner.getVersion(versionId),
-    updateVersion: (versionId, input, etag) =>
-      inner.updateVersion(versionId, input, etag),
-  };
-}
-
 /**
  * Showcase section demonstrating the three page compositions (`ListPage`,
  * `SettingsPage`, `DetailPage`), all 9 reusable patterns, `DataTable` vs
- * `@tanstack/react-table` server adapter, and full interactive states for both
- * `OrganizationSettings` and `VersionManagementView`.
+ * `@tanstack/react-table` server adapter, and interactive states for
+ * `OrganizationSettings`.
  */
 export const ShowcasePatternsSection: React.FC = () => {
   const [tableEngine, setTableEngine] = useState<"basic" | "tanstack">("basic");
@@ -357,16 +241,10 @@ export const ShowcasePatternsSection: React.FC = () => {
   >("overview");
 
   const [orgScenario, setOrgScenario] = useState<OrgScenario>("conflict-412");
-  const [versionScenario, setVersionScenario] =
-    useState<VersionScenario>("admin");
 
   const orgService = useMemo(
     () => createShowcaseOrgService(orgScenario),
     [orgScenario],
-  );
-  const versionService = useMemo(
-    () => createShowcaseVersionService(versionScenario),
-    [versionScenario],
   );
 
   // Simulated server query (filters, sorts, and cursor-slices on the server side)
@@ -603,13 +481,7 @@ export const ShowcasePatternsSection: React.FC = () => {
               value="settings-pattern"
               data-testid="pattern-tab-settings"
             >
-              样板一：组织设置全状态
-            </TabsTrigger>
-            <TabsTrigger
-              value="versions-pattern"
-              data-testid="pattern-tab-versions"
-            >
-              样板二：版本管理全状态
+              样板：组织设置全状态
             </TabsTrigger>
           </TabsList>
 
@@ -992,46 +864,6 @@ export const ShowcasePatternsSection: React.FC = () => {
                 registerLeave={() => {}}
                 service={orgService}
                 onRefreshNames={async () => {}}
-              />
-            </div>
-          </TabsContent>
-
-          {/* Tab 4: Real VersionManagementView Sample in All States */}
-          <TabsContent value="versions-pattern" className="space-y-4 pt-3">
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-              <span className="font-medium text-foreground">
-                版本管理样板状态：
-              </span>
-              {(
-                [
-                  ["admin", "管理员完整交互"],
-                  ["readonly", "成员只读"],
-                  ["archived", "已归档项目冻结"],
-                  ["cursor-paginated", "多页服务端游标分页"],
-                  ["empty", "首次空版本"],
-                  ["error", "服务异常 + 重试"],
-                  ["unauthorized", "403 无权"],
-                ] as const
-              ).map(([scenario, label]) => (
-                <Button
-                  key={scenario}
-                  size="xs"
-                  variant={versionScenario === scenario ? "default" : "outline"}
-                  data-testid={`showcase-version-${scenario}`}
-                  onClick={() => setVersionScenario(scenario)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-border">
-              <VersionManagementView
-                key={versionScenario}
-                embedded
-                currentProject={FIXTURE_PROJECTS[0]}
-                service={versionService}
-                pageSize={versionScenario === "cursor-paginated" ? 2 : 20}
               />
             </div>
           </TabsContent>

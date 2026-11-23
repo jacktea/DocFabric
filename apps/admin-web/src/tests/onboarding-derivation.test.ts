@@ -38,7 +38,6 @@ function project(): CoreProject {
     name: "AirPLM",
     lifecycle: "active",
     defaultLocale: "zh-CN",
-    defaultProductVersionId: null,
     authorization,
   };
 }
@@ -106,7 +105,6 @@ function site(overrides: Partial<Site> = {}): Site {
       enabledLocales: ["zh-CN"],
       missingLocalePolicy: "hide",
       fallbackLocale: null,
-      productVersionId: null,
       accessMode: "public",
       themePreset: "help-center",
     },
@@ -163,7 +161,6 @@ function snapshot(id: string): Schemas["PublicationSnapshot"] {
       hidden: 0,
       hiddenMissingLocale: 0,
       hiddenNoApprovedRevision: 0,
-      excludedVersionMismatch: 0,
       excludedArchivedVariant: 0,
       archivedSpaces: 0,
       navDroppedPages: 0,

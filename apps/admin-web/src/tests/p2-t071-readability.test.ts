@@ -46,7 +46,6 @@ test("P2-T071: Core hydrated display fields and removed-member fallback are wire
   assert.match(searchView, /spaceName/);
   assert.match(searchView, /apiDefinitionName/);
   assert.match(searchView, /faqCategoryNames/);
-  assert.match(searchView, /applicableProductVersionKeys/);
   assert.match(searchView, /formatTruncatedId/);
 
   const faqView = readAdminSrc("components/faqs/FaqManagementView.tsx");
@@ -118,10 +117,6 @@ test("P2-T071: fixture health & search preserve target_unavailable mask and prov
   const searchSvc = new FixtureSearchService();
   const res = await searchSvc.search("proj-1", { q: "" });
   assert.ok(res.items.length > 0);
-  const withVersion = res.items.find(
-    (item) => (item.applicableProductVersionKeys?.length ?? 0) > 0,
-  );
-  assert.ok(withVersion);
   const withSpace = res.items.find((item) => Boolean(item.spaceName));
   assert.ok(withSpace);
 });

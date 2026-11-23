@@ -19,7 +19,7 @@ export function findExcerpt(
   sourceLocale: string,
   blockId: string,
 ): PublicationExcerpt | undefined {
-  if (manifest.version !== 2) return undefined;
+  if (manifest.version !== 2 && manifest.version !== 3) return undefined;
   let unlocated: PublicationExcerpt | undefined;
   for (const excerpt of manifest.excerpts) {
     if (excerpt.sourceBlockId !== blockId) continue;

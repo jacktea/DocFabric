@@ -86,7 +86,6 @@ function coreSite(overrides: Partial<Site> = {}): Site {
       enabledLocales: ["zh-CN"],
       missingLocalePolicy: "hide",
       fallbackLocale: null,
-      productVersionId: null,
       accessMode: "public",
       themePreset: "pine",
     },

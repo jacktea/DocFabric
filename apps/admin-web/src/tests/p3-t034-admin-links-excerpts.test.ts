@@ -81,7 +81,7 @@ test("P3-T034: site preview consumes Publication V2 excerpts with accessible pop
   // frozen excerpt and attaches the one shared helper instead of duplicating
   // focus/click/Escape behaviour in React.
   const preview = read("apps/admin-web/src/components/sites/PreviewReader.tsx");
-  assert.match(preview, /manifest\.version !== 2/);
+  assert.match(preview, /manifest\.version !== 2 && manifest\.version !== 3/);
   assert.match(preview, /manifest\.excerpts/);
   assert.match(preview, /resolveExcerpt\(blockId\)/);
   assert.match(preview, /candidate\.sourceLocale === document\.locale\.target/);

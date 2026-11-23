@@ -196,7 +196,6 @@ test("Editor: HTTP adapter uses formal paths, explicit approval basis, separate 
     expectedApprovedRevision: 17,
     title: "Title",
     audience: "Customer",
-    applicableProductVersionIds: [],
     body: snapshot.draft.value.body,
   };
   await api.save("doc-1", "zh-CN", input, '"wc-token"');
@@ -283,37 +282,6 @@ test("Editor: Audience updates among 5 valid values, dirty flag, and invalid aud
   s.setAudience("Internal");
   await s.save();
   assert.equal(service.snapshot?.draft.value.audience, "Internal");
-  assert.equal(s.dirty, false);
-});
-
-test("Editor: Applicable product versions addition, deduplication, removal, and draft persistence", async () => {
-  const { service, session: s } = await fixture();
-  s.draft.applicableProductVersionIds = [];
-  s.dirty = false;
-
-  s.addApplicableProductVersion("ver-2-1");
-  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1"]);
-  assert.equal(s.dirty, true);
-
-  // Deduplication check: adding same version again does not duplicate or change draft
-  s.dirty = false;
-  s.addApplicableProductVersion("ver-2-1");
-  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1"]);
-  assert.equal(s.dirty, false);
-
-  s.addApplicableProductVersion("ver-3-0");
-  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-2-1", "ver-3-0"]);
-  assert.equal(s.dirty, true);
-
-  // Removal
-  s.removeApplicableProductVersion("ver-2-1");
-  assert.deepEqual(s.draft.applicableProductVersionIds, ["ver-3-0"]);
-
-  // Saving persists the version IDs
-  await s.save();
-  assert.deepEqual(service.snapshot?.draft.value.applicableProductVersionIds, [
-    "ver-3-0",
-  ]);
   assert.equal(s.dirty, false);
 });
 

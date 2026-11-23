@@ -72,7 +72,6 @@ test("DocumentEditor secondary modals use ModalDialog panel body/footer instead 
   for (const title of [
     "提交精确修订审核",
     "归档当前语言文档",
-    "添加适用产品版本",
     "选择目标文档语言",
   ]) {
     const titleNeedle = `title="${title}"`;
