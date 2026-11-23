@@ -3,6 +3,7 @@ import type { DocumentItem, EditorialState } from "../../types.ts";
 import {
   DataTable,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -162,43 +163,39 @@ export function DocumentTable({
       header: "操作",
       align: "right",
       cell: (doc) => (
-        <div className="flex justify-end gap-1">
-          {doc.editorialState === "draft" && canEdit(doc) ? (
-            <>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => onOpenDocument(doc)}
-              >
-                编辑
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => onOpenDocument(doc)}
-              >
-                提交审核
-              </Button>
-            </>
-          ) : (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => onOpenDocument(doc)}
-            >
-              打开
-            </Button>
-          )}
-          {doc.editorialState === "in_review" && canReview(doc) && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => onOpenDocument(doc, true)}
-            >
-              立即审核
-            </Button>
-          )}
-        </div>
+        <TableRowActions
+          inlineActions={[
+            ...(doc.editorialState === "draft" && canEdit(doc)
+              ? [
+                  {
+                    id: "edit",
+                    label: "编辑",
+                    onClick: () => onOpenDocument(doc),
+                  },
+                  {
+                    id: "submit-review",
+                    label: "提交审核",
+                    onClick: () => onOpenDocument(doc),
+                  },
+                ]
+              : [
+                  {
+                    id: "open",
+                    label: "打开",
+                    onClick: () => onOpenDocument(doc),
+                  },
+                ]),
+            ...(doc.editorialState === "in_review" && canReview(doc)
+              ? [
+                  {
+                    id: "review",
+                    label: "立即审核",
+                    onClick: () => onOpenDocument(doc, true),
+                  },
+                ]
+              : []),
+          ]}
+        />
       ),
     },
   ];

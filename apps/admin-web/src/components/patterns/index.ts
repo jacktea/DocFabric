@@ -11,3 +11,4 @@ export * from "./PageHeader.tsx";
 export * from "./PaginationBar.tsx";
 export * from "./Section.tsx";
 export * from "./StatusBadge.tsx";
+export * from "./TableRowActions.tsx";

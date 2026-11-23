@@ -672,21 +672,28 @@ test("projectRoutes: canonical space/tree hashes and legacy document deep-link p
   assert.equal(legacyQuery.query.get("intent"), "governance_review");
 });
 
-test("UI invariants: sidebar primary Spaces + degraded 全部文档, Dirty Guard three options, Properties zero Collection, and subtree selectors", () => {
+test("UI invariants: sidebar single 知识空间 menu + degraded 全部文档, workspace top-left tree toggle, Dirty Guard three options, Properties zero Collection, and subtree selectors", () => {
   const sidebarSrc = fs.readFileSync(
     path.join(srcRoot, "components/layout/ProjectSidebar.tsx"),
     "utf8",
   );
-  assert.match(sidebarSrc, /知识空间/);
-  assert.match(sidebarSrc, /MAX_SIDEBAR_ACTIVE_SPACES = 6/);
-  assert.match(sidebarSrc, /查看全部 \{activeSpaces\.length\} 个空间/);
-  assert.match(sidebarSrc, /全部空间/);
+  assert.match(sidebarSrc, /renderNavItem\(spacesItem\)/);
+  assert.doesNotMatch(sidebarSrc, /MAX_SIDEBAR_ACTIVE_SPACES/);
+  assert.doesNotMatch(sidebarSrc, /sidebar-create-space/);
 
   const mockDataSrc = fs.readFileSync(
     path.join(srcRoot, "fixtures/mockData.ts"),
     "utf8",
   );
+  assert.match(mockDataSrc, /label:\s*"知识空间"/);
   assert.match(mockDataSrc, /label:\s*"全部文档"/);
+
+  const spaceListSrc = fs.readFileSync(
+    path.join(srcRoot, "components/spaces/SpaceListView.tsx"),
+    "utf8",
+  );
+  assert.match(spaceListSrc, /onSelectSpace\(s\.id,\s*"workspace"\)/);
+  assert.doesNotMatch(spaceListSrc, /console-inspector|SpaceInspector/);
 
   const workspaceSrc = fs.readFileSync(
     path.join(srcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
@@ -698,6 +705,11 @@ test("UI invariants: sidebar primary Spaces + degraded 全部文档, Dirty Guard
   assert.match(workspaceSrc, /文档目录/);
   assert.match(workspaceSrc, /hidden lg:flex/);
   assert.match(workspaceSrc, /lg:hidden/);
+  assert.match(workspaceSrc, /leftToolbarSlot=\{treeToggleControl\}/);
+  assert.doesNotMatch(
+    workspaceSrc,
+    /<DetailHeader[\s\S]*?workspace-toggle-tree-btn/,
+  );
   const loadBlockMatch = workspaceSrc.match(
     /const loadWorkspaceData = useCallback\([\s\S]*?\n  \);/,
   );

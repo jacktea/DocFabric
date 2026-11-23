@@ -18,11 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Input,
   Select,
   SelectContent,
@@ -58,6 +53,7 @@ import {
   ListPage,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -578,66 +574,55 @@ export const OrganizationMembersView: React.FC<
         cellClassName: "whitespace-nowrap",
         cell: (member) =>
           editing === member.userId ? null : (
-            <div className="inline-flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={rowBusy}
-                onClick={() => beginEdit(member)}
-              >
-                变更角色
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    ref={(el) => {
-                      menuTriggersRef.current[member.userId] = el;
-                    }}
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    disabled={rowBusy}
-                    aria-label={`更多操作：${member.displayName}`}
-                  >
-                    <ConsoleIcon name="more_horiz" size={16} />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => openProfile(member)}>
-                    <ConsoleIcon name="edit" size={14} />
-                    编辑资料
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openReset(member)}>
-                    <ConsoleIcon name="key" size={14} />
-                    重置密码
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      if (member.status === "disabled") {
-                        void toggleStatusDirect(member, "active");
-                      } else {
-                        openDisableConfirm(member);
-                      }
-                    }}
-                  >
-                    <ConsoleIcon
-                      name={member.status === "disabled" ? "check" : "block"}
-                      size={14}
-                    />
-                    {member.status === "disabled" ? "启用" : "停用"}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={() => openRemoveConfirm(member)}
-                  >
-                    <ConsoleIcon name="delete" size={14} />
-                    移除
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            <TableRowActions
+              inlineActions={[
+                {
+                  id: "edit-role",
+                  label: "变更角色",
+                  variant: "outline",
+                  disabled: rowBusy,
+                  onClick: () => beginEdit(member),
+                },
+              ]}
+              overflowAriaLabel={`更多操作：${member.displayName}`}
+              overflowDisabled={rowBusy}
+              overflowTriggerRef={(el) => {
+                menuTriggersRef.current[member.userId] = el;
+              }}
+              overflowActions={[
+                {
+                  id: "edit-profile",
+                  label: "编辑资料",
+                  icon: "edit",
+                  onSelect: () => openProfile(member),
+                },
+                {
+                  id: "reset-password",
+                  label: "重置密码",
+                  icon: "key",
+                  onSelect: () => openReset(member),
+                },
+                {
+                  id: "toggle-status",
+                  label: member.status === "disabled" ? "启用" : "停用",
+                  icon: member.status === "disabled" ? "check" : "block",
+                  onSelect: () => {
+                    if (member.status === "disabled") {
+                      void toggleStatusDirect(member, "active");
+                    } else {
+                      openDisableConfirm(member);
+                    }
+                  },
+                },
+                {
+                  id: "remove-member",
+                  label: "移除",
+                  icon: "delete",
+                  variant: "destructive",
+                  onSelect: () => openRemoveConfirm(member),
+                },
+              ]}
+            />
           ),
       },
     ],

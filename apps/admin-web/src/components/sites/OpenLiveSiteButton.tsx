@@ -60,6 +60,7 @@ export function OpenLiveSiteButton({
   testId,
 }: OpenLiveSiteButtonProps) {
   const view = liveSiteDescriptor(site);
+  const iconSize = size === "xs" ? 12 : 13;
   const hintId = `${useId()}-live-hint`;
   const [announcement, setAnnouncement] = useState("");
   const timer = useRef<number | null>(null);
@@ -84,6 +85,38 @@ export function OpenLiveSiteButton({
   };
 
   if (view.state === "ready") {
+    if (compact) {
+      return (
+        <div
+          className={cn(
+            "inline-flex shrink-0 items-center whitespace-nowrap",
+            className,
+          )}
+          data-testid={testId ?? "open-live-site"}
+          data-live-site-state={view.state}
+        >
+          <Button asChild variant={variant} size={size}>
+            <a
+              href={view.url ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={view.url ?? undefined}
+              aria-label={`访问真实站点：${view.url}`}
+              data-testid={liveSiteTestId(view.state, testId)}
+              onClick={(event) => event.stopPropagation()}
+            >
+              访问真实站点
+              <ConsoleIcon name="open_in_new" size={iconSize} />
+            </a>
+          </Button>
+          {runtimeWarning ? (
+            <StatusBadge tone="warning" className="ml-1.5">
+              运行时可能离线
+            </StatusBadge>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div
         className={cn("flex min-w-0 flex-col gap-1.5", className)}
@@ -99,9 +132,10 @@ export function OpenLiveSiteButton({
               title={view.url ?? undefined}
               aria-label={`访问真实站点：${view.url}`}
               data-testid={liveSiteTestId(view.state, testId)}
+              onClick={(event) => event.stopPropagation()}
             >
               访问真实站点
-              <ConsoleIcon name="open_in_new" size={13} />
+              <ConsoleIcon name="open_in_new" size={iconSize} />
             </a>
           </Button>
           <Button
@@ -109,20 +143,21 @@ export function OpenLiveSiteButton({
             variant="ghost"
             size={size}
             aria-label={`复制链接：${view.url}`}
-            onClick={() => void copy()}
+            onClick={(event) => {
+              event.stopPropagation();
+              void copy();
+            }}
           >
-            <ConsoleIcon name="content_copy" size={13} />
+            <ConsoleIcon name="content_copy" size={iconSize} />
             复制链接
           </Button>
           {runtimeWarning ? (
             <StatusBadge tone="warning">运行时可能离线</StatusBadge>
           ) : null}
         </div>
-        {!compact ? (
-          <p className="min-w-0 break-all text-xs text-muted-foreground">
-            {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
-          </p>
-        ) : null}
+        <p className="min-w-0 break-all text-xs text-muted-foreground">
+          {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
+        </p>
         {runtimeWarning ? (
           <p className="min-w-0 break-words text-xs text-warning-surface-foreground">
             {runtimeWarning}
@@ -138,7 +173,12 @@ export function OpenLiveSiteButton({
   if (view.action === "entrypoints") {
     return (
       <div
-        className={cn("flex min-w-0 flex-col gap-1.5", className)}
+        className={cn(
+          compact
+            ? "inline-flex shrink-0 items-center whitespace-nowrap"
+            : "flex min-w-0 flex-col gap-1.5",
+          className,
+        )}
         data-testid={testId ?? "open-live-site"}
         data-live-site-state={view.state}
       >
@@ -147,11 +187,13 @@ export function OpenLiveSiteButton({
           variant={variant}
           size={size}
           disabled={!onOpenEntrypoints}
-          onClick={onOpenEntrypoints}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenEntrypoints?.();
+          }}
           data-testid={liveSiteTestId(view.state, testId)}
         >
           配置域名与入口
-          <ConsoleIcon name="arrow_forward" size={13} />
         </Button>
         {!compact ? (
           <p className="min-w-0 break-words text-xs text-warning-surface-foreground">
@@ -164,7 +206,12 @@ export function OpenLiveSiteButton({
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col gap-1.5", className)}
+      className={cn(
+        compact
+          ? "inline-flex shrink-0 items-center whitespace-nowrap"
+          : "flex min-w-0 flex-col gap-1.5",
+        className,
+      )}
       data-testid={testId ?? "open-live-site"}
       data-live-site-state={view.state}
     >
@@ -178,7 +225,7 @@ export function OpenLiveSiteButton({
         data-testid={liveSiteTestId(view.state, testId)}
       >
         访问真实站点
-        <ConsoleIcon name="open_in_new" size={13} />
+        <ConsoleIcon name="open_in_new" size={iconSize} />
       </Button>
       {!compact ? (
         <p

@@ -50,6 +50,7 @@ import {
   ListPage,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
 } from "../patterns/index.ts";
 
@@ -280,24 +281,26 @@ export const ApiTokensView: React.FC<{
         header: "操作",
         align: "right",
         cellClassName: "whitespace-nowrap",
-        cell: (token) =>
-          token.revokedAt ? (
-            <span className="text-xs text-muted-foreground">—</span>
-          ) : (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="border-destructive-border text-destructive-surface-foreground hover:bg-destructive-surface"
-              onClick={(event) => {
-                revokeOpenerRef.current = event.currentTarget;
-                setRevokeError(null);
-                setRevokeTarget(token);
-              }}
-            >
-              撤销
-            </Button>
-          ),
+        cell: (token) => (
+          <TableRowActions
+            inlineActions={
+              token.revokedAt
+                ? []
+                : [
+                    {
+                      id: "revoke",
+                      label: "撤销",
+                      tone: "destructive",
+                      onClick: (event) => {
+                        revokeOpenerRef.current = event.currentTarget;
+                        setRevokeError(null);
+                        setRevokeTarget(token);
+                      },
+                    },
+                  ]
+            }
+          />
+        ),
       },
     ],
     [],

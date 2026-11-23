@@ -42,6 +42,7 @@ import {
   DataTable,
   Section,
   StatusBadge,
+  TableRowActions,
   formatTruncatedId,
   type DataTableColumn,
 } from "../patterns/index.ts";
@@ -536,20 +537,22 @@ export function SiteSourcesTab({
     {
       id: "actions",
       header: "操作",
+      align: "right",
       cell: (row) => {
         const index = rows.indexOf(row);
         return (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={busy}
-            onClick={() =>
-              setRows((list) => list.filter((_, j) => j !== index))
-            }
-          >
-            移除
-          </Button>
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "remove",
+                label: "移除",
+                tone: "destructive",
+                disabled: busy,
+                onClick: () =>
+                  setRows((list) => list.filter((_, j) => j !== index)),
+              },
+            ]}
+          />
         );
       },
     },

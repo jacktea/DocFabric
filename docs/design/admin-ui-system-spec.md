@@ -71,6 +71,44 @@ admin-web ──→ @docfabric/ui ←── kdoc-editor 的 React chrome
    - 保持 `p-6 gap-4`，头/体/尾之间不添加半截悬空的 `border-t` / `border-b` 分割线；Footer 按钮同样为 `36px`。
 4. **专用全屏/媒体浮层例外**：`ImageLightbox`、`AssetViewer`、`ImageCropModal` 及窄屏 `ProjectQuickSearch` 保留其全屏画布/搜索框专属布局，但遵循统一主题令牌与焦点/Esc 规范。
 
+### 5.2 表格（Table / DataTable）行内操作按钮与交互规范
+
+管理端表格（含 `DataTable`、`TanStackDataTable` 与静态 `Table`）的行内操作统一遵循本节规范；新开发表格直接执行，既有表格均按本节统一视觉与交互语言。
+
+1. **列位置、对齐与空态**：
+   - **固定最末列与右对齐**：操作列统一置于表格最末列，列定义使用 `id: "actions"`、`header: "操作"`、`align: "right"`，单元格 `whitespace-nowrap`。禁止左对齐或穿插于数据列之间。
+   - **容器与间距**：行内按钮容器统一使用 `inline-flex items-center justify-end gap-1.5 whitespace-nowrap`；复合子组件（如 `OpenLiveSiteButton` 的 `compact` 行内模式）亦必须保持 `inline-flex shrink-0 flex-nowrap items-center whitespace-nowrap`，禁止折行导致操作列上下错位。
+   - **操作列只放操作**：不得把纯状态说明（如「已默认」）与可点击按钮并排混放；当某行当前无任何可执行操作时，统一输出中性占位 `<span className="text-xs text-muted-foreground">—</span>`。
+
+2. **按钮尺寸与统一变体（禁止跨表混用）**：
+   - **行内统一 `xs` 档（`24px` 高，`12px` 字号）**：带文案按钮使用 `@docfabric/ui` `Button` `size="xs"`（`h-6`），纯图标按钮使用 `size="icon-xs"`（`24×24px`）。禁止在同一表格或相邻模块混用 `size="sm"`（`32px`）或 `min-h-8`。
+   - **带文案按钮唯一视觉变体 `outline`**：表格内所有平铺的带文案按钮（无论是纯文字还是文字+图标）**统一使用 `variant="outline"`**，保证边界清晰、在所有列表中视觉一致，并与普通单元格文本区分开；**禁止**在表格操作列内混用无边框 `ghost` 文字按钮或 `link` 按钮（`variant="link"` 仅用于第一列主名称跳转）。
+   - **纯图标按钮唯一视觉变体 `ghost`**：表格内所有纯图标按钮（`more_horiz` 更多菜单、极少数单快捷图标）**统一使用 `variant="ghost"`** + `size="icon-xs"`，形成明确的主次对比。
+   - **图标尺寸**：`xs` / `icon-xs` 内操作图标统一 `size={12}`；`more_horiz` 触发器统一 `size={14}`；`DropdownMenuItem` 内图标统一 `size={14}`。禁止在 `icon-xs`（`24×24px`）内传入 `size={15}` / `size={16}` 撑满按钮。
+   - **禁止页面覆写样式**：唯一行内破坏性操作（仅限无溢出菜单时）由 `TableRowActions` `tone="destructive"` 统一承载语义破坏色边框与悬停态，业务页面不得自写自定义边框或 `hover:underline`。
+
+3. **三种按钮样式的分类与使用边界**：
+
+   | 按钮样式 | 适用场景 | 组件变体（`variant`） | 图标与文案约定 |
+   | --- | --- | --- | --- |
+   | **纯文字（默认）** | 绝大多数站内常规操作（2–4 字，如 `打开`、`编辑`、`提交审核`、`立即审核`、`打开工作区`、`打开站点`、`打开详情`、`修改角色`、`变更角色`、`设为默认`、`查看详情`） | 统一 `outline` + `size="xs"`（唯一行内危险操作且无更多菜单时加 `tone="destructive"`） | **站内导航/CRUD 操作一律不加装饰箭头**，保持简洁纯文字。操作列内**禁止**使用 `variant="link"` |
+   | **文字 + 图标** | 严格收敛为两类明确语义：① **新开外部标签页链接**（如 `访问真实站点`）；② **带独立工具动作隐喻的操作**（如 `导出`、`下载`、`复制`、`loading` 提交中） | 统一 `outline` + `size="xs"` | **方向固定**：动作/工具类图标居左（如 `download`、`content_copy`、`loading`）；新开外部链接图标居右（仅限 `open_in_new` `↗`，不得与站内操作混用 `arrow_forward` `→`）。禁止左右混放 |
+   | **纯图标** | 严格收敛为两类：①「更多操作」溢出菜单触发器；② 极少数高识别度快捷入口（仅限 `settings`、`visibility`、`content_copy`） | 统一 `ghost` + `size="icon-xs"` | 「更多操作」唯一使用 `<ConsoleIcon name="more_horiz" size={14} />`，**禁止**使用文本字符 `…` 或混用 `more_vert`。所有纯图标按钮**必须**有含实体名称的 `aria-label`（如 `更多操作：AirPLM`），快捷入口须配 `Tooltip`（禁止仅靠原生 `title`） |
+
+4. **操作数量上限与「更多（DropdownMenu）」收起规则**：
+   - **2 + 1 上限**：每行直接平铺的可点击按钮**最多 2 个**（不含最右侧的「更多」触发器），第 3 个及以上低频、辅助或破坏性操作一律收进右侧 `DropdownMenu`。复合控件（如 `OpenLiveSiteButton compact`）在表格行内只占 1 个主按钮位，像「复制站点链接」等辅助操作同步收敛进「更多」菜单，避免出现多按钮拥挤或换行错位。
+   - **从左到右顺序**：① 高频主操作 / 外部访问操作 → ② 次高频业务操作（最多 1 个）→ ③ `DropdownMenu` 触发器（永远固定在最右端）。
+   - **溢出菜单规范**：使用 `DropdownMenuContent align="end"`；菜单内图标统一居左 `size={14}`（同一菜单内全有或全无图标）；不可逆/高风险操作（删除、移除授权、撤销、停用、释放）置于菜单底部，上方加 `<DropdownMenuSeparator />` 并使用 `<DropdownMenuItem variant="destructive">`。
+
+5. **操作交互方式规范**：
+   - **常驻可见，禁止 Hover 才显示**：行内操作按钮默认常驻可见，禁止隐藏至鼠标悬停才出现，确保键盘 Tab 遍历、触屏操作与视觉扫描可达。
+   - **行点击 vs 按钮点击隔离**：列表默认不绑定 `<tr>` 点击，统一由第一列标题链接（`variant="link"`）或操作列按钮触发导航。仅在 Master-Detail 类表格明确需要整行点击时，必须同时满足：① 第一列保留真实 `<button>`/`Button` 作为键盘与读屏入口，`<tr>` 不得添加 `role="button"`（避免 `nested-interactive`）；② 操作列内所有按钮与菜单触发器必须 `onClick={(e) => e.stopPropagation()}` 阻止冒泡。
+   - **异步忙碌与防重入**：行内直接发起请求的操作（如 `设为默认`、`启用/停用`）必须通过 `Button` 的 `loading` / `loadingText` / `disabled` 锁定当前行互斥操作，防止重复提交；失败时保留上下文并给出明确错误提示。
+   - **破坏性操作与二次确认**：删除、移除、撤销、停用、释放等不可逆或高风险动作禁止点击即执行，统一经 `ConfirmAction`（`AlertDialog`，默认焦点在「取消」、`confirmVariant="destructive"`）或带校验的业务 `ModalDialog` 确认。
+   - **禁用态原因可见**：因权限、归档或前置条件不可用时，使用 `disabled` 并在按钮外包裹无障碍说明 / `Tooltip`（或于菜单禁用项旁展示简短原因），不静默失效，也不单独依赖鼠标悬停才可见的原生 `title`。
+   - **弹窗/菜单焦点恢复**：从行内按钮或 `DropdownMenuItem` 打开 `Dialog` / `AlertDialog` 后，关闭浮层时通过 `OverlayFocusRestorer` 或 `onCloseAutoFocus` 恢复焦点至原按钮；若入口在已关闭的 `DropdownMenuItem` 内，焦点回落至该行的 `more_horiz` 触发按钮。
+   - **窄屏与触屏适配（U06）**：桌面端保持 `xs` 紧凑密度；窄屏下依赖 `DataTable` 外层 `overflow-x-auto` 保持横向可滚动、禁止挤压按钮文字成竖排，并确保行的主要导航动作在第一列标题按钮或详情页中可按 `>= 32px` / `44px` 目标触达。
+
 新增设计只规定组件表达，冻结的双栏冲突差异、桌面原位顶部搜索、组织/项目导航边界不改变。任何主要交互变化须单独记录依据与影响。
 
 ## 6. 必须交付的组件与模式

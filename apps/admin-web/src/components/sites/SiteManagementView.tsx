@@ -9,6 +9,7 @@ import {
   type SiteDraft,
   type SiteDeactivation,
   type SiteEntrypointService,
+  liveSiteDescriptor,
   siteEntryAddress,
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
@@ -58,6 +59,8 @@ import {
   OverlayFocusRestorer,
   Section,
   StatusBadge,
+  TableRowActions,
+  copyTextToClipboard,
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
@@ -478,53 +481,78 @@ export function SiteManagementView({
       {
         id: "actions",
         header: "操作",
-        cell: (s) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <OpenLiveSiteButton
-              site={s}
-              compact
-              size="xs"
-              testId={`site-row-live-${s.siteId}`}
-              onOpenEntrypoints={() => void openSite(s.siteId, "entrypoints")}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={busy}
-              onClick={() => void openSite(s.siteId)}
-            >
-              打开站点
-              <ConsoleIcon name="arrow_forward" size={12} />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              disabled={busy}
-              title="站点设置"
-              aria-label={`设置站点 ${s.draft.name}`}
-              onClick={() => void openSite(s.siteId, "settings")}
-            >
-              <ConsoleIcon name="settings" size={15} />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              aria-label={`${pins.includes(s.siteId) ? "取消固定" : "固定到总览"} ${s.draft.name}`}
-              disabled={
-                !administrator ||
-                frozen ||
-                busy ||
-                (!pins.includes(s.siteId) && pins.length >= 3)
+        align: "right",
+        cell: (s) => {
+          const isPinned = pins.includes(s.siteId);
+          const liveUrl = liveSiteDescriptor(s).url;
+          return (
+            <TableRowActions
+              leadingSlot={
+                <OpenLiveSiteButton
+                  site={s}
+                  compact
+                  size="xs"
+                  testId={`site-row-live-${s.siteId}`}
+                  onOpenEntrypoints={() =>
+                    void openSite(s.siteId, "entrypoints")
+                  }
+                />
               }
-              onClick={() => togglePin(s)}
-            >
-              {pins.includes(s.siteId) ? "取消固定" : "固定到总览"}
-            </Button>
-          </div>
-        ),
+              inlineActions={[
+                {
+                  id: "open-site",
+                  label: "打开站点",
+                  disabled: busy,
+                  onClick: () => void openSite(s.siteId),
+                },
+              ]}
+              overflowAriaLabel={`更多操作：${s.draft.name}`}
+              overflowDisabled={busy}
+              overflowActions={[
+                ...(liveUrl
+                  ? [
+                      {
+                        id: "copy-live-url",
+                        label: "复制站点链接",
+                        icon: "content_copy",
+                        onSelect: () => {
+                          void copyTextToClipboard(liveUrl).then((copied) => {
+                            setMessage(
+                              copied
+                                ? `已复制站点访问地址：${liveUrl}`
+                                : "无法访问剪贴板，请手动复制。",
+                            );
+                          });
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  id: "site-settings",
+                  label: "站点设置",
+                  icon: "settings",
+                  disabled: busy,
+                  onSelect: () => void openSite(s.siteId, "settings"),
+                },
+                {
+                  id: "toggle-pin",
+                  label: isPinned ? "取消固定" : "固定到总览",
+                  icon: "star",
+                  disabled:
+                    !administrator ||
+                    frozen ||
+                    busy ||
+                    (!isPinned && pins.length >= 3),
+                  disabledReason:
+                    !isPinned && pins.length >= 3
+                      ? "总览最多固定 3 个站点"
+                      : undefined,
+                  onSelect: () => togglePin(s),
+                },
+              ]}
+            />
+          );
+        },
       },
     ];
     return (

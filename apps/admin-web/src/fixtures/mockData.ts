@@ -178,7 +178,7 @@ export const PROJECT_NAV_ITEMS: ProjectNavItem[] = [
   },
   {
     id: "spaces",
-    label: "全部空间",
+    label: "知识空间",
     icon: "folder_shared",
     section: "knowledge",
     path: "spaces",

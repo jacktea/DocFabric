@@ -6,8 +6,6 @@ import type {
   SpaceItem,
 } from "../../types.ts";
 import {
-  buildSpaceWorkspaceHash,
-  buildSpacesListHash,
   type ParsedProjectRoute,
   type SpaceWorkspaceTab,
 } from "../../utils/projectRoutes.ts";
@@ -199,29 +197,6 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const activeSpaceId = parsedRoute?.spaceId ?? initialSpaceId ?? null;
   const activeSpaceName =
     activeSpaceId && spacesList.find((s) => s.id === activeSpaceId)?.name;
-  const canCreateSpace =
-    currentProject.status === "active" &&
-    (demo || currentProject.role === "administrator");
-
-  const handleSelectSpace = (spaceId: string) => {
-    window.location.hash = buildSpaceWorkspaceHash(currentProject.id, spaceId, {
-      demo,
-    });
-    drawerClose();
-  };
-
-  const handleOpenAllSpaces = () => {
-    window.location.hash = buildSpacesListHash(currentProject.id, { demo });
-    drawerClose();
-  };
-
-  const handleOpenCreateSpace = () => {
-    window.location.hash = buildSpacesListHash(currentProject.id, {
-      demo,
-      create: true,
-    });
-    drawerClose();
-  };
 
   return (
     <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
@@ -284,14 +259,8 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           currentOrg={currentOrg}
           user={user}
           activeRoute={activeRoute}
-          activeSpaceId={activeSpaceId}
-          spaces={spacesList}
-          canCreateSpace={canCreateSpace}
           initialSwitcherOpen={initialSwitcherOpen}
           onSelectRoute={openRoute}
-          onSelectSpace={handleSelectSpace}
-          onOpenAllSpaces={handleOpenAllSpaces}
-          onOpenCreateSpace={handleOpenCreateSpace}
           onSelectProject={onSelectProject}
           onNavigateToHub={onNavigateToHub}
           onOpenCreateProject={onOpenCreateProject}
@@ -310,13 +279,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             currentOrg={currentOrg}
             user={user}
             activeRoute={activeRoute}
-            activeSpaceId={activeSpaceId}
-            spaces={spacesList}
-            canCreateSpace={canCreateSpace}
             onSelectRoute={openRoute}
-            onSelectSpace={handleSelectSpace}
-            onOpenAllSpaces={handleOpenAllSpaces}
-            onOpenCreateSpace={handleOpenCreateSpace}
             onSelectProject={(project) => {
               onSelectProject(project);
               drawerClose();

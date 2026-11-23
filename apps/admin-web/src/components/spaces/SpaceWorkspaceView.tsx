@@ -711,7 +711,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           onClick={onBackToList}
           className="mx-8 mb-6 self-start"
         >
-          返回全部空间
+          返回知识空间
         </Button>
       </div>
     );
@@ -827,20 +827,53 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     />
   );
 
+  const treeToggleControl = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="lg:hidden text-muted-foreground hover:text-foreground"
+        aria-label="打开文档目录"
+        title="打开文档目录"
+        onClick={() => setMobileTreeOpen(true)}
+        data-testid="workspace-mobile-tree-btn"
+      >
+        <ConsoleIcon name="panel_left_open" size={15} />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="hidden lg:inline-flex text-muted-foreground hover:text-foreground"
+        aria-pressed={!treeCollapsed}
+        aria-label={treeCollapsed ? "展开目录树" : "收起目录树"}
+        title={treeCollapsed ? "展开目录树" : "收起目录树"}
+        onClick={() => setTreeCollapsed((c) => !c)}
+        data-testid="workspace-toggle-tree-btn"
+      >
+        <ConsoleIcon
+          name={treeCollapsed ? "panel_left_open" : "panel_left_close"}
+          size={15}
+        />
+      </Button>
+    </>
+  );
+
   return (
     <div className="console-page console-management flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       {/* 空间顶部页头与视图切换条 */}
       <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
         <DetailHeader
           projectName={currentProject.name}
-          parentLabel="全部空间"
+          parentLabel="知识空间"
           currentLabel={space.name}
           onBack={() => {
-            requestWithDirtyGuard("返回全部空间", () => {
+            requestWithDirtyGuard("返回知识空间", () => {
               if (settingsLeaveCheck.current?.() !== false) onBackToList();
             });
           }}
-          backLabel="返回全部空间"
+          backLabel="返回知识空间"
           icon={spaceIcon}
           archived={isArchived}
           title={space.name}
@@ -868,38 +901,6 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                   (space.defaultLocale === null ? "跟随项目" : "—")}
               </span>
             </>
-          }
-          actions={
-            activeTab === "workspace" ? (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="lg:hidden"
-                  onClick={() => setMobileTreeOpen(true)}
-                  data-testid="workspace-mobile-tree-btn"
-                >
-                  <ConsoleIcon name="menu" size={15} />
-                  文档目录
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="hidden lg:inline-flex"
-                  aria-pressed={!treeCollapsed}
-                  onClick={() => setTreeCollapsed((c) => !c)}
-                  data-testid="workspace-toggle-tree-btn"
-                >
-                  <ConsoleIcon
-                    name={treeCollapsed ? "chevron_right" : "chevron_left"}
-                    size={15}
-                  />
-                  {treeCollapsed ? "展开目录树" : "收起目录树"}
-                </Button>
-              </div>
-            ) : undefined
           }
         />
 
@@ -985,6 +986,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 spaceService={spaceService}
                 writableSpaces={writableSpaces}
                 dirtyBridgeRef={dirtyBridgeRef}
+                leftToolbarSlot={treeToggleControl}
                 onSelectLocale={(nextLocale) =>
                   requestWithDirtyGuard(`切换到语言 ${nextLocale}`, () =>
                     onSelectDocument(selectedDocumentId, {
@@ -1024,6 +1026,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 folder={selectedTreeNode}
                 allNodes={treeNodes}
                 canManageTree={canAuthor}
+                leftToolbarSlot={treeToggleControl}
                 onSelectRoot={() => onSelectSpaceRoot()}
                 onSelectNode={(node) => {
                   if (node.kind === "document" && node.documentId) {
@@ -1050,43 +1053,55 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }}
               />
             ) : (
-              <div className="flex flex-1 items-center justify-center p-6">
-                <Card className="max-w-lg w-full gap-3 p-6 text-center shadow-xs">
-                  <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
-                    <ConsoleIcon name="folder_open" size={24} />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-semibold text-foreground">
-                      {treeNodes.length === 0
-                        ? "当前知识空间尚未创建内容"
-                        : "请从左侧目录树选择文档或文件夹"}
-                    </h2>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      在统一单父级空间树中，文件夹与文档均可承载层级结构；每篇文档仅存在于所属空间的单一节点位置。
-                    </p>
-                  </div>
-                  {canAuthor && (
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => setCreateDocParentId(null)}
-                      >
-                        <ConsoleIcon name="add" size={14} />
-                        新建文档
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setCreateFolderParentId(null)}
-                      >
-                        <ConsoleIcon name="create_new_folder" size={14} />
-                        新建文件夹
-                      </Button>
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="editor-actionbar">
+                  {treeToggleControl}
+                  <span
+                    className="mx-1 h-4 w-px bg-border"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    空间工作区
+                  </span>
+                </div>
+                <div className="flex flex-1 items-center justify-center p-6">
+                  <Card className="max-w-lg w-full gap-3 p-6 text-center shadow-xs">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
+                      <ConsoleIcon name="folder_open" size={24} />
                     </div>
-                  )}
-                </Card>
+                    <div className="space-y-1">
+                      <h2 className="text-base font-semibold text-foreground">
+                        {treeNodes.length === 0
+                          ? "当前知识空间尚未创建内容"
+                          : "请从左侧目录树选择文档或文件夹"}
+                      </h2>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        在统一单父级空间树中，文件夹与文档均可承载层级结构；每篇文档仅存在于所属空间的单一节点位置。
+                      </p>
+                    </div>
+                    {canAuthor && (
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setCreateDocParentId(null)}
+                        >
+                          <ConsoleIcon name="add" size={14} />
+                          新建文档
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setCreateFolderParentId(null)}
+                        >
+                          <ConsoleIcon name="create_new_folder" size={14} />
+                          新建文件夹
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                </div>
               </div>
             )}
           </main>

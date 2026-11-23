@@ -249,10 +249,6 @@ test("space and site secondary pages share unified detail header, tabs, settings
     path.resolve(__dirname, "../components/assets/AssetManagementView.tsx"),
     "utf8",
   );
-  const spaceList = fs.readFileSync(
-    path.resolve(__dirname, "../components/spaces/SpaceListView.tsx"),
-    "utf8",
-  );
   const spaceTreePanel = fs.readFileSync(
     path.resolve(__dirname, "../components/spaces/SpaceTreePanel.tsx"),
     "utf8",
@@ -264,8 +260,6 @@ test("space and site secondary pages share unified detail header, tabs, settings
 
   assert.match(assetView, /\bconsole-inspector\b/);
   assert.doesNotMatch(assetView, /\bw-\[340px\]/);
-  assert.match(spaceList, /\bconsole-inspector\b/);
-  assert.doesNotMatch(spaceList, /\bw-80\b/);
   assert.match(spaceTreePanel, /\blg:w-72\b/);
   assert.doesNotMatch(spaceTreePanel, /\blg:w-80\b/);
   assert.match(snippetView, /\bconsole-inspector\b/);

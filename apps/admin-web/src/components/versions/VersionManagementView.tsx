@@ -57,6 +57,7 @@ import {
   ListPage,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -335,56 +336,51 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
           const frozen = version.status === "archived";
           if (frozen) {
             return (
-              <div className="inline-flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={(event) => {
-                    returnFocusRef.current = event.currentTarget;
-                    setDetailTarget(version);
-                  }}
-                >
-                  查看详情
-                </Button>
-                {isDefault && (
-                  <span className="text-[11px] text-muted-foreground">
-                    默认指针残留（先切换默认）
-                  </span>
-                )}
-              </div>
+              <TableRowActions
+                inlineActions={[
+                  {
+                    id: "detail",
+                    label: "查看详情",
+                    onClick: (event) => {
+                      returnFocusRef.current = event.currentTarget;
+                      setDetailTarget(version);
+                    },
+                  },
+                ]}
+                trailingNote={
+                  isDefault ? (
+                    <StatusBadge tone="warning">
+                      默认指针残留（先切换默认）
+                    </StatusBadge>
+                  ) : undefined
+                }
+              />
             );
           }
           return (
-            <div className="inline-flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={!writable}
-                onClick={(event) =>
-                  void openEditor(version, event.currentTarget)
-                }
-              >
-                编辑
-              </Button>
-              {isDefault ? (
-                <span className="px-1.5 text-xs text-muted-foreground">
-                  已默认
-                </span>
-              ) : (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  disabled={!writable || rowBusy === version.versionId}
-                  loading={rowBusy === version.versionId}
-                  onClick={() => void setDefault(version)}
-                >
-                  {rowBusy === version.versionId ? "切换中…" : "设为默认"}
-                </Button>
-              )}
-            </div>
+            <TableRowActions
+              inlineActions={[
+                {
+                  id: "edit",
+                  label: "编辑",
+                  disabled: !writable,
+                  onClick: (event) =>
+                    void openEditor(version, event.currentTarget),
+                },
+                ...(!isDefault
+                  ? [
+                      {
+                        id: "set-default",
+                        label: "设为默认",
+                        disabled: !writable || rowBusy === version.versionId,
+                        loading: rowBusy === version.versionId,
+                        loadingText: "切换中…",
+                        onClick: () => void setDefault(version),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           );
         },
       },

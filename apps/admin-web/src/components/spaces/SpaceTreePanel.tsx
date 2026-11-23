@@ -10,6 +10,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import { StatusBadge } from "../patterns/index.ts";
@@ -274,82 +278,101 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
       )}
     >
       {/* 顶部搜索与快捷创建 */}
-      <div className="space-y-2.5 border-b border-border p-3">
-        <div className="relative flex items-center gap-1.5">
-          <div className="relative flex-1">
-            <ConsoleIcon
-              name="search"
-              size={14}
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-label="搜索空间目录"
-              placeholder="过滤文档或文件夹…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-8 pl-8 pr-7 text-xs"
-            />
-            {searchQuery && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="清空目录过滤"
-                onClick={() => setSearchQuery("")}
-                className="absolute top-1/2 right-1 -translate-y-1/2"
-              >
-                <ConsoleIcon name="close" size={12} />
-              </Button>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label="刷新目录树"
-            title="刷新目录树"
-            onClick={onRefreshTree}
-          >
-            <ConsoleIcon name="refresh" size={14} />
-          </Button>
-        </div>
+      <div className="border-b border-border p-3">
+        <TooltipProvider delayDuration={150}>
+          <div className="relative flex items-center gap-1">
+            <div className="relative min-w-0 flex-1">
+              <ConsoleIcon
+                name="search"
+                size={14}
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                aria-label="搜索空间目录"
+                placeholder="过滤目录…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-8 pl-8 pr-7 text-xs"
+              />
+              {searchQuery && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="清空目录过滤"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                >
+                  <ConsoleIcon name="close" size={12} />
+                </Button>
+              )}
+            </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="xs"
-            variant="default"
-            className="flex-1"
-            disabled={!canCreateDocument}
-            title={
-              !canCreateDocument
-                ? (readOnlyHint ?? "只读或已归档状态不可新建")
-                : "在空间根目录新建文档"
-            }
-            onClick={() => onCreateDocument(null)}
-            data-testid="tree-new-document"
-          >
-            <ConsoleIcon name="add" size={14} />
-            新建文档
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            className="flex-1"
-            disabled={!canManageTree}
-            title={
-              !canManageTree
-                ? (readOnlyHint ?? "只读或已归档状态不可新建")
-                : "在空间根目录新建文件夹"
-            }
-            onClick={() => onCreateFolder(null)}
-            data-testid="tree-new-folder"
-          >
-            <ConsoleIcon name="create_new_folder" size={14} />
-            新建文件夹
-          </Button>
-        </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={!canCreateDocument}
+                    aria-label="新建文档"
+                    onClick={() => onCreateDocument(null)}
+                    data-testid="tree-new-document"
+                  >
+                    <ConsoleIcon name="file_plus" size={14} />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {!canCreateDocument
+                  ? (readOnlyHint ?? "只读或已归档状态不可新建")
+                  : "新建文档"}
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={!canManageTree}
+                    aria-label="新建文件夹"
+                    onClick={() => onCreateFolder(null)}
+                    data-testid="tree-new-folder"
+                  >
+                    <ConsoleIcon name="create_new_folder" size={14} />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {!canManageTree
+                  ? (readOnlyHint ?? "只读或已归档状态不可新建")
+                  : "新建文件夹"}
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="刷新目录树"
+                  onClick={onRefreshTree}
+                  className="shrink-0"
+                >
+                  <ConsoleIcon name="refresh" size={14} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                刷新目录树（同步他人最新改动）
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
       </div>
 
       {/* 412 冲突恢复与提示 */}

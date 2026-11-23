@@ -378,3 +378,9 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
    - `site_sources` 与 `site_navigation` 中的 `collection` 整体转为 `subtree`（绑定任意 `folder` 或父 `document`）；历史不可变 Publication 与 Reader 保持零破坏。
 
 技术承接见 [ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md)、[功能规格](space-unified-tree-spec.md) 与 [实施计划](../plans/space-unified-tree-plan.md)，批次 `P2-E18`（`P2-T074`～`P2-T079`）；各项实现待逐项授权开工。
+
+### Addendum 2026-11-23 — 侧栏「知识空间」单菜单与目录树开关落位修订（APPROVED）
+
+用户实测后确认两项 UI 交互修订：
+1. **左侧栏「知识空间」收拢为单菜单**：不再在左侧边栏平铺具体空间列表或内嵌「新建空间」，改为单一「知识空间」导航项（带总数徽标），点击进入空间列表页，点击列表项正式进入对应空间的「左树右编」工作台。
+2. **目录树收起/展开开关左移至工作区顶栏左端**：从空间页头右上角移至右侧主工作区左上角工具栏最左端（紧邻左树分割线与编辑器 `撤销/重做` 左侧；文件夹、审校与空态视图保持同位对齐），确保展开与收起原地触发、操作动线最短。

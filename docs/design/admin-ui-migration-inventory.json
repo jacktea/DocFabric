@@ -605,6 +605,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/TableRowActions.tsx",
+      "issue": "admin-ui-system-spec-5.2",
+      "status": "Done",
+      "evidence": "docs/design/admin-ui-system-spec.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/TanStackDataTable.tsx",
       "issue": "P2-T056",
       "status": "Done",

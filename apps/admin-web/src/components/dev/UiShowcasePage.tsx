@@ -119,7 +119,7 @@ import {
   type ComboboxOption,
   type ConsoleThemePreference,
 } from "@docfabric/ui";
-import { ModalDialog } from "../patterns/index.ts";
+import { ModalDialog, TableRowActions } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ShowcasePatternsSection } from "./ShowcasePatternsSection.tsx";
 
@@ -1082,9 +1082,15 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                               {row.updatedAt}
                             </TableCell>
                             <TableCell className="text-right">
-                              <Button size="xs" variant="ghost">
-                                查看
-                              </Button>
+                              <TableRowActions
+                                inlineActions={[
+                                  {
+                                    id: "view",
+                                    label: "查看",
+                                    onClick: () => {},
+                                  },
+                                ]}
+                              />
                             </TableCell>
                           </TableRow>
                         ))}

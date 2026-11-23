@@ -42,10 +42,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Field,
   FieldDescription,
   FieldLabel,
@@ -60,6 +56,7 @@ import {
   ListPage,
   OverlayFocusRestorer,
   Section,
+  TableRowActions,
   type DataTableColumn,
 } from "../patterns/index.ts";
 
@@ -320,6 +317,7 @@ export const ApiDefinitionManagementView: React.FC<
     {
       id: "actions",
       header: "操作",
+      align: "right",
       cell: (item) => {
         const deleteBlocked = apiDefinitionDeleteBlockedReason(
           role,
@@ -327,51 +325,36 @@ export const ApiDefinitionManagementView: React.FC<
           item,
         );
         return (
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              className="h-auto p-0 whitespace-nowrap"
-              onClick={() => onOpenDefinition(item.apiDefinitionId)}
-            >
-              打开详情
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-xs"
-                  aria-label={`更多操作：${item.name}`}
-                >
-                  …
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem
-                  onSelect={() => onOpenDefinition(item.apiDefinitionId)}
-                >
-                  打开详情
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={Boolean(deleteBlocked) || deleting}
-                  onSelect={() => {
-                    setDeleteError(null);
-                    setDeleteTarget(item);
-                  }}
-                >
-                  删除空定义
-                </DropdownMenuItem>
-                {deleteBlocked && (
-                  <p className="px-2 pb-1.5 pt-0 text-[10px] text-muted-foreground">
-                    {deleteBlocked}
-                  </p>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "open-detail",
+                label: "打开详情",
+                onClick: () => onOpenDefinition(item.apiDefinitionId),
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${item.name}`}
+            overflowActions={[
+              {
+                id: "menu-open-detail",
+                label: "打开详情",
+                icon: "open_in_new",
+                onSelect: () => onOpenDefinition(item.apiDefinitionId),
+              },
+              {
+                id: "delete-definition",
+                label: "删除空定义",
+                icon: "delete",
+                variant: "destructive",
+                disabled: Boolean(deleteBlocked) || deleting,
+                disabledReason: deleteBlocked ?? undefined,
+                onSelect: () => {
+                  setDeleteError(null);
+                  setDeleteTarget(item);
+                },
+              },
+            ]}
+          />
         );
       },
     },

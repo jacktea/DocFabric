@@ -23,6 +23,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { TableRowActions } from "../patterns/TableRowActions.tsx";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
@@ -665,19 +666,20 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   </TableCell>
 
                   <TableCell className="py-3 px-6 text-right">
-                    {!isArchived && (
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          onClick={() => onRemoveGrant(g.id)}
-                          className="text-destructive-surface-foreground hover:text-destructive-surface-foreground hover:underline"
-                        >
-                          移除授权
-                        </Button>
-                      </div>
-                    )}
+                    <TableRowActions
+                      inlineActions={
+                        !isArchived
+                          ? [
+                              {
+                                id: "remove-grant",
+                                label: "移除授权",
+                                tone: "destructive",
+                                onClick: () => onRemoveGrant(g.id),
+                              },
+                            ]
+                          : []
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ))}

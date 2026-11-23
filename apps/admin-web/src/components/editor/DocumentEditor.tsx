@@ -219,6 +219,7 @@ export function DocumentEditor({
   spaceService: injectedSpaceService,
   writableSpaces,
   dirtyBridgeRef,
+  leftToolbarSlot,
   onSelectLocale,
   onOpenMoveModal,
   onDocumentMutated,
@@ -242,6 +243,7 @@ export function DocumentEditor({
   spaceService?: SpaceService;
   writableSpaces?: SpaceItem[];
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
+  leftToolbarSlot?: React.ReactNode;
   onSelectLocale?: (locale: string) => void;
   onOpenMoveModal?: () => void;
   onDocumentMutated?: () => void;
@@ -379,6 +381,9 @@ export function DocumentEditor({
   }, [service, documentId, currentLocale, projectId, attempt, demo, scenario]);
   return (
     <main className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-background text-foreground">
+      {!session && leftToolbarSlot && (
+        <div className="editor-actionbar">{leftToolbarSlot}</div>
+      )}
       {service.demo && (
         <div className="px-4 py-1 bg-warning-surface text-warning-surface-foreground text-xs border-b border-warning-border">
           演示模式 · 服务器数据仅在页面内存，本地未保存草稿使用浏览器缓存
@@ -497,6 +502,7 @@ export function DocumentEditor({
             initialReviewMode={initialReviewMode}
             suspendAutoSave={suspendAutoSave}
             dirtyBridgeRef={dirtyBridgeRef}
+            leftToolbarSlot={leftToolbarSlot}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
             onOpenMoveModal={onOpenMoveModal}
@@ -539,6 +545,7 @@ function EditorWorkspace({
   initialReviewMode = false,
   suspendAutoSave = false,
   dirtyBridgeRef,
+  leftToolbarSlot,
   onReload,
   onSwitchLocale,
   onOpenMoveModal,
@@ -557,6 +564,7 @@ function EditorWorkspace({
   initialReviewMode?: boolean;
   suspendAutoSave?: boolean;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
+  leftToolbarSlot?: React.ReactNode;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
   onOpenMoveModal?: () => void;
@@ -1615,6 +1623,7 @@ function EditorWorkspace({
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
         highlightInlineTarget={highlightInlineTarget}
+        leftHeaderSlot={leftToolbarSlot}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
@@ -1648,6 +1657,12 @@ function EditorWorkspace({
         </div>
       )}
       <div className="editor-actionbar">
+        {leftToolbarSlot && (
+          <>
+            {leftToolbarSlot}
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
         {!previewMode && (
           <>
             <Button
