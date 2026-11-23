@@ -39,6 +39,8 @@ export interface OpenLiveSiteButtonProps {
   variant?: "default" | "outline";
   /** Compact rows omit the URL/hint line but keep the same state semantics. */
   compact?: boolean;
+  /** Non-compact headers may suppress the raw-URL line (e.g. moved into meta). */
+  hideUrlLine?: boolean;
   /** Only set when a runtime health probe actually reported unhealthy. */
   runtimeWarning?: string | null;
   className?: string;
@@ -55,6 +57,7 @@ export function OpenLiveSiteButton({
   size = "sm",
   variant = "outline",
   compact = false,
+  hideUrlLine = false,
   runtimeWarning = null,
   className,
   testId,
@@ -155,9 +158,11 @@ export function OpenLiveSiteButton({
             <StatusBadge tone="warning">运行时可能离线</StatusBadge>
           ) : null}
         </div>
-        <p className="min-w-0 break-all text-xs text-muted-foreground">
-          {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
-        </p>
+        {!hideUrlLine && (
+          <p className="min-w-0 break-all text-xs text-muted-foreground">
+            {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
+          </p>
+        )}
         {runtimeWarning ? (
           <p className="min-w-0 break-words text-xs text-warning-surface-foreground">
             {runtimeWarning}

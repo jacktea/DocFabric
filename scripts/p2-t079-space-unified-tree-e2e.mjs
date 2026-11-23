@@ -2479,6 +2479,22 @@ try {
     .locator("tr", { hasText: "T79 Subtree Pub" })
     .getByRole("button", { name: "打开站点" })
     .click();
+  // Header redesign (2026-11-23 round 2): no raw-URL line under the header
+  // actions; the primary entry lives in the meta row as a copy-address icon.
+  await adminPage
+    .getByRole("navigation", { name: "站点页面" })
+    .waitFor({ timeout: 20000 });
+  assert.equal(
+    await adminPage.locator("p", { hasText: "主入口" }).count(),
+    0,
+    "site header must not render the raw primary-entry URL line",
+  );
+  assert.equal(
+    await adminPage.getByText("pub_").count(),
+    0,
+    "site header meta must not render raw publication ids",
+  );
+  await screenshot(adminPage, "P2-T079-site-header-redesign-1440");
 
   // Configure Site Sources Tab via UI -> add "目录子树" pointing to pubRootFolder
   await adminPage

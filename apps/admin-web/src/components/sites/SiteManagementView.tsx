@@ -486,7 +486,7 @@ export function SiteManagementView({
         cell: (s) => {
           const address = siteEntryAddress(s);
           return (
-            <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
                 <ConsoleIcon name="public" size={18} />
               </div>
@@ -1494,40 +1494,45 @@ export function SiteManagementView({
               <span aria-hidden="true">·</span>
               <span>默认语言：{selected.value.draft.defaultLocale}</span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span>负责人：</span>
-                <span className="font-medium text-foreground">
-                  {selected.value.ownerDisplayName ?? "已移除成员"}
-                </span>
-                <CopyableId
-                  value={selected.value.ownerUserId}
-                  label="负责人 ID"
-                  truncate={{ head: 8, tail: 4 }}
-                />
+              <span>
+                负责人：{selected.value.ownerDisplayName ?? "已移除成员"}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <span>当前 Publication：</span>
+              <span>
+                当前 Publication：
                 {selected.value.currentPublicationId ? (
-                  <CopyableId
-                    value={selected.value.currentPublicationId}
-                    label="当前快照 ID"
-                    prefix={
-                      selected.value.currentSnapshotNo
-                        ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                        : undefined
-                    }
-                  />
+                  <span className="tabular-nums text-secondary-foreground">
+                    {selected.value.currentSnapshotNo
+                      ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
+                      : "已发布"}
+                  </span>
                 ) : (
                   <span className="text-secondary-foreground">尚无</span>
                 )}
               </span>
+              {siteEntryAddress(selected.value) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span>
+                      {selected.value.primaryEntrypoint?.url
+                        ? "主入口："
+                        : "平台地址："}
+                    </span>
+                    <CopySiteAddressButton
+                      address={siteEntryAddress(selected.value)}
+                      siteName={selected.value.draft.name}
+                    />
+                  </span>
+                </>
+              )}
             </>
           ),
           actions: (
             <OpenLiveSiteButton
               site={selected.value}
               size="sm"
+              hideUrlLine
               testId="site-header-live"
               onOpenEntrypoints={() => setTab("entrypoints")}
             />

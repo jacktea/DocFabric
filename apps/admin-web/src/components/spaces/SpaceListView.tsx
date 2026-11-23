@@ -10,7 +10,7 @@ import {
   TableBody,
   TableCell,
 } from "@docfabric/ui";
-import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
+import { PageHeader, PageShell, TruncateTip } from "../patterns/PageHeader.tsx";
 import { TableRowActions } from "../patterns/TableRowActions.tsx";
 import React, { useState, useEffect, useMemo } from "react";
 import type { Project, SpaceItem } from "../../types.ts";
@@ -416,7 +416,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 <Table className="w-full min-w-[960px] text-left border-collapse">
                   <TableHeader>
                     <TableRow className="border-b border-border text-xs font-medium">
-                      <TableHead className="py-2.5 px-4">空间名称</TableHead>
+                      <TableHead className="max-w-[340px] py-2.5 px-4">
+                        空间名称
+                      </TableHead>
                       <TableHead className="py-2.5 px-4">文档规模</TableHead>
                       <TableHead className="py-2.5 px-4">文件夹数</TableHead>
                       <TableHead className="py-2.5 px-4">默认语言</TableHead>
@@ -438,8 +440,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                           onClick={() => onSelectSpace(s.id, "workspace")}
                           className="cursor-pointer transition-colors hover:bg-muted"
                         >
-                          {/* 空间名称与描述：描述限宽单行省略，避免撑宽首列 */}
-                          <TableCell className="py-3.5 px-4">
+                          {/* 空间名称与描述：列宽封顶，描述单行截断 + hover 全文 */}
+                          <TableCell className="max-w-[340px] py-3.5 px-4">
                             <div className="flex items-center gap-3">
                               <div
                                 className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-border ${
@@ -461,7 +463,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                   size={18}
                                 />
                               </div>
-                              <div className="min-w-0 max-w-sm">
+                              <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                   <Button
                                     variant="link"
@@ -475,12 +477,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                     {s.name}
                                   </Button>
                                 </div>
-                                <p
-                                  className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5"
-                                  title={s.description || undefined}
-                                >
-                                  {s.description || "暂无描述"}
-                                </p>
+                                <TruncateTip
+                                  text={s.description || "暂无描述"}
+                                  lines={1}
+                                  className="mt-0.5 text-[11px] text-muted-foreground"
+                                />
                               </div>
                             </div>
                           </TableCell>
