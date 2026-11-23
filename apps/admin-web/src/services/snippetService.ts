@@ -161,6 +161,9 @@ const BLOCK_KIND_LABELS: Record<string, string> = {
   image: "图片",
   attachment: "附件",
   steps: "步骤",
+  // 2026-11-23：共享插入目录补齐 Steps/Tabs 后，复用内容也可含标签页。
+  tabs: "标签页",
+  details: "折叠详情",
   divider: "分隔线",
   snippetRef: "复用片段引用",
   documentRef: "文档摘录引用",

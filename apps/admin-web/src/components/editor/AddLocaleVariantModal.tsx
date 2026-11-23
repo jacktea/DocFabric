@@ -17,23 +17,17 @@ import {
 import { FormField, ModalDialog } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
+import {
+  CUSTOM_LOCALE_OPTION,
+  LOCALE_PRESETS,
+} from "../common/localeCatalog.ts";
 import type {
   CreateDocumentVariantInput,
   EditorService,
   ReferenceDocument,
 } from "../../services/editorService.ts";
 
-const PRESET_LOCALES = [
-  { value: "zh-CN", label: "简体中文 (zh-CN)" },
-  { value: "en-US", label: "English (en-US)" },
-  { value: "ja-JP", label: "日本語 (ja-JP)" },
-  { value: "ko-KR", label: "한국어 (ko-KR)" },
-  { value: "fr-FR", label: "Français (fr-FR)" },
-  { value: "de-DE", label: "Deutsch (de-DE)" },
-  { value: "es-ES", label: "Español (es-ES)" },
-];
-
-const CUSTOM_LOCALE_OPTION = "__custom__";
+const PRESET_LOCALES = LOCALE_PRESETS;
 
 const AUDIENCE_OPTIONS: NonNullable<CreateDocumentVariantInput["audience"]>[] =
   ["Public", "Customer", "Partner", "Internal", "Private"];

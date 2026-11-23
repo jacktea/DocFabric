@@ -2464,12 +2464,21 @@ try {
   await subtreeRow
     .getByRole("button", { name: "复制 T79 Subtree Pub 站点地址" })
     .waitFor({ timeout: 10000 });
-  assert.equal(await siteListRegion.getByText("http://").count(), 0,
-    "site list must not render raw entry URLs");
-  assert.equal(await siteListRegion.getByText("pub_").count(), 0,
-    "site list must not render raw publication ids");
-  assert.equal(await siteListRegion.getByText("u_admin").count(), 0,
-    "site list must not render raw owner user ids");
+  assert.equal(
+    await siteListRegion.getByText("http://").count(),
+    0,
+    "site list must not render raw entry URLs",
+  );
+  assert.equal(
+    await siteListRegion.getByText("pub_").count(),
+    0,
+    "site list must not render raw publication ids",
+  );
+  assert.equal(
+    await siteListRegion.getByText("u_admin").count(),
+    0,
+    "site list must not render raw owner user ids",
+  );
   assert.ok(
     (await siteListRegion.getByText(/快照 #\d/).count()) >= 1,
     "activated publication must surface its snapshot number",

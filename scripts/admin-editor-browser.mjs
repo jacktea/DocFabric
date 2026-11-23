@@ -809,9 +809,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${baseUrl}/#/project/airplm/snippets?demo=fixture`);
     await page.getByRole("heading", { name: "复用内容" }).waitFor();
-    await page
-      .getByRole("region", { name: "复用内容表格" })
-      .waitFor();
+    await page.getByRole("region", { name: "复用内容表格" }).waitFor();
 
     // 1. Snippet management desktop (1440): full-width list
     await shot(
@@ -821,12 +819,8 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     // 1b. 预览改为按需弹窗：渲染正文 + 被引用位置 固化/待升级
-    await page
-      .getByRole("button", { name: "预览 企业安全与合规提示" })
-      .click();
-    await page
-      .getByRole("dialog", { name: "片段详情与内容预览" })
-      .waitFor();
+    await page.getByRole("button", { name: "预览 企业安全与合规提示" }).click();
+    await page.getByRole("dialog", { name: "片段详情与内容预览" }).waitFor();
     await page
       .getByText(/待升级/)
       .first()

@@ -229,41 +229,35 @@ test("分类展示顺序：客户端按 (sortOrder, name, categoryId) 排（契�
   assert.equal(archived.length, 1);
 });
 
-test("FAQ 受限块集合：无表格/标题/任务/steps/tabs/details/horizontalRule/mention，含 callout/documentRef/代码块", () => {
+test("FAQ 答案块集合：与文档同一套可写块，仅排除 Snippet/API 引用/embed/details", () => {
   const schema = getSchema(createFaqEditorExtensions());
-  const forbidden = [
-    "heading",
-    "table",
-    "tableRow",
-    "tableCell",
-    "tableHeader",
-    "taskList",
-    "taskItem",
-    "steps",
-    "step",
-    "tabs",
-    "tab",
-    "details",
-    "horizontalRule",
-    "mention",
-    "snippetRef",
-    "attachment",
-    "apiRef",
-    "embed",
-  ];
+  const forbidden = ["snippetRef", "apiRef", "embed", "details", "mention"];
   for (const name of forbidden) {
     assert.equal(schema.nodes[name], undefined, `FAQ 答案不应有 ${name} 节点`);
   }
   for (const name of [
     "paragraph",
+    "heading",
     "blockquote",
     "bulletList",
     "orderedList",
     "listItem",
+    "taskList",
+    "taskItem",
+    "table",
+    "tableRow",
+    "tableCell",
+    "tableHeader",
     "callout",
     "codeBlock",
+    "steps",
+    "step",
+    "tabs",
+    "tab",
     "image",
+    "attachment",
     "documentRef",
+    "horizontalRule",
     "hardBreak",
   ]) {
     assert.ok(schema.nodes[name], `FAQ 答案应有 ${name} 节点`);
