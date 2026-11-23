@@ -823,20 +823,24 @@ try {
   // 5. SnippetManagementView: consumer documentTitle + blockExcerpt + CopyableId
   await page.goto(`${consoleOrigin}/#/project/${projectId}/snippets`);
   await page.getByText("安全免责声明").first().waitFor({ timeout: 15000 });
-  // 2026-11-23：名称链接改为直达编辑器；列表预览选中改为点击行的非名称单元格。
-  await page
-    .getByRole("row", { name: /安全免责声明/ })
-    .locator("td")
-    .nth(1)
-    .click();
-  await page.getByText("主文档部署指南").first().waitFor({ timeout: 10000 });
-  await page
+  // 2026-11-23：预览改为按需弹窗（列表不再常驻右侧检查器）。
+  await page.getByRole("button", { name: "预览 安全免责声明" }).click();
+  const snippetPreview = page.getByRole("dialog", {
+    name: "片段详情与内容预览",
+  });
+  await snippetPreview.waitFor();
+  await snippetPreview
+    .getByText("主文档部署指南")
+    .first()
+    .waitFor({ timeout: 10000 });
+  await snippetPreview
     .getByText(/章节「部署说明」/)
     .first()
     .waitFor();
-  const snippetText = await page.locator("main").innerText();
+  const snippetText = await snippetPreview.innerText();
   assert.ok(!snippetText.includes("b-44444444-4444-4444-4444-444444444444"));
   await shot("03-snippet-references-readable");
+  await page.keyboard.press("Escape");
   await axeZero("snippet-management");
   markPass(
     "PASS 5: SnippetManagementView renders consumer documentTitle, blockExcerpt, and truncated CopyableId",

@@ -417,7 +417,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           key={`${currentProject.id}/${snippetsDemo}`}
           currentProject={currentProject}
           demo={snippetsDemo}
-          initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
+          initialPreviewSnippetId={editorParams.get("selected") ?? undefined}
           onOpenEditor={(id, locale) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${id}${locale ? `&locale=${locale}` : ""}${snippetsDemo ? "&demo=fixture" : ""}`;
           }}

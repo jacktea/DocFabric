@@ -253,17 +253,11 @@ test("space and site secondary pages share unified detail header, tabs, settings
     path.resolve(__dirname, "../components/spaces/SpaceTreePanel.tsx"),
     "utf8",
   );
-  const snippetView = fs.readFileSync(
-    path.resolve(__dirname, "../components/snippets/SnippetManagementView.tsx"),
-    "utf8",
-  );
 
   assert.match(assetView, /\bconsole-inspector\b/);
   assert.doesNotMatch(assetView, /\bw-\[340px\]/);
   assert.match(spaceTreePanel, /\blg:w-72\b/);
   assert.doesNotMatch(spaceTreePanel, /\blg:w-80\b/);
-  assert.match(snippetView, /\bconsole-inspector\b/);
-  assert.doesNotMatch(snippetView, /\bw-\[330px\]/);
   assert.doesNotMatch(siteMgmt, /xl:grid-cols-\[2fr_1fr\]/);
 });
 

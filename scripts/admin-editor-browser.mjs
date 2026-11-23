@@ -807,22 +807,39 @@ export async function editorScreenshots(baseUrl, outputDir) {
     // P2-T010: Snippet Management, Independent Editor, Exact Revision Approval,
     // Explicit Reference Upgrade & 768 Responsive
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(
-      `${baseUrl}/#/project/airplm/snippets?selected=snp-security-disclaimer&demo=fixture`,
-    );
+    await page.goto(`${baseUrl}/#/project/airplm/snippets?demo=fixture`);
     await page.getByRole("heading", { name: "复用内容" }).waitFor();
-    await page.getByText("片段详情与内容预览").waitFor();
+    await page
+      .getByRole("region", { name: "复用内容表格" })
+      .waitFor();
 
-    // 1. Snippet management desktop (1440) with reverse-reference upgrade hints
+    // 1. Snippet management desktop (1440): full-width list
+    await shot(
+      "snippet-library-desktop",
+      "1440 复用内容管理主视图（列表全宽、搜索/状态过滤、内容构成与引用统计）",
+      "P2-T010-",
+    );
+
+    // 1b. 预览改为按需弹窗：渲染正文 + 被引用位置 固化/待升级
+    await page
+      .getByRole("button", { name: "预览 企业安全与合规提示" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "片段详情与内容预览" })
+      .waitFor();
     await page
       .getByText(/待升级/)
       .first()
       .waitFor();
     await shot(
-      "snippet-library-desktop",
-      "1440 复用内容管理主视图（项目隔离统计、搜索/状态过滤、被引用位置 固化/待升级 徽标）",
+      "snippet-preview-dialog",
+      "复用内容预览弹窗（渲染正文 + 被引用位置 固化/待升级 徽标，按需阅读）",
       "P2-T010-",
     );
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("dialog", { name: "片段详情与内容预览" })
+      .waitFor({ state: "hidden" });
 
     // 2. Create modal with Escape close (explicit entry, no fake import)
     await page
@@ -833,7 +850,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.waitForTimeout(300);
 
     // 3. Snippet independent editor with WorkingCopy autosave + inspector
-    await page.getByRole("button", { name: "在编辑器中打开" }).first().click();
+    await page
+      .getByRole("button", { name: "企业安全与合规提示", exact: true })
+      .click();
     await page.getByRole("textbox", { name: "片段正文" }).waitFor();
     await page.getByText("基础属性").waitFor();
     await page.getByText("被引用情况").waitFor();
@@ -896,7 +915,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await page.setViewportSize({ width: 768, height: 1000 });
     await page.goto(`${baseUrl}/#/project/airplm/snippets?demo=fixture`);
     await page.getByRole("heading", { name: "复用内容" }).waitFor();
-    await page.getByText("片段详情与内容预览").waitFor();
+    await page.getByRole("region", { name: "复用内容表格" }).waitFor();
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
