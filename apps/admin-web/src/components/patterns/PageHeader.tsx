@@ -1,5 +1,12 @@
 import * as React from "react";
-import { Button, ConsoleIcon } from "@docfabric/ui";
+import {
+  Button,
+  ConsoleIcon,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import { StatusBadge } from "./StatusBadge.tsx";
 
@@ -110,6 +117,51 @@ export interface DetailHeaderProps {
 }
 
 /**
+ * Detail header description: clamped to two lines so a long entity description
+ * cannot push the page body down; when the text is actually truncated, hovering
+ * reveals the full content in a Tooltip.
+ */
+const DetailHeaderDescription: React.FC<{ description: React.ReactNode }> = ({
+  description,
+}) => {
+  const textRef = React.useRef<HTMLParagraphElement>(null);
+  const [clamped, setClamped] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = textRef.current;
+    if (!el || typeof description !== "string") {
+      setClamped(false);
+      return;
+    }
+    const check = () => setClamped(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [description]);
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <p
+            ref={textRef}
+            className="mt-1 line-clamp-2 max-w-3xl text-[13px] leading-5 text-muted-foreground"
+          >
+            {description}
+          </p>
+        </TooltipTrigger>
+        {typeof description === "string" && clamped && (
+          <TooltipContent className="max-w-md break-words text-xs leading-5">
+            {description}
+          </TooltipContent>
+        )}
+      </Tooltip>
+    </TooltipProvider>
+  );
+};
+
+/**
  * Secondary Detail page header with breadcrumb, entity icon tile, title, badges, and single-arrow back button.
  */
 export const DetailHeader: React.FC<DetailHeaderProps> = ({
@@ -179,11 +231,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
             </h1>
             {badges}
           </div>
-          {description && (
-            <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
-              {description}
-            </p>
-          )}
+          {description && <DetailHeaderDescription description={description} />}
           {meta && (
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {meta}

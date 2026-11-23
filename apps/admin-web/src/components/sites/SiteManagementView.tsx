@@ -45,6 +45,10 @@ import {
   FieldLabel,
   Input,
   Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@docfabric/ui";
 import {
   AsyncState,
@@ -86,6 +90,86 @@ const SITE_TABS = [
 ] as const;
 
 type SiteTabId = (typeof SITE_TABS)[number]["id"];
+
+/**
+ * 行内快速复制站点地址：只渲染一个图标按钮，Tooltip 展示完整地址，点击即复制，
+ * 避免在列表里渲染整条 URL 挤占「站点 / 地址」列宽度。
+ */
+function CopySiteAddressButton({
+  address,
+  siteName,
+}: {
+  address: string;
+  siteName: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  const subject = `${siteName} 站点地址`;
+  const handleCopy = () => {
+    void copyTextToClipboard(address).then((ok) => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (ok) {
+        setCopied(true);
+        setAnnouncement(`已复制 ${subject}`);
+        timerRef.current = window.setTimeout(() => {
+          setCopied(false);
+          setAnnouncement("");
+          timerRef.current = null;
+        }, 2000);
+      } else {
+        setAnnouncement("无法访问剪贴板，请手动复制。");
+      }
+    });
+  };
+  return (
+    <TooltipProvider delayDuration={150}>
+      <span
+        data-copy-site-address={address}
+        className="inline-flex items-center gap-1"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={copied ? `已复制 ${subject}` : `复制 ${subject}`}
+              title={copied ? "已复制" : "复制站点地址"}
+              className="text-muted-foreground hover:text-foreground"
+              onClick={handleCopy}
+            >
+              <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
+            {address}
+          </TooltipContent>
+        </Tooltip>
+        {copied && (
+          <span
+            aria-hidden="true"
+            className="text-[11px] font-medium text-success-surface-foreground"
+          >
+            已复制
+          </span>
+        )}
+        <span role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </span>
+      </span>
+    </TooltipProvider>
+  );
+}
 
 export function SiteManagementView({
   currentProject,
@@ -399,32 +483,43 @@ export function SiteManagementView({
       {
         id: "site",
         header: "站点 / 地址",
-        cell: (s) => (
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
-              <ConsoleIcon name="public" size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 font-semibold text-foreground hover:text-primary"
-                  disabled={busy}
-                  onClick={() => void openSite(s.siteId)}
-                >
-                  {s.draft.name}
-                </Button>
-                {pins.includes(s.siteId) && (
-                  <StatusBadge tone="accent">已固定</StatusBadge>
+        cell: (s) => {
+          const address = siteEntryAddress(s);
+          return (
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
+                <ConsoleIcon name="public" size={18} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0 font-semibold text-foreground hover:text-primary"
+                    disabled={busy}
+                    onClick={() => void openSite(s.siteId)}
+                  >
+                    {s.draft.name}
+                  </Button>
+                  {pins.includes(s.siteId) && (
+                    <StatusBadge tone="accent">已固定</StatusBadge>
+                  )}
+                  {address && (
+                    <CopySiteAddressButton
+                      address={address}
+                      siteName={s.draft.name}
+                    />
+                  )}
+                </div>
+                {!address && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    尚未配置访问地址
+                  </p>
                 )}
               </div>
-              <p className="mt-0.5 break-all text-xs text-muted-foreground">
-                {siteEntryAddress(s) || "尚未配置访问地址"}
-              </p>
             </div>
-          </div>
-        ),
+          );
+        },
       },
       {
         id: "access",
@@ -446,15 +541,12 @@ export function SiteManagementView({
               <StatusBadge tone="success" dot>
                 已发布
               </StatusBadge>
-              <CopyableId
-                value={s.currentPublicationId}
-                label={`${s.draft.name} 当前快照 ID`}
-                prefix={
-                  s.currentSnapshotNo
-                    ? formatSnapshotPrefix(s.currentSnapshotNo)
-                    : undefined
-                }
-              />
+              {typeof s.currentSnapshotNo === "number" &&
+                s.currentSnapshotNo >= 1 && (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {formatSnapshotPrefix(s.currentSnapshotNo)}
+                  </span>
+                )}
             </div>
           ) : (
             <span className="text-xs text-muted-foreground">
@@ -466,16 +558,9 @@ export function SiteManagementView({
         id: "owner",
         header: "负责人",
         cell: (s) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium text-foreground">
-              {s.ownerDisplayName ?? "已移除成员"}
-            </span>
-            <CopyableId
-              value={s.ownerUserId}
-              label={`${s.draft.name} 负责人 ID`}
-              truncate={{ head: 8, tail: 4 }}
-            />
-          </div>
+          <span className="font-medium text-foreground">
+            {s.ownerDisplayName ?? "已移除成员"}
+          </span>
         ),
       },
       {

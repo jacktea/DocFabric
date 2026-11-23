@@ -438,9 +438,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                           onClick={() => onSelectSpace(s.id, "workspace")}
                           className="cursor-pointer transition-colors hover:bg-muted"
                         >
-                          {/* 空间名称与描述 */}
+                          {/* 空间名称与描述：描述限宽单行省略，避免撑宽首列 */}
                           <TableCell className="py-3.5 px-4">
-                            <div className="flex items-start gap-3">
+                            <div className="flex items-center gap-3">
                               <div
                                 className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-border ${
                                   isArchived
@@ -461,7 +461,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                   size={18}
                                 />
                               </div>
-                              <div className="min-w-0">
+                              <div className="min-w-0 max-w-sm">
                                 <div className="flex items-center gap-2">
                                   <Button
                                     variant="link"
@@ -475,7 +475,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                     {s.name}
                                   </Button>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                                <p
+                                  className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5"
+                                  title={s.description || undefined}
+                                >
                                   {s.description || "暂无描述"}
                                 </p>
                               </div>

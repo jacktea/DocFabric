@@ -1202,11 +1202,14 @@ try {
   );
 
   // ------------------- T01 + T08 sidebar direct entry & downgrade check
+  // a3788500 simplified the sidebar: the per-space entries (sidebar-space-*)
+  // were merged into the single 知识空间 nav item (sidebar-nav-spaces); the
+  // workspace is now reached through the space list row.
   await adminPage.goto(`${adminBase}/#/projects/proj_t79/overview`, {
     waitUntil: "domcontentloaded",
   });
   await adminPage
-    .locator('[data-testid="sidebar-space-sp_main"]')
+    .locator('[data-testid="sidebar-nav-spaces"]')
     .waitFor({ timeout: 30000 });
   const sidebarNavText = await adminPage
     .getByRole("navigation", { name: "项目导航" })
@@ -1217,7 +1220,11 @@ try {
   );
   assert.equal(sidebarNavText.includes("Primary Collection"), false);
 
-  await adminPage.locator('[data-testid="sidebar-space-sp_main"]').click();
+  await adminPage.locator('[data-testid="sidebar-nav-spaces"]').click();
+  await adminPage
+    .getByRole("button", { name: "核心知识空间", exact: true })
+    .first()
+    .click();
   await adminPage
     .locator('[data-testid="space-tree-panel"]')
     .waitFor({ timeout: 30000 });
@@ -2449,6 +2456,25 @@ try {
   await adminPage
     .locator('[data-testid="site-management"]')
     .waitFor({ timeout: 20000 });
+  // 2026-11-23 list redesign: the 站点/地址 cell renders a copy-address icon
+  // instead of the raw URL, the 当前 Publication cell keeps only the badge and
+  // snapshot number (no pub_ id), and the 负责人 cell drops the id chip.
+  const siteListRegion = adminPage.locator('[data-testid="site-management"]');
+  const subtreeRow = adminPage.locator("tr", { hasText: "T79 Subtree Pub" });
+  await subtreeRow
+    .getByRole("button", { name: "复制 T79 Subtree Pub 站点地址" })
+    .waitFor({ timeout: 10000 });
+  assert.equal(await siteListRegion.getByText("http://").count(), 0,
+    "site list must not render raw entry URLs");
+  assert.equal(await siteListRegion.getByText("pub_").count(), 0,
+    "site list must not render raw publication ids");
+  assert.equal(await siteListRegion.getByText("u_admin").count(), 0,
+    "site list must not render raw owner user ids");
+  assert.ok(
+    (await siteListRegion.getByText(/快照 #\d/).count()) >= 1,
+    "activated publication must surface its snapshot number",
+  );
+  await screenshot(adminPage, "P2-T079-site-list-redesign-1440");
   await adminPage
     .locator("tr", { hasText: "T79 Subtree Pub" })
     .getByRole("button", { name: "打开站点" })

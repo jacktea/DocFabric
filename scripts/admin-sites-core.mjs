@@ -374,7 +374,8 @@ try {
     await page.getByRole("button", { name: "连接并加载", exact: true }).click();
   };
   await page.goto(frontendBase + "/#/project/airplm/sites");
-  await page.getByText("需要登录以继续访问", { exact: true }).waitFor();
+  // P2-T056 appended a trailing period to the AsyncState auth-required copy.
+  await page.getByText("需要登录以继续访问。", { exact: true }).waitFor();
   await screenshot("auth-required");
   // Observe actual pending HTTP before allowing the real upstream response.
   await page.route(
