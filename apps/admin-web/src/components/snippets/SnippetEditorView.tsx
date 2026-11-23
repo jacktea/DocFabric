@@ -1653,7 +1653,6 @@ const SnippetEditorSurface = forwardRef<
         {...(real && inlineLinks.editorProps)}
         value={initialContent}
         editable={editable}
-        className="relative"
         ariaLabel="片段正文"
         locale={draft.locale}
         imageDisplay={imageDisplay}
