@@ -398,7 +398,9 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           <SnippetEditorView
             key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}/${snippetsDemo}`}
             projectId={currentProject.id}
+            projectName={currentProject.name}
             snippetId={snippetId}
+            initialLocale={editorParams.get("locale") ?? undefined}
             demo={snippetsDemo}
             onBack={() => {
               window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets${snippetsDemo ? "?demo=fixture" : ""}`;
@@ -416,8 +418,8 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           currentProject={currentProject}
           demo={snippetsDemo}
           initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
-          onOpenEditor={(id) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${id}${snippetsDemo ? "&demo=fixture" : ""}`;
+          onOpenEditor={(id, locale) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${id}${locale ? `&locale=${locale}` : ""}${snippetsDemo ? "&demo=fixture" : ""}`;
           }}
           onOpenDocument={(documentId) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;

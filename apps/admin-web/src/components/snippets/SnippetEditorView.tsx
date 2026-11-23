@@ -4,7 +4,14 @@ import {
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
 import { hasRetiredAssetIssue } from "../../services/http.ts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { JSONContent } from "@tiptap/core";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
@@ -24,7 +31,11 @@ import {
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
-import { KdocEditor } from "@docfabric/kdoc-editor";
+import {
+  KdocEditor,
+  type KdocAssetRequest,
+  type KdocEditorHandle,
+} from "@docfabric/kdoc-editor";
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import {
@@ -34,12 +45,19 @@ import {
 import {
   FixtureAssetService,
   HttpAssetService,
+  type AssetService,
 } from "../../services/assetService.ts";
+import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
+  downloadAssetContent,
+  insertKinds,
+  parseBlockId,
+  type AttachmentActions,
 } from "@docfabric/kdoc-editor/core";
+import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import type {
   CoreSnippet,
   CoreSnippetDraft,
@@ -68,10 +86,25 @@ const resolveDocumentTitle = (documentId: string): string | null =>
 const idempotencyKey = (prefix: string) =>
   `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
 
+/**
+ * ADR-018：每个 Locale 有独立工作副本与批准指针，创建时只开启一个 Locale；
+ * 合同没有「新增语言变体」操作，所以已有 Snippet 只能列出实际存在草稿的语言。
+ */
+const LOCALE_CANDIDATES = ["zh-CN", "en-US"] as const;
+const LOCALE_LABELS: Record<string, string> = {
+  "zh-CN": "简体中文 (zh-CN)",
+  "en-US": "English (en-US)",
+};
+const localeLabel = (locale: string) => LOCALE_LABELS[locale] ?? locale;
+
 interface SnippetEditorViewProps {
   projectId: string;
+  /** 项目路由名：复制块链接需要（缺省回退 projectId）。 */
+  projectName?: string;
   snippetId: string;
   snippetService?: SnippetService;
+  /** ?locale= 深链；只在对应语言确有工作副本时生效。 */
+  initialLocale?: string;
   onBack: () => void;
   onOpenDocument?: (documentId: string) => void;
   /** ?demo=fixture keeps the T010 offline journey; default is real Core. */
@@ -84,8 +117,10 @@ interface SnippetEditorViewProps {
  */
 export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   projectId,
+  projectName,
   snippetId,
   snippetService,
+  initialLocale,
   onBack,
   onOpenDocument,
   demo = false,
@@ -102,8 +137,15 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   const contractMode = !service.demo;
+  const assetService = useMemo<AssetService>(
+    () =>
+      contractMode
+        ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
+        : new FixtureAssetService(),
+    [contractMode],
+  );
 
-  const [locale, setLocale] = useState("zh-CN");
+  const [locale, setLocale] = useState(initialLocale ?? "zh-CN");
   const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
   const [draft, setDraft] = useState<CoreSnippetDraft | null>(null);
   const [draftEtag, setDraftEtag] = useState("");
@@ -157,10 +199,103 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
 
   const identityTaggedRef = useRef("");
 
+  const kdocRef = useRef<KdocEditorHandle>(null);
+  const [assetPickerRequest, setAssetPickerRequest] =
+    useState<KdocAssetRequest | null>(null);
+  // 块链接深链的定位目标：编辑器滚动到该块并短暂高亮。
+  const highlightBlockId = useMemo(
+    () => parseBlockId(window.location.hash),
+    [snippetId],
+  );
+
+  // 语言切换：探测其它候选语言是否已有工作副本。合同（ADR-018）没有
+  // 「新增语言变体」操作，所以只能列出实际存在的语言，避免切到必 404 的死路。
+  const [otherLocales, setOtherLocales] = useState<string[]>([]);
+  const probeOtherLocales = useCallback(
+    async (except: string) => {
+      const found = await Promise.all(
+        LOCALE_CANDIDATES.filter((candidate) => candidate !== except).map(
+          async (candidate) => {
+            try {
+              await service.getSnippetDraft(snippetId, candidate);
+              return candidate as string;
+            } catch {
+              return null;
+            }
+          },
+        ),
+      );
+      return found.filter((candidate): candidate is string => !!candidate);
+    },
+    [service, snippetId],
+  );
+  useEffect(() => {
+    let active = true;
+    void probeOtherLocales(locale).then((found) => {
+      if (active) setOtherLocales(found);
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale, probeOtherLocales]);
+  const availableLocales = [locale, ...otherLocales];
+
+  const downloadAttachment = useCallback(
+    async (assetId: string) => {
+      try {
+        await downloadAssetContent(assetService, assetId);
+      } catch (err) {
+        setNotice(
+          err instanceof Error && err.message ? err.message : "附件下载失败",
+        );
+      }
+    },
+    [assetService],
+  );
+  const attachmentActionsRef = useRef<AttachmentActions | null>(null);
+  attachmentActionsRef.current = {
+    download: (assetId) => void downloadAttachment(assetId),
+    replace: (blockId, assetId) =>
+      setAssetPickerRequest({
+        kind: "attachment",
+        mode: "replace",
+        blockId,
+        assetId,
+      }),
+  };
+  // 复制块链接：拼 Snippet 编辑器深链；引擎负责「已复制」提示，链接经
+  // `?blockId=` 回到本编辑器并定位高亮该块。
+  const copyBlockLink = useCallback(
+    async (blockId: string) => {
+      const params = new URLSearchParams({ snippetId, blockId });
+      if (demoMode) params.set("demo", "fixture");
+      const link = `${window.location.origin}${window.location.pathname}#/project/${encodeURIComponent(
+        (projectName ?? projectId).toLowerCase(),
+      )}/snippets?${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        // Clipboard API 在非安全上下文不可用：回退到 textarea + execCommand。
+        const helper = document.createElement("textarea");
+        helper.value = link;
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          document.execCommand("copy");
+        } finally {
+          helper.remove();
+        }
+      }
+    },
+    [demoMode, projectId, projectName, snippetId],
+  );
+
   const reload = useCallback(async () => {
     setLoading(true);
     setError("");
     setLoadErrorStatus(undefined);
+    // 404 回退到另一个语言时保持 loading，避免短暂闪出错误页。
+    let switchingLocale = false;
     try {
       const identity = await service.getSnippet(snippetId);
       const [draftTagged, displayState, revs, refs] = await Promise.all([
@@ -186,18 +321,28 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setConflictComparisonError("");
       setReloadToken((t) => t + 1);
     } catch (e) {
-      setLoadErrorStatus(errorStatus(e));
+      const status = errorStatus(e);
+      if (status === 404) {
+        // 深链指向的语言没有工作副本时，回退到确实存在的那个语言。
+        const [alternative] = await probeOtherLocales(locale);
+        if (alternative) {
+          switchingLocale = true;
+          setLocale(alternative);
+          return;
+        }
+      }
+      setLoadErrorStatus(status);
       setError(
-        e instanceof Error && (e as { status?: number }).status === 404
+        status === 404
           ? `该语言 (${locale}) 尚无工作副本；Snippet 创建时仅开启一个 Locale，其余语言后续开放。`
           : e instanceof Error
             ? e.message
             : "加载失败",
       );
     } finally {
-      setLoading(false);
+      if (!switchingLocale) setLoading(false);
     }
-  }, [service, snippetId, locale]);
+  }, [locale, probeOtherLocales, service, snippetId]);
 
   useEffect(() => {
     void reload();
@@ -501,25 +646,47 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           )}
         </span>
         {display && <StatusChip state={display} size="sm" />}
-        <Select
-          value={locale}
-          onValueChange={(value) => {
-            if (value === locale) return;
-            if (dirty) {
-              setPendingNavConfirm({ type: "locale", locale: value });
-              return;
-            }
-            setLocale(value);
-          }}
-        >
-          <SelectTrigger aria-label="编辑语言" size="sm" className="w-auto">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
-            <SelectItem value="en-US">English (en-US)</SelectItem>
-          </SelectContent>
-        </Select>
+        {availableLocales.length > 1 ? (
+          <Select
+            value={locale}
+            onValueChange={(value) => {
+              if (value === locale) return;
+              if (dirty) {
+                setPendingNavConfirm({ type: "locale", locale: value });
+                return;
+              }
+              setLocale(value);
+            }}
+          >
+            <SelectTrigger
+              aria-label="编辑语言"
+              size="sm"
+              className="w-auto"
+              title="每个语言拥有独立的工作副本与批准指针"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {availableLocales.map((candidate) => (
+                <SelectItem key={candidate} value={candidate}>
+                  {localeLabel(candidate)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <span
+            className="editor-toolbar-status"
+            title="每个语言拥有独立的工作副本与批准指针；复用内容创建时只开启一个语言，合同暂不支持为已有复用内容新增语言变体。"
+          >
+            <ConsoleIcon
+              name="translate"
+              size={14}
+              className="inline align-[-2px] mr-1"
+            />
+            {localeLabel(locale)}
+          </span>
+        )}
         <div className="flex-1" />
         <Button
           variant="ghost"
@@ -634,11 +801,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
         {/* Editor canvas */}
         <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
-          <div className="max-w-3xl mx-auto px-4 py-6 md:px-8">
+          <div className="editor-page mx-auto max-w-3xl py-6">
             <div className="flex items-center gap-2 mb-3 text-[11px] text-muted-foreground flex-wrap">
-              <span className="px-1.5 py-0.5 rounded bg-warning-surface text-warning-surface-foreground border border-warning-border font-medium">
-                可: {display?.typeLabel ?? "富文本"} 模块
-              </span>
               <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
                 可复用片段 (Block Snippet)
               </span>
@@ -665,11 +829,20 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             ) : draft ? (
               <SnippetEditorSurface
                 key={reloadToken}
+                ref={kdocRef}
                 draft={draft}
                 projectId={projectId}
+                assetService={assetService}
                 real={contractMode}
                 editable={writable && !previewMode}
+                highlightBlockId={highlightBlockId}
                 onBodyChange={handleBodyChange}
+                onRequestAsset={setAssetPickerRequest}
+                attachmentActions={attachmentActionsRef}
+                onCopyBlockLink={(blockId) => void copyBlockLink(blockId)}
+                onDownloadAttachment={(assetId) =>
+                  void downloadAttachment(assetId)
+                }
               />
             ) : null}
           </div>
@@ -680,10 +853,19 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           <section>
             <h3 className="editor-properties-label mb-2">基础属性</h3>
             <dl className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">类型</dt>
-                <dd className="text-foreground font-medium">
-                  {display?.typeLabel ?? "—"}
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-muted-foreground shrink-0">内容构成</dt>
+                <dd
+                  className="text-foreground font-medium text-right max-w-[65%]"
+                  title={
+                    display?.contentKinds.length
+                      ? "根据正文包含的块类型自动识别，随编辑内容变化，无需手动选择。"
+                      : undefined
+                  }
+                >
+                  {display?.contentKinds.length
+                    ? display.contentKinds.join(" · ")
+                    : "—"}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
@@ -1240,6 +1422,57 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           </p>
         </ModalDialog>
       )}
+      {/* 图片/附件选择（复用素材库选择器）；插入/更换结果经统一 handle 回填 */}
+      {assetPickerRequest && (
+        <AssetPickerModal
+          projectId={projectId}
+          assetService={assetService}
+          demo={demoMode}
+          mode={assetPickerRequest.kind === "image" ? "image" : "attachment"}
+          initialAssetId={
+            assetPickerRequest.mode === "replace"
+              ? assetPickerRequest.assetId
+              : undefined
+          }
+          initialAltText={
+            assetPickerRequest.mode === "replace"
+              ? assetPickerRequest.altText
+              : undefined
+          }
+          onSelect={(result) => {
+            const request = assetPickerRequest;
+            setAssetPickerRequest(null);
+            const handle = kdocRef.current;
+            const sizeHint = {
+              mediaType: result.mediaType,
+              width: result.width,
+              height: result.height,
+            };
+            if (request.mode === "insert") {
+              if (request.kind === "image")
+                handle?.insertImage(
+                  result.assetId,
+                  result.altText,
+                  result.assetVersion,
+                  sizeHint,
+                );
+              else handle?.insertAttachment(result.assetId);
+              return;
+            }
+            if (!request.blockId) return;
+            if (request.kind === "image")
+              handle?.replaceAsset(
+                request.blockId,
+                result.assetId,
+                result.altText,
+                result.assetVersion,
+                sizeHint,
+              );
+            else handle?.replaceAsset(request.blockId, result.assetId);
+          }}
+          onClose={() => setAssetPickerRequest(null)}
+        />
+      )}
       <ConfirmAction
         open={pendingNavConfirm !== null}
         onOpenChange={(open) => {
@@ -1338,17 +1571,51 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
 };
 
 /**
+ * 复用内容插入项：默认全集，但不开放新建嵌套 snippetRef——真正的片段选择器
+ * 尚未接线（文档编辑器目前取首个已批准片段），避免在片段里静默引用任意片段。
+ */
+const SNIPPET_INSERT_KINDS = insertKinds.filter(
+  ([kind]) => kind !== "snippetRef",
+);
+
+/**
  * Tiptap surface mounted only after the exact WorkingCopy has loaded; creating
  * the editor against a not-yet-loaded body would seed an id-less empty
- * paragraph and fail closed at the KDoc boundary.
+ * paragraph and fail closed at the KDoc boundary. Full editor chrome (block
+ * handle/menu, slash menu, drag, bubble) with the same asset capabilities as
+ * the document/FAQ surfaces.
  */
-const SnippetEditorSurface: React.FC<{
-  draft: CoreSnippetDraft;
-  projectId: string;
-  real: boolean;
-  editable: boolean;
-  onBodyChange: (body: SnippetBody | null, invalid: string) => void;
-}> = ({ draft, projectId, real, editable, onBodyChange }) => {
+const SnippetEditorSurface = forwardRef<
+  KdocEditorHandle,
+  {
+    draft: CoreSnippetDraft;
+    projectId: string;
+    assetService: AssetService;
+    real: boolean;
+    editable: boolean;
+    highlightBlockId: string | null;
+    onBodyChange: (body: SnippetBody | null, invalid: string) => void;
+    onRequestAsset: (request: KdocAssetRequest) => void;
+    attachmentActions: { current: AttachmentActions | null };
+    onCopyBlockLink: (blockId: string) => void;
+    onDownloadAttachment: (assetId: string) => void;
+  }
+>(function SnippetEditorSurface(
+  {
+    draft,
+    projectId,
+    assetService,
+    real,
+    editable,
+    highlightBlockId,
+    onBodyChange,
+    onRequestAsset,
+    attachmentActions,
+    onCopyBlockLink,
+    onDownloadAttachment,
+  },
+  ref,
+) {
   const initialContent = useMemo(() => {
     try {
       return snippetBodyToTiptap(draft.body);
@@ -1371,19 +1638,18 @@ const SnippetEditorSurface: React.FC<{
     draft.locale,
     editable && real,
   );
-  const { imageDisplay, attachmentDisplay } = useMemo(() => {
-    const assets = real
-      ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
-      : new FixtureAssetService();
-    return {
-      imageDisplay: createImageDisplayRef(assets),
-      attachmentDisplay: createAttachmentDisplayRef(assets),
-    };
-  }, [real]);
+  const { imageDisplay, attachmentDisplay } = useMemo(
+    () => ({
+      imageDisplay: createImageDisplayRef(assetService),
+      attachmentDisplay: createAttachmentDisplayRef(assetService),
+    }),
+    [assetService],
+  );
   const previewHost = useRef(null);
   return (
     <div className="snippet-editor">
       <KdocEditor
+        ref={ref}
         {...(real && inlineLinks.editorProps)}
         value={initialContent}
         editable={editable}
@@ -1392,14 +1658,15 @@ const SnippetEditorSurface: React.FC<{
         locale={draft.locale}
         imageDisplay={imageDisplay}
         attachmentDisplay={attachmentDisplay}
+        attachmentActions={attachmentActions}
         previewHost={previewHost}
-        chrome={{
-          blockRail: false,
-          blockMenu: false,
-          slashMenu: false,
-          drag: false,
-          toc: false,
-        }}
+        insertKinds={SNIPPET_INSERT_KINDS}
+        uploadImage={(file) => uploadEditorImage(assetService, projectId, file)}
+        onRequestAsset={onRequestAsset}
+        onCopyBlockLink={onCopyBlockLink}
+        onDownloadAttachment={onDownloadAttachment}
+        highlightBlockId={highlightBlockId}
+        chrome={{ toc: false }}
         onChange={(value) => {
           const result = tiptapToKdoc(value);
           if (!result.ok) {
@@ -1416,4 +1683,4 @@ const SnippetEditorSurface: React.FC<{
       {inlineLinks.picker}
     </div>
   );
-};
+});

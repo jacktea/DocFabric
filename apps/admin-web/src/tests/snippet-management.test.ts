@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   FixtureSnippetService,
   HttpSnippetService,
-  snippetTypeLabel,
+  snippetContentKinds,
   snippetUpgradeState,
   type CoreSnippetReference,
 } from "../services/snippetService.ts";
@@ -436,24 +436,102 @@ test("Snippet: reference occurrences pin exact revisions; upgrade candidates onl
   assert.deepEqual(empty, []);
 });
 
-test("Snippet: type label is a display derivation from the body's first block", async () => {
-  assert.equal(snippetTypeLabel(null), "富文本");
-  assert.equal(snippetTypeLabel(kdoc("x", "t") as never), "富文本 · 文本段落");
-  assert.equal(
-    snippetTypeLabel({
+test("Snippet: content kinds are a display derivation of the block types present in the body", async () => {
+  assert.deepEqual(snippetContentKinds(null), []);
+  // 单段落正文
+  assert.deepEqual(snippetContentKinds(kdoc("x", "t") as never), ["段落"]);
+
+  // 用户直报案例：标题 + 有序列表 + 无序列表（不再是「类型」分类，而是内容构成）
+  assert.deepEqual(
+    snippetContentKinds({
       schema: "kdoc",
       version: 1,
       type: "document",
       content: [
         {
-          type: "callout",
-          id: "c1",
-          attrs: { kind: "warning" },
-          content: [],
+          type: "heading",
+          id: "h",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "其他可选路径及其局限" }],
+        },
+        {
+          type: "orderedList",
+          id: "ol",
+          content: [
+            {
+              type: "listItem",
+              id: "ol-li",
+              content: [{ type: "paragraph", id: "ol-p", content: [] }],
+            },
+          ],
+        },
+        {
+          type: "bulletList",
+          id: "ul",
+          content: [
+            {
+              type: "listItem",
+              id: "ul-li",
+              content: [{ type: "paragraph", id: "ul-p", content: [] }],
+            },
+          ],
         },
       ],
     } as never),
-    "富文本 · Callout",
+    ["标题", "有序列表", "无序列表"],
+  );
+
+  // 容器只统计自身：表格单元格与提示块内段落不算独立「段落」，内部图片照常统计
+  assert.deepEqual(
+    snippetContentKinds({
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "table",
+          id: "t",
+          content: [
+            {
+              type: "tableRow",
+              id: "r",
+              content: [
+                {
+                  type: "tableCell",
+                  id: "c",
+                  content: [{ type: "paragraph", id: "cp", content: [] }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "callout",
+          id: "c1",
+          attrs: { kind: "warning" },
+          content: [
+            { type: "paragraph", id: "c1-p", content: [] },
+            { type: "image", id: "c1-img", attrs: { assetId: "as-1" } },
+          ],
+        },
+        { type: "divider", id: "d1" },
+      ],
+    } as never),
+    ["表格", "提示块", "图片", "分隔线"],
+  );
+
+  // 与显示状态同源：Fixture 正文推导一致（重复类型只出现一次）
+  const service = new FixtureSnippetService();
+  const sla = await service.getSnippetDisplayState("snp-sla-table", "zh-CN");
+  assert.deepEqual(sla.contentKinds, ["表格", "段落"]);
+  const security = await service.getSnippetDisplayState(
+    "snp-security-disclaimer",
+    "zh-CN",
+  );
+  assert.deepEqual(security.contentKinds, ["提示块", "段落"]);
+  assert.equal(
+    new Set(security.contentKinds).size,
+    security.contentKinds.length,
   );
 });
 

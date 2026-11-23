@@ -823,7 +823,12 @@ try {
   // 5. SnippetManagementView: consumer documentTitle + blockExcerpt + CopyableId
   await page.goto(`${consoleOrigin}/#/project/${projectId}/snippets`);
   await page.getByText("安全免责声明").first().waitFor({ timeout: 15000 });
-  await page.getByText("安全免责声明").first().click();
+  // 2026-11-23：名称链接改为直达编辑器；列表预览选中改为点击行的非名称单元格。
+  await page
+    .getByRole("row", { name: /安全免责声明/ })
+    .locator("td")
+    .nth(1)
+    .click();
   await page.getByText("主文档部署指南").first().waitFor({ timeout: 10000 });
   await page
     .getByText(/章节「部署说明」/)

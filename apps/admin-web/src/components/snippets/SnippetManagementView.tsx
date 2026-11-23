@@ -43,6 +43,8 @@ import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
 const DISPLAY_LOCALE = "zh-CN";
+/** 「内容构成」列最多直接显示的块类型数，其余折叠为 +N（悬停看全部）。 */
+const CONTENT_KIND_LIMIT = 3;
 
 const resolveDocumentTitle = (documentId: string): string | null =>
   FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
@@ -77,7 +79,7 @@ interface SnippetManagementViewProps {
   currentProject: Project;
   snippetService?: SnippetService;
   initialSelectedSnippetId?: string;
-  onOpenEditor?: (snippetId: string) => void;
+  onOpenEditor?: (snippetId: string, locale?: string) => void;
   onOpenDocument?: (documentId: string) => void;
   /** ?demo=fixture keeps the T010 offline journey; default is real Core. */
   demo?: boolean;
@@ -205,7 +207,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                     approvedRevision: null,
                     latestApprovedRevision: null,
                     draftDirty: false,
-                    typeLabel: "未提供",
+                    contentKinds: [],
                     stateUnavailable: true,
                   };
             counts[id] =
@@ -347,7 +349,8 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     if (!active.current) return;
     setCreateOpen(false);
     setSelectedSnippetId(created.snippetId);
-    if (onOpenEditor) onOpenEditor(created.snippetId);
+    // 创建时选定的语言可能不是 zh-CN：显式带上，否则编辑器会落到不存在的工作副本。
+    if (onOpenEditor) onOpenEditor(created.snippetId, input.locale);
     else void loadSnippets();
   };
 
@@ -558,21 +561,63 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       header: "复用内容名称",
       cell: (snippet) => (
         <div className="min-w-48 max-w-80">
-          <Button
-            variant="link"
-            aria-pressed={snippet.snippetId === selectedSnippetId}
-            onClick={() => selectSnippet(snippet.snippetId)}
-            className="h-auto whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
-          >
-            {snippet.name}
-          </Button>
+          {onOpenEditor ? (
+            <Button
+              variant="link"
+              title="在编辑器中打开"
+              onClick={(event) => {
+                // 行点击只选中预览；名称是直达编辑器的入口。
+                event.stopPropagation();
+                onOpenEditor(snippet.snippetId);
+              }}
+              className="h-auto whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
+            >
+              {snippet.name}
+            </Button>
+          ) : (
+            <p className="[overflow-wrap:anywhere]">{snippet.name}</p>
+          )}
         </div>
       ),
     },
     {
-      id: "type",
-      header: "类型",
-      cell: (snippet) => states[snippet.snippetId]?.typeLabel ?? "—",
+      id: "content",
+      header: (
+        <span title="根据正文包含的块类型自动识别，随编辑内容变化，无需手动选择。">
+          内容构成
+        </span>
+      ),
+      cell: (snippet) => {
+        const state = states[snippet.snippetId];
+        const kinds = state?.contentKinds ?? [];
+        if (!kinds.length)
+          return (
+            <span className="text-muted-foreground">
+              {state?.stateUnavailable ? "未提供" : "—"}
+            </span>
+          );
+        const hidden = kinds.length - CONTENT_KIND_LIMIT;
+        return (
+          <div
+            className="flex max-w-72 flex-wrap items-center gap-1"
+            title={kinds.join(" · ")}
+          >
+            {kinds.slice(0, CONTENT_KIND_LIMIT).map((kind) => (
+              <span
+                key={kind}
+                className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground"
+              >
+                {kind}
+              </span>
+            ))}
+            {hidden > 0 && (
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                +{hidden}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "state",
@@ -726,6 +771,8 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   snippet.snippetId === selectedSnippetId
                     ? "selected"
                     : undefined,
+                // 名称链接自行处理；行其余区域点击 = 选中并在检查器预览。
+                onClick: () => selectSnippet(snippet.snippetId),
               })}
               ariaLabel="复用内容表格"
               minWidthClassName="min-w-[640px]"
@@ -754,11 +801,20 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   <Button
                     key={snippet.snippetId}
                     variant="outline"
-                    aria-pressed={selectedSnippetId === snippet.snippetId}
-                    onClick={() => selectSnippet(snippet.snippetId)}
-                    className="h-auto min-w-0 flex-col items-start gap-2 p-3 whitespace-normal aria-pressed:bg-muted"
+                    title={onOpenEditor ? "在编辑器中打开" : "预览此复用内容"}
+                    data-state={
+                      selectedSnippetId === snippet.snippetId
+                        ? "selected"
+                        : undefined
+                    }
+                    onClick={() =>
+                      onOpenEditor
+                        ? onOpenEditor(snippet.snippetId)
+                        : selectSnippet(snippet.snippetId)
+                    }
+                    className="group h-auto min-w-0 flex-col items-start gap-2 p-3 whitespace-normal data-[state=selected]:bg-muted"
                   >
-                    <span className="text-left [overflow-wrap:anywhere]">
+                    <span className="text-left text-primary underline-offset-4 group-hover:underline [overflow-wrap:anywhere]">
                       {snippet.name}
                     </span>
                     <StatusChip state={states[snippet.snippetId]} />
