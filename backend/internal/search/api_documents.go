@@ -21,25 +21,24 @@ import (
 // AdminAPIDocument is one admin index API definition document. Field order and
 // names are the closed admin-api-document.schema.json shape.
 type AdminAPIDocument struct {
-	Schema                   string   `json:"schema"`
-	Version                  int      `json:"version"`
-	Projection               string   `json:"projection"`
-	DocumentKey              string   `json:"documentKey"`
-	IndexID                  string   `json:"indexId"`
-	Kind                     string   `json:"kind"`
-	ProjectID                string   `json:"projectId"`
-	APIDefinitionID          string   `json:"apiDefinitionId"`
-	DefinitionRevision       *int64   `json:"definitionRevision"`
-	APIVersion               *string  `json:"apiVersion"`
-	OpenapiVersion           *string  `json:"openapiVersion"`
-	Lifecycle                string   `json:"lifecycle"`
-	ValidationState          *string  `json:"validationState"`
-	Title                    string   `json:"title"`
-	BodyText                 string   `json:"bodyText"`
-	ApplicableProductVersion []string `json:"applicableProductVersionIds"`
-	OwnerUserID              *string  `json:"ownerUserId"`
-	OwnerTeamID              *string  `json:"ownerTeamId"`
-	UpdatedAt                string   `json:"updatedAt"`
+	Schema             string  `json:"schema"`
+	Version            int     `json:"version"`
+	Projection         string  `json:"projection"`
+	DocumentKey        string  `json:"documentKey"`
+	IndexID            string  `json:"indexId"`
+	Kind               string  `json:"kind"`
+	ProjectID          string  `json:"projectId"`
+	APIDefinitionID    string  `json:"apiDefinitionId"`
+	DefinitionRevision *int64  `json:"definitionRevision"`
+	APIVersion         *string `json:"apiVersion"`
+	OpenapiVersion     *string `json:"openapiVersion"`
+	Lifecycle          string  `json:"lifecycle"`
+	ValidationState    *string `json:"validationState"`
+	Title              string  `json:"title"`
+	BodyText           string  `json:"bodyText"`
+	OwnerUserID        *string `json:"ownerUserId"`
+	OwnerTeamID        *string `json:"ownerTeamId"`
+	UpdatedAt          string  `json:"updatedAt"`
 }
 
 // AdminAPIDocumentKeyFormat builds the admin API logical key family. It is a
@@ -73,7 +72,6 @@ type AdminAPITruthRow struct {
 	Name            string
 	Description     string
 	Lifecycle       string
-	VersionIDs      []byte
 	OwnerUserID     *string
 	OwnerTeamID     *string
 	UpdatedAt       time.Time
@@ -87,40 +85,30 @@ type AdminAPITruthRow struct {
 // text is only the definition name and description: the derived contract is
 // never indexed, so operations and schemas cannot be searched.
 func BuildAdminAPIDocument(row AdminAPITruthRow) (AdminAPIDocument, error) {
-	var versions []string
-	if len(row.VersionIDs) > 0 {
-		if err := json.Unmarshal(row.VersionIDs, &versions); err != nil {
-			return AdminAPIDocument{}, fmt.Errorf("api definition applicable_product_version_ids: %w", err)
-		}
-	}
-	if versions == nil {
-		versions = []string{}
-	}
 	return AdminAPIDocument{
-		Schema:                   "search-projection",
-		Version:                  1,
-		Projection:               "admin",
-		DocumentKey:              AdminAPIDocumentKeyFormat(row.ProjectID, row.APIDefinitionID),
-		IndexID:                  AdminAPIIndexKeyFormat(row.ProjectID, row.APIDefinitionID),
-		Kind:                     "api_contract",
-		ProjectID:                row.ProjectID,
-		APIDefinitionID:          row.APIDefinitionID,
-		DefinitionRevision:       row.Revision,
-		APIVersion:               row.APIVersion,
-		OpenapiVersion:           row.OpenapiVersion,
-		Lifecycle:                row.Lifecycle,
-		ValidationState:          row.ValidationState,
-		Title:                    row.Name,
-		BodyText:                 row.Description,
-		ApplicableProductVersion: versions,
-		OwnerUserID:              row.OwnerUserID,
-		OwnerTeamID:              row.OwnerTeamID,
-		UpdatedAt:                FormatTime(row.UpdatedAt),
+		Schema:             "search-projection",
+		Version:            1,
+		Projection:         "admin",
+		DocumentKey:        AdminAPIDocumentKeyFormat(row.ProjectID, row.APIDefinitionID),
+		IndexID:            AdminAPIIndexKeyFormat(row.ProjectID, row.APIDefinitionID),
+		Kind:               "api_contract",
+		ProjectID:          row.ProjectID,
+		APIDefinitionID:    row.APIDefinitionID,
+		DefinitionRevision: row.Revision,
+		APIVersion:         row.APIVersion,
+		OpenapiVersion:     row.OpenapiVersion,
+		Lifecycle:          row.Lifecycle,
+		ValidationState:    row.ValidationState,
+		Title:              row.Name,
+		BodyText:           row.Description,
+		OwnerUserID:        row.OwnerUserID,
+		OwnerTeamID:        row.OwnerTeamID,
+		UpdatedAt:          FormatTime(row.UpdatedAt),
 	}, nil
 }
 
 const apiTruthSelect = `SELECT d.id,d.project_id,d.name,d.description,d.lifecycle,
- d.applicable_product_version_ids,d.owner_user_id,d.owner_team_id,d.updated_at,
+ d.owner_user_id,d.owner_team_id,d.updated_at,
  r.revision_no, r.api_version, r.openapi_version, r.validation->>'state'
  FROM api_definitions d
  LEFT JOIN LATERAL (
@@ -167,7 +155,7 @@ func LoadTargetApis(ctx context.Context, q Queryer, targets []ApiTarget) ([]Admi
 		for rows.Next() {
 			var truth AdminAPITruthRow
 			if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-				&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
+				&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
 				&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
 				rows.Close()
 				return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
@@ -207,7 +195,7 @@ func LoadProjectApis(ctx context.Context, q Queryer, projectID string) ([]AdminA
 	for rows.Next() {
 		var truth AdminAPITruthRow
 		if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-			&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
+			&truth.Description, &truth.Lifecycle, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
 			&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
 			return nil, fmt.Errorf("load admin API projection project truth: %w", err)
 		}
@@ -316,18 +304,9 @@ func APIPayloadKey(apiDefinitionID, targetLocale string) string {
 // serving Publication. Payloads are digest-verified and identity-checked before
 // parsing; only the payload title and description become searchable text.
 func BuildReaderAPIDocuments(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte) ([]ReaderAPIDocument, error) {
-	var manifest PublicationManifest
-	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
-		return nil, fmt.Errorf("parse publication manifest: %w", err)
-	}
-	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2) {
-		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1 or v2", manifest.Schema, manifest.Version)
-	}
-	if manifest.PublicationID != publicationID {
-		return nil, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)
-	}
-	if manifest.Site.SiteID != siteID {
-		return nil, fmt.Errorf("publication manifest siteId %q does not match serving site %q", manifest.Site.SiteID, siteID)
+	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
+	if err != nil {
+		return nil, err
 	}
 	documents := make([]ReaderAPIDocument, 0, len(manifest.Apis))
 	seen := make(map[string]bool, len(manifest.Apis))

@@ -39,7 +39,7 @@ var adminSchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
 	"projectId", "spaceId", "documentId", "locale", "editorialState",
 	"workingCopyVersion", "approvedRevision", "reviewRevision", "title",
-	"bodyText", "audience", "applicableProductVersionIds", "ownerUserId",
+	"bodyText", "audience", "ownerUserId",
 	"updatedAt",
 }
 
@@ -166,25 +166,6 @@ func validateAdminIssues(input any) []Issue {
 		state, ok := value.(string)
 		if !ok || !stateValues[state] {
 			add("/editorialState", "must be equal to one of the allowed values")
-		}
-	}
-	if value, ok := object["applicableProductVersionIds"]; ok {
-		items, isArray := value.([]any)
-		if !isArray {
-			add("/applicableProductVersionIds", "must be array")
-		} else {
-			seen := map[string]bool{}
-			for _, item := range items {
-				id, isString := item.(string)
-				if !isString || !idPattern.MatchString(id) {
-					add("/applicableProductVersionIds", "must match pattern \"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$\"")
-					continue
-				}
-				if seen[id] {
-					add("/applicableProductVersionIds", "must NOT have duplicate items")
-				}
-				seen[id] = true
-			}
 		}
 	}
 	pattern("updatedAt", timePattern)

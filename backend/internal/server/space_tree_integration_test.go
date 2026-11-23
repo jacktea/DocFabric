@@ -66,7 +66,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
  UPDATE spaces SET permission_mode='restricted' WHERE id='sutsr';
  INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES('sutp','suto','sutt','viewer');
  INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES('sutsr','suto','sutp','sutt','editor');
- INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('sutsite','sutp','suto','suta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
+ INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('sutsite','sutp','suto','suta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
 
 	tokens := map[string]string{}
 	for _, user := range []string{"suta", "sute", "sutr", "sutv", "sutteam", "sutorg", "sutf"} {

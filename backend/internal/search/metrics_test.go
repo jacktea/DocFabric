@@ -40,7 +40,6 @@ func TestSearchMetricValidate(t *testing.T) {
 		KindFilter:           "document",
 		EditorialStateFilter: "draft",
 		SpaceFilter:          "space",
-		ProductVersionFilter: "version",
 		LocaleFilter:         "zh-CN",
 		ResultTotal:          3,
 	}

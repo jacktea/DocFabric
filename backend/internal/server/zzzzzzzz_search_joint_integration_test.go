@@ -368,11 +368,10 @@ func TestSearchJointIntegration(t *testing.T) {
 	_, draftTag, draft := request("sjadmin", "GET", "/documents/"+document+"/draft?locale=en", nil, nil)
 	editedText := "closed-loop-needle-v1 quartz lantern marks the first revision edited by the author before review"
 	status, _, saved := request("sjadmin", "PUT", "/documents/"+document+"/draft?locale=en", map[string]any{
-		"expectedApprovedRevision":    draft["approvedRevision"],
-		"title":                       "Closed Loop Guide",
-		"audience":                    "Public",
-		"applicableProductVersionIds": draft["applicableProductVersionIds"],
-		"body":                        kdoc(editedText),
+		"expectedApprovedRevision": draft["approvedRevision"],
+		"title":                    "Closed Loop Guide",
+		"audience":                 "Public",
+		"body":                     kdoc(editedText),
 	}, map[string]string{"If-Match": draftTag})
 	want(status, saved, 200, "")
 	processEvents()
@@ -414,11 +413,10 @@ func TestSearchJointIntegration(t *testing.T) {
 	// ---- A later WorkingCopy edit stays management-only --------------------
 	_, draftTag2, draft2 := request("sjadmin", "GET", "/documents/"+document+"/draft?locale=en", nil, nil)
 	status, _, savedDraft := request("sjadmin", "PUT", "/documents/"+document+"/draft?locale=en", map[string]any{
-		"expectedApprovedRevision":    draft2["approvedRevision"],
-		"title":                       "Closed Loop Guide",
-		"audience":                    "Public",
-		"applicableProductVersionIds": draft2["applicableProductVersionIds"],
-		"body":                        kdoc("unpublished-draft-needle ember drift stays in the editing room"),
+		"expectedApprovedRevision": draft2["approvedRevision"],
+		"title":                    "Closed Loop Guide",
+		"audience":                 "Public",
+		"body":                     kdoc("unpublished-draft-needle ember drift stays in the editing room"),
 	}, map[string]string{"If-Match": draftTag2})
 	want(status, savedDraft, 200, "")
 	processEvents()
@@ -543,11 +541,10 @@ func TestSearchJointIntegration(t *testing.T) {
 	// ---- Second approval + second activation: no mixed revisions -----------
 	_, draftTag3, draft3 := request("sjadmin", "GET", "/documents/"+document+"/draft?locale=en", nil, nil)
 	status, _, saved2 := request("sjadmin", "PUT", "/documents/"+document+"/draft?locale=en", map[string]any{
-		"expectedApprovedRevision":    draft3["approvedRevision"],
-		"title":                       "Closed Loop Guide v2",
-		"audience":                    "Public",
-		"applicableProductVersionIds": draft3["applicableProductVersionIds"],
-		"body":                        kdoc("closed-loop-needle-v2 saffron beacon marks the second revision"),
+		"expectedApprovedRevision": draft3["approvedRevision"],
+		"title":                    "Closed Loop Guide v2",
+		"audience":                 "Public",
+		"body":                     kdoc("closed-loop-needle-v2 saffron beacon marks the second revision"),
 	}, map[string]string{"If-Match": draftTag3})
 	want(status, saved2, 200, "")
 	status, _, frozen2 := request("sjadmin", "POST", "/documents/"+document+"/revisions?locale=en", map[string]any{
@@ -718,7 +715,7 @@ func TestSearchJointIntegration(t *testing.T) {
 		IndexID:     search.IndexKeyFormat("sjproj", document, "zz"),
 		Kind:        "document", ProjectID: "sjproj", SpaceID: "sjspace", DocumentID: document,
 		Locale: "zz", EditorialState: "draft", WorkingCopyVersion: "stale", Title: "stale",
-		BodyText: "stale", Audience: "Public", ApplicableProductVersion: []string{}, UpdatedAt: "2026-11-07T00:00:00.000000Z",
+		BodyText: "stale", Audience: "Public", UpdatedAt: "2026-11-07T00:00:00.000000Z",
 	}}); e != nil {
 		t.Fatal(e)
 	}

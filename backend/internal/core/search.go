@@ -378,17 +378,15 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("SEARCH_UNAVAILABLE"), nil
 	}
 
-	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories,
-	// product version keys) within the active Core transaction after
-	// permission-scoped Meilisearch filtering, then assemble response.
+	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories)
+	// within the active Core transaction after permission-scoped Meilisearch
+	// filtering, then assemble response.
 	spaceNames := map[string]string{}
 	apiNames := map[string]string{}
 	categoryNames := map[string]string{}
-	versionKeys := map[string]string{}
 	spaceIDSet := map[string]bool{}
 	apiIDSet := map[string]bool{}
 	categoryIDSet := map[string]bool{}
-	versionIDSet := map[string]bool{}
 	for _, hit := range searchResult.Hits {
 		if hit.SpaceID != "" {
 			spaceIDSet[hit.SpaceID] = true
@@ -399,11 +397,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		for _, cid := range hit.FaqCategoryIDs {
 			if cid != "" {
 				categoryIDSet[cid] = true
-			}
-		}
-		for _, vid := range hit.ApplicableProductVersion {
-			if vid != "" {
-				versionIDSet[vid] = true
 			}
 		}
 	}
@@ -439,9 +432,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return nil, err
 	}
 	if err = loadPairs(`SELECT id,name FROM faq_categories WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(categoryIDSet), categoryNames); err != nil {
-		return nil, err
-	}
-	if err = loadPairs(`SELECT id,key FROM project_versions WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(versionIDSet), versionKeys); err != nil {
 		return nil, err
 	}
 

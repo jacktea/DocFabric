@@ -547,14 +547,12 @@ func TestAssetPreviewIntegration(t *testing.T) {
 
 	// Build and activate before replacement. The later cleanup scan must
 	// preserve both exact versions after the first release pins its source.
-	product := request("createProjectVersion", "POST", retire+"/versions", "admin",
-		map[string]any{"key": "release-v1", "name": "Release v1"}, "", 201).body["versionId"].(string)
 	kdoc := fmt.Sprintf(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"release-image","attrs":{"assetId":%q}}]}`, asset)
 	execSQL(`INSERT INTO spaces(id,project_id,name) VALUES('pv-space','pv-retire','Release');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pv-document','pv-retire','pv-space','d1');
  INSERT INTO document_variants(document_id,locale) VALUES('pv-document','en');`)
-	execSQL(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('pv-document','en',1,'w1','Published handbook','Public',jsonb_build_array($1::text),$2::jsonb)`, product, kdoc)
+	execSQL(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('pv-document','en',1,'w1','Published handbook','Public',$1::jsonb)`, kdoc)
 	execSQL("UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='pv-document'")
 	created := request("createSite", "POST", retire+"/sites", "admin",
 		map[string]any{"name": "Preview Release", "ownerUserId": "pv-admin", "template": "help-center"}, "", 201)
@@ -562,7 +560,7 @@ func TestAssetPreviewIntegration(t *testing.T) {
 	request("saveSiteDraft", "PUT", site+"/draft", "admin", map[string]any{
 		"name": "Preview Release", "description": "", "basePath": "/", "canonicalUrl": "",
 		"defaultLocale": "en", "enabledLocales": []string{"en"}, "missingLocalePolicy": "hide",
-		"fallbackLocale": nil, "productVersionId": product, "accessMode": "public", "themePreset": "help-center",
+		"fallbackLocale": nil, "accessMode": "public", "themePreset": "help-center",
 	}, created.etag, 200)
 	sources := get("getSiteSources", site+"/sources")
 	request("replaceSiteSources", "PUT", site+"/sources", "admin", map[string]any{"sources": []any{

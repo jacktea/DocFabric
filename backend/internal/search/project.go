@@ -63,7 +63,7 @@ type Queryer interface {
 
 const truthSelect = `SELECT d.id,d.project_id,d.space_id,d.owner_user_id,
  v.locale,v.editorial_state,v.approved_revision,v.review_revision,
- w.version,w.title,w.audience,w.applicable_product_version_ids,w.body,w.updated_at
+ w.version,w.title,w.audience,w.body,w.updated_at
  FROM documents d
  JOIN document_variants v ON v.document_id=d.id
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale`
@@ -87,7 +87,7 @@ func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTar
 			var truth TruthRow
 			if err := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
 				&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
-				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs, &truth.Body, &truth.UpdatedAt); err != nil {
+				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); err != nil {
 				rows.Close()
 				return nil, nil, fmt.Errorf("load admin projection truth: %w", err)
 			}
@@ -128,7 +128,7 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 		var truth TruthRow
 		if err := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
 			&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
-			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs, &truth.Body, &truth.UpdatedAt); err != nil {
+			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("load admin projection project truth: %w", err)
 		}
 		document, err := BuildAdminDocument(truth)
@@ -141,9 +141,8 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 }
 
 // ResolveTargets maps one admitted admin trigger to the documents whose
-// projections may change. Space, space_node, membership and product-version
-// events contribute no projection field; they only locate documents, whose
-// re-projection is idempotent.
+// projections may change. Space and space_node events contribute no projection
+// field; they only locate documents, whose re-projection is idempotent.
 func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]ProjectionTarget, error) {
 	documentTargets := func(statement string, args ...any) ([]ProjectionTarget, error) {
 		rows, err := q.Query(ctx, statement, args...)
@@ -184,9 +183,6 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
 SELECT DISTINCT document_id,'' FROM subtree WHERE kind='document' AND document_id IS NOT NULL ORDER BY document_id`, envelope.Target.ID)
 	case "space":
 		return documentTargets(`SELECT id,'' FROM documents WHERE space_id=$1 ORDER BY id`, envelope.Target.ID)
-	case "project_version":
-		return documentTargets(`SELECT w.document_id,w.locale FROM document_working_copies w
- WHERE w.applicable_product_version_ids ? $1 ORDER BY w.document_id,w.locale`, envelope.Target.ID)
 	case "api_definition", "api_definition_revision":
 		// P6-T007: API definitions carry no Document/Locale truth; the worker
 		// re-projects the definition through the API branch instead.

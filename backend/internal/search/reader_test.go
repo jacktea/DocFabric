@@ -243,8 +243,52 @@ func TestBuildReaderDocumentsRejectsWrongSnapshotIdentity(t *testing.T) {
 	if _, err := BuildReaderDocuments("airplm-help-center", "airplm-v1-other", []byte(readerTestManifest)); err == nil {
 		t.Fatal("a manifest from another publication must be rejected")
 	}
-	if _, err := BuildReaderDocuments("airplm-help-center", "airplm-v1-normal", []byte(`{"schema":"publication","version":3}`)); err == nil {
+	if _, err := BuildReaderDocuments("airplm-help-center", "airplm-v1-normal", []byte(`{"schema":"publication","version":4}`)); err == nil {
 		t.Fatal("an unsupported manifest version must be rejected")
+	}
+}
+
+// ADR-057: V3 manifests project documents identically to V2 (with excerpts
+// ignored for search subjects and no productVersion metadata).
+func TestBuildReaderDocumentsAcceptsV3WithoutIndexingExcerpts(t *testing.T) {
+	var manifest map[string]any
+	if err := json.Unmarshal([]byte(readerTestManifest), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	manifest["version"] = 3
+	manifest["excerpts"] = []any{
+		map[string]any{
+			"sourceBlockId": "excerpt-source",
+			"available":     true,
+			"target": map[string]any{
+				"documentId": "outside-target", "revision": 2,
+				"locale": map[string]any{"target": "en", "actual": "en", "fallback": false},
+				"title":  "Outside target", "blockId": "p-outside",
+				"content": []any{map[string]any{"type": "paragraph", "id": "p-outside", "content": []any{
+					map[string]any{"type": "text", "text": "EXCERPT-ONLY-CONTENT"},
+				}}},
+			},
+		},
+	}
+	raw, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	documents, err := BuildReaderDocuments("airplm-help-center", "airplm-v1-normal", raw)
+	if err != nil {
+		t.Fatalf("V3 manifest rejected by the reader projection: %v", err)
+	}
+	if len(documents) != 2 {
+		t.Fatalf("documents %d, want 2", len(documents))
+	}
+	for _, document := range documents {
+		if strings.Contains(document.BodyText, "EXCERPT-ONLY-CONTENT") {
+			t.Fatalf("excerpt content leaked into the reader index: %+v", document)
+		}
+		verdict, issues, err := ValidateReaderDocument(document)
+		if err != nil || verdict != VerdictValid {
+			t.Fatalf("built V3 document must validate: %v %v %v", verdict, issues, err)
+		}
 	}
 }
 

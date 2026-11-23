@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
@@ -607,6 +608,41 @@ func TestPublicationHistoryV3CompatIntegration(t *testing.T) {
 		want(status, rbDone, 201, "")
 	}
 
+	verifyReaderSearchProjection := func(expectedPubID, expectedDocTitle string, expectedAPIs int) {
+		t.Helper()
+		serving, e := search.LoadServingPublication(ctx, pool, siteID)
+		if e != nil || serving == nil || serving.PublicationID != expectedPubID {
+			t.Fatalf("LoadServingPublication(%s) = %+v, %v", expectedPubID, serving, e)
+		}
+		docs, e := search.BuildReaderDocuments(siteID, serving.PublicationID, serving.Manifest)
+		if e != nil || len(docs) != 1 || docs[0].Title != expectedDocTitle {
+			t.Fatalf("BuildReaderDocuments(%s) = %+v, %v", expectedPubID, docs, e)
+		}
+		if verdict, issues, e := search.ValidateReaderDocument(docs[0]); e != nil || verdict != search.VerdictValid {
+			t.Fatalf("ValidateReaderDocument(%s): %s %v %v", expectedPubID, verdict, issues, e)
+		}
+		faqs, e := search.BuildReaderFaqsForServing(ctx, pool, siteID, serving.PublicationID, serving.Manifest)
+		if e != nil || len(faqs) != 1 || faqs[0].FaqID != "v3cfaq" {
+			t.Fatalf("BuildReaderFaqsForServing(%s) = %+v, %v", expectedPubID, faqs, e)
+		}
+		if verdict, issues, e := search.ValidateReaderFaqDocument(faqs[0]); e != nil || verdict != search.VerdictValid {
+			t.Fatalf("ValidateReaderFaqDocument(%s): %s %v %v", expectedPubID, verdict, issues, e)
+		}
+		apis, e := search.BuildReaderAPIsForServing(ctx, pool, siteID, serving.PublicationID, serving.Manifest)
+		if e != nil || len(apis) != expectedAPIs {
+			t.Fatalf("BuildReaderAPIsForServing(%s) = %+v, %v (want %d)", expectedPubID, apis, e, expectedAPIs)
+		}
+		for _, apiDoc := range apis {
+			raw, _ := json.Marshal(apiDoc)
+			var decoded any
+			_ = json.Unmarshal(raw, &decoded)
+			if verdict, issues := search.ValidateReader(decoded); verdict != search.VerdictValid {
+				t.Fatalf("ValidateReader API(%s): %s %v", expectedPubID, verdict, issues)
+			}
+		}
+	}
+	verifyReaderSearchProjection(v3PubID, "Compat Guide", 1)
+
 	// 5. Rollback V3 -> V2 -> V1 -> V3 and verify reader serves each exact immutable artifact.
 	rollbackTo(v2BuildID, "rollback V3 to historical V2")
 	status, _, headV2 := request("v3coutsider", "GET", "/public/sites/"+siteID+"/publication", nil, nil)
@@ -617,6 +653,7 @@ func TestPublicationHistoryV3CompatIntegration(t *testing.T) {
 	if headV2["manifest"].(map[string]any)["version"] != float64(2) {
 		t.Fatalf("expected V2 manifest after rollback, got %v", headV2["manifest"])
 	}
+	verifyReaderSearchProjection(v2PubID, "Compat Guide V2", 0)
 	status, _, faqResV2 := request("v3coutsider", "GET", "/public/sites/"+siteID+"/publication/resources?path="+faqV1Path, nil, nil)
 	want(status, faqResV2, 200, "")
 	rawFaqV2, _ := base64.StdEncoding.DecodeString(faqResV2["content"].(string))
@@ -641,6 +678,7 @@ func TestPublicationHistoryV3CompatIntegration(t *testing.T) {
 	if pv, _ := v1ReadManifest["productVersion"].(map[string]any); pv["productVersionId"] != "legacy-v1" {
 		t.Fatalf("expected historical V1 productVersion after rollback, got %v", v1ReadManifest["productVersion"])
 	}
+	verifyReaderSearchProjection(v1PubID, "Compat Guide V1", 0)
 
 	rollbackTo(v3BuildID, "restore V3 after historical V1 verification")
 	status, _, headV3 := request("v3coutsider", "GET", "/public/sites/"+siteID+"/publication", nil, nil)
@@ -655,6 +693,7 @@ func TestPublicationHistoryV3CompatIntegration(t *testing.T) {
 	if _, hasPV := v3RestoredManifest["productVersion"]; hasPV {
 		t.Fatalf("restored V3 manifest must not expose productVersion")
 	}
+	verifyReaderSearchProjection(v3PubID, "Compat Guide", 1)
 
 	// Verify zero new builds & byte-for-byte immutability across V1, V2, and V3.
 	if got := scalar(`SELECT count(*)::text FROM publication_builds WHERE site_id=$1`, siteID); got != buildCountBefore {

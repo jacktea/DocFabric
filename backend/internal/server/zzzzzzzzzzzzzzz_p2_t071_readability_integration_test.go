@@ -75,8 +75,6 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
   ('t71p','t71bob','editor'),
   ('t71p','t71ed','editor'),
   ('t71fp','t71for','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES
-  ('t71v1','t71p','v1.0','Release 1.0','active','t71vm1');
  INSERT INTO spaces(id,project_id,name,permission_mode) VALUES
   ('t71sp_pub','t71p','Public Guides','inherit'),
   ('t71sp_priv','t71p','Restricted Space','restricted'),
@@ -199,16 +197,16 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
   ('t71doc_unapproved','en','draft'),
   ('t71doc_secret','en','draft'),
   ('t71doc_foreign','en','draft');`)
-	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-  ('t71doc_src','en','wc1','Source Deployment Guide','Customer','["t71v1"]',$1),
-  ('t71doc_unapproved','en','wc2','Unapproved Reference Guide','Public','["t71v1"]',$2),
-  ('t71doc_secret','en','wc3','Classified Secret Title','Internal','[]',$2),
-  ('t71doc_foreign','en','wc4','Foreign Secret Title','Public','[]',$2)`,
+	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('t71doc_src','en','wc1','Source Deployment Guide','Customer',$1),
+  ('t71doc_unapproved','en','wc2','Unapproved Reference Guide','Public',$2),
+  ('t71doc_secret','en','wc3','Classified Secret Title','Internal',$2),
+  ('t71doc_foreign','en','wc4','Foreign Secret Title','Public',$2)`,
 		string(srcJSON), string(simpleJSON))
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('t71doc_src','en',1,'wc1','Source Deployment Guide','Customer','["t71v1"]',$1),
-  ('t71doc_secret','en',1,'wc3','Classified Secret Title','Internal','[]',$2),
-  ('t71doc_foreign','en',1,'wc4','Foreign Secret Title','Public','[]',$2)`,
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('t71doc_src','en',1,'wc1','Source Deployment Guide','Customer',$1),
+  ('t71doc_secret','en',1,'wc3','Classified Secret Title','Internal',$2),
+  ('t71doc_foreign','en',1,'wc4','Foreign Secret Title','Public',$2)`,
 		string(srcJSON), string(simpleJSON))
 	exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('t71doc_secret','t71doc_foreign') AND locale='en';
  INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id)
@@ -218,16 +216,16 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
  INSERT INTO faqs(id,project_id,metadata_version) VALUES('t71faq1','t71p','fm1');
  INSERT INTO faq_variants(faq_id,locale,editorial_state) VALUES('t71faq1','en','draft');
  INSERT INTO faq_category_assignments(faq_id,category_id) VALUES('t71faq1','t71fct1');`)
-	exec(`INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer)
-  VALUES('t71faq1','en','fwc1','How does billing work?','Public','["t71v1"]',$1)`,
+	exec(`INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
+  VALUES('t71faq1','en','fwc1','How does billing work?','Public',$1)`,
 		string(simpleJSON))
-	exec(`INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer)
-  VALUES('t71faq1','en',1,'fwc1','How does billing work?','Public','["t71v1"]',$1)`,
+	exec(`INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
+  VALUES('t71faq1','en',1,'fwc1','How does billing work?','Public',$1)`,
 		string(simpleJSON))
 	exec(`INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id)
   VALUES('t71fed1','t71faq1','en',1,'submit',1,'t71bob');
- INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,applicable_product_version_ids,metadata_version)
-  VALUES('t71api1','t71p','orders-api','Orders API','Order endpoints','active','["t71v1"]','am1');`)
+ INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version)
+  VALUES('t71api1','t71p','orders-api','Orders API','Order endpoints','active','am1');`)
 
 	// 1. Check DocumentHealth strict permission mask for Erin Editor (who cannot read t71doc_secret or t71doc_foreign).
 	t.Run("document_health_strict_permission_mask", func(t *testing.T) {
@@ -468,7 +466,7 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
 		}
 	})
 
-	// 5. Check AdminSearchHit hydration (spaceName, apiDefinitionName, faqCategoryNames, applicableProductVersionKeys) & permission mask.
+	// 5. Check AdminSearchHit hydration (spaceName, apiDefinitionName, faqCategoryNames) & permission mask.
 	t.Run("admin_search_hydration_and_mask", func(t *testing.T) {
 		if _, _, e := search.ReconcileProject(ctx, pool, engine, "t71p"); e != nil {
 			t.Fatal(e)
@@ -499,8 +497,11 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
 		if docHit == nil || docHit["spaceName"] != "Public Guides" {
 			t.Fatalf("expected docHit.spaceName='Public Guides', got %#v", docHit)
 		}
-		if keys, _ := docHit["applicableProductVersionKeys"].([]any); len(keys) != 1 || keys[0] != "v1.0" {
-			t.Fatalf("expected docHit.applicableProductVersionKeys=['v1.0'], got %#v", docHit["applicableProductVersionKeys"])
+		if _, hasPV := docHit["applicableProductVersionKeys"]; hasPV {
+			t.Fatalf("retired applicableProductVersionKeys must not appear on docHit: %#v", docHit)
+		}
+		if _, hasPV := docHit["applicableProductVersionIds"]; hasPV {
+			t.Fatalf("retired applicableProductVersionIds must not appear on docHit: %#v", docHit)
 		}
 		if faqHit == nil {
 			t.Fatalf("missing faqHit in %s", res.raw)

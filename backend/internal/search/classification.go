@@ -38,11 +38,11 @@ const AdminIndexUID = "docfabric_admin_v1"
 // AdminFilterableAttributes are the exact filterable index attributes. The
 // query contract is P4-T003; these identity and state fields are the filter
 // axes the manifest and query contract fix (projectId/spaceId/documentId for
-// permission scoping, locale/editorialState/kind/applicableProductVersionIds
-// for filters) and rebuild needs projectId to enumerate a project's index documents.
+// permission scoping, locale/editorialState/kind/faqCategoryIds for filters)
+// and rebuild needs projectId to enumerate a project's index documents.
 var AdminFilterableAttributes = []string{
 	"projectId", "spaceId", "documentId", "faqId", "apiDefinitionId", "locale", "editorialState", "kind",
-	"applicableProductVersionIds", "faqCategoryIds",
+	"faqCategoryIds",
 }
 
 // AdminSearchableAttributes restricts search matching to title and body text.
@@ -51,7 +51,7 @@ var AdminSearchableAttributes = []string{
 }
 
 // AdminClassification mirrors manifest.json projections[projection=admin].
-// eventClassification: every Core Events V1 kind exactly once (41 kinds). A
+// eventClassification: every Core Events V1 kind exactly once (40 kinds). A
 // trigger with an operation outside its allowlist is acknowledged without
 // effect — the contract forbids consumers inferring unstated triggers.
 var AdminClassification = []KindRule{
@@ -72,7 +72,6 @@ var AdminClassification = []KindRule{
 	{Kind: "editorial_decision", Role: RoleTrigger, Operations: []string{"editorial-action"}},
 	{Kind: "space_node", Role: RoleTrigger, Operations: []string{"space-folder-create", "space-node-update", "space-folder-delete", "document-create", "document-duplicate"}},
 	{Kind: "space", Role: RoleTrigger, Operations: []string{"space-create", "space-update", "space-archive"}},
-	{Kind: "project_version", Role: RoleTrigger, Operations: []string{"version-create", "version-update"}},
 	{Kind: "project_membership", Role: RolePermission, Operations: []string{"permissions-update"}},
 	{Kind: "space_grant", Role: RolePermission, Operations: []string{"permissions-update"}},
 	{Kind: "document_grant", Role: RolePermission, Operations: []string{"permissions-update"}},

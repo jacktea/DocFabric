@@ -148,7 +148,7 @@ try {
     query(`SELECT jsonb_build_object(
       'organization',(SELECT to_jsonb(o)-'description'-'metadata_version' FROM organizations o WHERE id='historical'),
       'session',(SELECT to_jsonb(s) FROM auth_sessions s WHERE id='legacy-organization-session'),
-      'project',(SELECT to_jsonb(p) FROM projects p WHERE id='legacy-permission-project'),
+      'project',(SELECT to_jsonb(p)-'default_product_version_id' FROM projects p WHERE id='legacy-permission-project'),
       'space',(SELECT to_jsonb(s) FROM spaces s WHERE id='legacy-permission-space'),
       'document',(SELECT to_jsonb(d)-'slug' FROM documents d WHERE id='legacy-permission-document')
     );`);
@@ -286,7 +286,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -549,7 +549,7 @@ try {
     "no real Publication manifest was validated by the frozen schema",
   );
   console.log(
-    `PASS: ${validatedManifests} live Publication V1/V2 manifests validate against the frozen Publication schema and snapshot-integrity checks.`,
+    `PASS: ${validatedManifests} live Publication V1/V2/V3 manifests validate against the frozen Publication schema and snapshot-integrity checks.`,
   );
   const formalOperations = Object.values((await loadOpenAPI()).paths).flatMap(
     (path) =>
