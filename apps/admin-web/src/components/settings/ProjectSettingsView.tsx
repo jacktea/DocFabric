@@ -135,7 +135,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
       setProject(tagged.value);
       setProjectEtag(tagged.etag);
       setForm(projectSettingsForm(tagged.value));
-      setSuccessMsg("项目设置已保存；默认值的变更仅影响后续新建内容。");
+      setSuccessMsg("项目设置已保存。");
     } catch (err) {
       const status = (err as { status?: number }).status;
       setError(viewErrorFrom(err));

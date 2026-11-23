@@ -459,10 +459,6 @@ try {
   ).then((response) => response.json());
   assert.equal(previewAtSeed.image.previewState, "ready");
   assert.ok(previewAtSeed.preview?.sha256, "large preview bytes ready");
-  const productVersion = await create(`/projects/${projectId}/versions`, {
-    key: "folder-release",
-    name: "Folder release",
-  });
   const documentPath = `/documents/${document.documentId}`;
   const draftPath = documentPath + "/draft?locale=zh-CN";
   const documentDraft = await readTagged(draftPath);
@@ -473,7 +469,6 @@ try {
       expectedApprovedRevision: null,
       title: "文件夹移动引用验收",
       audience: "Public",
-      applicableProductVersionIds: [productVersion.versionId],
       body: imageNode,
     },
     200,
@@ -491,7 +486,6 @@ try {
       expectedApprovedRevision: null,
       question: "文件夹移动后 FAQ 仍读取原素材？",
       audience: "Customer",
-      applicableProductVersionIds: [],
       answer: imageNode,
     },
     200,
@@ -535,7 +529,6 @@ try {
       enabledLocales: ["zh-CN"],
       missingLocalePolicy: "hide",
       fallbackLocale: null,
-      productVersionId: productVersion.versionId,
       accessMode: "public",
       themePreset: "help-center",
     },

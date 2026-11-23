@@ -130,13 +130,7 @@ export async function verifyDocumentReferences(options) {
   /** @param {string} id @param {(body: any) => any} change */
   const edit = async (id, change) => {
     const previous = check(await admin("GET", draftPath(id)), 200);
-    const {
-      title,
-      audience,
-      applicableProductVersionIds,
-      approvedRevision,
-      body,
-    } = previous.body;
+    const { title, audience, approvedRevision, body } = previous.body;
     return check(
       await admin(
         "PUT",
@@ -144,7 +138,6 @@ export async function verifyDocumentReferences(options) {
         change({
           title,
           audience,
-          applicableProductVersionIds,
           expectedApprovedRevision: approvedRevision,
           body,
         }),

@@ -269,7 +269,6 @@ try {
     ),
   );
 
-  const pvId = "pv_alphaVersionKey00000000000000000000000000001";
   const spaceId = "s_alphaGuideSpace000000000000000000000000000001";
   const collectionId = "c_alphaQuickstartCol000000000000000000000000001";
   const chineseDocId = "d_alphaChineseDoc000000000000000000000000000001";
@@ -279,8 +278,6 @@ try {
     `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('${projectId}','${orgId}','AirPLM','zh-CN','p2t069-proj-v1');
      INSERT INTO project_memberships VALUES('${projectId}','${adminUserId}','administrator');
      UPDATE users SET must_change_password=false WHERE email='${adminEmail}';
-     INSERT INTO project_versions(id,project_id,key,name,status) VALUES('${pvId}','${projectId}','v3.0','AirPLM 3.0 企业增强版','active');
-     UPDATE projects SET default_product_version_id='${pvId}' WHERE id='${projectId}';
      INSERT INTO spaces(id,project_id,name) VALUES('${spaceId}','${projectId}','产品指南');
      INSERT INTO collections(id,space_id,name) VALUES('${collectionId}','${spaceId}','快速入门');
      INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
@@ -288,9 +285,9 @@ try {
        ('${emojiDocId}','${projectId}','${spaceId}','doc-v2');
      INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('${spaceId}','${collectionId}','${chineseDocId}',true);
      INSERT INTO document_variants(document_id,locale) VALUES('${chineseDocId}','zh-CN'),('${emojiDocId}','zh-CN');
-     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-       ('${chineseDocId}','zh-CN',1,'w1','如何创建过程','Public','["${pvId}"]','${kdoc("如何创建过程", "中文标题文档用于验证拼音路由生成与快照激活。")}'),
-       ('${emojiDocId}','zh-CN',1,'w2','🚀✨','Public','["${pvId}"]','${kdoc("🚀✨", "纯表情标题文档用于验证空音译回退短占位 /page-{n}。")}');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+       ('${chineseDocId}','zh-CN',1,'w1','如何创建过程','Public','${kdoc("如何创建过程", "中文标题文档用于验证拼音路由生成与快照激活。")}'),
+       ('${emojiDocId}','zh-CN',1,'w2','🚀✨','Public','${kdoc("🚀✨", "纯表情标题文档用于验证空音译回退短占位 /page-{n}。")}');
      UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('${chineseDocId}','${emojiDocId}');`,
   );
 
@@ -439,7 +436,6 @@ try {
       ...siteBody.draft,
       defaultLocale: "zh-CN",
       enabledLocales: ["zh-CN"],
-      productVersionId: pvId,
     }),
   });
   const srcRes = await api(`/sites/${siteId}/sources`);
@@ -505,11 +501,10 @@ try {
     `${consoleOrigin}/#/project/${projectId}/sites?siteId=${siteId}&siteTab=overview`,
   );
   await page.getByRole("heading", { name: siteName, exact: true }).waitFor();
-  await page.getByText("v3.0 · AirPLM 3.0 企业增强版").waitFor();
   const overviewText = await page.locator("main").innerText();
   assert.ok(
-    !overviewText.includes(pvId),
-    "Site overview must display readable version name, not raw pv_... ID",
+    !overviewText.includes("版本上下文") && !overviewText.includes("· AirPLM"),
+    "Site overview must render no product version context (retired by P2-E19)",
   );
   assert.ok(
     !overviewText.includes(adminUserId),
@@ -517,19 +512,18 @@ try {
   );
   await axeZero("site-overview");
   markPass(
-    "PASS 1: SiteManagementView overview resolves readable productVersion key+name and uses CopyableId for owner/publication",
+    "PASS 1: SiteManagementView overview uses CopyableId for owner/publication",
   );
 
   await page.getByRole("button", { name: "内容来源", exact: true }).click();
-  await page.getByText(/版本上下文：v3\.0 · AirPLM 3\.0 企业增强版/).waitFor();
   const sourcesText = await page.locator("main").innerText();
   assert.ok(
-    !sourcesText.includes(pvId),
-    "SiteSourcesTab must resolve productVersionId to readable name",
+    !sourcesText.includes("版本上下文"),
+    "SiteSourcesTab must not render any product version context (retired by P2-E19)",
   );
   await axeZero("site-sources");
   markPass(
-    "PASS 2: SiteSourcesTab resolves version context to readable key+name with 0 axe violations",
+    "PASS 2: SiteSourcesTab renders no retired version context with 0 axe violations",
   );
 
   // ---- 2. SiteNavigationTab: Chinese pinyin slug + /page-n fallback + denoised inspector ----

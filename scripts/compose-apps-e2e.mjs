@@ -229,7 +229,6 @@ async function approveRevision(documentId, title, body, audience = "Public") {
       expectedApprovedRevision: draft.body.approvedRevision,
       title,
       audience,
-      applicableProductVersionIds: [],
       body,
     },
     { headers: { "if-match": draft.etag } },

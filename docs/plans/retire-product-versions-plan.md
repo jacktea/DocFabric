@@ -1,7 +1,7 @@
 # 退役项目产品版本（ProjectVersion）与 Publication V3 升级 — 实施计划
 
 - 日期：2026-11-23
-- 状态：**Planned**（2026-11-23 用户确认方案 A、Publication V3 / FAQ Payload V3、迁移 `0060` 彻底清理与分批执行边界；批次 `P2-E19` 共 6 项已登记，待用户处理工作区既有改动并逐项授权开工）
+- 状态：**Done**（批次 `P2-E19` 六项全部完成：`P2-T080`～`P2-T084` 于 2026-11-23 交付并自审通过；`P2-T085` 于 2026-11-23 完成真实栈联合验收与 `0059→0060` 升级演练（连续两轮 33 PASS / 0 fail / 1 documented unverified，[证据](../issues/evidence/P2-T085.md)）并自审通过。零契约/迁移面变更归本批收口）
 - 关联文档：[ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) · [功能规格](../design/retire-product-versions-spec.md)
 - 拟定批次：`P2-E19`（`P2-T080`～`P2-T085`，共 6 项，不重开已关闭的 Phase 1～8 历史 Gate，不改写 V1 发布就绪独立评估口径）
 
@@ -113,7 +113,7 @@ P2-T080（契约收口：Publication V3 / FAQ Payload V3 / OpenAPI 0.80.0 / Even
 | **`P2-T082`** | 发布构建升级 Publication V3 / FAQ V3 与移除站点版本过滤（Core + Worker） | `publicationcontract.ValidateV3`；清理 `sites.go`、`site_sources.go`、`site_navigation.go`、`publications.go`、`faq_publications.go`、`api_publications.go`；新构建写 V3 + FAQ V3；Worker 校验 V3；健康审计/引用诊断/分析兼容 V1/V2/V3；历史 V1/V2 回滚回归 | `pnpm core:integration` 与 Worker 测试全绿（覆盖 V3 构建、V1/V2 读取与回滚、无版本排除漏斗） |
 | **`P2-T083`** | 搜索投影清理版本维度与 Reader 索引适配 V3 | `backend/internal/search/` 清理 admin 投影 `applicableProductVersionIds`、`project_version` 分类与 `product_version_filter` 指标；Reader 投影接受 Publication V1/V2/V3 与 FAQ Payload V1/V3（清理旧跨站 v2 探针）；`core/search.go` 移除 `productVersionId` 过滤与反查 | `go test ./internal/search/...` 与搜索集成测试全绿（管理端权限隔离与读者端 V1/V2/V3 索引重建） |
 | **`P2-T084`** | Admin-Web 清理版本界面并适配 0.80.0 与 Site-Renderer 适配 Publication V3 | Admin-Web 删除 `VersionManagementView.tsx`、侧栏入口与路由，清理全站表单/属性栏/站点配置/搜索/fixtures/测试；Site-Renderer 更新 `types.ts`、`lib/loader.ts` 兼容 V1/V2/V3 & FAQ V1/V3 并移除 4 个 Astro 页版本徽章 | `apps/admin-web` 与 `apps/site-renderer` `lint`/`test`/`build` 全 0 |
-| **`P2-T085`** | 退役产品版本全链路真实栈联合验收与 0059→0060 升级演练 | 隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/Renderer + Chromium：空库 `0001..0060` + 存量 `0059→0060` 升级、原绑定版本站点线上快照不变与重建 V3 收录全量、历史 V1/V2 回滚、管理搜索重建、Admin/Reader 无残余版本控件及 1440/390 axe 0 | 真实栈 E2E 全 PASS / 0 unverified + 根六项（lint/test/build/validate-contracts/codegen:check/db）全 0 |
+| **`P2-T085`** | 退役产品版本全链路真实栈联合验收与 0059→0060 升级演练 | 隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/Renderer + Chromium：空库 `0001..0060` + 存量 `0059→0060` 升级、原绑定版本站点线上快照不变与重建 V3 收录全量、历史 V1/V2 回滚、管理搜索重建、Admin/Reader 无残余版本控件及 1440/390 axe 0 | 已完成：E2E 连续两轮 33 PASS / 1 documented unverified（pre-existing contrast，按 P2-T084 先例豁免），33 个既有脚本退役接口清理，根八项校验全 0（[证据](../issues/evidence/P2-T085.md)） |
 
 ---
 

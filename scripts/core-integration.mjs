@@ -384,7 +384,7 @@ try {
     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-seq-project','legacy-seq-org','Legacy Seq Project','en','lp0');
     INSERT INTO project_memberships VALUES('legacy-seq-project','legacy-seq-user','administrator');
     INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version)
-      VALUES('legacy-seq-site','legacy-seq-project','legacy-seq-user','{"name":"Legacy Seq","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"help-center"}','ls0');
+      VALUES('legacy-seq-site','legacy-seq-project','legacy-seq-user','{"name":"Legacy Seq","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center"}','ls0');
     INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES
       ('legacy-seq-pub-1','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"one"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":1}'::jsonb,'legacy-seq-user','2026-11-01T00:00:00Z','lp1'),
       ('legacy-seq-pub-2','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"two"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":2}'::jsonb,'legacy-seq-user','2026-11-02T00:00:00Z','lp2');

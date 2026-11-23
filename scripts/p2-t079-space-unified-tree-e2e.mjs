@@ -734,7 +734,8 @@ try {
   // =========================================================================
   const allMigrations = loadMigrations();
   const upTo58 = allMigrations.filter((m) => m.version <= 58);
-  assert.equal(allMigrations.at(-1)?.version, 59);
+  const upTo59 = allMigrations.filter((m) => m.version <= 59);
+  assert.equal(upTo59.at(-1)?.version, 59);
   assert.equal(upTo58.at(-1)?.version, 58);
 
   docker(["exec", pg, "createdb", "-U", "postgres", upgradeDb]);
@@ -845,7 +846,7 @@ try {
         "-d",
         upgradeDb,
       ],
-      { input: migrationSQL(allMigrations) },
+      { input: migrationSQL(upTo59) },
     );
   }
 
@@ -980,7 +981,7 @@ try {
   assert.equal(query("SELECT max(version) FROM schema_migrations"), "59");
   assert.equal(
     query("SELECT count(*) FROM pg_tables WHERE schemaname='public'"),
-    "128",
+    "125",
   );
   assert.equal(
     query(
@@ -1017,9 +1018,6 @@ try {
       ('proj_t79','u_admin','administrator'),
       ('proj_t79','u_editor','editor'),
       ('proj_t79','u_viewer','viewer');
-    INSERT INTO project_versions(id,project_id,name,key,status,metadata_version) VALUES
-      ('pv_t79_v1','proj_t79','v1.0','v1','active','pvm1');
-    UPDATE projects SET default_product_version_id='pv_t79_v1' WHERE id='proj_t79';
     INSERT INTO spaces(id,project_id,name,default_locale,permission_mode) VALUES
       ('sp_main','proj_t79','核心知识空间','zh-CN','inherit'),
       ('sp_target','proj_t79','跨空间副本库','zh-CN','inherit'),
@@ -2172,7 +2170,6 @@ try {
       expectedApprovedRevision: null,
       title: "Multilingual Core Guide",
       audience: "Public",
-      applicableProductVersionIds: ["pv_t79_v1"],
       body: kdoc(
         heading("b_ml_h", 2, "Multilingual Guide"),
         paragraph("b_ml_p", "Official published English translation body."),
@@ -2659,8 +2656,6 @@ try {
       expectedApprovedRevision: subParentDraft.body.approvedRevision,
       title: "子树已批准父文档",
       audience: "Public",
-      applicableProductVersionIds:
-        subParentDraft.body.applicableProductVersionIds,
       body: kdoc(paragraph("b_sub_p", "子树父文档 v2 更新正文")),
     },
     { "if-match": subParentDraft.etag },

@@ -3926,7 +3926,7 @@
       "phase": 2,
       "epic": "P2-E19",
       "title": "退役产品版本全链路真实栈联合验收与 0059→0060 升级演练",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T080",
@@ -3935,8 +3935,15 @@
         "P2-T083",
         "P2-T084"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T085.md"
+      "owner": "ZCode",
+      "path": "phase-2/P2-T085.md",
+      "baseline": "codex/retire-product-versions@4be33748",
+      "started_at": "2026-11-23",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T085.md"
+      ],
+      "completed_at": "2026-11-23"
     }
   ],
   "gates": [

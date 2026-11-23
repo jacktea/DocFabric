@@ -481,7 +481,6 @@ try {
         slug: "search-users",
         name: "AirPLM Users API",
         description: "管理 AirPLM 用户与访问权限范围的示例契约。",
-        applicableProductVersionIds: [],
       }),
     }),
   );
@@ -649,7 +648,6 @@ try {
         slug: "search-billing",
         name: "AirPLM Billing API",
         description: "查询账单与发票的独立站点契约。",
-        applicableProductVersionIds: [],
       }),
     }),
   );

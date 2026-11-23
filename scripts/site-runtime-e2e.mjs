@@ -265,7 +265,6 @@ async function publishDoc(space, title, body, audience = "Public") {
       expectedApprovedRevision: draft.body.approvedRevision,
       title,
       audience,
-      applicableProductVersionIds: [],
       body,
     },
     { "if-match": draft.etag },
@@ -320,13 +319,13 @@ async function publishDoc(space, title, body, audience = "Public") {
  * building still goes through the real snapshot/Build/activation contract. */
 function seedRevision(document, body, title, audience = "Public") {
   const latest = query(
-    `SELECT source_working_copy_version||E'\\x01'||title||E'\\x01'||audience||E'\\x01'||revision_no||E'\\x01'||applicable_product_version_ids::text
+    `SELECT source_working_copy_version||E'\\x01'||title||E'\\x01'||audience||E'\\x01'||revision_no
  FROM document_revisions WHERE document_id='${document}' AND locale='en' ORDER BY revision_no DESC LIMIT 1`,
   ).split("\x01");
-  const [wc, previousTitle, previousAudience, revision, applicable] = latest;
+  const [wc, previousTitle, previousAudience, revision] = latest;
   query(
-    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('${document}','en',${Number(revision) + 1},'${wc}','${(title ?? previousTitle).replaceAll("'", "''")}','${audience ?? previousAudience}','${applicable}',$json$${JSON.stringify(body)}$json$);
+    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('${document}','en',${Number(revision) + 1},'${wc}','${(title ?? previousTitle).replaceAll("'", "''")}','${audience ?? previousAudience}',$json$${JSON.stringify(body)}$json$);
  UPDATE document_variants SET approved_revision=${Number(revision) + 1} WHERE document_id='${document}' AND locale='en';`,
   );
   return Number(revision) + 1;

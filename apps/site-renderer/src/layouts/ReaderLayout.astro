@@ -428,12 +428,23 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         // PV counts one successful page load. The request is fire-and-forget
         // and never blocks or alters the reader page on failure. The route is
         // the Site-internal manifest route, so a mount-prefixed deployment
-        // still reports the same reader route as a root deployment.
+        // still reports the same reader route as a root deployment. The
+        // embedded payload is JSON, so the string must be parsed before it is
+        // reported (raw text would carry the JSON quotes and fail Core's
+        // route validation with 400).
         const routeElement = document.querySelector<HTMLScriptElement>(
           "[data-reader-route]",
         );
-        const pageRoute =
-          routeElement?.textContent?.trim() || window.location.pathname;
+        const rawRoute = routeElement?.textContent?.trim();
+        let pageRoute = window.location.pathname;
+        if (rawRoute) {
+          try {
+            const parsed = JSON.parse(rawRoute);
+            if (typeof parsed === "string" && parsed) pageRoute = parsed;
+          } catch {
+            pageRoute = rawRoute;
+          }
+        }
         void reportPageView(config, pageRoute, session);
       }
     </script>

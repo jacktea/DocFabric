@@ -391,7 +391,7 @@ try {
               content: [
                 {
                   type: "text",
-                  text: "This guide applies to the currently published product version only.",
+                  text: "This guide applies to the currently published snapshot only.",
                 },
               ],
             },
@@ -595,7 +595,7 @@ try {
               {
                 type: "paragraph",
                 id: "p-step-1",
-                content: [{ type: "text", text: "创建项目并选择产品版本。" }],
+                content: [{ type: "text", text: "创建项目并配置发布来源。" }],
               },
             ],
           },
@@ -824,8 +824,8 @@ try {
   // to the editorial loop); the other documents stay en-only so the reader
   // must handle fallback and missing translations explicitly.
   query(`INSERT INTO document_variants(document_id,locale) VALUES('${docQuick}','zh');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES ('${docQuick}','zh',1,'rzh1','快速入门','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p-zh","content":[{"type":"text","text":"这是中文已批准修订的内容。"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES ('${docQuick}','zh',1,'rzh1','快速入门','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p-zh","content":[{"type":"text","text":"这是中文已批准修订的内容。"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='${docQuick}' AND locale='zh'`);
   console.log("PASS: asset, snippet and four rich documents approved.");
 
@@ -1366,7 +1366,6 @@ try {
           expectedApprovedRevision: draft.approvedRevision,
           title: "快速入门",
           audience: "Public",
-          applicableProductVersionIds: [],
           body: nextBody,
         }),
       },
@@ -1766,31 +1765,10 @@ try {
         await context.close();
       },
     );
-    // Default product version: future documents only. Existing resolution,
-    // snapshot bytes, the artifact and the public head stay untouched.
-    const t014Version = json(
-      await contractFetch(base + "/projects/reader-project/versions", {
-        method: "POST",
-        headers: idempotent(),
-        body: JSON.stringify({ key: "t014-default", name: "T014 default" }),
-      }),
-    );
-    const projectRead = await contractFetch(base + "/projects/reader-project", {
-      headers: auth,
-    });
-    const patchedProject = await contractFetch(
-      base + "/projects/reader-project",
-      {
-        method: "PATCH",
-        headers: idempotent({
-          "If-Match": projectRead.headers.get("etag") ?? "",
-        }),
-        body: JSON.stringify({
-          defaultProductVersionId: t014Version.versionId,
-        }),
-      },
-    );
-    assert.equal(patchedProject.status, 200);
+    // Authoring a future document must not disturb the frozen approval
+    // consumption (the default product version concept was retired by
+    // P2-E19/ADR-057): the same identity stays usable and the artifact
+    // bytes stay untouched.
     const resolutionBefore = json(
       await contractFetch(base + s3 + "/sources/resolution", { headers: auth }),
     );
@@ -1823,41 +1801,20 @@ try {
         headers: auth,
       }),
     );
-    assert.deepEqual(futureDraft.applicableProductVersionIds, [
-      t014Version.versionId,
-    ]);
+    assert.equal(futureDraft.title, "Future default guide");
     const resolutionAfter = json(
       await contractFetch(base + s3 + "/sources/resolution", { headers: auth }),
     );
-    // The default switch never disturbs the frozen approval consumption: the
-    // same identity stays usable and nothing falls into a version-mismatch
-    // exclusion. The newly created (still unapproved) document honestly shows
-    // up as hiddenNoApprovedRevision instead — conservative funnel behavior.
     assert.equal(
       resolutionAfter.locales[0].usable,
       resolutionBefore.locales[0].usable,
     );
-    assert.equal(resolutionAfter.locales[0].excludedVersionMismatch, 0);
     assert.equal(
       query(
         `SELECT sha256 FROM publication_build_artifacts WHERE build_id='${jointBuild.buildId}'`,
       ),
       jointArtifactSha,
     );
-    // Restore the project default to null: the boundary Site below is created
-    // after this section and its draft inherits the project default at
-    // creation, so the earlier sections' semantics stay untouched.
-    const restoredProject = await contractFetch(
-      base + "/projects/reader-project",
-      {
-        method: "PATCH",
-        headers: idempotent({
-          "If-Match": patchedProject.headers.get("etag") ?? "",
-        }),
-        body: JSON.stringify({ defaultProductVersionId: null }),
-      },
-    );
-    assert.equal(restoredProject.status, 200);
     // Revision two under the SAME classification needs no re-confirmation;
     // the stored preview honestly turns stale (derived, per read).
     const classifiedDraft = json(
@@ -1881,8 +1838,6 @@ try {
           expectedApprovedRevision: classifiedDraft.approvedRevision,
           title: "Customer classified guide",
           audience: "Customer",
-          applicableProductVersionIds:
-            classifiedDraft.applicableProductVersionIds,
           body: kdoc([
             {
               type: "paragraph",

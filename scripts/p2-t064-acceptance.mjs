@@ -950,7 +950,6 @@ try {
       expectedApprovedRevision: draftValue.approvedRevision ?? null,
       title: "外部并发标题",
       audience: draftValue.audience,
-      applicableProductVersionIds: draftValue.applicableProductVersionIds ?? [],
       body: draftValue.body,
     }),
   });
@@ -1193,7 +1192,6 @@ try {
       expectedApprovedRevision: faqDraft.approvedRevision ?? null,
       question: "外部并发 FAQ 问题",
       audience: faqDraft.audience,
-      applicableProductVersionIds: faqDraft.applicableProductVersionIds ?? [],
       answer: faqDraft.answer,
     }),
   });

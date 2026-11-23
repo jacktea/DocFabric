@@ -831,7 +831,6 @@ try {
     {
       title: "Alpha Guide v1",
       audience: "Public",
-      applicableProductVersionIds: [],
       body: kdoc("working copy only needle never searchable"),
       expectedApprovedRevision: 1,
     },
@@ -875,7 +874,6 @@ try {
     {
       title: "Alpha Guide v2",
       audience: "Public",
-      applicableProductVersionIds: [],
       body: kdoc("alpha v2 needle switched publication"),
       expectedApprovedRevision: 1,
     },

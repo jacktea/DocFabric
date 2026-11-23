@@ -141,7 +141,19 @@ const offlineCopy = demoMode
     const routeElement = document.querySelector<HTMLScriptElement>(
       "[data-reader-feedback-route]",
     );
-    const route = routeElement?.textContent?.trim() || window.location.pathname;
+    // The embedded payload is JSON, so the string must be parsed before it is
+    // reported (raw text would carry the JSON quotes and fail Core's route
+    // validation with 400).
+    const rawFeedbackRoute = routeElement?.textContent?.trim();
+    let route = window.location.pathname;
+    if (rawFeedbackRoute) {
+      try {
+        const parsed = JSON.parse(rawFeedbackRoute);
+        if (typeof parsed === "string" && parsed) route = parsed;
+      } catch {
+        route = rawFeedbackRoute;
+      }
+    }
 
     const storage = (() => {
       try {

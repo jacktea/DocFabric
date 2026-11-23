@@ -695,8 +695,8 @@ try {
      INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('q1','project-airplm','p3s1','m1'),('q2','project-airplm','p3s1','m2'),('q3','project-airplm','p3s1','m3'),('q4','project-airplm','p3s2','m4');
      INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('p3s1','p3c1','q2',true);
      INSERT INTO document_variants(document_id,locale) VALUES('q1','zh-CN'),('q1','en'),('q2','zh-CN'),('q3','zh-CN'),('q4','zh-CN');
-     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-       ('q1','zh-CN',1,'w1','指南','Public','[]','${kdoc}'),('q1','en',1,'w1','Guide','Public','[]','${kdoc}'),('q2','zh-CN',1,'w2','快速上手','Public','[]','${kdoc}'),('q4','zh-CN',1,'w4','归档空间内容','Public','[]','${kdoc}');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+       ('q1','zh-CN',1,'w1','指南','Public','${kdoc}'),('q1','en',1,'w1','Guide','Public','${kdoc}'),('q2','zh-CN',1,'w2','快速上手','Public','${kdoc}'),('q4','zh-CN',1,'w4','归档空间内容','Public','${kdoc}');
      UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE (document_id,locale) IN (('q1','zh-CN'),('q1','en'),('q2','zh-CN'),('q4','zh-CN'));`,
   );
   // Widen the draft to two Locales with an explicit fallback for the funnel.
@@ -853,8 +853,8 @@ try {
       "openapi: 3.0.3\ninfo:\n  title: Accounts API\n  version: 1.0.0\npaths: {}\n";
     const apiSha = createHash("sha256").update(apiDocument).digest("hex");
     query(
-      `INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,lifecycle,metadata_version)
-       VALUES('p6api','project-airplm','accounts-api','账户 API','账户与余额接口。','[]','active','p6api-ad1');
+      `INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version)
+       VALUES('p6api','project-airplm','accounts-api','账户 API','账户与余额接口。','active','p6api-ad1');
        INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,stats,validation,imported_by,byte_size,sha256,created_at)
        VALUES('p6api',1,'1.0.0','3.0.3','yaml','${apiDocument}','{}','{"state":"valid"}','editor-user',${apiDocument.length},'${apiSha}',clock_timestamp())`,
     );
@@ -1572,8 +1572,8 @@ try {
   // The frozen manifest survives a later approval byte-for-byte.
   query(
     `INSERT INTO document_variants(document_id,locale) VALUES('q2','en');
-     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-     VALUES('q2','en',1,'w2e','Quick start','Public','[]','${kdoc}');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+     VALUES('q2','en',1,'w2e','Quick start','Public','${kdoc}');
      UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='q2' AND locale='en';`,
   );
   assert.equal(
@@ -1671,8 +1671,8 @@ try {
   query(`INSERT INTO snippets(id,project_id,name) VALUES('preview-snippet','project-airplm','预览固定引用');
     INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,approved_by) VALUES
     ('preview-snippet',1,'zh-CN','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"preview-snippet-text","content":[{"type":"text","text":"固定 Snippet 的批准正文"}]}]}',clock_timestamp(),'${credential.principalId}');
-    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-    VALUES('q2','zh-CN',2,'preview-w2','指南','Public','[]','${previewBody.replaceAll("'", "''")}');
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+    VALUES('q2','zh-CN',2,'preview-w2','指南','Public','${previewBody.replaceAll("'", "''")}');
     UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id='q2' AND locale='zh-CN';`);
   await page.getByRole("button", { name: "预览与解析", exact: true }).click();
   const previewPanel = page.getByRole("region", {
@@ -1963,9 +1963,9 @@ try {
   // outdates the stored attestation before the next generation.
   query(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('access-doc1','project-airplm','p3s1','a1'),('access-doc2','project-airplm','p3s1','a2');
    INSERT INTO document_variants(document_id,locale) VALUES('access-doc1','zh-CN'),('access-doc2','zh-CN');
-   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-    ('access-doc1','zh-CN',1,'aw1','客户专属指南','Customer','[]','${kdoc}'),
-    ('access-doc2','zh-CN',1,'aw2','合作伙伴指南','Partner','[]','${kdoc}');
+   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+    ('access-doc1','zh-CN',1,'aw1','客户专属指南','Customer','${kdoc}'),
+    ('access-doc2','zh-CN',1,'aw2','合作伙伴指南','Partner','${kdoc}');
    UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('access-doc1','access-doc2');
    -- The Site's saved scope is the 管理员指南 Collection, so the exposure
    -- documents must join it to enter the resolution identity set.
@@ -2020,8 +2020,8 @@ try {
   // A later approved non-Public document outdates the stored confirmation.
   query(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('access-doc3','project-airplm','p3s1','a3');
    INSERT INTO document_variants(document_id,locale) VALUES('access-doc3','zh-CN');
-   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-    ('access-doc3','zh-CN',1,'aw3','内部运维手册','Internal','[]','${kdoc}');
+   INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+    ('access-doc3','zh-CN',1,'aw3','内部运维手册','Internal','${kdoc}');
    UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='access-doc3';
    INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('p3s1','p3c1','access-doc3',false);`);
   // The detail view has no refresh control; switching tabs remounts the
@@ -2826,8 +2826,8 @@ try {
     // back to WorkingCopy titles that equal the identity, and the pinned
     // funnel reads revisions only.
     query(
-      `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
-       SELECT v.document_id,v.locale,'onboard-wc-'||v.document_id||'-'||v.locale,v.document_id,'Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb
+      `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+       SELECT v.document_id,v.locale,'onboard-wc-'||v.document_id||'-'||v.locale,v.document_id,'Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb
        FROM document_variants v
        ON CONFLICT (document_id,locale) DO NOTHING`,
     );
