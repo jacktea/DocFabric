@@ -31,6 +31,7 @@ import { LifecycleChip, ValidationChip } from "./ApiDefinitionChips.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   Button,
   Checkbox,
@@ -185,6 +186,7 @@ export const ApiDefinitionManagementView: React.FC<
     setDeleteError(null);
     try {
       await service.deleteApiDefinition(deleteTarget.apiDefinitionId);
+      notifyNavCountsChanged("api");
       setItems((prev) =>
         prev.filter(
           (item) => item.apiDefinitionId !== deleteTarget.apiDefinitionId,
@@ -686,6 +688,7 @@ function CreateApiDefinitionDialog({
                 description: description.trim(),
                 applicableProductVersionIds: versionIds,
               });
+              notifyNavCountsChanged("api");
               onCreated(created.value);
             } catch (err) {
               setProblem((err as Error).message);

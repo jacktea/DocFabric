@@ -29,6 +29,7 @@ import {
   nodeLabel,
   type TreeBranchNode,
 } from "../spaces/spaceTreeModel.ts";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 
 const ROOT_PARENT_VALUE = "__space_root__";
 
@@ -194,6 +195,7 @@ export const DuplicateDocumentModal: React.FC<DuplicateDocumentModalProps> = ({
         lastRequest.current.key,
       );
       lastRequest.current = null;
+      notifyNavCountsChanged("documents");
       onDuplicated(res.value);
     } catch (err) {
       setError(err instanceof Error ? err.message : "复制文档失败");

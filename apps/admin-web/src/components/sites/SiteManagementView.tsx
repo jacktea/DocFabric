@@ -28,6 +28,7 @@ import {
   servingBadge,
 } from "./siteDeactivation.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
   Button,
@@ -459,6 +460,7 @@ export function SiteManagementView({
         },
         intent.current,
       );
+      notifyNavCountsChanged("sites");
       setContext((c) => (c ? { ...c, sites: [...c.sites, result.value] } : c));
       setCreateOpen(false);
       setSelected(result);

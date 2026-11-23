@@ -30,6 +30,7 @@ import {
 } from "@docfabric/ui/components/select";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import { errorStatus } from "../common/listStates.ts";
 import {
   KdocEditor,
@@ -537,6 +538,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         identityTaggedRef.current,
         idempotencyKey("snparchive"),
       );
+      notifyNavCountsChanged("snippets");
       setNotice(
         "已归档：该 Snippet 的全部写路径已冻结；既有已批准引用仍可读取。",
       );

@@ -35,6 +35,7 @@ import {
 } from "@docfabric/ui";
 import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   audienceOptions,
   localePattern,
@@ -216,6 +217,7 @@ export function CreateDocumentModal({
         input,
         lastRequest.current.key,
       );
+      notifyNavCountsChanged("documents");
       onSuccess(created);
       onClose();
     } catch (error) {

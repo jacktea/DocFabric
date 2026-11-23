@@ -91,7 +91,7 @@ test("Project nav counts are read from a list, never from fixtures", () => {
     "demo mode must read its counts from the fixture services",
   );
   assert.ok(
-    shell.includes("new HttpSiteService(") && shell.includes("next.sites ="),
+    shell.includes("new HttpSiteService(") && shell.includes('case "sites"'),
     "the site badge must come from the site context read, not a fixture constant",
   );
   // P3-T037: the Space badge follows the Space list read, and a successful
@@ -99,7 +99,7 @@ test("Project nav counts are read from a list, never from fixtures", () => {
   assert.ok(
     shell.includes("new DefaultSpaceService()") &&
       shell.includes("new HttpSpaceService(") &&
-      shell.includes("next.spaces =") &&
+      shell.includes('case "spaces"') &&
       shell.includes("docfabric:spaces-changed"),
     "the Space badge must come from the Space list and refresh after creation",
   );
@@ -112,5 +112,104 @@ test("Project nav counts are read from a list, never from fixtures", () => {
       'dispatchEvent(new CustomEvent("docfabric:spaces-changed"))',
     ),
     "creating a Space must notify the shell counter",
+  );
+});
+
+test("Content asset badges (FAQ/API/Snippets/Assets/Documents) refresh in place", () => {
+  const shell = fs.readFileSync(
+    path.join(repoRoot, "components/shell/ProjectAppShell.tsx"),
+    "utf8",
+  );
+  // Every content-asset entry in the sidebar reads an authorized list/total.
+  assert.ok(
+    shell.includes("FixtureSnippetService") &&
+      shell.includes("HttpSnippetService") &&
+      shell.includes("countAllSnippets") &&
+      shell.includes('case "snippets"'),
+    "the snippet badge must come from the snippet list read",
+  );
+  assert.ok(
+    shell.includes("FixtureApiDefinitionService") &&
+      shell.includes("HttpApiDefinitionService") &&
+      shell.includes("countAllApiDefinitions") &&
+      shell.includes('case "api"'),
+    "the API definition badge must come from the definition list read",
+  );
+  assert.ok(
+    shell.includes("FixtureAssetService") &&
+      shell.includes("HttpAssetService") &&
+      shell.includes("listAssetFolders") &&
+      shell.includes("countAssets") &&
+      shell.includes('case "assets"'),
+    "the asset badge must come from the folder counts, not a full library loop",
+  );
+  assert.ok(
+    shell.includes("NAV_COUNTS_CHANGED_EVENT"),
+    "the shell must listen for targeted badge refreshes",
+  );
+
+  // Identity-level mutations notify the shell instead of requiring a reload.
+  const notifySites: [string, string][] = [
+    ["components/faqs/FaqManagementView.tsx", 'notifyNavCountsChanged("faq")'],
+    [
+      "components/documents/CreateDocumentModal.tsx",
+      'notifyNavCountsChanged("documents")',
+    ],
+    [
+      "components/editor/DuplicateDocumentModal.tsx",
+      'notifyNavCountsChanged("documents")',
+    ],
+    [
+      "components/snippets/SnippetManagementView.tsx",
+      'notifyNavCountsChanged("snippets")',
+    ],
+    [
+      "components/snippets/SnippetEditorView.tsx",
+      'notifyNavCountsChanged("snippets")',
+    ],
+    [
+      "components/assets/AssetManagementView.tsx",
+      'notifyNavCountsChanged("assets")',
+    ],
+    [
+      "components/api/ApiDefinitionManagementView.tsx",
+      'notifyNavCountsChanged("api")',
+    ],
+    [
+      "components/api/ApiDefinitionDetailView.tsx",
+      'notifyNavCountsChanged("api")',
+    ],
+    [
+      "components/sites/SiteManagementView.tsx",
+      'notifyNavCountsChanged("sites")',
+    ],
+  ];
+  for (const [relativePath, expected] of notifySites) {
+    const source = fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
+    assert.ok(
+      source.includes(expected),
+      `${relativePath} must refresh its sidebar badge after the mutation`,
+    );
+  }
+});
+
+test("Project identity chrome does not fabricate a version label", () => {
+  const switcher = fs.readFileSync(
+    path.join(repoRoot, "components/layout/ProjectSwitcherPopover.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    !switcher.includes("project.version") &&
+      !switcher.includes("sp.version") &&
+      !switcher.includes("搜索项目名称、代号或版本"),
+    "the switcher must not show a version badge or promise version search",
+  );
+  const sidebar = fs.readFileSync(
+    path.join(repoRoot, "components/layout/ProjectSidebar.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    !sidebar.includes("currentProject.version"),
+    "the sidebar header keeps the project name and Organization only",
   );
 });

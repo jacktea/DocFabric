@@ -20,6 +20,7 @@ import {
   splitCategoriesByLifecycle,
   type FaqRow,
 } from "./faqList.ts";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   Alert,
   AlertDescription,
@@ -341,6 +342,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     key: string,
   ) => {
     const created = await service.createFaq(currentProject.id, input, key);
+    // 侧栏 FAQ 徽标读取全量列表；创建成功后局部刷新，不要求整页刷新。
+    notifyNavCountsChanged("faq");
     if (!active.current) return;
     setCreateOpen(false);
     onOpenEditor(created.faqId);

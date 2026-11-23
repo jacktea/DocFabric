@@ -136,15 +136,8 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
                   {currentProject.code}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-semibold text-foreground">
-                      {currentProject.name}
-                    </span>
-                    {currentProject.version && (
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                        {currentProject.version}
-                      </span>
-                    )}
+                  <div className="truncate text-[13px] font-semibold text-foreground">
+                    {currentProject.name}
                   </div>
                   <div className="truncate text-xs text-muted-foreground">
                     {currentOrg.fullName}

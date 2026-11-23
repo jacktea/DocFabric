@@ -39,6 +39,7 @@ import {
 } from "@docfabric/kdoc-editor/core";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
 /** 「内容构成」列最多直接显示的块类型数，其余折叠为 +N（悬停看全部）。 */
@@ -353,6 +354,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
     key: string,
   ) => {
     const created = await service.createSnippet(currentProject.id, input, key);
+    notifyNavCountsChanged("snippets");
     if (!active.current) return;
     setCreateOpen(false);
     // 创建时选定的语言可能不是 zh-CN：显式带上，否则编辑器会落到不存在的工作副本。

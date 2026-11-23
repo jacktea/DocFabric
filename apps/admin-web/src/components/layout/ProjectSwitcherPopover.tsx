@@ -8,7 +8,6 @@ import {
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Project, Organization } from "../../types.ts";
-import { StatusBadge } from "../patterns/StatusBadge.tsx";
 
 interface ProjectSwitcherPopoverProps {
   currentProject: Project;
@@ -46,7 +45,6 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
     (p) =>
       p.name.toLowerCase().includes(query) ||
       p.code.toLowerCase().includes(query) ||
-      p.version.toLowerCase().includes(query) ||
       p.description.toLowerCase().includes(query),
   );
 
@@ -69,7 +67,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="搜索项目"
-            placeholder="搜索项目名称、代号或版本…"
+            placeholder="搜索项目名称或代号…"
             className="w-full pl-8 pr-10"
           />
           <kbd className="pointer-events-none absolute right-2 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] leading-none text-muted-foreground">
@@ -134,14 +132,6 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                           >
                             {project.name}
                           </span>
-                          {project.version && (
-                            <StatusBadge
-                              tone={isActive ? "accent" : "neutral"}
-                              className="px-1 py-0 font-mono text-[10px]"
-                            >
-                              {project.version}
-                            </StatusBadge>
-                          )}
                         </span>
                         <span
                           className={cn(
@@ -151,8 +141,9 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                               : "text-muted-foreground",
                           )}
                         >
-                          {project.team ? `${project.team} · ` : ""}
-                          {project.sitesCount}个发布站点
+                          {project.metricsAvailable === false
+                            ? `默认语言 ${project.defaultLocale ?? "未提供"}`
+                            : `${project.team ? `${project.team} · ` : ""}${project.sitesCount}个发布站点`}
                         </span>
                       </span>
 
@@ -209,14 +200,6 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                         {sp.name}
                       </span>
                     </span>
-                    {sp.version && (
-                      <StatusBadge
-                        tone="neutral"
-                        className="px-1 py-0 font-mono text-[10px]"
-                      >
-                        {sp.version}
-                      </StatusBadge>
-                    )}
                   </button>
                 ))}
               </div>
