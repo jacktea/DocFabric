@@ -159,6 +159,28 @@ try {
   assert.ok(editorText.includes("未接入"), "属性面板站点使用未接入");
   assert.ok(!editorText.includes("faq-auth"), "无内部 ID（冻结修正）");
   assert.ok(!editorText.includes("KDoc v2"), "无 KDoc v2 文案");
+  // 2026-11-23 用户直报：属性面板与文档同布局（基础状态含语言变体），
+  // 修订历史只保留工具栏入口，面板不再重复「查看历史」。
+  const propertiesText = String(await page.textContent(".editor-properties"));
+  assert.ok(propertiesText.includes("基础状态"), "面板顶部为基础状态");
+  assert.ok(
+    propertiesText.indexOf("语言变体") < propertiesText.indexOf("FAQ 分类"),
+    "语言变体已上移到基础状态（位于分类之前）",
+  );
+  assert.ok(!propertiesText.includes("查看历史"), "面板不再重复历史入口");
+  assert.equal(
+    await page.getByRole("button", { name: "修订历史", exact: true }).count(),
+    1,
+    "修订历史仅工具栏一个入口",
+  );
+  assert.ok(
+    await page
+      .locator(".editor-properties")
+      .getByRole("button", { name: "分类管理" })
+      .count(),
+    "分类区有分类管理入口",
+  );
+  markPass("属性面板：基础状态含语言变体、历史入口不重复、分类管理入口可用");
   markPass("编辑器：问题/答案分区、当前编辑标记、无内部 ID、无内部语义脚注");
   await shot(
     "P5-T003-faq-editor-desktop",
@@ -342,18 +364,57 @@ try {
   markPass("编校：批准精确审核目标 → 已批准，站点使用仍显式未接入");
   await shot("P5-T003-faq-editor-editorial", "批准后的编校状态");
 
-  // 分类添加（0..N chips）
+  // 分类添加（0..N chips）+ 面板内分类管理（2026-11-23 用户直报：
+  // 多条分类关联必须有操作入口；只有一条分类时也不能无处新建）。
   const addCategory = page.locator('[aria-label="添加分类"]');
-  if (await addCategory.count()) {
-    await addCategory.click();
-    await page
-      .getByRole("option")
-      .filter({ hasNotText: "添加分类" })
-      .first()
-      .click();
-    await page.waitForTimeout(700);
-    markPass("分类：属性面板添加分类 chip（0..N 普通 memberships）");
-  }
+  assert.ok(await addCategory.count(), "存在「添加分类」入口");
+  await addCategory.click();
+  await page
+    .getByRole("option")
+    .filter({ hasNotText: "添加分类" })
+    .first()
+    .click();
+  await page.waitForTimeout(700);
+  const afterAddCategory = String(await page.textContent(".editor-properties"));
+  assert.ok(
+    afterAddCategory.includes("全部活动分类已关联"),
+    "已关联全部分类后提示分类管理入口",
+  );
+  markPass("分类：属性面板添加分类 chip（0..N 普通 memberships）");
+
+  // 全部活动分类已关联 → 显示「分类管理」引导；从面板新建分类后立即可添加
+  assert.ok(
+    afterAddCategory.includes("可在「分类管理」新建或归档分类"),
+    "无剩余分类时给出分类管理引导",
+  );
+  await properties.getByRole("button", { name: "分类管理" }).click();
+  await page.getByLabel("新分类名称").waitFor({ timeout: 8000 });
+  await page.getByLabel("新分类名称").fill("面板新建分类");
+  await page.getByRole("dialog").getByRole("button", { name: "创建" }).click();
+  await page.waitForTimeout(900);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "关闭" })
+    .first()
+    .click();
+  await page.waitForTimeout(800);
+  // 面板重读活动分类：添加分类入口重新出现，且含新分类
+  assert.ok(await addCategory.count(), "新建分类后添加分类入口恢复");
+  await addCategory.click();
+  await page.getByRole("option", { name: "面板新建分类" }).click();
+  await page.waitForTimeout(800);
+  const afterPanelCategory = String(
+    await page.textContent(".editor-properties"),
+  );
+  assert.ok(
+    afterPanelCategory.includes("面板新建分类"),
+    "面板新建的分类已关联为 chip",
+  );
+  markPass("分类：面板内分类管理可新建分类并立即关联（无需离开编辑器）");
+  await shot(
+    "P5-T003-faq-editor-category-manager",
+    "分类管理入口与新建分类关联",
+  );
 
   // 语言变体缺失态
   const variantText = String(await page.textContent(".editor-properties"));

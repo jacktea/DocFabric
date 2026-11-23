@@ -753,7 +753,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
  * 归档会解除该分类的全部 FAQ 关联（ADR-033），确认文案必须明示；已归档只读；
  * 不做层级、权限或站点导航。
  */
-const CategoryManagerDialog: React.FC<{
+export const CategoryManagerDialog: React.FC<{
   projectId: string;
   service: FaqService;
   onClose: () => void;
