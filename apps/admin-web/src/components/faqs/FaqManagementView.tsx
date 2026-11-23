@@ -61,6 +61,7 @@ import {
   type SearchService,
 } from "../../services/searchService.ts";
 import { CreateFaqModal } from "./CreateFaqModal.tsx";
+import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
 const PAGE_SIZE = 50;
@@ -408,7 +409,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         row.variant
           ? questionCell(
               row.variant.question,
-              `受众 ${row.variant.audience ?? "未设置"}${row.otherLocales.length ? ` · 其他语言 ${row.otherLocales.join(" / ")}` : ""}`,
+              `受众 ${row.variant.audience ? (AUDIENCE_LABELS[row.variant.audience] ?? row.variant.audience) : "未设置"}${row.otherLocales.length ? ` · 其他语言 ${row.otherLocales.join(" / ")}` : ""}`,
               row.faqId,
             )
           : questionCell(
@@ -456,7 +457,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       cell: (hit) =>
         questionCell(
           hit.title,
-          `${hit.bodySnippet.slice(0, 160)} · 受众 ${hit.audience}`,
+          `${hit.bodySnippet.slice(0, 160)} · 受众 ${hit.audience ? (AUDIENCE_LABELS[hit.audience] ?? hit.audience) : "未设置"}`,
           hit.faqId,
         ),
     },
@@ -506,7 +507,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       className="min-w-0"
       header={{
         title: "FAQ",
-        description: `维护 ${currentProject.name} 的项目级常见问题与答案。`,
+        description: `维护 ${currentProject.name} 的常见问题与答案。`,
         actions: !currentError && (
           <>
             <Button
@@ -593,7 +594,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
             resetLabel="重置筛选"
             notice={
               searchMode
-                ? "检索覆盖未提审工作副本。受众和未分类条件在返回页筛选。"
+                ? "检索覆盖未提交审核的草稿；受众与未分类条件在列表页筛选。"
                 : undefined
             }
             filters={[
@@ -635,7 +636,10 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
                 onChange: changeFilter(setAudienceFilter),
                 options: [
                   { value: "all", label: "全部受众" },
-                  ...audienceOptions.map((value) => ({ value, label: value })),
+                  ...audienceOptions.map((value) => ({
+                    value,
+                    label: AUDIENCE_LABELS[value] ?? value,
+                  })),
                 ],
               },
               {
@@ -749,7 +753,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 };
 
 /**
- * 分类管理（P5-T002 已交付契约的 UI 面）：创建 / 重命名 / 排序提示 / 归档终态。
+ * 分类管理（P5-T002 已交付契约的 UI 面）：创建 / 重命名 / 排序值 / 归档终态。
  * 归档会解除该分类的全部 FAQ 关联（ADR-033），确认文案必须明示；已归档只读；
  * 不做层级、权限或站点导航。
  */
@@ -915,7 +919,7 @@ export const CategoryManagerDialog: React.FC<{
         <DialogHeader>
           <DialogTitle>FAQ 分类管理</DialogTitle>
           <DialogDescription>
-            分类用于组织与筛选，每条 FAQ 可以归入多个普通分类。
+            每条 FAQ 可归入多个分类，用于组织与筛选。
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -954,7 +958,7 @@ export const CategoryManagerDialog: React.FC<{
           )}
           <div tabIndex={-1} id="faq-category-list-heading">
             <h3 className="text-[13px] font-semibold text-foreground">
-              活动分类
+              可用分类
             </h3>
           </div>
           {loading ? (
@@ -1004,10 +1008,10 @@ export const CategoryManagerDialog: React.FC<{
                       {writable && (
                         <>
                           <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                            排序提示
+                            排序值
                             <Input
                               type="number"
-                              aria-label={`排序提示 ${category.name}`}
+                              aria-label={`排序值 ${category.name}`}
                               className="w-20"
                               key={category.sortOrder}
                               disabled={busy || creating}
@@ -1064,9 +1068,7 @@ export const CategoryManagerDialog: React.FC<{
                 </li>
               ))}
               {!displayed.length && (
-                <li className="text-[13px] text-muted-foreground">
-                  尚无活动分类
-                </li>
+                <li className="text-[13px] text-muted-foreground">尚无分类</li>
               )}
             </ul>
           )}
@@ -1102,7 +1104,7 @@ export const CategoryManagerDialog: React.FC<{
               if (!open) setArchiveTarget(null);
             }}
             title={`归档分类「${archiveTarget?.name ?? ""}」`}
-            description="归档将在同一事务内解除该分类的全部 FAQ 关联。FAQ 内容与修订保留，归档的分类只读。"
+            description="归档会解除该分类的全部 FAQ 关联；FAQ 内容与修订保留，归档分类只读。"
             confirmLabel="确认归档并解除关联"
             confirming={busy}
             onConfirm={archive}

@@ -83,6 +83,7 @@ import {
   idempotencyKey,
 } from "../../services/faqService.ts";
 import { CategoryManagerDialog, FaqStateChip } from "./FaqManagementView.tsx";
+import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import { sortCategoriesForDisplay } from "./faqList.ts";
 import {
   CUSTOM_LOCALE_OPTION,
@@ -142,6 +143,14 @@ const FAQ_STATE_DOTS: Record<string, string> = {
 };
 const faqStateDot = (state: string) =>
   FAQ_STATE_DOTS[state] ?? "bg-muted-foreground";
+
+/** 关联文档状态：面向作者的短标签，不显示契约枚举值。 */
+const RELATED_DOC_STATE_LABELS: Record<string, string> = {
+  available: "可用",
+  archived: "已归档",
+  unavailable: "不可用",
+  missing: "缺失",
+};
 
 /** Adapter boundary: fail closed on unknown/invalid KDoc instead of rendering guesses. */
 function faqAnswerToTiptap(answer: FaqAnswer): TiptapDocument {
@@ -400,9 +409,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       const status = (e as { status?: number }).status;
       setError(
         status === 404 && identityResolved
-          ? `该语言 (${locale}) 尚无工作副本；请从「语言与变体」添加该语言实体。`
+          ? `该语言 (${locale}) 尚无草稿；请先添加该语言变体。`
           : status === 404
-            ? "FAQ 不存在或不可见（同形 404，不区分无权与缺失）。"
+            ? "FAQ 不存在或不可见。"
             : e instanceof Error
               ? e.message
               : "加载失败",
@@ -612,7 +621,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         idempotencyKey("faqed"),
       );
       setNotice(
-        `已冻结为不可变修订 #${revision.revision} 并提交审核（审核目标 #${revision.revision}）；批准/退回在属性面板或修订历史显式操作。`,
+        `修订 #${revision.revision} 已冻结并提交审核；可在属性面板批准或退回。`,
       );
       await reload();
     } catch (e) {
@@ -671,7 +680,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         revision: editorial.value.reviewRevision,
         expectedApprovedRevision: editorial.value.approvedRevision,
       },
-      `修订 #${editorial.value.reviewRevision} 已批准；批准不发布、不进入读者索引。`,
+      `修订 #${editorial.value.reviewRevision} 已批准；批准不会自动发布到站点。`,
     );
   };
 
@@ -685,7 +694,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         revision: null,
         expectedApprovedRevision: editorial.value.approvedRevision,
       },
-      "已归档：该语言变体的全部写路径已冻结（终态，不可恢复）。",
+      "已归档：该语言变体不可再编辑，且不可恢复。",
     );
   };
 
@@ -736,7 +745,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         );
         return;
       }
-      setNotice(`已添加语言变体 ${newLocale}（独立工作副本与编校状态）。`);
+      setNotice(`已添加语言变体 ${newLocale}，拥有独立的草稿与编校状态。`);
       setLocale(newLocale);
     } catch (e) {
       const status = (e as { status?: number }).status;
@@ -782,7 +791,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       const status = (e as { status?: number }).status;
       setNotice(
         status === 422
-          ? "分类保存失败 (422)：只能关联同 Project 的活动分类。"
+          ? "分类保存失败 (422)：只能关联本项目的可用分类。"
           : status === 412
             ? "分类已变化 (412)，请刷新后重试。"
             : e instanceof Error
@@ -943,8 +952,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           onClick={() => setArchiveOpen(true)}
           title={
             editorial?.value.editorialState === "archived"
-              ? "已归档：写路径已冻结"
-              : "归档此语言变体（终态）"
+              ? "已归档：不可再编辑"
+              : "归档此语言变体（不可恢复）"
           }
           aria-label="归档此 FAQ 语言变体"
         >
@@ -1042,20 +1051,21 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               答案（ANSWER · 结构化内容）
             </div>
             <p className="text-[10px] text-muted-foreground mb-2">
-              可用块：标题、段落、列表/任务列表、引用、提示块（callout）、代码块、表格、Tabs、步骤条、图片、附件、分隔线；不提供复用片段（Snippet）、文档段落摘录与
-              API 引用入口。
+              支持文档同款内容块；暂不支持复用内容、文档摘录与 API 引用。
             </p>
-            <div className="mb-2 flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="xs"
-                type="button"
-                disabled={approvedRevision === null || answer === null}
-                onClick={() => setCompareOpen(true)}
-              >
-                与已批准修订对比
-              </Button>
-            </div>
+            {approvedRevision !== null && (
+              <div className="mb-2 flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  type="button"
+                  disabled={answer === null}
+                  onClick={() => setCompareOpen(true)}
+                >
+                  与已批准修订对比
+                </Button>
+              </div>
+            )}
             {parsedAnswer.ok ? (
               <div
                 className={
@@ -1066,7 +1076,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               >
                 {previewMode && (
                   <div className="text-[11px] font-semibold text-muted-foreground mb-2">
-                    预览：当前编辑内容（未保存草稿也以同一渲染层呈现）
+                    预览（包含未保存草稿）
                   </div>
                 )}
                 <KdocEditor
@@ -1143,9 +1153,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </div>
               {reviewRevision !== null && (
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">
-                    审核目标（精确修订）
-                  </dt>
+                  <dt className="text-muted-foreground">审核目标</dt>
                   <dd className="text-info-surface-foreground font-medium">
                     #{reviewRevision}
                   </dd>
@@ -1205,11 +1213,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   + 添加语言变体
                 </Button>
               )}
-              <p className="text-[11px] text-muted-foreground mt-1.5">
-                多语言是同一 FAQ identity
-                的内容变体，各自拥有独立工作副本与编校状态；分类为 identity
-                级共享。
-              </p>
             </div>
             {reviewRevision !== null && (
               <div className="flex gap-1.5 mt-3">
@@ -1235,18 +1238,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </Button>
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground mt-2">
-              批准不发布，也不显示“已发布/已索引”；FAQ
-              只在站点发布构建时被固定到 Publication。
-            </p>
           </section>
 
-          {/* 组织：分类 0..N（关联入口 + 分类管理） */}
+          {/* 组织：分类（关联入口 + 分类管理） */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="editor-properties-label">
-                FAQ 分类（0..N，普通关联）
-              </h3>
+              <h3 className="editor-properties-label">FAQ 分类</h3>
               <Button
                 variant="ghost"
                 size="xs"
@@ -1310,23 +1307,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </SelectContent>
               </Select>
             )}
-            {writable && categoriesNotAssigned.length === 0 && (
-              <p className="text-[11px] text-muted-foreground mt-2">
-                {allCategories.length === 0
-                  ? "项目尚无活动分类；可在「分类管理」新建分类。"
-                  : "全部活动分类已关联；可在「分类管理」新建或归档分类。"}
-              </p>
-            )}
-            <p className="text-[11px] text-muted-foreground mt-1.5">
-              分类仅用于组织与筛选；分类归档会解除其全部 FAQ 关联。
-            </p>
           </section>
 
           {/* 适用范围 */}
           <section>
             <h3 className="editor-properties-label mb-2">适用范围与受众</h3>
             <label className="block text-[11px] text-muted-foreground mb-1">
-              目标受众（Audience）
+              目标受众
             </label>
             <Select
               value={audience}
@@ -1343,14 +1330,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <SelectContent>
                 {AUDIENCES.map((a) => (
                   <SelectItem key={a} value={a}>
-                    {a}
+                    {AUDIENCE_LABELS[a] ?? a}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <div className="mt-2">
               <span className="block text-[11px] text-muted-foreground mb-1">
-                适用产品版本（空 = 不选，不是 latest）
+                适用产品版本
               </span>
               <div className="space-y-1">
                 {versions.map((v) => (
@@ -1384,7 +1371,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 size={15}
                 className="text-muted-foreground"
               />
-              未接入（站点引用读取暂未开放；FAQ 发布在「发布站点」中构建）
+              未接入（站点引用读取暂未开放）
             </div>
           </section>
 
@@ -1397,7 +1384,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <div className="text-[11px] text-muted-foreground">解析中…</div>
             ) : relatedDocs.items.length === 0 ? (
               <div className="text-[11px] text-muted-foreground">
-                答案中的文档引用仅作为已有内容显示；FAQ 段落摘录入口尚未开放。
+                答案中引用的文档会显示在这里。
               </div>
             ) : (
               <ul className="space-y-1.5">
@@ -1421,7 +1408,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                               : "bg-destructive-surface text-destructive-surface-foreground border-destructive-border"
                         }`}
                       >
-                        {item.state}
+                        {RELATED_DOC_STATE_LABELS[item.state] ?? item.state}
                       </span>
                     </div>
                     {(item.state === "available" ||
@@ -1434,7 +1421,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     {(item.state === "unavailable" ||
                       item.state === "missing") && (
                       <div className="text-[11px] text-muted-foreground mt-0.5">
-                        无标题/摘要（同掩码 404 口径，不显示目标信息）
+                        目标不可见（无权限或已删除）
                       </div>
                     )}
                     {item.state === "available" && (
@@ -1543,7 +1530,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           footer={
             <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">
-                批准/退回只针对当前审核目标（精确修订）；历史修订与既有发布制品不被追写。
+                批准/退回只作用于送审的那次修订；历史修订与已发布内容保持不变。
               </span>
               <Button
                 type="button"
@@ -1595,7 +1582,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       )}
                       {isReviewTarget && (
                         <StatusBadge tone="info" dot>
-                          审核中（精确目标）
+                          审核中
                         </StatusBadge>
                       )}
                     </div>
@@ -1669,8 +1656,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     </div>
                   )}
                   <div className="text-[10px] text-muted-foreground">
-                    冻结自工作副本版本 {rev.sourceWorkingCopyVersion}
-                    ；修订一经创建不可修改。
+                    由工作副本版本 {rev.sourceWorkingCopyVersion}{" "}
+                    冻结生成；修订不可修改。
                   </div>
                 </div>
               );
@@ -1708,12 +1695,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           }
         >
           <p className="text-[13px] text-foreground leading-relaxed">
-            将把 {locale}
-            的当前已保存工作副本冻结为不可变修订（编号
-            max+1）并进入审核；冻结不等于批准。
+            将把 {locale} 的当前草稿冻结为不可变修订并进入审核；冻结不等于批准。
           </p>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            审核中的后续保存仍更新工作副本，但不会移动审核目标；批准需对审核目标显式操作。
+            审核期间仍可继续编辑草稿；批准只作用于送审的那次修订。
           </p>
         </ModalDialog>
       )}
@@ -1774,7 +1759,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {archiveOpen && (
         <ModalDialog
           label="归档确认"
-          title={`归档此语言变体（${locale}，单向操作）`}
+          title={`归档语言变体（${locale}）`}
           layout="panel"
           size="md"
           onClose={() => setArchiveOpen(false)}
@@ -1799,9 +1784,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           }
         >
           <p className="text-[13px] text-foreground leading-relaxed">
-            归档后 {locale}
-            变体的草稿保存、修订冻结与批准全部冻结；FAQ identity
-            的其他语言变体不受影响。归档不可撤销。
+            归档后 {locale} 将变为只读且不可恢复；其他语言版本不受影响。
           </p>
         </ModalDialog>
       )}
@@ -1845,7 +1828,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <ModalDialog
               label="保存冲突"
               title={`FAQ 已被其他会话修改（${conflict.locale}）`}
-              description="仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy；您的本地输入已保留。"
+              description="仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新草稿；您的本地输入已保留。"
               layout="panel"
               size="4xl"
               onClose={() => setConflictOpen(false)}
@@ -1864,7 +1847,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     type="button"
                     className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
                     onClick={() => setDiscardConfirmMode("reload")}
-                    title="确认后放弃本地输入，载入服务器最新工作副本"
+                    title="确认后放弃本地输入，载入服务器最新草稿"
                   >
                     重新载入（服务器为准）
                   </Button>
@@ -1925,8 +1908,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </section>
                 <section className="comparison-card comparison-server">
                   <div className="text-[11px] font-semibold mb-1">
-                    ● 服务器最新工作副本（ETag{" "}
-                    {conflict.latestETag.slice(0, 18)}…）
+                    ● 服务器最新草稿（ETag {conflict.latestETag.slice(0, 18)}…）
                   </div>
                   <div className="font-medium break-words">
                     Q: {conflict.latestWorkingCopy.question}
@@ -1973,7 +1955,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               >
                 <ConsoleIcon name="warning" size={16} />
                 <AlertDescription>
-                  重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
+                  重新加载会丢弃本地未保存修改，需再次确认；保存草稿不会生成修订。
                 </AlertDescription>
               </Alert>
             </ModalDialog>
@@ -2089,7 +2071,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         open={overwriteConfirmOpen}
         onOpenChange={setOverwriteConfirmOpen}
         title="用本地内容覆盖服务器草稿？"
-        description="已核对差异，确认以服务器最新 ETag 提交本地 FAQ 内容？保存工作副本不会生成修订（Revision）。"
+        description="已核对差异，确认以服务器最新 ETag 提交本地 FAQ 内容？保存草稿不会生成修订。"
         confirmLabel="确认覆盖服务器草稿"
         cancelLabel="取消"
         confirmVariant="default"
@@ -2197,7 +2179,7 @@ const AddLocaleDialog: React.FC<{
     <ModalDialog
       label="添加语言变体"
       title="添加语言变体"
-      description="多语言是同一 FAQ identity 的内容变体：新语言获得独立 WorkingCopy 与编校状态，内容不自动复制。"
+      description="同一 FAQ 的不同语言版本各自维护草稿与编校状态，内容不会自动复制。"
       layout="panel"
       size="md"
       onClose={onClose}
@@ -2293,7 +2275,7 @@ const AddLocaleDialog: React.FC<{
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        受众沿用当前值（{defaultAudience}）；可在保存后按语言分别调整。
+        新语言沿用当前受众（{defaultAudience}），之后可单独调整。
       </p>
     </ModalDialog>
   );

@@ -180,7 +180,21 @@ try {
       .count(),
     "分类区有分类管理入口",
   );
-  markPass("属性面板：基础状态含语言变体、历史入口不重复、分类管理入口可用");
+  // 2026-11-23 追报：面板不出现内部术语与解释性长文案。
+  assert.ok(!propertiesText.includes("identity"), "面板无 identity 术语");
+  assert.ok(!propertiesText.includes("Publication"), "面板无 Publication 术语");
+  assert.ok(!propertiesText.includes("0..N"), "面板无 0..N 术语");
+  assert.ok(
+    propertiesText.includes("未接入（站点引用读取暂未开放）"),
+    "站点使用保留未接入与简短原因",
+  );
+  assert.ok(
+    !editorText.includes("可用块：标题、段落"),
+    "答案区不再平铺全部块清单",
+  );
+  markPass(
+    "属性面板：基础状态含语言变体、历史入口不重复、分类管理入口可用、无内部术语",
+  );
   markPass("编辑器：问题/答案分区、当前编辑标记、无内部 ID、无内部语义脚注");
   await shot(
     "P5-T003-faq-editor-desktop",
@@ -311,6 +325,14 @@ try {
   // 添加语言变体：统一语言目录（ja-JP 等预设可选）
   await properties.getByRole("button", { name: "+ 添加语言变体" }).click();
   await page.waitForSelector('[aria-label="新语言"]', { timeout: 8000 });
+  const addLocaleDialogText = String(
+    await page.getByRole("dialog").textContent(),
+  );
+  assert.ok(
+    !addLocaleDialogText.includes("WorkingCopy") &&
+      !addLocaleDialogText.includes("identity"),
+    "添加语言变体弹窗无内部术语",
+  );
   await page.click('[aria-label="新语言"]');
   await page.getByRole("option", { name: /日本語 \(ja-JP\)/ }).click();
   await page.fill('[aria-label="新语言问题"]', "如何创建物料（日本語）");
@@ -340,6 +362,12 @@ try {
   // 提交审核（先冲刷保存，再冻结 + 显式 submit 动作绑定审核目标）
   await page.click('button:has-text("提交审核")');
   await page.waitForSelector("text=冻结不可变修订", { timeout: 8000 });
+  const submitDialogText = String(await page.getByRole("dialog").textContent());
+  assert.ok(
+    !submitDialogText.includes("max+1") &&
+      !submitDialogText.includes("工作副本"),
+    "提交审核弹窗无内部术语",
+  );
   await page.click('button:has-text("冻结并提交")');
   await page.waitForTimeout(2200);
   const afterSubmit = String(await page.textContent("body"));
@@ -376,17 +404,18 @@ try {
     .click();
   await page.waitForTimeout(700);
   const afterAddCategory = String(await page.textContent(".editor-properties"));
+  // 2026-11-23 追报：面板不再堆解释性文案；分类管理入口本身即操作入口。
   assert.ok(
-    afterAddCategory.includes("全部活动分类已关联"),
-    "已关联全部分类后提示分类管理入口",
+    !afterAddCategory.includes("全部活动分类已关联"),
+    "无剩余分类时不堆「已关联」解释文案",
   );
-  markPass("分类：属性面板添加分类 chip（0..N 普通 memberships）");
+  assert.ok(
+    !afterAddCategory.includes("分类仅用于组织与筛选"),
+    "分类区不再保留解释性脚注",
+  );
+  markPass("分类：属性面板添加分类 chip（多分类关联）");
 
-  // 全部活动分类已关联 → 显示「分类管理」引导；从面板新建分类后立即可添加
-  assert.ok(
-    afterAddCategory.includes("可在「分类管理」新建或归档分类"),
-    "无剩余分类时给出分类管理引导",
-  );
+  // 全部可用分类已关联 → 添加入口暂时收起；从面板「分类管理」新建后恢复
   await properties.getByRole("button", { name: "分类管理" }).click();
   await page.getByLabel("新分类名称").waitFor({ timeout: 8000 });
   await page.getByLabel("新分类名称").fill("面板新建分类");
@@ -398,7 +427,7 @@ try {
     .first()
     .click();
   await page.waitForTimeout(800);
-  // 面板重读活动分类：添加分类入口重新出现，且含新分类
+  // 面板重读可用分类：添加分类入口重新出现，且含新分类
   assert.ok(await addCategory.count(), "新建分类后添加分类入口恢复");
   await addCategory.click();
   await page.getByRole("option", { name: "面板新建分类" }).click();
