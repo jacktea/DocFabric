@@ -16,6 +16,5 @@
   "locale": "zh-CN",
   "title": "Users API",
   "bodyText": "Create and manage users in the Airplm directory.",
-  "applicableProductVersionIds": ["airplm-v1"],
   "updatedAt": "2026-11-07T05:12:45.123456Z"
 }

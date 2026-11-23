@@ -45,9 +45,9 @@ P4-T005 起为匿名操作 `searchSite`（`GET /public/sites/{siteId}/search`）
 | 文档 Schema | `admin-document.schema.json`（`kind:document`）+ `admin-faq-document.schema.json`（`kind:faq`）+ `admin-api-document.schema.json`（`kind:api_contract`） | `reader-document.schema.json`（`kind:document`）+ `reader-faq-document.schema.json`（`kind:faq`）+ `reader-api-document.schema.json`（`kind:api_contract`）          |
 | 键命名空间  | `adm:`（Document）/ `admf:`（FAQ）/ `adma:`（API）                                                                                                       | `rdr:`（Document）/ `rdrf:`（FAQ）/ `rdra:`（API）                                                                                                                   |
 | 键内容      | `adm:<projectId>:<documentId>:<locale>` / `admf:<projectId>:<faqId>:<locale>` / `adma:<projectId>:<apiDefinitionId>`                                     | `rdr:<siteId>:<publicationId>:<documentId>:<locale>` / `rdrf:<siteId>:<publicationId>:<faqId>:<locale>` / `rdra:<siteId>:<publicationId>:<apiDefinitionId>:<locale>` |
-| 真源        | Core 可访问业务内容                                                                                                                                      | Site 的精确 Active Publication（Manifest V1）                                                                                                                        |
+| 真源        | Core 可访问业务内容                                                                                                                                      | Site 的精确 Active Publication（Manifest V1/V2/V3）                                                                                                                  |
 | 重建单元    | Project                                                                                                                                                  | Site + Publication                                                                                                                                                   |
-| 触发事件    | 内容/结构/API 类 17 种 kind                                                                                                                              | 仅激活/回滚/停用 3 种 kind                                                                                                                                           |
+| 触发事件    | 内容/结构/API 类 16 种 kind                                                                                                                              | 仅激活/回滚/停用 3 种 kind                                                                                                                                           |
 
 两侧没有共享索引、共享文档形状或共享查询入口（`isolation.shared*` 全为 `false`，
 `crossIndexWrites: "forbidden"`）。`projection` 是精确判别器：把管理文档交给读者
@@ -97,7 +97,7 @@ as 'reader'`，而不是一组互不相关的结构错误。
 `manifest.json` 的 `eventClassification` 必须覆盖 Core Events V1 的**全部** 40 个
 target kind，且每个 kind 恰好一个归属：
 
-- `trigger`：触发该侧重索引（管理 17 种（9 Document/结构 + 6 FAQ 编校 + 2 API 定义），读者 3 种，两侧不相交）；
+- `trigger`：触发该侧重索引（管理 16 种（8 Document/结构 + 6 FAQ 编校 + 2 API 定义），读者 3 种，两侧不相交）；
 - `permission`：只改变查询期有效权限，**不**触发重索引（管理侧 3 种授权事件）；
 - `candidate`：候选态，永不使读者内容可检索（快照/构建/自动激活意向/预览/风险确认）；
 - `irrelevant`：与该投影无关。

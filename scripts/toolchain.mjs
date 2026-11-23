@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import {
   documentLinkBindingFixture,
   excerptFixtureFiles,
+  v3FixtureFiles,
 } from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { loadMigrations } from "./db-migrate.mjs";
@@ -106,12 +107,15 @@ export function plan(root, action) {
     const publicationFiles = [
       "packages/publication-schema/schema.json",
       "packages/publication-schema/schema-v2.json",
+      "packages/publication-schema/schema-v3.json",
       "packages/publication-schema/examples/valid.json",
       "packages/publication-schema/examples/fallback.json",
       "packages/publication-schema/examples/invalid.json",
       "packages/publication-schema/examples/invalid-reference.json",
       "packages/publication-schema/faq-payload.schema.json",
+      "packages/publication-schema/faq-payload-v3.schema.json",
       "packages/publication-schema/examples/faq-payload.json",
+      "packages/publication-schema/examples/faq-payload-v3.json",
       "packages/publication-schema/api-payload.schema.json",
       "packages/publication-schema/examples/api-payload.json",
       "packages/publication-schema/fixtures/excerpts-v2/valid.json",
@@ -124,6 +128,7 @@ export function plan(root, action) {
       "scripts/publication-fixture.mjs",
       documentLinkBindingFixture,
       ...excerptFixtureFiles,
+      ...v3FixtureFiles,
       ...publicationFixtureFiles.map(
         (p) => "packages/publication-schema/fixtures/" + p,
       ),

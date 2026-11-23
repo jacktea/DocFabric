@@ -84,7 +84,6 @@
           "document_editorial_decisions",
           "spaces",
           "space_nodes",
-          "project_versions",
           "faqs",
           "faq_variants",
           "faq_working_copies",
@@ -151,12 +150,6 @@
           "role": "trigger",
           "operations": ["space-create", "space-update", "space-archive"],
           "reason": "Space 是管理检索的权限与过滤边界；归档改变可见性判定。"
-        },
-        {
-          "kind": "project_version",
-          "role": "trigger",
-          "operations": ["version-create", "version-update"],
-          "reason": "产品版本注册表改名或状态推进影响管理端的版本过滤标签。"
         },
         {
           "kind": "project_membership",
@@ -336,7 +329,7 @@
             "api-definition-archive",
             "api-definition-delete"
           ],
-          "reason": "P6-T007 管理端索引 API 定义的名称、描述、生命周期与适用产品版本；创建、元数据更新、归档与删除零修订定义都改变当前编校真相。"
+          "reason": "P6-T007 管理端索引 API 定义的名称、描述与生命周期；创建、元数据更新、归档与删除零修订定义都改变当前编校真相。"
         },
         {
           "kind": "api_definition_revision",
@@ -383,7 +376,6 @@
           "document_editorial_decisions",
           "spaces",
           "space_nodes",
-          "project_versions",
           "faqs",
           "faq_variants",
           "faq_working_copies",
@@ -532,11 +524,6 @@
           "kind": "project",
           "role": "irrelevant",
           "reason": "Project 元数据不进入读者检索内容。"
-        },
-        {
-          "kind": "project_version",
-          "role": "irrelevant",
-          "reason": "产品版本注册表变更由下次快照固化。"
         },
         {
           "kind": "asset",

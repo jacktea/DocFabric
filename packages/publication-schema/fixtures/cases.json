@@ -19,6 +19,11 @@
       "name": "reader-v2",
       "input": "airplm/reader-v2.json",
       "expected": "airplm/reader-v2-expected.json"
+    },
+    {
+      "name": "reader-v3",
+      "input": "airplm/reader-v3.json",
+      "expected": "airplm/reader-v3-expected.json"
     }
   ]
 }

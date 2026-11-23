@@ -51,13 +51,52 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // while one rejection becomes a valid nested-page tree.
   // P2-T074 (0.79.0) retires multi-parent Collections & PATCH /documents/{documentId}
   // and adds unified Space tree, duplicateDocument, and createDocumentVariant.
-  assert.equal(report.operations, 190);
-  assert.equal(report.cases, 608);
+  // P2-T080 (0.80.0) retires ProjectVersion endpoints, schemas, fields, and
+  // version_excluded/version_mismatch diagnostics.
+  assert.equal(report.operations, 186);
+  assert.equal(report.cases, 597);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    167,
+    164,
   );
+});
+
+test("0.80.0 retires all ProjectVersion operations, schemas, properties, and version_excluded", async () => {
+  const rawYaml = readFileSync(resolve(repoRoot, "api/openapi.yaml"), "utf8");
+  for (const retiredToken of [
+    "listProjectVersions",
+    "createProjectVersion",
+    "getProjectVersion",
+    "updateProjectVersion",
+    "ProjectVersion",
+    "ProjectVersionList",
+    "CreateProjectVersion",
+    "UpdateProjectVersion",
+    "VersionKey",
+    "VersionStatus",
+    "ProductVersionIds",
+    "VersionKeyProblem",
+    "VERSION_KEY_EXISTS",
+    "defaultProductVersionId",
+    "applicableProductVersionIds",
+    "applicableProductVersionKeys",
+    "productVersionId",
+    "excludedVersionMismatch",
+    "version_excluded",
+    "version_mismatch",
+    "versionId",
+  ]) {
+    assert.doesNotMatch(
+      rawYaml,
+      new RegExp(`\\b${retiredToken}\\b`),
+      `api/openapi.yaml must not contain retired token ${retiredToken}`,
+    );
+  }
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.80.0");
+  assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
+  assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
 
 test("0.79.0 retires all Collection operations, properties, and missing_collection lost reasons", async () => {
@@ -79,7 +118,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.79.0");
+  assert.equal(api.info.version, "0.80.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

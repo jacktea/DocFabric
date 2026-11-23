@@ -6,6 +6,8 @@ import {
   createPublicationValidator,
   checkExamples,
   checkDocumentLinkBindings,
+  checkV3Fixtures,
+  v3FixtureFiles,
 } from "./publication-contract.mjs";
 
 const validator = createPublicationValidator();
@@ -68,6 +70,8 @@ test("Manifest rejects mutable lifecycle state, unsafe theme/resource and floati
       rejected((m) => (m[collection][0][field] = value));
   rejected((m) => (m.schema = "tiptap"));
   rejected((m) => (m.version = 2));
+  rejected((m) => (m.version = 3));
+  rejected((m) => (m.version = 4));
   rejected((m) => (m.theme.tokens.primaryColor = "url(javascript:bad)"));
   rejected((m) => (m.theme.html = "<script/>"));
   for (const path of [
@@ -311,3 +315,21 @@ test(
   "frozen V1 document and snippet bindings distinguish occurrences in a shared block",
   checkDocumentLinkBindings,
 );
+
+test("Publication V3 retires productVersion, keeps excerpts closure, and coexists with V1/V2", () => {
+  checkV3Fixtures();
+  const v3 = JSON.parse(
+    readFileSync(new URL("../" + v3FixtureFiles[0], import.meta.url), "utf8"),
+  );
+  const withoutExcerpts = structuredClone(v3);
+  delete withoutExcerpts.excerpts;
+  const resMissingExcerpts = validator.validate(withoutExcerpts);
+  assert.equal(resMissingExcerpts.verdict, "invalid");
+  assert.ok(
+    resMissingExcerpts.issues.some((e) => e.message.includes("excerpts")),
+    JSON.stringify(resMissingExcerpts.issues),
+  );
+  const badVersion = structuredClone(v3);
+  badVersion.version = 4;
+  assert.equal(validator.validate(badVersion).verdict, "invalid");
+});

@@ -3820,14 +3820,21 @@
       "phase": 2,
       "epic": "P2-E19",
       "title": "产品版本退役契约收口（OpenAPI 0.80.0 / Publication V3 / FAQ V3 / Search / Events）与迁移 0060",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-EXIT",
         "P2-T079"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T080.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T080.md",
+      "baseline": "main@bc8a3516",
+      "started_at": "2026-11-23",
+      "completed_at": "2026-11-23",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T080.md"
+      ]
     },
     {
       "id": "P2-T081",

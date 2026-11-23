@@ -11,8 +11,16 @@ export const schemaPath = new URL(
   "../packages/publication-schema/faq-payload.schema.json",
   import.meta.url,
 );
+export const schemaPathV3 = new URL(
+  "../packages/publication-schema/faq-payload-v3.schema.json",
+  import.meta.url,
+);
 export const examplePath = new URL(
   "../packages/publication-schema/examples/faq-payload.json",
+  import.meta.url,
+);
+export const examplePathV3 = new URL(
+  "../packages/publication-schema/examples/faq-payload-v3.json",
   import.meta.url,
 );
 const kdocPath = new URL(
@@ -34,8 +42,20 @@ export function compileFaqPayload(
   return ajv.compile(schema);
 }
 
+/** @param {any} [schema] @param {any} [kdoc] */
+export function compileFaqPayloadV3(
+  schema = JSON.parse(readFileSync(schemaPathV3, "utf8")),
+  kdoc = JSON.parse(readFileSync(kdocPath, "utf8")),
+) {
+  return compileFaqPayload(schema, kdoc);
+}
+
 export function loadFaqPayloadExample() {
   return JSON.parse(readFileSync(examplePath, "utf8"));
+}
+
+export function loadFaqPayloadV3Example() {
+  return JSON.parse(readFileSync(examplePathV3, "utf8"));
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -45,7 +65,25 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
     console.error(JSON.stringify(validate.errors, null, 2));
     process.exit(1);
   }
+  const validateV3 = compileFaqPayloadV3();
+  const exampleV3 = loadFaqPayloadV3Example();
+  if (!validateV3(exampleV3)) {
+    console.error(JSON.stringify(validateV3.errors, null, 2));
+    process.exit(1);
+  }
+  if (
+    validateV3({ ...exampleV3, applicableProductVersionIds: ["product-1"] })
+  ) {
+    console.error(
+      "FAIL: FAQ payload V3 must reject retired applicableProductVersionIds.",
+    );
+    process.exit(1);
+  }
+  if (validateV3({ ...exampleV3, version: 2 })) {
+    console.error("FAIL: FAQ payload V3 must reject retired version 2.");
+    process.exit(1);
+  }
   console.log(
-    "PASS: FAQ payload example validates against the closed V1 envelope and KDoc V1.",
+    "PASS: FAQ payload V1 & V3 examples validate against closed envelopes and KDoc V1 (V3 rejects applicableProductVersionIds and version 2).",
   );
 }

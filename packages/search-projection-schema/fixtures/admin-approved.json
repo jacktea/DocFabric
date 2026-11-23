@@ -15,7 +15,6 @@
   "title": "User Guide",
   "bodyText": "Reference for every AirPLM screen and permission.",
   "audience": "Partner",
-  "applicableProductVersionIds": ["airplm-v1", "airplm-v2"],
   "ownerUserId": null,
   "updatedAt": "2026-10-30T23:59:59.999999Z"
 }

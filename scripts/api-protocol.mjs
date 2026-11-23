@@ -26,7 +26,6 @@ function listIdentity(item) {
     item.userId ??
     item.documentId ??
     item.nodeId ??
-    item.versionId ??
     item.spaceId ??
     item.projectId ??
     item.id
@@ -346,7 +345,6 @@ export function checkResponseSemantics(operation, status, input) {
         "updateFaqCategory",
         "replaceFaqCategoryAssignments",
         "updatePermissions",
-        "updateProjectVersion",
         "updateAsset",
         "renameAssetFolder",
         "moveAssets",
@@ -820,7 +818,6 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       for (const key of [
         operationId === "saveFaqWorkingCopy" ? "question" : "title",
         "audience",
-        "applicableProductVersionIds",
         operationId === "saveFaqWorkingCopy" ? "answer" : "body",
       ])
         if (canonical(body[key]) !== canonical(request.body[key]))
@@ -857,16 +854,6 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       body.documentId === request.path?.documentId
     )
       errors.push("Duplicated Document must allocate a new identity");
-    if (
-      ["getProjectVersion", "updateProjectVersion"].includes(operationId) &&
-      body.versionId !== request.path?.versionId
-    )
-      errors.push("Version response identity mismatch");
-    if (
-      operationId === "createProjectVersion" &&
-      body.projectId !== request.path?.projectId
-    )
-      errors.push("Version parent differs from creation path");
     if (
       ["getAsset", "updateAsset"].includes(operationId) &&
       body.assetId !== request.path?.assetId
@@ -993,11 +980,6 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           item.spaceId !== request.path?.spaceId
         )
           errors.push("list Space scope mismatch");
-        if (
-          operationId === "listProjectVersions" &&
-          item.projectId !== request.path?.projectId
-        )
-          errors.push("list Project scope mismatch");
         if (
           operationId === "listAssets" &&
           item.projectId !== request.path?.projectId

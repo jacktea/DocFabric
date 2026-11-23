@@ -49,6 +49,15 @@ test("private event/audit contract rejects secrets, incomplete identities and un
       e.operation = "publish";
     },
     (e) => {
+      e.operation = "version-create";
+    },
+    (e) => {
+      e.operation = "version-update";
+    },
+    (e) => {
+      e.target.kind = "project_version";
+    },
+    (e) => {
       e.actorId = "";
     },
     (e) => {

@@ -115,13 +115,11 @@ function suite(db) {
     `INSERT INTO organizations(id,name) VALUES ('org','Org');
 INSERT INTO users(id,display_name) VALUES ('user','User'),('user2','User 2');
 INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1'),('project2','org','Project 2','en-US','meta_2');
-INSERT INTO project_versions(id,project_id,key,name) VALUES ('v1','project','v1','V1'),('v2','project','v2','V2'),('pv2','project2','pv2','PV2');
-UPDATE projects SET default_product_version_id='v1' WHERE id='project';
 INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space'),('space2','project','Space 2'),('space3','project2','P2 Space');
 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
 INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,document_id,metadata_version) VALUES ('col_a','space','folder',NULL,1,'A',NULL,'sn_a'),('col_b','space','folder',NULL,2,'B',NULL,'sn_b'),('col_c','space2','folder',NULL,1,'C',NULL,'sn_c'),('doc','space','document',NULL,3,NULL,'doc','sn_doc');
 INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US'),('doc','zh-CN');
-INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}'),('doc','zh-CN','draft_1','标题','Public','["v1"]','${literal}');
+INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES ('doc','en-US','draft_1','Title','Public','${literal}'),('doc','zh-CN','draft_1','标题','Public','${literal}');
 INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('asset','project','Image','alt');
 INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');`,
   );
@@ -763,14 +761,6 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      "UPDATE projects SET default_product_version_id='pv2' WHERE id='project';",
-      false,
-    ),
-    /violates foreign key/,
-  );
-  assert.match(
-    query(
-      db,
       "INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc2','project2','space','doc_2');",
       false,
     ),
@@ -910,19 +900,19 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',5,'draft_1','Title','Public','["v1"]','${literal}');`,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES ('doc','en-US',5,'draft_1','Title','Public','${literal}');`,
       false,
     ),
     /must be exactly the current maximum plus one/,
   );
   query(
     db,
-    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,1,version,title,audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
+    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) SELECT document_id,locale,1,version,title,audience,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
   );
   assert.match(
     query(
       db,
-      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',1,'draft_1','Title','Public','["v1"]','${literal}');`,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES ('doc','en-US',1,'draft_1','Title','Public','${literal}');`,
       false,
     ),
     /must be exactly the current maximum plus one/,
@@ -930,18 +920,18 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US',3,'draft_1','Title','Public','["v1"]','${literal}');`,
+      `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES ('doc','en-US',3,'draft_1','Title','Public','${literal}');`,
       false,
     ),
     /must be exactly the current maximum plus one/,
   );
   query(
     db,
-    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,2,version,title,audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
+    "INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) SELECT document_id,locale,2,version,title,audience,body FROM document_working_copies WHERE document_id='doc' AND locale='en-US';",
   );
   query(
     db,
-    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT 'doc','en-US',n,'draft_1','Title','Public','["v1"]','${literal}' FROM generate_series(3,4) AS n;`,
+    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) SELECT 'doc','en-US',n,'draft_1','Title','Public','${literal}' FROM generate_series(3,4) AS n;`,
   );
   assert.match(
     query(
@@ -1811,18 +1801,28 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b128\b/, // Includes SiteRuntimes, create-request idempotency and reference-diagnostic tables.
+      /\b125\b/, // Retires 3 product-version tables in 0060 from 128.
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT to_regclass('public.project_versions') IS NULL
+            AND to_regclass('public.project_version_create_requests') IS NULL
+            AND to_regclass('public.project_version_list_snapshots') IS NULL
+            AND NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_version_status');`,
+      ),
+      "t",
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source
     // kinds and never re-index content); 0052 adds site_entrypoint on
-    // site_entrypoints.
+    // site_entrypoints; 0060 drops project_versions (removing 1 z_core_change).
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "43",
+      "42",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -1872,7 +1872,9 @@ try {
     // storage layer and derives the frozen rule-10 numerator from the total.
     query(
       db,
-      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','metric-zero',0),('admin','project','metric-hit',5);`,
+      `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','metric-zero',0),('admin','project','metric-hit',5);
+INSERT INTO search_query_metrics(surface,project_id,query_text,space_filter,result_total) VALUES ('admin','project','metric-space','space',2);
+INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,locale_filter,result_total) VALUES ('reader','site','pub','reader-locale','en',1);`,
     );
     assert.equal(
       query(
@@ -1889,6 +1891,8 @@ SELECT zero_result FROM search_query_metrics WHERE project_id='project' AND quer
       `INSERT INTO search_query_metrics(surface,query_text,result_total) VALUES ('admin','admin-without-project',0)`,
       `INSERT INTO search_query_metrics(surface,project_id,site_id,publication_id,query_text,result_total) VALUES ('reader','project','site','pub','reader-with-project',0)`,
       `INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,kind_filter,result_total) VALUES ('reader','site','pub','reader-with-filter','document',0)`,
+      `INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,editorial_state_filter,result_total) VALUES ('reader','site','pub','reader-with-state','draft',0)`,
+      `INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,space_filter,result_total) VALUES ('reader','site','pub','reader-with-space','space',0)`,
       `INSERT INTO search_query_metrics(surface,site_id,query_text,result_total) VALUES ('reader','site','reader-without-publication',0)`,
       `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','   ',0)`,
       `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','negative',-1)`,
@@ -1937,7 +1941,7 @@ INSERT INTO analytics_daily_searches(day,surface,site_id,publication_id,searches
       db,
       `INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq','project','fq_1'),('faq_arch','project2','fq_2');
 INSERT INTO faq_variants(faq_id,locale,editorial_version) VALUES ('faq','en-US','fv_1'),('faq_arch','en-US','fv_2');
-INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US','fq_1','Question','Public','["v1"]','${literal}'),('faq_arch','en-US','fq_2','Question','Public','["v1"]','${literal}');`,
+INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES ('faq','en-US','fq_1','Question','Public','${literal}'),('faq_arch','en-US','fq_2','Question','Public','${literal}');`,
     );
     assert.match(
       query(db, `UPDATE faqs SET project_id='project2' WHERE id='faq'`, false),
@@ -1962,14 +1966,14 @@ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicabl
     assert.match(
       query(
         db,
-        `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US',2,'fq_1','Question','Public','["v1"]','${literal}')`,
+        `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES ('faq','en-US',2,'fq_1','Question','Public','${literal}')`,
         false,
       ),
       /current maximum plus one/,
     );
     query(
       db,
-      `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES ('faq','en-US',1,'fq_1','Question','Public','["v1"]','${literal}')`,
+      `INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES ('faq','en-US',1,'fq_1','Question','Public','${literal}')`,
     );
     for (const sql of [
       `UPDATE faq_revisions SET question='Changed' WHERE faq_id='faq' AND locale='en-US' AND revision_no=1`,
@@ -2154,9 +2158,9 @@ INSERT INTO faq_category_assignments(faq_id,category_id) VALUES
       db,
       `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
  ('project5','org','Project 5','en-US','meta_5'),('project6','org','Project 6','en-US','meta_6');
-INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,metadata_version) VALUES
- ('api5','project5','airplm-public-api','AirPLM Public API','Public API','[]','av_1'),
- ('api6','project6','retired-api','Retired API','', '[]','av_6');
+INSERT INTO api_definitions(id,project_id,slug,name,description,metadata_version) VALUES
+ ('api5','project5','airplm-public-api','AirPLM Public API','Public API','av_1'),
+ ('api6','project6','retired-api','Retired API','','av_6');
 INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
  ('api5',1,'3.1.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('a',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','user'),
  ('api5',2,'3.2.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('b',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"warning","errorCount":0,"warningCount":1,"suggestionCount":0,"diagnostics":[{"severity":"warning","path":"#/paths","message":"empty"}]}','user');`,
@@ -2253,14 +2257,6 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
         false,
       ),
       /Project is archived/,
-    );
-    assert.match(
-      query(
-        db,
-        `INSERT INTO api_definitions(id,project_id,slug,name,applicable_product_version_ids,metadata_version) VALUES ('api_badjson','project5','bad-json','Bad','{}','av_bad')`,
-        false,
-      ),
-      /check constraint/,
     );
 
     // P3-T020: 0052 SiteRuntimes, Site org/slug uniqueness and SiteEntrypoint guards.

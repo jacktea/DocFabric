@@ -1,0 +1,44 @@
+{
+  "schema": "faq-payload",
+  "version": 3,
+  "projectId": "airplm",
+  "faqId": "faq-sign-in",
+  "revision": 1,
+  "locale": {
+    "target": "en",
+    "actual": "en",
+    "fallback": false
+  },
+  "question": "How do I sign in?",
+  "audience": "Public",
+  "answer": {
+    "schema": "kdoc",
+    "version": 1,
+    "type": "document",
+    "content": [
+      {
+        "type": "paragraph",
+        "id": "faq-ans-1",
+        "content": [
+          {
+            "type": "text",
+            "text": "Use your organization email address or SSO provider."
+          }
+        ]
+      }
+    ]
+  },
+  "bindings": {
+    "assets": [],
+    "snippets": [],
+    "documents": [],
+    "apis": []
+  },
+  "categories": [
+    {
+      "categoryId": "fct-account",
+      "name": "Account",
+      "sortOrder": 1
+    }
+  ]
+}

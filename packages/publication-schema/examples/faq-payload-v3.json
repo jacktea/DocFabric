@@ -1,0 +1,30 @@
+{
+  "schema": "faq-payload",
+  "version": 3,
+  "projectId": "project-1",
+  "faqId": "faq-1",
+  "revision": 7,
+  "locale": {
+    "target": "en",
+    "actual": "en",
+    "fallback": false
+  },
+  "question": "How do I sign in?",
+  "audience": "Customer",
+  "answer": {
+    "schema": "kdoc",
+    "version": 1,
+    "type": "document",
+    "content": [
+      {
+        "type": "paragraph",
+        "id": "block-1",
+        "content": [
+          { "type": "text", "text": "Use the account you already have." }
+        ]
+      }
+    ]
+  },
+  "bindings": { "assets": [], "snippets": [], "documents": [], "apis": [] },
+  "categories": [{ "categoryId": "fct-1", "name": "Account", "sortOrder": 1 }]
+}
