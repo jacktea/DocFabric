@@ -229,7 +229,6 @@ type duplicateWorkingCopySource struct {
 	locale   string
 	title    string
 	audience string
-	versions []byte
 	body     any
 }
 
@@ -388,7 +387,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		reqPos = &parsedPos
 	}
 
-	rows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.title,w.audience,w.applicable_product_version_ids,w.body
+	rows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.title,w.audience,w.body
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=$1
@@ -400,7 +399,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	for rows.Next() {
 		var item duplicateWorkingCopySource
 		var rawBody []byte
-		if err = rows.Scan(&item.locale, &item.title, &item.audience, &item.versions, &rawBody); err != nil {
+		if err = rows.Scan(&item.locale, &item.title, &item.audience, &rawBody); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -554,7 +553,6 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		locale   string
 		title    string
 		audience string
-		versions []byte
 		bodyJSON []byte
 	}
 	prepared := make([]preparedVariant, 0, len(selectedVariants))
@@ -578,7 +576,6 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 			locale:   v.locale,
 			title:    newTitle,
 			audience: v.audience,
-			versions: v.versions,
 			bodyJSON: bodyBytes,
 		})
 	}
@@ -599,8 +596,8 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, newDocID, item.locale); err != nil {
 			return nil, err
 		}
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES($1,$2,$3,$4,$5,$6,$7)`, newDocID, item.locale, randomSecretToken(), item.title, item.audience, item.versions, item.bodyJSON); err != nil {
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6)`, newDocID, item.locale, randomSecretToken(), item.title, item.audience, item.bodyJSON); err != nil {
 			return nil, err
 		}
 	}
@@ -689,7 +686,7 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 	}
 
 	for k := range body {
-		if !slices.Contains([]string{"locale", "copyFromLocale", "copyBasis", "title", "audience", "applicableProductVersionIds", "body"}, k) {
+		if !slices.Contains([]string{"locale", "copyFromLocale", "copyBasis", "title", "audience", "body"}, k) {
 			return invalid(""), nil
 		}
 	}
@@ -732,7 +729,6 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 	}
 
 	var title, audience string
-	var versions []string
 	var docBody any
 
 	if copyFromLocale != nil {
@@ -752,23 +748,20 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		if copyBasis != nil {
 			basis = *copyBasis
 		}
-		var rawVersions, rawBody []byte
+		var rawBody []byte
 		if basis == "approved_revision" {
 			if approvedRev == nil {
 				return invalid("/copyBasis"), nil
 			}
-			err = s.tx.QueryRow(s.ctx, `SELECT title,audience,applicable_product_version_ids,body
+			err = s.tx.QueryRow(s.ctx, `SELECT title,audience,body
  FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3`,
-				docID, srcLocale, *approvedRev).Scan(&title, &audience, &rawVersions, &rawBody)
+				docID, srcLocale, *approvedRev).Scan(&title, &audience, &rawBody)
 		} else {
-			err = s.tx.QueryRow(s.ctx, `SELECT title,audience,applicable_product_version_ids,body
+			err = s.tx.QueryRow(s.ctx, `SELECT title,audience,body
  FROM document_working_copies WHERE document_id=$1 AND locale=$2`,
-				docID, srcLocale).Scan(&title, &audience, &rawVersions, &rawBody)
+				docID, srcLocale).Scan(&title, &audience, &rawBody)
 		}
 		if err != nil {
-			return nil, err
-		}
-		if err = json.Unmarshal(rawVersions, &versions); err != nil {
 			return nil, err
 		}
 		if err = json.Unmarshal(rawBody, &docBody); err != nil {
@@ -791,16 +784,6 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 				return invalid("/audience"), nil
 			}
 			audience = parsedAud
-		}
-		if rawVers, hasVers := body["applicableProductVersionIds"]; hasVers {
-			var parsedVers []string
-			if rawVers == nil || string(rawVers) == "null" || json.Unmarshal(rawVers, &parsedVers) != nil || parsedVers == nil {
-				return invalid("/applicableProductVersionIds"), nil
-			}
-			if reject, err = s.validateDocumentVersions(projectID, parsedVers); reject != nil || err != nil {
-				return reject, err
-			}
-			versions = parsedVers
 		}
 		if rawOverrideBody, hasOverrideBody := body["body"]; hasOverrideBody {
 			if rawOverrideBody == nil || string(rawOverrideBody) == "null" || json.Unmarshal(rawOverrideBody, &docBody) != nil {
@@ -833,23 +816,6 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		if json.Unmarshal(rawAud, &audience) != nil || !slices.Contains([]string{"Public", "Customer", "Partner", "Internal", "Private"}, audience) {
 			return invalid("/audience"), nil
 		}
-		versions = []string{}
-		if rawVers, hasVers := body["applicableProductVersionIds"]; hasVers {
-			if rawVers == nil || string(rawVers) == "null" || json.Unmarshal(rawVers, &versions) != nil || versions == nil {
-				return invalid("/applicableProductVersionIds"), nil
-			}
-		} else {
-			var defaultID *string
-			if err = s.tx.QueryRow(s.ctx, "SELECT default_product_version_id FROM projects WHERE id=$1", projectID).Scan(&defaultID); err != nil {
-				return nil, err
-			}
-			if defaultID != nil {
-				versions = append(versions, *defaultID)
-			}
-		}
-		if reject, err = s.validateDocumentVersions(projectID, versions); reject != nil || err != nil {
-			return reject, err
-		}
 		rawBody, hasBody := body["body"]
 		if !hasBody || rawBody == nil || string(rawBody) == "null" || json.Unmarshal(rawBody, &docBody) != nil {
 			return invalid("/body"), nil
@@ -872,10 +838,9 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
 		return nil, err
 	}
-	versionsJSON, _ := json.Marshal(versions)
 	bodyJSON, _ := json.Marshal(docBody)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES($1,$2,$3,$4,$5,$6,$7)`, docID, targetLocale, randomSecretToken(), title, audience, versionsJSON, bodyJSON); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6)`, docID, targetLocale, randomSecretToken(), title, audience, bodyJSON); err != nil {
 		return nil, err
 	}
 	newMetaVersion := randomSecretToken()

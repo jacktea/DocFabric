@@ -3841,13 +3841,20 @@
       "phase": 2,
       "epic": "P2-E19",
       "title": "Core 项目与内容模块退役产品版本（Version / Project / Document / FAQ / API）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T080"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T081.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T081.md",
+      "baseline": "codex/retire-product-versions@02ee3edf",
+      "started_at": "2026-11-23",
+      "completed_at": "2026-11-23",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T081.md"
+      ]
     },
     {
       "id": "P2-T082",

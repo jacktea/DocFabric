@@ -178,7 +178,7 @@ func TestRevisionsIntegration(t *testing.T) {
 	}
 	save := func(text string) liveProjectResult {
 		w := read("re", "/draft")
-		r := request(0, "PUT", base+"/draft?locale=en", "re", encode(map[string]any{"expectedApprovedRevision": w.body["approvedRevision"], "title": text, "audience": "Internal", "applicableProductVersionIds": []string{}, "body": body(text)}), map[string]string{"If-Match": w.etag})
+		r := request(0, "PUT", base+"/draft?locale=en", "re", encode(map[string]any{"expectedApprovedRevision": w.body["approvedRevision"], "title": text, "audience": "Internal", "body": body(text)}), map[string]string{"If-Match": w.etag})
 		want(r, 200, "")
 		return r
 	}

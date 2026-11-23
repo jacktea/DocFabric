@@ -58,7 +58,7 @@ func TestSpacesIntegration(t *testing.T) {
  INSERT INTO space_role_grants VALUES('spb','sv','viewer'),('spb','sg','editor');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('spd1','spj','spd','d1');
  INSERT INTO document_variants VALUES('spd1','en','draft',NULL,NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('spd1','en',1,'dw1','Approved guide','Public','[]'::jsonb,'{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"fixed"}]}]}'::jsonb);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('spd1','en',1,'dw1','Approved guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"fixed"}]}]}'::jsonb);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='spd1';`)
 	tokens := map[string]string{"historical": "legacy-space-upgrade-" + strings.Repeat("h", 30)}
 	for i, user := range []string{"saw", "sv", "se", "sorg", "sfx", "sg"} {

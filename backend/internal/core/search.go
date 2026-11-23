@@ -93,10 +93,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return invalid("/editorialState"), nil
 	}
 
-	if r.Params.ProductVersionId != nil && !idPattern.MatchString(*r.Params.ProductVersionId) {
-		return invalid("/productVersionId"), nil
-	}
-
 	// The frozen rule-10 unit is a non-empty search term. A filter-only
 	// browse is answered honestly but is not a search, so it is not recorded
 	// and does not enter the zero-result-rate denominator (ADR-031).
@@ -157,7 +153,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			KindFilter:           optionalMetricFilter(r.Params.Kind),
 			EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
 			SpaceFilter:          targetSingleSpace,
-			ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
 			ResultTotal:          0,
 		})
 		return &projectResponse{
@@ -303,9 +298,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 	if r.Params.EditorialState != nil {
 		sharedClauses = append(sharedClauses, fmt.Sprintf("editorialState = %q", string(*r.Params.EditorialState)))
-	}
-	if r.Params.ProductVersionId != nil {
-		sharedClauses = append(sharedClauses, fmt.Sprintf("applicableProductVersionIds = %q", string(*r.Params.ProductVersionId)))
 	}
 
 	faqClause := "kind = \"faq\""
@@ -502,17 +494,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			}
 		}
 
-		appVersions := make([]coreapi.Id, len(hit.ApplicableProductVersion))
-		appVersionKeys := make([]string, len(hit.ApplicableProductVersion))
-		for i, v := range hit.ApplicableProductVersion {
-			appVersions[i] = coreapi.Id(v)
-			if k, ok := versionKeys[v]; ok && k != "" {
-				appVersionKeys[i] = k
-			} else {
-				appVersionKeys[i] = v
-			}
-		}
-
 		var spaceID, documentID, faqID, apiDefinitionID *coreapi.Id
 		var spaceName, apiDefinitionName nullable.Nullable[string]
 		if hit.SpaceID != "" {
@@ -607,35 +588,33 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		}
 
 		item := coreapi.ProjectSearchHit{
-			IndexId:                      hit.IndexID,
-			DocumentKey:                  hit.DocumentKey,
-			Kind:                         coreapi.ProjectSearchHitKind(hit.Kind),
-			ProjectId:                    coreapi.Id(hit.ProjectID),
-			SpaceId:                      spaceID,
-			SpaceName:                    spaceName,
-			DocumentId:                   documentID,
-			FaqId:                        faqID,
-			FaqCategoryIds:               faqCategoryIDs,
-			FaqCategoryNames:             faqCategoryNames,
-			ApiDefinitionId:              apiDefinitionID,
-			ApiDefinitionName:            apiDefinitionName,
-			DefinitionRevision:           definitionRevision,
-			ApiVersion:                   apiVersion,
-			OpenapiVersion:               openapiVersion,
-			Lifecycle:                    lifecycle,
-			ValidationState:              validationState,
-			Locale:                       locale,
-			EditorialState:               editorialState,
-			WorkingCopyVersion:           workingCopyVersion,
-			ApprovedRevision:             approvedRev,
-			ReviewRevision:               reviewRev,
-			Title:                        hit.Title,
-			BodySnippet:                  bodySnippet,
-			Audience:                     audience,
-			ApplicableProductVersionIds:  appVersions,
-			ApplicableProductVersionKeys: &appVersionKeys,
-			OwnerUserId:                  ownerUser,
-			UpdatedAt:                    updatedAt,
+			IndexId:            hit.IndexID,
+			DocumentKey:        hit.DocumentKey,
+			Kind:               coreapi.ProjectSearchHitKind(hit.Kind),
+			ProjectId:          coreapi.Id(hit.ProjectID),
+			SpaceId:            spaceID,
+			SpaceName:          spaceName,
+			DocumentId:         documentID,
+			FaqId:              faqID,
+			FaqCategoryIds:     faqCategoryIDs,
+			FaqCategoryNames:   faqCategoryNames,
+			ApiDefinitionId:    apiDefinitionID,
+			ApiDefinitionName:  apiDefinitionName,
+			DefinitionRevision: definitionRevision,
+			ApiVersion:         apiVersion,
+			OpenapiVersion:     openapiVersion,
+			Lifecycle:          lifecycle,
+			ValidationState:    validationState,
+			Locale:             locale,
+			EditorialState:     editorialState,
+			WorkingCopyVersion: workingCopyVersion,
+			ApprovedRevision:   approvedRev,
+			ReviewRevision:     reviewRev,
+			Title:              hit.Title,
+			BodySnippet:        bodySnippet,
+			Audience:           audience,
+			OwnerUserId:        ownerUser,
+			UpdatedAt:          updatedAt,
 			Highlights: coreapi.ProjectSearchHighlights{
 				Title:    highTitle,
 				BodyText: highBody,
@@ -703,7 +682,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		KindFilter:           optionalMetricFilter(r.Params.Kind),
 		EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
 		SpaceFilter:          targetSingleSpace,
-		ProductVersionFilter: optionalMetricFilter(r.Params.ProductVersionId),
 		ResultTotal:          total,
 	})
 

@@ -187,7 +187,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		authChangePassword := r.Method == "POST" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "password"
 		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
-		projectVersions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		spaceOwnerCandidates := len(segment) == 3 && segment[0] == "projects" && segment[2] == "space-owner-candidates" && r.Method == "GET"
 		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
@@ -199,7 +198,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		documentVariants := len(segment) == 3 && segment[0] == "documents" && segment[2] == "variants" && r.Method == "POST"
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
-		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		projectAnalytics := len(segment) == 3 && segment[0] == "projects" && segment[2] == "analytics" && r.Method == "GET"
 		projectGovernance := len(segment) == 3 && segment[0] == "projects" && segment[2] == "governance" && r.Method == "GET"
@@ -230,9 +228,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || projectVersions || spaceSingle || spaceArchive ||
+		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceFolders || spaceNodeSingle ||
-			documentSingle || documentDuplicate || documentVariants || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
+			documentSingle || documentDuplicate || documentVariants || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -957,30 +955,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitListProjectGovernanceResponse(w)
 			}
-		case projectVersions && r.Method == "GET":
-			result, e := a.ListProjectVersions(ctx, coreapi.ListProjectVersionsRequestObject{ProjectId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitListProjectVersionsResponse(w)
-			}
-		case projectVersions:
-			result, e := a.CreateProjectVersion(ctx, coreapi.CreateProjectVersionRequestObject{ProjectId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitCreateProjectVersionResponse(w)
-			}
-		case versionSingle && r.Method == "GET":
-			result, e := a.GetProjectVersion(ctx, coreapi.GetProjectVersionRequestObject{VersionId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitGetProjectVersionResponse(w)
-			}
-		case versionSingle:
-			result, e := a.UpdateProjectVersion(ctx, coreapi.UpdateProjectVersionRequestObject{VersionId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitUpdateProjectVersionResponse(w)
-			}
 		case spaceOwnerCandidates:
 			result, e := a.ListSpaceOwnerCandidates(ctx, coreapi.ListSpaceOwnerCandidatesRequestObject{ProjectId: segment[1]})
 			err = e
@@ -1222,18 +1196,6 @@ func (p *projectResponse) VisitListProjectGovernanceResponse(w http.ResponseWrit
 func (p *projectResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
-func (p *projectResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitCreateProjectVersionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitGetProjectVersionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitUpdateProjectVersionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
 
 func (p *projectResponse) VisitGetWorkingCopyResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitSaveWorkingCopyResponse(w http.ResponseWriter) error {
@@ -1355,7 +1317,6 @@ func problem(code string) *projectResponse {
 		"ARCHIVED":                     {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":       {409, "Key already used for another request", "idempotency-key-reused"},
 		"IDEMPOTENCY_IN_PROGRESS":      {409, "Request in progress", "idempotency-in-progress"},
-		"VERSION_KEY_EXISTS":           {409, "Version key already exists", "version-key-exists"},
 		"API_DEFINITION_SLUG_EXISTS":   {409, "API definition slug already exists", "api-definition-slug-exists"},
 		"API_DEFINITION_HAS_REVISIONS": {409, "API definition has revisions", "api-definition-has-revisions"},
 		"RESOURCE_CONFLICT":            {412, "Resource changed", "resource-conflict"},
@@ -1486,10 +1447,6 @@ func parseSearchProjectParams(q url.Values) coreapi.SearchProjectParams {
 	if q.Has("editorialState") {
 		v := coreapi.SearchProjectParamsEditorialState(q.Get("editorialState"))
 		params.EditorialState = &v
-	}
-	if q.Has("productVersionId") {
-		v := q.Get("productVersionId")
-		params.ProductVersionId = &v
 	}
 	if q.Has("offset") {
 		if val, err := strconv.Atoi(q.Get("offset")); err == nil {

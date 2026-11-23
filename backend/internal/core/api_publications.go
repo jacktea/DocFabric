@@ -223,7 +223,6 @@ func (s *projectSession) resolveApiFunnel(set apiSourceSet, draft coreapi.SiteDr
 		Entries:                 len(set.eligible) * len(draft.EnabledLocales),
 		NoUsableRevision:        set.missing + set.invalid + set.versionMismat,
 		ExcludedInvalidRevision: set.invalid,
-		ExcludedVersionMismatch: set.versionMismat,
 		ExcludedMissingRevision: set.missing,
 		ArchivedDefinitions:     archived,
 	}
@@ -247,7 +246,6 @@ func (s *projectSession) apiSourceResolution(set apiSourceSet, targets int) core
 		Candidates:              len(set.eligible),
 		NoUsableRevision:        set.missing + set.invalid + set.versionMismat,
 		ExcludedInvalidRevision: set.invalid,
-		ExcludedVersionMismatch: set.versionMismat,
 		ExcludedMissingRevision: set.missing,
 		ArchivedDefinitions:     archived,
 		PublishedRevisions:      len(set.eligible) * targets,

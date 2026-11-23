@@ -273,13 +273,9 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		SiteId: id, ProjectId: project,
 		DefaultLocale: r.site.Draft.DefaultLocale, FallbackLocale: r.site.Draft.FallbackLocale,
 		MissingLocalePolicy: coreapi.SiteSourceResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
-		ProductVersionId:    r.site.Draft.ProductVersionId,
 		ArchivedSpaces:      []string{}, Sources: []coreapi.SiteSourceResolutionEntry{}, Locales: []coreapi.LocaleResolution{},
 	}
 	productVersion := ""
-	if !r.site.Draft.ProductVersionId.IsNull() {
-		productVersion, _ = r.site.Draft.ProductVersionId.Get()
-	}
 	faqSet, err := s.faqSourceCandidates(project, entries)
 	if err != nil {
 		return nil, err
@@ -512,8 +508,6 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 				out.ExcludedArchivedVariant++
 			case !v.approved:
 				out.HiddenNoApprovedRevision++
-			case !applicableAt[key][document]:
-				out.ExcludedVersionMismatch++
 			}
 		}
 		result.Locales = append(result.Locales, out)

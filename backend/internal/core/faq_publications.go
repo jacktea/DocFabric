@@ -226,9 +226,6 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 
 	defaultKey := normalizeLocale(draft.DefaultLocale)
 	productVersion := ""
-	if !draft.ProductVersionId.IsNull() {
-		productVersion, _ = draft.ProductVersionId.Get()
-	}
 	covers := func(info faqVariantInfo) bool {
 		if productVersion == "" {
 			return true
@@ -291,8 +288,6 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
 				f.summary.ExcludedArchivedVariant++
 			case !info.approved:
 				f.summary.HiddenNoApprovedRevision++
-			default:
-				f.summary.ExcludedVersionMismatch++
 			}
 			f.summary.Hidden++
 			f.hidden[key] = append(f.hidden[key], map[string]any{
@@ -321,7 +316,6 @@ func faqSourceResolution(summary coreapi.PublicationSnapshotFaqSummary) coreapi.
 		Hidden:                   summary.Hidden,
 		HiddenMissingLocale:      summary.HiddenMissingLocale,
 		HiddenNoApprovedRevision: summary.HiddenNoApprovedRevision,
-		ExcludedVersionMismatch:  summary.ExcludedVersionMismatch,
 		ExcludedArchivedVariant:  summary.ExcludedArchivedVariant,
 		ArchivedCategories:       archived,
 	}

@@ -57,9 +57,6 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
   ('dap','dao','Authoring Project','en','dapm1'),
   ('dapa','dao','Archived Authoring Project','en','dapm2'),
   ('dafp','dafo','Foreign Authoring Project','en','dapm3');
- INSERT INTO project_versions(id,project_id,key,name) VALUES
-  ('dav1','dap','v1.0','v1.0'),('dav2','dap','v2.0','v2.0'),('davf','dafp','vf','vf');
- UPDATE projects SET default_product_version_id='dav1' WHERE id='dap';
  INSERT INTO project_memberships VALUES
   ('dap','daa','administrator'),('dap','dae','editor'),('dap','dar','reviewer'),('dap','dav','viewer'),
   ('dap','dadoconly','viewer'),('dapa','daa','administrator'),('dafp','daf','administrator');
@@ -253,11 +250,10 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 
 		// Add second locale and approve revision 1 for en so we verify duplicate reads WorkingCopy.
 		want(request("POST", "/documents/"+d1ID+"/variants", "dae", map[string]any{
-			"locale":                      "zh-CN",
-			"title":                       "快速上手",
-			"audience":                    "Internal",
-			"applicableProductVersionIds": []string{"dav2"},
-			"body":                        kdocText("qs_zh_1", "快速上手正文"),
+			"locale":   "zh-CN",
+			"title":    "快速上手",
+			"audience": "Internal",
+			"body":     kdocText("qs_zh_1", "快速上手正文"),
 		}, map[string]string{"Idempotency-Key": nextKey()}), 201, "")
 
 		// Same-space duplicate with empty JSON {} defaults to sibling immediately after d1, all locales, copyGovernanceOwner=false.
@@ -400,11 +396,10 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 		draftEN := request("GET", "/documents/"+srcID+"/draft?locale=en", "daa", nil, nil)
 		want(draftEN, 200, "")
 		savedEN := request("PUT", "/documents/"+srcID+"/draft?locale=en", "daa", map[string]any{
-			"expectedApprovedRevision":    nil,
-			"title":                       "Rich Source Updated",
-			"audience":                    "Internal",
-			"applicableProductVersionIds": []string{"dav1"},
-			"body":                        richENBody,
+			"expectedApprovedRevision": nil,
+			"title":                    "Rich Source Updated",
+			"audience":                 "Internal",
+			"body":                     richENBody,
 		}, map[string]string{"If-Match": draftEN.etag})
 		want(savedEN, 200, "")
 
@@ -522,11 +517,10 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 
 		// Duplicate is independently editable and can freeze revisions.
 		dupSaved := request("PUT", "/documents/"+dupID+"/draft?locale=en", "dae", map[string]any{
-			"expectedApprovedRevision":    nil,
-			"title":                       "Edited Duplicate",
-			"audience":                    "Public",
-			"applicableProductVersionIds": []string{"dav1"},
-			"body":                        dupDraft.body["body"],
+			"expectedApprovedRevision": nil,
+			"title":                    "Edited Duplicate",
+			"audience":                 "Public",
+			"body":                     dupDraft.body["body"],
 		}, map[string]string{"If-Match": dupDraft.etag})
 		want(dupSaved, 200, "")
 		want(request("POST", "/documents/"+dupID+"/revisions?locale=en", "dae", map[string]any{
@@ -712,11 +706,10 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 
 		// Source document for variant tests
 		doc := request("POST", "/spaces/das/documents", "dae", map[string]any{
-			"locale":                      "en",
-			"title":                       "Approved Title",
-			"audience":                    "Customer",
-			"applicableProductVersionIds": []string{"dav1"},
-			"body":                        kdocText("v_b1", "Approved EN Body"),
+			"locale":   "en",
+			"title":    "Approved Title",
+			"audience": "Customer",
+			"body":     kdocText("v_b1", "Approved EN Body"),
 		}, map[string]string{"Idempotency-Key": nextKey()})
 		want(doc, 201, "")
 		docID := doc.body["documentId"].(string)
@@ -744,11 +737,10 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 		d1 := request("GET", "/documents/"+docID+"/draft?locale=en", "dae", nil, nil)
 		want(d1, 200, "")
 		want(request("PUT", "/documents/"+docID+"/draft?locale=en", "dae", map[string]any{
-			"expectedApprovedRevision":    1,
-			"title":                       "Draft EN Title",
-			"audience":                    "Internal",
-			"applicableProductVersionIds": []string{"dav1", "dav2"},
-			"body":                        kdocText("v_b1", "Draft EN Body"),
+			"expectedApprovedRevision": 1,
+			"title":                    "Draft EN Title",
+			"audience":                 "Internal",
+			"body":                     kdocText("v_b1", "Draft EN Body"),
 		}, map[string]string{"If-Match": d1.etag}), 200, "")
 
 		beforeDoc := request("GET", "/documents/"+docID, "dae", nil, nil)
@@ -779,8 +771,8 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 		if zhDraft.body["title"] != "Draft EN Title" || zhDraft.body["audience"] != "Internal" || zhDraft.body["approvedRevision"] != nil {
 			t.Fatalf("unexpected zh-CN draft cloned from working_copy: %s", zhDraft.raw)
 		}
-		if !reflect.DeepEqual(zhDraft.body["applicableProductVersionIds"], []any{"dav1", "dav2"}) {
-			t.Fatalf("unexpected versions on zh-CN draft: %v", zhDraft.body["applicableProductVersionIds"])
+		if _, has := zhDraft.body["applicableProductVersionIds"]; has {
+			t.Fatalf("unexpected applicableProductVersionIds on zh-CN draft: %v", zhDraft.body["applicableProductVersionIds"])
 		}
 
 		// 2) Copy from approved_revision with title override
@@ -796,8 +788,8 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 		if frDraft.body["title"] != "Titre Approuvé" || frDraft.body["audience"] != "Customer" || frDraft.body["approvedRevision"] != nil {
 			t.Fatalf("unexpected fr-FR draft cloned from approved_revision: %s", frDraft.raw)
 		}
-		if !reflect.DeepEqual(frDraft.body["applicableProductVersionIds"], []any{"dav1"}) {
-			t.Fatalf("unexpected versions on fr-FR draft: %v", frDraft.body["applicableProductVersionIds"])
+		if _, has := frDraft.body["applicableProductVersionIds"]; has {
+			t.Fatalf("unexpected applicableProductVersionIds on fr-FR draft: %v", frDraft.body["applicableProductVersionIds"])
 		}
 		frText := frDraft.body["body"].(map[string]any)["content"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)["text"]
 		if frText != "Approved EN Body" {
@@ -818,7 +810,7 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 			"copyBasis":      "approved_revision",
 		}, map[string]string{"Idempotency-Key": nextKey()}), 422, "VALIDATION_FAILED")
 
-		// 4) Blank creation omitting applicableProductVersionIds inherits project default (dav1), with inline documentLink
+		// 4) Blank creation without retired version fields, with inline documentLink
 		vDE := request("POST", "/documents/"+docID+"/variants", "dae", map[string]any{
 			"locale":   "de-DE",
 			"title":    "Deutscher Entwurf",
@@ -850,16 +842,17 @@ func TestDocumentAuthoringIntegration(t *testing.T) {
 		want(vDE, 201, "")
 		deDraft := request("GET", "/documents/"+docID+"/draft?locale=de-DE", "dae", nil, nil)
 		want(deDraft, 200, "")
-		if !reflect.DeepEqual(deDraft.body["applicableProductVersionIds"], []any{"dav1"}) {
-			t.Fatalf("expected blank creation to inherit project default dav1, got %v", deDraft.body["applicableProductVersionIds"])
+		if _, has := deDraft.body["applicableProductVersionIds"]; has {
+			t.Fatalf("unexpected applicableProductVersionIds on de-DE draft: %v", deDraft.body["applicableProductVersionIds"])
 		}
 
-		// 5) Validation errors (422): invalid KDoc, missing fields on blank, foreign docLink, wrong-locale snippetRef, bad version, unknown copyFromLocale, copyBasis without copyFromLocale
+		// 5) Validation errors (422): invalid KDoc, missing fields on blank, retired applicableProductVersionIds, wrong-locale snippetRef, unknown copyFromLocale, copyBasis without copyFromLocale
 		for _, bad := range []map[string]any{
 			{"locale": "ja-JP", "title": "JP"}, // missing audience & body
 			{"locale": "ja-JP", "title": "JP", "audience": "Public", "body": map[string]any{"bad": true}},
-			{"locale": "ja-JP", "title": "JP", "audience": "Public", "applicableProductVersionIds": []string{"davf"}, "body": kdocText("j1", "ok")},
+			{"locale": "ja-JP", "title": "JP", "audience": "Public", "applicableProductVersionIds": []string{}, "body": kdocText("j1", "ok")},
 			{"locale": "ja-JP", "title": "JP", "audience": "Public", "applicableProductVersionIds": nil, "body": kdocText("j1", "ok")},
+			{"locale": "ja-JP", "copyFromLocale": "en", "applicableProductVersionIds": []string{}},
 			{"locale": "ja-JP", "title": "JP", "audience": "Public", "body": map[string]any{
 				"schema": "kdoc", "version": 1, "type": "document",
 				"content": []any{map[string]any{"type": "snippetRef", "id": "sr1", "attrs": map[string]any{"snippetId": snipID, "revision": 1}}},

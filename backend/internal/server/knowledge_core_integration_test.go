@@ -196,16 +196,6 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 		t.Fatal("project existence leaked")
 	}
 	want(request(0, "getProject", "GET", pp, "", "", nil), 401)
-	versions := []string{}
-	for _, k := range []string{"v1", "v2"} {
-		v := want(request(0, "createProjectVersion", "POST", pp+"/versions", "jca", jsonOf(map[string]any{"key": k, "name": k}), key()), 201)
-		versions = append(versions, v.body["versionId"].(string))
-	}
-	setDefault := func(v string) {
-		p := get("getProject", pp, "jca")
-		want(request(0, "updateProject", "PATCH", pp, "jca", jsonOf(map[string]any{"defaultProductVersionId": v}), map[string]string{"If-Match": p.etag}), 200)
-	}
-	setDefault(versions[0])
 	space := want(request(0, "createSpace", "POST", pp+"/spaces", "jca", `{"name":"Guides"}`, key()), 201)
 	sid := space.body["spaceId"].(string)
 	sp := "/spaces/" + sid
@@ -253,20 +243,11 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	dp := "/documents/" + did
 	draft := func(user string) liveProjectResult { return get("getWorkingCopy", dp+"/draft?locale=en", user) }
 	d := draft("jce")
-	if !reflect.DeepEqual(d.body["applicableProductVersionIds"], []any{versions[0]}) {
-		t.Fatal("default not applied to new document")
-	}
-	setDefault(versions[1])
-	if !reflect.DeepEqual(draft("jce").body, d.body) {
-		t.Fatal("default rewrote existing draft")
-	}
-	second := createDoc(createInput)
-	secondDraft := get("getWorkingCopy", "/documents/"+second.body["documentId"].(string)+"/draft?locale=en", "jce")
-	if !reflect.DeepEqual(secondDraft.body["applicableProductVersionIds"], []any{versions[1]}) {
-		t.Fatal("future default ignored")
+	if _, has := d.body["applicableProductVersionIds"]; has {
+		t.Fatal("unexpected applicableProductVersionIds in draft")
 	}
 	saveBody := func(d liveProjectResult, b any, title string) string {
-		return jsonOf(map[string]any{"title": title, "audience": d.body["audience"], "body": b, "applicableProductVersionIds": d.body["applicableProductVersionIds"], "expectedApprovedRevision": d.body["approvedRevision"]})
+		return jsonOf(map[string]any{"title": title, "audience": d.body["audience"], "body": b, "expectedApprovedRevision": d.body["approvedRevision"]})
 	}
 	save := func(instance int, d liveProjectResult, b any, title string) liveProjectResult {
 		return request(instance, "saveWorkingCopy", "PUT", dp+"/draft?locale=en", "jce", saveBody(d, b, title), map[string]string{"If-Match": d.etag})
@@ -450,15 +431,13 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	// random lowercase API IDs, on the same database locale as real deployments.
 	exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('JcZ','jco','Z','en','a'),('Jca','jco','a','en','b');
  INSERT INTO project_memberships VALUES('JcZ','jca','administrator'),('Jca','jca','administrator');
- INSERT INTO spaces(id,project_id,name) VALUES('JsZ','JcZ','Z'),('Jsa','JcZ','a');
- INSERT INTO project_versions(id,project_id,key,name) VALUES('JvZ','JcZ','Z','Z'),('Jva','JcZ','a','a');`)
+ INSERT INTO spaces(id,project_id,name) VALUES('JsZ','JcZ','Z'),('Jsa','JcZ','a');`)
 	for _, tc := range []struct {
 		op, path, id  string
 		first, second string
 	}{
 		{"listProjects", "/projects?organizationId=jco", "projectId", "JcZ", "Jca"},
 		{"listSpaces", "/projects/JcZ/spaces", "spaceId", "JsZ", "Jsa"},
-		{"listProjectVersions", "/projects/JcZ/versions", "versionId", "JvZ", "Jva"},
 	} {
 		t.Run(tc.op+"_ASCII", func(t *testing.T) {
 			sep := "?"

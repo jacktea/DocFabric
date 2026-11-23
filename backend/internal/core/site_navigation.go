@@ -521,9 +521,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		fallbackKey = normalizeLocale(fallbackValue)
 	}
 	productVersion := ""
-	if !r.site.Draft.ProductVersionId.IsNull() {
-		productVersion, _ = r.site.Draft.ProductVersionId.Get()
-	}
 
 	// Collect every document identity the preview evaluates: palette scopes,
 	// generated subtree trees and manual page links.
@@ -778,13 +775,11 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		}
 		switch {
 		case !has:
-			return unusable(coreapi.NavigationUnusableReasonMissingApprovedTranslation)
+			return unusable(coreapi.MissingApprovedTranslation)
 		case fact.state == "archived":
-			return unusable(coreapi.NavigationUnusableReasonArchivedVariant)
-		case !fact.approved:
-			return unusable(coreapi.NavigationUnusableReasonNoApprovedRevision)
+			return unusable(coreapi.ArchivedVariant)
 		default:
-			return unusable(coreapi.NavigationUnusableReasonVersionMismatch)
+			return unusable(coreapi.NoApprovedRevision)
 		}
 	}
 	// Label cascade: the exact approved revision title that would publish,
@@ -980,7 +975,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		SiteId: id, ProjectId: project,
 		DefaultLocale: r.site.Draft.DefaultLocale, FallbackLocale: r.site.Draft.FallbackLocale,
 		MissingLocalePolicy: coreapi.SiteNavigationResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
-		ProductVersionId:    r.site.Draft.ProductVersionId,
 		Nodes:               resolved, Conflicts: conflictList, LostSources: lost,
 		ArchivedSpaces: archivedList, Available: available,
 	}}, nil

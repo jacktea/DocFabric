@@ -149,9 +149,6 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "publication-history" || operation == "publication-list" || operation == "publication-build-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
-	if operation == "version-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
-	}
 	if operation == "snippet-list" || operation == "snippet-references" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -431,14 +428,6 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		default:
 			err = errors.New("publication health requires a publication identity")
 		}
-	case "version-list":
-		response, err = s.listVersions(id, query)
-	case "version-create":
-		response, err = s.createVersion(id)
-	case "version-get":
-		response, err = s.getVersion(id)
-	case "version-update":
-		response, err = s.updateVersion(id)
 	case "asset-cleanup-get", "asset-cleanup-act":
 		response, err = s.assetCleanup(operation, id, request.(string), query)
 	case "asset-cleanup-latest", "asset-cleanup-start":
@@ -591,20 +580,26 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 	return role, nil, err
 }
 
-const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.default_product_version_id,p.metadata_version,core_project_role(p.id,$2)
+const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.metadata_version,core_project_role(p.id,$2)
  FROM projects p JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2`
 
 func scanProject(row pgx.Row, principal string) (coreapi.Project, string, error) {
 	var p coreapi.Project
 	var version, role string
-	var product *string
-	err := row.Scan(&p.ProjectId, &p.OrganizationId, &p.Name, &p.Lifecycle, &p.DefaultLocale, &product, &version, &role)
-	p.DefaultProductVersionId = nullable.NewNullNullable[string]()
-	if product != nil {
-		p.DefaultProductVersionId = nullable.NewNullableWithValue(*product)
-	}
+	err := row.Scan(&p.ProjectId, &p.OrganizationId, &p.Name, &p.Lifecycle, &p.DefaultLocale, &version, &role)
 	p.Authorization = coreapi.AuthorizationContext{PrincipalId: principal, OrganizationId: p.OrganizationId, ProjectId: p.ProjectId, Role: coreapi.AuthorizationContextRole(role), SpaceId: nullable.NewNullNullable[string]()}
 	return p, version, err
+}
+
+// projectAdminGovernance is the shared Project administrator and archive write boundary.
+func projectAdminGovernance(p coreapi.Project) *projectResponse {
+	if p.Authorization.Role != "administrator" {
+		return problem("FORBIDDEN")
+	}
+	if p.Lifecycle == "archived" {
+		return problem("ARCHIVED")
+	}
+	return nil
 }
 func etag(p coreapi.Project, version string) string {
 	b, _ := json.Marshal(p)
@@ -666,39 +661,14 @@ func (s *projectSession) project(id string, write bool) (*projectResponse, error
 	if headers[0] != etag(p, version) {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	if raw, ok := body["defaultProductVersionId"]; ok {
-		if string(raw) == "null" {
-			p.DefaultProductVersionId = nullable.NewNullNullable[string]()
-		} else {
-			v := field(body, "defaultProductVersionId")
-			// The default initializes only future objects and must stay eligible:
-			// absent, foreign and archived versions are uniform invalid input.
-			var status *string
-			err = s.tx.QueryRow(s.ctx, "SELECT status FROM project_versions WHERE project_id=$1 AND id=$2", id, v).Scan(&status)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return invalid("/defaultProductVersionId"), nil
-			}
-			if err != nil {
-				return nil, err
-			}
-			if status != nil && *status == "archived" {
-				return invalid("/defaultProductVersionId"), nil
-			}
-			p.DefaultProductVersionId = nullable.NewNullableWithValue(v)
-		}
-	}
 	if _, ok := body["name"]; ok {
 		p.Name = field(body, "name")
 	}
 	if _, ok := body["defaultLocale"]; ok {
 		p.DefaultLocale = normalizeLocale(field(body, "defaultLocale"))
 	}
-	var product any
-	if !p.DefaultProductVersionId.IsNull() {
-		product = p.DefaultProductVersionId.MustGet()
-	}
 	version = randomSecretToken()
-	_, err = s.tx.Exec(s.ctx, "UPDATE projects SET name=$2,default_locale=$3,default_product_version_id=$4,metadata_version=$5 WHERE id=$1", id, p.Name, p.DefaultLocale, product, version)
+	_, err = s.tx.Exec(s.ctx, "UPDATE projects SET name=$2,default_locale=$3,metadata_version=$4 WHERE id=$1", id, p.Name, p.DefaultLocale, version)
 	return &projectResponse{status: 200, body: p, etag: etag(p, version)}, err
 }
 func normalizeLocale(s string) string {
@@ -714,7 +684,7 @@ func normalizeLocale(s string) string {
 	return strings.Join(parts, "-")
 }
 func validateBody(body map[string]json.RawMessage, create bool) *projectResponse {
-	allowed := map[string]bool{"name": true, "defaultLocale": true, "defaultProductVersionId": true}
+	allowed := map[string]bool{"name": true, "defaultLocale": true}
 	if create {
 		allowed = map[string]bool{"organizationId": true, "name": true, "defaultLocale": true, "template": true}
 	}
@@ -733,12 +703,9 @@ func validateBody(body map[string]json.RawMessage, create bool) *projectResponse
 			}
 		}
 	}
-	for _, k := range []string{"name", "defaultLocale", "organizationId", "template", "defaultProductVersionId"} {
+	for _, k := range []string{"name", "defaultLocale", "organizationId", "template"} {
 		raw, ok := body[k]
 		if !ok {
-			continue
-		}
-		if k == "defaultProductVersionId" && string(raw) == "null" {
 			continue
 		}
 		var v string

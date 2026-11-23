@@ -54,9 +54,7 @@ func TestDocumentsIntegration(t *testing.T) {
   ('dc1','ds','folder',NULL,1,'One','one','m1'),
   ('dc2','ds','folder',NULL,2,'Two','two','m2'),
   ('dcx','ds2','folder',NULL,1,'Other','other','m3'),
-  ('dcf','dsf','folder',NULL,1,'Foreign','foreign','m4');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('dv1','dp','v1','One','active','m1'),('dv2','dp','v2','Two','maintenance','m1'),('dv3','dp','v3','Archived','archived','m1'),('dvf','dfp','v1','Foreign','active','m1');
- UPDATE projects SET default_product_version_id='dv1' WHERE id='dp';`)
+  ('dcf','dsf','folder',NULL,1,'Foreign','foreign','m4');`)
 	tokens := map[string]string{}
 	for _, u := range []string{"da", "de", "dr", "dv", "dg", "df"} {
 		token := "document-token-" + u + strings.Repeat("x", 40)
@@ -156,13 +154,6 @@ func TestDocumentsIntegration(t *testing.T) {
 	create := func(space, key, user string, body map[string]any) liveProjectResult {
 		return request("POST", "/spaces/"+space+"/documents", user, encode(body), map[string]string{"Idempotency-Key": key})
 	}
-	versions := func(id string) string {
-		var v string
-		if e := pool.QueryRow(ctx, "SELECT applicable_product_version_ids::text FROM document_working_copies WHERE document_id=$1 AND locale='en'", id).Scan(&v); e != nil {
-			t.Fatal(e)
-		}
-		return v
-	}
 	t.Run("slug_allocation_edit_replay_and_permissions", func(t *testing.T) {
 		exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('dslugp','do','Slug scope','en','m1');
  INSERT INTO project_memberships VALUES('dslugp','da','administrator'),('dslugp','dv','viewer');
@@ -251,11 +242,14 @@ func TestDocumentsIntegration(t *testing.T) {
 		r := create("ds", "document-create-key-01", "de", b)
 		want(r, 201, "")
 		firstID = r.body["documentId"].(string)
-		if r.body["spaceId"] != "ds" || r.body["projectId"] != "dp" || r.body["ownerUserId"] != "dv" || versions(firstID) != `["dv1"]` {
+		if r.body["spaceId"] != "ds" || r.body["projectId"] != "dp" || r.body["ownerUserId"] != "dv" {
 			t.Fatal("creation metadata", r.body)
 		}
 		variants := r.body["variants"].([]any)
 		v := variants[0].(map[string]any)
+		if _, has := v["applicableProductVersionIds"]; has {
+			t.Fatal("unexpected applicableProductVersionIds in variant", v)
+		}
 		if len(variants) != 1 || v["locale"] != "en" || v["editorialState"] != "draft" || v["approvedRevision"] != nil || v["reviewRevision"] != nil || v["audience"] != "Public" {
 			t.Fatal(v)
 		}
@@ -264,33 +258,23 @@ func TestDocumentsIntegration(t *testing.T) {
 		if !bytes.Equal(r.raw, got.raw) || r.etag != got.etag {
 			t.Fatal("creation/get disagree")
 		}
-		exec("UPDATE projects SET default_product_version_id='dv2' WHERE id='dp'")
 		// A fresh router/pool-facing API instance proves durable rather than process-local replay.
 		active.Close()
 		active = httptest.NewServer(NewRouter(pool, core.New(pool)))
 		replay := create("ds", "document-create-key-01", "de", b)
 		want(replay, 201, "")
-		if !bytes.Equal(r.raw, replay.raw) || r.etag != replay.etag || versions(firstID) != `["dv1"]` {
-			t.Fatal("replay recomputed initial defaults")
+		if !bytes.Equal(r.raw, replay.raw) || r.etag != replay.etag {
+			t.Fatal("replay diverged")
 		}
 		changed := clone()
 		changed["title"] = "Changed"
 		want(create("ds", "document-create-key-01", "de", changed), 409, "IDEMPOTENCY_KEY_REUSED")
-		for i, selection := range []any{nil, []string{}, []string{"dv1", "dv2", "dv3"}} {
+		for i, aud := range []string{"Customer", "Partner", "Internal"} {
 			input := clone()
-			input["audience"] = []string{"Customer", "Partner", "Internal"}[i]
-			if selection != nil {
-				input["applicableProductVersionIds"] = selection
-			}
+			input["audience"] = aud
 			created := create("ds", fmt.Sprintf("document-default-%02d", i), "dr", input)
 			want(created, 201, "")
-			id := created.body["documentId"].(string)
-			expected := []string{`["dv2"]`, `[]`, `["dv1", "dv2", "dv3"]`}[i]
-			if versions(id) != expected {
-				t.Fatalf("default/empty/explicit mismatch %s", versions(id))
-			}
 		}
-		exec("UPDATE projects SET default_product_version_id=NULL WHERE id='dp'")
 		input := clone()
 		input["audience"] = "Private"
 		input["locale"] = "zh-CN"
@@ -300,16 +284,12 @@ func TestDocumentsIntegration(t *testing.T) {
 		if r.body["ownerUserId"] != nil || r.body["parentNodeId"] != nil {
 			t.Fatal("owner or root parent default", r.body)
 		}
-		var selection string
-		if e := pool.QueryRow(ctx, "SELECT applicable_product_version_ids::text FROM document_working_copies WHERE document_id=$1", r.body["documentId"]).Scan(&selection); e != nil || selection != "[]" {
-			t.Fatal(selection, e)
-		}
 		if count("SELECT count(*) FROM document_revisions r JOIN documents d ON d.id=r.document_id WHERE d.project_id='dp'") != 0 {
 			t.Fatal("created Revision")
 		}
 		// Same identity may have multiple unique Locales; the DB rejects duplicate locale.
 		exec("INSERT INTO document_variants(document_id,locale) VALUES($1,'fr')", firstID)
-		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) SELECT document_id,'fr','fr1','Guide FR',audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, firstID)
+		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) SELECT document_id,'fr','fr1','Guide FR',audience,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, firstID)
 		if _, e := pool.Exec(ctx, "INSERT INTO document_variants(document_id,locale) VALUES($1,'fr')", firstID); e == nil {
 			t.Fatal("duplicate Locale accepted")
 		}
@@ -321,7 +301,7 @@ func TestDocumentsIntegration(t *testing.T) {
 		for _, pair := range []struct {
 			k string
 			v any
-		}{{"locale", "bad_locale"}, {"locale", nil}, {"title", nil}, {"audience", "Developer"}, {"audience", nil}, {"ownerUserId", "df"}, {"ownerUserId", "dg"}, {"applicableProductVersionIds", []string{"dvf"}}, {"applicableProductVersionIds", []string{"missing"}}, {"applicableProductVersionIds", []string{"dv1", "dv1"}}, {"applicableProductVersionIds", nil}, {"spaceId", "ds2"}, {"parentNodeId", "bad id"}, {"parentNodeId", "absent"}, {"parentNodeId", "dcx"}, {"parentNodeId", "dcf"}, {"position", nil}, {"position", 0}, {"position", 999}, {"body", map[string]any{"type": "doc", "content": []any{}}}, {"body", map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "same", "content": []any{}}, map[string]any{"type": "paragraph", "id": "same", "content": []any{}}}}}} {
+		}{{"locale", "bad_locale"}, {"locale", nil}, {"title", nil}, {"audience", "Developer"}, {"audience", nil}, {"ownerUserId", "df"}, {"ownerUserId", "dg"}, {"applicableProductVersionIds", []string{}}, {"applicableProductVersionIds", []string{"dv1"}}, {"applicableProductVersionIds", nil}, {"spaceId", "ds2"}, {"parentNodeId", "bad id"}, {"parentNodeId", "absent"}, {"parentNodeId", "dcx"}, {"parentNodeId", "dcf"}, {"position", nil}, {"position", 0}, {"position", 999}, {"body", map[string]any{"type": "doc", "content": []any{}}}, {"body", map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "same", "content": []any{}}, map[string]any{"type": "paragraph", "id": "same", "content": []any{}}}}}} {
 			b := clone()
 			b[pair.k] = pair.v
 			bad = append(bad, b)

@@ -174,9 +174,6 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 
 	targets := draft.EnabledLocales
 	defaultKey := normalizeLocale(draft.DefaultLocale)
-	if !draft.ProductVersionId.IsNull() {
-		f.productVersion, _ = draft.ProductVersionId.Get()
-	}
 	productVersion := f.productVersion
 	apiSet, err := s.apiSourceCandidates(project, entries, productVersion)
 	if err != nil {
@@ -323,7 +320,6 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 				f.summary.HiddenNoApprovedRevision++
 				f.excluded[key][document] = "target_unapproved"
 			default:
-				f.summary.ExcludedVersionMismatch++
 				f.excluded[key][document] = "version_excluded"
 			}
 			f.summary.Hidden++

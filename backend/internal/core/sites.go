@@ -223,19 +223,6 @@ func (s *projectSession) validateSiteDraft(project string) (coreapi.SiteDraft, *
 	if !siteThemePattern.MatchString(d.ThemePreset) {
 		return d, invalid("/themePreset"), nil
 	}
-	if !d.ProductVersionId.IsNull() {
-		v, e := d.ProductVersionId.Get()
-		if e != nil || !idPattern.MatchString(v) {
-			return d, invalid("/productVersionId"), nil
-		}
-		var exists bool
-		if e = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM project_versions WHERE project_id=$1 AND id=$2 AND status<>'archived')", project, v).Scan(&exists); e != nil {
-			return d, nil, e
-		}
-		if !exists {
-			return d, invalid("/productVersionId"), nil
-		}
-	}
 	return d, nil, nil
 }
 func (s *projectSession) createSite(project string) (*projectResponse, error) {
@@ -243,7 +230,7 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if reject = versionGovernance(p); reject != nil {
+	if reject = projectAdminGovernance(p); reject != nil {
 		return reject, nil
 	}
 	body := s.wire.body
@@ -320,7 +307,7 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), ProductVersionId: p.DefaultProductVersionId, AccessMode: "public", ThemePreset: template}
+	d := coreapi.SiteDraft{Name: name, Description: "", BasePath: "/", CanonicalUrl: "", DefaultLocale: p.DefaultLocale, EnabledLocales: []string{p.DefaultLocale}, MissingLocalePolicy: "hide", FallbackLocale: nullable.NewNullNullable[string](), AccessMode: "public", ThemePreset: template}
 	if template == "internal-knowledge" || template == "partner-portal" {
 		d.AccessMode = "restricted"
 	}
@@ -424,7 +411,7 @@ func (s *projectSession) sitePins(project string, write bool) (*projectResponse,
 	if !write {
 		return &projectResponse{status: 200, body: pins, etag: tag()}, nil
 	}
-	if reject = versionGovernance(p); reject != nil {
+	if reject = projectAdminGovernance(p); reject != nil {
 		return reject, nil
 	}
 	if reject = s.siteCondition(tag()); reject != nil {
