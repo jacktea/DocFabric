@@ -2494,6 +2494,11 @@ try {
     0,
     "site header meta must not render raw publication ids",
   );
+  assert.equal(
+    await adminPage.getByRole("button", { name: "复制链接" }).count(),
+    0,
+    "site header must not duplicate the copy-link control (meta icon owns it)",
+  );
   await screenshot(adminPage, "P2-T079-site-header-redesign-1440");
 
   // Configure Site Sources Tab via UI -> add "目录子树" pointing to pubRootFolder

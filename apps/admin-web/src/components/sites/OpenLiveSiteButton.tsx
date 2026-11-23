@@ -41,6 +41,11 @@ export interface OpenLiveSiteButtonProps {
   compact?: boolean;
   /** Non-compact headers may suppress the raw-URL line (e.g. moved into meta). */
   hideUrlLine?: boolean;
+  /**
+   * Hide the 复制链接 button where the same address is already copyable
+   * elsewhere in view (site header meta icon). Defaults to true.
+   */
+  showCopyLink?: boolean;
   /** Only set when a runtime health probe actually reported unhealthy. */
   runtimeWarning?: string | null;
   className?: string;
@@ -58,6 +63,7 @@ export function OpenLiveSiteButton({
   variant = "outline",
   compact = false,
   hideUrlLine = false,
+  showCopyLink = true,
   runtimeWarning = null,
   className,
   testId,
@@ -66,6 +72,7 @@ export function OpenLiveSiteButton({
   const iconSize = size === "xs" ? 12 : 13;
   const hintId = `${useId()}-live-hint`;
   const [announcement, setAnnouncement] = useState("");
+  const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -77,12 +84,14 @@ export function OpenLiveSiteButton({
   const copy = async () => {
     if (!view.url) return;
     if (timer.current !== null) window.clearTimeout(timer.current);
-    const copied = await copyTextToClipboard(view.url);
+    const copiedOk = await copyTextToClipboard(view.url);
     setAnnouncement(
-      copied ? "已复制站点访问地址" : "无法访问剪贴板，请手动复制",
+      copiedOk ? "已复制站点访问地址" : "无法访问剪贴板，请手动复制",
     );
+    setCopied(copiedOk);
     timer.current = window.setTimeout(() => {
       setAnnouncement("");
+      setCopied(false);
       timer.current = null;
     }, 2000);
   };
@@ -141,19 +150,25 @@ export function OpenLiveSiteButton({
               <ConsoleIcon name="open_in_new" size={iconSize} />
             </a>
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size={size}
-            aria-label={`复制链接：${view.url}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              void copy();
-            }}
-          >
-            <ConsoleIcon name="content_copy" size={iconSize} />
-            复制链接
-          </Button>
+          {showCopyLink && (
+            <Button
+              type="button"
+              variant="ghost"
+              size={size}
+              aria-label={`复制链接：${view.url}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                void copy();
+              }}
+              className={cn(copied && "text-success-surface-foreground")}
+            >
+              <ConsoleIcon
+                name={copied ? "check" : "content_copy"}
+                size={iconSize}
+              />
+              {copied ? "已复制" : "复制链接"}
+            </Button>
+          )}
           {runtimeWarning ? (
             <StatusBadge tone="warning">运行时可能离线</StatusBadge>
           ) : null}

@@ -1533,6 +1533,7 @@ export function SiteManagementView({
               site={selected.value}
               size="sm"
               hideUrlLine
+              showCopyLink={false}
               testId="site-header-live"
               onOpenEntrypoints={() => setTab("entrypoints")}
             />
