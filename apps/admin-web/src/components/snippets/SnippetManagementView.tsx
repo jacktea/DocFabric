@@ -29,6 +29,14 @@ import {
 } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+} from "../../services/assetService.ts";
+import {
+  createImageDisplayRef,
+  createAttachmentDisplayRef,
+} from "@docfabric/kdoc-editor/core";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
@@ -95,6 +103,21 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   );
   const service = baseService;
   const contractMode = !service.demo;
+  // 预览与编辑器共用显示期上下文：图片/附件按素材服务解析为真实预览。
+  const assetService = React.useMemo(
+    () =>
+      contractMode
+        ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
+        : new FixtureAssetService(),
+    [contractMode],
+  );
+  const { imageDisplay, attachmentDisplay } = React.useMemo(
+    () => ({
+      imageDisplay: createImageDisplayRef(assetService),
+      attachmentDisplay: createAttachmentDisplayRef(assetService),
+    }),
+    [assetService],
+  );
 
   const [snippets, setSnippets] = useState<CoreSnippet[]>([]);
   const [states, setStates] = useState<Record<string, SnippetDisplayState>>({});
@@ -398,7 +421,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             </div>
             <div className="p-4 overflow-x-auto">
               {previewBody ? (
-                <SnippetBodyPreview body={previewBody} />
+                <SnippetBodyPreview
+                  body={previewBody}
+                  imageDisplay={imageDisplay}
+                  attachmentDisplay={attachmentDisplay}
+                />
               ) : (
                 <div className="text-xs text-muted-foreground italic">
                   {previewFailed

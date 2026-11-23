@@ -5,7 +5,10 @@ import { kdocToTiptap, type TiptapDocument } from "@docfabric/kdoc-tiptap";
 import type { SnippetBody } from "../../services/snippetService.ts";
 import {
   contentForEditor,
+  createEditorExtensions,
   editorExtensions,
+  type AttachmentDisplayRef,
+  type ImageDisplayRef,
 } from "@docfabric/kdoc-editor/core";
 import "@docfabric/kdoc-editor/styles.css";
 
@@ -24,7 +27,18 @@ export function snippetBodyToTiptap(body: SnippetBody): TiptapDocument {
 export const SnippetBodyPreview: React.FC<{
   body: SnippetBody;
   ariaLabel?: string;
-}> = ({ body, ariaLabel = "片段内容预览" }) => {
+  /**
+   * 显示期解析上下文（素材 service）；缺省时图片/附件按占位卡渲染。
+   * 预览与编辑器共用同一套 NodeView，图片会解析为真实预览字节。
+   */
+  imageDisplay?: ImageDisplayRef;
+  attachmentDisplay?: AttachmentDisplayRef;
+}> = ({
+  body,
+  ariaLabel = "片段内容预览",
+  imageDisplay,
+  attachmentDisplay,
+}) => {
   const content = useMemo(() => {
     try {
       return {
@@ -35,9 +49,18 @@ export const SnippetBodyPreview: React.FC<{
       return { ok: false as const, message: (e as Error).message };
     }
   }, [body]);
+  // 有显示上下文时走与编辑器相同的扩展集（图片/附件真实渲染），
+  // 否则退回纯文本占位集（离线/无素材服务的场景）。
+  const extensions = useMemo(
+    () =>
+      imageDisplay || attachmentDisplay
+        ? createEditorExtensions({ imageDisplay, attachmentDisplay })
+        : editorExtensions,
+    [imageDisplay, attachmentDisplay],
+  );
   const editor = useEditor(
     {
-      extensions: editorExtensions,
+      extensions,
       content: content.ok
         ? content.value
         : { type: "doc", content: [{ type: "paragraph" }] },
@@ -52,7 +75,7 @@ export const SnippetBodyPreview: React.FC<{
         },
       },
     },
-    [content],
+    [content, extensions],
   );
   useEffect(() => {
     editor?.setEditable(false);

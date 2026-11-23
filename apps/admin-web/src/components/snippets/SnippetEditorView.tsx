@@ -56,6 +56,8 @@ import {
   insertKinds,
   parseBlockId,
   type AttachmentActions,
+  type AttachmentDisplayRef,
+  type ImageDisplayRef,
 } from "@docfabric/kdoc-editor/core";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import type {
@@ -143,6 +145,15 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
         : new FixtureAssetService(),
     [contractMode],
+  );
+  // 显示期上下文由编辑画布与只读预览共用：预览/历史里的图片与附件同样按
+  // 精确素材解析渲染，而不是退回「图片引用不可用」占位。
+  const { imageDisplay, attachmentDisplay } = useMemo(
+    () => ({
+      imageDisplay: createImageDisplayRef(assetService),
+      attachmentDisplay: createAttachmentDisplayRef(assetService),
+    }),
+    [assetService],
   );
 
   const [locale, setLocale] = useState(initialLocale ?? "zh-CN");
@@ -824,7 +835,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       ? `预览：不可变修订 #${display?.approvedRevision}`
                       : "预览：当前工作副本"}
                 </div>
-                {previewBody && <SnippetBodyPreview body={previewBody} />}
+                {previewBody && (
+                  <SnippetBodyPreview
+                    body={previewBody}
+                    imageDisplay={imageDisplay}
+                    attachmentDisplay={attachmentDisplay}
+                  />
+                )}
               </div>
             ) : draft ? (
               <SnippetEditorSurface
@@ -833,6 +850,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 draft={draft}
                 projectId={projectId}
                 assetService={assetService}
+                imageDisplay={imageDisplay}
+                attachmentDisplay={attachmentDisplay}
                 real={contractMode}
                 editable={writable && !previewMode}
                 highlightBlockId={highlightBlockId}
@@ -1132,6 +1151,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                         <SnippetBodyPreview
                           body={rev.body}
                           ariaLabel={`修订 #${rev.revision} 内容预览`}
+                          imageDisplay={imageDisplay}
+                          attachmentDisplay={attachmentDisplay}
                         />
                       </div>
                     )}
@@ -1591,6 +1612,8 @@ const SnippetEditorSurface = forwardRef<
     draft: CoreSnippetDraft;
     projectId: string;
     assetService: AssetService;
+    imageDisplay: ImageDisplayRef;
+    attachmentDisplay: AttachmentDisplayRef;
     real: boolean;
     editable: boolean;
     highlightBlockId: string | null;
@@ -1605,6 +1628,8 @@ const SnippetEditorSurface = forwardRef<
     draft,
     projectId,
     assetService,
+    imageDisplay,
+    attachmentDisplay,
     real,
     editable,
     highlightBlockId,
@@ -1637,13 +1662,6 @@ const SnippetEditorSurface = forwardRef<
     projectId,
     draft.locale,
     editable && real,
-  );
-  const { imageDisplay, attachmentDisplay } = useMemo(
-    () => ({
-      imageDisplay: createImageDisplayRef(assetService),
-      attachmentDisplay: createAttachmentDisplayRef(assetService),
-    }),
-    [assetService],
   );
   const previewHost = useRef(null);
   return (
