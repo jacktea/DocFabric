@@ -119,11 +119,13 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 			if method == "GET" {
 				operation = "listProjectDocuments"
 			}
+		case strings.HasSuffix(route, "/governance"):
+			operation = "getDocumentGovernance"
+			if method == "PUT" {
+				operation = "updateDocumentGovernance"
+			}
 		default:
 			operation = "getDocument"
-			if method == "PATCH" {
-				operation = "updateDocument"
-			}
 		}
 		if res.StatusCode < 500 {
 			h := map[string]string{"content-type": res.Header.Get("Content-Type"), "cache-control": res.Header.Get("Cache-Control")}
@@ -148,7 +150,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		return map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "stable-p1", "content": []any{map[string]any{"type": "text", "text": text}}}}}
 	}
 	create := func(space, user, key string) string {
-		b := map[string]any{"locale": "en", "title": "Initial", "audience": "Public", "body": body("original"), "membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}}
+		b := map[string]any{"locale": "en", "title": "Initial", "audience": "Public", "body": body("original")}
 		r := request(0, "POST", "/spaces/"+space+"/documents", user, encode(b), map[string]string{"Idempotency-Key": key})
 		want(r, 201, "")
 		return r.body["documentId"].(string)
@@ -191,6 +193,8 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		}
 		meta := request(0, "GET", "/documents/"+id, "we", "", nil)
 		want(meta, 200, "")
+		gov := request(0, "GET", "/documents/"+id+"/governance", "we", "", nil)
+		want(gov, 200, "")
 		exec("UPDATE projects SET default_product_version_id='wv2' WHERE id='wp'")
 		b := input("替换 ✅", nil)
 		b["applicableProductVersionIds"] = []string{"wv3", "wv2"}
@@ -224,7 +228,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		if meta.etag == changedMeta.etag {
 			t.Fatal("Document representation retained stale ETag")
 		}
-		want(request(0, "PATCH", "/documents/"+id, "we", `{"collectionIds":[],"primaryCollectionId":null}`, map[string]string{"If-Match": meta.etag}), 412, "RESOURCE_CONFLICT")
+		want(request(0, "PUT", "/documents/"+id+"/governance", "we", `{"ownerUserId":null,"reviewDate":null,"expirationDate":null}`, map[string]string{"If-Match": gov.etag}), 412, "RESOURCE_CONFLICT")
 		emptied := save(got.etag, input("explicit empty", nil))
 		want(emptied, 200, "")
 		if encode(emptied.body["applicableProductVersionIds"]) != "[]" {

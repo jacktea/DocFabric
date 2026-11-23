@@ -176,7 +176,7 @@ func TestPublicationHistoryIntegration(t *testing.T) {
 	base := "/sites/" + site
 	source := request("GET", base+"/sources", "rxadmin", nil, nil)
 	want(source, 200, "")
-	want(request("PUT", base+"/sources", "rxadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "rxspace", "collectionId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
+	want(request("PUT", base+"/sources", "rxadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "rxspace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
 	snapshot := request("POST", base+"/publications", "rxadmin", map[string]any{}, headers("snapshot"))
 	want(snapshot, 201, "")
 	pub := snapshot.body["publicationId"].(string)

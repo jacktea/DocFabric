@@ -10,9 +10,18 @@
   opacity: 0.38;
   cursor: not-allowed;
 }
-.document-editor button:focus-visible,
-.document-editor a:focus-visible,
-.document-editor input:focus-visible {
+/* 编辑器正文（contenteditable + tabindex=0）是文本输入面：光标即焦点指示，
+   宿主 shell 的全局焦点外框在这里属于视觉噪声，显式关闭，否则点击正文会
+   出现一圈包裹整篇内容的边框。 */
+[data-kdoc-editor] .tiptap:focus-visible {
+  outline: none;
+}
+/* 编辑器 body 内原生控件（无自带 focus ring 的）保留一条兜底焦点线；
+   data-slot 标记的 ui 组件自带 focus ring，不再叠加第二层外框。 */
+[data-kdoc-editor]
+  :where(button, a[href], input, select, textarea):not(
+    [data-slot]
+  ):focus-visible {
   outline: 2px solid var(--console-accent, #7b67ec);
   outline-offset: 3px;
 }

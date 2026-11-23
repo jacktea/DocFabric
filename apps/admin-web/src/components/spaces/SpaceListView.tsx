@@ -1,8 +1,5 @@
 import {
   Card,
-  Sheet,
-  SheetContent,
-  SheetTitle,
   ConsoleIcon as Icon,
   Button,
   Input,
@@ -13,12 +10,12 @@ import {
   TableBody,
   TableCell,
 } from "@docfabric/ui";
-import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
+import { PageHeader, PageShell, TruncateTip } from "../patterns/PageHeader.tsx";
+import { TableRowActions } from "../patterns/TableRowActions.tsx";
 import React, { useState, useEffect, useMemo } from "react";
 import type { Project, SpaceItem } from "../../types.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AsyncState } from "../patterns/AsyncState.tsx";
-import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -35,11 +32,12 @@ interface SpaceListViewProps {
   currentProject: Project;
   onSelectSpace: (
     spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
+    initialTab?: "workspace" | "overview" | "permissions" | "settings",
   ) => void;
   spaceService?: SpaceService;
   /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
   demo?: boolean;
+  autoOpenCreate?: boolean;
 }
 
 export const SpaceListView: React.FC<SpaceListViewProps> = ({
@@ -47,6 +45,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   onSelectSpace,
   spaceService: injectedService,
   demo = false,
+  autoOpenCreate = false,
 }) => {
   const demoMode = demo;
   const baseService = useMemo(
@@ -68,18 +67,18 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     totalSpaces: number;
     activeSpaces: number;
     archivedSpaces: number;
-    totalCollections: number;
+    totalFolders: number;
     totalDocs: number;
     docsAvailable: boolean;
-    collectionsAvailable: boolean;
+    foldersAvailable: boolean;
   }>({
     totalSpaces: 0,
     activeSpaces: 0,
     archivedSpaces: 0,
-    totalCollections: 0,
+    totalFolders: 0,
     totalDocs: 0,
     docsAvailable: true,
-    collectionsAvailable: true,
+    foldersAvailable: true,
   });
 
   // 筛选与排序状态
@@ -92,19 +91,6 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   const [sortBy, setSortBy] = useState<"updated" | "name" | "docs" | "created">(
     demo ? "updated" : "name",
   );
-
-  // 当前选中高亮行（对应右侧 Inspector 检查器）
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null);
-  // <1280 时检查器为抽屉形态（状态矩阵"1024检查器抽屉"）；行点击打开，可显式关闭
-  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1280px)");
-    const closeOnDesktop = () => {
-      if (desktop.matches) setInspectorDrawerOpen(false);
-    };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, []);
 
   // 新建弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -126,14 +112,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       setSummary({
         ...res.summary,
         docsAvailable: res.summary.docsAvailable ?? true,
-        collectionsAvailable: res.summary.collectionsAvailable ?? true,
+        foldersAvailable: res.summary.foldersAvailable ?? true,
       });
-      if (
-        res.spaces.length > 0 &&
-        (!selectedSpaceId || !res.spaces.some((s) => s.id === selectedSpaceId))
-      ) {
-        setSelectedSpaceId(res.spaces[0].id);
-      }
     } catch (err) {
       setError(viewErrorFrom(err));
     } finally {
@@ -156,21 +136,23 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   const canCreate =
     currentProject.status === "active" &&
     (!contractMode || currentProject.role === "administrator");
+
+  useEffect(() => {
+    if (autoOpenCreate && canCreate) {
+      setCreateModalOpen(true);
+    }
+  }, [autoOpenCreate, canCreate]);
   const metadataSupported = !contractMode
     ? true
     : spaces.length
       ? spaces[0].slug !== undefined
       : undefined;
   const handleCreateSpace = async (input: CreateSpaceInput, key: string) => {
-    const created = await service.createSpace(currentProject.id, input, key);
+    await service.createSpace(currentProject.id, input, key);
     await loadData(true);
-    setSelectedSpaceId(created.id);
     // 侧栏徽标由 ProjectAppShell 持有；创建后显式刷新，不必离开当前页。
     window.dispatchEvent(new CustomEvent("docfabric:spaces-changed"));
   };
-
-  const selectedSpace =
-    spaces.find((s) => s.id === selectedSpaceId) ?? spaces[0] ?? null;
 
   // 重置筛选
   const handleResetFilters = () => {
@@ -183,13 +165,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
   return (
     <div className="console-page console-management flex-1 flex h-full overflow-hidden">
-      {/* 主体工作区：画布卡片流列表 + 右侧 Inspector */}
+      {/* 主体工作区：全宽空间表格列表 */}
       <div className="flex-1 flex min-w-0 overflow-hidden">
-        {/* 左侧表格列表区域 */}
         <PageShell>
           <PageHeader
             title="知识空间"
-            description="管理项目内的知识空间、集合结构与内容默认值。"
+            description="管理项目内的全部知识空间、单父级目录树与默认内容规则。"
             actions={
               canCreate && (
                 <Button
@@ -216,16 +197,16 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Icon
-                    name="collections"
+                    name="folder"
                     size={16}
                     className="text-muted-foreground"
                   />
                   <span className="font-semibold text-foreground">
-                    {summary.collectionsAvailable === false
+                    {summary.foldersAvailable === false
                       ? "未提供"
-                      : summary.totalCollections}
+                      : summary.totalFolders}
                   </span>{" "}
-                  个集合
+                  个文件夹
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Icon
@@ -435,9 +416,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 <Table className="w-full min-w-[960px] text-left border-collapse">
                   <TableHeader>
                     <TableRow className="border-b border-border text-xs font-medium">
-                      <TableHead className="py-2.5 px-4">空间名称</TableHead>
+                      <TableHead className="max-w-[340px] py-2.5 px-4">
+                        空间名称
+                      </TableHead>
                       <TableHead className="py-2.5 px-4">文档规模</TableHead>
-                      <TableHead className="py-2.5 px-4">集合数</TableHead>
+                      <TableHead className="py-2.5 px-4">文件夹数</TableHead>
                       <TableHead className="py-2.5 px-4">默认语言</TableHead>
                       <TableHead className="py-2.5 px-4">默认受众</TableHead>
                       <TableHead className="py-2.5 px-4">负责人</TableHead>
@@ -449,35 +432,22 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                   </TableHeader>
                   <TableBody className="divide-y divide-[var(--console-line)] text-xs">
                     {spaces.map((s) => {
-                      const isSelected = s.id === selectedSpaceId;
                       const isArchived = s.lifecycle === "archived";
-                      const openInspector = () => {
-                        setSelectedSpaceId(s.id);
-                        setInspectorDrawerOpen(
-                          !window.matchMedia("(min-width: 1280px)").matches,
-                        );
-                      };
 
                       return (
                         <TableRow
                           key={s.id}
-                          onClick={openInspector}
-                          className={`cursor-pointer transition-colors ${
-                            isSelected
-                              ? "bg-accent/65 hover:bg-accent/65"
-                              : "hover:bg-muted"
-                          }`}
+                          onClick={() => onSelectSpace(s.id, "workspace")}
+                          className="cursor-pointer transition-colors hover:bg-muted"
                         >
-                          {/* 空间名称与描述 */}
-                          <TableCell className="py-3.5 px-4">
-                            <div className="flex items-start gap-3">
+                          {/* 空间名称与描述：列宽封顶，描述单行截断 + hover 全文 */}
+                          <TableCell className="max-w-[340px] py-3.5 px-4">
+                            <div className="flex items-center gap-3">
                               <div
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-border ${
                                   isArchived
-                                    ? "bg-muted text-muted-foreground border-border"
-                                    : isSelected
-                                      ? "bg-primary text-primary-foreground border-primary/30"
-                                      : "bg-muted text-muted-foreground border-border"
+                                    ? "bg-muted text-muted-foreground"
+                                    : "bg-accent text-primary"
                                 }`}
                               >
                                 <Icon
@@ -496,21 +466,22 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                   <Button
-                                    variant="ghost"
+                                    variant="link"
                                     type="button"
-                                    aria-pressed={isSelected}
-                                    className="h-auto min-h-8 whitespace-normal justify-start text-left font-semibold text-foreground truncate hover:text-primary"
+                                    className="h-auto min-h-8 whitespace-normal justify-start px-0 text-left font-semibold text-foreground truncate hover:text-primary"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      openInspector();
+                                      onSelectSpace(s.id, "workspace");
                                     }}
                                   >
                                     {s.name}
                                   </Button>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
-                                  {s.description || "暂无描述"}
-                                </p>
+                                <TruncateTip
+                                  text={s.description || "暂无描述"}
+                                  lines={1}
+                                  className="mt-0.5 text-[11px] text-muted-foreground"
+                                />
                               </div>
                             </div>
                           </TableCell>
@@ -522,11 +493,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                               : `${s.docCount} 篇`}
                           </TableCell>
 
-                          {/* 集合数 */}
+                          {/* 文件夹数 */}
                           <TableCell className="py-3.5 px-4 text-muted-foreground">
-                            {s.collectionCount === undefined
+                            {s.folderCount === undefined
                               ? "未提供"
-                              : `${s.collectionCount} 个集合`}
+                              : `${s.folderCount} 个文件夹`}
                           </TableCell>
 
                           {/* 默认语言 */}
@@ -584,35 +555,27 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
                           {/* 操作 */}
                           <TableCell className="py-3.5 px-4 whitespace-nowrap text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelectSpace(s.id, "overview");
-                                }}
-                                className="min-h-8"
-                              >
-                                打开空间
-                                <Icon name="arrow_forward" size={12} />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="icon-sm"
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelectSpace(s.id, "settings");
-                                }}
-                                className="min-h-8 w-8 text-muted-foreground"
-                                title="空间设置"
-                                aria-label="空间设置"
-                              >
-                                <Icon name="settings" size={15} />
-                              </Button>
-                            </div>
+                            <TableRowActions
+                              inlineActions={[
+                                {
+                                  id: "workspace",
+                                  label: "打开工作区",
+                                  onClick: () =>
+                                    onSelectSpace(s.id, "workspace"),
+                                },
+                                {
+                                  id: "settings",
+                                  label: "空间设置",
+                                  variant: "ghost",
+                                  icon: "settings",
+                                  iconPlacement: "only",
+                                  ariaLabel: `设置空间：${s.name}`,
+                                  tooltip: "空间设置",
+                                  onClick: () =>
+                                    onSelectSpace(s.id, "settings"),
+                                },
+                              ]}
+                            />
                           </TableCell>
                         </TableRow>
                       );
@@ -654,23 +617,6 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             </Card>
           )}
         </PageShell>
-
-        {/* 右侧选定空间详情检查器 (Inspector，统一 288px / w-72)：≥1280 常驻；<1280 为抽屉（状态矩阵"1024检查器抽屉"） */}
-        {selectedSpace && (
-          <aside className="console-inspector hidden xl:flex p-5 flex-col justify-between">
-            <SpaceInspectorContent
-              space={selectedSpace}
-              onSelectSpace={onSelectSpace}
-            />
-          </aside>
-        )}
-        {selectedSpace && inspectorDrawerOpen && (
-          <SpaceInspectorDrawer
-            space={selectedSpace}
-            onSelectSpace={onSelectSpace}
-            onClose={() => setInspectorDrawerOpen(false)}
-          />
-        )}
       </div>
 
       {/* 新建空间弹窗 */}
@@ -688,212 +634,3 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     </div>
   );
 };
-
-/** 检查器内容（桌面常驻与窄屏抽屉共用，P2-T013 只收敛呈现形态不改交互）。 */
-function SpaceInspectorContent({
-  space,
-  onSelectSpace,
-}: {
-  space: SpaceItem;
-  onSelectSpace: (
-    spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
-  ) => void;
-}) {
-  return (
-    <>
-      <div>
-        <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Icon name="info" size={16} className="text-primary" />
-            <span>空间详情检查器</span>
-          </div>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">
-            Inspector
-          </span>
-        </div>
-
-        {/* 空间基本信息 */}
-        <div className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                当前选定空间
-              </span>
-              <span
-                className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${
-                  space.lifecycle === "archived"
-                    ? "bg-muted text-muted-foreground border-border"
-                    : "bg-success-surface text-success-surface-foreground border-success-border"
-                }`}
-              >
-                {space.lifecycle === "archived" ? "已归档" : "正常"}
-              </span>
-            </div>
-            <h3 className="text-sm font-bold text-foreground">{space.name}</h3>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              {space.description || "暂无空间描述"}
-            </p>
-          </div>
-
-          <div className="p-3 bg-muted rounded-lg space-y-2.5 text-xs border border-border">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">文档规模</span>
-              <span className="font-semibold text-foreground">
-                {space.docCount === undefined
-                  ? "未提供"
-                  : `${space.docCount} 篇`}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">集合体系</span>
-              <span className="font-semibold text-foreground">
-                {space.collectionCount === undefined
-                  ? "未提供"
-                  : `${space.collectionCount} 个集合 (无ACL控制)`}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">默认受众分类</span>
-              <span className="font-semibold text-primary">
-                {space.defaultAudience === undefined
-                  ? "未提供"
-                  : space.defaultAudience.charAt(0).toUpperCase() +
-                    space.defaultAudience.slice(1)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">主集合约束</span>
-              <span className="text-foreground">每文档最多 1 个主集合</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">负责人</span>
-              <span className="text-foreground font-medium">
-                {space.ownerTeam === undefined && space.ownerName === undefined
-                  ? space.ownerTeamId || space.ownerUserId
-                    ? "已指定"
-                    : "未指定"
-                  : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
-              </span>
-            </div>
-          </div>
-
-          {/* 发布站点引用关系 */}
-          <div>
-            <h4 className="text-xs font-semibold text-foreground mb-2 flex items-center justify-between">
-              <span>发布站点引用关系</span>
-              <span className="text-[11px] font-normal text-muted-foreground">
-                {space.sitesCount === undefined
-                  ? "未提供"
-                  : `${space.sitesCount} 站点引用`}
-              </span>
-            </h4>
-            {space.sites === undefined ? (
-              <div className="p-3 bg-muted rounded-lg text-center text-xs text-muted-foreground border border-border">
-                发布站点信息未开放（Phase 3）
-              </div>
-            ) : space.sites.length > 0 ? (
-              <div className="space-y-1.5">
-                {space.sites.map((st) => (
-                  <div
-                    key={st.id}
-                    className="flex items-center justify-between p-2 rounded-lg bg-muted border border-border text-xs"
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Icon
-                        name={
-                          st.type === "developer_portal"
-                            ? "terminal"
-                            : "language"
-                        }
-                        size={14}
-                        className="text-muted-foreground"
-                      />
-                      <span className="font-medium text-foreground truncate">
-                        {st.name}
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-muted-foreground shrink-0 font-mono">
-                      引用 {st.docCount} 篇
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="p-3 bg-muted rounded-lg text-center text-xs text-muted-foreground border border-border">
-                暂无发布站点引用本空间
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 检查器底部快速入口 */}
-      <div className="pt-4 border-t border-border space-y-2">
-        <Button
-          size="sm"
-          type="button"
-          onClick={() => onSelectSpace(space.id, "structure")}
-          className="w-full"
-        >
-          <Icon name="folder_open" size={14} />
-          进入空间目录
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          type="button"
-          onClick={() => onSelectSpace(space.id, "settings")}
-          className="w-full"
-        >
-          <Icon name="settings" size={14} />
-          空间配置
-        </Button>
-      </div>
-    </>
-  );
-}
-
-/** <1280 的检查器抽屉：Esc/遮罩关闭、焦点移入与恢复（共享键盘收敛）。 */
-function SpaceInspectorDrawer({
-  space,
-  onSelectSpace,
-  onClose,
-}: {
-  space: SpaceItem;
-  onSelectSpace: (
-    spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
-  ) => void;
-  onClose: () => void;
-}) {
-  const dialogFocus = useDialogFocus();
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <SheetContent
-        {...dialogFocus}
-        aria-describedby={undefined}
-        showCloseButton={false}
-        className="xl:hidden w-[85vw] max-w-sm overflow-y-auto p-5"
-      >
-        <SheetTitle className="sr-only">空间详情检查器</SheetTitle>
-        <div className="flex justify-end">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="关闭检查器"
-            onClick={onClose}
-          >
-            <Icon name="close" size={18} />
-          </Button>
-        </div>
-        <SpaceInspectorContent space={space} onSelectSpace={onSelectSpace} />
-      </SheetContent>
-    </Sheet>
-  );
-}

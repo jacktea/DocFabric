@@ -81,6 +81,7 @@ export interface RevisionReviewProps {
    * rendered preview (`a[href="#targetId"]`), documentRef cards are not
    * (the card DOM carries only the node's own id) and fall back to block. */
   highlightInlineTarget?: InlineHighlightTarget | null;
+  leftHeaderSlot?: React.ReactNode;
   onBack?: () => void;
 }
 
@@ -120,6 +121,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   initialView,
   highlightBlockId,
   highlightInlineTarget,
+  leftHeaderSlot,
   onBack,
 }) => {
   const service = useMemo(() => {
@@ -376,16 +378,10 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     };
   }, [targetRev, locale, projectId, assetService, service, snippetService]);
 
-  const contextCollectionName = useMemo(() => {
-    if (!snapshot) return null;
-    const primaryId = snapshot.document?.membership?.primaryCollectionId;
-    if (primaryId) {
-      const found = snapshot.collections?.find(
-        (c) => c.collectionId === primaryId,
-      );
-      if (found) return found.name;
-    }
-    return snapshot.collections?.[0]?.name ?? null;
+  const ancestorBreadcrumb = useMemo(() => {
+    const ancestors = snapshot?.document?.ancestorPath ?? [];
+    if (ancestors.length === 0) return null;
+    return ancestors.map((a) => a.title).join(" / ");
   }, [snapshot]);
 
   // Action permissions and status
@@ -560,6 +556,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   if (loading) {
     return (
       <main className="editor-workspace console-palette flex-1 flex flex-col min-w-0 bg-background">
+        {leftHeaderSlot && (
+          <div className="editor-actionbar">{leftHeaderSlot}</div>
+        )}
         <AsyncState
           state="loading"
           variant="page"
@@ -572,6 +571,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   if (error || !snapshot) {
     return (
       <main className="editor-workspace console-palette flex-1 flex flex-col min-w-0 bg-background">
+        {leftHeaderSlot && (
+          <div className="editor-actionbar">{leftHeaderSlot}</div>
+        )}
         <AsyncState
           variant="page"
           error={{ message: error ?? "未找到文档上下文", err: errorCause }}
@@ -611,39 +613,50 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       {/* 1. Subheader / Revision Context Bar */}
       <header className="z-20 flex flex-shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3 text-card-foreground sm:px-6">
         {/* Top Breadcrumb */}
-        <nav
-          aria-label="审阅面包屑导航"
-          className="flex items-center gap-1.5 min-w-0 text-xs font-medium text-muted-foreground"
-        >
-          <span className="shrink-0">内容</span>
-          <span aria-hidden="true" className="shrink-0 text-border">
-            /
-          </span>
-          <button
-            type="button"
-            onClick={onBack}
-            className="shrink-0 transition-colors hover:text-primary"
+        <div className="flex items-center gap-2 min-w-0">
+          {leftHeaderSlot && (
+            <>
+              {leftHeaderSlot}
+              <span
+                className="h-4 w-px shrink-0 bg-border"
+                aria-hidden="true"
+              />
+            </>
+          )}
+          <nav
+            aria-label="审阅面包屑导航"
+            className="flex items-center gap-1.5 min-w-0 text-xs font-medium text-muted-foreground"
           >
-            文档
-          </button>
-          <span aria-hidden="true" className="shrink-0 text-border">
-            /
-          </span>
-          <span className="max-w-sm truncate font-semibold text-foreground">
-            《
-            {targetRev?.title ||
-              doc.variants.find((v) => v.locale === locale)?.title ||
-              "未命名文档"}
-            》
-          </span>
-          <span aria-hidden="true" className="shrink-0 text-border">
-            /
-          </span>
-          <Badge variant="secondary" className="shrink-0">
-            修订审校 (#{targetRev?.revision ?? editorial?.reviewRevision ?? "?"}
-            )
-          </Badge>
-        </nav>
+            <span className="shrink-0">内容</span>
+            <span aria-hidden="true" className="shrink-0 text-border">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={onBack}
+              className="shrink-0 transition-colors hover:text-primary"
+            >
+              文档
+            </button>
+            <span aria-hidden="true" className="shrink-0 text-border">
+              /
+            </span>
+            <span className="max-w-sm truncate font-semibold text-foreground">
+              《
+              {targetRev?.title ||
+                doc.variants.find((v) => v.locale === locale)?.title ||
+                "未命名文档"}
+              》
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-border">
+              /
+            </span>
+            <Badge variant="secondary" className="shrink-0">
+              修订审校 (#
+              {targetRev?.revision ?? editorial?.reviewRevision ?? "?"})
+            </Badge>
+          </nav>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -1063,9 +1076,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                         </h2>
                         <p className="text-xs text-muted-foreground font-normal">
                           {snapshot?.spaceName ?? "知识空间"}
-                          {contextCollectionName
-                            ? ` / ${contextCollectionName}`
-                            : ""}
+                          {ancestorBreadcrumb ? ` / ${ancestorBreadcrumb}` : ""}
                         </p>
                         <div className="border-b border-border mt-4" />
                       </div>
@@ -1291,19 +1302,11 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
-                  <dt className="text-muted-foreground shrink-0">
-                    归属集合 (Collections)
-                  </dt>
+                  <dt className="text-muted-foreground shrink-0">所在位置</dt>
                   <dd className="text-right text-foreground">
-                    {snapshot.collections.length > 0
-                      ? snapshot.collections.map((c) => (
-                          <span key={c.collectionId} className="block">
-                            {c.name}
-                            {c.collectionId ===
-                              doc.membership.primaryCollectionId && " ★"}
-                          </span>
-                        ))
-                      : "未加入集合 (空间根级)"}
+                    {doc.ancestorPath?.length
+                      ? doc.ancestorPath.map((a) => a.title).join(" / ")
+                      : "空间根目录"}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">

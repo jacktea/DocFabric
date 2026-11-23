@@ -225,10 +225,6 @@
           "audience": "Private",
           "ownerUserId": "user-1",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -255,10 +251,6 @@
           "title": "Guide",
           "audience": "Customer",
           "ownerUserId": null,
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -285,10 +277,6 @@
           "title": "Guide",
           "audience": "Public",
           "ownerUserId": {},
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -300,7 +288,7 @@
       "expect": "invalid"
     },
     {
-      "id": "p1-t004-project-space-collection-filter",
+      "id": "p1-t004-project-space-subtree-filter",
       "operationId": "listProjectDocuments",
       "direction": "request",
       "input": {
@@ -309,14 +297,14 @@
         },
         "query": {
           "spaceId": "space-1",
-          "collectionId": "collection-1",
-          "limit": 1
+          "limit": 1,
+          "subtreeRootNodeId": "f_guides"
         }
       },
       "expect": "valid"
     },
     {
-      "id": "p1-t004-space-collection-filter",
+      "id": "p1-t004-space-subtree-filter",
       "operationId": "listSpaceDocuments",
       "direction": "request",
       "input": {
@@ -324,8 +312,8 @@
           "spaceId": "space-1"
         },
         "query": {
-          "collectionId": "collection-1",
-          "limit": 1
+          "limit": 1,
+          "subtreeRootNodeId": "f_guides"
         }
       },
       "expect": "valid"
@@ -649,10 +637,6 @@
               "documentId": "doc-1",
               "projectId": "project-1",
               "spaceId": "space-1",
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
-              },
               "variants": [
                 {
                   "locale": "en",
@@ -668,7 +652,17 @@
                 "projectId": "project-1",
                 "spaceId": "space-1",
                 "role": "administrator"
-              }
+              },
+              "parentNodeId": "f_guides",
+              "position": 1,
+              "ancestorPath": [
+                {
+                  "nodeId": "f_guides",
+                  "kind": "folder",
+                  "title": "Guides",
+                  "slug": "guides"
+                }
+              ]
             }
           ],
           "nextCursor": null
@@ -703,10 +697,6 @@
               "documentId": "doc-1",
               "projectId": "project-1",
               "spaceId": "space-1",
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
-              },
               "variants": [
                 {
                   "locale": "en",
@@ -722,7 +712,17 @@
                 "projectId": "project-1",
                 "spaceId": "space-1",
                 "role": "administrator"
-              }
+              },
+              "parentNodeId": "f_guides",
+              "position": 1,
+              "ancestorPath": [
+                {
+                  "nodeId": "f_guides",
+                  "kind": "folder",
+                  "title": "Guides",
+                  "slug": "guides"
+                }
+              ]
             }
           ],
           "nextCursor": null
@@ -759,10 +759,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -786,10 +782,6 @@
           "documentId": "doc-1",
           "projectId": "project-1",
           "spaceId": "space-1",
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
-          },
           "variants": [
             {
               "locale": "en",
@@ -805,7 +797,10 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": []
         }
       },
       "expect": "valid"
@@ -840,10 +835,6 @@
           "projectId": "project-1",
           "spaceId": "space-1",
           "spaceLifecycle": "active",
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
-          },
           "variants": [
             {
               "locale": "en",
@@ -859,64 +850,10 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-request",
-      "operationId": "updateDocument",
-      "direction": "request",
-      "input": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-response",
-      "operationId": "updateDocument",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"version-1\""
-        },
-        "body": {
-          "documentId": "doc-1",
-          "projectId": "project-1",
-          "spaceId": "space-1",
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": "collection-2"
           },
-          "variants": [
-            {
-              "locale": "en",
-              "title": "User guide",
-              "editorialState": "draft",
-              "approvedRevision": 3,
-              "reviewRevision": null
-            }
-          ],
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": "space-1",
-            "role": "administrator"
-          }
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": []
         }
       },
       "expect": "valid"
@@ -1713,10 +1650,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -1755,10 +1688,6 @@
               }
             ]
           },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
-          },
           "spaceIds": ["space-1", "space-2"]
         },
         "headers": {
@@ -1795,10 +1724,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -1806,61 +1731,6 @@
         }
       },
       "expect": "valid"
-    },
-    {
-      "id": "membership-duplicate-collection",
-      "operationId": "updateDocument",
-      "direction": "request",
-      "input": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-1"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "membership-single-primary",
-      "operationId": "updateDocument",
-      "direction": "request",
-      "input": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": ["collection-1", "collection-2"]
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "membership-no-reparent",
-      "operationId": "updateDocument",
-      "direction": "request",
-      "input": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2",
-          "spaceId": "space-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "expect": "invalid"
     },
     {
       "id": "revision-no-unsaved-body",
@@ -1996,10 +1866,6 @@
           "documentId": "doc-1",
           "projectId": "project-1",
           "spaceId": "space-1",
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
-          },
           "variants": [
             {
               "locale": "en",
@@ -2015,7 +1881,10 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": []
         }
       },
       "expect": "invalid"
@@ -2410,301 +2279,6 @@
         },
         "headers": {
           "if-match": "\"metadata-1\""
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "listCollections-request",
-      "operationId": "listCollections",
-      "direction": "request",
-      "input": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "query": {
-          "limit": 50
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-response",
-      "operationId": "listCollections",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store"
-        },
-        "body": {
-          "items": [
-            {
-              "collectionId": "col-1",
-              "spaceId": "space-1",
-              "projectId": "project-1",
-              "parentId": null,
-              "name": "Getting Started",
-              "position": 1,
-              "authorization": {
-                "principalId": "user-1",
-                "organizationId": "org-1",
-                "projectId": "project-1",
-                "spaceId": "space-1",
-                "role": "administrator"
-              }
-            },
-            {
-              "collectionId": "col-2",
-              "spaceId": "space-1",
-              "projectId": "project-1",
-              "parentId": "col-1",
-              "name": "Advanced Guides",
-              "position": 2,
-              "authorization": {
-                "principalId": "user-1",
-                "organizationId": "org-1",
-                "projectId": "project-1",
-                "spaceId": "space-1",
-                "role": "administrator"
-              }
-            }
-          ],
-          "nextCursor": null
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-bad-limit",
-      "operationId": "listCollections",
-      "direction": "request",
-      "input": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "query": {
-          "limit": 0
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "createCollection-request",
-      "operationId": "createCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-response",
-      "operationId": "createCollection",
-      "direction": "response",
-      "status": 201,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-1\""
-        },
-        "body": {
-          "collectionId": "col-2",
-          "spaceId": "space-1",
-          "projectId": "project-1",
-          "parentId": "col-1",
-          "name": "Advanced Guides",
-          "position": 1,
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": "space-1",
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-missing-name",
-      "operationId": "createCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "parentId": null
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "createCollection-bad-parent-type",
-      "operationId": "createCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Guides",
-          "parentId": 5
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "getCollection-request",
-      "operationId": "getCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-response",
-      "operationId": "getCollection",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-1\""
-        },
-        "body": {
-          "collectionId": "col-2",
-          "spaceId": "space-1",
-          "projectId": "project-1",
-          "parentId": "col-1",
-          "name": "Advanced Guides",
-          "position": 1,
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": "space-1",
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-request",
-      "operationId": "updateCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-response",
-      "operationId": "updateCollection",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-2\""
-        },
-        "body": {
-          "collectionId": "col-2",
-          "spaceId": "space-1",
-          "projectId": "project-1",
-          "parentId": null,
-          "name": "Advanced Guides",
-          "position": 1,
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": "space-1",
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-empty-body",
-      "operationId": "updateCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {}
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "updateCollection-position-zero",
-      "operationId": "updateCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "position": 0
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "updateCollection-extra-field",
-      "operationId": "updateCollection",
-      "direction": "request",
-      "input": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "name": "Guides",
-          "description": "x"
         }
       },
       "expect": "invalid"
@@ -4664,13 +4238,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -4694,13 +4268,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -4726,13 +4300,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -4775,17 +4349,17 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null,
               "candidates": 4,
-              "archivedSpace": false
+              "archivedSpace": false,
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1",
               "candidates": 1,
-              "archivedSpace": false
+              "archivedSpace": false,
+              "rootNodeId": "collection-1"
             }
           ],
           "locales": [
@@ -4830,13 +4404,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             }
           ]
         }
@@ -4860,7 +4434,7 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -4884,127 +4458,127 @@
               "kind": "space",
               "label": "S0",
               "spaceId": "space-0",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S1",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S2",
               "spaceId": "space-2",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S3",
               "spaceId": "space-3",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S4",
               "spaceId": "space-4",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S5",
               "spaceId": "space-5",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S6",
               "spaceId": "space-6",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S7",
               "spaceId": "space-7",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S8",
               "spaceId": "space-8",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S9",
               "spaceId": "space-9",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S10",
               "spaceId": "space-10",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S11",
               "spaceId": "space-11",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S12",
               "spaceId": "space-12",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S13",
               "spaceId": "space-13",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S14",
               "spaceId": "space-14",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S15",
               "spaceId": "space-15",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S16",
               "spaceId": "space-16",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S17",
               "spaceId": "space-17",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S18",
               "spaceId": "space-18",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S19",
               "spaceId": "space-19",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
               "kind": "space",
               "label": "S20",
               "spaceId": "space-20",
-              "collectionId": null
+              "rootNodeId": null
             }
           ]
         }
@@ -5051,22 +4625,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5100,22 +4674,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5151,22 +4725,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5216,27 +4790,27 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null,
                   "state": "ok",
                   "publishable": true,
                   "fallback": false,
                   "unusableReason": null,
                   "generatedCount": 0,
-                  "publishableCount": 0
+                  "publishableCount": 0,
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null,
               "state": "ok",
               "publishable": false,
               "fallback": false,
               "unusableReason": null,
               "generatedCount": 0,
-              "publishableCount": 0
+              "publishableCount": 0,
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
@@ -5249,24 +4823,24 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null,
                   "state": "ok",
                   "publishable": true,
                   "fallback": false,
                   "unusableReason": null,
                   "generatedCount": 0,
-                  "publishableCount": 0
+                  "publishableCount": 0,
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1",
               "state": "ok",
               "publishable": false,
               "fallback": false,
               "unusableReason": null,
               "generatedCount": 1,
-              "publishableCount": 1
+              "publishableCount": 1,
+              "rootNodeId": "collection-1"
             }
           ],
           "conflicts": [],
@@ -5277,7 +4851,6 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null,
               "archivedSpace": false,
               "documents": [
                 {
@@ -5287,13 +4860,13 @@
                   "fallback": false,
                   "unusableReason": null
                 }
-              ]
+              ],
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1",
               "archivedSpace": false,
               "documents": [
                 {
@@ -5303,7 +4876,8 @@
                   "fallback": false,
                   "unusableReason": null
                 }
-              ]
+              ],
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5337,22 +4911,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5386,22 +4960,22 @@
                   "children": null,
                   "documentId": null,
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -5441,27 +5015,27 @@
                       "children": null,
                       "documentId": "document-2",
                       "spaceId": null,
-                      "collectionId": null
+                      "rootNodeId": null
                     }
                   ],
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -8562,10 +8136,6 @@
           "title": "Formatted guide",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8633,10 +8203,6 @@
           "title": "Bad color",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8682,10 +8248,6 @@
           "title": "Image display guide",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8740,10 +8302,6 @@
           "title": "Bad image display",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8780,10 +8338,6 @@
           "title": "Table display guide",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8882,10 +8436,6 @@
           "title": "Bad table display",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8940,10 +8490,6 @@
           "title": "Color and border guide",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -9047,10 +8593,6 @@
           "title": "Bad color and border",
           "audience": "Private",
           "applicableProductVersionIds": [],
-          "membership": {
-            "collectionIds": [],
-            "primaryCollectionId": null
-          },
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -10393,8 +9935,8 @@
               "kind": "faq_category",
               "label": "帮助中心精选",
               "spaceId": null,
-              "collectionId": null,
-              "categoryId": "category-1"
+              "categoryId": "category-1",
+              "rootNodeId": null
             }
           ]
         }
@@ -10418,8 +9960,8 @@
               "kind": "faq_category",
               "label": "帮助中心精选",
               "spaceId": null,
-              "collectionId": null,
-              "categoryId": "category-1"
+              "categoryId": "category-1",
+              "rootNodeId": null
             }
           ]
         }
@@ -10445,8 +9987,8 @@
               "kind": "faq_category",
               "label": "帮助中心精选",
               "spaceId": null,
-              "collectionId": null,
-              "categoryId": "category-1"
+              "categoryId": "category-1",
+              "rootNodeId": null
             }
           ]
         }
@@ -10470,8 +10012,8 @@
               "kind": "faq_category",
               "label": "帮助中心精选",
               "spaceId": "space-1",
-              "collectionId": null,
-              "categoryId": "category-1"
+              "categoryId": "category-1",
+              "rootNodeId": null
             }
           ]
         }
@@ -10503,11 +10045,11 @@
               "kind": "faq_category",
               "label": "帮助中心精选",
               "spaceId": null,
-              "collectionId": null,
               "categoryId": "category-1",
               "candidates": 3,
               "archivedSpace": false,
-              "archivedCategory": false
+              "archivedCategory": false,
+              "rootNodeId": null
             }
           ],
           "locales": [
@@ -16181,6 +15723,855 @@
       "input": {
         "query": {
           "host": "docs.example.test"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getSpaceTree-request",
+      "operationId": "getSpaceTree",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-response",
+      "operationId": "getSpaceTree",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "requestedLocale": "en",
+          "nodes": [
+            {
+              "nodeId": "f_guides",
+              "kind": "folder",
+              "parentNodeId": null,
+              "position": 1,
+              "etag": "\"node-f1\"",
+              "name": "Guides",
+              "slug": "guides",
+              "documentId": null,
+              "ownerUserId": null,
+              "displayTitle": null,
+              "missingRequestedLocale": false,
+              "editorialState": null,
+              "variants": []
+            },
+            {
+              "nodeId": "doc-1",
+              "kind": "document",
+              "parentNodeId": "f_guides",
+              "position": 1,
+              "etag": "\"node-d1\"",
+              "name": null,
+              "slug": "user-guide",
+              "documentId": "doc-1",
+              "ownerUserId": "user-1",
+              "displayTitle": "User guide",
+              "missingRequestedLocale": false,
+              "editorialState": "draft",
+              "variants": [
+                {
+                  "locale": "en",
+                  "title": "User guide",
+                  "editorialState": "draft",
+                  "approvedRevision": null,
+                  "reviewRevision": null
+                }
+              ]
+            }
+          ],
+          "summary": {
+            "totalNodes": 2,
+            "folderCount": 1,
+            "documentCount": 1
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-request",
+      "operationId": "createSpaceFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-response",
+      "operationId": "createSpaceFolder",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"node-f1\""
+        },
+        "body": {
+          "nodeId": "f_guides",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "kind": "folder",
+          "parentNodeId": null,
+          "position": 1,
+          "name": "Guides",
+          "slug": "guides",
+          "documentId": null,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-request",
+      "operationId": "updateSpaceNode",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-response",
+      "operationId": "updateSpaceNode",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"node-f2\""
+        },
+        "body": {
+          "nodeId": "f_guides",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "kind": "folder",
+          "parentNodeId": null,
+          "position": 1,
+          "name": "User Guides",
+          "slug": "user-guides",
+          "documentId": null,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-request",
+      "operationId": "deleteSpaceFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-response",
+      "operationId": "deleteSpaceFolder",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-request",
+      "operationId": "duplicateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-response",
+      "operationId": "duplicateDocument",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-copy-1\""
+        },
+        "body": {
+          "documentId": "doc-2",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "slug": "user-guide-copy",
+          "ownerUserId": null,
+          "spaceLifecycle": "active",
+          "parentNodeId": null,
+          "position": 2,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide copy",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-request",
+      "operationId": "createDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-response",
+      "operationId": "createDocumentVariant",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-var-2\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "slug": "user-guide",
+          "spaceLifecycle": "active",
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "title": "用户指南",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocument-with-parent-request",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-doc-parent-1"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Child guide",
+          "audience": "Public",
+          "parentNodeId": "f_guides",
+          "position": 1,
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocument-with-ancestors-response",
+      "operationId": "getDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "parentNodeId": "f_guides",
+          "position": 1,
+          "ancestorPath": [
+            {
+              "nodeId": "f_guides",
+              "kind": "folder",
+              "title": "Guides",
+              "slug": "guides"
+            }
+          ],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-blank-request",
+      "operationId": "createDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-blank-1"
+        },
+        "body": {
+          "locale": "ja-JP",
+          "title": "ユーザーガイド",
+          "audience": "Customer",
+          "applicableProductVersionIds": [],
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocument-rejects-legacy-membership",
+      "operationId": "createDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-legacy-mem-1"
+        },
+        "body": {
+          "locale": "en",
+          "title": "Legacy",
+          "audience": "Public",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          },
+          "membership": {
+            "collectionIds": [],
+            "primaryCollectionId": null
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "spaceNode-folder-rejects-documentId",
+      "operationId": "createSpaceFolder",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"node-bad-1\""
+        },
+        "body": {
+          "nodeId": "f_guides",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "kind": "folder",
+          "parentNodeId": null,
+          "position": 1,
+          "name": "Guides",
+          "documentId": "doc-1",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "spaceNode-document-rejects-name",
+      "operationId": "updateSpaceNode",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"node-bad-2\""
+        },
+        "body": {
+          "nodeId": "doc-1",
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "kind": "document",
+          "parentNodeId": null,
+          "position": 1,
+          "name": "Illegal Name",
+          "documentId": "doc-1",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "spaceTreeNode-folder-rejects-documentId",
+      "operationId": "getSpaceTree",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "requestedLocale": "en",
+          "nodes": [
+            {
+              "nodeId": "f_guides",
+              "kind": "folder",
+              "parentNodeId": null,
+              "position": 1,
+              "etag": "\"node-f1\"",
+              "name": "Guides",
+              "slug": "guides",
+              "documentId": "doc-1",
+              "ownerUserId": null,
+              "displayTitle": null,
+              "missingRequestedLocale": false,
+              "editorialState": null,
+              "variants": []
+            }
+          ],
+          "summary": {
+            "totalNodes": 1,
+            "folderCount": 1,
+            "documentCount": 0
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "spaceTreeNode-document-rejects-name",
+      "operationId": "getSpaceTree",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "defaultLocale": "en",
+          "requestedLocale": "en",
+          "nodes": [
+            {
+              "nodeId": "doc-1",
+              "kind": "document",
+              "parentNodeId": "f_guides",
+              "position": 1,
+              "etag": "\"node-d1\"",
+              "name": "Should be null",
+              "slug": "user-guide",
+              "documentId": "doc-1",
+              "ownerUserId": "user-1",
+              "displayTitle": "User guide",
+              "missingRequestedLocale": false,
+              "editorialState": "draft",
+              "variants": [
+                {
+                  "locale": "en",
+                  "title": "User guide",
+                  "editorialState": "draft",
+                  "approvedRevision": null,
+                  "reviewRevision": null
+                }
+              ]
+            }
+          ],
+          "summary": {
+            "totalNodes": 1,
+            "folderCount": 0,
+            "documentCount": 1
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpaceFolder-missing-name",
+      "operationId": "createSpaceFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-noname"
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSpaceNode-empty-body",
+      "operationId": "updateSpaceNode",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSpaceNode-position-zero",
+      "operationId": "updateSpaceNode",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "position": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "duplicateDocument-single-requires-sourceLocale",
+      "operationId": "duplicateDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-invalid"
+        },
+        "body": {
+          "localeMode": "single"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentVariant-blank-requires-body",
+      "operationId": "createDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-invalid-1"
+        },
+        "body": {
+          "locale": "fr-FR",
+          "title": "Guide"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentVariant-copyBasis-requires-copyFromLocale",
+      "operationId": "createDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-invalid-2"
+        },
+        "body": {
+          "locale": "fr-FR",
+          "copyBasis": "approved_revision",
+          "title": "Guide",
+          "audience": "Public",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM guide"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "siteSource-rejects-legacy-collection",
+      "operationId": "replaceSiteSources",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "sources": [
+            {
+              "kind": "collection",
+              "label": "Legacy",
+              "spaceId": "space-1",
+              "collectionId": "col-1"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "siteNavigation-rejects-legacy-collection",
+      "operationId": "replaceSiteNavigation",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "nodes": [
+            {
+              "kind": "collection",
+              "nodeId": "nav_legacy",
+              "label": "Legacy",
+              "route": "/legacy",
+              "children": null,
+              "documentId": null,
+              "spaceId": "space-1",
+              "collectionId": "col-1"
+            }
+          ]
         }
       },
       "expect": "invalid"

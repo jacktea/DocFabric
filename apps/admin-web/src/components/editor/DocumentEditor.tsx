@@ -12,9 +12,15 @@ import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import {
   Alert,
   AlertDescription,
+  Card,
   ConsoleIcon,
   DialogBody,
   DialogFooter,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@docfabric/ui";
 import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
@@ -82,11 +88,22 @@ import {
 import {
   HttpEditorService,
   EditorError,
+  MissingLocaleVariantError,
   type DocumentHealth,
   type EditorService,
+  type ReferenceDocument,
   type Revision,
   type SaveDraft,
 } from "../../services/editorService.ts";
+import {
+  DefaultSpaceService,
+  HttpSpaceService,
+  type SpaceService,
+} from "../../services/spaceService.ts";
+import type { SpaceItem } from "../../types.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
+import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
+import { DuplicateDocumentModal } from "./DuplicateDocumentModal.tsx";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
@@ -182,15 +199,31 @@ const healthContextLabel = (
     ? `当前草稿 · ${context.locale}`
     : `Revision #${context.revision ?? "?"} · ${context.locale}`;
 
+export interface EditorDirtyBridge {
+  isDirty: () => boolean;
+  saveNow: () => Promise<boolean>;
+  discardNow: () => void;
+}
+
 export function DocumentEditor({
   documentId,
   locale = "zh-CN",
-  context,
+  context: _context,
   projectId,
   demo = false,
   scenario = "",
   reviewIntent = false,
+  embeddedInWorkspace = false,
+  initialReviewMode = false,
+  suspendAutoSave = false,
+  spaceService: injectedSpaceService,
+  writableSpaces,
+  dirtyBridgeRef,
+  leftToolbarSlot,
   onSelectLocale,
+  onOpenMoveModal,
+  onDocumentMutated,
+  onDuplicated,
 }: {
   documentId: string;
   locale?: string;
@@ -204,7 +237,17 @@ export function DocumentEditor({
    * user's confirmation and never creates a ticket or workflow.
    */
   reviewIntent?: boolean;
+  embeddedInWorkspace?: boolean;
+  initialReviewMode?: boolean;
+  suspendAutoSave?: boolean;
+  spaceService?: SpaceService;
+  writableSpaces?: SpaceItem[];
+  dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
+  leftToolbarSlot?: React.ReactNode;
   onSelectLocale?: (locale: string) => void;
+  onOpenMoveModal?: () => void;
+  onDocumentMutated?: () => void;
+  onDuplicated?: (created: ReferenceDocument) => void;
 }) {
   // The URL demo journey only applies until a real Core connection exists;
   // connecting is app-wide, so the editor follows the shared credential.
@@ -215,6 +258,14 @@ export function DocumentEditor({
         ? new FixtureEditorService(scenario)
         : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
     [demoMode, scenario],
+  );
+  const spaceService = useMemo<SpaceService>(
+    () =>
+      injectedSpaceService ??
+      (demoMode
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedSpaceService, demoMode],
   );
   // S3: the picker must use the SAME connection as the editor in real mode,
   // otherwise a fixture assetId could be written into a real KDoc.
@@ -248,6 +299,9 @@ export function DocumentEditor({
   );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
+  const [missingLocale, setMissingLocale] =
+    useState<MissingLocaleVariantError | null>(null);
+  const [addMissingVariantOpen, setAddMissingVariantOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [currentLocale, setCurrentLocale] = useState(locale);
@@ -287,6 +341,7 @@ export function DocumentEditor({
     setLoading(true);
     setSession(null);
     setError("");
+    setMissingLocale(null);
     service
       .load(documentId, currentLocale, demo ? undefined : projectId)
       .then((snapshot) => {
@@ -299,13 +354,23 @@ export function DocumentEditor({
               snapshot,
             ),
           );
-          const next = new EditorSession(service, snapshot, context, recovery);
+          const next = new EditorSession(
+            service,
+            snapshot,
+            undefined,
+            recovery,
+          );
           next.setOffline(!navigator.onLine);
           setSession(next);
         }
       })
       .catch((e) => {
-        if (live) setError(e.message);
+        if (!live) return;
+        if (e instanceof MissingLocaleVariantError) {
+          setMissingLocale(e);
+        } else {
+          setError(e.message);
+        }
       })
       .finally(() => {
         if (live) setLoading(false);
@@ -313,10 +378,12 @@ export function DocumentEditor({
     return () => {
       live = false;
     };
-    // Context selection is local to the loaded identity, never a reason to reload the WorkingCopy.
-  }, [service, documentId, currentLocale, projectId, attempt, demo]);
+  }, [service, documentId, currentLocale, projectId, attempt, demo, scenario]);
   return (
     <main className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-background text-foreground">
+      {!session && leftToolbarSlot && (
+        <div className="editor-actionbar">{leftToolbarSlot}</div>
+      )}
       {service.demo && (
         <div className="px-4 py-1 bg-warning-surface text-warning-surface-foreground text-xs border-b border-warning-border">
           演示模式 · 服务器数据仅在页面内存，本地未保存草稿使用浏览器缓存
@@ -331,6 +398,72 @@ export function DocumentEditor({
           <div className="h-7 w-2/3 bg-muted rounded" />
           <div className="h-4 bg-muted rounded" />
           <div className="h-32 bg-muted rounded" />
+        </div>
+      ) : missingLocale ? (
+        <div
+          className="flex flex-1 items-center justify-center p-8"
+          data-testid="missing-locale-card"
+        >
+          <Card className="w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                <ConsoleIcon name="translate" size={20} />
+              </div>
+              <div className="space-y-1">
+                <h1 className="text-lg font-semibold text-foreground">
+                  当前文档暂无 {missingLocale.requestedLocale} 译文
+                </h1>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  所属空间：{missingLocale.spaceName} · 已有语言：
+                  {missingLocale.document.variants
+                    .map((v) => v.locale)
+                    .join("、") || "无"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {!missingLocale.frozen &&
+                missingLocale.actions.includes("edit") && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setAddMissingVariantOpen(true)}
+                    data-testid="create-missing-locale-btn"
+                  >
+                    <ConsoleIcon name="add" size={14} />
+                    基于 {missingLocale.defaultLocale} 创建{" "}
+                    {missingLocale.requestedLocale} 译文
+                  </Button>
+                )}
+              {missingLocale.document.variants.map((v) => (
+                <Button
+                  key={v.locale}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => commitLocaleSwitch(v.locale)}
+                >
+                  切换到 {v.locale} 查看
+                </Button>
+              ))}
+            </div>
+          </Card>
+          {addMissingVariantOpen && (
+            <AddLocaleVariantModal
+              document={missingLocale.document}
+              currentLocale={missingLocale.defaultLocale}
+              initialTargetLocale={missingLocale.requestedLocale}
+              editorService={service}
+              onClose={() => setAddMissingVariantOpen(false)}
+              onCreated={(newLocale) => {
+                setAddMissingVariantOpen(false);
+                setMissingLocale(null);
+                onDocumentMutated?.();
+                commitLocaleSwitch(newLocale);
+                setAttempt((x) => x + 1);
+              }}
+            />
+          )}
         </div>
       ) : error ? (
         <div role="alert" className="p-12 space-y-5">
@@ -358,13 +491,23 @@ export function DocumentEditor({
           <EditorWorkspace
             key={`${documentId}/${currentLocale}/${attempt}`}
             session={session}
+            spaceService={spaceService}
+            writableSpaces={writableSpaces}
             snippetService={snippetService}
             assetService={assetService}
             teamService={teamService}
             apiDefinitionService={apiDefinitionService}
             reviewIntent={reviewIntent}
+            embeddedInWorkspace={embeddedInWorkspace}
+            initialReviewMode={initialReviewMode}
+            suspendAutoSave={suspendAutoSave}
+            dirtyBridgeRef={dirtyBridgeRef}
+            leftToolbarSlot={leftToolbarSlot}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
+            onOpenMoveModal={onOpenMoveModal}
+            onDocumentMutated={onDocumentMutated}
+            onDuplicated={onDuplicated}
           />
         )
       )}
@@ -391,22 +534,42 @@ export function DocumentEditor({
 
 function EditorWorkspace({
   session: s,
+  spaceService,
+  writableSpaces,
   snippetService,
   assetService,
   teamService,
   apiDefinitionService,
   reviewIntent = false,
+  embeddedInWorkspace: _embeddedInWorkspace = false,
+  initialReviewMode = false,
+  suspendAutoSave = false,
+  dirtyBridgeRef,
+  leftToolbarSlot,
   onReload,
   onSwitchLocale,
+  onOpenMoveModal,
+  onDocumentMutated,
+  onDuplicated,
 }: {
   session: EditorSession;
+  spaceService: SpaceService;
+  writableSpaces?: SpaceItem[];
   snippetService: SnippetService;
   assetService: AssetService;
   teamService: TeamService;
   apiDefinitionService: ApiDefinitionService;
   reviewIntent?: boolean;
+  embeddedInWorkspace?: boolean;
+  initialReviewMode?: boolean;
+  suspendAutoSave?: boolean;
+  dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
+  leftToolbarSlot?: React.ReactNode;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
+  onOpenMoveModal?: () => void;
+  onDocumentMutated?: () => void;
+  onDuplicated?: (created: ReferenceDocument) => void;
 }) {
   const [, render] = useState(0);
   const refresh = useCallback(() => render((x) => x + 1), []);
@@ -500,6 +663,7 @@ function EditorWorkspace({
         slug: govSlug !== (governance.slug ?? "") ? govSlug : undefined,
       });
       setGovSaved("治理设置已保存");
+      onDocumentMutated?.();
       refresh();
     } catch (error) {
       setGovError((error as Error).message);
@@ -547,7 +711,6 @@ function EditorWorkspace({
       setAssetPickerMode("replace-attachment");
     },
   };
-  const [contextOpen, setContextOpen] = useState(false);
   const [focus, setFocus] = useState(false);
   const properties = useEditorProperties(!focus);
   const [modal, setModal] = useState<
@@ -555,9 +718,9 @@ function EditorWorkspace({
     | "archive"
     | "history"
     | "compare"
-    | "collection_picker"
     | "version_picker"
-    | "add_locale_gap"
+    | "add_variant"
+    | "duplicate"
     | "edit_reference"
     | null
   >(null);
@@ -635,7 +798,9 @@ function EditorWorkspace({
     window.location.hash = exitPreviewHash(window.location.hash);
   }, []);
   const [viewMode, setViewMode] = useState<"editor" | "review">(
-    hashParams.get("mode") === "review" ? "review" : "editor",
+    initialReviewMode || hashParams.get("mode") === "review"
+      ? "review"
+      : "editor",
   );
   const hashRevision =
     hashParams.get("revision") ?? hashParams.get("targetRevision");
@@ -858,6 +1023,38 @@ function EditorWorkspace({
     [refresh],
   );
   useEffect(() => {
+    if (!dirtyBridgeRef) return;
+    dirtyBridgeRef.current = {
+      isDirty: () => s.dirty || s.busy || s.pendingOperation,
+      saveNow: async () => {
+        try {
+          await s.save();
+          if (!s.dirty && !s.blocked && !s.error) {
+            onDocumentMutated?.();
+            refresh();
+            return true;
+          }
+          refresh();
+          return false;
+        } catch (e) {
+          setNotice(e instanceof Error ? e.message : "保存失败");
+          refresh();
+          return false;
+        }
+      },
+      discardNow: () => {
+        allowLeaveRef.current = true;
+        if (!s.savingDraft && !s.busy && !s.pendingOperation) {
+          s.discardLocalCache();
+        }
+        s.dirty = false;
+      },
+    };
+    return () => {
+      dirtyBridgeRef.current = null;
+    };
+  }, [dirtyBridgeRef, s, refresh, onDocumentMutated]);
+  useEffect(() => {
     return s.subscribe(refresh);
   }, [s, refresh]);
   useEffect(() => {
@@ -878,6 +1075,7 @@ function EditorWorkspace({
   }, [s, refresh]);
   useEffect(() => {
     if (
+      suspendAutoSave ||
       previewMode ||
       !s.dirty ||
       s.blocked ||
@@ -889,7 +1087,10 @@ function EditorWorkspace({
     )
       return;
     const timer = setTimeout(() => {
-      void run(() => s.save());
+      void run(async () => {
+        await s.save();
+        if (!s.dirty) onDocumentMutated?.();
+      });
     }, 1200);
     return () => clearTimeout(timer);
   });
@@ -1422,16 +1623,22 @@ function EditorWorkspace({
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
         highlightInlineTarget={highlightInlineTarget}
+        leftHeaderSlot={leftToolbarSlot}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
           setSelectedBaseRev(undefined);
           setSelectedReviewView("diff");
-          if (window.location.hash.includes("mode=review")) {
-            window.location.hash = window.location.hash.replace(
-              /[?&]mode=review(&revision=\d+)?(&baseRevision=\d+)?(&view=(full|diff))?/,
-              "",
-            );
+          if (
+            window.location.hash.includes("/review") ||
+            window.location.hash.includes("mode=review")
+          ) {
+            window.location.hash = window.location.hash
+              .replace(/\/review(?=[?#]|$)/, "")
+              .replace(
+                /[?&]mode=review(&revision=\d+)?(&baseRevision=\d+)?(&view=(full|diff))?/,
+                "",
+              );
           }
           onReload();
         }}
@@ -1450,6 +1657,12 @@ function EditorWorkspace({
         </div>
       )}
       <div className="editor-actionbar">
+        {leftToolbarSlot && (
+          <>
+            {leftToolbarSlot}
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
         {!previewMode && (
           <>
             <Button
@@ -1482,14 +1695,6 @@ function EditorWorkspace({
         >
           专注
         </Button>
-        <Button
-          variant={contextOpen ? "secondary" : "ghost"}
-          size="xs"
-          aria-expanded={contextOpen}
-          onClick={() => setContextOpen(!contextOpen)}
-        >
-          空间上下文
-        </Button>
         <span className="flex-1" />
         {!previewMode && (
           <>
@@ -1497,7 +1702,12 @@ function EditorWorkspace({
               variant="ghost"
               size="xs"
               disabled={disabled || s.blocked || s.offline || !s.dirty}
-              onClick={() => void run(() => s.save())}
+              onClick={() =>
+                void run(async () => {
+                  await s.save();
+                  if (!s.dirty) onDocumentMutated?.();
+                })
+              }
             >
               保存草稿
             </Button>
@@ -1517,8 +1727,6 @@ function EditorWorkspace({
             size="xs"
             onClick={() => {
               setSelectedReviewRev(s.reviewRevision ?? undefined);
-              // P2-T022: the header entry keeps its historical diff default;
-              // only the history dialog's 查看全文 opens the full text.
               setSelectedReviewView("diff");
               setViewMode("review");
             }}
@@ -1539,6 +1747,53 @@ function EditorWorkspace({
             归档
           </Button>
         )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label="更多文档操作"
+              data-testid="editor-more-menu"
+            >
+              <ConsoleIcon name="more_horiz" size={14} />
+              更多
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem
+              disabled={s.offline}
+              onSelect={() => setModal("duplicate")}
+            >
+              <ConsoleIcon name="content_copy" size={14} />
+              复制文档
+            </DropdownMenuItem>
+            {onOpenMoveModal && s.writable && (
+              <DropdownMenuItem onSelect={onOpenMoveModal}>
+                <ConsoleIcon name="drive_file_move" size={14} />
+                移动位置
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                const hash = buildSpaceDocHash({
+                  projectId: s.snapshot.document.projectId,
+                  spaceId: s.snapshot.document.spaceId,
+                  documentId: s.snapshot.document.documentId,
+                  locale: d.locale,
+                  demo: s.service.demo ? "editor" : false,
+                });
+                const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+                void navigator.clipboard?.writeText(url).catch(() => undefined);
+                setNotice("已复制文档链接");
+              }}
+            >
+              <ConsoleIcon name="link" size={14} />
+              复制文档链接
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {!focus && <EditorPropertiesToggle panel={properties} />}
       </div>
       {previewMode && (
@@ -1706,80 +1961,58 @@ function EditorWorkspace({
         </Alert>
       )}
       <div className="editor-columns flex-1 flex min-h-0 overflow-hidden">
-        {contextOpen && !focus && (
-          <aside
-            className="editor-context border-r border-border bg-muted/40 p-4 overflow-y-auto"
-            aria-label="Space Context"
-          >
-            <h2 className="font-semibold text-sm text-foreground mb-4">
-              空间内容上下文
-            </h2>
-            <p className="text-xs text-muted-foreground mb-3">
-              {s.snapshot.spaceName}
-            </p>
-            <a
-              className="text-xs text-primary hover:underline"
-              href={`#/project/${s.snapshot.document.projectId}/spaces?spaceId=${s.snapshot.document.spaceId}&tab=structure`}
-            >
-              管理空间结构 ↗
-            </a>
-            <p className="text-xs mt-5 text-muted-foreground">
-              当前文档的所在位置
-            </p>
-            {s.snapshot.collections.length ? (
-              s.snapshot.collections.map((c) => (
-                <Button
-                  variant="ghost"
-                  key={c.collectionId}
-                  className={`context-occurrence h-auto whitespace-normal ${s.activeContext === c.collectionId ? "active" : ""}`}
-                  aria-pressed={s.activeContext === c.collectionId}
-                  onClick={() => {
-                    s.selectContext(c.collectionId);
-                    refresh();
-                  }}
-                >
-                  <span className="block text-xs mb-2">
-                    ▱ {c.name}
-                    {s.snapshot.document.membership.primaryCollectionId ===
-                    c.collectionId
-                      ? " ★ 主"
-                      : ""}
-                  </span>
-                  <span className="block text-sm leading-snug">
-                    ▤ {s.draft.title}
-                  </span>
-                  <small className="block mt-2">
-                    {s.activeContext === c.collectionId
-                      ? "当前活动上下文"
-                      : "同一文档"}
-                  </small>
-                </Button>
-              ))
-            ) : (
-              <Button
-                variant="ghost"
-                className="context-occurrence active h-auto whitespace-normal"
-                onClick={() => {
-                  s.selectContext(null);
-                  refresh();
-                }}
-              >
-                Space 根节点 · 当前文档
-              </Button>
-            )}
-            {s.snapshot.collections.length > 0 && !s.activeContext && (
-              <p className="text-xs text-muted-foreground">
-                尚未选择活动上下文
-              </p>
-            )}
-          </aside>
-        )}
         <section
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
           aria-label="文档编辑区域"
         >
           <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
             <header className="mb-8 border-b border-border pb-6">
+              {/* 文档顶部多语言切换条 */}
+              <div
+                className="mb-4 flex flex-wrap items-center gap-1.5"
+                data-testid="editor-locale-bar"
+              >
+                <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <ConsoleIcon name="translate" size={14} />
+                  语言：
+                </span>
+                {s.snapshot.document.variants.map((v) => {
+                  const active = v.locale === d.locale;
+                  return (
+                    <Button
+                      key={v.locale}
+                      type="button"
+                      size="xs"
+                      variant={active ? "secondary" : "outline"}
+                      onClick={() => {
+                        if (!active) onSwitchLocale?.(v.locale);
+                      }}
+                      className={
+                        active
+                          ? "border-primary/40 bg-accent text-accent-foreground font-medium"
+                          : "text-xs"
+                      }
+                      data-testid={`locale-tab-${v.locale}`}
+                    >
+                      {v.locale} · {stateNames[v.editorialState]}
+                      {v.approvedRevision ? ` #${v.approvedRevision}` : ""}
+                    </Button>
+                  );
+                })}
+                {s.writable && !previewMode && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="border border-dashed border-border text-primary hover:bg-accent"
+                    onClick={() => setModal("add_variant")}
+                    data-testid="header-add-locale-btn"
+                  >
+                    <ConsoleIcon name="add" size={13} />
+                    添加语言
+                  </Button>
+                )}
+              </div>
               <div
                 className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-4"
                 aria-live="polite"
@@ -1858,12 +2091,11 @@ function EditorWorkspace({
               />
               <p className="text-xs text-muted-foreground mt-4">
                 {s.snapshot.spaceName} /{" "}
-                {s.snapshot.collections.find(
-                  (c) => c.collectionId === s.activeContext,
-                )?.name ??
-                  (s.snapshot.collections.length
-                    ? "未选择目录上下文"
-                    : "Space 根节点")}
+                {s.snapshot.document.ancestorPath?.length
+                  ? s.snapshot.document.ancestorPath
+                      .map((ancestor) => ancestor.title)
+                      .join(" / ")
+                  : "空间根目录"}
               </p>
             </header>
             <KdocEditor
@@ -1981,159 +2213,73 @@ function EditorWorkspace({
                   </Button>
                 ))}
               </div>
-              <Button
-                variant="outline"
-                size="xs"
-                type="button"
-                className="w-full mt-2 border-dashed text-primary hover:bg-accent"
-                onClick={() => setModal("add_locale_gap")}
-              >
-                + 添加语言变体
-              </Button>
-            </div>
-          </div>
-
-          {/* SECTION 2: 空间与集合归属 */}
-          <div className="h-px bg-border mb-6" />
-          <div className="space-y-3 mb-6">
-            <div className="flex items-center justify-between">
-              <span className="editor-properties-label">空间与集合归属</span>
-              <span
-                data-testid="collection-count-badge"
-                className="text-[11px] text-accent-foreground bg-accent px-1.5 py-0.5 rounded font-mono"
-              >
-                {s.snapshot.collections.length} 个归属
-              </span>
-            </div>
-            <div className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-1 text-xs">
-              <div className="text-[11px] text-muted-foreground">
-                所属知识空间
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-foreground">
-                  🏢 {s.snapshot.spaceName}
-                </span>
-                <span
-                  className="text-[11px] text-muted-foreground"
-                  title="文档只能属于一个知识空间，禁止跨空间移动"
-                >
-                  空间不可变更
-                </span>
-              </div>
-            </div>
-            <div className="space-y-2 text-xs">
-              <div className="text-[11px] text-muted-foreground">
-                所在集合 (Collections):
-              </div>
-              {s.snapshot.collections.length === 0 ? (
-                <div className="p-2.5 rounded-lg border border-dashed border-border text-muted-foreground text-center text-xs">
-                  Space 根节点（未加入任何集合）
-                </div>
-              ) : (
-                s.snapshot.collections.map((c) => {
-                  const isPrimary =
-                    s.snapshot.document.membership.primaryCollectionId ===
-                    c.collectionId;
-                  return (
-                    <div
-                      key={c.collectionId}
-                      className={`p-2.5 rounded-lg border flex items-center justify-between text-xs transition-colors ${
-                        isPrimary
-                          ? "bg-accent/60 border-primary/40"
-                          : "bg-card border-border"
-                      }`}
-                    >
-                      <div className="truncate mr-2">
-                        <div className="flex items-center space-x-1.5">
-                          {isPrimary ? (
-                            <span className="text-primary font-bold">★</span>
-                          ) : (
-                            <ConsoleIcon
-                              name="folder"
-                              size={14}
-                              className="text-muted-foreground"
-                            />
-                          )}
-                          <span className="font-semibold text-foreground truncate">
-                            {c.name}
-                          </span>
-                        </div>
-                        <div
-                          className={`text-[11px] mt-0.5 ${
-                            isPrimary ? "text-primary" : "text-muted-foreground"
-                          }`}
-                        >
-                          {isPrimary ? "主集合 · 默认面包屑来源" : "次级归属"}
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-1 shrink-0">
-                        {!isPrimary && s.writable && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            disabled={s.busy}
-                            className="text-[11px] text-primary hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                            onClick={() =>
-                              void run(() =>
-                                s.setPrimaryCollection(c.collectionId),
-                              )
-                            }
-                          >
-                            设为主
-                          </Button>
-                        )}
-                        {isPrimary && s.writable && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            disabled={s.busy}
-                            className="text-[11px] text-muted-foreground hover:text-foreground px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                            onClick={() =>
-                              void run(() => s.setPrimaryCollection(null))
-                            }
-                          >
-                            取消主
-                          </Button>
-                        )}
-                        {s.writable && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            disabled={s.busy}
-                            className="text-[11px] text-destructive-surface-foreground hover:bg-destructive-surface px-1.5 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            onClick={() =>
-                              void run(() =>
-                                s.removeCollectionMembership(c.collectionId),
-                              )
-                            }
-                          >
-                            移除
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
               {s.writable && (
                 <Button
                   variant="outline"
                   size="xs"
                   type="button"
-                  disabled={s.busy}
-                  className="w-full border-dashed text-primary hover:bg-accent"
-                  onClick={() => setModal("collection_picker")}
+                  className="w-full mt-2 border-dashed text-primary hover:bg-accent"
+                  onClick={() => setModal("add_variant")}
                 >
-                  <span>+ 添加到集合 (Collection Picker)</span>
+                  + 添加语言变体
                 </Button>
               )}
-              <p className="text-[11px] text-muted-foreground leading-tight">
-                同一文档可归属于多个集合，各位置均引用同一文档实体。
-              </p>
             </div>
+          </div>
+
+          {/* SECTION 2: 空间与位置 */}
+          <div className="h-px bg-border mb-6" />
+          <div
+            className="space-y-3 mb-6"
+            data-testid="editor-properties-location"
+          >
+            <div className="flex items-center justify-between">
+              <span className="editor-properties-label">空间与位置</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-muted/50 border border-border space-y-2 text-xs">
+              <div className="space-y-0.5">
+                <div className="text-[11px] text-muted-foreground">
+                  所属知识空间
+                </div>
+                <div className="font-semibold text-foreground flex items-center gap-1.5">
+                  <ConsoleIcon
+                    name="folder_shared"
+                    size={14}
+                    className="text-primary"
+                  />
+                  <span>{s.snapshot.spaceName}</span>
+                </div>
+              </div>
+              <div className="space-y-0.5 pt-1 border-t border-border/60">
+                <div className="text-[11px] text-muted-foreground">
+                  目录树路径
+                </div>
+                <div className="text-foreground leading-relaxed">
+                  {s.snapshot.document.ancestorPath?.length
+                    ? s.snapshot.document.ancestorPath
+                        .map((a) => a.title)
+                        .join(" / ")
+                    : "空间根目录"}
+                </div>
+              </div>
+            </div>
+            {onOpenMoveModal && s.writable && (
+              <Button
+                variant="outline"
+                size="xs"
+                type="button"
+                disabled={s.busy}
+                className="w-full"
+                onClick={onOpenMoveModal}
+              >
+                <ConsoleIcon name="drive_file_move" size={14} />
+                移动位置
+              </Button>
+            )}
+            <p className="text-[11px] text-muted-foreground leading-tight">
+              每篇文档唯一归属于一个知识空间及单一树节点位置；结构不形成独立
+              ACL。
+            </p>
           </div>
 
           {/* SECTION 3: 元数据与分类 */}
@@ -2847,7 +2993,10 @@ function EditorWorkspace({
                 variant="default"
                 onClick={() => {
                   setModal(null);
-                  void run(() => s.submit());
+                  void run(async () => {
+                    await s.submit();
+                    onDocumentMutated?.();
+                  });
                 }}
               >
                 确认提交审核
@@ -2893,7 +3042,10 @@ function EditorWorkspace({
                 variant="destructive"
                 onClick={() => {
                   setModal(null);
-                  void run(() => s.archive());
+                  void run(async () => {
+                    await s.archive();
+                    onDocumentMutated?.();
+                  });
                 }}
               >
                 确认归档
@@ -2903,7 +3055,7 @@ function EditorWorkspace({
         >
           <p className="text-[13px] leading-relaxed text-foreground">
             归档 {d.locale}{" "}
-            后冻结编辑与提审，历史修订保留。此操作与移除集合归属不同。
+            后冻结编辑与提审，历史修订保留。文档在空间树中的节点结构保持不变。
           </p>
         </ModalDialog>
       )}
@@ -3017,111 +3169,53 @@ function EditorWorkspace({
           onSave={() => setReplaceServerConfirmOpen(true)}
         />
       )}
-      {modal === "add_locale_gap" && (
-        <ModalDialog
-          label="添加语言变体"
-          title="添加语言变体"
-          layout="panel"
-          size="md"
+      {modal === "add_variant" && (
+        <AddLocaleVariantModal
+          document={s.snapshot.document}
+          currentLocale={d.locale}
+          editorService={s.service}
           onClose={() => setModal(null)}
-          footer={
-            <Button
-              type="button"
-              variant="default"
-              onClick={() => setModal(null)}
-            >
-              我知道了
-            </Button>
-          }
-        >
-          <Alert variant="warning">
-            <ConsoleIcon name="warning" size={16} />
-            <AlertDescription className="font-medium">
-              契约缺口说明：当前 OpenAPI 0.11.0
-              契约缺少为既有文档追加语言变体的正式接口（POST
-              /documents/&#123;id&#125;/variants 尚未定义）。
-            </AlertDescription>
-          </Alert>
-          <p className="text-[13px] leading-relaxed text-foreground">
-            依据 ADR-012
-            架构决定与系统冻结规则，同一文档的所有语言变体必须严格共享唯一
-            Document
-            ID，严禁使用临时私有格式或通过新建文档（createDocument）产生新
-            identity 破坏变体聚合关系。
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            为保证数据完整性与架构不变量，追加变体功能已受控暂停，待正式契约发布后开放。既有语言变体可正常在上方属性面板中切换编辑。
-          </p>
-        </ModalDialog>
+          onCreated={(newLocale) => {
+            setModal(null);
+            onDocumentMutated?.();
+            onSwitchLocale?.(newLocale);
+          }}
+        />
       )}
-      {modal === "collection_picker" &&
-        (() => {
-          const available = (s.snapshot.availableCollections ?? []).filter(
-            (c) =>
-              !s.snapshot.document.membership.collectionIds.includes(
-                c.collectionId,
-              ),
-          );
-          return (
-            <ModalDialog
-              label="添加到集合"
-              title="添加到集合"
-              description="选择当前空间下可选的集合加入。同一文档可归属于多个集合，各位置均引用同一文档实体，不形成副本。"
-              layout="panel"
-              size="md"
-              onClose={() => setModal(null)}
-              footer={
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setModal(null)}
-                >
-                  取消
-                </Button>
-              }
-            >
-              {available.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-[13px] text-muted-foreground">
-                  当前空间下所有集合均已加入，暂无其他可选集合。
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {available.map((c) => (
-                    <div
-                      key={c.collectionId}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <ConsoleIcon
-                          name="folder"
-                          size={15}
-                          className="shrink-0 text-muted-foreground"
-                        />
-                        <span className="truncate text-[13px] font-medium text-foreground">
-                          {c.name}
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="xs"
-                        className="shrink-0"
-                        onClick={() => {
-                          setModal(null);
-                          void run(() =>
-                            s.addCollectionMembership(c.collectionId),
-                          );
-                        }}
-                      >
-                        加入集合
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ModalDialog>
-          );
-        })()}
+      {modal === "duplicate" && (
+        <DuplicateDocumentModal
+          projectId={s.snapshot.document.projectId}
+          documentId={s.snapshot.document.documentId}
+          sourceTitle={s.draft.title || d.locale}
+          sourceSpaceId={s.snapshot.document.spaceId}
+          sourceParentNodeId={s.snapshot.document.parentNodeId}
+          currentLocale={d.locale}
+          variantLocales={s.snapshot.document.variants.map((v) => v.locale)}
+          editorService={s.service}
+          spaceService={spaceService}
+          writableSpaces={writableSpaces}
+          onClose={() => setModal(null)}
+          onDuplicated={(created) => {
+            setModal(null);
+            onDocumentMutated?.();
+            if (onDuplicated) {
+              onDuplicated(created);
+              return;
+            }
+            const nextLocale =
+              created.variants.find((v) => v.locale === d.locale)?.locale ??
+              created.variants[0]?.locale ??
+              d.locale;
+            window.location.hash = buildSpaceDocHash({
+              projectId: created.projectId,
+              spaceId: created.spaceId,
+              documentId: created.documentId,
+              locale: nextLocale,
+              demo: s.service.demo ? "editor" : false,
+            });
+          }}
+        />
+      )}
       {modal === "version_picker" &&
         (() => {
           const available = (s.snapshot.availableVersions ?? []).filter(

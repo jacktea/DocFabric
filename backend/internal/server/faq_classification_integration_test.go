@@ -270,8 +270,8 @@ func TestFaqClassificationIntegration(t *testing.T) {
 	if scalar("SELECT count(*)::text FROM information_schema.columns WHERE table_name IN ('faq_categories','faq_category_assignments') AND (column_name ILIKE '%primary%' OR column_name ILIKE '%acl%' OR column_name ILIKE '%role%')") != "0" {
 		t.Fatal("category storage introduced Primary or ACL")
 	}
-	if scalar("SELECT count(*)::text FROM collection_documents WHERE document_id=$1", faqID) != "0" {
-		t.Fatal("FAQ appeared as a Collection member")
+	if scalar("SELECT count(*)::text FROM space_nodes WHERE document_id=$1", faqID) != "0" {
+		t.Fatal("FAQ appeared as a space_nodes document member")
 	}
 	// The identity view carries the active category summaries.
 	getFaq := request(0, "getFaq", "GET", base, "zfcv", "", nil)

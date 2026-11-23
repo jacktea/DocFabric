@@ -70,7 +70,7 @@ type pinnedFunnel struct {
 	documents       []string // deduplicated identities, C-collation sorted
 	documentSlugs   map[string]*string
 	sourceSpaces    map[string]bool // explicit space sources (incl. archived entries)
-	sourceDocuments map[string]bool // documents explicitly listed through a Collection source
+	sourceDocuments map[string]bool // documents explicitly listed through a subtree source
 	productVersion  string
 	faqs            *faqFunnel
 	apis            *apiFunnel
@@ -100,7 +100,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	identities := map[string]bool{}
 	archived := map[string]bool{}
 	for _, e := range entries {
-		if e.Kind == "faq_category" {
+		if e.Kind == "faq_category" || e.Kind == "api_definition" {
 			continue
 		}
 		space, _ := e.SpaceId.Get()
@@ -128,8 +128,12 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		if e.Kind == "space" {
 			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
-			collection, _ := e.CollectionId.Get()
-			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
+			rootNode, _ := e.RootNodeId.Get()
+			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
+  UNION ALL
+  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
+) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -142,7 +146,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			}
 			f.summary.RawReferences++
 			identities[document] = true
-			if e.Kind == "collection" {
+			if e.Kind == "subtree" {
 				f.sourceDocuments[document] = true
 			}
 		}
@@ -754,7 +758,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 
-	// Navigation lowering: routes first (manual pages and generated Collection
+	// Navigation lowering: routes first (manual pages and generated subtree
 	// children claim the reader paths), then one tree per target locale.
 	nav, err := s.loadSiteNavigation(id, true)
 	if err != nil {
@@ -767,20 +771,20 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 	stored := navigationEntries(nodes)
-	members := map[string][]collectionRouteMember{}
+	subtrees := map[string]*navigationSubtree{}
 	for _, entry := range stored {
-		if entry.node.Kind != "collection" {
+		if entry.node.Kind != "subtree" {
 			continue
 		}
 		space, _ := navScope(entry.node.SpaceId)
-		collection, _ := navScope(entry.node.CollectionId)
-		list, err := s.navigationCollectionMembers(space, collection)
+		rootNode, _ := navScope(entry.node.RootNodeId)
+		tree, err := s.loadNavigationSubtree(space, rootNode)
 		if err != nil {
 			return nil, err
 		}
-		members[string(entry.node.NodeId)] = list
+		subtrees[string(entry.node.NodeId)] = tree
 	}
-	collectionRoutes, claimedRoutes, ok := assignCollectionRoutes(stored, members)
+	subtreeRoutes, claimedRoutes, ok := assignSubtreeRoutes(stored, subtrees)
 	if !ok {
 		return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 	}
@@ -807,13 +811,18 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		routeOwners[route] = identity
 		return true
 	}
+	reservedIDs := make(map[string]bool, len(stored))
+	for _, entry := range stored {
+		reservedIDs[string(entry.node.NodeId)] = true
+	}
 	manifestNavigation := []map[string]any{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		seenNode := map[string]bool{}
+		subtreeBudget := max(0, maxNavigationNodes-countReservedManifestNodes(nodes, pinned[key]))
 		navDropped := 0
-		var lower func(list []coreapi.SiteNavigationNode) ([]map[string]any, bool)
-		lower = func(list []coreapi.SiteNavigationNode) ([]map[string]any, bool) {
+		var lower func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool)
+		lower = func(list []coreapi.SiteNavigationNode, depth int) ([]map[string]any, bool) {
 			out := []map[string]any{}
 			for i := range list {
 				n := &list[i]
@@ -827,7 +836,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					if !n.Children.IsNull() {
 						children, _ = n.Children.Get()
 					}
-					lowered, ok := lower(children)
+					lowered, ok := lower(children, depth+1)
 					if !ok {
 						return nil, false
 					}
@@ -846,7 +855,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					// target, then lower descendants under it.
 					if !n.Children.IsNull() {
 						children, _ := n.Children.Get()
-						lowered, ok := lower(children)
+						lowered, ok := lower(children, depth+1)
 						if !ok {
 							return nil, false
 						}
@@ -855,34 +864,21 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						}
 					}
 					out = append(out, entry)
-				case "collection":
-					children := []map[string]any{}
-					for _, member := range members[string(n.NodeId)] {
-						document := member.Document
-						if pinned[key][document] == nil {
-							continue
-						}
-						childId := generatedNavigationID(string(n.NodeId), document)
-						if seenNode[childId] {
-							return nil, false
-						}
-						seenNode[childId] = true
-						if !claimRoute(document, target, manifestRoute(draft.BasePath, target, collectionRoutes[string(n.NodeId)][document])) {
-							return nil, false
-						}
-						children = append(children, map[string]any{"kind": "page", "id": childId, "label": pinned[key][document].title, "target": map[string]any{"kind": "document", "documentId": document}})
+				case "subtree":
+					expanded, ok := expandSubtreeForManifest(
+						string(n.NodeId), string(n.Label), depth,
+						subtrees[string(n.NodeId)], pinned[key], subtreeRoutes[string(n.NodeId)],
+						draft.BasePath, target, seenNode, reservedIDs, &subtreeBudget, claimRoute,
+					)
+					if !ok {
+						return nil, false
 					}
-					// A derived Collection group with nothing left to show is
-					// removed; manual groups always stay authored intent.
-					if len(children) == 0 {
-						continue
-					}
-					out = append(out, map[string]any{"kind": "group", "id": string(n.NodeId), "label": string(n.Label), "children": children})
+					out = append(out, expanded...)
 				}
 			}
 			return out, true
 		}
-		tree, ok := lower(nodes)
+		tree, ok := lower(nodes, 1)
 		if !ok {
 			return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 		}
@@ -1642,4 +1638,214 @@ func (s *projectSession) getPublication(site, id string) (*projectResponse, erro
 	detail.DiagnosticsTruncated = &diagnosticsTruncated
 	tag := `"` + digest(row.version+string(row.manifest)+string(diagnosticsJSON)) + `"`
 	return &projectResponse{status: 200, body: detail, etag: tag}, nil
+}
+
+func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[string]*pinnedDocument) int {
+	total := 0
+	for i := range list {
+		n := &list[i]
+		switch n.Kind {
+		case "group":
+			total++
+			if !n.Children.IsNull() {
+				children, _ := n.Children.Get()
+				total += countReservedManifestNodes(children, visible)
+			}
+		case "page":
+			docID, _ := navScope(n.DocumentId)
+			if docID == "" || visible[docID] == nil {
+				continue
+			}
+			total++
+			if !n.Children.IsNull() {
+				children, _ := n.Children.Get()
+				total += countReservedManifestNodes(children, visible)
+			}
+		}
+	}
+	return total
+}
+
+func subtreeHasVisibleDoc(node *subtreeSpaceNode, visible map[string]*pinnedDocument) bool {
+	if node == nil {
+		return false
+	}
+	if node.Kind == "document" && node.DocumentID != nil && visible[*node.DocumentID] != nil {
+		return true
+	}
+	for _, child := range node.Children {
+		if subtreeHasVisibleDoc(child, visible) {
+			return true
+		}
+	}
+	return false
+}
+
+func expandSubtreeForManifest(
+	subtreeNodeID, subtreeLabel string,
+	depth int,
+	tree *navigationSubtree,
+	visible map[string]*pinnedDocument,
+	docRoutes map[string]string,
+	basePath, targetLocale string,
+	seenNode, reservedIDs map[string]bool,
+	budget *int,
+	claimRoute func(document, target, route string) bool,
+) ([]map[string]any, bool) {
+	if tree == nil || len(tree.ExpandSeeds) == 0 || *budget <= 0 {
+		return nil, true
+	}
+	anyVisible := false
+	for _, seed := range tree.ExpandSeeds {
+		if subtreeHasVisibleDoc(seed, visible) {
+			anyVisible = true
+			break
+		}
+	}
+	if !anyVisible {
+		return nil, true
+	}
+
+	var flattenVisible func(list []*subtreeSpaceNode) ([]map[string]any, bool)
+	flattenVisible = func(list []*subtreeSpaceNode) ([]map[string]any, bool) {
+		var out []map[string]any
+		for _, node := range list {
+			if *budget <= 0 {
+				break
+			}
+			if node.Kind == "folder" {
+				flat, ok := flattenVisible(node.Children)
+				if !ok {
+					return nil, false
+				}
+				out = append(out, flat...)
+				continue
+			}
+			if node.DocumentID == nil {
+				continue
+			}
+			docID := *node.DocumentID
+			if pin := visible[docID]; pin != nil {
+				*budget--
+				childID := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, docID)
+				if !claimRoute(docID, targetLocale, manifestRoute(basePath, targetLocale, docRoutes[docID])) {
+					return nil, false
+				}
+				out = append(out, map[string]any{
+					"kind":   "page",
+					"id":     childID,
+					"label":  pin.title,
+					"target": map[string]any{"kind": "document", "documentId": docID},
+				})
+			}
+			if *budget > 0 && len(node.Children) > 0 {
+				flat, ok := flattenVisible(node.Children)
+				if !ok {
+					return nil, false
+				}
+				out = append(out, flat...)
+			}
+		}
+		return out, true
+	}
+
+	var expandVisible func(list []*subtreeSpaceNode, curDepth int) ([]map[string]any, bool)
+	expandVisible = func(list []*subtreeSpaceNode, curDepth int) ([]map[string]any, bool) {
+		if curDepth >= maxNavigationDepth {
+			return flattenVisible(list)
+		}
+		var out []map[string]any
+		for _, node := range list {
+			if *budget <= 0 {
+				break
+			}
+			if node.Kind == "folder" {
+				if !subtreeHasVisibleDoc(node, visible) {
+					continue
+				}
+				if *budget >= 2 {
+					*budget--
+					children, ok := expandVisible(node.Children, curDepth+1)
+					if !ok {
+						return nil, false
+					}
+					if len(children) == 0 {
+						*budget++
+						continue
+					}
+					gid := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, node.ID)
+					label := stringOrEmpty(node.Name)
+					if label == "" {
+						label = node.ID
+					}
+					out = append(out, map[string]any{
+						"kind":     "group",
+						"id":       gid,
+						"label":    label,
+						"children": children,
+					})
+				} else {
+					flat, ok := flattenVisible(node.Children)
+					if !ok {
+						return nil, false
+					}
+					out = append(out, flat...)
+				}
+				continue
+			}
+			if node.Kind == "document" && node.DocumentID != nil {
+				docID := *node.DocumentID
+				pin := visible[docID]
+				if pin == nil {
+					promoted, ok := expandVisible(node.Children, curDepth)
+					if !ok {
+						return nil, false
+					}
+					out = append(out, promoted...)
+					continue
+				}
+				*budget--
+				pid := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, docID)
+				if !claimRoute(docID, targetLocale, manifestRoute(basePath, targetLocale, docRoutes[docID])) {
+					return nil, false
+				}
+				entry := map[string]any{
+					"kind":   "page",
+					"id":     pid,
+					"label":  pin.title,
+					"target": map[string]any{"kind": "document", "documentId": docID},
+				}
+				if *budget > 0 && len(node.Children) > 0 {
+					children, ok := expandVisible(node.Children, curDepth+1)
+					if !ok {
+						return nil, false
+					}
+					if len(children) > 0 {
+						entry["children"] = children
+					}
+				}
+				out = append(out, entry)
+			}
+		}
+		return out, true
+	}
+
+	if depth >= maxNavigationDepth || *budget == 1 {
+		return flattenVisible(tree.ExpandSeeds)
+	}
+	*budget--
+	children, ok := expandVisible(tree.ExpandSeeds, depth+1)
+	if !ok {
+		return nil, false
+	}
+	if len(children) == 0 {
+		*budget++
+		return nil, true
+	}
+	return []map[string]any{{
+		"kind":     "group",
+		"id":       subtreeNodeID,
+		"label":    subtreeLabel,
+		"children": children,
+	}}, true
 }

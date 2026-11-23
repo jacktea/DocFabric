@@ -27,7 +27,7 @@ test("P2-T066: check-ui-boundaries script enforces complete TSX inventory closur
     0,
     `check-ui-boundaries failed: ${result.stderr || result.stdout}`,
   );
-  assert.match(result.stdout, /158 TSX files verified in inventory/);
+  assert.match(result.stdout, /163 TSX files verified in inventory/);
 });
 
 test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor views preserve business contracts", () => {
@@ -43,7 +43,7 @@ test("P2-T066: kdoc-editor react barrel retires EditorDialog export and editor v
     "src/components/editor/DocumentReferencePicker.tsx",
     "src/components/faqs/FaqEditorView.tsx",
     "src/components/snippets/SnippetEditorView.tsx",
-    "src/components/spaces/SpaceDetailView.tsx",
+    "src/components/spaces/SpaceWorkspaceView.tsx",
     "src/components/dev/UiShowcasePage.tsx",
   ]) {
     const src = fs.readFileSync(path.join(adminRoot, relPath), "utf8");

@@ -79,9 +79,9 @@ func (s *projectSession) allocateContentSlug(space, title, kind string, explicit
 	}
 	query := "SELECT slug FROM documents WHERE space_id=$1 AND slug IS NOT NULL"
 	fallback := "page"
-	if kind == "collection" {
-		query = "SELECT slug FROM collections WHERE space_id=$1 AND slug IS NOT NULL"
-		fallback = "collection"
+	if kind == "folder" {
+		query = "SELECT slug FROM space_nodes WHERE space_id=$1 AND kind='folder' AND slug IS NOT NULL"
+		fallback = "folder"
 	}
 	rows, err := s.tx.Query(s.ctx, query, space)
 	if err != nil {
@@ -107,7 +107,7 @@ func (s *projectSession) allocateContentSlug(space, title, kind string, explicit
 func contentSlugWriteError(err error) (*projectResponse, error) {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
-		slices.Contains([]string{"documents_space_slug_key", "collections_space_slug_key"}, pgErr.ConstraintName) {
+		slices.Contains([]string{"documents_space_slug_key", "space_nodes_space_slug_key"}, pgErr.ConstraintName) {
 		reject := invalid("/slug")
 		reject.body.(map[string]any)["errors"] = []map[string]string{{"pointer": "/slug", "code": "slug_taken"}}
 		return reject, nil

@@ -90,11 +90,11 @@ test("P2-T069: site preview, management, theme, sources and overview remove raw 
   );
 });
 
-test("P2-T069: SiteNavigationTab removes doc.documentId slug fallback and raw nodeId/spaceId/collectionId labels", () => {
+test("P2-T069: SiteNavigationTab removes doc.documentId slug fallback and raw nodeId/spaceId/rootNodeId labels", () => {
   const navTab = readAdminSrc("components/sites/SiteNavigationTab.tsx");
   assert.doesNotMatch(navTab, /slugify\(doc\.label,\s*doc\.documentId\)/);
   assert.match(navTab, /slugify\(doc\.label,\s*"page"\)/);
-  assert.match(navTab, /resolveCollectionScopeLabel/);
+  assert.match(navTab, /resolveSubtreeScopeLabel/);
   assert.match(navTab, /<CopyableId\b/);
   assert.doesNotMatch(
     navTab,
@@ -103,7 +103,7 @@ test("P2-T069: SiteNavigationTab removes doc.documentId slug fallback and raw no
   assert.doesNotMatch(navTab, /ID: \{selectedNode\.documentId\}/);
   assert.doesNotMatch(
     navTab,
-    /引用范围：\{selectedNode\.spaceId\} \/\s*\{selectedNode\.collectionId\}/,
+    /引用范围：\{selectedNode\.spaceId\} \/\s*\{selectedNode\.rootNodeId\}/,
   );
   assert.doesNotMatch(navTab, /文档：\{generatedChildSelected\.documentId\}/);
 });

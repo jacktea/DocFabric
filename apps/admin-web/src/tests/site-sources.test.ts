@@ -21,7 +21,7 @@ function entry(
     kind: "space",
     label: "用户指南",
     spaceId: "space-1",
-    collectionId: null,
+    rootNodeId: null,
     candidates: 4,
     archivedSpace: false,
     ...over,
@@ -31,10 +31,10 @@ function entry(
 test("P6-T005: API definitions open as an independent source kind", () => {
   assert.deepEqual(
     SOURCE_KINDS.map((k) => k.kind),
-    ["space", "collection", "faq_category", "api_definition"],
+    ["space", "subtree", "faq_category", "api_definition"],
   );
   assert.equal(kindLabel("space"), "知识空间");
-  assert.equal(kindLabel("collection"), "空间内集合");
+  assert.equal(kindLabel("subtree"), "目录子树");
   assert.equal(kindLabel("faq_category"), "FAQ 分类");
   assert.equal(kindLabel("api_definition"), "API 定义");
 });
@@ -44,7 +44,7 @@ test("P6-T005: API scope never renders as a Space or FAQ scope", () => {
     {
       kind: "api_definition",
       spaceId: null,
-      collectionId: null,
+      rootNodeId: null,
       apiDefinitionId: "api-1",
     },
     () => undefined,
@@ -109,7 +109,7 @@ test("P5-T004: FAQ category scope is never rendered as a Space scope", () => {
     {
       kind: "faq_category",
       spaceId: null,
-      collectionId: null,
+      rootNodeId: null,
       categoryId: "fct-1",
     },
     () => undefined,
@@ -130,37 +130,37 @@ test("P5-T004: FAQ category scope is never rendered as a Space scope", () => {
   );
 });
 
-test("P3-T002: scope labels resolve Space and Collection names without inventing scopes", () => {
+test("P3-T002: scope labels resolve Space and Subtree root names without inventing scopes", () => {
   const names = new Map([
     ["space-1", "用户指南"],
-    ["col-1", "管理员指南"],
+    ["node-1", "管理员指南"],
   ]);
   const spaceName = (id: string) => names.get(id);
-  const collectionName = (id: string) => names.get(id);
+  const nodeName = (id: string) => names.get(id);
   assert.equal(
     scopeLabel(
-      { kind: "space", spaceId: "space-1", collectionId: null },
+      { kind: "space", spaceId: "space-1", rootNodeId: null },
       spaceName,
-      collectionName,
+      nodeName,
     ),
     "用户指南",
   );
   assert.equal(
     scopeLabel(
-      { kind: "collection", spaceId: "space-1", collectionId: "col-1" },
+      { kind: "subtree", spaceId: "space-1", rootNodeId: "node-1" },
       spaceName,
-      collectionName,
+      nodeName,
     ),
     "用户指南 / 管理员指南",
   );
   // Unknown names fall back to the raw id — never a fabricated title.
   assert.equal(
     scopeLabel(
-      { kind: "collection", spaceId: "space-x", collectionId: "col-x" },
+      { kind: "subtree", spaceId: "space-x", rootNodeId: "node-x" },
       spaceName,
-      collectionName,
+      nodeName,
     ),
-    "space-x / col-x",
+    "space-x / node-x",
   );
 });
 
@@ -195,7 +195,7 @@ function resolution(over: Partial<SiteSourceResolution>): SiteSourceResolution {
     },
     sources: [
       entry({ candidates: 4 }),
-      entry({ kind: "collection", collectionId: "col-1", candidates: 1 }),
+      entry({ kind: "subtree", rootNodeId: "node-1", candidates: 1 }),
     ],
     locales: [
       {
@@ -250,15 +250,15 @@ test("P3-T002: funnel rows keep hide vs fallback distinguishable and every fallb
 
 test("P3-T002: dirty comparison is order- and shape-sensitive on the wire payload", () => {
   const a: SiteSource[] = [
-    { kind: "space", label: "A", spaceId: "s1", collectionId: null },
-    { kind: "collection", label: "B", spaceId: "s1", collectionId: "c1" },
+    { kind: "space", label: "A", spaceId: "s1", rootNodeId: null },
+    { kind: "subtree", label: "B", spaceId: "s1", rootNodeId: "n1" },
   ];
   assert.ok(sourcesEqual(a, structuredClone(a)));
   assert.ok(!sourcesEqual(a, [...a].reverse()));
   assert.ok(
     !sourcesEqual(a, [
-      { kind: "space", label: "A", spaceId: "s1", collectionId: null },
-      { kind: "collection", label: "B", spaceId: "s1", collectionId: null },
+      { kind: "space", label: "A", spaceId: "s1", rootNodeId: null },
+      { kind: "subtree", label: "B", spaceId: "s1", rootNodeId: null },
     ]),
   );
 });

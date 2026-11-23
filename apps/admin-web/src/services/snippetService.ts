@@ -32,8 +32,11 @@ export interface SnippetDisplayState {
   latestApprovedRevision: number | null;
   /** WorkingCopy body differs from the approved pointer body. */
   draftDirty: boolean;
-  /** Display-only derivation from the body's first block type. */
-  typeLabel: string;
+  /**
+   * Display-only derivation: block kinds present in the body, in order of
+   * first appearance. Not a stored or selectable classification.
+   */
+  contentKinds: string[];
   /** true when the per-Locale draft/revision read was refused or unavailable. */
   stateUnavailable?: boolean;
 }
@@ -144,35 +147,54 @@ export interface SnippetService {
 /** Fixture boundary: kdoc-tiptap KDocDocument into the formal contract body type. */
 const asBody = (b: unknown): SnippetBody => b as SnippetBody;
 
-const DISTINCTIVE_LABELS: Record<string, string> = {
-  callout: "富文本 · Callout",
+/** 正文块类型的展示名；未登记的块类型不参与「内容构成」推导。 */
+const BLOCK_KIND_LABELS: Record<string, string> = {
+  heading: "标题",
+  paragraph: "段落",
+  bulletList: "无序列表",
+  orderedList: "有序列表",
+  taskList: "任务列表",
+  blockquote: "引用",
+  callout: "提示块",
   codeBlock: "代码块",
-  table: "结构化表格",
-  steps: "操作步骤",
+  table: "表格",
+  image: "图片",
+  attachment: "附件",
+  steps: "步骤",
+  // 2026-11-23：共享插入目录补齐 Steps/Tabs 后，复用内容也可含标签页。
+  tabs: "标签页",
+  details: "折叠详情",
+  divider: "分隔线",
+  snippetRef: "复用片段引用",
+  documentRef: "文档摘录引用",
 };
 
-const BLOCK_LABELS: Record<string, string> = {
-  callout: "富文本 · Callout",
-  codeBlock: "代码块",
-  table: "结构化表格",
-  bulletList: "参数清单",
-  orderedList: "参数清单",
-  taskList: "任务清单",
-  heading: "富文本 · 标题",
-  paragraph: "富文本 · 文本段落",
-  steps: "操作步骤",
-  image: "图文",
-};
-
-export function snippetTypeLabel(body: unknown): string {
-  const blocks =
-    (body as { content?: { type?: string }[] } | null | undefined)?.content ??
-    [];
-  const distinctive = blocks.find(
-    (b) => b.type !== undefined && b.type in DISTINCTIVE_LABELS,
-  );
-  const chosen = distinctive ?? blocks[0];
-  return (chosen?.type && BLOCK_LABELS[chosen.type]) || "富文本";
+/**
+ * 正文包含的块类型（按首次出现顺序去重）。纯展示推导，不写入合同：
+ * 列表「内容构成」列与编辑器属性面板共用。段落与标题只在顶层计数——
+ * 列表项、表格单元格、提示块内部的段落是容器的组成部分。
+ */
+export function snippetContentKinds(body: unknown): string[] {
+  const content = (body as { content?: unknown } | null | undefined)?.content;
+  const kinds: string[] = [];
+  const walk = (nodes: unknown, topLevel: boolean) => {
+    if (!Array.isArray(nodes)) return;
+    for (const node of nodes) {
+      if (!node || typeof node !== "object") continue;
+      const { type, content: children } = node as {
+        type?: unknown;
+        content?: unknown;
+      };
+      if (typeof type !== "string") continue;
+      const label = BLOCK_KIND_LABELS[type];
+      const textual = type === "paragraph" || type === "heading";
+      if (label && (!textual || topLevel) && !kinds.includes(label))
+        kinds.push(label);
+      walk(children, false);
+    }
+  };
+  walk(content, true);
+  return kinds;
 }
 
 function httpError(status: number, message: string): Error {
@@ -281,7 +303,8 @@ export class FixtureSnippetService implements SnippetService {
       type: "codeBlock" as const,
       id,
       attrs: { language },
-      content: [{ type: "codeText" as const, text }],
+      // KDoc 代码块内容节点的合同类型是 text（codeText 只是 schema 的 $defs 名）。
+      content: [{ type: "text" as const, text }],
     });
     const cell = (id: string, text: string) => ({
       type: "tableCell" as const,
@@ -1184,7 +1207,7 @@ export class FixtureSnippetService implements SnippetService {
       approvedRevision: draft.approvedRevision,
       latestApprovedRevision,
       draftDirty,
-      typeLabel: snippetTypeLabel(draft.body),
+      contentKinds: snippetContentKinds(draft.body),
     };
   }
 }
@@ -1421,7 +1444,7 @@ export class HttpSnippetService implements SnippetService {
       approvedRevision: draft.approvedRevision,
       latestApprovedRevision,
       draftDirty,
-      typeLabel: snippetTypeLabel(draft.body),
+      contentKinds: snippetContentKinds(draft.body),
     };
   }
 }

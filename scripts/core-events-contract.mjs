@@ -72,8 +72,16 @@ export function validateCoreEventFixtures() {
     validate.organizationProfileAudit(fixture.siteRuntimeAudit),
     JSON.stringify(validate.organizationProfileAudit.errors),
   );
+  assert(
+    validate.event?.(fixture.spaceNodeEvent),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(
+    validate.audit(fixture.spaceNodeAudit),
+    JSON.stringify(validate.audit.errors),
+  );
   console.log(
-    "Core Events V1 and Organization profile / SiteRuntime: event/audit schemas and fixtures valid.",
+    "Core Events V1 and Organization profile / SiteRuntime / SpaceNode: event/audit schemas and fixtures valid.",
   );
 }
 

@@ -23,7 +23,6 @@ export class EditorSession {
   readonly service: EditorService;
   snapshot: EditorSnapshot;
   draft: SaveDraft;
-  activeContext: string | null;
   dirty = false;
   blocked = false;
   busy = false;
@@ -55,7 +54,7 @@ export class EditorSession {
   constructor(
     service: EditorService,
     snapshot: EditorSnapshot,
-    context?: string | null,
+    _context?: string | null,
     recovery?: DraftRecoveryStore,
   ) {
     this.service = service;
@@ -68,11 +67,6 @@ export class EditorSession {
       body: structuredClone(d.body),
       expectedApprovedRevision: d.approvedRevision,
     };
-    const members = snapshot.document.membership;
-    this.activeContext =
-      context && members.collectionIds.includes(context)
-        ? context
-        : members.primaryCollectionId;
     this.content(); // fail closed before editing unknown/invalid KDoc
     this.recovery = recovery;
     this.recoveries = recovery?.list() ?? [];
@@ -259,14 +253,6 @@ export class EditorSession {
       );
     return r.value;
   }
-  selectContext(id: string | null) {
-    if (
-      id !== null &&
-      !this.snapshot.document.membership.collectionIds.includes(id)
-    )
-      throw new Error("非当前文档的集合归属");
-    this.activeContext = id; // intentionally no I/O, no draft replacement
-  }
   change(title: string, content: unknown) {
     if (
       !this.writable ||
@@ -362,60 +348,6 @@ export class EditorSession {
     this.error = "";
     this.cache();
   }
-  async updateMembership(membership: {
-    collectionIds: string[];
-    primaryCollectionId: string | null;
-  }) {
-    if (
-      !this.writable ||
-      this.archiveKey ||
-      this.recoveryPending ||
-      this.blocked ||
-      this.offline
-    ) {
-      throw new Error(this.error || "当前为只读状态");
-    }
-    if (this.busy || this.pending) {
-      throw new Error("上一项操作正在处理中，请稍候");
-    }
-    if (this.saving) {
-      await this.saving;
-    }
-    if (this.dirty) {
-      await this.save();
-    }
-    this.busy = true;
-    try {
-      const res = await this.service.updateMembership(
-        this.snapshot.document.documentId,
-        membership,
-        this.snapshot.documentEtag,
-      );
-      this.snapshot.document = res.value;
-      this.snapshot.documentEtag = res.etag;
-      const available = this.snapshot.availableCollections ?? [];
-      const availableMap = new Map(
-        available.map((c) => [c.collectionId, c.name]),
-      );
-      this.snapshot.collections = res.value.membership.collectionIds.map(
-        (cid) => ({
-          collectionId: cid,
-          name: availableMap.get(cid) ?? cid,
-        }),
-      );
-      if (
-        this.activeContext &&
-        !res.value.membership.collectionIds.includes(this.activeContext)
-      ) {
-        this.activeContext = res.value.membership.primaryCollectionId;
-      }
-      this.error = "";
-    } catch (error) {
-      this.fail(error);
-    } finally {
-      this.busy = false;
-    }
-  }
   async updateGovernance(
     input: ReplaceDocumentGovernance,
   ): Promise<DocumentGovernance> {
@@ -456,41 +388,6 @@ export class EditorSession {
     } finally {
       this.busy = false;
     }
-  }
-  async addCollectionMembership(collectionId: string) {
-    const current = this.snapshot.document.membership;
-    if (current.collectionIds.includes(collectionId)) return;
-    await this.updateMembership({
-      collectionIds: [...current.collectionIds, collectionId],
-      primaryCollectionId: current.primaryCollectionId,
-    });
-  }
-  async removeCollectionMembership(collectionId: string) {
-    const current = this.snapshot.document.membership;
-    if (!current.collectionIds.includes(collectionId)) return;
-    const nextIds = current.collectionIds.filter((id) => id !== collectionId);
-    const nextPrimary =
-      current.primaryCollectionId === collectionId
-        ? null
-        : current.primaryCollectionId;
-    await this.updateMembership({
-      collectionIds: nextIds,
-      primaryCollectionId: nextPrimary,
-    });
-  }
-  async setPrimaryCollection(collectionId: string | null) {
-    const current = this.snapshot.document.membership;
-    if (
-      collectionId !== null &&
-      !current.collectionIds.includes(collectionId)
-    ) {
-      throw new Error("非当前文档的集合归属，无法设为主集合");
-    }
-    if (current.primaryCollectionId === collectionId) return;
-    await this.updateMembership({
-      collectionIds: [...current.collectionIds],
-      primaryCollectionId: collectionId,
-    });
   }
   private fail(error: unknown) {
     this.error =

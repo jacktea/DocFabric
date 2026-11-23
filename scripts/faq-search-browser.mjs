@@ -110,7 +110,7 @@ try {
   );
   assert.match(
     await page.locator("body").innerText(),
-    /检索到 1 条（服务端全状态）/,
+    /检索到 1 条/,
     "服务端检索态未呈现",
   );
   assert.match(
@@ -126,13 +126,16 @@ try {
   await shot("P5-T005-admin-faq-search", "FAQ 管理列表服务端检索命中");
   markPass("FAQ 列表搜索框回车进入服务端检索态并显示命中行");
 
-  // 键盘：命中行 Enter 打开编辑器。
-  await page.focus("tbody tr");
+  // 键盘：命中行的问题按钮 Enter 打开编辑器（列表名称列即打开入口）。
+  const firstHit = page
+    .getByRole("button", { name: /如何配置企业 SSO/ })
+    .first();
+  await firstHit.focus();
   await page.keyboard.press("Enter");
   await page.waitForSelector('[data-testid="faq-save-status"]', {
     timeout: 10000,
   });
-  markPass("检索命中行 Enter 打开编辑器");
+  markPass("检索命中问题按钮 Enter 打开编辑器");
   await page.keyboard.press("Escape");
 
   await goto("#/project/airplm/faq?demo=fixture");
@@ -140,11 +143,11 @@ try {
   await cleared.fill("SSO");
   await cleared.press("Escape");
   await page.waitForFunction(
-    () => document.body.innerText.includes("已载入"),
+    () => document.body.innerText.includes("全部 FAQ"),
     undefined,
     { timeout: 10000 },
   );
-  assert.match(await page.locator("body").innerText(), /已载入 \d+ 条/);
+  assert.match(await page.locator("body").innerText(), /全部 FAQ 3/);
   markPass("Escape 清空检索并回到列表态");
 
   await page.setViewportSize({ width: 768, height: 1024 });

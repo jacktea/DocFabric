@@ -37,9 +37,8 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | projects                     | project               | Project                                | metadataVersion                                    |
 | project_versions             | project_version       | ProjectVersion                         | metadataVersion                                    |
 | spaces                       | space                 | Space                                  | metadataVersion                                    |
-| collections                  | collection            | Collection                             | metadataVersion                                    |
+| space_nodes                  | space_node            | SpaceNode (Folder or Document node)    | metadataVersion                                    |
 | documents                    | document              | Document                               | metadataVersion                                    |
-| collection_documents         | collection_membership | Document / relatedId=Collection        | none                                               |
 | document_variants            | document_variant      | Document / locale                      | editorialVersion, approvedRevision, reviewRevision |
 | document_working_copies      | document_working_copy | Document / locale                      | workingCopyVersion                                 |
 | document_revisions           | document_revision     | Document / locale                      | revision, sourceWorkingCopyVersion                 |

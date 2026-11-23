@@ -9,25 +9,83 @@ export type SiteSourceResolution = Schemas["SiteSourceResolution"];
 /** Open source kinds (P6-T005 opens the Project-owned API Definition family). */
 export const SOURCE_KINDS: { kind: SiteSource["kind"]; label: string }[] = [
   { kind: "space", label: "知识空间" },
-  { kind: "collection", label: "空间内集合" },
+  { kind: "subtree", label: "目录子树" },
   { kind: "faq_category", label: "FAQ 分类" },
   { kind: "api_definition", label: "API 定义" },
 ];
 
 export function kindLabel(kind: SiteSource["kind"]): string {
   if (kind === "space") return "知识空间";
-  if (kind === "collection") return "空间内集合";
+  if (kind === "subtree") return "目录子树";
   if (kind === "api_definition") return "API 定义";
   return "FAQ 分类";
 }
 
+export interface SpaceSubtreeOption {
+  id: string;
+  name: string;
+  slug?: string;
+  kind: "folder" | "document";
+  depth: number;
+  displayLabel: string;
+}
+
+export function flattenSpaceTreeOptions(
+  nodes: readonly {
+    nodeId: string;
+    kind: "folder" | "document";
+    parentNodeId: string | null;
+    position: number;
+    name?: string | null;
+    displayTitle?: string | null;
+    slug?: string;
+  }[],
+): SpaceSubtreeOption[] {
+  const byParent = new Map<string | null, (typeof nodes)[number][]>();
+  const idSet = new Set(nodes.map((n) => n.nodeId));
+  for (const node of nodes) {
+    const key =
+      node.parentNodeId && idSet.has(node.parentNodeId)
+        ? node.parentNodeId
+        : null;
+    const list = byParent.get(key) ?? [];
+    list.push(node);
+    byParent.set(key, list);
+  }
+  const out: SpaceSubtreeOption[] = [];
+  const walk = (parentId: string | null, depth: number) => {
+    const children = [...(byParent.get(parentId) ?? [])].sort(
+      (a, b) => a.position - b.position || a.nodeId.localeCompare(b.nodeId),
+    );
+    for (const node of children) {
+      const name =
+        (node.kind === "folder" ? node.name : node.displayTitle) ??
+        node.name ??
+        node.nodeId;
+      const prefix = depth > 1 ? `${"　".repeat(depth - 1)}└ ` : "";
+      const kindTag = node.kind === "folder" ? "[文件夹] " : "[文档] ";
+      out.push({
+        id: node.nodeId,
+        name,
+        slug: node.slug,
+        kind: node.kind,
+        depth,
+        displayLabel: `${prefix}${kindTag}${name}`,
+      });
+      walk(node.nodeId, depth + 1);
+    }
+  };
+  walk(null, 1);
+  return out;
+}
+
 export function scopeLabel(
-  source: Pick<SiteSource, "kind" | "spaceId" | "collectionId"> & {
+  source: Pick<SiteSource, "kind" | "spaceId" | "rootNodeId"> & {
     categoryId?: string | null;
     apiDefinitionId?: string | null;
   },
   spaceName: (id: string) => string | undefined,
-  collectionName: (id: string) => string | undefined,
+  nodeName: (id: string) => string | undefined,
   categoryName?: (id: string) => string | undefined,
   definitionName?: (id: string) => string | undefined,
 ): string {
@@ -42,8 +100,8 @@ export function scopeLabel(
   const spaceId = source.spaceId ?? "";
   const space =
     spaceName(spaceId) ?? (spaceId ? formatTruncatedId(spaceId) : "");
-  if (source.kind === "space" || !source.collectionId) return space;
-  return `${space} / ${collectionName(source.collectionId) ?? formatTruncatedId(source.collectionId)}`;
+  if (source.kind === "space" || !source.rootNodeId) return space;
+  return `${space} / ${nodeName(source.rootNodeId) ?? formatTruncatedId(source.rootNodeId)}`;
 }
 
 /** Per-source one-line resolution note; archived sources are excluded loudly. */

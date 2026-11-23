@@ -102,6 +102,7 @@ import {
   PageShell,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
@@ -1240,31 +1241,27 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
             (s) =>
               `${s.teamName ?? shortIdentifierHint(s.teamId ?? "")}（${roleLabel(s.role)}）`,
           );
+        if (!canManageProject) {
+          return <TableRowActions />;
+        }
         return (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            {canManageProject && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() =>
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "explain",
+                label: "权限详情",
+                onClick: () =>
                   void openExplainDrawer(
                     member.userId,
                     member.displayName,
                     {},
                     "项目范围",
-                  )
-                }
-              >
-                权限详情
-              </Button>
-            )}
-            {canManageProject && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => {
+                  ),
+              },
+              {
+                id: "edit-role",
+                label: "修改角色",
+                onClick: () => {
                   setEditTarget({
                     kind: "user",
                     id: member.userId,
@@ -1276,30 +1273,30 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                   setEditRoleValue(directSource?.role ?? member.role);
                   setEditError(null);
                   setEditErrorCode(null);
-                }}
-              >
-                修改角色
-              </Button>
-            )}
-            {canManageProject && directSource && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="text-destructive hover:text-destructive"
-                onClick={() =>
-                  setRemoveTarget({
-                    kind: "user",
-                    id: member.userId,
-                    name: member.displayName,
-                    teamSummary,
-                  })
-                }
-              >
-                {teamSummary.length > 0 ? "移除直接授权" : "移除"}
-              </Button>
-            )}
-          </div>
+                },
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${member.displayName}`}
+            overflowActions={
+              directSource
+                ? [
+                    {
+                      id: "remove-grant",
+                      label: teamSummary.length > 0 ? "移除直接授权" : "移除",
+                      icon: "delete",
+                      variant: "destructive",
+                      onSelect: () =>
+                        setRemoveTarget({
+                          kind: "user",
+                          id: member.userId,
+                          name: member.displayName,
+                          teamSummary,
+                        }),
+                    },
+                  ]
+                : []
+            }
+          />
         );
       },
     },

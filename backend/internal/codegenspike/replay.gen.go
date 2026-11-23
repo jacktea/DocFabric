@@ -1329,125 +1329,134 @@ func (s *Server) CreateDocument(ctx context.Context, request coreapi.CreateDocum
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
-func (s *Server) ListCollections(ctx context.Context, request coreapi.ListCollectionsRequestObject) (coreapi.ListCollectionsResponseObject, error) {
-	e, err := prepare(ctx, "listCollections", request)
+func (s *Server) GetSpaceTree(ctx context.Context, request coreapi.GetSpaceTreeRequestObject) (coreapi.GetSpaceTreeResponseObject, error) {
+	e, err := prepare(ctx, "getSpaceTree", request)
 	if err != nil {
 		return nil, err
 	}
 	switch e.Response.Status {
 	case 200:
-		var response coreapi.ListCollections200JSONResponse
+		var response coreapi.GetSpaceTree200JSONResponse
 		return response, populate(&response, e)
 	case 400:
-		var response coreapi.ListCollections400ApplicationProblemPlusJSONResponse
+		var response coreapi.GetSpaceTree400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
-		var response coreapi.ListCollections401ApplicationProblemPlusJSONResponse
+		var response coreapi.GetSpaceTree401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 403:
-		var response coreapi.ListCollections403ApplicationProblemPlusJSONResponse
+		var response coreapi.GetSpaceTree403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
-		var response coreapi.ListCollections404ApplicationProblemPlusJSONResponse
+		var response coreapi.GetSpaceTree404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 422:
-		var response coreapi.ListCollections422ApplicationProblemPlusJSONResponse
+		var response coreapi.GetSpaceTree422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
-func (s *Server) CreateCollection(ctx context.Context, request coreapi.CreateCollectionRequestObject) (coreapi.CreateCollectionResponseObject, error) {
-	e, err := prepare(ctx, "createCollection", request)
+func (s *Server) CreateSpaceFolder(ctx context.Context, request coreapi.CreateSpaceFolderRequestObject) (coreapi.CreateSpaceFolderResponseObject, error) {
+	e, err := prepare(ctx, "createSpaceFolder", request)
 	if err != nil {
 		return nil, err
 	}
 	switch e.Response.Status {
 	case 201:
-		var response coreapi.CreateCollection201JSONResponse
+		var response coreapi.CreateSpaceFolder201JSONResponse
 		return response, populate(&response, e)
 	case 400:
-		var response coreapi.CreateCollection400ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
-		var response coreapi.CreateCollection401ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 403:
-		var response coreapi.CreateCollection403ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
-		var response coreapi.CreateCollection404ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 409:
-		var response coreapi.CreateCollection409ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder409ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 422:
-		var response coreapi.CreateCollection422ApplicationProblemPlusJSONResponse
+		var response coreapi.CreateSpaceFolder422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
-func (s *Server) GetCollection(ctx context.Context, request coreapi.GetCollectionRequestObject) (coreapi.GetCollectionResponseObject, error) {
-	e, err := prepare(ctx, "getCollection", request)
+func (s *Server) UpdateSpaceNode(ctx context.Context, request coreapi.UpdateSpaceNodeRequestObject) (coreapi.UpdateSpaceNodeResponseObject, error) {
+	e, err := prepare(ctx, "updateSpaceNode", request)
 	if err != nil {
 		return nil, err
 	}
 	switch e.Response.Status {
 	case 200:
-		var response coreapi.GetCollection200JSONResponse
+		var response coreapi.UpdateSpaceNode200JSONResponse
 		return response, populate(&response, e)
 	case 400:
-		var response coreapi.GetCollection400ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
-		var response coreapi.GetCollection401ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 403:
-		var response coreapi.GetCollection403ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
-		var response coreapi.GetCollection404ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 422:
-		var response coreapi.GetCollection422ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	}
-	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
-}
-func (s *Server) UpdateCollection(ctx context.Context, request coreapi.UpdateCollectionRequestObject) (coreapi.UpdateCollectionResponseObject, error) {
-	e, err := prepare(ctx, "updateCollection", request)
-	if err != nil {
-		return nil, err
-	}
-	switch e.Response.Status {
-	case 200:
-		var response coreapi.UpdateCollection200JSONResponse
-		return response, populate(&response, e)
-	case 400:
-		var response coreapi.UpdateCollection400ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 401:
-		var response coreapi.UpdateCollection401ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 403:
-		var response coreapi.UpdateCollection403ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 404:
-		var response coreapi.UpdateCollection404ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 409:
-		var response coreapi.UpdateCollection409ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode409ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 412:
-		var response coreapi.UpdateCollection412ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode412ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 422:
-		var response coreapi.UpdateCollection422ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 428:
-		var response coreapi.UpdateCollection428ApplicationProblemPlusJSONResponse
+		var response coreapi.UpdateSpaceNode428ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) DeleteSpaceFolder(ctx context.Context, request coreapi.DeleteSpaceFolderRequestObject) (coreapi.DeleteSpaceFolderResponseObject, error) {
+	e, err := prepare(ctx, "deleteSpaceFolder", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteSpaceFolder204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteSpaceFolder400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteSpaceFolder401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteSpaceFolder403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteSpaceFolder404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteSpaceFolder409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteSpaceFolder412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteSpaceFolder422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteSpaceFolder428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
 func (s *Server) GetProjectVersion(ctx context.Context, request coreapi.GetProjectVersionRequestObject) (coreapi.GetProjectVersionResponseObject, error) {
 	e, err := prepare(ctx, "getProjectVersion", request)
@@ -2127,41 +2136,65 @@ func (s *Server) GetDocument(ctx context.Context, request coreapi.GetDocumentReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
-func (s *Server) UpdateDocument(ctx context.Context, request coreapi.UpdateDocumentRequestObject) (coreapi.UpdateDocumentResponseObject, error) {
-	e, err := prepare(ctx, "updateDocument", request)
+func (s *Server) DuplicateDocument(ctx context.Context, request coreapi.DuplicateDocumentRequestObject) (coreapi.DuplicateDocumentResponseObject, error) {
+	e, err := prepare(ctx, "duplicateDocument", request)
 	if err != nil {
 		return nil, err
 	}
 	switch e.Response.Status {
-	case 200:
-		var response coreapi.UpdateDocument200JSONResponse
+	case 201:
+		var response coreapi.DuplicateDocument201JSONResponse
 		return response, populate(&response, e)
 	case 400:
-		var response coreapi.UpdateDocument400ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
-		var response coreapi.UpdateDocument401ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument401ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 403:
-		var response coreapi.UpdateDocument403ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument403ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 404:
-		var response coreapi.UpdateDocument404ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument404ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 409:
-		var response coreapi.UpdateDocument409ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 412:
-		var response coreapi.UpdateDocument412ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument409ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 422:
-		var response coreapi.UpdateDocument422ApplicationProblemPlusJSONResponse
-		return response, populate(&response, e)
-	case 428:
-		var response coreapi.UpdateDocument428ApplicationProblemPlusJSONResponse
+		var response coreapi.DuplicateDocument422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
-	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CreateDocumentVariant(ctx context.Context, request coreapi.CreateDocumentVariantRequestObject) (coreapi.CreateDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "createDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateDocumentVariant201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
 func (s *Server) GetWorkingCopy(ctx context.Context, request coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {
 	e, err := prepare(ctx, "getWorkingCopy", request)

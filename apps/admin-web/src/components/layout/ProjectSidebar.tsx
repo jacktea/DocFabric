@@ -7,9 +7,9 @@ import {
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type {
-  Project,
-  Organization,
   OperatorUser,
+  Organization,
+  Project,
   ProjectNavItem,
 } from "../../types.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
@@ -22,7 +22,7 @@ interface ProjectSidebarProps {
   currentOrg: Organization;
   user: OperatorUser;
   activeRoute: string;
-  /** 项目计数（文档/FAQ/成员）；缺失的键不渲染徽标。 */
+  /** 项目计数（文档/FAQ/成员/空间/站点）；缺失的键不渲染徽标。 */
   counts?: Readonly<Record<string, number | undefined>>;
   initialSwitcherOpen?: boolean;
   onSelectRoute: (routeId: string) => void;
@@ -53,23 +53,26 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     setSwitcherOpen(initialSwitcherOpen);
   }, [initialSwitcherOpen]);
 
-  // Group nav items by section
-  const overviewItem = PROJECT_NAV_ITEMS.find((i) => i.section === "overview")!;
+  const overviewItem = PROJECT_NAV_ITEMS.find((i) => i.id === "overview")!;
+  const spacesItem = PROJECT_NAV_ITEMS.find((i) => i.id === "spaces")!;
   const contentItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "content");
-  const knowledgeItems = PROJECT_NAV_ITEMS.filter(
-    (i) => i.section === "knowledge",
-  );
-  const opsItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "operations");
+  const releaseAndOpsItems = [
+    ...PROJECT_NAV_ITEMS.filter(
+      (i) => i.section === "knowledge" && i.id !== "spaces",
+    ),
+    ...PROJECT_NAV_ITEMS.filter((i) => i.section === "operations"),
+  ];
   const mgmtItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "management");
 
-  const renderNavItem = (item: ProjectNavItem) => {
+  const renderNavItem = (item: ProjectNavItem, isActiveOverride?: boolean) => {
     // 计数以真实或演示服务的读取结果为准，缺失时省略。
     const count = counts?.[item.id];
-    const isActive = activeRoute === item.id;
+    const isActive = isActiveOverride ?? activeRoute === item.id;
     return (
       <button
         key={item.id}
         type="button"
+        data-testid={`sidebar-nav-${item.id}`}
         onClick={() => onSelectRoute(item.id)}
         aria-current={isActive ? "page" : undefined}
         className={cn(
@@ -101,7 +104,9 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       <div className="px-3 pb-2 text-xs font-medium text-muted-foreground">
         {title}
       </div>
-      <div className="space-y-1">{items.map(renderNavItem)}</div>
+      <div className="space-y-1">
+        {items.map((item) => renderNavItem(item))}
+      </div>
     </div>
   );
 
@@ -131,15 +136,8 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
                   {currentProject.code}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-semibold text-foreground">
-                      {currentProject.name}
-                    </span>
-                    {currentProject.version && (
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                        {currentProject.version}
-                      </span>
-                    )}
+                  <div className="truncate text-[13px] font-semibold text-foreground">
+                    {currentProject.name}
                   </div>
                   <div className="truncate text-xs text-muted-foreground">
                     {currentOrg.fullName}
@@ -173,24 +171,25 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
         </Popover>
       </div>
 
-      {/* Navigation Routes (Exactly 13 Project-scoped Routes) */}
+      {/* Navigation Routes */}
       <nav
         aria-label="项目导航"
         className="flex-1 space-y-4 overflow-y-auto px-3 py-4"
       >
-        {renderNavItem(overviewItem)}
+        {/* 1. 总览与知识空间（单菜单进入列表，点击列表项进入空间工作台） */}
+        <div className="space-y-1">
+          {renderNavItem(overviewItem)}
+          {renderNavItem(spacesItem)}
+        </div>
 
-        {/* 2. 内容 */}
-        {renderNavGroup("内容", contentItems)}
+        {/* 2. 内容资产（全部文档降级至末尾） */}
+        {renderNavGroup("内容资产", contentItems)}
 
-        {/* 3. 知识与发布 */}
-        {renderNavGroup("知识与发布", knowledgeItems)}
+        {/* 3. 发布与运营 */}
+        {renderNavGroup("发布与运营", releaseAndOpsItems)}
 
-        {/* 4. 运营 */}
-        {renderNavGroup("运营", opsItems)}
-
-        {/* 5. 管理 */}
-        {renderNavGroup("管理", mgmtItems)}
+        {/* 4. 项目管理 */}
+        {renderNavGroup("项目管理", mgmtItems)}
       </nav>
 
       {/* Bottom Footer: Help */}

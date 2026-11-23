@@ -4,39 +4,36 @@ import type {
   SpaceItem,
   DocumentItem,
   SpaceStats,
-  CollectionItem,
+  SpaceTreeNodeItem,
 } from "../../types.ts";
+import { buildSpaceTree, nodeLabel } from "./spaceTreeModel.ts";
 
 interface SpaceOverviewTabProps {
   space: SpaceItem;
   stats: SpaceStats;
-  collections: CollectionItem[];
+  treeNodes: SpaceTreeNodeItem[];
   documents: DocumentItem[];
   /** false: contract-backed view; fields without a caliber render 未提供. */
   contractMode?: boolean;
-  onNavigateTab: (tab: "structure" | "permissions" | "settings") => void;
+  onNavigateTab: (tab: "workspace" | "permissions" | "settings") => void;
   onCreateDocument?: () => void;
 }
 
 export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
   space,
   stats,
-  collections,
+  treeNodes,
   documents,
   contractMode = false,
   onNavigateTab,
   onCreateDocument,
 }) => {
-  // 顶级集合列表（用于骨架预览）
-  const rootCollections = collections
-    .filter((c) => c.parentId === null)
-    .sort((a, b) => (a.position ?? 1) - (b.position ?? 1));
+  const treeBranches = buildSpaceTree(treeNodes);
+  const folderNodes = treeNodes.filter((n) => n.kind === "folder");
+  const folderCount = stats.folderCount ?? folderNodes.length;
 
   // 最近更新文档（前 5 篇；契约无时间戳时按契约顺序）
   const recentDocs = documents.slice(0, 5);
-  const docsInCollection = (collectionId: string) =>
-    documents.filter((d) => d.collections.some((c) => c.id === collectionId))
-      .length;
 
   return (
     <div className="space-y-5">
@@ -98,10 +95,10 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
               variant="ghost"
               size="sm"
               type="button"
-              onClick={() => onNavigateTab("structure")}
+              onClick={() => onNavigateTab("workspace")}
               className="text-primary hover:text-primary inline-flex items-center gap-1"
             >
-              查看内容结构
+              进入文档工作区
               <Icon name="arrow_forward" size={14} />
             </Button>
             {onCreateDocument && (
@@ -122,7 +119,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 内容概况
               </span>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-success-surface text-success-surface-foreground border border-success-border">
-                结构健康度：正常 (≤3层)
+                {stats.maxDepth <= 3
+                  ? "结构健康度：正常 (≤3层)"
+                  : `深度：${stats.maxDepth} 层`}
               </span>
             </div>
             <div className="flex items-baseline gap-2">
@@ -130,7 +129,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 {stats.totalDocs} 篇文档
               </span>
               <span className="text-xs text-muted-foreground">
-                · {collections.length} 个集合
+                · {folderCount} 个文件夹
               </span>
             </div>
 
@@ -142,15 +141,15 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-border">
-                <span className="text-muted-foreground">根级直接文档：</span>
+                <span className="text-muted-foreground">根级直接节点：</span>
                 <span className="font-semibold text-foreground">
-                  {stats.rootDocsCount} 篇
+                  {stats.rootNodesCount} 个
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
-                <span className="text-muted-foreground">多集合归属文档：</span>
+                <span className="text-muted-foreground">根级直接文档：</span>
                 <span className="font-semibold text-primary">
-                  {stats.multiCollectionDocsCount} 篇 (同实体不复制)
+                  {stats.rootDocsCount} 篇
                 </span>
               </div>
             </div>
@@ -258,10 +257,10 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
               variant="ghost"
               size="sm"
               type="button"
-              onClick={() => onNavigateTab("structure")}
+              onClick={() => onNavigateTab("workspace")}
               className="text-primary hover:text-primary inline-flex items-center gap-1"
             >
-              管理完整树形结构
+              管理完整空间树
               <Icon name="arrow_forward" size={12} />
             </Button>
           </div>
@@ -273,79 +272,75 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
               <Icon name="folder_open" size={16} className="text-primary" />
               <span>{space.name} (空间根节点)</span>
               <span className="ml-auto text-[11px] font-mono text-muted-foreground">
-                {collections.length} 集合 · {stats.totalDocs} 文档
+                {folderCount} 文件夹 · {stats.totalDocs} 文档
               </span>
             </div>
 
-            {/* 顶级集合列表预览 */}
+            {/* 顶级节点列表预览 */}
             <div className="pl-6 space-y-2 border-l-2 border-border ml-3">
-              {rootCollections.map((col) => {
-                const subCols = collections.filter(
-                  (c) => c.parentId === col.id,
-                );
-                return (
-                  <div key={col.id} className="space-y-1.5">
+              {treeBranches.length === 0 ? (
+                <div className="p-3 rounded bg-muted/50 text-muted-foreground text-xs">
+                  暂无目录或文档，请前往文档工作区创建内容。
+                </div>
+              ) : (
+                treeBranches.map((branch) => (
+                  <div key={branch.node.nodeId} className="space-y-1.5">
                     <div className="flex items-center justify-between p-2 rounded bg-surface hover:bg-secondary border border-border transition-colors">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <Icon
-                          name="folder"
+                          name={
+                            branch.node.kind === "folder" ? "folder" : "article"
+                          }
                           size={16}
-                          className="text-muted-foreground"
+                          className="text-muted-foreground shrink-0"
                         />
-                        <span className="font-medium text-foreground">
-                          {col.name}
+                        <span className="font-medium text-foreground truncate">
+                          {nodeLabel(branch.node)}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground">
-                        {subCols.length > 0
-                          ? `${subCols.length} 个子集合 · `
-                          : ""}
-                        {docsInCollection(col.id)} 篇文档
+                      <span className="text-[11px] text-muted-foreground shrink-0">
+                        {branch.children.length > 0
+                          ? `${branch.children.length} 个直接子项`
+                          : branch.node.kind === "folder"
+                            ? "空文件夹"
+                            : "文档节点"}
                       </span>
                     </div>
 
-                    {/* 子集合 */}
-                    {subCols.length > 0 && (
+                    {branch.children.length > 0 && (
                       <div className="pl-6 space-y-1 border-l border-border ml-2">
-                        {subCols.map((sub) => (
+                        {branch.children.map((sub) => (
                           <div
-                            key={sub.id}
+                            key={sub.node.nodeId}
                             className="flex items-center justify-between p-1.5 rounded bg-muted text-[11px] text-muted-foreground"
                           >
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <Icon
-                                name="folder"
+                                name={
+                                  sub.node.kind === "folder"
+                                    ? "folder"
+                                    : "article"
+                                }
                                 size={14}
-                                className="text-muted-foreground"
+                                className="text-muted-foreground shrink-0"
                               />
-                              <span>{sub.name}</span>
+                              <span className="truncate">
+                                {nodeLabel(sub.node)}
+                              </span>
                             </div>
-                            <span className="text-muted-foreground">
-                              {docsInCollection(sub.id)} 篇
+                            <span className="text-muted-foreground shrink-0">
+                              {sub.children.length > 0
+                                ? `${sub.children.length} 子项`
+                                : sub.node.kind === "folder"
+                                  ? "文件夹"
+                                  : "文档"}
                             </span>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-                );
-              })}
-
-              {/* 根级直接文档简列 */}
-              {stats.rootDocsCount > 0 && (
-                <div className="p-2 rounded bg-warning-surface border border-warning-border text-warning-surface-foreground text-[11px] flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Icon
-                      name="article"
-                      size={14}
-                      className="text-warning-surface-foreground"
-                    />
-                    <span>
-                      根级直接文档 ({stats.rootDocsCount} 篇，未归入任何集合)
-                    </span>
-                  </div>
-                  <span className="font-medium">空间直属</span>
-                </div>
+                ))
               )}
             </div>
           </div>
@@ -471,7 +466,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
             variant="ghost"
             size="sm"
             type="button"
-            onClick={() => onNavigateTab("structure")}
+            onClick={() => onNavigateTab("workspace")}
             className="text-primary hover:text-primary inline-flex items-center gap-1"
           >
             查看全部 {stats.totalDocs} 篇文档
@@ -481,9 +476,10 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
 
         <div className="divide-y divide-border text-xs">
           {recentDocs.map((doc) => {
-            const primaryCol =
-              doc.collections.find((c) => c.isPrimary) ?? doc.collections[0];
-            const isMultiCol = doc.collections.length > 1;
+            const pathLabel =
+              doc.ancestorPath.length > 0
+                ? doc.ancestorPath.map((a) => a.title).join(" / ")
+                : "空间根目录";
 
             return (
               <div
@@ -514,15 +510,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                           审核中
                         </span>
                       )}
-                      {isMultiCol && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-accent text-primary border border-primary/30 flex items-center gap-0.5">
-                          <Icon name="link" size={10} />
-                          多集合引用
-                        </span>
-                      )}
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      主集合：{primaryCol ? primaryCol.name : "空间根节点"} ·
+                      目录路径：{pathLabel} ·
                       {contractMode
                         ? " 契约未提供更新时间戳"
                         : ` 最后更新：${doc.lastUpdated} (${doc.lastUpdatedBy})`}
@@ -535,9 +525,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                     variant="outline"
                     size="sm"
                     type="button"
-                    onClick={() => onNavigateTab("structure")}
+                    onClick={() => onNavigateTab("workspace")}
                   >
-                    在结构中定位
+                    在工作区打开
                   </Button>
                 </div>
               </div>

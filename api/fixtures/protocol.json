@@ -551,7 +551,7 @@
           "projectId": "project-1"
         },
         "query": {
-          "collectionId": "collection-1"
+          "subtreeRootNodeId": "collection-1"
         }
       },
       "response": {
@@ -569,7 +569,7 @@
             "traceId": "trace-1",
             "errors": [
               {
-                "pointer": "/collectionId",
+                "pointer": "/subtreeRootNodeId",
                 "code": "invalid"
               }
             ]
@@ -586,7 +586,7 @@
           "spaceId": "space-1"
         },
         "query": {
-          "collectionId": "collection-1"
+          "subtreeRootNodeId": "collection-1"
         }
       },
       "response": {
@@ -2352,10 +2352,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2408,10 +2404,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2465,10 +2457,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2521,10 +2509,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2583,10 +2567,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2639,10 +2619,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2695,10 +2671,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2751,10 +2723,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         },
         "headers": {
@@ -2807,10 +2775,6 @@
                 ]
               }
             ]
-          },
-          "membership": {
-            "collectionIds": ["collection-1", "collection-2"],
-            "primaryCollectionId": null
           }
         }
       },
@@ -2963,373 +2927,6 @@
             "title": "Resource unavailable",
             "status": 404,
             "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-400",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-401",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 401,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store",
-            "www-authenticate": "Bearer"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:unauthenticated",
-            "title": "Authentication required",
-            "status": 401,
-            "code": "UNAUTHENTICATED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-403",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 403,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:forbidden",
-            "title": "Action denied",
-            "status": 403,
-            "code": "FORBIDDEN",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-422",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 422,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:validation-failed",
-            "title": "Invalid input",
-            "status": 422,
-            "code": "VALIDATION_FAILED",
-            "traceId": "trace-1",
-            "errors": [
-              {
-                "pointer": "/body/title",
-                "code": "invalid"
-              }
-            ]
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-masked-404",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 404,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:not-found",
-            "title": "Resource unavailable",
-            "status": 404,
-            "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-archive",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:archived",
-            "title": "Resource is archived",
-            "status": 409,
-            "code": "ARCHIVED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-missing-condition",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        }
-      },
-      "response": {
-        "status": 428,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:precondition-required",
-            "title": "If-Match required",
-            "status": 428,
-            "code": "PRECONDITION_REQUIRED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-bad-condition-0",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "W/\"v1\""
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-bad-condition-1",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "*"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-bad-condition-2",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"v1\", \"v2\""
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateDocument-stale",
-      "operationId": "updateDocument",
-      "request": {
-        "path": {
-          "documentId": "doc-1"
-        },
-        "body": {
-          "collectionIds": ["collection-1", "collection-2"],
-          "primaryCollectionId": "collection-2"
-        },
-        "headers": {
-          "if-match": "\"version-1\""
-        }
-      },
-      "response": {
-        "status": 412,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:resource-conflict",
-            "title": "Resource changed",
-            "status": 412,
-            "code": "RESOURCE_CONFLICT",
             "traceId": "trace-1"
           }
         }
@@ -8818,1014 +8415,6 @@
               }
             ],
             "nextCursor": null
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-200",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        }
-      },
-      "response": {
-        "status": 200,
-        "input": {
-          "headers": {
-            "content-type": "application/json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "items": [
-              {
-                "collectionId": "col-1",
-                "spaceId": "space-1",
-                "projectId": "project-1",
-                "parentId": null,
-                "name": "Getting Started",
-                "position": 1,
-                "authorization": {
-                  "principalId": "user-1",
-                  "organizationId": "org-1",
-                  "projectId": "project-1",
-                  "spaceId": "space-1",
-                  "role": "administrator"
-                }
-              },
-              {
-                "collectionId": "col-2",
-                "spaceId": "space-1",
-                "projectId": "project-1",
-                "parentId": "col-1",
-                "name": "Advanced Guides",
-                "position": 2,
-                "authorization": {
-                  "principalId": "user-1",
-                  "organizationId": "org-1",
-                  "projectId": "project-1",
-                  "spaceId": "space-1",
-                  "role": "administrator"
-                }
-              }
-            ],
-            "nextCursor": null
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-400",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-401",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        }
-      },
-      "response": {
-        "status": 401,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store",
-            "www-authenticate": "Bearer"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:unauthenticated",
-            "title": "Authentication required",
-            "status": 401,
-            "code": "UNAUTHENTICATED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-403",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        }
-      },
-      "response": {
-        "status": 403,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:forbidden",
-            "title": "Action denied",
-            "status": 403,
-            "code": "FORBIDDEN",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-masked-404",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        }
-      },
-      "response": {
-        "status": 404,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:not-found",
-            "title": "Resource unavailable",
-            "status": 404,
-            "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-422",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "bad id"
-        }
-      },
-      "response": {
-        "status": 422,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:validation-failed",
-            "title": "Invalid input",
-            "status": 422,
-            "code": "VALIDATION_FAILED",
-            "traceId": "trace-1",
-            "errors": [
-              {
-                "pointer": "/spaceId",
-                "code": "invalid"
-              }
-            ]
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-invalid-cursor",
-      "operationId": "listCollections",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "query": {
-          "cursor": "expired-token-1"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:invalid-cursor",
-            "title": "Cursor unavailable",
-            "status": 400,
-            "code": "INVALID_CURSOR",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-201",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 201,
-        "input": {
-          "headers": {
-            "content-type": "application/json",
-            "cache-control": "no-store",
-            "etag": "\"metadata-1\""
-          },
-          "body": {
-            "collectionId": "col-2",
-            "spaceId": "space-1",
-            "projectId": "project-1",
-            "parentId": "col-1",
-            "name": "Advanced Guides",
-            "position": 1,
-            "authorization": {
-              "principalId": "user-1",
-              "organizationId": "org-1",
-              "projectId": "project-1",
-              "spaceId": "space-1",
-              "role": "administrator"
-            }
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-400",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "body": {
-          "name": "Advanced Guides"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-401",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 401,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store",
-            "www-authenticate": "Bearer"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:unauthenticated",
-            "title": "Authentication required",
-            "status": 401,
-            "code": "UNAUTHENTICATED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-403",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 403,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:forbidden",
-            "title": "Action denied",
-            "status": 403,
-            "code": "FORBIDDEN",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-masked-404",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 404,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:not-found",
-            "title": "Resource unavailable",
-            "status": 404,
-            "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-archived-409",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:archived",
-            "title": "Resource is archived",
-            "status": 409,
-            "code": "ARCHIVED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-key-reused",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:idempotency-key-reused",
-            "title": "Key already used for another request",
-            "status": 409,
-            "code": "IDEMPOTENCY_KEY_REUSED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-key-pending",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "Advanced Guides",
-          "parentId": "col-1"
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:idempotency-in-progress",
-            "title": "Request in progress",
-            "status": 409,
-            "code": "IDEMPOTENCY_IN_PROGRESS",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createCollection-422",
-      "operationId": "createCollection",
-      "request": {
-        "path": {
-          "spaceId": "space-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000010"
-        },
-        "body": {
-          "name": "",
-          "parentId": null
-        }
-      },
-      "response": {
-        "status": 422,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:validation-failed",
-            "title": "Invalid input",
-            "status": 422,
-            "code": "VALIDATION_FAILED",
-            "traceId": "trace-1",
-            "errors": [
-              {
-                "pointer": "/name",
-                "code": "invalid"
-              }
-            ]
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-200",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "response": {
-        "status": 200,
-        "input": {
-          "headers": {
-            "content-type": "application/json",
-            "cache-control": "no-store",
-            "etag": "\"metadata-1\""
-          },
-          "body": {
-            "collectionId": "col-2",
-            "spaceId": "space-1",
-            "projectId": "project-1",
-            "parentId": "col-1",
-            "name": "Advanced Guides",
-            "position": 1,
-            "authorization": {
-              "principalId": "user-1",
-              "organizationId": "org-1",
-              "projectId": "project-1",
-              "spaceId": "space-1",
-              "role": "administrator"
-            }
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-400",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-401",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "response": {
-        "status": 401,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store",
-            "www-authenticate": "Bearer"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:unauthenticated",
-            "title": "Authentication required",
-            "status": 401,
-            "code": "UNAUTHENTICATED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-403",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "response": {
-        "status": 403,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:forbidden",
-            "title": "Action denied",
-            "status": 403,
-            "code": "FORBIDDEN",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-masked-404",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        }
-      },
-      "response": {
-        "status": 404,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:not-found",
-            "title": "Resource unavailable",
-            "status": 404,
-            "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getCollection-422",
-      "operationId": "getCollection",
-      "request": {
-        "path": {
-          "collectionId": "bad id"
-        }
-      },
-      "response": {
-        "status": 422,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:validation-failed",
-            "title": "Invalid input",
-            "status": 422,
-            "code": "VALIDATION_FAILED",
-            "traceId": "trace-1",
-            "errors": [
-              {
-                "pointer": "/collectionId",
-                "code": "invalid"
-              }
-            ]
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-200",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 200,
-        "input": {
-          "headers": {
-            "content-type": "application/json",
-            "cache-control": "no-store",
-            "etag": "\"metadata-2\""
-          },
-          "body": {
-            "collectionId": "col-2",
-            "spaceId": "space-1",
-            "projectId": "project-1",
-            "parentId": null,
-            "name": "Advanced Guides",
-            "position": 1,
-            "authorization": {
-              "principalId": "user-1",
-              "organizationId": "org-1",
-              "projectId": "project-1",
-              "spaceId": "space-1",
-              "role": "administrator"
-            }
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-400",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "W/\"m\""
-        },
-        "body": {
-          "name": "Advanced Guides"
-        }
-      },
-      "response": {
-        "status": 400,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:malformed-request",
-            "title": "Malformed request",
-            "status": 400,
-            "code": "MALFORMED_REQUEST",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-401",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 401,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store",
-            "www-authenticate": "Bearer"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:unauthenticated",
-            "title": "Authentication required",
-            "status": 401,
-            "code": "UNAUTHENTICATED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-403",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 403,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:forbidden",
-            "title": "Action denied",
-            "status": 403,
-            "code": "FORBIDDEN",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-masked-404",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 404,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:not-found",
-            "title": "Resource unavailable",
-            "status": 404,
-            "code": "NOT_FOUND",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-archived-409",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:archived",
-            "title": "Resource is archived",
-            "status": 409,
-            "code": "ARCHIVED",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-stale-412",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "parentId": null,
-          "position": 1
-        }
-      },
-      "response": {
-        "status": 412,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:resource-conflict",
-            "title": "Resource changed",
-            "status": 412,
-            "code": "RESOURCE_CONFLICT",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-422",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "position": 0
-        }
-      },
-      "response": {
-        "status": 422,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:validation-failed",
-            "title": "Invalid input",
-            "status": 422,
-            "code": "VALIDATION_FAILED",
-            "traceId": "trace-1",
-            "errors": [
-              {
-                "pointer": "/position",
-                "code": "invalid"
-              }
-            ]
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateCollection-missing-condition",
-      "operationId": "updateCollection",
-      "request": {
-        "path": {
-          "collectionId": "col-2"
-        },
-        "body": {
-          "name": "Advanced Guides"
-        }
-      },
-      "response": {
-        "status": 428,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:precondition-required",
-            "title": "If-Match required",
-            "status": 428,
-            "code": "PRECONDITION_REQUIRED",
-            "traceId": "trace-1"
           }
         }
       },
@@ -17882,13 +16471,13 @@
                 "kind": "space",
                 "label": "用户指南",
                 "spaceId": "space-1",
-                "collectionId": null
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "label": "管理员指南",
                 "spaceId": "space-1",
-                "collectionId": "collection-1"
+                "rootNodeId": "collection-1"
               }
             ]
           }
@@ -18049,13 +16638,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18076,13 +16665,13 @@
                 "kind": "space",
                 "label": "用户指南",
                 "spaceId": "space-1",
-                "collectionId": null
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "label": "管理员指南",
                 "spaceId": "space-1",
-                "collectionId": "collection-1"
+                "rootNodeId": "collection-1"
               }
             ]
           }
@@ -18106,13 +16695,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18151,13 +16740,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18197,13 +16786,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18242,13 +16831,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18287,13 +16876,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18332,13 +16921,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18377,13 +16966,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18426,13 +17015,13 @@
               "kind": "space",
               "label": "用户指南",
               "spaceId": "space-1",
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "label": "管理员指南",
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18485,17 +17074,17 @@
                 "kind": "space",
                 "label": "用户指南",
                 "spaceId": "space-1",
-                "collectionId": null,
                 "candidates": 4,
-                "archivedSpace": false
+                "archivedSpace": false,
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "label": "管理员指南",
                 "spaceId": "space-1",
-                "collectionId": "collection-1",
                 "candidates": 1,
-                "archivedSpace": false
+                "archivedSpace": false,
+                "rootNodeId": "collection-1"
               }
             ],
             "locales": [
@@ -18695,22 +17284,22 @@
                     "children": null,
                     "documentId": "document-1",
                     "spaceId": null,
-                    "collectionId": null
+                    "rootNodeId": null
                   }
                 ],
                 "documentId": null,
                 "spaceId": null,
-                "collectionId": null
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "nodeId": "nav_admin",
                 "label": "管理员指南",
                 "route": "/admin",
                 "children": null,
                 "documentId": null,
                 "spaceId": "space-1",
-                "collectionId": "collection-1"
+                "rootNodeId": "collection-1"
               }
             ]
           }
@@ -18881,22 +17470,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -18927,22 +17516,22 @@
                     "children": null,
                     "documentId": "document-1",
                     "spaceId": null,
-                    "collectionId": null
+                    "rootNodeId": null
                   }
                 ],
                 "documentId": null,
                 "spaceId": null,
-                "collectionId": null
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "nodeId": "nav_admin",
                 "label": "管理员指南",
                 "route": "/admin",
                 "children": null,
                 "documentId": null,
                 "spaceId": "space-1",
-                "collectionId": "collection-1"
+                "rootNodeId": "collection-1"
               }
             ]
           }
@@ -18976,22 +17565,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19040,22 +17629,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19105,22 +17694,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19169,22 +17758,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19233,22 +17822,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19297,22 +17886,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19361,22 +17950,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19428,22 +18017,22 @@
                   "children": null,
                   "documentId": "document-1",
                   "spaceId": null,
-                  "collectionId": null
+                  "rootNodeId": null
                 }
               ],
               "documentId": null,
               "spaceId": null,
-              "collectionId": null
+              "rootNodeId": null
             },
             {
-              "kind": "collection",
+              "kind": "subtree",
               "nodeId": "nav_admin",
               "label": "管理员指南",
               "route": "/admin",
               "children": null,
               "documentId": null,
               "spaceId": "space-1",
-              "collectionId": "collection-1"
+              "rootNodeId": "collection-1"
             }
           ]
         }
@@ -19503,27 +18092,27 @@
                     "children": null,
                     "documentId": "document-1",
                     "spaceId": null,
-                    "collectionId": null,
                     "state": "ok",
                     "publishable": true,
                     "fallback": false,
                     "unusableReason": null,
                     "generatedCount": 0,
-                    "publishableCount": 0
+                    "publishableCount": 0,
+                    "rootNodeId": null
                   }
                 ],
                 "documentId": null,
                 "spaceId": null,
-                "collectionId": null,
                 "state": "ok",
                 "publishable": false,
                 "fallback": false,
                 "unusableReason": null,
                 "generatedCount": 0,
-                "publishableCount": 0
+                "publishableCount": 0,
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "nodeId": "nav_admin",
                 "label": "管理员指南",
                 "route": "/admin",
@@ -19536,24 +18125,24 @@
                     "children": null,
                     "documentId": "document-1",
                     "spaceId": null,
-                    "collectionId": null,
                     "state": "ok",
                     "publishable": true,
                     "fallback": false,
                     "unusableReason": null,
                     "generatedCount": 0,
-                    "publishableCount": 0
+                    "publishableCount": 0,
+                    "rootNodeId": null
                   }
                 ],
                 "documentId": null,
                 "spaceId": "space-1",
-                "collectionId": "collection-1",
                 "state": "ok",
                 "publishable": false,
                 "fallback": false,
                 "unusableReason": null,
                 "generatedCount": 1,
-                "publishableCount": 1
+                "publishableCount": 1,
+                "rootNodeId": "collection-1"
               }
             ],
             "conflicts": [],
@@ -19564,7 +18153,6 @@
                 "kind": "space",
                 "label": "用户指南",
                 "spaceId": "space-1",
-                "collectionId": null,
                 "archivedSpace": false,
                 "documents": [
                   {
@@ -19574,13 +18162,13 @@
                     "fallback": false,
                     "unusableReason": null
                   }
-                ]
+                ],
+                "rootNodeId": null
               },
               {
-                "kind": "collection",
+                "kind": "subtree",
                 "label": "管理员指南",
                 "spaceId": "space-1",
-                "collectionId": "collection-1",
                 "archivedSpace": false,
                 "documents": [
                   {
@@ -19590,7 +18178,8 @@
                     "fallback": false,
                     "unusableReason": null
                   }
-                ]
+                ],
+                "rootNodeId": "collection-1"
               }
             ]
           }
@@ -27739,7 +26328,7 @@
             "traceId": "trace-1",
             "errors": [
               {
-                "pointer": "/collectionId",
+                "pointer": "/subtreeRootNodeId",
                 "code": "invalid"
               }
             ]
@@ -48665,6 +47254,1969 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-200",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "defaultLocale": "en",
+            "requestedLocale": "en",
+            "nodes": [
+              {
+                "nodeId": "f_guides",
+                "kind": "folder",
+                "parentNodeId": null,
+                "position": 1,
+                "etag": "\"node-f1\"",
+                "name": "Guides",
+                "slug": "guides",
+                "documentId": null,
+                "ownerUserId": null,
+                "displayTitle": null,
+                "missingRequestedLocale": false,
+                "editorialState": null,
+                "variants": []
+              },
+              {
+                "nodeId": "doc-1",
+                "kind": "document",
+                "parentNodeId": "f_guides",
+                "position": 1,
+                "etag": "\"node-d1\"",
+                "name": null,
+                "slug": "user-guide",
+                "documentId": "doc-1",
+                "ownerUserId": "user-1",
+                "displayTitle": "User guide",
+                "missingRequestedLocale": false,
+                "editorialState": "draft",
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "User guide",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ]
+              }
+            ],
+            "summary": {
+              "totalNodes": 2,
+              "folderCount": 1,
+              "documentCount": 1
+            },
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-400",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-401",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-403",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-404",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "query": {
+          "locale": "en"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSpaceTree-422",
+      "operationId": "getSpaceTree",
+      "request": {
+        "path": {
+          "spaceId": "bad id"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-201",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"node-f1\""
+          },
+          "body": {
+            "nodeId": "f_guides",
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "kind": "folder",
+            "parentNodeId": null,
+            "position": 1,
+            "name": "Guides",
+            "slug": "guides",
+            "documentId": null,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-400",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-401",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-403",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-404",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-422",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "parentNodeId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-409-archived",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-409-key-reused",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceFolder-409-key-pending",
+      "operationId": "createSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-folder-0001"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-200",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"node-f2\""
+          },
+          "body": {
+            "nodeId": "f_guides",
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "kind": "folder",
+            "parentNodeId": null,
+            "position": 1,
+            "name": "User Guides",
+            "slug": "user-guides",
+            "documentId": null,
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-400",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-401",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-403",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-404",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-422",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "parentNodeId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-409",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-412",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f1\""
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpaceNode-428",
+      "operationId": "updateSpaceNode",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "body": {
+          "name": "User Guides",
+          "slug": "user-guides",
+          "parentNodeId": null,
+          "position": 1
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-204",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-400",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-401",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-403",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-404",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-422",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"node-d1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-409-archived",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-409-not-empty",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:folder-not-empty",
+            "title": "Folder is not empty",
+            "status": 409,
+            "code": "FOLDER_NOT_EMPTY",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-409-in-use",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:node-in-use",
+            "title": "Node is referenced by a Site configuration",
+            "status": 409,
+            "code": "NODE_IN_USE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-412",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        },
+        "headers": {
+          "if-match": "\"node-f2\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSpaceFolder-428",
+      "operationId": "deleteSpaceFolder",
+      "request": {
+        "path": {
+          "spaceId": "space-1",
+          "nodeId": "f_guides"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-201",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"doc-copy-1\""
+          },
+          "body": {
+            "documentId": "doc-2",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "slug": "user-guide-copy",
+            "ownerUserId": null,
+            "spaceLifecycle": "active",
+            "parentNodeId": null,
+            "position": 2,
+            "ancestorPath": [],
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide copy",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-400",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-401",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-403",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-404",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-422",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "foreign-space"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-409-archived",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-409-key-reused",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-409-key-pending",
+      "operationId": "duplicateDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-dup-00001"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "position": 2,
+          "title": "User guide copy",
+          "localeMode": "all",
+          "copyGovernanceOwner": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-201",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"doc-var-2\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "slug": "user-guide",
+            "spaceLifecycle": "active",
+            "parentNodeId": null,
+            "position": 1,
+            "ancestorPath": [],
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "title": "用户指南",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-400",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-401",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-403",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-404",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-422",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "missing-locale"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-409-archived",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-409-exists",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:variant-already-exists",
+            "title": "Locale variant already exists",
+            "status": 409,
+            "code": "VARIANT_ALREADY_EXISTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-409-key-reused",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-409-key-pending",
+      "operationId": "createDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-var-00001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "title": "用户指南"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -49863,10 +50415,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -49885,10 +50433,6 @@
                 "documentId": "doc-1",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -49904,7 +50448,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -49916,10 +50463,6 @@
               "spaceId": "space-1"
             },
             "body": {
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
-              },
               "body": {
                 "schema": "kdoc",
                 "version": 1,
@@ -49958,10 +50501,6 @@
                 "documentId": "doc-1",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -49977,7 +50516,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -50016,10 +50558,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -50038,10 +50576,6 @@
                 "documentId": "doc-1",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -50057,7 +50591,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -50069,10 +50606,6 @@
               "spaceId": "space-1"
             },
             "body": {
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
-              },
               "body": {
                 "schema": "kdoc",
                 "version": 1,
@@ -50111,10 +50644,6 @@
                 "documentId": "another",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -50130,7 +50659,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -50169,10 +50701,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -50191,10 +50719,6 @@
                 "documentId": "doc-1",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -50210,7 +50734,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -50242,10 +50769,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -50303,10 +50826,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -50325,10 +50844,6 @@
                 "documentId": "doc-1",
                 "projectId": "project-1",
                 "spaceId": "space-1",
-                "membership": {
-                  "collectionIds": ["collection-1", "collection-2"],
-                  "primaryCollectionId": null
-                },
                 "variants": [
                   {
                     "locale": "en",
@@ -50344,7 +50859,10 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": []
               }
             }
           }
@@ -50376,10 +50894,6 @@
                     ]
                   }
                 ]
-              },
-              "membership": {
-                "collectionIds": ["collection-1", "collection-2"],
-                "primaryCollectionId": null
               }
             },
             "headers": {
@@ -51002,181 +51516,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "createCollection-same-key-replay",
-      "kind": "idempotency",
-      "exchanges": [
-        {
-          "operationId": "createCollection",
-          "request": {
-            "path": {
-              "spaceId": "space-1"
-            },
-            "headers": {
-              "idempotency-key": "intent-0000000010"
-            },
-            "body": {
-              "name": "Advanced Guides",
-              "parentId": "col-1"
-            }
-          },
-          "response": {
-            "status": 201,
-            "input": {
-              "headers": {
-                "content-type": "application/json",
-                "cache-control": "no-store",
-                "etag": "\"metadata-1\""
-              },
-              "body": {
-                "collectionId": "col-2",
-                "spaceId": "space-1",
-                "projectId": "project-1",
-                "parentId": "col-1",
-                "name": "Advanced Guides",
-                "position": 1,
-                "authorization": {
-                  "principalId": "user-1",
-                  "organizationId": "org-1",
-                  "projectId": "project-1",
-                  "spaceId": "space-1",
-                  "role": "administrator"
-                }
-              }
-            }
-          }
-        },
-        {
-          "operationId": "createCollection",
-          "request": {
-            "path": {
-              "spaceId": "space-1"
-            },
-            "headers": {
-              "idempotency-key": "intent-0000000010"
-            },
-            "body": {
-              "name": "Advanced Guides",
-              "parentId": "col-1"
-            }
-          },
-          "response": {
-            "status": 201,
-            "input": {
-              "headers": {
-                "content-type": "application/json",
-                "cache-control": "no-store",
-                "etag": "\"metadata-1\""
-              },
-              "body": {
-                "collectionId": "col-2",
-                "spaceId": "space-1",
-                "projectId": "project-1",
-                "parentId": "col-1",
-                "name": "Advanced Guides",
-                "position": 1,
-                "authorization": {
-                  "principalId": "user-1",
-                  "organizationId": "org-1",
-                  "projectId": "project-1",
-                  "spaceId": "space-1",
-                  "role": "administrator"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "expect": "valid"
-    },
-    {
-      "id": "listCollections-cursor-complete",
-      "kind": "cursor",
-      "exchanges": [
-        {
-          "operationId": "listCollections",
-          "request": {
-            "path": {
-              "spaceId": "space-1"
-            },
-            "query": {
-              "limit": 1
-            }
-          },
-          "response": {
-            "status": 200,
-            "input": {
-              "headers": {
-                "content-type": "application/json",
-                "cache-control": "no-store"
-              },
-              "body": {
-                "items": [
-                  {
-                    "collectionId": "col-1",
-                    "spaceId": "space-1",
-                    "projectId": "project-1",
-                    "parentId": null,
-                    "name": "Getting Started",
-                    "position": 1,
-                    "authorization": {
-                      "principalId": "user-1",
-                      "organizationId": "org-1",
-                      "projectId": "project-1",
-                      "spaceId": "space-1",
-                      "role": "administrator"
-                    }
-                  }
-                ],
-                "nextCursor": "cursor-1"
-              }
-            }
-          }
-        },
-        {
-          "operationId": "listCollections",
-          "request": {
-            "path": {
-              "spaceId": "space-1"
-            },
-            "query": {
-              "limit": 1,
-              "cursor": "cursor-1"
-            }
-          },
-          "response": {
-            "status": 200,
-            "input": {
-              "headers": {
-                "content-type": "application/json",
-                "cache-control": "no-store"
-              },
-              "body": {
-                "items": [
-                  {
-                    "collectionId": "col-2",
-                    "spaceId": "space-1",
-                    "projectId": "project-1",
-                    "parentId": "col-1",
-                    "name": "Advanced Guides",
-                    "position": 1,
-                    "authorization": {
-                      "principalId": "user-1",
-                      "organizationId": "org-1",
-                      "projectId": "project-1",
-                      "spaceId": "space-1",
-                      "role": "administrator"
-                    }
-                  }
-                ],
-                "nextCursor": null
-              }
-            }
-          }
-        }
-      ],
-      "expect": "valid"
     },
     {
       "id": "createProjectVersion-same-key-replay",
@@ -53423,6 +53762,349 @@
           }
         }
       ]
+    },
+    {
+      "id": "createSpaceFolder-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createSpaceFolder",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-folder-0001"
+            },
+            "body": {
+              "name": "Guides",
+              "slug": "guides",
+              "parentNodeId": null,
+              "position": 1
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"node-f1\""
+              },
+              "body": {
+                "nodeId": "f_guides",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "kind": "folder",
+                "parentNodeId": null,
+                "position": 1,
+                "name": "Guides",
+                "slug": "guides",
+                "documentId": null,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createSpaceFolder",
+          "request": {
+            "path": {
+              "spaceId": "space-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-folder-0001"
+            },
+            "body": {
+              "name": "Guides",
+              "slug": "guides",
+              "parentNodeId": null,
+              "position": 1
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"node-f1\""
+              },
+              "body": {
+                "nodeId": "f_guides",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "kind": "folder",
+                "parentNodeId": null,
+                "position": 1,
+                "name": "Guides",
+                "slug": "guides",
+                "documentId": null,
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "duplicateDocument-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "duplicateDocument",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-dup-00001"
+            },
+            "body": {
+              "targetSpaceId": "space-1",
+              "parentNodeId": null,
+              "position": 2,
+              "title": "User guide copy",
+              "localeMode": "all",
+              "copyGovernanceOwner": false
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"doc-copy-1\""
+              },
+              "body": {
+                "documentId": "doc-2",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "slug": "user-guide-copy",
+                "ownerUserId": null,
+                "spaceLifecycle": "active",
+                "parentNodeId": null,
+                "position": 2,
+                "ancestorPath": [],
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "User guide copy",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "duplicateDocument",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-dup-00001"
+            },
+            "body": {
+              "targetSpaceId": "space-1",
+              "parentNodeId": null,
+              "position": 2,
+              "title": "User guide copy",
+              "localeMode": "all",
+              "copyGovernanceOwner": false
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"doc-copy-1\""
+              },
+              "body": {
+                "documentId": "doc-2",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "slug": "user-guide-copy",
+                "ownerUserId": null,
+                "spaceLifecycle": "active",
+                "parentNodeId": null,
+                "position": 2,
+                "ancestorPath": [],
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "User guide copy",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentVariant-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "createDocumentVariant",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-var-00001"
+            },
+            "body": {
+              "locale": "zh-CN",
+              "copyFromLocale": "en",
+              "copyBasis": "working_copy",
+              "title": "用户指南"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"doc-var-2\""
+              },
+              "body": {
+                "documentId": "doc-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "slug": "user-guide",
+                "spaceLifecycle": "active",
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": [],
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "User guide",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  },
+                  {
+                    "locale": "zh-CN",
+                    "title": "用户指南",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        },
+        {
+          "operationId": "createDocumentVariant",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-var-00001"
+            },
+            "body": {
+              "locale": "zh-CN",
+              "copyFromLocale": "en",
+              "copyBasis": "working_copy",
+              "title": "用户指南"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"doc-var-2\""
+              },
+              "body": {
+                "documentId": "doc-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "slug": "user-guide",
+                "spaceLifecycle": "active",
+                "parentNodeId": null,
+                "position": 1,
+                "ancestorPath": [],
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "User guide",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  },
+                  {
+                    "locale": "zh-CN",
+                    "title": "用户指南",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
     }
   ]
 }

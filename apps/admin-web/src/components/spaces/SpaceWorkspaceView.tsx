@@ -1,0 +1,1361 @@
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  ConsoleIcon,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@docfabric/ui";
+import type {
+  DocumentItem,
+  Project,
+  SpaceDirectGrant,
+  SpaceItem,
+  SpaceStats,
+  SpaceTreeNodeItem,
+} from "../../types.ts";
+import {
+  AsyncState,
+  CopyableId,
+  DetailHeader,
+  DetailTabs,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import {
+  DefaultSpaceService,
+  HttpSpaceService,
+  type SpaceService,
+} from "../../services/spaceService.ts";
+import {
+  DefaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import {
+  HttpPermissionService,
+  type PermissionService,
+} from "../../services/permissionService.ts";
+import {
+  HttpEditorService,
+  type EditorService,
+  type ReferenceDocument,
+} from "../../services/editorService.ts";
+import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+import type { SpaceWorkspaceTab } from "../../utils/projectRoutes.ts";
+import {
+  DocumentEditor,
+  type EditorDirtyBridge,
+} from "../editor/DocumentEditor.tsx";
+import { DuplicateDocumentModal } from "../editor/DuplicateDocumentModal.tsx";
+import { CreateDocumentModal } from "../documents/CreateDocumentModal.tsx";
+import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
+import { SpacePermissionsTab } from "./SpacePermissionsTab.tsx";
+import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
+import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
+import { SpaceFolderView } from "./SpaceFolderView.tsx";
+import {
+  CreateFolderModal,
+  DeleteFolderModal,
+  MoveNodeModal,
+  RenameFolderModal,
+} from "./SpaceNodeModals.tsx";
+
+export interface SpaceWorkspaceViewProps {
+  currentProject: Project;
+  spaceId: string;
+  activeTab: SpaceWorkspaceTab;
+  selectedDocumentId: string | null;
+  selectedFolderId: string | null;
+  selectedLocale?: string;
+  reviewMode?: boolean;
+  reviewIntent?: boolean;
+  routeQuery?: URLSearchParams;
+  writableSpaces?: SpaceItem[];
+  demo?: boolean;
+  spaceService?: SpaceService;
+  documentService?: DocumentService;
+  registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
+  onBackToList: () => void;
+  onSelectTab: (tab: SpaceWorkspaceTab) => void;
+  onSelectDocument: (
+    documentId: string,
+    options?: {
+      locale?: string;
+      reviewMode?: boolean;
+      replace?: boolean;
+    },
+  ) => void;
+  onSelectFolder: (folderId: string, options?: { replace?: boolean }) => void;
+  onSelectSpaceRoot: (options?: { replace?: boolean }) => void;
+  onNavigateSpaceDoc?: (
+    targetSpaceId: string,
+    documentId: string,
+    locale?: string,
+  ) => void;
+}
+
+const DEFAULT_STATS: SpaceStats = {
+  totalDocs: 0,
+  draftDocs: 0,
+  inReviewDocs: 0,
+  approvedDocs: 0,
+  folderCount: 0,
+  maxDepth: 1,
+  rootNodesCount: 0,
+  rootDocsCount: 0,
+  approvedRate: 0,
+};
+
+function isSpaceMissingError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const status = (err as { status?: number }).status;
+  if (status === 404) return true;
+  if (err instanceof Error) {
+    return /^404\b|未找到|not\s*found/i.test(err.message);
+  }
+  return false;
+}
+
+function collectTreeLocales(
+  nodes: SpaceTreeNodeItem[],
+  defaultLocale?: string,
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  if (defaultLocale) {
+    seen.add(defaultLocale);
+    out.push(defaultLocale);
+  }
+  const rest: string[] = [];
+  for (const node of nodes) {
+    for (const v of node.variants) {
+      if (!seen.has(v.locale)) {
+        seen.add(v.locale);
+        rest.push(v.locale);
+      }
+    }
+  }
+  rest.sort((a, b) => a.localeCompare(b));
+  return [...out, ...rest];
+}
+
+export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
+  currentProject,
+  spaceId,
+  activeTab,
+  selectedDocumentId,
+  selectedFolderId,
+  selectedLocale,
+  reviewMode = false,
+  reviewIntent = false,
+  routeQuery,
+  writableSpaces,
+  demo = false,
+  spaceService: injectedSpaceService,
+  documentService: injectedDocumentService,
+  registerSpaceSettingsLeave,
+  onBackToList,
+  onSelectTab,
+  onSelectDocument,
+  onSelectFolder,
+  onSelectSpaceRoot,
+  onNavigateSpaceDoc,
+}) => {
+  const spaceService = useMemo<SpaceService>(
+    () =>
+      injectedSpaceService ??
+      (demo
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedSpaceService, demo],
+  );
+  const contractMode = !spaceService.demo;
+
+  const documentService = useMemo<DocumentService>(
+    () =>
+      injectedDocumentService ??
+      (contractMode
+        ? new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)
+        : new DefaultDocumentService()),
+    [injectedDocumentService, contractMode],
+  );
+
+  const permissionService = useMemo<PermissionService | undefined>(
+    () =>
+      contractMode
+        ? new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)
+        : undefined,
+    [contractMode],
+  );
+
+  const scenario = routeQuery?.get("scenario") ?? "";
+  const editorService = useMemo<EditorService>(
+    () =>
+      demo
+        ? new FixtureEditorService(scenario)
+        : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
+    [demo, scenario],
+  );
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ViewError | null>(null);
+  const [spaceAccessMasked, setSpaceAccessMasked] = useState(false);
+
+  const [space, setSpace] = useState<SpaceItem | null>(null);
+  const [treeNodes, setTreeNodes] = useState<SpaceTreeNodeItem[]>([]);
+  const [availableLocales, setAvailableLocales] = useState<string[]>([]);
+  const [treeLocale, setTreeLocale] = useState<string>(
+    selectedLocale || currentProject.defaultLocale || "zh-CN",
+  );
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [stats, setStats] = useState<SpaceStats>(DEFAULT_STATS);
+
+  const [permMode, setPermMode] = useState<"inherit" | "restricted">("inherit");
+  const [permGrants, setPermGrants] = useState<SpaceDirectGrant[]>([]);
+  const [permEtag, setPermEtag] = useState("");
+  const [docExceptionsCount, setDocExceptionsCount] = useState<number | null>(
+    null,
+  );
+
+  // 桌面端左侧栏折叠状态（默认展开）与窄屏 Drawer 开关
+  const [treeCollapsed, setTreeCollapsed] = useState(false);
+  const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [treeConflict, setTreeConflict] = useState<TreeConflictBanner | null>(
+    null,
+  );
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [docMetaVersion, setDocMetaVersion] = useState(0);
+
+  // 弹窗状态
+  const [createDocParentId, setCreateDocParentId] = useState<
+    string | null | undefined
+  >(undefined);
+  const [createFolderParentId, setCreateFolderParentId] = useState<
+    string | null | undefined
+  >(undefined);
+  const [renameFolderTarget, setRenameFolderTarget] =
+    useState<SpaceTreeNodeItem | null>(null);
+  const [moveNodeTarget, setMoveNodeTarget] =
+    useState<SpaceTreeNodeItem | null>(null);
+  const [deleteFolderTarget, setDeleteFolderTarget] = useState<{
+    node: SpaceTreeNodeItem;
+    hasChildren: boolean;
+  } | null>(null);
+  const [duplicateDocTarget, setDuplicateDocTarget] =
+    useState<SpaceTreeNodeItem | null>(null);
+
+  // 编辑器未保存保护（Dirty Guard）
+  const dirtyBridgeRef = useRef<EditorDirtyBridge | null>(null);
+  const allowNextLeaveRef = useRef(false);
+  const [pendingTransition, setPendingTransition] = useState<{
+    label: string;
+    run: () => void;
+  } | null>(null);
+  const [dirtySaving, setDirtySaving] = useState(false);
+
+  const settingsLeaveCheck = useRef<(() => boolean) | null>(null);
+  const registerSettingsLeaveCheck = useCallback(
+    (check: (() => boolean) | null) => {
+      settingsLeaveCheck.current = check;
+    },
+    [],
+  );
+
+  // 汇总离开校验给 App.tsx（同时检查设置表单与草稿脏态）
+  useEffect(() => {
+    if (!registerSpaceSettingsLeave) return;
+    const combinedCheck = () => {
+      if (allowNextLeaveRef.current) {
+        allowNextLeaveRef.current = false;
+        return true;
+      }
+      if (settingsLeaveCheck.current && !settingsLeaveCheck.current()) {
+        return false;
+      }
+      if (dirtyBridgeRef.current?.isDirty()) {
+        return window.confirm(
+          "当前文档存在未保存更改，确认离开当前工作区吗？未保存内容可能仅保留在本地恢复缓存中。",
+        );
+      }
+      return true;
+    };
+    registerSpaceSettingsLeave(combinedCheck);
+    return () => registerSpaceSettingsLeave(null);
+  }, [registerSpaceSettingsLeave]);
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const treeDrawerFocus = useDialogFocus();
+
+  const requestWithDirtyGuard = useCallback(
+    (label: string, action: () => void) => {
+      if (dirtyBridgeRef.current?.isDirty()) {
+        setPendingTransition({ label, run: action });
+        return;
+      }
+      action();
+    },
+    [],
+  );
+
+  const selectedDocumentIdRef = useRef(selectedDocumentId);
+  selectedDocumentIdRef.current = selectedDocumentId;
+  const selectedLocaleRef = useRef(selectedLocale);
+  selectedLocaleRef.current = selectedLocale;
+
+  const effectiveTreeLocale =
+    selectedLocale ||
+    space?.defaultLocale ||
+    currentProject.defaultLocale ||
+    treeLocale;
+
+  const loadWorkspaceData = useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) setLoading(true);
+        setError(null);
+        setSpaceAccessMasked(false);
+
+        const loadedSpace = await spaceService.getSpace(spaceId);
+        if (!loadedSpace) {
+          throw new Error("404: 知识空间未找到或您无权访问");
+        }
+        setSpace(loadedSpace);
+
+        const preferredLocale =
+          selectedLocaleRef.current ||
+          loadedSpace.defaultLocale ||
+          currentProject.defaultLocale ||
+          "zh-CN";
+        setTreeLocale(preferredLocale);
+
+        const [treeRes, st, docsRes, perms] = await Promise.all([
+          spaceService.getSpaceTree(spaceId, preferredLocale),
+          spaceService.getSpaceStats(spaceId),
+          documentService
+            .listDocuments(currentProject.id, { spaceId })
+            .catch(() => ({
+              documents: [] as DocumentItem[],
+            })),
+          spaceService.getSpacePermissions(currentProject.id, spaceId),
+        ]);
+
+        setTreeNodes(treeRes.nodes);
+        setAvailableLocales(
+          collectTreeLocales(treeRes.nodes, treeRes.defaultLocale),
+        );
+        setStats(st);
+        setDocuments(docsRes.documents);
+        setPermMode(perms.mode);
+        setPermGrants(perms.grants);
+        setPermEtag(perms.etag);
+        setDocExceptionsCount(perms.documentExceptionsCount);
+      } catch (err) {
+        if (selectedDocumentIdRef.current && isSpaceMissingError(err)) {
+          setSpaceAccessMasked(true);
+          setError(null);
+        } else {
+          setError(viewErrorFrom(err));
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [
+      spaceService,
+      documentService,
+      spaceId,
+      currentProject.id,
+      currentProject.defaultLocale,
+    ],
+  );
+
+  useEffect(() => {
+    void loadWorkspaceData();
+  }, [loadWorkspaceData]);
+
+  const refreshTreeOnly = useCallback(
+    async (overrideLocale?: string) => {
+      try {
+        const targetLocale = overrideLocale ?? effectiveTreeLocale;
+        const [treeRes, st, docsRes] = await Promise.all([
+          spaceService.getSpaceTree(spaceId, targetLocale),
+          spaceService.getSpaceStats(spaceId),
+          documentService
+            .listDocuments(currentProject.id, { spaceId })
+            .catch(() => null),
+        ]);
+        setTreeNodes(treeRes.nodes);
+        setAvailableLocales(
+          collectTreeLocales(treeRes.nodes, treeRes.defaultLocale),
+        );
+        setStats(st);
+        if (docsRes) {
+          setDocuments(docsRes.documents);
+        }
+        setTreeConflict(null);
+      } catch (err) {
+        setActionFeedback(
+          err instanceof Error ? err.message : "刷新目录树失败，请稍后重试",
+        );
+      }
+    },
+    [
+      spaceService,
+      documentService,
+      spaceId,
+      currentProject.id,
+      effectiveTreeLocale,
+    ],
+  );
+
+  // 同空间切换语言时仅静默刷新目录树标题投影，不重新置 loading 卸载左树
+  useEffect(() => {
+    if (
+      loading ||
+      !space ||
+      spaceAccessMasked ||
+      !selectedLocale ||
+      selectedLocale === treeLocale
+    ) {
+      return;
+    }
+    setTreeLocale(selectedLocale);
+    void refreshTreeOnly(selectedLocale);
+  }, [
+    loading,
+    space,
+    spaceAccessMasked,
+    selectedLocale,
+    treeLocale,
+    refreshTreeOnly,
+  ]);
+
+  // 初次进入 workspace 且未指定节点时，自动落位第一篇文档或第一个文件夹
+  useEffect(() => {
+    if (
+      loading ||
+      spaceAccessMasked ||
+      activeTab !== "workspace" ||
+      selectedDocumentId ||
+      selectedFolderId
+    ) {
+      return;
+    }
+    if (treeNodes.length === 0) return;
+
+    const firstDoc =
+      treeNodes.find((n) => n.kind === "document" && n.documentId) ?? null;
+    if (firstDoc?.documentId) {
+      onSelectDocument(firstDoc.documentId, {
+        locale:
+          selectedLocale ??
+          space?.defaultLocale ??
+          currentProject.defaultLocale ??
+          undefined,
+        replace: true,
+      });
+      return;
+    }
+    const firstFolder = treeNodes.find((n) => n.kind === "folder") ?? null;
+    if (firstFolder) {
+      onSelectFolder(firstFolder.nodeId, { replace: true });
+    }
+  }, [
+    loading,
+    spaceAccessMasked,
+    activeTab,
+    selectedDocumentId,
+    selectedFolderId,
+    treeNodes,
+    selectedLocale,
+    space?.defaultLocale,
+    currentProject.defaultLocale,
+    onSelectDocument,
+    onSelectFolder,
+  ]);
+
+  const selectedTreeNode = useMemo(() => {
+    if (selectedDocumentId) {
+      return (
+        treeNodes.find(
+          (n) =>
+            n.kind === "document" &&
+            (n.documentId === selectedDocumentId ||
+              n.nodeId === selectedDocumentId),
+        ) ?? null
+      );
+    }
+    if (selectedFolderId) {
+      return (
+        treeNodes.find(
+          (n) => n.kind === "folder" && n.nodeId === selectedFolderId,
+        ) ?? null
+      );
+    }
+    return null;
+  }, [treeNodes, selectedDocumentId, selectedFolderId]);
+
+  const activeNodeId =
+    selectedTreeNode?.nodeId ?? selectedFolderId ?? selectedDocumentId ?? null;
+
+  const projectArchived = currentProject.status === "archived";
+  const isArchived = space?.lifecycle === "archived";
+  const isProjectAdministrator =
+    !contractMode || currentProject.role === "administrator";
+  const canAuthor =
+    !projectArchived &&
+    !isArchived &&
+    (!contractMode || (space?.role !== undefined && space.role !== "viewer"));
+
+  // 直接移动 / 键盘排序：严格带强 If-Match，412 冲突时保留意图提示并允许一键刷新
+  const handleDirectMove = useCallback(
+    async (
+      node: SpaceTreeNodeItem,
+      parentNodeId: string | null,
+      position: number,
+      intentSummary: string,
+    ) => {
+      try {
+        setTreeConflict(null);
+        setActionFeedback(null);
+        await spaceService.updateSpaceNode(
+          spaceId,
+          node.nodeId,
+          { parentNodeId, position },
+          node.etag,
+        );
+        await refreshTreeOnly();
+        if (
+          node.kind === "document" &&
+          node.documentId === selectedDocumentId &&
+          !dirtyBridgeRef.current?.isDirty()
+        ) {
+          setDocMetaVersion((v) => v + 1);
+        }
+        setActionFeedback(`已完成：${intentSummary}`);
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status === 412) {
+          setTreeConflict({
+            message:
+              err instanceof Error
+                ? err.message
+                : "目录树已被其他人更新，当前操作已取消以防覆盖。",
+            intentSummary,
+          });
+          return;
+        }
+        setActionFeedback(
+          err instanceof Error
+            ? err.message
+            : "移动节点失败，请检查权限与层级限制",
+        );
+      }
+    },
+    [spaceService, spaceId, refreshTreeOnly],
+  );
+
+  // 权限和设置 Tab 的异步写处理器
+  const handleArchiveSpace = async () => {
+    const updated = await spaceService.archiveSpace(spaceId);
+    setSpace(updated);
+    await loadWorkspaceData(true);
+    window.dispatchEvent(new CustomEvent("docfabric:spaces-changed"));
+  };
+
+  const handleUpdatePermMode = async (mode: "inherit" | "restricted") => {
+    const res = await spaceService.updateSpacePermissionMode(
+      currentProject.id,
+      spaceId,
+      mode,
+      permEtag || space?.etag,
+    );
+    setPermMode(res.mode);
+    setPermEtag(res.etag);
+  };
+
+  const handleAddDirectGrant = async (
+    grant: Omit<SpaceDirectGrant, "id" | "grantedAt">,
+  ) => {
+    await spaceService.addSpaceDirectGrant(currentProject.id, spaceId, grant);
+    const perms = await spaceService.getSpacePermissions(
+      currentProject.id,
+      spaceId,
+    );
+    setPermGrants(perms.grants);
+    setPermEtag(perms.etag);
+  };
+
+  const handleRemoveDirectGrant = async (grantId: string) => {
+    await spaceService.removeSpaceDirectGrant(
+      currentProject.id,
+      spaceId,
+      grantId,
+    );
+    const perms = await spaceService.getSpacePermissions(
+      currentProject.id,
+      spaceId,
+    );
+    setPermGrants(perms.grants);
+    setPermEtag(perms.etag);
+  };
+
+  // Document-only 直接授权降级视图（空间不可见但允许编辑具体文档）
+  if (spaceAccessMasked && selectedDocumentId) {
+    return (
+      <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
+        <div className="border-b border-border bg-muted/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <ConsoleIcon name="lock" size={14} className="text-primary" />
+            <span>
+              当前账号仅持有这篇文档的直接访问权限，无法加载所属空间的其余目录树。
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() =>
+              requestWithDirtyGuard("返回知识空间列表", onBackToList)
+            }
+          >
+            <ConsoleIcon name="arrow_back" size={13} />
+            返回空间列表
+          </Button>
+        </div>
+        <div className="min-h-0 flex-1 flex flex-col overflow-hidden">
+          <DocumentEditor
+            documentId={selectedDocumentId}
+            locale={selectedLocale || currentProject.defaultLocale || "zh-CN"}
+            projectId={currentProject.id}
+            demo={demo}
+            scenario={routeQuery?.get("scenario") ?? ""}
+            reviewIntent={reviewIntent}
+            embeddedInWorkspace
+            initialReviewMode={reviewMode}
+            suspendAutoSave={pendingTransition !== null}
+            spaceService={spaceService}
+            writableSpaces={writableSpaces}
+            dirtyBridgeRef={dirtyBridgeRef}
+            onSelectLocale={(nextLoc) =>
+              requestWithDirtyGuard(`切换到语言 ${nextLoc}`, () =>
+                onSelectDocument(selectedDocumentId, {
+                  locale: nextLoc,
+                  reviewMode,
+                }),
+              )
+            }
+            onDuplicated={(created: ReferenceDocument) => {
+              if (onNavigateSpaceDoc) {
+                onNavigateSpaceDoc(
+                  created.spaceId,
+                  created.documentId,
+                  created.variants[0]?.locale,
+                );
+              }
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在载入知识空间与目录树..."
+      />
+    );
+  }
+
+  if (error || !space) {
+    return (
+      <div className="flex-1 flex flex-col bg-muted">
+        <AsyncState
+          state="error"
+          error={
+            error ?? {
+              message: "载入知识空间失败",
+              err: undefined,
+            }
+          }
+          title="未能载入知识空间"
+          secondaryAction={{
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
+          }}
+          primaryAction={{
+            label: "重试加载",
+            onClick: () => void loadWorkspaceData(),
+          }}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={onBackToList}
+          className="mx-8 mb-6 self-start"
+        >
+          返回知识空间
+        </Button>
+      </div>
+    );
+  }
+
+  const spaceIcon =
+    space.id === "space-user-guide"
+      ? "menu_book"
+      : space.id === "space-dev-knowledge"
+        ? "terminal"
+        : space.id === "space-internal-rd"
+          ? "account_tree"
+          : "folder_shared";
+
+  const effectiveEditorLocale =
+    selectedLocale ||
+    space.defaultLocale ||
+    currentProject.defaultLocale ||
+    "zh-CN";
+
+  const renderTreePanel = (panelClassName?: string) => (
+    <SpaceTreePanel
+      nodes={treeNodes}
+      selectedNodeId={activeNodeId}
+      activeLocale={effectiveTreeLocale}
+      availableLocales={availableLocales}
+      canManageTree={canAuthor}
+      canCreateDocument={canAuthor}
+      readOnlyHint={
+        projectArchived
+          ? "当前项目已归档，树结构与内容只读"
+          : isArchived
+            ? "当前空间已归档，冻结新建与结构变更"
+            : "当前账号仅有只读权限"
+      }
+      treeConflict={treeConflict}
+      actionFeedback={actionFeedback}
+      onClearFeedback={() => {
+        setActionFeedback(null);
+        setTreeConflict(null);
+      }}
+      onRefreshTree={() => void refreshTreeOnly()}
+      onChangeTreeLocale={(loc) => {
+        setTreeLocale(loc);
+        void refreshTreeOnly(loc);
+      }}
+      onSelectNode={(node) => {
+        if (node.nodeId === activeNodeId && activeTab === "workspace") {
+          setMobileTreeOpen(false);
+          return;
+        }
+        requestWithDirtyGuard(
+          node.kind === "document" ? "切换文档" : "切换目录文件夹",
+          () => {
+            setMobileTreeOpen(false);
+            if (node.kind === "document" && node.documentId) {
+              onSelectDocument(node.documentId, {
+                locale: effectiveEditorLocale,
+              });
+            } else {
+              onSelectFolder(node.nodeId);
+            }
+          },
+        );
+      }}
+      onCreateDocument={(parentNodeId) => {
+        setMobileTreeOpen(false);
+        setCreateDocParentId(parentNodeId);
+      }}
+      onCreateFolder={(parentNodeId) => {
+        setMobileTreeOpen(false);
+        setCreateFolderParentId(parentNodeId);
+      }}
+      onRenameFolder={(node) => {
+        setMobileTreeOpen(false);
+        setRenameFolderTarget(node);
+      }}
+      onRequestMoveModal={(node) => {
+        setMobileTreeOpen(false);
+        setMoveNodeTarget(node);
+      }}
+      onMoveNodeDirect={(node, parentNodeId, position, summary) =>
+        void handleDirectMove(node, parentNodeId, position, summary)
+      }
+      onDeleteFolder={(node, hasChildren) => {
+        setMobileTreeOpen(false);
+        setDeleteFolderTarget({ node, hasChildren });
+      }}
+      onDuplicateDocument={(node) => {
+        setMobileTreeOpen(false);
+        if (node.documentId) setDuplicateDocTarget(node);
+      }}
+      onOpenReview={(node) => {
+        if (!node.documentId) return;
+        requestWithDirtyGuard("进入文档审阅视图", () => {
+          setMobileTreeOpen(false);
+          onSelectDocument(node.documentId!, {
+            locale: effectiveEditorLocale,
+            reviewMode: true,
+          });
+        });
+      }}
+      onCopyDocumentLink={(node) => {
+        if (!node.documentId) return;
+        const link = `${window.location.origin}${window.location.pathname}#/projects/${encodeURIComponent(currentProject.id)}/spaces/${encodeURIComponent(space.id)}/docs/${encodeURIComponent(node.documentId)}?locale=${encodeURIComponent(effectiveEditorLocale)}`;
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(link).then(() => {
+            setActionFeedback("已复制规范文档链接到剪贴板");
+          });
+        }
+      }}
+      className={panelClassName}
+    />
+  );
+
+  const treeToggleControl = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="lg:hidden text-muted-foreground hover:text-foreground"
+        aria-label="打开文档目录"
+        title="打开文档目录"
+        onClick={() => setMobileTreeOpen(true)}
+        data-testid="workspace-mobile-tree-btn"
+      >
+        <ConsoleIcon name="panel_left_open" size={15} />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="hidden lg:inline-flex text-muted-foreground hover:text-foreground"
+        aria-pressed={!treeCollapsed}
+        aria-label={treeCollapsed ? "展开目录树" : "收起目录树"}
+        title={treeCollapsed ? "展开目录树" : "收起目录树"}
+        onClick={() => setTreeCollapsed((c) => !c)}
+        data-testid="workspace-toggle-tree-btn"
+      >
+        <ConsoleIcon
+          name={treeCollapsed ? "panel_left_open" : "panel_left_close"}
+          size={15}
+        />
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="console-page console-management flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      {/* 空间顶部页头与视图切换条 */}
+      <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
+        <DetailHeader
+          projectName={currentProject.name}
+          parentLabel="知识空间"
+          currentLabel={space.name}
+          onBack={() => {
+            requestWithDirtyGuard("返回知识空间", () => {
+              if (settingsLeaveCheck.current?.() !== false) onBackToList();
+            });
+          }}
+          backLabel="返回知识空间"
+          icon={spaceIcon}
+          archived={isArchived}
+          title={space.name}
+          headingRef={headingRef}
+          badges={
+            <>
+              {isArchived ? (
+                <StatusBadge tone="neutral">已归档</StatusBadge>
+              ) : (
+                <StatusBadge tone="success">活跃</StatusBadge>
+              )}
+              <CopyableId value={space.id} label="空间 ID" />
+            </>
+          }
+          description={space.description || undefined}
+          meta={
+            <>
+              <span>{stats.totalDocs} 篇文档</span>
+              <span aria-hidden="true">·</span>
+              <span>{stats.folderCount} 个文件夹</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                默认语言：
+                {space.defaultLocale ??
+                  (space.defaultLocale === null ? "跟随项目" : "—")}
+              </span>
+            </>
+          }
+        />
+
+        <DetailTabs
+          ariaLabel="知识空间工作区切换"
+          activeTab={activeTab}
+          onChange={(tab) => {
+            if (tab === activeTab) return;
+            requestWithDirtyGuard(`切换到「${tab}」`, () => {
+              if (settingsLeaveCheck.current?.() !== false) {
+                onSelectTab(tab);
+              }
+            });
+          }}
+          tabs={[
+            {
+              id: "workspace",
+              label: "文档工作区",
+              icon: "account_tree",
+              count: treeNodes.length,
+            },
+            { id: "overview", label: "概览", icon: "space_dashboard" },
+            { id: "permissions", label: "权限", icon: "shield" },
+            { id: "settings", label: "设置", icon: "settings" },
+          ]}
+        />
+      </div>
+
+      {/* 主内容区 */}
+      {activeTab === "workspace" ? (
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          {/* >=1024px 桌面端可折叠左树 */}
+          {!treeCollapsed && (
+            <div className="hidden lg:flex h-full min-h-0 shrink-0">
+              {renderTreePanel()}
+            </div>
+          )}
+
+          {/* <1024px 移动/平板端抽屉目录树 */}
+          <Sheet open={mobileTreeOpen} onOpenChange={setMobileTreeOpen}>
+            <SheetContent
+              {...treeDrawerFocus}
+              side="left"
+              aria-describedby={undefined}
+              showCloseButton={false}
+              className="lg:hidden w-[88vw] max-w-sm p-0 flex flex-col"
+            >
+              <SheetTitle className="sr-only">空间文档目录树</SheetTitle>
+              <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
+                <span className="text-xs font-semibold text-foreground">
+                  {space.name} · 文档目录
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="关闭文档目录"
+                  onClick={() => setMobileTreeOpen(false)}
+                >
+                  <ConsoleIcon name="close" size={16} />
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-hidden">
+                {renderTreePanel("w-full lg:w-full border-r-0")}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* 右侧主画布 */}
+          <main className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden bg-background">
+            {selectedDocumentId ? (
+              <DocumentEditor
+                key={`${selectedDocumentId}:${effectiveEditorLocale}:${reviewMode ? "review" : "edit"}:${docMetaVersion}`}
+                documentId={selectedDocumentId}
+                locale={effectiveEditorLocale}
+                projectId={currentProject.id}
+                demo={demo}
+                scenario={routeQuery?.get("scenario") ?? ""}
+                reviewIntent={reviewIntent}
+                embeddedInWorkspace
+                initialReviewMode={reviewMode}
+                suspendAutoSave={pendingTransition !== null}
+                spaceService={spaceService}
+                writableSpaces={writableSpaces}
+                dirtyBridgeRef={dirtyBridgeRef}
+                leftToolbarSlot={treeToggleControl}
+                onSelectLocale={(nextLocale) =>
+                  requestWithDirtyGuard(`切换到语言 ${nextLocale}`, () =>
+                    onSelectDocument(selectedDocumentId, {
+                      locale: nextLocale,
+                      reviewMode,
+                    }),
+                  )
+                }
+                onOpenMoveModal={
+                  canAuthor && selectedTreeNode
+                    ? () => setMoveNodeTarget(selectedTreeNode)
+                    : undefined
+                }
+                onDocumentMutated={() => void refreshTreeOnly()}
+                onDuplicated={(created) => {
+                  void refreshTreeOnly();
+                  const nextLoc =
+                    created.variants.find(
+                      (v) => v.locale === effectiveEditorLocale,
+                    )?.locale ??
+                    created.variants[0]?.locale ??
+                    effectiveEditorLocale;
+                  if (created.spaceId === space.id) {
+                    onSelectDocument(created.documentId, { locale: nextLoc });
+                  } else if (onNavigateSpaceDoc) {
+                    onNavigateSpaceDoc(
+                      created.spaceId,
+                      created.documentId,
+                      nextLoc,
+                    );
+                  }
+                }}
+              />
+            ) : selectedTreeNode?.kind === "folder" ? (
+              <SpaceFolderView
+                space={space}
+                folder={selectedTreeNode}
+                allNodes={treeNodes}
+                canManageTree={canAuthor}
+                leftToolbarSlot={treeToggleControl}
+                onSelectRoot={() => onSelectSpaceRoot()}
+                onSelectNode={(node) => {
+                  if (node.kind === "document" && node.documentId) {
+                    onSelectDocument(node.documentId, {
+                      locale: effectiveEditorLocale,
+                    });
+                  } else {
+                    onSelectFolder(node.nodeId);
+                  }
+                }}
+                onCreateDocumentInFolder={(folderId) =>
+                  setCreateDocParentId(folderId)
+                }
+                onCreateSubfolder={(folderId) =>
+                  setCreateFolderParentId(folderId)
+                }
+                onRenameFolder={(folder) => setRenameFolderTarget(folder)}
+                onMoveFolder={(folder) => setMoveNodeTarget(folder)}
+                onDeleteFolder={(folder) => {
+                  const hasChildren = treeNodes.some(
+                    (n) => n.parentNodeId === folder.nodeId,
+                  );
+                  setDeleteFolderTarget({ node: folder, hasChildren });
+                }}
+              />
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="editor-actionbar">
+                  {treeToggleControl}
+                  <span
+                    className="mx-1 h-4 w-px bg-border"
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    空间工作区
+                  </span>
+                </div>
+                <div className="flex flex-1 items-center justify-center p-6">
+                  <Card className="max-w-lg w-full gap-3 p-6 text-center shadow-xs">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
+                      <ConsoleIcon name="folder_open" size={24} />
+                    </div>
+                    <div className="space-y-1">
+                      <h2 className="text-base font-semibold text-foreground">
+                        {treeNodes.length === 0
+                          ? "当前知识空间尚未创建内容"
+                          : "请从左侧目录树选择文档或文件夹"}
+                      </h2>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        在统一单父级空间树中，文件夹与文档均可承载层级结构；每篇文档仅存在于所属空间的单一节点位置。
+                      </p>
+                    </div>
+                    {canAuthor && (
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setCreateDocParentId(null)}
+                        >
+                          <ConsoleIcon name="add" size={14} />
+                          新建文档
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setCreateFolderParentId(null)}
+                        >
+                          <ConsoleIcon name="create_new_folder" size={14} />
+                          新建文件夹
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      ) : (
+        <main className="flex-1 overflow-y-auto bg-muted/20 p-4 lg:p-6">
+          <div className="console-container pb-6">
+            {activeTab === "overview" && (
+              <SpaceOverviewTab
+                space={space}
+                stats={stats}
+                treeNodes={treeNodes}
+                documents={documents}
+                contractMode={contractMode}
+                onNavigateTab={(tab) => onSelectTab(tab)}
+                onCreateDocument={
+                  canAuthor ? () => setCreateDocParentId(null) : undefined
+                }
+              />
+            )}
+            {activeTab === "permissions" && (
+              <SpacePermissionsTab
+                space={space}
+                mode={permMode}
+                grants={permGrants}
+                documentExceptionsCount={docExceptionsCount}
+                contractMode={contractMode}
+                onUpdateMode={handleUpdatePermMode}
+                onAddGrant={handleAddDirectGrant}
+                onRemoveGrant={handleRemoveDirectGrant}
+                projectId={currentProject.id}
+                permissionService={permissionService}
+              />
+            )}
+            {activeTab === "settings" && (
+              <SpaceSettingsTab
+                space={space}
+                service={spaceService}
+                projectLocale={currentProject.defaultLocale}
+                projectArchived={projectArchived}
+                isProjectAdministrator={isProjectAdministrator}
+                onApplySpace={(updated) => {
+                  setSpace(updated);
+                  window.dispatchEvent(
+                    new CustomEvent("docfabric:spaces-changed"),
+                  );
+                }}
+                onArchiveSpace={handleArchiveSpace}
+                onLeaveCheck={registerSettingsLeaveCheck}
+              />
+            )}
+          </div>
+        </main>
+      )}
+
+      {/* Dirty Guard Modal：严禁静默丢失未保存草稿 */}
+      {pendingTransition && (
+        <ModalDialog
+          label="未保存的草稿更改"
+          title="存在未保存的文档更改"
+          description={`即将执行「${pendingTransition.label}」。请先选择如何处理当前未保存的草稿内容：`}
+          layout="panel"
+          size="md"
+          onClose={() => {
+            if (!dirtySaving) setPendingTransition(null);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={dirtySaving}
+                onClick={() => setPendingTransition(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={dirtySaving}
+                onClick={() => {
+                  const action = pendingTransition.run;
+                  setPendingTransition(null);
+                  allowNextLeaveRef.current = true;
+                  dirtyBridgeRef.current?.discardNow();
+                  action();
+                }}
+                data-testid="dirty-guard-discard-btn"
+              >
+                放弃未保存修改并切换
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                disabled={dirtySaving}
+                onClick={() => {
+                  const action = pendingTransition.run;
+                  setDirtySaving(true);
+                  void (async () => {
+                    const savedOk = await dirtyBridgeRef.current?.saveNow();
+                    setDirtySaving(false);
+                    setPendingTransition(null);
+                    if (savedOk) {
+                      action();
+                    }
+                  })();
+                }}
+                data-testid="dirty-guard-save-btn"
+              >
+                {dirtySaving ? "保存中…" : "保存并切换"}
+              </Button>
+            </>
+          }
+        >
+          <Alert variant="warning">
+            <ConsoleIcon name="warning" size={16} />
+            <AlertDescription>
+              系统已拦截本次跳转，避免未保存草稿静默丢失；保存或显式放弃后再继续。
+            </AlertDescription>
+          </Alert>
+        </ModalDialog>
+      )}
+
+      {/* 弹窗：新建文档 / 文件夹操作 / 复制文档 */}
+      {createDocParentId !== undefined && canAuthor && (
+        <CreateDocumentModal
+          projectId={currentProject.id}
+          spaces={[space]}
+          defaultSpaceId={space.id}
+          lockSpace
+          defaultParentNodeId={createDocParentId}
+          service={documentService}
+          onClose={() => setCreateDocParentId(undefined)}
+          onSuccess={(newDoc) => {
+            setCreateDocParentId(undefined);
+            void refreshTreeOnly();
+            onSelectTab("workspace");
+            onSelectDocument(newDoc.id, {
+              locale:
+                newDoc.locales[0] ||
+                newDoc.variants[0]?.locale ||
+                effectiveEditorLocale,
+            });
+          }}
+        />
+      )}
+
+      {createFolderParentId !== undefined && canAuthor && (
+        <CreateFolderModal
+          spaceId={space.id}
+          nodes={treeNodes}
+          defaultParentNodeId={createFolderParentId}
+          spaceService={spaceService}
+          onClose={() => setCreateFolderParentId(undefined)}
+          onSuccess={(created) => {
+            setCreateFolderParentId(undefined);
+            void refreshTreeOnly();
+            onSelectTab("workspace");
+            onSelectFolder(created.nodeId);
+          }}
+        />
+      )}
+
+      {renameFolderTarget && (
+        <RenameFolderModal
+          spaceId={space.id}
+          folder={renameFolderTarget}
+          spaceService={spaceService}
+          onClose={() => setRenameFolderTarget(null)}
+          onRefreshTree={() => refreshTreeOnly()}
+          onSuccess={() => {
+            setRenameFolderTarget(null);
+            void refreshTreeOnly();
+          }}
+        />
+      )}
+
+      {moveNodeTarget && (
+        <MoveNodeModal
+          spaceId={space.id}
+          node={moveNodeTarget}
+          nodes={treeNodes}
+          spaceService={spaceService}
+          onClose={() => setMoveNodeTarget(null)}
+          onRefreshTree={() => refreshTreeOnly()}
+          onSuccess={() => {
+            const movedSelectedDoc =
+              moveNodeTarget.kind === "document" &&
+              moveNodeTarget.documentId === selectedDocumentId;
+            setMoveNodeTarget(null);
+            void refreshTreeOnly();
+            if (movedSelectedDoc && !dirtyBridgeRef.current?.isDirty()) {
+              setDocMetaVersion((v) => v + 1);
+            }
+          }}
+        />
+      )}
+
+      {deleteFolderTarget && (
+        <DeleteFolderModal
+          spaceId={space.id}
+          folder={deleteFolderTarget.node}
+          hasVisibleChildren={deleteFolderTarget.hasChildren}
+          spaceService={spaceService}
+          onClose={() => setDeleteFolderTarget(null)}
+          onRefreshTree={() => refreshTreeOnly()}
+          onSuccess={() => {
+            const removedId = deleteFolderTarget.node.nodeId;
+            setDeleteFolderTarget(null);
+            void refreshTreeOnly();
+            if (selectedFolderId === removedId) {
+              onSelectSpaceRoot();
+            }
+          }}
+        />
+      )}
+
+      {duplicateDocTarget && duplicateDocTarget.documentId && (
+        <DuplicateDocumentModal
+          projectId={currentProject.id}
+          documentId={duplicateDocTarget.documentId}
+          sourceTitle={
+            duplicateDocTarget.displayTitle ??
+            duplicateDocTarget.name ??
+            "未命名文档"
+          }
+          sourceSpaceId={space.id}
+          sourceParentNodeId={duplicateDocTarget.parentNodeId}
+          currentLocale={effectiveEditorLocale}
+          variantLocales={
+            duplicateDocTarget.variants.length > 0
+              ? duplicateDocTarget.variants.map((v) => v.locale)
+              : [effectiveEditorLocale]
+          }
+          editorService={editorService}
+          spaceService={spaceService}
+          writableSpaces={writableSpaces}
+          onClose={() => setDuplicateDocTarget(null)}
+          onDuplicated={(created) => {
+            setDuplicateDocTarget(null);
+            void refreshTreeOnly();
+            const nextLoc =
+              created.variants.find((v) => v.locale === effectiveEditorLocale)
+                ?.locale ??
+              created.variants[0]?.locale ??
+              effectiveEditorLocale;
+            if (created.spaceId === space.id) {
+              onSelectDocument(created.documentId, { locale: nextLoc });
+            } else if (onNavigateSpaceDoc) {
+              onNavigateSpaceDoc(created.spaceId, created.documentId, nextLoc);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+};

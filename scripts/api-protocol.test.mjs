@@ -14,7 +14,7 @@ const matrix = () =>
     readFileSync(resolve(repoRoot, "api/fixtures/protocol.json"), "utf8"),
   );
 
-test("Document filters cannot certify a success outside the selected Space or Collection", async () => {
+test("Document filters cannot certify a success outside the selected Space or subtree", async () => {
   const api = await loadOpenAPI();
   const fixture = matrix().sequences.find(
     (/** @type {any} */ s) => s.id === "createDocument-same-key-replay",
@@ -24,7 +24,7 @@ test("Document filters cannot certify a success outside the selected Space or Co
     operationId: "listProjectDocuments",
     request: {
       path: { projectId: document.projectId },
-      query: { spaceId: document.spaceId, collectionId: "other" },
+      query: { spaceId: document.spaceId, subtreeRootNodeId: "other" },
     },
     response: {
       status: 200,
@@ -38,7 +38,13 @@ test("Document filters cannot certify a success outside the selected Space or Co
     },
   };
   assert.equal(validateExchange(api, exchange).valid, false);
-  exchange.request.query.collectionId = document.membership.collectionIds[0];
+  exchange.request.query.subtreeRootNodeId = document.documentId;
+  assert.equal(validateExchange(api, exchange).valid, true);
+  document.parentNodeId = "f_parent1";
+  document.ancestorPath = [
+    { nodeId: "f_parent1", kind: "folder", title: "Guides", slug: "guides" },
+  ];
+  exchange.request.query.subtreeRootNodeId = "f_parent1";
   assert.equal(validateExchange(api, exchange).valid, true);
   exchange.request.query.spaceId = "another-space";
   assert.equal(validateExchange(api, exchange).valid, false);
@@ -70,8 +76,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve exchanges.
   // P3-T026 adds seven restoreSiteEntrypoint exchanges.
   // P3-T027 adds seven releaseSiteEntrypoint exchanges.
-  assert.equal(report.cases, 1339);
-  assert.equal(report.sequences, 48);
+  // P2-T074 updates collection/updateDocument protocol fixtures to space-nodes/duplicate/variants.
+  assert.equal(report.cases, 1351);
+  assert.equal(report.sequences, 49);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected
@@ -129,11 +136,11 @@ test("protocol unknown expectations, missing failures, duplicate IDs and extra i
   );
   const missing = matrix();
   missing.entries = missing.entries.filter(
-    (/** @type {any} */ e) => e.id !== "updateDocument-stale",
+    (/** @type {any} */ e) => e.id !== "updateSpaceNode-412",
   );
   assert.throws(
     () => checkProtocolCases(api, missing),
-    /Missing protocol error fixture updateDocument:412/,
+    /Missing protocol error fixture updateSpaceNode:412/,
   );
   const duplicate = matrix();
   duplicate.entries.push(duplicate.entries[0]);

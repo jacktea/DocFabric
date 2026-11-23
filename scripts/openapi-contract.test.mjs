@@ -49,13 +49,45 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P3-T027 adds the 0.74.0 terminal entrypoint release plus three cases.
   // P3-T037 (0.78.0) makes page-with-children valid; the case count is stable
   // while one rejection becomes a valid nested-page tree.
-  assert.equal(report.operations, 189);
-  assert.equal(report.cases, 599);
+  // P2-T074 (0.79.0) retires multi-parent Collections & PATCH /documents/{documentId}
+  // and adds unified Space tree, duplicateDocument, and createDocumentVariant.
+  assert.equal(report.operations, 190);
+  assert.equal(report.cases, 608);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    163,
+    167,
   );
+});
+
+test("0.79.0 retires all Collection operations, properties, and missing_collection lost reasons", async () => {
+  const rawYaml = readFileSync(resolve(repoRoot, "api/openapi.yaml"), "utf8");
+  for (const retiredToken of [
+    "listCollections",
+    "createCollection",
+    "getCollection",
+    "updateCollection",
+    "updateDocument",
+    "collectionIds",
+    "primaryCollectionId",
+    "missing_collection",
+  ]) {
+    assert.doesNotMatch(
+      rawYaml,
+      new RegExp(`\\b${retiredToken}\\b`),
+      `api/openapi.yaml must not contain retired token ${retiredToken}`,
+    );
+  }
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.79.0");
+  assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
+  assert.equal(api.paths["/collections/{collectionId}"], undefined);
+  assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);
+  assert.ok(api.paths["/spaces/{spaceId}/folders"]?.post);
+  assert.ok(api.paths["/spaces/{spaceId}/nodes/{nodeId}"]?.patch);
+  assert.ok(api.paths["/spaces/{spaceId}/nodes/{nodeId}"]?.delete);
+  assert.ok(api.paths["/documents/{documentId}/duplicate"]?.post);
+  assert.ok(api.paths["/documents/{documentId}/variants"]?.post);
 });
 
 test("real validator rejects malformed OAS metadata and unresolved formal refs", async (t) => {

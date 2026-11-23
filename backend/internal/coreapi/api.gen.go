@@ -1372,6 +1372,24 @@ func (e ConfirmRollbackConfirmed) Valid() bool {
 	}
 }
 
+// Defines values for CreateDocumentVariantCopyBasis.
+const (
+	CreateDocumentVariantCopyBasisApprovedRevision CreateDocumentVariantCopyBasis = "approved_revision"
+	CreateDocumentVariantCopyBasisWorkingCopy      CreateDocumentVariantCopyBasis = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the CreateDocumentVariantCopyBasis enum.
+func (e CreateDocumentVariantCopyBasis) Valid() bool {
+	switch e {
+	case CreateDocumentVariantCopyBasisApprovedRevision:
+		return true
+	case CreateDocumentVariantCopyBasisWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateProjectTemplate.
 const (
 	CreateProjectTemplateBlank CreateProjectTemplate = "blank"
@@ -1654,6 +1672,24 @@ func (e DocumentPreconditionType) Valid() bool {
 	}
 }
 
+// Defines values for DuplicateDocumentLocaleMode.
+const (
+	DuplicateDocumentLocaleModeAll    DuplicateDocumentLocaleMode = "all"
+	DuplicateDocumentLocaleModeSingle DuplicateDocumentLocaleMode = "single"
+)
+
+// Valid indicates whether the value is a known member of the DuplicateDocumentLocaleMode enum.
+func (e DuplicateDocumentLocaleMode) Valid() bool {
+	switch e {
+	case DuplicateDocumentLocaleModeAll:
+		return true
+	case DuplicateDocumentLocaleModeSingle:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EditorialEditorialState.
 const (
 	EditorialEditorialStateApproved EditorialEditorialState = "approved"
@@ -1780,6 +1816,30 @@ const (
 func (e EditorialProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemEditorialConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EditorialState.
+const (
+	EditorialStateApproved EditorialState = "approved"
+	EditorialStateArchived EditorialState = "archived"
+	EditorialStateDraft    EditorialState = "draft"
+	EditorialStateInReview EditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the EditorialState enum.
+func (e EditorialState) Valid() bool {
+	switch e {
+	case EditorialStateApproved:
+		return true
+	case EditorialStateArchived:
+		return true
+	case EditorialStateDraft:
+		return true
+	case EditorialStateInReview:
 		return true
 	default:
 		return false
@@ -2458,6 +2518,66 @@ func (e FaqVariantSummaryEditorialState) Valid() bool {
 	case FaqVariantSummaryEditorialStateDraft:
 		return true
 	case FaqVariantSummaryEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FolderNotEmptyProblemCode.
+const (
+	FOLDERNOTEMPTY FolderNotEmptyProblemCode = "FOLDER_NOT_EMPTY"
+)
+
+// Valid indicates whether the value is a known member of the FolderNotEmptyProblemCode enum.
+func (e FolderNotEmptyProblemCode) Valid() bool {
+	switch e {
+	case FOLDERNOTEMPTY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FolderNotEmptyProblemStatus.
+const (
+	FolderNotEmptyProblemStatusN409 FolderNotEmptyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the FolderNotEmptyProblemStatus enum.
+func (e FolderNotEmptyProblemStatus) Valid() bool {
+	switch e {
+	case FolderNotEmptyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FolderNotEmptyProblemTitle.
+const (
+	FolderIsNotEmpty FolderNotEmptyProblemTitle = "Folder is not empty"
+)
+
+// Valid indicates whether the value is a known member of the FolderNotEmptyProblemTitle enum.
+func (e FolderNotEmptyProblemTitle) Valid() bool {
+	switch e {
+	case FolderIsNotEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FolderNotEmptyProblemType.
+const (
+	UrnDocfabricProblemFolderNotEmpty FolderNotEmptyProblemType = "urn:docfabric:problem:folder-not-empty"
+)
+
+// Valid indicates whether the value is a known member of the FolderNotEmptyProblemType enum.
+func (e FolderNotEmptyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemFolderNotEmpty:
 		return true
 	default:
 		return false
@@ -3153,16 +3273,16 @@ func (e MalformedProblemType) Valid() bool {
 
 // Defines values for NavigationAvailableEntryKind.
 const (
-	NavigationAvailableEntryKindCollection NavigationAvailableEntryKind = "collection"
-	NavigationAvailableEntryKindSpace      NavigationAvailableEntryKind = "space"
+	NavigationAvailableEntryKindSpace   NavigationAvailableEntryKind = "space"
+	NavigationAvailableEntryKindSubtree NavigationAvailableEntryKind = "subtree"
 )
 
 // Valid indicates whether the value is a known member of the NavigationAvailableEntryKind enum.
 func (e NavigationAvailableEntryKind) Valid() bool {
 	switch e {
-	case NavigationAvailableEntryKindCollection:
-		return true
 	case NavigationAvailableEntryKindSpace:
+		return true
+	case NavigationAvailableEntryKindSubtree:
 		return true
 	default:
 		return false
@@ -3171,9 +3291,9 @@ func (e NavigationAvailableEntryKind) Valid() bool {
 
 // Defines values for NavigationLostSourceReason.
 const (
-	NavigationLostSourceReasonArchivedSpace     NavigationLostSourceReason = "archived_space"
-	NavigationLostSourceReasonMissingCollection NavigationLostSourceReason = "missing_collection"
-	NavigationLostSourceReasonOutsideSources    NavigationLostSourceReason = "outside_sources"
+	NavigationLostSourceReasonArchivedSpace  NavigationLostSourceReason = "archived_space"
+	NavigationLostSourceReasonMissingNode    NavigationLostSourceReason = "missing_node"
+	NavigationLostSourceReasonOutsideSources NavigationLostSourceReason = "outside_sources"
 )
 
 // Valid indicates whether the value is a known member of the NavigationLostSourceReason enum.
@@ -3181,7 +3301,7 @@ func (e NavigationLostSourceReason) Valid() bool {
 	switch e {
 	case NavigationLostSourceReasonArchivedSpace:
 		return true
-	case NavigationLostSourceReasonMissingCollection:
+	case NavigationLostSourceReasonMissingNode:
 		return true
 	case NavigationLostSourceReasonOutsideSources:
 		return true
@@ -3208,6 +3328,66 @@ func (e NavigationUnusableReason) Valid() bool {
 	case NavigationUnusableReasonNoApprovedRevision:
 		return true
 	case NavigationUnusableReasonVersionMismatch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NodeInUseProblemCode.
+const (
+	NODEINUSE NodeInUseProblemCode = "NODE_IN_USE"
+)
+
+// Valid indicates whether the value is a known member of the NodeInUseProblemCode enum.
+func (e NodeInUseProblemCode) Valid() bool {
+	switch e {
+	case NODEINUSE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NodeInUseProblemStatus.
+const (
+	NodeInUseProblemStatusN409 NodeInUseProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the NodeInUseProblemStatus enum.
+func (e NodeInUseProblemStatus) Valid() bool {
+	switch e {
+	case NodeInUseProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NodeInUseProblemTitle.
+const (
+	NodeIsReferencedByASiteConfiguration NodeInUseProblemTitle = "Node is referenced by a Site configuration"
+)
+
+// Valid indicates whether the value is a known member of the NodeInUseProblemTitle enum.
+func (e NodeInUseProblemTitle) Valid() bool {
+	switch e {
+	case NodeIsReferencedByASiteConfiguration:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NodeInUseProblemType.
+const (
+	UrnDocfabricProblemNodeInUse NodeInUseProblemType = "urn:docfabric:problem:node-in-use"
+)
+
+// Valid indicates whether the value is a known member of the NodeInUseProblemType enum.
+func (e NodeInUseProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemNodeInUse:
 		return true
 	default:
 		return false
@@ -4407,19 +4587,19 @@ func (e ReleaseSiteEntrypointConfirmed) Valid() bool {
 
 // Defines values for ResolvedNavigationNodeKind.
 const (
-	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
-	ResolvedNavigationNodeKindGroup      ResolvedNavigationNodeKind = "group"
-	ResolvedNavigationNodeKindPage       ResolvedNavigationNodeKind = "page"
+	ResolvedNavigationNodeKindGroup   ResolvedNavigationNodeKind = "group"
+	ResolvedNavigationNodeKindPage    ResolvedNavigationNodeKind = "page"
+	ResolvedNavigationNodeKindSubtree ResolvedNavigationNodeKind = "subtree"
 )
 
 // Valid indicates whether the value is a known member of the ResolvedNavigationNodeKind enum.
 func (e ResolvedNavigationNodeKind) Valid() bool {
 	switch e {
-	case ResolvedNavigationNodeKindCollection:
-		return true
 	case ResolvedNavigationNodeKindGroup:
 		return true
 	case ResolvedNavigationNodeKindPage:
+		return true
+	case ResolvedNavigationNodeKindSubtree:
 		return true
 	default:
 		return false
@@ -4428,10 +4608,10 @@ func (e ResolvedNavigationNodeKind) Valid() bool {
 
 // Defines values for ResolvedNavigationNodeState.
 const (
-	ResolvedNavigationNodeStateArchivedSpace     ResolvedNavigationNodeState = "archived_space"
-	ResolvedNavigationNodeStateMissingCollection ResolvedNavigationNodeState = "missing_collection"
-	ResolvedNavigationNodeStateOk                ResolvedNavigationNodeState = "ok"
-	ResolvedNavigationNodeStateOutsideSources    ResolvedNavigationNodeState = "outside_sources"
+	ResolvedNavigationNodeStateArchivedSpace  ResolvedNavigationNodeState = "archived_space"
+	ResolvedNavigationNodeStateMissingNode    ResolvedNavigationNodeState = "missing_node"
+	ResolvedNavigationNodeStateOk             ResolvedNavigationNodeState = "ok"
+	ResolvedNavigationNodeStateOutsideSources ResolvedNavigationNodeState = "outside_sources"
 )
 
 // Valid indicates whether the value is a known member of the ResolvedNavigationNodeState enum.
@@ -4439,7 +4619,7 @@ func (e ResolvedNavigationNodeState) Valid() bool {
 	switch e {
 	case ResolvedNavigationNodeStateArchivedSpace:
 		return true
-	case ResolvedNavigationNodeStateMissingCollection:
+	case ResolvedNavigationNodeStateMissingNode:
 		return true
 	case ResolvedNavigationNodeStateOk:
 		return true
@@ -4797,19 +4977,19 @@ func (e SiteEntrypointState) Valid() bool {
 
 // Defines values for SiteNavigationNodeKind.
 const (
-	SiteNavigationNodeKindCollection SiteNavigationNodeKind = "collection"
-	SiteNavigationNodeKindGroup      SiteNavigationNodeKind = "group"
-	SiteNavigationNodeKindPage       SiteNavigationNodeKind = "page"
+	SiteNavigationNodeKindGroup   SiteNavigationNodeKind = "group"
+	SiteNavigationNodeKindPage    SiteNavigationNodeKind = "page"
+	SiteNavigationNodeKindSubtree SiteNavigationNodeKind = "subtree"
 )
 
 // Valid indicates whether the value is a known member of the SiteNavigationNodeKind enum.
 func (e SiteNavigationNodeKind) Valid() bool {
 	switch e {
-	case SiteNavigationNodeKindCollection:
-		return true
 	case SiteNavigationNodeKindGroup:
 		return true
 	case SiteNavigationNodeKindPage:
+		return true
+	case SiteNavigationNodeKindSubtree:
 		return true
 	default:
 		return false
@@ -5041,9 +5221,9 @@ func (e SiteSlugExistsProblemType) Valid() bool {
 // Defines values for SiteSourceKind.
 const (
 	SiteSourceKindApiDefinition SiteSourceKind = "api_definition"
-	SiteSourceKindCollection    SiteSourceKind = "collection"
 	SiteSourceKindFaqCategory   SiteSourceKind = "faq_category"
 	SiteSourceKindSpace         SiteSourceKind = "space"
+	SiteSourceKindSubtree       SiteSourceKind = "subtree"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceKind enum.
@@ -5051,11 +5231,11 @@ func (e SiteSourceKind) Valid() bool {
 	switch e {
 	case SiteSourceKindApiDefinition:
 		return true
-	case SiteSourceKindCollection:
-		return true
 	case SiteSourceKindFaqCategory:
 		return true
 	case SiteSourceKindSpace:
+		return true
+	case SiteSourceKindSubtree:
 		return true
 	default:
 		return false
@@ -5128,9 +5308,9 @@ func (e SiteSourceResolutionMissingLocalePolicy) Valid() bool {
 // Defines values for SiteSourceResolutionEntryKind.
 const (
 	SiteSourceResolutionEntryKindApiDefinition SiteSourceResolutionEntryKind = "api_definition"
-	SiteSourceResolutionEntryKindCollection    SiteSourceResolutionEntryKind = "collection"
 	SiteSourceResolutionEntryKindFaqCategory   SiteSourceResolutionEntryKind = "faq_category"
 	SiteSourceResolutionEntryKindSpace         SiteSourceResolutionEntryKind = "space"
+	SiteSourceResolutionEntryKindSubtree       SiteSourceResolutionEntryKind = "subtree"
 )
 
 // Valid indicates whether the value is a known member of the SiteSourceResolutionEntryKind enum.
@@ -5138,11 +5318,11 @@ func (e SiteSourceResolutionEntryKind) Valid() bool {
 	switch e {
 	case SiteSourceResolutionEntryKindApiDefinition:
 		return true
-	case SiteSourceResolutionEntryKindCollection:
-		return true
 	case SiteSourceResolutionEntryKindFaqCategory:
 		return true
 	case SiteSourceResolutionEntryKindSpace:
+		return true
+	case SiteSourceResolutionEntryKindSubtree:
 		return true
 	default:
 		return false
@@ -5176,6 +5356,24 @@ func (e SnippetReferenceSource) Valid() bool {
 	case SnippetReferenceSourceRevision:
 		return true
 	case SnippetReferenceSourceWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpaceNodeKind.
+const (
+	SpaceNodeKindDocument SpaceNodeKind = "document"
+	SpaceNodeKindFolder   SpaceNodeKind = "folder"
+)
+
+// Valid indicates whether the value is a known member of the SpaceNodeKind enum.
+func (e SpaceNodeKind) Valid() bool {
+	switch e {
+	case SpaceNodeKindDocument:
+		return true
+	case SpaceNodeKindFolder:
 		return true
 	default:
 		return false
@@ -5491,6 +5689,66 @@ func (e UpdateOrganizationMemberStatus) Valid() bool {
 	case UpdateOrganizationMemberStatusActive:
 		return true
 	case UpdateOrganizationMemberStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VariantAlreadyExistsProblemCode.
+const (
+	VARIANTALREADYEXISTS VariantAlreadyExistsProblemCode = "VARIANT_ALREADY_EXISTS"
+)
+
+// Valid indicates whether the value is a known member of the VariantAlreadyExistsProblemCode enum.
+func (e VariantAlreadyExistsProblemCode) Valid() bool {
+	switch e {
+	case VARIANTALREADYEXISTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VariantAlreadyExistsProblemStatus.
+const (
+	VariantAlreadyExistsProblemStatusN409 VariantAlreadyExistsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the VariantAlreadyExistsProblemStatus enum.
+func (e VariantAlreadyExistsProblemStatus) Valid() bool {
+	switch e {
+	case VariantAlreadyExistsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VariantAlreadyExistsProblemTitle.
+const (
+	LocaleVariantAlreadyExists VariantAlreadyExistsProblemTitle = "Locale variant already exists"
+)
+
+// Valid indicates whether the value is a known member of the VariantAlreadyExistsProblemTitle enum.
+func (e VariantAlreadyExistsProblemTitle) Valid() bool {
+	switch e {
+	case LocaleVariantAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VariantAlreadyExistsProblemType.
+const (
+	UrnDocfabricProblemVariantAlreadyExists VariantAlreadyExistsProblemType = "urn:docfabric:problem:variant-already-exists"
+)
+
+// Valid indicates whether the value is a known member of the VariantAlreadyExistsProblemType enum.
+func (e VariantAlreadyExistsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemVariantAlreadyExists:
 		return true
 	default:
 		return false
@@ -6162,7 +6420,7 @@ type ApiDefinition struct {
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
 	ApplicableProductVersionIds ProductVersionIds `json:"applicableProductVersionIds"`
 
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization  AuthorizationContext                           `json:"authorization"`
 	CreatedAt      time.Time                                      `json:"createdAt"`
 	Description    string                                         `json:"description"`
@@ -6435,7 +6693,7 @@ type ArchivedProblemType string
 type Asset struct {
 	AssetId Id `json:"assetId"`
 
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// CurrentVersion Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
@@ -6823,7 +7081,7 @@ type AuthSession struct {
 // AuthSessionAuthMethod defines model for AuthSession.AuthMethod.
 type AuthSessionAuthMethod string
 
-// AuthorizationContext Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+// AuthorizationContext Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 type AuthorizationContext struct {
 	OrganizationId Id                            `json:"organizationId"`
 	PrincipalId    Id                            `json:"principalId"`
@@ -6871,29 +7129,6 @@ type BusinessDate = openapi_types.Date
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"currentPassword"`
 	NewPassword     string `json:"newPassword"`
-}
-
-// Collection One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012).
-type Collection struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
-	Authorization AuthorizationContext          `json:"authorization"`
-	CollectionId  Id                            `json:"collectionId"`
-	Name          Name                          `json:"name"`
-	ParentId      nullable.Nullable[NullableId] `json:"parentId"`
-
-	// Position Dense 1-based sibling slot under the same parent
-	Position  int `json:"position"`
-	ProjectId Id  `json:"projectId"`
-
-	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug    *ContentSlug `json:"slug,omitempty"`
-	SpaceId Id           `json:"spaceId"`
-}
-
-// CollectionList defines model for CollectionList.
-type CollectionList struct {
-	Items      []Collection                   `json:"items"`
-	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
 // ConfirmActivation defines model for ConfirmActivation.
@@ -6994,15 +7229,6 @@ type CreateAssetFolder struct {
 	Name AssetFolderName `json:"name"`
 }
 
-// CreateCollection New Collection in the path Space. Omitted or null parentId creates at root level; a present parentId must reference an existing Collection of the same Space. The Collection appends at the end of its sibling order; ordering and moving are updateCollection inputs.
-type CreateCollection struct {
-	Name     Name                          `json:"name"`
-	ParentId nullable.Nullable[NullableId] `json:"parentId,omitempty"`
-
-	// Slug Omit to allocate from the title or name. Explicit values must be available in the Space.
-	Slug *ContentSlug `json:"slug,omitempty"`
-}
-
 // CreateDocument defines model for CreateDocument.
 type CreateDocument struct {
 	// ApplicableProductVersionIds Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it.
@@ -7017,16 +7243,44 @@ type CreateDocument struct {
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
 
-	// Membership 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO.
-	Membership Membership `json:"membership"`
-
 	// OwnerUserId Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+
+	// ParentNodeId Optional parent folder or document node in the owning Space; omitted or null places at Space root
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// Position Optional 1-based target slot among siblings; omitted appends at the end
+	Position *int `json:"position,omitempty"`
 
 	// Slug Omit to allocate from the title or name. Explicit values must be available in the Space.
 	Slug  *ContentSlug `json:"slug,omitempty"`
 	Title Name         `json:"title"`
 }
+
+// CreateDocumentVariant Add a new Locale variant to an existing Document, either cloned from an existing locale or created as a blank draft.
+type CreateDocumentVariant struct {
+	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
+	ApplicableProductVersionIds *ProductVersionIds `json:"applicableProductVersionIds,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience *Audience `json:"audience,omitempty"`
+
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body *EditorialKDoc `json:"body,omitempty"`
+
+	// CopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
+	CopyBasis *CreateDocumentVariantCopyBasis `json:"copyBasis,omitempty"`
+
+	// CopyFromLocale Existing locale on this Document to clone initial draft fields from
+	CopyFromLocale nullable.Nullable[Locale] `json:"copyFromLocale,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+	Title  *Name  `json:"title,omitempty"`
+}
+
+// CreateDocumentVariantCopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
+type CreateDocumentVariantCopyBasis string
 
 // CreateFaq defines model for CreateFaq.
 type CreateFaq struct {
@@ -7190,6 +7444,18 @@ type CreateSpace struct {
 	Slug *string `json:"slug,omitempty"`
 }
 
+// CreateSpaceFolder New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents).
+type CreateSpaceFolder struct {
+	Name         Name                          `json:"name"`
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// Position Optional 1-based target slot among siblings; omitted appends at the end
+	Position *int `json:"position,omitempty"`
+
+	// Slug Omit to allocate from name. Explicit values must be unique among folders in the Space.
+	Slug *ContentSlug `json:"slug,omitempty"`
+}
+
 // CreateTeam defines model for CreateTeam.
 type CreateTeam struct {
 	Description *string `json:"description,omitempty"`
@@ -7247,18 +7513,24 @@ type DefaultRuntimeRequiredProblemTitle string
 // DefaultRuntimeRequiredProblemType defines model for DefaultRuntimeRequiredProblem.Type.
 type DefaultRuntimeRequiredProblemType string
 
-// Document Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
+// Document Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
 type Document struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// AncestorPath Visible ancestor nodes ordered from Space root down to parentNodeId
+	AncestorPath []SpaceNodeAncestor `json:"ancestorPath"`
+
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 	DocumentId    Id                   `json:"documentId"`
 
-	// Membership 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO.
-	Membership Membership `json:"membership"`
-
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
-	ProjectId   Id                            `json:"projectId"`
+
+	// ParentNodeId Immediate visible parent node ID in the owning Space tree, or null at Space root
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
+
+	// Position 1-based sibling slot under the Document's effective parent node
+	Position  int `json:"position"`
+	ProjectId Id  `json:"projectId"`
 
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
 	Slug    *ContentSlug `json:"slug,omitempty"`
@@ -7353,10 +7625,42 @@ type DocumentPreconditionTitle string
 // DocumentPreconditionType defines model for DocumentPrecondition.Type.
 type DocumentPreconditionType string
 
+// DocumentVariantCreateProblem defines model for DocumentVariantCreateProblem.
+type DocumentVariantCreateProblem struct {
+	union json.RawMessage
+}
+
 // DocumentWriteProblem defines model for DocumentWriteProblem.
 type DocumentWriteProblem struct {
 	union json.RawMessage
 }
+
+// DuplicateDocument Duplicate a Document into the same Space or another writable Space in the same Project as a clean draft copy.
+type DuplicateDocument struct {
+	// CopyGovernanceOwner Whether to copy ownerUserId metadata to the duplicate (default false)
+	CopyGovernanceOwner *bool `json:"copyGovernanceOwner,omitempty"`
+
+	// LocaleMode Copy all current locale WorkingCopies (default) or only sourceLocale
+	LocaleMode *DuplicateDocumentLocaleMode `json:"localeMode,omitempty"`
+
+	// ParentNodeId Optional parent node in the target Space (null = Space root)
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// Position Optional 1-based target slot among siblings in the target parent
+	Position *int `json:"position,omitempty"`
+
+	// SourceLocale Required when localeMode is single
+	SourceLocale *Locale `json:"sourceLocale,omitempty"`
+
+	// TargetSpaceId Optional same-Project target Space; omitted or null defaults to the source Document's Space
+	TargetSpaceId nullable.Nullable[NullableId] `json:"targetSpaceId,omitempty"`
+
+	// Title Optional override title
+	Title *Name `json:"title,omitempty"`
+}
+
+// DuplicateDocumentLocaleMode Copy all current locale WorkingCopies (default) or only sourceLocale
+type DuplicateDocumentLocaleMode string
 
 // Editorial defines model for Editorial.
 type Editorial struct {
@@ -7430,6 +7734,9 @@ type EditorialProblemTitle string
 
 // EditorialProblemType defines model for EditorialProblem.Type.
 type EditorialProblemType string
+
+// EditorialState Editorial display only; no global published state and no API-definition review state
+type EditorialState string
 
 // EffectivePermissionExplanation defines model for EffectivePermissionExplanation.
 type EffectivePermissionExplanation struct {
@@ -7610,7 +7917,7 @@ type EntrypointRevokedProblemType string
 
 // Faq defines model for Faq.
 type Faq struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// Categories Active ordinary category memberships in (sortOrder, name, categoryId) order. Additive optional field; zero items is the explicit uncategorized state and never a Primary category.
@@ -7625,7 +7932,7 @@ type Faq struct {
 
 // FaqCategory One Project-owned ordinary FAQ category. lifecycle=archived is terminal, read-only and cannot receive memberships.
 type FaqCategory struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 	CategoryId    Id                   `json:"categoryId"`
 	Lifecycle     FaqCategoryLifecycle `json:"lifecycle"`
@@ -7857,6 +8164,27 @@ type FaqWorkingCopy struct {
 	Question           Name         `json:"question"`
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
+
+// FolderNotEmptyProblem defines model for FolderNotEmptyProblem.
+type FolderNotEmptyProblem struct {
+	Code    FolderNotEmptyProblemCode   `json:"code"`
+	Status  FolderNotEmptyProblemStatus `json:"status"`
+	Title   FolderNotEmptyProblemTitle  `json:"title"`
+	TraceId Id                          `json:"traceId"`
+	Type    FolderNotEmptyProblemType   `json:"type"`
+}
+
+// FolderNotEmptyProblemCode defines model for FolderNotEmptyProblem.Code.
+type FolderNotEmptyProblemCode string
+
+// FolderNotEmptyProblemStatus defines model for FolderNotEmptyProblem.Status.
+type FolderNotEmptyProblemStatus int
+
+// FolderNotEmptyProblemTitle defines model for FolderNotEmptyProblem.Title.
+type FolderNotEmptyProblemTitle string
+
+// FolderNotEmptyProblemType defines model for FolderNotEmptyProblem.Type.
+type FolderNotEmptyProblemType string
 
 // ForbiddenProblem Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type ForbiddenProblem struct {
@@ -8739,12 +9067,6 @@ type MalformedProblemType string
 // MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 type MediaType = string
 
-// Membership 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO.
-type Membership struct {
-	CollectionIds       []Id                          `json:"collectionIds"`
-	PrimaryCollectionId nullable.Nullable[NullableId] `json:"primaryCollectionId"`
-}
-
 // MoveAssets defines model for MoveAssets.
 type MoveAssets struct {
 	// FolderId Target folder, or null for "未分组". A folder of another Project or an absent folder is a masked 404 for the whole request.
@@ -8780,10 +9102,10 @@ type NavigationAvailableDocument struct {
 // NavigationAvailableEntry defines model for NavigationAvailableEntry.
 type NavigationAvailableEntry struct {
 	ArchivedSpace bool                          `json:"archivedSpace"`
-	CollectionId  nullable.Nullable[NullableId] `json:"collectionId"`
 	Documents     []NavigationAvailableDocument `json:"documents"`
 	Kind          NavigationAvailableEntryKind  `json:"kind"`
 	Label         string                        `json:"label"`
+	RootNodeId    nullable.Nullable[NullableId] `json:"rootNodeId"`
 	SpaceId       Id                            `json:"spaceId"`
 }
 
@@ -8792,10 +9114,10 @@ type NavigationAvailableEntryKind string
 
 // NavigationLostSource defines model for NavigationLostSource.
 type NavigationLostSource struct {
-	CollectionId nullable.Nullable[NullableId] `json:"collectionId"`
-	NodeId       Id                            `json:"nodeId"`
-	Reason       NavigationLostSourceReason    `json:"reason"`
-	SpaceId      Id                            `json:"spaceId"`
+	NodeId     Id                            `json:"nodeId"`
+	Reason     NavigationLostSourceReason    `json:"reason"`
+	RootNodeId nullable.Nullable[NullableId] `json:"rootNodeId"`
+	SpaceId    Id                            `json:"spaceId"`
 }
 
 // NavigationLostSourceReason defines model for NavigationLostSource.Reason.
@@ -8812,6 +9134,27 @@ type NavigationRouteConflict struct {
 
 // NavigationUnusableReason defines model for NavigationUnusableReason.
 type NavigationUnusableReason string
+
+// NodeInUseProblem defines model for NodeInUseProblem.
+type NodeInUseProblem struct {
+	Code    NodeInUseProblemCode   `json:"code"`
+	Status  NodeInUseProblemStatus `json:"status"`
+	Title   NodeInUseProblemTitle  `json:"title"`
+	TraceId Id                     `json:"traceId"`
+	Type    NodeInUseProblemType   `json:"type"`
+}
+
+// NodeInUseProblemCode defines model for NodeInUseProblem.Code.
+type NodeInUseProblemCode string
+
+// NodeInUseProblemStatus defines model for NodeInUseProblem.Status.
+type NodeInUseProblemStatus int
+
+// NodeInUseProblemTitle defines model for NodeInUseProblem.Title.
+type NodeInUseProblemTitle string
+
+// NodeInUseProblemType defines model for NodeInUseProblem.Type.
+type NodeInUseProblemType string
 
 // NotFoundProblem defines model for NotFoundProblem.
 type NotFoundProblem struct {
@@ -9150,7 +9493,7 @@ type ProductVersionIds = []Id
 
 // Project defines model for Project.
 type Project struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -9307,7 +9650,7 @@ type ProjectSearchResult struct {
 
 // ProjectVersion One product version of exactly one Project: classification metadata, never a Git branch, inheritance or merge model. key is immutable; the Project default pointer lives only on the Project representation, so default changes never rotate version concurrency bases.
 type ProjectVersion struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// Key Project-unique version identifier such as v3.1; immutable after creation and distinct from the opaque versionId, content revisions, API DefinitionRevisions and Publication versions.
@@ -9838,7 +10181,6 @@ type ResetOrganizationMemberPasswordResult struct {
 // ResolvedNavigationNode defines model for ResolvedNavigationNode.
 type ResolvedNavigationNode struct {
 	Children         nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
-	CollectionId     nullable.Nullable[NullableId]               `json:"collectionId"`
 	DocumentId       nullable.Nullable[NullableId]               `json:"documentId"`
 	Fallback         bool                                        `json:"fallback"`
 	GeneratedCount   int                                         `json:"generatedCount"`
@@ -9847,6 +10189,7 @@ type ResolvedNavigationNode struct {
 	NodeId           Id                                          `json:"nodeId"`
 	Publishable      bool                                        `json:"publishable"`
 	PublishableCount int                                         `json:"publishableCount"`
+	RootNodeId       nullable.Nullable[NullableId]               `json:"rootNodeId"`
 	Route            NavigationRoute                             `json:"route"`
 	SpaceId          nullable.Nullable[NullableId]               `json:"spaceId"`
 	State            ResolvedNavigationNodeState                 `json:"state"`
@@ -10044,7 +10387,7 @@ type Sha256 = string
 
 // Site defines model for Site.
 type Site struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization        AuthorizationContext          `json:"authorization"`
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
@@ -10275,14 +10618,14 @@ type SiteNavigation struct {
 
 // SiteNavigationNode defines model for SiteNavigationNode.
 type SiteNavigationNode struct {
-	Children     nullable.Nullable[[]SiteNavigationNode] `json:"children"`
-	CollectionId nullable.Nullable[NullableId]           `json:"collectionId"`
-	DocumentId   nullable.Nullable[NullableId]           `json:"documentId"`
-	Kind         SiteNavigationNodeKind                  `json:"kind"`
-	Label        string                                  `json:"label"`
-	NodeId       Id                                      `json:"nodeId"`
-	Route        NavigationRoute                         `json:"route"`
-	SpaceId      nullable.Nullable[NullableId]           `json:"spaceId"`
+	Children   nullable.Nullable[[]SiteNavigationNode] `json:"children"`
+	DocumentId nullable.Nullable[NullableId]           `json:"documentId"`
+	Kind       SiteNavigationNodeKind                  `json:"kind"`
+	Label      string                                  `json:"label"`
+	NodeId     Id                                      `json:"nodeId"`
+	RootNodeId nullable.Nullable[NullableId]           `json:"rootNodeId"`
+	Route      NavigationRoute                         `json:"route"`
+	SpaceId    nullable.Nullable[NullableId]           `json:"spaceId"`
 }
 
 // SiteNavigationNodeKind defines model for SiteNavigationNode.Kind.
@@ -10491,9 +10834,9 @@ type SiteSlugExistsProblemType string
 type SiteSource struct {
 	ApiDefinitionId nullable.Nullable[NullableId] `json:"apiDefinitionId,omitempty"`
 	CategoryId      nullable.Nullable[NullableId] `json:"categoryId,omitempty"`
-	CollectionId    nullable.Nullable[NullableId] `json:"collectionId"`
 	Kind            SiteSourceKind                `json:"kind"`
 	Label           string                        `json:"label"`
+	RootNodeId      nullable.Nullable[NullableId] `json:"rootNodeId"`
 	SpaceId         nullable.Nullable[Id]         `json:"spaceId"`
 }
 
@@ -10572,9 +10915,9 @@ type SiteSourceResolutionEntry struct {
 	ArchivedSpace    bool                                  `json:"archivedSpace"`
 	Candidates       int                                   `json:"candidates"`
 	CategoryId       nullable.Nullable[NullableId]         `json:"categoryId,omitempty"`
-	CollectionId     nullable.Nullable[NullableId]         `json:"collectionId"`
 	Kind             SiteSourceResolutionEntryKind         `json:"kind"`
 	Label            string                                `json:"label"`
+	RootNodeId       nullable.Nullable[NullableId]         `json:"rootNodeId"`
 	SpaceId          nullable.Nullable[Id]                 `json:"spaceId"`
 }
 
@@ -10629,7 +10972,7 @@ type SiteThemeResolutionV2Version int
 
 // Snippet defines model for Snippet.
 type Snippet struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 	Lifecycle     Lifecycle            `json:"lifecycle"`
 	Name          string               `json:"name"`
@@ -10712,7 +11055,7 @@ type SnippetRevisionList struct {
 
 // Space Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
 type Space struct {
-	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
 
 	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -10740,11 +11083,48 @@ type SpaceDefaultLocale = Locale
 // SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
 type SpaceDescription = string
 
+// SpaceFolderDeleteProblem defines model for SpaceFolderDeleteProblem.
+type SpaceFolderDeleteProblem struct {
+	union json.RawMessage
+}
+
 // SpaceList defines model for SpaceList.
 type SpaceList struct {
 	Items      []Space                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
+
+// SpaceNode Unified single-parent Space tree node (folder or document). Folders are pure structural containers placed only at the Space root or under another folder (never under a document); documents carry id=documentId and may sit at Space root, under a folder, or under another document.
+type SpaceNode struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext          `json:"authorization"`
+	DocumentId    nullable.Nullable[NullableId] `json:"documentId"`
+	Kind          SpaceNodeKind                 `json:"kind"`
+	Name          nullable.Nullable[Name]       `json:"name"`
+	NodeId        Id                            `json:"nodeId"`
+	ParentNodeId  nullable.Nullable[NullableId] `json:"parentNodeId"`
+
+	// Position Dense 1-based sibling slot under (spaceId, parentNodeId)
+	Position  int `json:"position"`
+	ProjectId Id  `json:"projectId"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug    *ContentSlug `json:"slug,omitempty"`
+	SpaceId Id           `json:"spaceId"`
+}
+
+// SpaceNodeAncestor Visible ancestor node ordered from Space root down to the Document's effective parent. Restricted intermediate ancestor Documents are omitted and readable descendants float upward.
+type SpaceNodeAncestor struct {
+	Kind   SpaceNodeKind `json:"kind"`
+	NodeId Id            `json:"nodeId"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug  *ContentSlug `json:"slug,omitempty"`
+	Title Name         `json:"title"`
+}
+
+// SpaceNodeKind defines model for SpaceNodeKind.
+type SpaceNodeKind string
 
 // SpaceOwnerCandidate defines model for SpaceOwnerCandidate.
 type SpaceOwnerCandidate struct {
@@ -10760,6 +11140,46 @@ type SpaceOwnerCandidateList struct {
 
 // SpaceSlug Project-unique immutable identifier, independent of management and reader URLs
 type SpaceSlug = string
+
+// SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
+type SpaceTreeNode struct {
+	DisplayTitle           nullable.Nullable[Name]           `json:"displayTitle"`
+	DocumentId             nullable.Nullable[NullableId]     `json:"documentId"`
+	EditorialState         nullable.Nullable[EditorialState] `json:"editorialState"`
+	Etag                   StrongETag                        `json:"etag"`
+	Kind                   SpaceNodeKind                     `json:"kind"`
+	MissingRequestedLocale bool                              `json:"missingRequestedLocale"`
+	Name                   nullable.Nullable[Name]           `json:"name"`
+	NodeId                 Id                                `json:"nodeId"`
+	OwnerUserId            nullable.Nullable[NullableId]     `json:"ownerUserId"`
+	ParentNodeId           nullable.Nullable[NullableId]     `json:"parentNodeId"`
+	Position               int                               `json:"position"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug     *ContentSlug     `json:"slug,omitempty"`
+	Variants []VariantSummary `json:"variants"`
+}
+
+// SpaceTreeResponse defines model for SpaceTreeResponse.
+type SpaceTreeResponse struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext `json:"authorization"`
+
+	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	DefaultLocale   Locale                    `json:"defaultLocale"`
+	Nodes           []SpaceTreeNode           `json:"nodes"`
+	ProjectId       Id                        `json:"projectId"`
+	RequestedLocale nullable.Nullable[Locale] `json:"requestedLocale"`
+	SpaceId         Id                        `json:"spaceId"`
+	Summary         SpaceTreeSummary          `json:"summary"`
+}
+
+// SpaceTreeSummary defines model for SpaceTreeSummary.
+type SpaceTreeSummary struct {
+	DocumentCount int `json:"documentCount"`
+	FolderCount   int `json:"folderCount"`
+	TotalNodes    int `json:"totalNodes"`
+}
 
 // StorageUnavailableProblem defines model for StorageUnavailableProblem.
 type StorageUnavailableProblem struct {
@@ -10949,18 +11369,6 @@ type UpdateAsset struct {
 	Name           *Name    `json:"name,omitempty"`
 }
 
-// UpdateCollection At least one of rename (name), re-slug (slug), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection.
-type UpdateCollection struct {
-	Name     *Name                         `json:"name,omitempty"`
-	ParentId nullable.Nullable[NullableId] `json:"parentId,omitempty"`
-
-	// Position 1-based target slot among the resulting siblings
-	Position *int `json:"position,omitempty"`
-
-	// Slug Omit to preserve the current slug. An unavailable value is rejected.
-	Slug *ContentSlug `json:"slug,omitempty"`
-}
-
 // UpdateFaqCategory defines model for UpdateFaqCategory.
 type UpdateFaqCategory struct {
 	Name      *Name `json:"name,omitempty"`
@@ -11046,6 +11454,18 @@ type UpdateSpace struct {
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 }
 
+// UpdateSpaceNode Rename/re-slug a folder or move/reorder any node in the Space. name and slug apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected.
+type UpdateSpaceNode struct {
+	Name         *Name                         `json:"name,omitempty"`
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// Position 1-based target slot among the resulting siblings
+	Position *int `json:"position,omitempty"`
+
+	// Slug Omit to preserve the current slug (folder nodes only).
+	Slug *ContentSlug `json:"slug,omitempty"`
+}
+
 // UpdateTeam defines model for UpdateTeam.
 type UpdateTeam struct {
 	Description *string `json:"description,omitempty"`
@@ -11054,6 +11474,27 @@ type UpdateTeam struct {
 
 // Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
 type Username = string
+
+// VariantAlreadyExistsProblem defines model for VariantAlreadyExistsProblem.
+type VariantAlreadyExistsProblem struct {
+	Code    VariantAlreadyExistsProblemCode   `json:"code"`
+	Status  VariantAlreadyExistsProblemStatus `json:"status"`
+	Title   VariantAlreadyExistsProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    VariantAlreadyExistsProblemType   `json:"type"`
+}
+
+// VariantAlreadyExistsProblemCode defines model for VariantAlreadyExistsProblem.Code.
+type VariantAlreadyExistsProblemCode string
+
+// VariantAlreadyExistsProblemStatus defines model for VariantAlreadyExistsProblem.Status.
+type VariantAlreadyExistsProblemStatus int
+
+// VariantAlreadyExistsProblemTitle defines model for VariantAlreadyExistsProblem.Title.
+type VariantAlreadyExistsProblemTitle string
+
+// VariantAlreadyExistsProblemType defines model for VariantAlreadyExistsProblem.Type.
+type VariantAlreadyExistsProblemType string
 
 // VariantSummary defines model for VariantSummary.
 type VariantSummary struct {
@@ -11148,9 +11589,6 @@ type AssetId = Id
 // AssetVersionPath Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
 type AssetVersionPath = AssetVersionNumber
 
-// CollectionId defines model for CollectionId.
-type CollectionId = Id
-
 // Cursor defines model for Cursor.
 type Cursor = CursorToken
 
@@ -11174,6 +11612,9 @@ type IfNoneMatch string
 
 // Limit defines model for Limit.
 type Limit = int
+
+// NodeId defines model for NodeId.
+type NodeId = Id
 
 // OrganizationId defines model for OrganizationId.
 type OrganizationId = Id
@@ -11219,6 +11660,9 @@ type CreationRejected = CreationProblem
 
 // DocumentRejected defines model for DocumentRejected.
 type DocumentRejected = DocumentWriteProblem
+
+// DocumentVariantCreateRejected defines model for DocumentVariantCreateRejected.
+type DocumentVariantCreateRejected = DocumentVariantCreateProblem
 
 // DraftPreconditionFailed defines model for DraftPreconditionFailed.
 type DraftPreconditionFailed = DocumentPrecondition
@@ -11288,6 +11732,9 @@ type SiteSlugConflict = SiteSlugConflictProblem
 
 // SnippetRejected defines model for SnippetRejected.
 type SnippetRejected = SnippetProblem
+
+// SpaceFolderDeleteRejected defines model for SpaceFolderDeleteRejected.
+type SpaceFolderDeleteRejected = SpaceFolderDeleteProblem
 
 // StorageUnavailable defines model for StorageUnavailable.
 type StorageUnavailable = StorageUnavailableProblem
@@ -11381,22 +11828,10 @@ type StartOidcLoginParams struct {
 	ReturnTo *AbsoluteUrl `form:"returnTo,omitempty" json:"returnTo,omitempty"`
 }
 
-// UpdateCollectionParams defines parameters for UpdateCollection.
-type UpdateCollectionParams struct {
-	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
-	IfMatch IfMatch `json:"If-Match"`
-}
-
 // GetDocumentParams defines parameters for GetDocument.
 type GetDocumentParams struct {
 	// ProjectId Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target.
 	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
-}
-
-// UpdateDocumentParams defines parameters for UpdateDocument.
-type UpdateDocumentParams struct {
-	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
-	IfMatch IfMatch `json:"If-Match"`
 }
 
 // GetWorkingCopyParams defines parameters for GetWorkingCopy.
@@ -11412,6 +11847,12 @@ type SaveWorkingCopyParams struct {
 
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DuplicateDocumentParams defines parameters for DuplicateDocument.
+type DuplicateDocumentParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // GetEditorialParams defines parameters for GetEditorial.
@@ -11459,6 +11900,12 @@ type CreateRevisionParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale Locale `form:"locale" json:"locale"`
 
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateDocumentVariantParams defines parameters for CreateDocumentVariant.
+type CreateDocumentVariantParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -11817,11 +12264,11 @@ type ListProjectDocumentsParams struct {
 	// Q Case-insensitive literal substring of a Document ID or any of its Locale titles. Trimmed whitespace is ignored. Bound to the cursor along with the other filters and current permissions.
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
-	// SpaceId Optional owner Space in this Project; required when filtering by Collection
+	// SpaceId Optional owner Space in this Project; required when filtering by subtreeRootNodeId
 	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 
-	// CollectionId Same-Space membership filter; requires spaceId
-	CollectionId *Id `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+	// SubtreeRootNodeId Same-Space subtree root node filter (folder or document); requires spaceId
+	SubtreeRootNodeId *Id `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -12302,23 +12749,10 @@ type ArchiveSpace409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
-// ListCollectionsParams defines parameters for ListCollections.
-type ListCollectionsParams struct {
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
-}
-
-// CreateCollectionParams defines parameters for CreateCollection.
-type CreateCollectionParams struct {
-	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
-	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
-}
-
 // ListSpaceDocumentsParams defines parameters for ListSpaceDocuments.
 type ListSpaceDocumentsParams struct {
-	// CollectionId Same-Space membership filter; never grants access
-	CollectionId *Id `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+	// SubtreeRootNodeId Same-Space subtree root node filter (folder or document); never grants access
+	SubtreeRootNodeId *Id `form:"subtreeRootNodeId,omitempty" json:"subtreeRootNodeId,omitempty"`
 
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -12329,6 +12763,30 @@ type ListSpaceDocumentsParams struct {
 type CreateDocumentParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateSpaceFolderParams defines parameters for CreateSpaceFolder.
+type CreateSpaceFolderParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteSpaceFolderParams defines parameters for DeleteSpaceFolder.
+type DeleteSpaceFolderParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// UpdateSpaceNodeParams defines parameters for UpdateSpaceNode.
+type UpdateSpaceNodeParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetSpaceTreeParams defines parameters for GetSpaceTree.
+type GetSpaceTreeParams struct {
+	// Locale Optional requested Locale for projecting displayTitle, missingRequestedLocale and editorialState
+	Locale *Locale `form:"locale,omitempty" json:"locale,omitempty"`
 }
 
 // UpdateTeamParams defines parameters for UpdateTeam.
@@ -12379,14 +12837,11 @@ type ChangeAuthPasswordJSONRequestBody = ChangePasswordRequest
 // SwitchAuthOrganizationJSONRequestBody defines body for SwitchAuthOrganization for application/json ContentType.
 type SwitchAuthOrganizationJSONRequestBody = SwitchAuthOrganizationRequest
 
-// UpdateCollectionJSONRequestBody defines body for UpdateCollection for application/json ContentType.
-type UpdateCollectionJSONRequestBody = UpdateCollection
-
-// UpdateDocumentJSONRequestBody defines body for UpdateDocument for application/json ContentType.
-type UpdateDocumentJSONRequestBody = Membership
-
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
+
+// DuplicateDocumentJSONRequestBody defines body for DuplicateDocument for application/json ContentType.
+type DuplicateDocumentJSONRequestBody = DuplicateDocument
 
 // ApplyEditorialActionJSONRequestBody defines body for ApplyEditorialAction for application/json ContentType.
 type ApplyEditorialActionJSONRequestBody = EditorialAction
@@ -12396,6 +12851,9 @@ type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
 
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
+
+// CreateDocumentVariantJSONRequestBody defines body for CreateDocumentVariant for application/json ContentType.
+type CreateDocumentVariantJSONRequestBody = CreateDocumentVariant
 
 // UpdateFaqCategoryJSONRequestBody defines body for UpdateFaqCategory for application/json ContentType.
 type UpdateFaqCategoryJSONRequestBody = UpdateFaqCategory
@@ -12571,11 +13029,14 @@ type ApproveSnippetRevisionJSONRequestBody = ApproveSnippetRevision
 // UpdateSpaceJSONRequestBody defines body for UpdateSpace for application/json ContentType.
 type UpdateSpaceJSONRequestBody = UpdateSpace
 
-// CreateCollectionJSONRequestBody defines body for CreateCollection for application/json ContentType.
-type CreateCollectionJSONRequestBody = CreateCollection
-
 // CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
 type CreateDocumentJSONRequestBody = CreateDocument
+
+// CreateSpaceFolderJSONRequestBody defines body for CreateSpaceFolder for application/json ContentType.
+type CreateSpaceFolderJSONRequestBody = CreateSpaceFolder
+
+// UpdateSpaceNodeJSONRequestBody defines body for UpdateSpaceNode for application/json ContentType.
+type UpdateSpaceNodeJSONRequestBody = UpdateSpaceNode
 
 // UpdateTeamJSONRequestBody defines body for UpdateTeam for application/json ContentType.
 type UpdateTeamJSONRequestBody = UpdateTeam
@@ -13074,6 +13535,120 @@ func (t CreationProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CreationProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the DocumentVariantCreateProblem as a ArchivedProblem
+func (t DocumentVariantCreateProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DocumentVariantCreateProblem as the provided ArchivedProblem
+func (t *DocumentVariantCreateProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DocumentVariantCreateProblem, using the provided ArchivedProblem
+func (t *DocumentVariantCreateProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the DocumentVariantCreateProblem as a KeyReusedProblem
+func (t DocumentVariantCreateProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the DocumentVariantCreateProblem as the provided KeyReusedProblem
+func (t *DocumentVariantCreateProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the DocumentVariantCreateProblem, using the provided KeyReusedProblem
+func (t *DocumentVariantCreateProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the DocumentVariantCreateProblem as a KeyPendingProblem
+func (t DocumentVariantCreateProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the DocumentVariantCreateProblem as the provided KeyPendingProblem
+func (t *DocumentVariantCreateProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the DocumentVariantCreateProblem, using the provided KeyPendingProblem
+func (t *DocumentVariantCreateProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsVariantAlreadyExistsProblem returns the union data inside the DocumentVariantCreateProblem as a VariantAlreadyExistsProblem
+func (t DocumentVariantCreateProblem) AsVariantAlreadyExistsProblem() (VariantAlreadyExistsProblem, error) {
+	var body VariantAlreadyExistsProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromVariantAlreadyExistsProblem overwrites any union data inside the DocumentVariantCreateProblem as the provided VariantAlreadyExistsProblem
+func (t *DocumentVariantCreateProblem) FromVariantAlreadyExistsProblem(v VariantAlreadyExistsProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeVariantAlreadyExistsProblem performs a merge with any union data inside the DocumentVariantCreateProblem, using the provided VariantAlreadyExistsProblem
+func (t *DocumentVariantCreateProblem) MergeVariantAlreadyExistsProblem(v VariantAlreadyExistsProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DocumentVariantCreateProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DocumentVariantCreateProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -15843,6 +16418,94 @@ func (t *SnippetProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the SpaceFolderDeleteProblem as a ArchivedProblem
+func (t SpaceFolderDeleteProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SpaceFolderDeleteProblem as the provided ArchivedProblem
+func (t *SpaceFolderDeleteProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SpaceFolderDeleteProblem, using the provided ArchivedProblem
+func (t *SpaceFolderDeleteProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFolderNotEmptyProblem returns the union data inside the SpaceFolderDeleteProblem as a FolderNotEmptyProblem
+func (t SpaceFolderDeleteProblem) AsFolderNotEmptyProblem() (FolderNotEmptyProblem, error) {
+	var body FolderNotEmptyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFolderNotEmptyProblem overwrites any union data inside the SpaceFolderDeleteProblem as the provided FolderNotEmptyProblem
+func (t *SpaceFolderDeleteProblem) FromFolderNotEmptyProblem(v FolderNotEmptyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFolderNotEmptyProblem performs a merge with any union data inside the SpaceFolderDeleteProblem, using the provided FolderNotEmptyProblem
+func (t *SpaceFolderDeleteProblem) MergeFolderNotEmptyProblem(v FolderNotEmptyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNodeInUseProblem returns the union data inside the SpaceFolderDeleteProblem as a NodeInUseProblem
+func (t SpaceFolderDeleteProblem) AsNodeInUseProblem() (NodeInUseProblem, error) {
+	var body NodeInUseProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNodeInUseProblem overwrites any union data inside the SpaceFolderDeleteProblem as the provided NodeInUseProblem
+func (t *SpaceFolderDeleteProblem) FromNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNodeInUseProblem performs a merge with any union data inside the SpaceFolderDeleteProblem, using the provided NodeInUseProblem
+func (t *SpaceFolderDeleteProblem) MergeNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SpaceFolderDeleteProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SpaceFolderDeleteProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -18269,24 +18932,18 @@ type ServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(w http.ResponseWriter, r *http.Request)
-	// GetCollection Read one visible Collection
-	// (GET /collections/{collectionId})
-	GetCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId)
-	// UpdateCollection Rename, move and/or sort one Collection
-	// (PATCH /collections/{collectionId})
-	UpdateCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId, params UpdateCollectionParams)
-	// GetDocument Read Document identity, membership and Locale summaries
+	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams)
-	// UpdateDocument Update Collection membership for this identity
-	// (PATCH /documents/{documentId})
-	UpdateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentParams)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetWorkingCopyParams)
 	// SaveWorkingCopy Replace the exact Locale WorkingCopy without creating a Revision
 	// (PUT /documents/{documentId}/draft)
 	SaveWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params SaveWorkingCopyParams)
+	// DuplicateDocument Duplicate a Document into a clean draft in the same or another same-Project Space
+	// (POST /documents/{documentId}/duplicate)
+	DuplicateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DuplicateDocumentParams)
 	// GetEditorial Read exact editorial pointers and immutable decision history
 	// (GET /documents/{documentId}/editorial)
 	GetEditorial(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetEditorialParams)
@@ -18308,6 +18965,9 @@ type ServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateRevisionParams)
+	// CreateDocumentVariant Add a new Locale variant to an existing Document
+	// (POST /documents/{documentId}/variants)
+	CreateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentVariantParams)
 	// GetFaqCategory Read one Project FAQ category
 	// (GET /faq-categories/{categoryId})
 	GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id)
@@ -18725,18 +19385,24 @@ type ServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ArchiveSpaceParams)
-	// ListCollections List authorized Collections of one Space
-	// (GET /spaces/{spaceId}/collections)
-	ListCollections(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ListCollectionsParams)
-	// CreateCollection Create a Collection in the path Space
-	// (POST /spaces/{spaceId}/collections)
-	CreateCollection(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateCollectionParams)
 	// ListSpaceDocuments List authorized Documents owned by one Space
 	// (GET /spaces/{spaceId}/documents)
 	ListSpaceDocuments(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ListSpaceDocumentsParams)
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateDocumentParams)
+	// CreateSpaceFolder Create a folder node in the Space unified tree
+	// (POST /spaces/{spaceId}/folders)
+	CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams)
+	// DeleteSpaceFolder Delete an empty, unreferenced folder node from the Space tree
+	// (DELETE /spaces/{spaceId}/nodes/{nodeId})
+	DeleteSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params DeleteSpaceFolderParams)
+	// UpdateSpaceNode Rename/re-slug a folder or move/reorder any Space tree node
+	// (PATCH /spaces/{spaceId}/nodes/{nodeId})
+	UpdateSpaceNode(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params UpdateSpaceNodeParams)
+	// GetSpaceTree Read the unified Space tree (folders and documents) with permission masking
+	// (GET /spaces/{spaceId}/tree)
+	GetSpaceTree(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceTreeParams)
 	// GetTeam Read a Team and its members
 	// (GET /teams/{teamId})
 	GetTeam(w http.ResponseWriter, r *http.Request, teamId TeamId)
@@ -19723,86 +20389,6 @@ func (siw *ServerInterfaceWrapper) SwitchAuthOrganization(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
-// GetCollection operation middleware
-func (siw *ServerInterfaceWrapper) GetCollection(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "collectionId" -------------
-	var collectionId CollectionId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "collectionId", r.PathValue("collectionId"), &collectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetCollection(w, r, collectionId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdateCollection operation middleware
-func (siw *ServerInterfaceWrapper) UpdateCollection(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "collectionId" -------------
-	var collectionId CollectionId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "collectionId", r.PathValue("collectionId"), &collectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params UpdateCollectionParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "If-Match" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
-		var IfMatch IfMatch
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
-			return
-		}
-
-		params.IfMatch = IfMatch
-
-	} else {
-		err := fmt.Errorf("Header parameter If-Match is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateCollection(w, r, collectionId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetDocument operation middleware
 func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Request) {
 
@@ -19836,60 +20422,6 @@ func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDocument(w, r, documentId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdateDocument operation middleware
-func (siw *ServerInterfaceWrapper) UpdateDocument(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "documentId" -------------
-	var documentId DocumentId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params UpdateDocumentParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "If-Match" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
-		var IfMatch IfMatch
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
-			return
-		}
-
-		params.IfMatch = IfMatch
-
-	} else {
-		err := fmt.Errorf("Header parameter If-Match is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateDocument(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19999,6 +20531,60 @@ func (siw *ServerInterfaceWrapper) SaveWorkingCopy(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveWorkingCopy(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DuplicateDocument operation middleware
+func (siw *ServerInterfaceWrapper) DuplicateDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DuplicateDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DuplicateDocument(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20385,6 +20971,60 @@ func (siw *ServerInterfaceWrapper) CreateRevision(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateRevision(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentVariant(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23290,15 +23930,15 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 		return
 	}
 
-	// ------------- Optional query parameter "collectionId" -------------
+	// ------------- Optional query parameter "subtreeRootNodeId" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subtreeRootNodeId", r.URL.Query(), &params.SubtreeRootNodeId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		var requiredError *runtime.RequiredParameterError
 		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subtreeRootNodeId"})
 		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subtreeRootNodeId", Err: err})
 		}
 		return
 	}
@@ -27548,115 +28188,6 @@ func (siw *ServerInterfaceWrapper) ArchiveSpace(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
-// ListCollections operation middleware
-func (siw *ServerInterfaceWrapper) ListCollections(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "spaceId" -------------
-	var spaceId SpaceId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ListCollectionsParams
-
-	// ------------- Optional query parameter "cursor" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListCollections(w, r, spaceId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CreateCollection operation middleware
-func (siw *ServerInterfaceWrapper) CreateCollection(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "spaceId" -------------
-	var spaceId SpaceId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params CreateCollectionParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "Idempotency-Key" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
-		var IdempotencyKey IdempotencyKey
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
-			return
-		}
-
-		params.IdempotencyKey = IdempotencyKey
-
-	} else {
-		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateCollection(w, r, spaceId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // ListSpaceDocuments operation middleware
 func (siw *ServerInterfaceWrapper) ListSpaceDocuments(w http.ResponseWriter, r *http.Request) {
 
@@ -27675,15 +28206,15 @@ func (siw *ServerInterfaceWrapper) ListSpaceDocuments(w http.ResponseWriter, r *
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListSpaceDocumentsParams
 
-	// ------------- Optional query parameter "collectionId" -------------
+	// ------------- Optional query parameter "subtreeRootNodeId" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "subtreeRootNodeId", r.URL.Query(), &params.SubtreeRootNodeId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		var requiredError *runtime.RequiredParameterError
 		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "subtreeRootNodeId"})
 		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subtreeRootNodeId", Err: err})
 		}
 		return
 	}
@@ -27770,6 +28301,228 @@ func (siw *ServerInterfaceWrapper) CreateDocument(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateDocument(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSpaceFolder operation middleware
+func (siw *ServerInterfaceWrapper) CreateSpaceFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSpaceFolderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSpaceFolder(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSpaceFolder operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSpaceFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "nodeId" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSpaceFolderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSpaceFolder(w, r, spaceId, nodeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSpaceNode operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSpaceNode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "nodeId" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSpaceNodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSpaceNode(w, r, spaceId, nodeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSpaceTree operation middleware
+func (siw *ServerInterfaceWrapper) GetSpaceTree(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSpaceTreeParams
+
+	// ------------- Optional query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSpaceTree(w, r, spaceId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -28141,12 +28894,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/password", wrapper.ChangeAuthPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/collections/{collectionId}", wrapper.GetCollection)
-	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/collections/{collectionId}", wrapper.UpdateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
-	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}", wrapper.UpdateDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.GetEditorial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
@@ -28154,6 +28905,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/variants", wrapper.CreateDocumentVariant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.GetFaqCategory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.UpdateFaqCategory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faq-categories/{categoryId}/archive", wrapper.ArchiveFaqCategory)
@@ -28293,10 +29045,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.GetSpace)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}", wrapper.UpdateSpace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/archive", wrapper.ArchiveSpace)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/collections", wrapper.ListCollections)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/collections", wrapper.CreateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/folders", wrapper.CreateSpaceFolder)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.DeleteSpaceFolder)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.UpdateSpaceNode)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/tree", wrapper.GetSpaceTree)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/teams/{teamId}", wrapper.GetTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}", wrapper.UpdateTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}/members", wrapper.ReplaceTeamMembers)
@@ -28358,6 +29112,15 @@ type DocumentRejectedApplicationProblemPlusJSONResponse struct {
 	Body DocumentWriteProblem
 
 	Headers DocumentRejectedResponseHeaders
+}
+
+type DocumentVariantCreateRejectedResponseHeaders struct {
+	CacheControl string
+}
+type DocumentVariantCreateRejectedApplicationProblemPlusJSONResponse struct {
+	Body DocumentVariantCreateProblem
+
+	Headers DocumentVariantCreateRejectedResponseHeaders
 }
 
 type DraftPreconditionFailedResponseHeaders struct {
@@ -28566,6 +29329,15 @@ type SnippetRejectedApplicationProblemPlusJSONResponse struct {
 	Body SnippetProblem
 
 	Headers SnippetRejectedResponseHeaders
+}
+
+type SpaceFolderDeleteRejectedResponseHeaders struct {
+	CacheControl string
+}
+type SpaceFolderDeleteRejectedApplicationProblemPlusJSONResponse struct {
+	Body SpaceFolderDeleteProblem
+
+	Headers SpaceFolderDeleteRejectedResponseHeaders
 }
 
 type StorageUnavailableResponseHeaders struct {
@@ -31874,295 +32646,6 @@ func (response SwitchAuthOrganization422ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
-type GetCollectionRequestObject struct {
-	CollectionId CollectionId `json:"collectionId"`
-}
-
-type GetCollectionResponseObject interface {
-	VisitGetCollectionResponse(w http.ResponseWriter) error
-}
-
-type GetCollection200ResponseHeaders struct {
-	CacheControl string
-	ETag         StrongETag
-}
-
-type GetCollection200JSONResponse struct {
-	Body    Collection
-	Headers GetCollection200ResponseHeaders
-}
-
-func (response GetCollection200JSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetCollection400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response GetCollection400ApplicationProblemPlusJSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetCollection401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response GetCollection401ApplicationProblemPlusJSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetCollection403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response GetCollection403ApplicationProblemPlusJSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetCollection404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response GetCollection404ApplicationProblemPlusJSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetCollection422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
-}
-
-func (response GetCollection422ApplicationProblemPlusJSONResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollectionRequestObject struct {
-	CollectionId CollectionId `json:"collectionId"`
-	Params       UpdateCollectionParams
-	Body         *UpdateCollectionJSONRequestBody
-}
-
-type UpdateCollectionResponseObject interface {
-	VisitUpdateCollectionResponse(w http.ResponseWriter) error
-}
-
-type UpdateCollection200ResponseHeaders struct {
-	CacheControl string
-	ETag         StrongETag
-}
-
-type UpdateCollection200JSONResponse struct {
-	Body    Collection
-	Headers UpdateCollection200ResponseHeaders
-}
-
-func (response UpdateCollection200JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection400ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection401ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection403ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection404ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection409ApplicationProblemPlusJSONResponse struct {
-	ArchiveRejectedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection409ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection412ApplicationProblemPlusJSONResponse struct {
-	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection412ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(412)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection422ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateCollection428ApplicationProblemPlusJSONResponse struct {
-	PreconditionRequiredApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateCollection428ApplicationProblemPlusJSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(428)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type GetDocumentRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 	Params     GetDocumentParams
@@ -32278,177 +32761,6 @@ func (response GetDocument422ApplicationProblemPlusJSONResponse) VisitGetDocumen
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocumentRequestObject struct {
-	DocumentId DocumentId `json:"documentId"`
-	Params     UpdateDocumentParams
-	Body       *UpdateDocumentJSONRequestBody
-}
-
-type UpdateDocumentResponseObject interface {
-	VisitUpdateDocumentResponse(w http.ResponseWriter) error
-}
-
-type UpdateDocument200ResponseHeaders struct {
-	CacheControl string
-	ETag         StrongETag
-}
-
-type UpdateDocument200JSONResponse struct {
-	Body    Document
-	Headers UpdateDocument200ResponseHeaders
-}
-
-func (response UpdateDocument200JSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument409ApplicationProblemPlusJSONResponse struct {
-	ArchiveRejectedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument412ApplicationProblemPlusJSONResponse struct {
-	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument412ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(412)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type UpdateDocument428ApplicationProblemPlusJSONResponse struct {
-	PreconditionRequiredApplicationProblemPlusJSONResponse
-}
-
-func (response UpdateDocument428ApplicationProblemPlusJSONResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32739,6 +33051,143 @@ func (response SaveWorkingCopy428ApplicationProblemPlusJSONResponse) VisitSaveWo
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     DuplicateDocumentParams
+	Body       *DuplicateDocumentJSONRequestBody
+}
+
+type DuplicateDocumentResponseObject interface {
+	VisitDuplicateDocumentResponse(w http.ResponseWriter) error
+}
+
+type DuplicateDocument201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type DuplicateDocument201JSONResponse struct {
+	Body    Document
+	Headers DuplicateDocument201ResponseHeaders
+}
+
+func (response DuplicateDocument201JSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument400ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument401ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument403ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument404ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument409ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DuplicateDocument422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DuplicateDocument422ApplicationProblemPlusJSONResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33683,6 +34132,143 @@ type CreateRevision422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateRevision422ApplicationProblemPlusJSONResponse) VisitCreateRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     CreateDocumentVariantParams
+	Body       *CreateDocumentVariantJSONRequestBody
+}
+
+type CreateDocumentVariantResponseObject interface {
+	VisitCreateDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentVariant201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentVariant201JSONResponse struct {
+	Body    Document
+	Headers CreateDocumentVariant201ResponseHeaders
+}
+
+func (response CreateDocumentVariant201JSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant400ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant401ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant403ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant404ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	DocumentVariantCreateRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant409ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentVariant422ApplicationProblemPlusJSONResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -52237,260 +52823,6 @@ func (response ArchiveSpace422ApplicationProblemPlusJSONResponse) VisitArchiveSp
 	return err
 }
 
-type ListCollectionsRequestObject struct {
-	SpaceId SpaceId `json:"spaceId"`
-	Params  ListCollectionsParams
-}
-
-type ListCollectionsResponseObject interface {
-	VisitListCollectionsResponse(w http.ResponseWriter) error
-}
-
-type ListCollections200ResponseHeaders struct {
-	CacheControl string
-}
-
-type ListCollections200JSONResponse struct {
-	Body    CollectionList
-	Headers ListCollections200ResponseHeaders
-}
-
-func (response ListCollections200JSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCollections400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response ListCollections400ApplicationProblemPlusJSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCollections401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response ListCollections401ApplicationProblemPlusJSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCollections403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response ListCollections403ApplicationProblemPlusJSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCollections404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response ListCollections404ApplicationProblemPlusJSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCollections422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
-}
-
-func (response ListCollections422ApplicationProblemPlusJSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollectionRequestObject struct {
-	SpaceId SpaceId `json:"spaceId"`
-	Params  CreateCollectionParams
-	Body    *CreateCollectionJSONRequestBody
-}
-
-type CreateCollectionResponseObject interface {
-	VisitCreateCollectionResponse(w http.ResponseWriter) error
-}
-
-type CreateCollection201ResponseHeaders struct {
-	CacheControl string
-	ETag         StrongETag
-}
-
-type CreateCollection201JSONResponse struct {
-	Body    Collection
-	Headers CreateCollection201ResponseHeaders
-}
-
-func (response CreateCollection201JSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
-	w.WriteHeader(201)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection400ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection401ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection403ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection404ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection409ApplicationProblemPlusJSONResponse struct {
-	CreationRejectedApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection409ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(409)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type CreateCollection422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
-}
-
-func (response CreateCollection422ApplicationProblemPlusJSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(422)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type ListSpaceDocumentsRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	Params  ListSpaceDocumentsParams
@@ -52733,6 +53065,593 @@ type CreateDocument422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateDocument422ApplicationProblemPlusJSONResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolderRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  CreateSpaceFolderParams
+	Body    *CreateSpaceFolderJSONRequestBody
+}
+
+type CreateSpaceFolderResponseObject interface {
+	VisitCreateSpaceFolderResponse(w http.ResponseWriter) error
+}
+
+type CreateSpaceFolder201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateSpaceFolder201JSONResponse struct {
+	Body    SpaceNode
+	Headers CreateSpaceFolder201ResponseHeaders
+}
+
+func (response CreateSpaceFolder201JSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder400ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder401ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder403ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder404ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder409ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceFolder422ApplicationProblemPlusJSONResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolderRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	NodeId  NodeId  `json:"nodeId"`
+	Params  DeleteSpaceFolderParams
+}
+
+type DeleteSpaceFolderResponseObject interface {
+	VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error
+}
+
+type DeleteSpaceFolder204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSpaceFolder204Response struct {
+	Headers DeleteSpaceFolder204ResponseHeaders
+}
+
+func (response DeleteSpaceFolder204Response) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSpaceFolder400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder400ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder401ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder403ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder404ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder409ApplicationProblemPlusJSONResponse struct {
+	SpaceFolderDeleteRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder409ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder412ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder422ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpaceFolder428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSpaceFolder428ApplicationProblemPlusJSONResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNodeRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	NodeId  NodeId  `json:"nodeId"`
+	Params  UpdateSpaceNodeParams
+	Body    *UpdateSpaceNodeJSONRequestBody
+}
+
+type UpdateSpaceNodeResponseObject interface {
+	VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error
+}
+
+type UpdateSpaceNode200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateSpaceNode200JSONResponse struct {
+	Body    SpaceNode
+	Headers UpdateSpaceNode200ResponseHeaders
+}
+
+func (response UpdateSpaceNode200JSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode400ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode401ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode403ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode404ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode409ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode412ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode422ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateSpaceNode428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateSpaceNode428ApplicationProblemPlusJSONResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTreeRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  GetSpaceTreeParams
+}
+
+type GetSpaceTreeResponseObject interface {
+	VisitGetSpaceTreeResponse(w http.ResponseWriter) error
+}
+
+type GetSpaceTree200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSpaceTree200JSONResponse struct {
+	Body    SpaceTreeResponse
+	Headers GetSpaceTree200ResponseHeaders
+}
+
+func (response GetSpaceTree200JSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTree400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceTree400ApplicationProblemPlusJSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTree401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceTree401ApplicationProblemPlusJSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTree403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceTree403ApplicationProblemPlusJSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTree404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceTree404ApplicationProblemPlusJSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpaceTree422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpaceTree422ApplicationProblemPlusJSONResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -53534,24 +54453,18 @@ type StrictServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(ctx context.Context, request SwitchAuthOrganizationRequestObject) (SwitchAuthOrganizationResponseObject, error)
-	// GetCollection Read one visible Collection
-	// (GET /collections/{collectionId})
-	GetCollection(ctx context.Context, request GetCollectionRequestObject) (GetCollectionResponseObject, error)
-	// UpdateCollection Rename, move and/or sort one Collection
-	// (PATCH /collections/{collectionId})
-	UpdateCollection(ctx context.Context, request UpdateCollectionRequestObject) (UpdateCollectionResponseObject, error)
-	// GetDocument Read Document identity, membership and Locale summaries
+	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
-	// UpdateDocument Update Collection membership for this identity
-	// (PATCH /documents/{documentId})
-	UpdateDocument(ctx context.Context, request UpdateDocumentRequestObject) (UpdateDocumentResponseObject, error)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(ctx context.Context, request GetWorkingCopyRequestObject) (GetWorkingCopyResponseObject, error)
 	// SaveWorkingCopy Replace the exact Locale WorkingCopy without creating a Revision
 	// (PUT /documents/{documentId}/draft)
 	SaveWorkingCopy(ctx context.Context, request SaveWorkingCopyRequestObject) (SaveWorkingCopyResponseObject, error)
+	// DuplicateDocument Duplicate a Document into a clean draft in the same or another same-Project Space
+	// (POST /documents/{documentId}/duplicate)
+	DuplicateDocument(ctx context.Context, request DuplicateDocumentRequestObject) (DuplicateDocumentResponseObject, error)
 	// GetEditorial Read exact editorial pointers and immutable decision history
 	// (GET /documents/{documentId}/editorial)
 	GetEditorial(ctx context.Context, request GetEditorialRequestObject) (GetEditorialResponseObject, error)
@@ -53573,6 +54486,9 @@ type StrictServerInterface interface {
 	// CreateRevision Freeze an exact saved WorkingCopy as an immutable Locale Revision
 	// (POST /documents/{documentId}/revisions)
 	CreateRevision(ctx context.Context, request CreateRevisionRequestObject) (CreateRevisionResponseObject, error)
+	// CreateDocumentVariant Add a new Locale variant to an existing Document
+	// (POST /documents/{documentId}/variants)
+	CreateDocumentVariant(ctx context.Context, request CreateDocumentVariantRequestObject) (CreateDocumentVariantResponseObject, error)
 	// GetFaqCategory Read one Project FAQ category
 	// (GET /faq-categories/{categoryId})
 	GetFaqCategory(ctx context.Context, request GetFaqCategoryRequestObject) (GetFaqCategoryResponseObject, error)
@@ -53990,18 +54906,24 @@ type StrictServerInterface interface {
 	// ArchiveSpace Archive the Space explicitly
 	// (POST /spaces/{spaceId}/archive)
 	ArchiveSpace(ctx context.Context, request ArchiveSpaceRequestObject) (ArchiveSpaceResponseObject, error)
-	// ListCollections List authorized Collections of one Space
-	// (GET /spaces/{spaceId}/collections)
-	ListCollections(ctx context.Context, request ListCollectionsRequestObject) (ListCollectionsResponseObject, error)
-	// CreateCollection Create a Collection in the path Space
-	// (POST /spaces/{spaceId}/collections)
-	CreateCollection(ctx context.Context, request CreateCollectionRequestObject) (CreateCollectionResponseObject, error)
 	// ListSpaceDocuments List authorized Documents owned by one Space
 	// (GET /spaces/{spaceId}/documents)
 	ListSpaceDocuments(ctx context.Context, request ListSpaceDocumentsRequestObject) (ListSpaceDocumentsResponseObject, error)
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(ctx context.Context, request CreateDocumentRequestObject) (CreateDocumentResponseObject, error)
+	// CreateSpaceFolder Create a folder node in the Space unified tree
+	// (POST /spaces/{spaceId}/folders)
+	CreateSpaceFolder(ctx context.Context, request CreateSpaceFolderRequestObject) (CreateSpaceFolderResponseObject, error)
+	// DeleteSpaceFolder Delete an empty, unreferenced folder node from the Space tree
+	// (DELETE /spaces/{spaceId}/nodes/{nodeId})
+	DeleteSpaceFolder(ctx context.Context, request DeleteSpaceFolderRequestObject) (DeleteSpaceFolderResponseObject, error)
+	// UpdateSpaceNode Rename/re-slug a folder or move/reorder any Space tree node
+	// (PATCH /spaces/{spaceId}/nodes/{nodeId})
+	UpdateSpaceNode(ctx context.Context, request UpdateSpaceNodeRequestObject) (UpdateSpaceNodeResponseObject, error)
+	// GetSpaceTree Read the unified Space tree (folders and documents) with permission masking
+	// (GET /spaces/{spaceId}/tree)
+	GetSpaceTree(ctx context.Context, request GetSpaceTreeRequestObject) (GetSpaceTreeResponseObject, error)
 	// GetTeam Read a Team and its members
 	// (GET /teams/{teamId})
 	GetTeam(ctx context.Context, request GetTeamRequestObject) (GetTeamResponseObject, error)
@@ -54857,66 +55779,6 @@ func (sh *strictHandler) SwitchAuthOrganization(w http.ResponseWriter, r *http.R
 	}
 }
 
-// GetCollection operation middleware
-func (sh *strictHandler) GetCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId) {
-	var request GetCollectionRequestObject
-
-	request.CollectionId = collectionId
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.GetCollection(ctx, request.(GetCollectionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetCollection")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetCollectionResponseObject); ok {
-		if err := validResponse.VisitGetCollectionResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// UpdateCollection operation middleware
-func (sh *strictHandler) UpdateCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId, params UpdateCollectionParams) {
-	var request UpdateCollectionRequestObject
-
-	request.CollectionId = collectionId
-	request.Params = params
-
-	var body UpdateCollectionJSONRequestBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.UpdateCollection(ctx, request.(UpdateCollectionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "UpdateCollection")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(UpdateCollectionResponseObject); ok {
-		if err := validResponse.VisitUpdateCollectionResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
 // GetDocument operation middleware
 func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams) {
 	var request GetDocumentRequestObject
@@ -54937,40 +55799,6 @@ func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, doc
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDocumentResponseObject); ok {
 		if err := validResponse.VisitGetDocumentResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// UpdateDocument operation middleware
-func (sh *strictHandler) UpdateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentParams) {
-	var request UpdateDocumentRequestObject
-
-	request.DocumentId = documentId
-	request.Params = params
-
-	var body UpdateDocumentJSONRequestBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.UpdateDocument(ctx, request.(UpdateDocumentRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "UpdateDocument")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(UpdateDocumentResponseObject); ok {
-		if err := validResponse.VisitUpdateDocumentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -55032,6 +55860,40 @@ func (sh *strictHandler) SaveWorkingCopy(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveWorkingCopyResponseObject); ok {
 		if err := validResponse.VisitSaveWorkingCopyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DuplicateDocument operation middleware
+func (sh *strictHandler) DuplicateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DuplicateDocumentParams) {
+	var request DuplicateDocumentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body DuplicateDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DuplicateDocument(ctx, request.(DuplicateDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DuplicateDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DuplicateDocumentResponseObject); ok {
+		if err := validResponse.VisitDuplicateDocumentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -55240,6 +56102,40 @@ func (sh *strictHandler) CreateRevision(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateRevisionResponseObject); ok {
 		if err := validResponse.VisitCreateRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentVariant operation middleware
+func (sh *strictHandler) CreateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentVariantParams) {
+	var request CreateDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body CreateDocumentVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentVariant(ctx, request.(CreateDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentVariantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -59388,67 +60284,6 @@ func (sh *strictHandler) ArchiveSpace(w http.ResponseWriter, r *http.Request, sp
 	}
 }
 
-// ListCollections operation middleware
-func (sh *strictHandler) ListCollections(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ListCollectionsParams) {
-	var request ListCollectionsRequestObject
-
-	request.SpaceId = spaceId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ListCollections(ctx, request.(ListCollectionsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListCollections")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListCollectionsResponseObject); ok {
-		if err := validResponse.VisitListCollectionsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// CreateCollection operation middleware
-func (sh *strictHandler) CreateCollection(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateCollectionParams) {
-	var request CreateCollectionRequestObject
-
-	request.SpaceId = spaceId
-	request.Params = params
-
-	var body CreateCollectionJSONRequestBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.CreateCollection(ctx, request.(CreateCollectionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "CreateCollection")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(CreateCollectionResponseObject); ok {
-		if err := validResponse.VisitCreateCollectionResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
 // ListSpaceDocuments operation middleware
 func (sh *strictHandler) ListSpaceDocuments(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params ListSpaceDocumentsParams) {
 	var request ListSpaceDocumentsRequestObject
@@ -59503,6 +60338,130 @@ func (sh *strictHandler) CreateDocument(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateDocumentResponseObject); ok {
 		if err := validResponse.VisitCreateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSpaceFolder operation middleware
+func (sh *strictHandler) CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams) {
+	var request CreateSpaceFolderRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	var body CreateSpaceFolderJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSpaceFolder(ctx, request.(CreateSpaceFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSpaceFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSpaceFolderResponseObject); ok {
+		if err := validResponse.VisitCreateSpaceFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSpaceFolder operation middleware
+func (sh *strictHandler) DeleteSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params DeleteSpaceFolderParams) {
+	var request DeleteSpaceFolderRequestObject
+
+	request.SpaceId = spaceId
+	request.NodeId = nodeId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSpaceFolder(ctx, request.(DeleteSpaceFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSpaceFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSpaceFolderResponseObject); ok {
+		if err := validResponse.VisitDeleteSpaceFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateSpaceNode operation middleware
+func (sh *strictHandler) UpdateSpaceNode(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params UpdateSpaceNodeParams) {
+	var request UpdateSpaceNodeRequestObject
+
+	request.SpaceId = spaceId
+	request.NodeId = nodeId
+	request.Params = params
+
+	var body UpdateSpaceNodeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateSpaceNode(ctx, request.(UpdateSpaceNodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateSpaceNode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateSpaceNodeResponseObject); ok {
+		if err := validResponse.VisitUpdateSpaceNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSpaceTree operation middleware
+func (sh *strictHandler) GetSpaceTree(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceTreeParams) {
+	var request GetSpaceTreeRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSpaceTree(ctx, request.(GetSpaceTreeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSpaceTree")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSpaceTreeResponseObject); ok {
+		if err := validResponse.VisitGetSpaceTreeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -14,13 +14,13 @@ import {
   insertNode,
   conflictsByNode,
   lostByNode,
-  makeCollection,
+  makeSubtree,
   makeGroup,
   makePage,
   moveNode,
   paletteDocuments,
   removeNode,
-  resolveCollectionScopeLabel,
+  resolveSubtreeScopeLabel,
   slugify,
   treeDepth,
   updateNode,
@@ -121,15 +121,15 @@ test("P3-T037: a document page may parent manual child pages", () => {
   const indented = moveNode(rootOnly, "b", "indent");
   assert.equal(indented.length, 1, "b becomes a child of a");
   assert.equal(indented[0].children?.[0]?.nodeId, "b");
-  // A collection's children stay generated: it never becomes a manual parent.
-  const withCollection = [
-    makeCollection("c1", "集合", "/c", "space-1", "col-a"),
+  // A subtree's children stay generated: it never becomes a manual parent.
+  const withSubtree = [
+    makeSubtree("c1", "子树", "/c", "space-1", "node-a"),
     page("d", "/d", "doc-d"),
   ];
   assert.equal(
-    moveNode(withCollection, "d", "indent")[0]?.children,
+    moveNode(withSubtree, "d", "indent")[0]?.children,
     null,
-    "collection references cannot own manual children",
+    "subtree references cannot own manual children",
   );
 });
 
@@ -172,7 +172,7 @@ function resolved(
     children: null,
     documentId: "doc-a",
     spaceId: null,
-    collectionId: null,
+    rootNodeId: null,
     state: "ok",
     publishable: true,
     fallback: false,
@@ -184,12 +184,12 @@ function resolved(
 }
 
 test("P3-T003: convertToManual materializes generated children as manual pages", () => {
-  const collection = makeCollection("c1", "集合", "/col", "space-1", "col-a");
+  const subtree = makeSubtree("c1", "子树", "/col", "space-1", "node-a");
   const resolvedNode = resolved({
-    kind: "collection",
+    kind: "subtree",
     nodeId: "c1",
     documentId: null,
-    collectionId: "col-a",
+    rootNodeId: "node-a",
     spaceId: "space-1",
     generatedCount: 2,
     publishableCount: 1,
@@ -205,7 +205,7 @@ test("P3-T003: convertToManual materializes generated children as manual pages",
     ],
   });
   let seq = 0;
-  const manual = convertToManual(collection, resolvedNode, () => `m${++seq}`);
+  const manual = convertToManual(subtree, resolvedNode, () => `m${++seq}`);
   assert.equal(manual.kind, "group");
   assert.equal(manual.nodeId, "c1", "the reference keeps its stable node id");
   const children = manual.children ?? [];
@@ -220,7 +220,7 @@ test("P3-T003: convertToManual materializes generated children as manual pages",
     "generated routes carry over so the preview stays truthful",
   );
   const orphan = convertToManual(
-    collection,
+    subtree,
     resolved({ nodeId: "c1", children: null }),
     () => "m",
   );
@@ -238,7 +238,7 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
     nodes: [
       resolved({
         nodeId: "c1",
-        kind: "collection",
+        kind: "subtree",
         children: [
           resolved({
             nodeId: "gen-1",
@@ -254,7 +254,7 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
       {
         nodeId: "c9",
         spaceId: "space-9",
-        collectionId: "col-9",
+        rootNodeId: "node-9",
         reason: "outside_sources",
       },
     ],
@@ -264,7 +264,7 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
         kind: "space",
         label: "指南",
         spaceId: "space-1",
-        collectionId: null,
+        rootNodeId: null,
         archivedSpace: false,
         documents: [
           {
@@ -284,10 +284,10 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
         ],
       },
       {
-        kind: "collection",
+        kind: "subtree",
         label: "精选",
         spaceId: "space-1",
-        collectionId: "col-a",
+        rootNodeId: "node-a",
         archivedSpace: false,
         documents: [
           {
@@ -328,7 +328,7 @@ test("P3-T003 / P2-T069: slugify transliterates Chinese titles to pinyin and fal
   }
 });
 
-test("P2-T069: resolveCollectionScopeLabel prefers readable space and collection names", () => {
+test("P2-T069: resolveSubtreeScopeLabel prefers readable space and subtree names", () => {
   const resolution = {
     siteId: "s",
     projectId: "p",
@@ -345,7 +345,7 @@ test("P2-T069: resolveCollectionScopeLabel prefers readable space and collection
         kind: "space",
         label: "用户指南",
         spaceId: "s_abc123",
-        collectionId: null,
+        rootNodeId: null,
         archivedSpace: false,
         documents: [],
       },
@@ -353,23 +353,23 @@ test("P2-T069: resolveCollectionScopeLabel prefers readable space and collection
   } as SiteNavigationResolution;
 
   assert.equal(
-    resolveCollectionScopeLabel(
+    resolveSubtreeScopeLabel(
       "s_abc123",
-      "c_def456",
+      "n_def456",
       resolution,
-      { s_abc123: [{ id: "c_def456", name: "快速开始" }] },
+      { s_abc123: [{ id: "n_def456", name: "快速开始" }] },
       [],
     ),
     "用户指南 / 快速开始",
   );
   assert.equal(
-    resolveCollectionScopeLabel("s_archived", "c_unknown", resolution, {}, [
+    resolveSubtreeScopeLabel("s_archived", "n_unknown", resolution, {}, [
       { id: "s_archived", name: "归档空间" },
     ]),
     "归档空间",
   );
   assert.equal(
-    resolveCollectionScopeLabel("s_missing", "c_missing", resolution, {}, []),
+    resolveSubtreeScopeLabel("s_missing", "n_missing", resolution, {}, []),
     null,
   );
 });

@@ -125,3 +125,93 @@ export function formatTruncatedId(
   if (value.length <= head + tail + 3) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
+
+export type TableRowIconPlacement = "left" | "right" | "only";
+
+const TRAILING_NAVIGATION_ICONS = new Set(["arrow_forward", "open_in_new"]);
+
+/**
+ * Resolves the canonical icon placement for a table row button per admin-ui spec §5.2:
+ * navigation/external-link icons go on the right; action/tool icons go on the left.
+ */
+export function resolveTableRowIconPlacement(
+  icon?: string,
+  explicit?: TableRowIconPlacement,
+): TableRowIconPlacement | undefined {
+  if (!icon) return undefined;
+  if (explicit) return explicit;
+  return TRAILING_NAVIGATION_ICONS.has(icon) ? "right" : "left";
+}
+
+export interface PartitionableOverflowAction {
+  id: string;
+  label: string;
+  icon?: string;
+  variant?: "default" | "destructive";
+  disabled?: boolean;
+}
+
+export interface PartitionedTableRowActions<
+  TInline extends {
+    id: string;
+    label: string;
+    icon?: string;
+    tone?: "default" | "destructive";
+    disabled?: boolean;
+  },
+  TOverflow extends PartitionableOverflowAction,
+> {
+  visibleInline: readonly TInline[];
+  normalOverflow: readonly (TOverflow | TInline)[];
+  destructiveOverflow: readonly (TOverflow | TInline)[];
+  hasOverflow: boolean;
+}
+
+/**
+ * Enforces the 2+1 table row action budget per admin-ui spec §5.2:
+ * at most `maxInline` (default 2) inline buttons stay directly visible, any excess
+ * spills into the overflow menu, and destructive items are grouped at the bottom.
+ */
+export function partitionTableRowActions<
+  TInline extends {
+    id: string;
+    label: string;
+    icon?: string;
+    tone?: "default" | "destructive";
+    disabled?: boolean;
+  },
+  TOverflow extends PartitionableOverflowAction,
+>(
+  inlineActions: readonly TInline[],
+  overflowActions: readonly TOverflow[],
+  maxInline = 2,
+): PartitionedTableRowActions<TInline, TOverflow> {
+  const cap = Math.max(0, maxInline);
+  const visibleInline = inlineActions.slice(0, cap);
+  const spilledInline = inlineActions.slice(cap);
+
+  const normalOverflow: (TOverflow | TInline)[] = [];
+  const destructiveOverflow: (TOverflow | TInline)[] = [];
+
+  for (const item of spilledInline) {
+    if (item.tone === "destructive") {
+      destructiveOverflow.push(item);
+    } else {
+      normalOverflow.push(item);
+    }
+  }
+  for (const item of overflowActions) {
+    if (item.variant === "destructive") {
+      destructiveOverflow.push(item);
+    } else {
+      normalOverflow.push(item);
+    }
+  }
+
+  return {
+    visibleInline,
+    normalOverflow,
+    destructiveOverflow,
+    hasOverflow: normalOverflow.length > 0 || destructiveOverflow.length > 0,
+  };
+}

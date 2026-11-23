@@ -355,7 +355,6 @@ func TestSearchJointIntegration(t *testing.T) {
 	// ---- Create + WorkingCopy edit: the management surface sees the draft ---
 	status, _, created := request("sjadmin", "POST", "/spaces/sjspace/documents", map[string]any{
 		"locale": "en", "title": "Closed Loop Guide", "audience": "Public", "body": kdoc("closed-loop-needle-v1 quartz lantern marks the first revision"),
-		"membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil},
 	}, nil)
 	want(status, created, 201, "")
 	document := created["documentId"].(string)
@@ -447,7 +446,7 @@ func TestSearchJointIntegration(t *testing.T) {
 	want(status, savedSite, 200, "")
 	_, sourcesTag, _ := request("sjadmin", "GET", base+"/sources", nil, nil)
 	status, _, sources := request("sjadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Guides", "spaceId": "sjspace", "collectionId": nil},
+		{"kind": "space", "label": "Guides", "spaceId": "sjspace", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": sourcesTag})
 	want(status, sources, 200, "")
 	status, _, snapshot := request("sjadmin", "POST", base+"/publications", map[string]any{}, nil)

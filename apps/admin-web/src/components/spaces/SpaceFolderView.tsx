@@ -1,0 +1,362 @@
+import React, { useMemo } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  ConsoleIcon,
+} from "@docfabric/ui";
+import {
+  DataTable,
+  StatusBadge,
+  TableRowActions,
+  type DataTableColumn,
+  type StatusTone,
+} from "../patterns/index.ts";
+import type {
+  EditorialState,
+  SpaceItem,
+  SpaceTreeNodeItem,
+} from "../../types.ts";
+import { buildAncestorBreadcrumbs, nodeLabel } from "./spaceTreeModel.ts";
+
+const EDITORIAL_META: Record<
+  EditorialState,
+  { label: string; tone: StatusTone }
+> = {
+  draft: { label: "草稿", tone: "warning" },
+  in_review: { label: "审核中", tone: "info" },
+  approved: { label: "已批准", tone: "success" },
+  archived: { label: "已归档", tone: "neutral" },
+};
+
+interface SpaceFolderViewProps {
+  space: SpaceItem;
+  folder: SpaceTreeNodeItem;
+  allNodes: SpaceTreeNodeItem[];
+  canManageTree: boolean;
+  leftToolbarSlot?: React.ReactNode;
+  onSelectNode: (node: SpaceTreeNodeItem) => void;
+  onSelectRoot: () => void;
+  onCreateDocumentInFolder: (folderId: string) => void;
+  onCreateSubfolder: (folderId: string) => void;
+  onRenameFolder: (folder: SpaceTreeNodeItem) => void;
+  onMoveFolder: (folder: SpaceTreeNodeItem) => void;
+  onDeleteFolder: (folder: SpaceTreeNodeItem) => void;
+}
+
+export const SpaceFolderView: React.FC<SpaceFolderViewProps> = ({
+  space,
+  folder,
+  allNodes,
+  canManageTree,
+  leftToolbarSlot,
+  onSelectNode,
+  onSelectRoot,
+  onCreateDocumentInFolder,
+  onCreateSubfolder,
+  onRenameFolder,
+  onMoveFolder,
+  onDeleteFolder,
+}) => {
+  const breadcrumbs = useMemo(
+    () => buildAncestorBreadcrumbs(allNodes, folder.nodeId),
+    [allNodes, folder.nodeId],
+  );
+
+  const children = useMemo(
+    () =>
+      allNodes
+        .filter((n) => n.parentNodeId === folder.nodeId)
+        .sort(
+          (a, b) => a.position - b.position || a.nodeId.localeCompare(b.nodeId),
+        ),
+    [allNodes, folder.nodeId],
+  );
+
+  const nodeById = useMemo(
+    () => new Map(allNodes.map((n) => [n.nodeId, n])),
+    [allNodes],
+  );
+
+  const columns: DataTableColumn<SpaceTreeNodeItem>[] = [
+    {
+      id: "title",
+      header: "名称 / 标题",
+      cell: (item) => (
+        <div className="flex min-w-52 items-center gap-2">
+          <ConsoleIcon
+            name={item.kind === "folder" ? "folder" : "article"}
+            size={16}
+            className="shrink-0 text-muted-foreground"
+          />
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto justify-start px-0 py-0.5 text-left font-medium"
+            onClick={() => onSelectNode(item)}
+          >
+            {nodeLabel(item)}
+          </Button>
+          {item.missingRequestedLocale && (
+            <StatusBadge tone="neutral">未译</StatusBadge>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "kind",
+      header: "类型",
+      cell: (item) => (
+        <StatusBadge tone="neutral" variant="outline">
+          {item.kind === "folder" ? "文件夹" : "文档"}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "locales",
+      header: "语言覆盖",
+      cell: (item) =>
+        item.kind === "folder" ? (
+          <span className="text-xs text-muted-foreground">—</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            {item.variants.map((v) => v.locale).join(" · ") || "—"}
+          </span>
+        ),
+    },
+    {
+      id: "state",
+      header: "编校状态",
+      cell: (item) => {
+        if (item.kind === "folder") {
+          return <span className="text-xs text-muted-foreground">纯容器</span>;
+        }
+        const state = item.editorialState ?? "draft";
+        const meta = EDITORIAL_META[state] ?? EDITORIAL_META.draft;
+        return (
+          <StatusBadge tone={meta.tone} dot>
+            {meta.label}
+          </StatusBadge>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (item) => (
+        <TableRowActions
+          inlineActions={[
+            {
+              id: "open",
+              label: item.kind === "folder" ? "进入目录" : "打开编辑",
+              onClick: () => onSelectNode(item),
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
+      data-testid="space-folder-view"
+    >
+      {leftToolbarSlot && (
+        <div className="editor-actionbar">
+          {leftToolbarSlot}
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          <span className="text-xs text-muted-foreground">文件夹目录</span>
+        </div>
+      )}
+      <div className="flex-1 overflow-y-auto p-6 lg:p-8">
+        <div className="mx-auto max-w-5xl space-y-6">
+          {/* 路径面包屑 */}
+          <nav
+            aria-label="文件夹路径"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+              onClick={onSelectRoot}
+            >
+              {space.name}
+            </Button>
+            {breadcrumbs.map((crumb) => {
+              const target = nodeById.get(crumb.nodeId);
+              return (
+                <React.Fragment key={crumb.nodeId}>
+                  <span aria-hidden="true">/</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => target && onSelectNode(target)}
+                  >
+                    {crumb.title}
+                  </Button>
+                </React.Fragment>
+              );
+            })}
+            <span aria-hidden="true">/</span>
+            <span className="font-medium text-foreground">
+              {folder.name ?? folder.nodeId}
+            </span>
+          </nav>
+
+          {/* 文件夹头部卡片 */}
+          <Card className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                    <ConsoleIcon name="folder_open" size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-bold tracking-tight text-foreground">
+                        {folder.name ?? folder.nodeId}
+                      </h2>
+                      <StatusBadge tone="neutral" variant="outline">
+                        文件夹容器
+                      </StatusBadge>
+                      {folder.slug && (
+                        <StatusBadge
+                          tone="neutral"
+                          className="font-mono text-xs"
+                        >
+                          /{folder.slug}
+                        </StatusBadge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      纯结构分组容器，不包含正文与独立 ACL；直接子项{" "}
+                      {children.length} 个。
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {canManageTree && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => onCreateDocumentInFolder(folder.nodeId)}
+                  >
+                    <ConsoleIcon name="add" size={14} />
+                    在此新建文档
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onCreateSubfolder(folder.nodeId)}
+                  >
+                    <ConsoleIcon name="create_new_folder" size={14} />
+                    新建子文件夹
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onRenameFolder(folder)}
+                  >
+                    <ConsoleIcon name="edit" size={14} />
+                    编辑名称 / Slug
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onMoveFolder(folder)}
+                  >
+                    <ConsoleIcon name="drive_file_move" size={14} />
+                    移动
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => onDeleteFolder(folder)}
+                  >
+                    <ConsoleIcon name="delete" size={14} />
+                    删除空文件夹
+                  </Button>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {!canManageTree && (
+            <Alert>
+              <ConsoleIcon name="lock" size={16} />
+              <AlertDescription>
+                当前空间为只读或已归档状态，文件夹结构已冻结。
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* 直接子项清单 */}
+          <section aria-label="文件夹直接子项" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-foreground">
+                直接子项（{children.length}）
+              </h3>
+            </div>
+            {children.length === 0 ? (
+              <Card className="border-dashed p-10 text-center">
+                <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <ConsoleIcon name="folder_open" size={20} />
+                </div>
+                <p className="text-sm font-medium text-foreground">
+                  该文件夹暂为空
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  可在下方新建子文档或子文件夹；若确认不再使用且未被发布站点引用，可点击右上角「删除空文件夹」。
+                </p>
+                {canManageTree && (
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onCreateDocumentInFolder(folder.nodeId)}
+                    >
+                      <ConsoleIcon name="add" size={14} />
+                      在此新建文档
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onCreateSubfolder(folder.nodeId)}
+                    >
+                      <ConsoleIcon name="create_new_folder" size={14} />
+                      新建子文件夹
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            ) : (
+              <Card className="overflow-hidden">
+                <DataTable
+                  columns={columns}
+                  rows={children}
+                  getRowKey={(item) => item.nodeId}
+                  ariaLabel="文件夹子项列表"
+                />
+              </Card>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -359,7 +359,7 @@ func TestAssetsIntegration(t *testing.T) {
 			}
 			return map[string]any{"type": "image", "id": id, "attrs": attrs}
 		}
-		doc, _ := json.Marshal(map[string]any{"locale": "en", "title": "Wing guide", "audience": "Public", "membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil},
+		doc, _ := json.Marshal(map[string]any{"locale": "en", "title": "Wing guide", "audience": "Public",
 			"body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{image("img-override", "Overridden caption", true), image("img-empty", "", true), image("img-default", "", false)}}})
 		created := request("POST", "/spaces/asp/documents", "aed", string(doc), key(20))
 		want(created, 201, "")

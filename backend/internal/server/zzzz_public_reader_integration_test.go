@@ -236,7 +236,7 @@ func TestPublicReaderIntegration(t *testing.T) {
 	site := created["siteId"].(string)
 	base := "/sites/" + site
 	_, sourcesETag, _ := request("GET", base+"/sources", nil, nil)
-	request("PUT", base+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "prspace", "collectionId": nil}}}, map[string]string{"If-Match": sourcesETag})
+	request("PUT", base+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "prspace", "rootNodeId": nil}}}, map[string]string{"If-Match": sourcesETag})
 	_, _, snapshot := request("POST", base+"/publications", map[string]any{}, nil)
 	publication := snapshot["publicationId"].(string)
 	frozenManifest := scalar(`SELECT manifest::text FROM publications WHERE id=$1`, publication)

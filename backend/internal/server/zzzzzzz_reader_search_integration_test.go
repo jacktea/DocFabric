@@ -279,7 +279,7 @@ func TestReaderSearchIntegration(t *testing.T) {
 	site := created["siteId"].(string)
 	base := "/sites/" + site
 	_, sourcesETag, _ := request("GET", base+"/sources", nil, nil)
-	request("PUT", base+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "rsspace", "collectionId": nil}}}, map[string]string{"If-Match": sourcesETag})
+	request("PUT", base+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "rsspace", "rootNodeId": nil}}}, map[string]string{"If-Match": sourcesETag})
 	// Before any head exists the Site is invisible to search, exactly as to
 	// the public reader, and the body is byte-identical to the unknown Site's.
 	status, body = searchRequest(site, "guide")

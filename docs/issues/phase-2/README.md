@@ -186,3 +186,25 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T071 — Core 读模型关联显示名补齐与引用/健康诊断可读化](P2-T071.md)
 - [P2-T072 — 业务实体短 ID 生成器（newEntityID）与 KDoc/派生短 ID 切换](P2-T072.md)
 - [P2-T073 — Document/Collection 可读 Slug 体系、动态集合路由与联合验收](P2-T073.md)
+
+## P2-E18
+
+知识空间统一树（左树右编）、文档复制与多语言工作流（2026-11-22 退出后增补）。[ADR-056](../../adr/ADR-056-space-unified-tree-and-authoring.md) · [Spec](../../design/space-unified-tree-spec.md) · [实施计划](../../plans/space-unified-tree-plan.md)。彻底退役多对多 Collection（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许位于空间根或其他 `folder` 下，`document` 可位于根/`folder`/其他 `document` 下），补齐复制文档与新增语言变体，并重构管理端侧栏与空间左树右编工作台。六项（`P2-T074`～`P2-T079`）已全部 `Done / self_review_passed`（单独自审，非独立审查，见 [P2-T074 证据](../evidence/P2-T074.md)、[P2-T075 证据](../evidence/P2-T075.md)、[P2-T076 证据](../evidence/P2-T076.md)、[P2-T077 证据](../evidence/P2-T077.md)、[P2-T078 证据](../evidence/P2-T078.md)、[P2-T079 联合验收证据](../evidence/P2-T079.md)），本批次已在本地收口，不改变既有历史阶段 Gate。
+
+- [P2-T074 — 空间统一树与复制/多语言契约收口、迁移 0059 与 Collection 退役](P2-T074.md)
+- [P2-T075 — Core 空间统一树服务与权限掩码](P2-T075.md)
+- [P2-T076 — Core 文档复制与新增语言变体（duplicate / variants）](P2-T076.md)
+- [P2-T077 — Site Sources 与 Site Navigation 子树化解析及快照构建](P2-T077.md)
+- [P2-T078 — Admin-Web 侧栏重构、空间“左树右编”工作台、复制/多语言与站点子树 UI](P2-T078.md)
+- [P2-T079 — 空间统一树、复制与多语言全链路真实栈联合验收](P2-T079.md)
+
+## P2-E19
+
+彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级（2026-11-23 退出后增补）。[ADR-057](../../adr/ADR-057-retire-product-versions-and-publication-v3.md) · [Spec](../../design/retire-product-versions-spec.md) · [实施计划](../../plans/retire-product-versions-plan.md)。彻底退役 `ProjectVersion`、项目默认版本、文档/FAQ/API 适用版本数组与站点版本过滤层（Superseded [ADR-013](../../adr/ADR-013-product-versions.md)，废止冻结规则 #8）；新立 Publication V3 与 FAQ Payload V3（V1/V2 历史只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与版本列。六项（`P2-T080`～`P2-T085`）均登记为 `Planned` / 未分配，待逐项授权开工，不改变既有历史阶段 Gate。
+
+- [P2-T080 — 产品版本退役契约收口（OpenAPI 0.80.0 / Publication V3 / FAQ V3 / Search / Events）与迁移 0060](P2-T080.md)
+- [P2-T081 — Core 项目与内容模块退役产品版本（Version / Project / Document / FAQ / API）](P2-T081.md)
+- [P2-T082 — 发布构建升级 Publication V3 / FAQ V3 与移除站点版本过滤（Core + Worker）](P2-T082.md)
+- [P2-T083 — 搜索投影清理版本维度与 Reader 索引适配 Publication V3](P2-T083.md)
+- [P2-T084 — Admin-Web 清理版本界面并适配 0.80.0 与 Site-Renderer 适配 Publication V3](P2-T084.md)
+- [P2-T085 — 退役产品版本全链路真实栈联合验收与 0059→0060 升级演练](P2-T085.md)

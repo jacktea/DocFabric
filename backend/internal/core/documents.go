@@ -17,15 +17,241 @@ import (
 	"github.com/oapi-codegen/nullable"
 )
 
+// ---- Document identity read, Space tree coordinates, creation and list ----
+
+type documentRow struct {
+	slug                                            *string
+	owner                                           *string
+	reviewDate, expirationDate                      *time.Time
+	id, project, space, version, docMode, spaceMode string
+	projectArchived, spaceArchived                  bool
+	memberRole, grantRole, docGrant                 string
+}
+
+// Document visibility per ADR-010/ADR-039: admission membership gates
+// everything; the Project role applies for administrators or inherit-mode
+// chains, direct and Team Space grants supplement unless the Document is
+// custom, Document direct grants always apply, and custom Documents keep
+// Project administrators.
+func (r documentRow) role() string {
+	if r.memberRole == "" {
+		return ""
+	}
+	applicable := ""
+	if r.memberRole == "administrator" || (r.spaceMode == "inherit" && r.docMode != "custom") {
+		applicable = r.memberRole
+	}
+	spaceGrant := ""
+	if r.docMode != "custom" {
+		spaceGrant = r.grantRole
+	}
+	return highestRole(applicable, spaceGrant, r.docGrant)
+}
+
+const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
+ s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
+ COALESCE(core_project_role(d.project_id,$2),''),
+ COALESCE((SELECT CASE max(core_role_rank(role_name))
+   WHEN 4 THEN 'administrator'
+   WHEN 3 THEN 'reviewer'
+   WHEN 2 THEN 'editor'
+   WHEN 1 THEN 'viewer'
+ END FROM (
+   SELECT g.role::text AS role_name FROM space_role_grants g WHERE g.space_id=d.space_id AND g.user_id=$2
+   UNION ALL
+   SELECT tg.role::text AS role_name FROM space_team_role_grants tg
+     JOIN team_memberships tm ON tm.team_id=tg.team_id
+    WHERE tg.space_id=d.space_id AND tm.user_id=$2
+ ) sg),''),
+ COALESCE(dg.role::text,''),d.slug
+ FROM documents d
+ JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
+ LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2`
+
+func scanDocument(row pgx.Row) (documentRow, error) {
+	var r documentRow
+	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
+		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug)
+	return r, err
+}
+
+func documentOf(r documentRow, organization, principal string, parentNodeID nullable.Nullable[coreapi.NullableId], position int, ancestorPath []coreapi.SpaceNodeAncestor, variants []coreapi.VariantSummary) coreapi.Document {
+	owner := nullable.NewNullNullable[coreapi.NullableId]()
+	if r.owner != nil {
+		owner = nullable.NewNullableWithValue(coreapi.NullableId(*r.owner))
+	}
+	spaceLifecycle := coreapi.Lifecycle("active")
+	if r.spaceArchived {
+		spaceLifecycle = coreapi.Lifecycle("archived")
+	}
+	if ancestorPath == nil {
+		ancestorPath = []coreapi.SpaceNodeAncestor{}
+	}
+	return coreapi.Document{
+		OwnerUserId: owner,
+		Slug:        r.slug,
+		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
+		SpaceLifecycle: &spaceLifecycle,
+		ParentNodeId:   parentNodeID,
+		Position:       position,
+		AncestorPath:   ancestorPath,
+		Variants:       variants,
+		Authorization: coreapi.AuthorizationContext{
+			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
+			SpaceId: nullable.NewNullableWithValue(r.space),
+			Role:    coreapi.AuthorizationContextRole(r.role()),
+		},
+	}
+}
+
+func documentETag(d coreapi.Document, version string) string {
+	b, _ := json.Marshal(d)
+	return `"` + digest(version+string(b)) + `"`
+}
+
+// loadDocument resolves one Document with its full ADR-010/ADR-039 role
+// inputs. The masked 404 covers absent, cross-Project and invisible targets.
+func (s *projectSession) loadDocument(id string, write bool) (documentRow, *projectResponse, error) {
+	var zero documentRow
+	if !idPattern.MatchString(id) {
+		return zero, invalid("/documentId"), nil
+	}
+	lock := " FOR SHARE OF d"
+	if write {
+		lock = " FOR UPDATE OF d"
+	}
+	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1"+lock, id, s.principal))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return zero, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return zero, nil, err
+	}
+	if r.role() == "" {
+		return zero, problem("NOT_FOUND"), nil
+	}
+	return r, nil, nil
+}
+
+// documentRepresentation assembles the identity view with permission-masked
+// Space tree coordinates and Locale variants with their working-copy titles.
+func (s *projectSession) documentRepresentation(r documentRow, organization string) (coreapi.Document, error) {
+	return s.documentRepresentationWithPlacements(r, organization, nil)
+}
+
+func (s *projectSession) documentRepresentationWithPlacements(r documentRow, organization string, cache map[string]map[string]projectedTreePlacement) (coreapi.Document, error) {
+	var placements map[string]projectedTreePlacement
+	if cache != nil {
+		placements = cache[r.space]
+	}
+	if placements == nil {
+		defaultLocale, err := s.spaceDefaultLocale(r.space)
+		if err != nil {
+			return coreapi.Document{}, err
+		}
+		placements, err = s.loadSpaceTreePlacements(r.space, organization, defaultLocale)
+		if err != nil {
+			return coreapi.Document{}, err
+		}
+		if cache != nil {
+			cache[r.space] = placements
+		}
+	}
+	parentNodeID := nullable.NewNullNullable[coreapi.NullableId]()
+	position := 1
+	ancestors := []coreapi.SpaceNodeAncestor{}
+	if placement, ok := placements[r.id]; ok {
+		parentNodeID = nullableIDOf(placement.visibleParent)
+		position = placement.position
+		if placement.ancestors != nil {
+			ancestors = placement.ancestors
+		}
+	}
+
+	variants := []coreapi.VariantSummary{}
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
+ FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ WHERE v.document_id=$1 ORDER BY v.locale`, r.id)
+	if err != nil {
+		return coreapi.Document{}, err
+	}
+	for vrows.Next() {
+		var v coreapi.VariantSummary
+		var approved, review *int
+		var audience coreapi.Audience
+		var versions []byte
+		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &versions); err != nil {
+			vrows.Close()
+			return coreapi.Document{}, err
+		}
+		v.Audience = &audience
+		var ids coreapi.ProductVersionIds
+		if err = json.Unmarshal(versions, &ids); err != nil {
+			vrows.Close()
+			return coreapi.Document{}, err
+		}
+		v.ApplicableProductVersionIds = &ids
+		v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		if approved != nil {
+			v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))
+		}
+		v.ReviewRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+		if review != nil {
+			v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
+		}
+		variants = append(variants, v)
+	}
+	err = vrows.Err()
+	vrows.Close()
+	if err != nil {
+		return coreapi.Document{}, err
+	}
+	return documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants), nil
+}
+
+// document serves getDocument (read). Owner Project/Space are resolved
+// server-side; the identity itself never moves and no content is copied.
+func (s *projectSession) document(id string, expectedProject string) (*projectResponse, error) {
+	if !idPattern.MatchString(id) {
+		return invalid("/documentId"), nil
+	}
+	var project string
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", id).Scan(&project); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		return nil, err
+	}
+	if expectedProject != "" && project != expectedProject {
+		return problem("NOT_FOUND"), nil
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	r, reject, err := s.loadDocument(id, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("read")) {
+		return problem("NOT_FOUND"), nil
+	}
+	representation, err := s.documentRepresentation(r, p.OrganizationId)
+	if err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 200, body: representation, etag: documentETag(representation, r.version)}, nil
+}
+
 // Compiled into the binary from the formal schema by the checked generator;
 // no runtime cwd dependency or privately maintained body format.
 var documentValidator = kdoc.NewFormal()
 
 type documentInput struct {
 	locale, title, audience string
-	owner                   *string
+	owner, parentNodeID     *string
+	position                *int
 	versions                []string
-	membership              coreapi.Membership
 	body                    any
 }
 
@@ -33,7 +259,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	var in documentInput
 	body := s.wire.body
 	for k := range body {
-		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "membership", "slug"}, k) {
+		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "parentNodeId", "position", "slug"}, k) {
 			return in, invalid(""), nil
 		}
 	}
@@ -78,35 +304,20 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if reject, err := s.validateDocumentVersions(project, in.versions); reject != nil || err != nil {
 		return in, reject, err
 	}
-	var members map[string]json.RawMessage
-	if json.Unmarshal(body["membership"], &members) != nil || len(members) != 2 || members["collectionIds"] == nil || members["primaryCollectionId"] == nil {
-		return in, invalid("/membership"), nil
+	parentID, reject := parseOptionalParentNodeID(body["parentNodeId"])
+	if reject != nil {
+		return in, reject, nil
 	}
-	var ids []string
-	if json.Unmarshal(members["collectionIds"], &ids) != nil || ids == nil {
-		return in, invalid("/membership/collectionIds"), nil
+	if reject, err := s.validateTargetParent(space, "", "document", parentID, 1); reject != nil || err != nil {
+		return in, reject, err
 	}
-	seen := map[string]bool{}
-	for _, id := range ids {
-		if !idPattern.MatchString(id) || seen[id] {
-			return in, invalid("/membership/collectionIds"), nil
+	in.parentNodeID = parentID
+	if rawPos, hasPos := body["position"]; hasPos {
+		pos, posReject := parseSpacePosition(rawPos)
+		if posReject != nil {
+			return in, posReject, nil
 		}
-		seen[id] = true
-		var exists bool
-		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM collections WHERE id=$1 AND space_id=$2)", id, space).Scan(&exists); err != nil {
-			return in, nil, err
-		}
-		if !exists {
-			return in, invalid("/membership/collectionIds"), nil
-		}
-	}
-	in.membership = coreapi.Membership{CollectionIds: ids, PrimaryCollectionId: nullable.NewNullNullable[coreapi.NullableId]()}
-	if string(members["primaryCollectionId"]) != "null" {
-		var primary string
-		if json.Unmarshal(members["primaryCollectionId"], &primary) != nil || !seen[primary] {
-			return in, invalid("/membership/primaryCollectionId"), nil
-		}
-		in.membership.PrimaryCollectionId = nullable.NewNullableWithValue(coreapi.NullableId(primary))
+		in.position = &pos
 	}
 	if json.Unmarshal(body["body"], &in.body) != nil {
 		return in, invalid("/body"), nil
@@ -167,7 +378,7 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 		if err = json.Unmarshal(data, &original); err != nil {
 			return nil, err
 		}
-		now := documentOf(r, p.OrganizationId, s.principal, original.Membership, original.Variants)
+		now := documentOf(r, p.OrganizationId, s.principal, original.ParentNodeId, original.Position, original.AncestorPath, original.Variants)
 		if !reflect.DeepEqual(original.Authorization, now.Authorization) {
 			original.Authorization = now.Authorization
 			storedETag = documentETag(original, r.version)
@@ -181,12 +392,23 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if _, err = s.tx.Exec(s.ctx, "DELETE FROM document_create_requests WHERE principal_id=$1 AND space_id=$2 AND request_key=$3", s.principal, space, key); err != nil {
-		return nil, err
-	}
 	explicit, reject := requestedContentSlug(s.wire.body)
 	if reject != nil {
 		return reject, nil
+	}
+	siblings, err := s.listSiblingNodes(space, in.parentNodeID, "")
+	if err != nil {
+		return nil, err
+	}
+	pos := len(siblings) + 1
+	if in.position != nil {
+		if *in.position > len(siblings)+1 {
+			return invalid("/position"), nil
+		}
+		pos = *in.position
+	}
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM document_create_requests WHERE principal_id=$1 AND space_id=$2 AND request_key=$3", s.principal, space, key); err != nil {
+		return nil, err
 	}
 	slug, err := s.allocateContentSlug(space, in.title, "document", explicit)
 	if err != nil {
@@ -205,15 +427,13 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.locale, randomSecretToken(), in.title, in.audience, versions, body); err != nil {
 		return nil, err
 	}
-	primary := ""
-	if !in.membership.PrimaryCollectionId.IsNull() {
-		value, _ := in.membership.PrimaryCollectionId.Get()
-		primary = string(value)
-	}
-	for _, collection := range in.membership.CollectionIds {
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES($1,$2,$3,$4)`, space, collection, id, collection == primary); err != nil {
+	if pos <= len(siblings) {
+		if err = s.insertAndRenumberSiblings(space, in.parentNodeID, pos); err != nil {
 			return nil, err
 		}
+	}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES($1,$2,'document',$3,$4,$1,$5)`, id, space, in.parentNodeID, pos, randomSecretToken()); err != nil {
+		return nil, err
 	}
 	r, reject, err := s.loadDocument(id, false)
 	if reject != nil || err != nil {
@@ -252,7 +472,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			return reject, err
 		}
 	}
-	collection := q.Get("collectionId")
+	subtreeRoot := q.Get("subtreeRootNodeId")
 	rawKeyword := q.Get("q")
 	if !utf8.ValidString(rawKeyword) || utf8.RuneCountInString(rawKeyword) > 160 || strings.ContainsRune(rawKeyword, 0) {
 		return invalid("/q"), nil
@@ -260,17 +480,29 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	keyword := strings.TrimSpace(rawKeyword)
 	_, hasCursor := q["cursor"]
 	// On a continuation, the saved scope decides validity. A changed filter
-	// must give the same INVALID_CURSOR even if its Collection does not exist.
-	if _, present := q["collectionId"]; present && !hasCursor {
-		if space == "" || !idPattern.MatchString(collection) {
-			return invalid("/collectionId"), nil
+	// must give the same INVALID_CURSOR even if the subtree root does not exist
+	// or points to an unreadable restricted document.
+	if _, present := q["subtreeRootNodeId"]; present && !hasCursor {
+		if space == "" || !idPattern.MatchString(subtreeRoot) {
+			return invalid("/subtreeRootNodeId"), nil
 		}
-		var exists bool
-		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM collections WHERE id=$1 AND space_id=$2)", collection, space).Scan(&exists); err != nil {
+		var nodeKind string
+		var nodeDocID *string
+		err = s.tx.QueryRow(s.ctx, "SELECT kind,document_id FROM space_nodes WHERE id=$1 AND space_id=$2", subtreeRoot, space).Scan(&nodeKind, &nodeDocID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return invalid("/subtreeRootNodeId"), nil
+		}
+		if err != nil {
 			return nil, err
 		}
-		if !exists {
-			return invalid("/collectionId"), nil
+		if nodeKind == "document" && nodeDocID != nil {
+			doc, docReject, e := s.loadDocument(*nodeDocID, false)
+			if e != nil {
+				return nil, e
+			}
+			if docReject != nil || !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
+				return invalid("/subtreeRootNodeId"), nil
+			}
 		}
 	}
 	limit := 50
@@ -287,7 +519,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		return nil, err
 	}
 	filters := url.Values{}
-	for _, key := range []string{"spaceId", "collectionId"} {
+	for _, key := range []string{"spaceId", "subtreeRootNodeId"} {
 		if values, present := q[key]; present {
 			filters[key] = values
 		}
@@ -318,13 +550,17 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1
+		rows, e := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+		  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
+		  UNION ALL
+		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+		) `+selectDocument+` WHERE d.project_id=$1
 		  AND ($3='' OR d.space_id=$3)
-		  AND ($4='' OR EXISTS(SELECT 1 FROM collection_documents cd WHERE cd.document_id=d.id AND cd.collection_id=$4))
+		  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
 		  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
 		    SELECT 1 FROM document_working_copies w WHERE w.document_id=d.id
 		    AND strpos(lower(w.title),lower($5))>0))
-		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, collection, keyword)
+		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, subtreeRoot, keyword)
 		if e != nil {
 			return nil, e
 		}
@@ -335,7 +571,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 				rows.Close()
 				return nil, e
 			}
-			if r.role() != "" {
+			if slices.Contains(actionsFor(r.role()), coreapi.PermissionAction("read")) {
 				visible = append(visible, r)
 			}
 		}
@@ -344,8 +580,9 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		if err != nil {
 			return nil, err
 		}
+		placementCache := map[string]map[string]projectedTreePlacement{}
 		for _, r := range visible {
-			view, e := s.documentRepresentation(r, p.OrganizationId)
+			view, e := s.documentRepresentationWithPlacements(r, p.OrganizationId, placementCache)
 			if e != nil {
 				return nil, e
 			}

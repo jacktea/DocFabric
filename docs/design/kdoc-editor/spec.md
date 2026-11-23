@@ -314,7 +314,7 @@ export interface KdocEditorProps {
 `FaqEditorView.tsx` 改为使用 `<KdocEditor>`：
 
 - 使用 `restriction={FAQ_ANSWER_RESTRICTION}`。
-- `insertKinds={FAQ_INSERT_KINDS}`（由 `FAQ_ANSWER_RESTRICTION` 推导；去掉表格/标题/任务列表等）。
+- `insertKinds={FAQ_INSERT_KINDS}`（由 `FAQ_ANSWER_RESTRICTION` 推导；2026-11-23 用户直报后与文档编辑器同一套可写块：标题/列表/任务列表/表格/Tabs/Steps/附件/分隔线；仍去掉 Snippet、文档段落摘录与 API 引用）。
 - 保留 FAQ 自有：自动保存、Revision、提审/批准、`ExpectedRevision`、答案 `inline` 与 `body` 双字段、错误/加载状态。
 - 删除干净：
   - `FaqEditorSurface`（L1715 起）

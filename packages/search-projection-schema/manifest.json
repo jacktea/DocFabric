@@ -83,8 +83,7 @@
           "document_revisions",
           "document_editorial_decisions",
           "spaces",
-          "collections",
-          "collection_documents",
+          "space_nodes",
           "project_versions",
           "faqs",
           "faq_variants",
@@ -99,20 +98,29 @@
         {
           "kind": "document",
           "role": "trigger",
-          "operations": ["document-create", "document-update"],
+          "operations": ["document-create", "document-duplicate"],
           "reason": "身份与所属 Project/Space 变化改变检索范围与属性过滤。"
         },
         {
           "kind": "document_variant",
           "role": "trigger",
-          "operations": ["create", "update"],
+          "operations": [
+            "create",
+            "update",
+            "document-variant-create",
+            "document-duplicate"
+          ],
           "reason": "编校态、审批指针与 Locale 变体属于管理检索的必要字段。"
         },
         {
           "kind": "document_working_copy",
           "role": "trigger",
-          "operations": ["draft-save"],
-          "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存即改变可检索文本。"
+          "operations": [
+            "draft-save",
+            "document-variant-create",
+            "document-duplicate"
+          ],
+          "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存或创建/复制变体即改变可检索文本。"
         },
         {
           "kind": "document_revision",
@@ -127,16 +135,16 @@
           "reason": "提审/批准/退回/归档改变编校态，管理检索必须覆盖全部编校态。"
         },
         {
-          "kind": "collection_membership",
+          "kind": "space_node",
           "role": "trigger",
-          "operations": ["document-update"],
-          "reason": "Collection membership 改变结构定位，但不构成 ACL。"
-        },
-        {
-          "kind": "collection",
-          "role": "trigger",
-          "operations": ["collection-create", "collection-update"],
-          "reason": "Collection 改名/重排改变管理端结构过滤标签。"
+          "operations": [
+            "space-folder-create",
+            "space-node-update",
+            "space-folder-delete",
+            "document-create",
+            "document-duplicate"
+          ],
+          "reason": "空间统一树节点新建、重命名、移动或删除可能影响管理端位置过滤或关联文档索引。"
         },
         {
           "kind": "space",
@@ -374,8 +382,7 @@
           "document_revisions",
           "document_editorial_decisions",
           "spaces",
-          "collections",
-          "collection_documents",
+          "space_nodes",
           "project_versions",
           "faqs",
           "faq_variants",
@@ -512,14 +519,9 @@
           "reason": "批准不发布，读者投影不因批准改变。"
         },
         {
-          "kind": "collection_membership",
+          "kind": "space_node",
           "role": "irrelevant",
-          "reason": "Collection 结构只影响构建时的来源解析。"
-        },
-        {
-          "kind": "collection",
-          "role": "irrelevant",
-          "reason": "Collection 不在读者快照中形成路由或权限。"
+          "reason": "空间统一树结构由发布阶段解析，不影响已激活读者快照。"
         },
         {
           "kind": "space",

@@ -21,6 +21,7 @@ import {
 import type { CoreCreateFaq } from "../../services/faqService.ts";
 import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
+import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 
 const AUDIENCES = [
   "Customer",
@@ -175,7 +176,7 @@ export function CreateFaqModal({
                     <SelectContent>
                       {AUDIENCES.map((item) => (
                         <SelectItem key={item} value={item}>
-                          {item}
+                          {AUDIENCE_LABELS[item] ?? item}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -28,6 +28,7 @@ import {
   editorStatePlugins,
   insertKinds,
   blockContent,
+  toKdocInput,
 } from "@docfabric/kdoc-editor/core";
 
 const schema = getSchema(createEditorExtensions());
@@ -583,6 +584,42 @@ test("Insert menu: the four heading levels are offered directly and map onto the
     const json = blockContent(kind);
     schema.nodeFromJSON({ type: "doc", content: [json] });
   }
+});
+
+test("Insert menu: Steps/Tabs templates are schema-valid and round-trip through KDoc", () => {
+  const kinds = insertKinds.map(([kind]) => kind);
+  assert.ok(kinds.includes("steps"), "Steps is offered");
+  assert.ok(kinds.includes("tabs"), "Tabs is offered");
+
+  const steps = blockContent("steps");
+  assert.equal(steps.type, "steps");
+  assert.equal(steps.content?.length, 2);
+  assert.equal(steps.content?.[0]?.type, "step");
+
+  const tabs = blockContent("tabs");
+  assert.equal(tabs.type, "tabs");
+  assert.deepEqual(
+    tabs.content?.map((tab) => tab.attrs?.label),
+    ["标签 1", "标签 2"],
+  );
+  assert.equal(tabs.content?.[0]?.type, "tab");
+
+  const doc = schema.nodeFromJSON({ type: "doc", content: [steps, tabs] });
+  // 编辑器真实保存边界：getJSON → toKdocInput 归一化后交给 Adapter。
+  const converted = tiptapToKdoc(toKdocInput(doc.toJSON() as JSONContent));
+  if (!converted.ok)
+    assert.fail(converted.issues.map((i) => i.message).join("; "));
+  assert.deepEqual(
+    converted.value.content.map((block) => block.type),
+    ["steps", "tabs"],
+  );
+  assert.equal(
+    converted.value.content[1]?.content?.[1]?.attrs?.label,
+    "标签 2",
+  );
+
+  const back = kdocToTiptap(converted.value);
+  assert.ok(back.ok, "KDoc Steps/Tabs loads back into the editor schema");
 });
 
 test("UI pins: the block menu wires the convert grid, insert-below submenu, copy-link toast, skip-disabled keyboard nav and temporary highlight styles", () => {

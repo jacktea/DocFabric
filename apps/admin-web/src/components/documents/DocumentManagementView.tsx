@@ -3,11 +3,11 @@ import type {
   Project,
   DocumentItem,
   SpaceItem,
-  CollectionItem,
   DocumentFilterParams,
   DocumentSummaryCounts,
   SavedViewType,
 } from "../../types.ts";
+import { buildSpaceDocHash } from "../../utils/projectRoutes.ts";
 import {
   defaultDocumentService,
   HttpDocumentService,
@@ -62,7 +62,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
-  const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [versions, setVersions] = useState<string[]>([]);
   const [summary, setSummary] = useState<DocumentSummaryCounts>({
     total: 0,
@@ -81,7 +80,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [filters, setFilters] = useState<DocumentFilterParams>({
     search: "",
     spaceId: "all",
-    collectionId: "all",
     editorialState: "all",
     version: "all",
     audience: "all",
@@ -142,23 +140,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     return () => listRequest.current?.abort();
   }, [load]);
 
-  // 当 spaceId 变化时，联动加载该空间的集合（集合筛选依赖空间，ADR-014）
-  useEffect(() => {
-    let active = true;
-    setCollections([]);
-    if (filters.spaceId && filters.spaceId !== "all") {
-      void docService
-        .listCollections(filters.spaceId)
-        .then((cols) => {
-          if (active) setCollections(cols);
-        })
-        .catch(() => {});
-    }
-    return () => {
-      active = false;
-    };
-  }, [filters.spaceId, currentProject.id, docService]);
-
   // 快捷视图统计指标（"我的文档"判定与"长期草稿"口径由服务按契约能力提供）
   const savedViewCounts = useMemo(() => {
     return {
@@ -215,7 +196,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     setFilters({
       search: "",
       spaceId: "all",
-      collectionId: "all",
       editorialState: "all",
       version: "all",
       audience: "all",
@@ -259,7 +239,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     }
   };
 
-  // 打开编辑器：fixture 模式保留演示编辑器开关，真实模式走正式 HttpEditorService
+  // 打开文档：跳转到所属知识空间的左树右编工作台
   const openDocument = (doc: DocumentItem, review = false) => {
     const displayedLocale =
       doc.variants.find(
@@ -267,11 +247,15 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       )?.locale ??
       doc.locales[0] ??
       "zh-CN";
-    const extra = review
-      ? `&mode=review${doc.reviewRevision != null ? `&revision=${doc.reviewRevision}` : ""}`
-      : "";
-    const demoParam = docService.demo ? "&demo=editor" : "";
-    window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(displayedLocale)}${demoParam}${extra}`;
+    window.location.hash = buildSpaceDocHash({
+      projectId: currentProject.id,
+      spaceId: doc.spaceId,
+      documentId: doc.id,
+      locale: displayedLocale,
+      review,
+      revision: review ? doc.reviewRevision : undefined,
+      demo: docService.demo ? "editor" : false,
+    });
   };
 
   const openCreate = () => setCreateModalOpen(true);
@@ -279,8 +263,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   return (
     <ListPage
       header={{
-        title: "文档",
-        description: `查看和管理 ${currentProject.name} 各知识空间的文档`,
+        title: "全部文档",
+        description: `跨知识空间查看、筛选与批量排查 ${currentProject.name} 的文档，主写作入口位于各知识空间工作台。`,
         actions: (
           <>
             <Button variant="outline" disabled title="文档导入暂未开放">
@@ -288,7 +272,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               导入文档
             </Button>
             {canCreate && !error && (
-              <Button onClick={openCreate}>
+              <Button variant="outline" onClick={openCreate}>
                 <ConsoleIcon name="add" size={16} />
                 新建文档
               </Button>
@@ -315,7 +299,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             />
             <DocumentToolbar
               spaces={spaces}
-              collections={collections}
               filters={filters}
               onFilterChange={handleFilterChange}
               onResetFilters={handleResetFilters}

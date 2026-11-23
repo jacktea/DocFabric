@@ -411,11 +411,12 @@ export interface EditorHostHooks {
 }
 
 /**
- * P5-T003 FAQ 受限块集合：同一扩展工厂按白名单裁剪块节点与插件，避免
- * 复制一份平行编辑器。未指定的成员保持全量（文档/片段编辑器不受影响）。
- * FAQ 答案只允许：段落、项目符号/编号列表（含 listItem）、引用、callout、
- * 代码块、图片、相关文档；默认不暴露标题/表格/任务列表/Steps/Tabs/
- * Details/水平分隔线/mention/snippetRef/attachment/apiRef/embed。
+ * FAQ 受限块集合：同一扩展工厂按白名单裁剪块节点与插件，避免复制一份
+ * 平行编辑器。未指定的成员保持全量（文档/片段编辑器不受影响）。
+ * 2026-11-23 用户直报放开：FAQ 答案与文档编辑器同一套可写内容（标题、
+ * 列表/任务列表、表格、提示块、代码、Steps、Tabs、图片、附件、分隔线），
+ * 仅保留 Snippet、文档段落摘录（documentRef 仅承接既有内容，不提供插入
+ * 入口）、API Reference/embed（编辑与读者端均未实现）为不可写块。
  */
 export interface EditorBlockRestriction {
   /** 允许的容器块名（缺省 = 全部）；listItem 等内部节点也在此白名单内。 */
@@ -853,7 +854,9 @@ export const createEditorExtensions = (
               "section",
               html,
               ["h3", { class: "kdoc-tab-label" }, label],
-              0,
+              // ProseMirror 的 content hole 必须是父节点的唯一子节点：正文
+              // 放进 body 包裹层（插入 Tabs 时曾因 h3+hole 同级直接抛错）。
+              ["div", { class: "kdoc-tab-body" }, 0],
             ];
           }
           if (name === "details") {
@@ -865,7 +868,7 @@ export const createEditorExtensions = (
               "details",
               html,
               ["summary", { class: "kdoc-details-summary" }, summary],
-              0,
+              ["div", { class: "kdoc-details-body" }, 0],
             ];
           }
           if (name === "table") {
@@ -1196,6 +1199,9 @@ export const createEditorExtensions = (
         // 分支必须整体跳过，而不是把 undefined 传进 prosemirror-list/tables。
         const listItem = this.editor.schema.nodes.listItem;
         const taskItem = this.editor.schema.nodes.taskItem;
+        // 2026-11-23：Steps 的 Enter 语义与列表项一致（在步骤末尾回车生成
+        // 下一步），否则作者无法在插入的两步之外追加步骤。
+        const stepItem = this.editor.schema.nodes.step;
         const hasTable = Boolean(this.editor.schema.nodes.table);
         // P2-T029: 块级排版事务只在这里 dispatch（与 DocumentEditor 的
         // align/indent 按钮共用 blockFormat.ts，纯逻辑单测覆盖）。
@@ -1238,6 +1244,11 @@ export const createEditorExtensions = (
               splitListItem(taskItem)(
                 this.editor.state,
                 this.editor.view.dispatch,
+              )) ||
+            (stepItem &&
+              splitListItem(stepItem)(
+                this.editor.state,
+                this.editor.view.dispatch,
               )),
           Tab: () =>
             sinkList(1) ||
@@ -1274,25 +1285,37 @@ export const createEditorExtensions = (
 export const editorExtensions = createEditorExtensions();
 
 /**
- * P5-T003：FAQ 答案的受限块集合（与冻结设计一致：段落、项目符号/编号列表、
- * 引用/callout 提示块、相关文档、图片、代码；默认不暴露 H1/复杂表格/Tabs/
- * API Reference/Steps/任务列表/水平分隔线/mention/snippet 引用/附件）。
+ * 2026-11-23（用户直报 FAQ 编辑体验）：FAQ 答案允许与文档编辑器一致的
+ * 可写块集合——段落/标题、项目符号/编号/任务列表、引用/callout、代码、
+ * 表格、Steps、Tabs、图片、附件、水平分隔线；documentRef 只为承接既有
+ * 内容保留（不提供插入入口），snippetRef 仍不可写。
  * 全量 marks 保留（都是 KDoc V1 合法 inline；工具条只暴露轻量子集）。
  */
 export const FAQ_ANSWER_RESTRICTION: EditorBlockRestriction = {
   containers: [
     "paragraph",
+    "heading",
     "blockquote",
     "bulletList",
     "orderedList",
     "listItem",
+    "taskList",
+    "taskItem",
+    "table",
+    "tableRow",
+    "tableCell",
+    "tableHeader",
     "callout",
     "codeBlock",
+    "steps",
+    "step",
+    "tabs",
+    "tab",
   ],
-  leaves: ["image", "documentRef"],
-  allowHorizontalRule: false,
+  leaves: ["image", "documentRef", "attachment"],
+  allowHorizontalRule: true,
   allowMention: false,
-  allowTables: false,
+  allowTables: true,
 };
 
 /** FAQ 编辑器扩展集：同一工厂 + 受限块集合（不复制平行编辑器）。 */
@@ -1493,6 +1516,10 @@ export const insertKinds = [
   ["image-upload", "上传图片…"],
   // P2-T026: 附件块插入（素材库选取；卡片/下载在 NodeView）。
   ["attachment", "附件 (Asset)"],
+  // 2026-11-23：冻结原型「知识块」组的 Steps/Tabs 落地（此前只有 schema，
+  // 菜单无入口）；FAQ 答案与文档共用同一插入目录。
+  ["steps", "步骤条 Steps"],
+  ["tabs", "标签页 Tabs"],
   ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
@@ -1575,6 +1602,26 @@ export function blockContent(kind: string): JSONContent {
         snippetId: "snp_reusable",
         revision: 1,
       },
+    };
+  // 2026-11-23：Steps/Tabs 插入模板（两步/两标签页）。列表项与标签页的
+  // 追加走各自容器的键盘/工具条入口，这里只给可直接落笔的初始结构。
+  if (kind === "steps")
+    return {
+      ...base,
+      content: [1, 2].map(() => ({
+        type: "step",
+        attrs: { id: newBlockId() },
+        content: [p()],
+      })),
+    };
+  if (kind === "tabs")
+    return {
+      ...base,
+      content: [1, 2].map((index) => ({
+        type: "tab",
+        attrs: { id: newBlockId(), label: `标签 ${index}` },
+        content: [p()],
+      })),
     };
   return {
     ...base,

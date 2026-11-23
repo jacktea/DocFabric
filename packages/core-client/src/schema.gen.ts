@@ -529,7 +529,7 @@ export interface paths {
     };
     /**
      * Aggregate Documents from authorized Spaces in the Project
-     * @description Management view across editorial states, not a second repository or a reader search. Filter effective Space/Document permissions before titles and counts. Collection membership grants no access. No Site Active data.
+     * @description Management view across editorial states, not a second repository or a reader search. Filter effective Space/Document permissions before titles and counts. Tree nodes grant no access. No Site Active data.
      */
     get: operations["listProjectDocuments"];
     put?: never;
@@ -598,7 +598,7 @@ export interface paths {
     put?: never;
     /**
      * Create a Document and initial Locale WorkingCopy in the path Space
-     * @description Path spaceId is the unique owner; projectId is resolved from that Space. Requires effective creation permission in that Space and an unarchived Project/Space. No Revision is created. Membership uses the newly created identity, with Collections in the same Space; never copies the Document.
+     * @description Path spaceId is the unique owner; projectId is resolved from that Space. Requires effective creation permission in that Space and an unarchived Project/Space. No Revision is created. Places the new Document in the unified Space tree (defaulting to the end of the Space root when parentNodeId is omitted or null); never copies an existing Document.
      */
     post: operations["createDocument"];
     delete?: never;
@@ -607,7 +607,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/spaces/{spaceId}/collections": {
+  "/spaces/{spaceId}/tree": {
     parameters: {
       query?: never;
       header?: never;
@@ -617,46 +617,65 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List authorized Collections of one Space
-     * @description Flat snapshot-cursor listing of every Collection in the path Space, ordered by collectionId ascending; clients rebuild the tree from parentId/position. Collection grants no access and no navigation, so visibility is exactly the Space's; restricted-Space masking still applies. No unauthorized titles or counts.
+     * Read the unified Space tree (folders and documents) with permission masking
+     * @description Requires effective read permission on the Space; invisible restricted Spaces return a masked 404. Returns visible folder and document nodes ordered by parentNodeId and dense position, with per-node strong ETags for If-Match mutations and optional locale-projected display titles. Unreadable custom-permission Documents are omitted completely without leaking IDs, titles or counts; readable child Documents under an unreadable parent Document float upward to the nearest visible ancestor or Space root while preserving relative order.
      */
-    get: operations["listCollections"];
+    get: operations["getSpaceTree"];
     put?: never;
-    /**
-     * Create a Collection in the path Space
-     * @description Requires effective Project administration (manage_project semantics, ADR-010/011/012); Space direct grants never confer structure governance. Archived Project or Space rejects creation. Optional parentId places the Collection under an existing same-Space parent; omitted or null means root level. The new Collection appends at the end of its sibling order; identity and owner Space are immutable afterwards. A Collection organizes references only: it is neither an ACL nor a Site navigation and copies no Document.
-     */
-    post: operations["createCollection"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/collections/{collectionId}": {
+  "/spaces/{spaceId}/folders": {
     parameters: {
       query?: never;
       header?: never;
       path: {
-        collectionId: components["parameters"]["CollectionId"];
+        spaceId: components["parameters"]["SpaceId"];
       };
       cookie?: never;
     };
-    /**
-     * Read one visible Collection
-     * @description Owner Space and Project are resolved server-side. Invisible, cross-Project and absent targets share one masked 404. Archived Spaces stay readable; the representation is the If-Match basis for updateCollection.
-     */
-    get: operations["getCollection"];
+    get?: never;
     put?: never;
-    post?: never;
+    /**
+     * Create a folder node in the Space unified tree
+     * @description Requires effective Space edit permission and an unarchived Project/Space. Folders are pure structural containers (f_ short ID) with no content, revisions or ACLs, and may only be placed at the Space root or under another folder in the same Space (placing under a document returns 422 /parentNodeId).
+     */
+    post: operations["createSpaceFolder"];
     delete?: never;
     options?: never;
     head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/nodes/{nodeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+        nodeId: components["parameters"]["NodeId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
     /**
-     * Rename, move and/or sort one Collection
-     * @description Requires effective Project administration (structure governance, ADR-010/011/012). Archived Project or Space rejects the write. parentId moves the Collection inside the same Space (null = root); a parent that is absent, in another Space, the Collection itself or its descendant is rejected as invalid input without disclosing other Spaces. position is the 1-based target slot among the resulting siblings; omitted with a move it appends at the end. The server renumbers both affected sibling groups densely in the same transaction and rotates the concurrency basis of every Collection whose represented parent/position changed, so any stale If-Match on those representations fails. identity and owner Space are immutable. Membership rows are never rewritten by structure operations.
+     * Delete an empty, unreferenced folder node from the Space tree
+     * @description Requires strong If-Match, Space effective edit permission, and an unarchived Project/Space. Only kind=folder nodes may be deleted (document nodes return 422). Non-empty folders fail with 409 FOLDER_NOT_EMPTY; folders still referenced by any same-Project Site source or navigation subtree fail with 409 NODE_IN_USE.
      */
-    patch: operations["updateCollection"];
+    delete: operations["deleteSpaceFolder"];
+    options?: never;
+    head?: never;
+    /**
+     * Rename/re-slug a folder or move/reorder any Space tree node
+     * @description Requires strong If-Match over the node representation, Space effective edit permission (plus Document effective edit permission when moving or reordering a document node), and an unarchived Project/Space. Folders may only be moved to the Space root or under another folder (never under a document). Self-parenting, cycles, and exceeding tree depth limits return 422. Sibling reorders renumber affected groups densely and rotate every changed sibling's ETag atomically.
+     */
+    patch: operations["updateSpaceNode"];
     trace?: never;
   };
   "/versions/{versionId}": {
@@ -998,18 +1017,58 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** Read Document identity, membership and Locale summaries */
+    /** Read Document identity, Space tree location and Locale summaries */
     get: operations["getDocument"];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
-     * Update Collection membership for this identity
-     * @description Explicit T009 session requirement in addition to the parent route list. Owner Space/Project and identity are immutable through this operation. Replace the membership set atomically after effective edit permission and Project/Space archive checks. Does not save content or create a Revision. Collection is neither ACL nor publication navigation. If-Match is required for this representation; no silent overwrite is allowed.
+     * Duplicate a Document into a clean draft in the same or another same-Project Space
+     * @description Requires effective read permission on the source Document and effective edit permission on the unarchived target Space (defaults to source Space; explicit targetSpaceId must belong to the same Project). Allocates a new d_ ID, Space-unique slug, Space tree node, and fresh draft WorkingCopies with remapped KDoc block IDs and intra-document #blockId anchors. Never copies historical Revisions, editorial decisions, document grants, or governance review/expiration dates.
      */
-    patch: operations["updateDocument"];
+    post: operations["duplicateDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/variants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a new Locale variant to an existing Document
+     * @description Requires effective edit permission on the Document and an unarchived Project/Space. Rejects duplicate locales with 409 VARIANT_ALREADY_EXISTS. Supports copying an initial draft from an existing locale's working copy or approved revision, or creating a blank draft with formal KDoc input. Rotates documents.metadata_version without affecting existing variants, Revisions or active Publications.
+     */
+    post: operations["createDocumentVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/documents/{documentId}/draft": {
@@ -3380,7 +3439,7 @@ export interface components {
      * @enum {string}
      */
     ServingState: "serving" | "deactivated";
-    /** @description Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1. */
+    /** @description Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1. */
     AuthorizationContext: {
       principalId: components["schemas"]["Id"];
       organizationId: components["schemas"]["Id"];
@@ -3461,41 +3520,119 @@ export interface components {
       ownerTeamId?: components["schemas"]["NullableId"];
       ownerUserId?: components["schemas"]["NullableId"];
     };
-    /** @description 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO. */
-    Membership: {
-      collectionIds: components["schemas"]["Id"][];
-      primaryCollectionId: components["schemas"]["NullableId"];
-    };
     /** @description Readable identity-level route segment, unique per entity kind within a Space. */
     ContentSlug: string;
-    /** @description One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012). */
-    Collection: {
+    /**
+     * @description Editorial display only; no global published state and no API-definition review state
+     * @enum {string}
+     */
+    EditorialState: "draft" | "in_review" | "approved" | "archived";
+    /** @enum {string} */
+    SpaceNodeKind: "folder" | "document";
+    /** @description Visible ancestor node ordered from Space root down to the Document's effective parent. Restricted intermediate ancestor Documents are omitted and readable descendants float upward. */
+    SpaceNodeAncestor: {
+      nodeId: components["schemas"]["Id"];
+      kind: components["schemas"]["SpaceNodeKind"];
+      title: components["schemas"]["Name"];
       slug?: components["schemas"]["ContentSlug"];
-      collectionId: components["schemas"]["Id"];
+    };
+    /** @description Unified single-parent Space tree node (folder or document). Folders are pure structural containers placed only at the Space root or under another folder (never under a document); documents carry id=documentId and may sit at Space root, under a folder, or under another document. */
+    SpaceNode: {
+      nodeId: components["schemas"]["Id"];
       spaceId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
-      parentId: components["schemas"]["NullableId"];
-      name: components["schemas"]["Name"];
-      /** @description Dense 1-based sibling slot under the same parent */
+      kind: components["schemas"]["SpaceNodeKind"];
+      parentNodeId: components["schemas"]["NullableId"];
+      /** @description Dense 1-based sibling slot under (spaceId, parentNodeId) */
       position: number;
+      name: components["schemas"]["Name"] | null;
+      slug?: components["schemas"]["ContentSlug"];
+      documentId: components["schemas"]["NullableId"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    } & (unknown & unknown);
+    /** @description Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes. */
+    SpaceTreeNode: {
+      nodeId: components["schemas"]["Id"];
+      kind: components["schemas"]["SpaceNodeKind"];
+      parentNodeId: components["schemas"]["NullableId"];
+      position: number;
+      etag: components["schemas"]["StrongETag"];
+      name: components["schemas"]["Name"] | null;
+      slug?: components["schemas"]["ContentSlug"];
+      documentId: components["schemas"]["NullableId"];
+      ownerUserId: components["schemas"]["NullableId"];
+      displayTitle: components["schemas"]["Name"] | null;
+      missingRequestedLocale: boolean;
+      editorialState: components["schemas"]["EditorialState"] | null;
+      variants: components["schemas"]["VariantSummary"][];
+    } & (unknown & unknown);
+    SpaceTreeSummary: {
+      totalNodes: number;
+      folderCount: number;
+      documentCount: number;
+    };
+    SpaceTreeResponse: {
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      defaultLocale: components["schemas"]["Locale"];
+      requestedLocale: components["schemas"]["Locale"] | null;
+      nodes: components["schemas"]["SpaceTreeNode"][];
+      summary: components["schemas"]["SpaceTreeSummary"];
       authorization: components["schemas"]["AuthorizationContext"];
     };
-    /** @description New Collection in the path Space. Omitted or null parentId creates at root level; a present parentId must reference an existing Collection of the same Space. The Collection appends at the end of its sibling order; ordering and moving are updateCollection inputs. */
-    CreateCollection: {
-      /** @description Omit to allocate from the title or name. Explicit values must be available in the Space. */
-      slug?: components["schemas"]["ContentSlug"];
+    /** @description New folder in the path Space. Omitted or null parentNodeId creates at the Space root; a present parentNodeId must reference an existing folder in the same Space (folders may not be placed under documents). */
+    CreateSpaceFolder: {
       name: components["schemas"]["Name"];
-      parentId?: components["schemas"]["NullableId"];
-    };
-    /** @description At least one of rename (name), re-slug (slug), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection. */
-    UpdateCollection: {
-      /** @description Omit to preserve the current slug. An unavailable value is rejected. */
+      /** @description Omit to allocate from name. Explicit values must be unique among folders in the Space. */
       slug?: components["schemas"]["ContentSlug"];
+      parentNodeId?: components["schemas"]["NullableId"];
+      /** @description Optional 1-based target slot among siblings; omitted appends at the end */
+      position?: number;
+    };
+    /** @description Rename/re-slug a folder or move/reorder any node in the Space. name and slug apply to folder nodes only. Moving a folder under a document or forming a cycle is rejected. */
+    UpdateSpaceNode: {
       name?: components["schemas"]["Name"];
-      parentId?: components["schemas"]["NullableId"];
+      /** @description Omit to preserve the current slug (folder nodes only). */
+      slug?: components["schemas"]["ContentSlug"];
+      parentNodeId?: components["schemas"]["NullableId"];
       /** @description 1-based target slot among the resulting siblings */
       position?: number;
     };
+    /** @description Duplicate a Document into the same Space or another writable Space in the same Project as a clean draft copy. */
+    DuplicateDocument: {
+      /** @description Optional same-Project target Space; omitted or null defaults to the source Document's Space */
+      targetSpaceId?: components["schemas"]["NullableId"];
+      /** @description Optional parent node in the target Space (null = Space root) */
+      parentNodeId?: components["schemas"]["NullableId"];
+      /** @description Optional 1-based target slot among siblings in the target parent */
+      position?: number;
+      /** @description Optional override title */
+      title?: components["schemas"]["Name"];
+      /**
+       * @description Copy all current locale WorkingCopies (default) or only sourceLocale
+       * @enum {string}
+       */
+      localeMode?: "all" | "single";
+      /** @description Required when localeMode is single */
+      sourceLocale?: components["schemas"]["Locale"];
+      /** @description Whether to copy ownerUserId metadata to the duplicate (default false) */
+      copyGovernanceOwner?: boolean;
+    } & unknown;
+    /** @description Add a new Locale variant to an existing Document, either cloned from an existing locale or created as a blank draft. */
+    CreateDocumentVariant: {
+      locale: components["schemas"]["Locale"];
+      /** @description Existing locale on this Document to clone initial draft fields from */
+      copyFromLocale?: components["schemas"]["Locale"] | null;
+      /**
+       * @description Source snapshot when copyFromLocale is set (defaults to working_copy)
+       * @enum {string}
+       */
+      copyBasis?: "working_copy" | "approved_revision";
+      title?: components["schemas"]["Name"];
+      audience?: components["schemas"]["Audience"];
+      applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+      body?: components["schemas"]["EditorialKDoc"];
+    } & (unknown & unknown);
     VariantSummary: {
       audience?: components["schemas"]["Audience"];
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
@@ -3510,7 +3647,7 @@ export interface components {
       /** @description Exact immutable target of an open review for this Locale; never follows WorkingCopy */
       reviewRevision: components["schemas"]["NullableRevisionNumber"];
     };
-    /** @description Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
+    /** @description Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
       slug?: components["schemas"]["ContentSlug"];
       /** @description Optional metadata label only; confers no permissions */
@@ -3520,7 +3657,12 @@ export interface components {
       spaceId: components["schemas"]["Id"];
       /** @description Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space. */
       spaceLifecycle?: components["schemas"]["Lifecycle"];
-      membership: components["schemas"]["Membership"];
+      /** @description Immediate visible parent node ID in the owning Space tree, or null at Space root */
+      parentNodeId: components["schemas"]["NullableId"];
+      /** @description 1-based sibling slot under the Document's effective parent node */
+      position: number;
+      /** @description Visible ancestor nodes ordered from Space root down to parentNodeId */
+      ancestorPath: components["schemas"]["SpaceNodeAncestor"][];
       variants: components["schemas"]["VariantSummary"][];
       authorization: components["schemas"]["AuthorizationContext"];
     };
@@ -3730,7 +3872,10 @@ export interface components {
       /** @description Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it. */
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
       body: components["schemas"]["EditorialKDoc"];
-      membership: components["schemas"]["Membership"];
+      /** @description Optional parent folder or document node in the owning Space; omitted or null places at Space root */
+      parentNodeId?: components["schemas"]["NullableId"];
+      /** @description Optional 1-based target slot among siblings; omitted appends at the end */
+      position?: number;
     };
     /**
      * KDoc V1
@@ -3889,10 +4034,6 @@ export interface components {
     SpaceList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Space"][];
-    };
-    CollectionList: {
-      nextCursor: components["schemas"]["CursorToken"] | null;
-      items: components["schemas"]["Collection"][];
     };
     DocumentList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -4536,6 +4677,48 @@ export interface components {
     DocumentWriteProblem:
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["DocumentConflict"];
+    FolderNotEmptyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:folder-not-empty";
+      /** @constant */
+      title: "Folder is not empty";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "FOLDER_NOT_EMPTY";
+      traceId: components["schemas"]["Id"];
+    };
+    NodeInUseProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:node-in-use";
+      /** @constant */
+      title: "Node is referenced by a Site configuration";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "NODE_IN_USE";
+      traceId: components["schemas"]["Id"];
+    };
+    VariantAlreadyExistsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:variant-already-exists";
+      /** @constant */
+      title: "Locale variant already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "VARIANT_ALREADY_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    SpaceFolderDeleteProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["FolderNotEmptyProblem"]
+      | components["schemas"]["NodeInUseProblem"];
+    DocumentVariantCreateProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["VariantAlreadyExistsProblem"];
     Snippet: {
       snippetId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
@@ -4850,10 +5033,10 @@ export interface components {
     };
     SiteSource: {
       /** @enum {string} */
-      kind: "space" | "collection" | "faq_category" | "api_definition";
+      kind: "space" | "subtree" | "faq_category" | "api_definition";
       label: string;
       spaceId: components["schemas"]["Id"] | null;
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
       categoryId?: components["schemas"]["NullableId"];
       apiDefinitionId?: components["schemas"]["NullableId"];
     } & (unknown & unknown & unknown & unknown);
@@ -4867,10 +5050,10 @@ export interface components {
     };
     SiteSourceResolutionEntry: {
       /** @enum {string} */
-      kind: "space" | "collection" | "faq_category" | "api_definition";
+      kind: "space" | "subtree" | "faq_category" | "api_definition";
       label: string;
       spaceId: components["schemas"]["Id"] | null;
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
       categoryId?: components["schemas"]["NullableId"];
       apiDefinitionId?: components["schemas"]["NullableId"];
       candidates: number;
@@ -4949,14 +5132,14 @@ export interface components {
       | "archived_variant";
     SiteNavigationNode: {
       /** @enum {string} */
-      kind: "group" | "page" | "collection";
+      kind: "group" | "page" | "subtree";
       nodeId: components["schemas"]["Id"];
       label: string;
       route: components["schemas"]["NavigationRoute"];
       children: components["schemas"]["SiteNavigationNode"][] | null;
       documentId: components["schemas"]["NullableId"];
       spaceId: components["schemas"]["NullableId"];
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
     } & (unknown & unknown & unknown);
     ReplaceSiteNavigation: {
       nodes: components["schemas"]["SiteNavigationNode"][];
@@ -4968,16 +5151,16 @@ export interface components {
     };
     ResolvedNavigationNode: {
       /** @enum {string} */
-      kind: "group" | "page" | "collection";
+      kind: "group" | "page" | "subtree";
       nodeId: components["schemas"]["Id"];
       label: string;
       route: components["schemas"]["NavigationRoute"];
       children: components["schemas"]["ResolvedNavigationNode"][] | null;
       documentId: components["schemas"]["NullableId"];
       spaceId: components["schemas"]["NullableId"];
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
       /** @enum {string} */
-      state: "ok" | "archived_space" | "outside_sources" | "missing_collection";
+      state: "ok" | "archived_space" | "outside_sources" | "missing_node";
       publishable: boolean;
       fallback: boolean;
       unusableReason: components["schemas"]["NavigationUnusableReason"] | null;
@@ -4991,9 +5174,9 @@ export interface components {
     NavigationLostSource: {
       nodeId: components["schemas"]["Id"];
       spaceId: components["schemas"]["Id"];
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
       /** @enum {string} */
-      reason: "archived_space" | "outside_sources" | "missing_collection";
+      reason: "archived_space" | "outside_sources" | "missing_node";
     };
     NavigationAvailableDocument: {
       slug?: components["schemas"]["ContentSlug"];
@@ -5005,10 +5188,10 @@ export interface components {
     };
     NavigationAvailableEntry: {
       /** @enum {string} */
-      kind: "space" | "collection";
+      kind: "space" | "subtree";
       label: string;
       spaceId: components["schemas"]["Id"];
-      collectionId: components["schemas"]["NullableId"];
+      rootNodeId: components["schemas"]["NullableId"];
       archivedSpace: boolean;
       documents: components["schemas"]["NavigationAvailableDocument"][];
     };
@@ -6925,6 +7108,26 @@ export interface components {
         "application/problem+json": components["schemas"]["ArchivedProblem"];
       };
     };
+    /** @description Folder deletion conflict (archived, non-empty, or referenced by a Site); no mutation */
+    SpaceFolderDeleteRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SpaceFolderDeleteProblem"];
+      };
+    };
+    /** @description Locale variant creation conflict (archived, idempotency, or variant already exists); no mutation */
+    DocumentVariantCreateRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DocumentVariantCreateProblem"];
+      };
+    };
     /** @description Operation-specific authorized rejection; no mutation */
     DocumentRejected: {
       headers: {
@@ -7098,7 +7301,7 @@ export interface components {
     ApiTokenId: components["schemas"]["Id"];
     TeamId: components["schemas"]["Id"];
     SpaceId: components["schemas"]["Id"];
-    CollectionId: components["schemas"]["Id"];
+    NodeId: components["schemas"]["Id"];
     DocumentId: components["schemas"]["Id"];
     VersionId: components["schemas"]["Id"];
     AssetId: components["schemas"]["Id"];
@@ -8542,10 +8745,10 @@ export interface operations {
       query?: {
         /** @description Case-insensitive literal substring of a Document ID or any of its Locale titles. Trimmed whitespace is ignored. Bound to the cursor along with the other filters and current permissions. */
         q?: string;
-        /** @description Optional owner Space in this Project; required when filtering by Collection */
+        /** @description Optional owner Space in this Project; required when filtering by subtreeRootNodeId */
         spaceId?: components["schemas"]["Id"];
-        /** @description Same-Space membership filter; requires spaceId */
-        collectionId?: components["schemas"]["Id"];
+        /** @description Same-Space subtree root node filter (folder or document); requires spaceId */
+        subtreeRootNodeId?: components["schemas"]["Id"];
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -8655,8 +8858,8 @@ export interface operations {
   listSpaceDocuments: {
     parameters: {
       query?: {
-        /** @description Same-Space membership filter; never grants access */
-        collectionId?: components["schemas"]["Id"];
+        /** @description Same-Space subtree root node filter (folder or document); never grants access */
+        subtreeRootNodeId?: components["schemas"]["Id"];
         /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
         cursor?: components["parameters"]["Cursor"];
         limit?: components["parameters"]["Limit"];
@@ -8669,7 +8872,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Authorized identities only; not Collection duplicates */
+      /** @description Authorized identities only */
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -8723,12 +8926,11 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  listCollections: {
+  getSpaceTree: {
     parameters: {
       query?: {
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
-        cursor?: components["parameters"]["Cursor"];
-        limit?: components["parameters"]["Limit"];
+        /** @description Optional requested Locale for projecting displayTitle, missingRequestedLocale and editorialState */
+        locale?: components["schemas"]["Locale"];
       };
       header?: never;
       path: {
@@ -8738,14 +8940,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Collection structure of the authorized Space */
+      /** @description Visible Space tree projection */
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CollectionList"];
+          "application/json": components["schemas"]["SpaceTreeResponse"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -8755,7 +8957,7 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  createCollection: {
+  createSpaceFolder: {
     parameters: {
       query?: never;
       header: {
@@ -8769,11 +8971,11 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CreateCollection"];
+        "application/json": components["schemas"]["CreateSpaceFolder"];
       };
     };
     responses: {
-      /** @description Collection created */
+      /** @description Folder node created */
       201: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -8781,7 +8983,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Collection"];
+          "application/json": components["schemas"]["SpaceNode"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -8792,36 +8994,7 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  getCollection: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        collectionId: components["parameters"]["CollectionId"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Collection detail with sibling position */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["CacheControl"];
-          ETag: components["headers"]["ETag"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Collection"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthenticated"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-      422: components["responses"]["Invalid"];
-    };
-  };
-  updateCollection: {
+  deleteSpaceFolder: {
     parameters: {
       query?: never;
       header: {
@@ -8829,17 +9002,51 @@ export interface operations {
         "If-Match": components["parameters"]["IfMatch"];
       };
       path: {
-        collectionId: components["parameters"]["CollectionId"];
+        spaceId: components["parameters"]["SpaceId"];
+        nodeId: components["parameters"]["NodeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Folder deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SpaceFolderDeleteRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  updateSpaceNode: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+        nodeId: components["parameters"]["NodeId"];
       };
       cookie?: never;
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["UpdateCollection"];
+        "application/json": components["schemas"]["UpdateSpaceNode"];
       };
     };
     responses: {
-      /** @description Updated Collection representation */
+      /** @description Updated Space tree node */
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -8847,7 +9054,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Collection"];
+          "application/json": components["schemas"]["SpaceNode"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -9651,12 +9858,12 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  updateDocument: {
+  duplicateDocument: {
     parameters: {
       query?: never;
       header: {
-        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
-        "If-Match": components["parameters"]["IfMatch"];
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
       };
       path: {
         documentId: components["parameters"]["DocumentId"];
@@ -9665,12 +9872,12 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Membership"];
+        "application/json": components["schemas"]["DuplicateDocument"];
       };
     };
     responses: {
-      /** @description Updated identity membership */
-      200: {
+      /** @description Clean draft duplicate created */
+      201: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           ETag: components["headers"]["ETag"];
@@ -9684,10 +9891,45 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      409: components["responses"]["ArchiveRejected"];
-      412: components["responses"]["MetadataPreconditionFailed"];
+      409: components["responses"]["CreationRejected"];
       422: components["responses"]["Invalid"];
-      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  createDocumentVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentVariant"];
+      };
+    };
+    responses: {
+      /** @description Locale variant created as draft */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["DocumentVariantCreateRejected"];
+      422: components["responses"]["Invalid"];
     };
   };
   getWorkingCopy: {

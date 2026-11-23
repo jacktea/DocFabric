@@ -141,7 +141,7 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 }
 
 // ResolveTargets maps one admitted admin trigger to the documents whose
-// projections may change. Space, Collection, membership and product-version
+// projections may change. Space, space_node, membership and product-version
 // events contribute no projection field; they only locate documents, whose
 // re-projection is idempotent.
 func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]ProjectionTarget, error) {
@@ -165,9 +165,9 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
 		return documentTargets(`SELECT document_id,'' FROM document_variants WHERE document_id=$1 ORDER BY locale`, documentID)
 	}
 	switch envelope.Target.Kind {
-	case "document", "collection_membership":
-		// The document row carries no locale; membership changes touch every
-		// variant's structural context the same way.
+	case "document":
+		// The document row carries no locale; identity metadata changes touch every
+		// variant of the document.
 		return allVariants(envelope.Target.ID)
 	case "document_variant", "document_working_copy", "document_revision", "editorial_decision":
 		locale := ""
@@ -175,8 +175,13 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
 			locale = *envelope.Target.Locale
 		}
 		return []ProjectionTarget{{DocumentID: envelope.Target.ID, Locale: locale}}, nil
-	case "collection":
-		return documentTargets(`SELECT cd.document_id,'' FROM collection_documents cd WHERE cd.collection_id=$1 ORDER BY cd.document_id`, envelope.Target.ID)
+	case "space_node":
+		return documentTargets(`WITH RECURSIVE subtree AS (
+  SELECT id, kind, document_id FROM space_nodes WHERE id=$1
+  UNION ALL
+  SELECT n.id, n.kind, n.document_id FROM space_nodes n JOIN subtree s ON n.parent_node_id=s.id
+)
+SELECT DISTINCT document_id,'' FROM subtree WHERE kind='document' AND document_id IS NOT NULL ORDER BY document_id`, envelope.Target.ID)
 	case "space":
 		return documentTargets(`SELECT id,'' FROM documents WHERE space_id=$1 ORDER BY id`, envelope.Target.ID)
 	case "project_version":

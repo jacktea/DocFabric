@@ -331,15 +331,15 @@ func TestFaqPublicationIntegration(t *testing.T) {
 	want(status, saved, 200, "")
 	_, sourcesTag, _ := request("fpadmin", "GET", base+"/sources", nil, nil)
 	status, _, replaced := request("fpadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Guides", "spaceId": "fpspace", "collectionId": nil},
-		{"kind": "faq_category", "label": "Getting started", "spaceId": nil, "collectionId": nil, "categoryId": "fpcat1"},
-		{"kind": "faq_category", "label": "Guides FAQ", "spaceId": nil, "collectionId": nil, "categoryId": "fpcat2"},
+		{"kind": "space", "label": "Guides", "spaceId": "fpspace", "rootNodeId": nil},
+		{"kind": "faq_category", "label": "Getting started", "spaceId": nil, "rootNodeId": nil, "categoryId": "fpcat1"},
+		{"kind": "faq_category", "label": "Guides FAQ", "spaceId": nil, "rootNodeId": nil, "categoryId": "fpcat2"},
 	}}, map[string]string{"If-Match": sourcesTag})
 	want(status, replaced, 200, "")
 	// A foreign-Project category is the same uniform 422 as an unknown scope.
 	_, currentTag, _ := request("fpadmin", "GET", base+"/sources", nil, nil)
 	status, _, crossProject := request("fpadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "faq_category", "label": "Foreign", "spaceId": nil, "collectionId": nil, "categoryId": "fpcatx"},
+		{"kind": "faq_category", "label": "Foreign", "spaceId": nil, "rootNodeId": nil, "categoryId": "fpcatx"},
 	}}, map[string]string{"If-Match": currentTag})
 	want(status, crossProject, 422, "VALIDATION_FAILED")
 	if scalar(`SELECT sources::text FROM site_sources WHERE site_id=$1`, site) == "" {

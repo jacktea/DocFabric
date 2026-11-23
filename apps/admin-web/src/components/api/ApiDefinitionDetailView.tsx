@@ -49,6 +49,7 @@ import { ImportRevisionDialog } from "./ImportRevisionDialog.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   FixtureTeamService,
   HttpTeamService,
@@ -977,6 +978,7 @@ function SettingsTab({
     setDeleteError(null);
     try {
       await service.deleteApiDefinition(definition.value.apiDefinitionId);
+      notifyNavCountsChanged("api");
       setDeleteOpen(false);
       onDeleted();
     } catch (err) {

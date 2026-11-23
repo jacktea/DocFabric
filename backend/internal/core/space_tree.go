@@ -1,0 +1,1124 @@
+package core
+
+import (
+	"encoding/json"
+	"errors"
+	"net/url"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
+)
+
+const (
+	maxSpaceTreeDepth  = 10
+	maxSpaceFolderName = 200
+)
+
+// canManageSpaceTree centralizes Space unified-tree write authorization so it
+// can be tightened independently if folder governance is split later (ADR-056).
+func canManageSpaceTree(spaceRole string) bool {
+	return slices.Contains(actionsFor(spaceRole), coreapi.PermissionAction("edit"))
+}
+
+type spaceNodeRow struct {
+	id, space, project, kind, version string
+	parent, name, slug, documentID    *string
+	position                          int
+}
+
+const selectSpaceNode = `SELECT n.id,n.space_id,s.project_id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id,n.metadata_version
+ FROM space_nodes n JOIN spaces s ON s.id=n.space_id`
+
+func scanSpaceNode(row pgx.Row) (spaceNodeRow, error) {
+	var r spaceNodeRow
+	err := row.Scan(&r.id, &r.space, &r.project, &r.kind, &r.parent, &r.position, &r.name, &r.slug, &r.documentID, &r.version)
+	return r, err
+}
+
+func parentKey(parent *string) string {
+	if parent == nil {
+		return ""
+	}
+	return *parent
+}
+
+func nullableIDOf(v *string) nullable.Nullable[coreapi.NullableId] {
+	if v == nil {
+		return nullable.NewNullNullable[coreapi.NullableId]()
+	}
+	return nullable.NewNullableWithValue(coreapi.NullableId(*v))
+}
+
+func spaceNodeAuth(organization, principal, project, space, role string) coreapi.AuthorizationContext {
+	return coreapi.AuthorizationContext{
+		PrincipalId:    principal,
+		OrganizationId: organization,
+		ProjectId:      project,
+		SpaceId:        nullable.NewNullableWithValue(space),
+		Role:           coreapi.AuthorizationContextRole(role),
+	}
+}
+
+// spaceNodeETag hashes the stored row version, coordinates and caller role
+// context so GET /spaces/{spaceId}/tree, POST /folders, PATCH and DELETE share
+// one deterministic strong ETag without leaking hidden parent identifiers.
+func spaceNodeETag(r spaceNodeRow, auth coreapi.AuthorizationContext) string {
+	authBytes, _ := json.Marshal(auth)
+	raw := strings.Join([]string{
+		r.version,
+		r.id,
+		r.space,
+		r.kind,
+		parentKey(r.parent),
+		strconv.Itoa(r.position),
+		stringOrEmpty(r.name),
+		stringOrEmpty(r.slug),
+		string(authBytes),
+	}, "|")
+	return `"` + digest(raw) + `"`
+}
+
+func spaceNodeOf(r spaceNodeRow, visibleParent *string, effectivePos int, auth coreapi.AuthorizationContext) coreapi.SpaceNode {
+	name := nullable.NewNullNullable[coreapi.Name]()
+	if r.kind == "folder" && r.name != nil {
+		name = nullable.NewNullableWithValue(coreapi.Name(*r.name))
+	}
+	var slug *coreapi.ContentSlug
+	if r.kind == "folder" && r.slug != nil {
+		s := coreapi.ContentSlug(*r.slug)
+		slug = &s
+	}
+	return coreapi.SpaceNode{
+		NodeId:        r.id,
+		SpaceId:       r.space,
+		ProjectId:     r.project,
+		Kind:          coreapi.SpaceNodeKind(r.kind),
+		ParentNodeId:  nullableIDOf(visibleParent),
+		Position:      effectivePos,
+		Name:          name,
+		Slug:          slug,
+		DocumentId:    nullableIDOf(r.documentID),
+		Authorization: auth,
+	}
+}
+
+func parseSpaceFolderName(raw json.RawMessage) (string, *projectResponse) {
+	var name string
+	if raw == nil || string(raw) == "null" || json.Unmarshal(raw, &name) != nil {
+		return "", invalid("/name")
+	}
+	trimmed := strings.TrimSpace(name)
+	runes := utf8.RuneCountInString(trimmed)
+	if runes < 1 || runes > maxSpaceFolderName || strings.ContainsRune(trimmed, 0) {
+		return "", invalid("/name")
+	}
+	return trimmed, nil
+}
+
+func parseSpacePosition(raw json.RawMessage) (int, *projectResponse) {
+	if raw == nil || string(raw) == "null" {
+		return 0, invalid("/position")
+	}
+	var pos int
+	if json.Unmarshal(raw, &pos) != nil || pos < 1 {
+		return 0, invalid("/position")
+	}
+	return pos, nil
+}
+
+func parseOptionalParentNodeID(raw json.RawMessage) (*string, *projectResponse) {
+	if raw == nil || string(raw) == "null" {
+		return nil, nil
+	}
+	var id string
+	if json.Unmarshal(raw, &id) != nil || !idPattern.MatchString(id) {
+		return nil, invalid("/parentNodeId")
+	}
+	return &id, nil
+}
+
+func (s *projectSession) checkIfMatchETag(expected string) *projectResponse {
+	conditions := s.wire.request.Header.Values("If-Match")
+	if len(conditions) == 0 {
+		return problem("PRECONDITION_REQUIRED")
+	}
+	if len(conditions) != 1 || !etagPattern.MatchString(conditions[0]) {
+		return problem("MALFORMED_REQUEST")
+	}
+	if conditions[0] != expected {
+		return problem("RESOURCE_CONFLICT")
+	}
+	return nil
+}
+
+func (s *projectSession) spaceDefaultLocale(space string) (string, error) {
+	var spaceLocale *string
+	var projectLocale string
+	err := s.tx.QueryRow(s.ctx, `SELECT s.default_locale,p.default_locale FROM spaces s JOIN projects p ON p.id=s.project_id WHERE s.id=$1`, space).
+		Scan(&spaceLocale, &projectLocale)
+	if err != nil {
+		return "", err
+	}
+	if spaceLocale != nil && *spaceLocale != "" {
+		return normalizeLocale(*spaceLocale), nil
+	}
+	return normalizeLocale(projectLocale), nil
+}
+
+func (s *projectSession) spaceNodeDepth(spaceID, nodeID string) (int, error) {
+	var depth int
+	err := s.tx.QueryRow(s.ctx, `WITH RECURSIVE anc AS (
+  SELECT id,parent_node_id,1 AS depth FROM space_nodes WHERE space_id=$1 AND id=$2
+  UNION ALL
+  SELECT p.id,p.parent_node_id,anc.depth+1 FROM space_nodes p JOIN anc ON p.space_id=$1 AND p.id=anc.parent_node_id WHERE anc.depth<32
+)
+SELECT COALESCE(MAX(depth),0) FROM anc`, spaceID, nodeID).Scan(&depth)
+	return depth, err
+}
+
+func (s *projectSession) spaceSubtreeHeight(spaceID, rootID string) (int, error) {
+	var height int
+	err := s.tx.QueryRow(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT id,1 AS depth FROM space_nodes WHERE space_id=$1 AND id=$2
+  UNION ALL
+  SELECT c.id,sub.depth+1 FROM space_nodes c JOIN sub ON c.space_id=$1 AND c.parent_node_id=sub.id WHERE sub.depth<32
+)
+SELECT COALESCE(MAX(depth),0) FROM sub`, spaceID, rootID).Scan(&height)
+	return height, err
+}
+
+func (s *projectSession) spaceNodeInSubtree(spaceID, ancestorID, targetID string) (bool, error) {
+	for current := targetID; current != ""; {
+		if current == ancestorID {
+			return true, nil
+		}
+		var parent *string
+		if err := s.tx.QueryRow(s.ctx, "SELECT parent_node_id FROM space_nodes WHERE space_id=$1 AND id=$2", spaceID, current).Scan(&parent); err != nil {
+			return false, err
+		}
+		if parent == nil {
+			return false, nil
+		}
+		current = *parent
+	}
+	return false, nil
+}
+
+// validateTargetParent checks same-Space parent existence, folder-under-document
+// prohibition, readable parent document check, cycle prevention and depth cap.
+func (s *projectSession) validateTargetParent(spaceID, movingID, movingKind string, newParent *string, subtreeHeight int) (*projectResponse, error) {
+	if newParent == nil {
+		return nil, nil
+	}
+	if movingID != "" && *newParent == movingID {
+		return invalid("/parentNodeId"), nil
+	}
+	var parentKind string
+	var parentDocID *string
+	err := s.tx.QueryRow(s.ctx, "SELECT kind,document_id FROM space_nodes WHERE space_id=$1 AND id=$2", spaceID, *newParent).Scan(&parentKind, &parentDocID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return invalid("/parentNodeId"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if movingKind == "folder" && parentKind != "folder" {
+		return invalid("/parentNodeId"), nil
+	}
+	if parentKind == "document" && parentDocID != nil {
+		doc, reject, e := s.loadDocument(*parentDocID, false)
+		if e != nil {
+			return nil, e
+		}
+		if reject != nil || !slices.Contains(actionsFor(doc.role()), coreapi.PermissionAction("read")) {
+			return invalid("/parentNodeId"), nil
+		}
+	}
+	if movingID != "" {
+		cyclic, e := s.spaceNodeInSubtree(spaceID, movingID, *newParent)
+		if e != nil {
+			return nil, e
+		}
+		if cyclic {
+			return invalid("/parentNodeId"), nil
+		}
+	}
+	depth, e := s.spaceNodeDepth(spaceID, *newParent)
+	if e != nil {
+		return nil, e
+	}
+	if depth == 0 || depth+subtreeHeight > maxSpaceTreeDepth {
+		return invalid("/parentNodeId"), nil
+	}
+	return nil, nil
+}
+
+type treeSibling struct {
+	id  string
+	pos int
+}
+
+func (s *projectSession) listSiblingNodes(spaceID string, parentID *string, excludeID string) ([]treeSibling, error) {
+	rows, err := s.tx.Query(s.ctx, `SELECT id,position FROM space_nodes
+ WHERE space_id=$1 AND parent_node_id IS NOT DISTINCT FROM $2 AND ($3='' OR id<>$3)
+ ORDER BY position ASC,id COLLATE "C" ASC`, spaceID, parentID, excludeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []treeSibling
+	for rows.Next() {
+		var sib treeSibling
+		if err = rows.Scan(&sib.id, &sib.pos); err != nil {
+			return nil, err
+		}
+		list = append(list, sib)
+	}
+	return list, rows.Err()
+}
+
+func (s *projectSession) insertAndRenumberSiblings(spaceID string, parentID *string, insertPos int) error {
+	siblings, err := s.listSiblingNodes(spaceID, parentID, "")
+	if err != nil {
+		return err
+	}
+	for idx := insertPos - 1; idx < len(siblings); idx++ {
+		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET position=$2,metadata_version=$3 WHERE id=$1`,
+			siblings[idx].id, idx+2, randomSecretToken()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *projectSession) renumberSiblingGroup(spaceID string, group []treeSibling, skipID string) error {
+	for idx, sib := range group {
+		if sib.id == skipID || sib.pos == idx+1 {
+			continue
+		}
+		if _, err := s.tx.Exec(s.ctx, `UPDATE space_nodes SET position=$2,metadata_version=$3 WHERE id=$1`,
+			sib.id, idx+1, randomSecretToken()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type rawTreeDocumentMeta struct {
+	role, ownerUserID *string
+	slug              *string
+	variants          []coreapi.VariantSummary
+}
+
+// selectDocumentDisplayTitle chooses the display title and editorial state for a
+// document node under the optional requestedLocale with deterministic fallback.
+func selectDocumentDisplayTitle(variants []coreapi.VariantSummary, defaultLocale string, requestedLocale *string) (string, bool, coreapi.EditorialState) {
+	find := func(target string) (coreapi.VariantSummary, bool) {
+		for _, v := range variants {
+			if v.Locale == target {
+				return v, true
+			}
+		}
+		for _, v := range variants {
+			if strings.EqualFold(v.Locale, target) {
+				return v, true
+			}
+		}
+		return coreapi.VariantSummary{}, false
+	}
+	if requestedLocale != nil && *requestedLocale != "" {
+		if v, ok := find(*requestedLocale); ok {
+			return v.Title, false, coreapi.EditorialState(v.EditorialState)
+		}
+		if v, ok := find(defaultLocale); ok {
+			return v.Title, true, coreapi.EditorialState(v.EditorialState)
+		}
+		return variants[0].Title, true, coreapi.EditorialState(variants[0].EditorialState)
+	}
+	if v, ok := find(defaultLocale); ok {
+		return v.Title, false, coreapi.EditorialState(v.EditorialState)
+	}
+	return variants[0].Title, false, coreapi.EditorialState(variants[0].EditorialState)
+}
+
+type projectedTreePlacement struct {
+	visibleParent *string
+	position      int
+	ancestors     []coreapi.SpaceNodeAncestor
+}
+
+// projectVisibleSpaceTree filters out unreadable documents and floats readable
+// descendants up to their nearest visible ancestor (or Space root), assigning
+// dense 1-based positions and collecting ordered SpaceTreeNode entries.
+func projectVisibleSpaceTree(
+	nodes []spaceNodeRow,
+	visibleDocs map[string]rawTreeDocumentMeta,
+	organization, principal, spaceRole, defaultLocale string,
+	requestedLocale *string,
+) ([]coreapi.SpaceTreeNode, map[string]projectedTreePlacement) {
+	children := make(map[string][]spaceNodeRow)
+	for _, n := range nodes {
+		children[parentKey(n.parent)] = append(children[parentKey(n.parent)], n)
+	}
+	siblingCounts := make(map[string]int)
+	projected := make([]coreapi.SpaceTreeNode, 0, len(nodes))
+	placements := make(map[string]projectedTreePlacement, len(visibleDocs))
+
+	var visit func(rawParent string, visibleParent *string, trail []coreapi.SpaceNodeAncestor)
+	visit = func(rawParent string, visibleParent *string, trail []coreapi.SpaceNodeAncestor) {
+		for _, n := range children[rawParent] {
+			if n.kind == "folder" {
+				pk := parentKey(visibleParent)
+				siblingCounts[pk]++
+				pos := siblingCounts[pk]
+				auth := spaceNodeAuth(organization, principal, n.project, n.space, spaceRole)
+				var slug *coreapi.ContentSlug
+				if n.slug != nil {
+					s := coreapi.ContentSlug(*n.slug)
+					slug = &s
+				}
+				name := coreapi.Name("")
+				if n.name != nil {
+					name = coreapi.Name(*n.name)
+				}
+				projected = append(projected, coreapi.SpaceTreeNode{
+					NodeId:                 n.id,
+					Kind:                   coreapi.SpaceNodeKind("folder"),
+					ParentNodeId:           nullableIDOf(visibleParent),
+					Position:               pos,
+					Etag:                   spaceNodeETag(n, auth),
+					Name:                   nullable.NewNullableWithValue(name),
+					Slug:                   slug,
+					DocumentId:             nullable.NewNullNullable[coreapi.NullableId](),
+					OwnerUserId:            nullable.NewNullNullable[coreapi.NullableId](),
+					DisplayTitle:           nullable.NewNullNullable[coreapi.Name](),
+					MissingRequestedLocale: false,
+					EditorialState:         nullable.NewNullNullable[coreapi.EditorialState](),
+					Variants:               []coreapi.VariantSummary{},
+				})
+				nextTrail := append(slices.Clone(trail), coreapi.SpaceNodeAncestor{
+					NodeId: n.id,
+					Kind:   coreapi.SpaceNodeKind("folder"),
+					Title:  name,
+					Slug:   slug,
+				})
+				idCopy := n.id
+				visit(n.id, &idCopy, nextTrail)
+				continue
+			}
+
+			docID := stringOrEmpty(n.documentID)
+			meta, visible := visibleDocs[docID]
+			if !visible {
+				// Hidden parent document: omit completely and float readable
+				// descendants directly under visibleParent/trail.
+				visit(n.id, visibleParent, trail)
+				continue
+			}
+			pk := parentKey(visibleParent)
+			siblingCounts[pk]++
+			pos := siblingCounts[pk]
+			auth := spaceNodeAuth(organization, principal, n.project, n.space, stringOrEmpty(meta.role))
+			title, missing, state := docID, false, coreapi.EditorialState("draft")
+			defaultTitle := docID
+			variants := meta.variants
+			if variants == nil {
+				variants = []coreapi.VariantSummary{}
+			}
+			if len(variants) > 0 {
+				title, missing, state = selectDocumentDisplayTitle(variants, defaultLocale, requestedLocale)
+				defaultTitle, _, _ = selectDocumentDisplayTitle(variants, defaultLocale, nil)
+			}
+			var slug *coreapi.ContentSlug
+			if meta.slug != nil {
+				s := coreapi.ContentSlug(*meta.slug)
+				slug = &s
+			}
+			var parentCopy *string
+			if visibleParent != nil {
+				v := *visibleParent
+				parentCopy = &v
+			}
+			placements[docID] = projectedTreePlacement{
+				visibleParent: parentCopy,
+				position:      pos,
+				ancestors:     slices.Clone(trail),
+			}
+			projected = append(projected, coreapi.SpaceTreeNode{
+				NodeId:                 n.id,
+				Kind:                   coreapi.SpaceNodeKind("document"),
+				ParentNodeId:           nullableIDOf(visibleParent),
+				Position:               pos,
+				Etag:                   spaceNodeETag(n, auth),
+				Name:                   nullable.NewNullNullable[coreapi.Name](),
+				Slug:                   slug,
+				DocumentId:             nullableIDOf(n.documentID),
+				OwnerUserId:            nullableIDOf(meta.ownerUserID),
+				DisplayTitle:           nullable.NewNullableWithValue(coreapi.Name(title)),
+				MissingRequestedLocale: missing,
+				EditorialState:         nullable.NewNullableWithValue(state),
+				Variants:               variants,
+			})
+			nextTrail := append(slices.Clone(trail), coreapi.SpaceNodeAncestor{
+				NodeId: n.id,
+				Kind:   coreapi.SpaceNodeKind("document"),
+				Title:  coreapi.Name(defaultTitle),
+				Slug:   slug,
+			})
+			idCopy := n.id
+			visit(n.id, &idCopy, nextTrail)
+		}
+	}
+
+	visit("", nil, nil)
+
+	// Sort strictly by (parentNodeId NULLS FIRST, position ASC, nodeId ASC).
+	sort.SliceStable(projected, func(i, j int) bool {
+		pi := nullableIDStr(projected[i].ParentNodeId)
+		pj := nullableIDStr(projected[j].ParentNodeId)
+		if pi != pj {
+			return pi < pj
+		}
+		if projected[i].Position != projected[j].Position {
+			return projected[i].Position < projected[j].Position
+		}
+		return projected[i].NodeId < projected[j].NodeId
+	})
+	return projected, placements
+}
+
+func nullableIDStr(v nullable.Nullable[coreapi.NullableId]) string {
+	if v.IsNull() {
+		return ""
+	}
+	id, err := v.Get()
+	if err != nil {
+		return ""
+	}
+	return string(id)
+}
+
+func (s *projectSession) loadSpaceTreePlacements(spaceID, organization, defaultLocale string) (map[string]projectedTreePlacement, error) {
+	var spaceRole string
+	err := s.tx.QueryRow(s.ctx, `SELECT CASE WHEN core_project_role(s.project_id,$2) IS NULL THEN ''
+ ELSE COALESCE(core_space_role(s.id,$2),'') END FROM spaces s WHERE s.id=$1`, spaceID, s.principal).Scan(&spaceRole)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(actionsFor(spaceRole), coreapi.PermissionAction("read")) {
+		return map[string]projectedTreePlacement{}, nil
+	}
+	nodes, visibleDocs, err := s.loadSpaceTreeInputs(spaceID)
+	if err != nil {
+		return nil, err
+	}
+	_, placements := projectVisibleSpaceTree(nodes, visibleDocs, organization, s.principal, spaceRole, defaultLocale, nil)
+	return placements, nil
+}
+
+func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, map[string]rawTreeDocumentMeta, error) {
+	rows, err := s.tx.Query(s.ctx, selectSpaceNode+` WHERE n.space_id=$1 ORDER BY n.position ASC,n.id COLLATE "C" ASC`, spaceID)
+	if err != nil {
+		return nil, nil, err
+	}
+	var nodes []spaceNodeRow
+	for rows.Next() {
+		n, e := scanSpaceNode(rows)
+		if e != nil {
+			rows.Close()
+			return nil, nil, e
+		}
+		nodes = append(nodes, n)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	drows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.space_id=$1 ORDER BY d.id COLLATE "C"`, spaceID, s.principal)
+	if err != nil {
+		return nil, nil, err
+	}
+	visibleDocs := make(map[string]rawTreeDocumentMeta)
+	for drows.Next() {
+		d, e := scanDocument(drows)
+		if e != nil {
+			drows.Close()
+			return nil, nil, e
+		}
+		role := d.role()
+		if !slices.Contains(actionsFor(role), coreapi.PermissionAction("read")) {
+			continue
+		}
+		rCopy := role
+		visibleDocs[d.id] = rawTreeDocumentMeta{
+			role:        &rCopy,
+			ownerUserID: d.owner,
+			slug:        d.slug,
+		}
+	}
+	err = drows.Err()
+	drows.Close()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if len(visibleDocs) > 0 {
+		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
+ FROM document_variants v
+ JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ JOIN documents d ON d.id=v.document_id
+ WHERE d.space_id=$1
+ ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceID)
+		if err != nil {
+			return nil, nil, err
+		}
+		for vrows.Next() {
+			var docID string
+			var v coreapi.VariantSummary
+			var approved, review *int
+			var audience coreapi.Audience
+			var versions []byte
+			if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &versions); err != nil {
+				vrows.Close()
+				return nil, nil, err
+			}
+			meta, ok := visibleDocs[docID]
+			if !ok {
+				continue
+			}
+			v.Audience = &audience
+			var ids coreapi.ProductVersionIds
+			if err = json.Unmarshal(versions, &ids); err != nil {
+				vrows.Close()
+				return nil, nil, err
+			}
+			v.ApplicableProductVersionIds = &ids
+			v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if approved != nil {
+				v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))
+			}
+			v.ReviewRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if review != nil {
+				v.ReviewRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*review))
+			}
+			meta.variants = append(meta.variants, v)
+			visibleDocs[docID] = meta
+		}
+		err = vrows.Err()
+		vrows.Close()
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return nodes, visibleDocs, nil
+}
+
+func (s *projectSession) getSpaceTree(spaceID string, q url.Values) (*projectResponse, error) {
+	project, reject, err := s.spaceProject(spaceID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	owner, reject, err := s.loadSpace(spaceID, project, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	var requestedLocale *string
+	requestedField := nullable.NewNullNullable[coreapi.Locale]()
+	if rawLocale, ok := q["locale"]; ok {
+		if len(rawLocale) != 1 || !localePattern.MatchString(rawLocale[0]) {
+			return invalid("/locale"), nil
+		}
+		norm := normalizeLocale(rawLocale[0])
+		requestedLocale = &norm
+		requestedField = nullable.NewNullableWithValue(coreapi.Locale(norm))
+	}
+	defaultLocale := normalizeLocale(p.DefaultLocale)
+	if owner.locale != nil && *owner.locale != "" {
+		defaultLocale = normalizeLocale(*owner.locale)
+	}
+	nodes, visibleDocs, err := s.loadSpaceTreeInputs(spaceID)
+	if err != nil {
+		return nil, err
+	}
+	projected, _ := projectVisibleSpaceTree(nodes, visibleDocs, p.OrganizationId, s.principal, owner.role, defaultLocale, requestedLocale)
+	folders, docs := 0, 0
+	for _, item := range projected {
+		if item.Kind == "folder" {
+			folders++
+		} else {
+			docs++
+		}
+	}
+	resp := coreapi.SpaceTreeResponse{
+		SpaceId:         spaceID,
+		ProjectId:       project,
+		DefaultLocale:   coreapi.Locale(defaultLocale),
+		RequestedLocale: requestedField,
+		Nodes:           projected,
+		Summary: coreapi.SpaceTreeSummary{
+			TotalNodes:    len(projected),
+			FolderCount:   folders,
+			DocumentCount: docs,
+		},
+		Authorization: spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, owner.role),
+	}
+	return &projectResponse{status: 200, body: resp}, nil
+}
+
+func (s *projectSession) createSpaceFolder(spaceID string) (*projectResponse, error) {
+	project, reject, err := s.spaceProject(spaceID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	owner, reject, err := s.loadSpace(spaceID, project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !canManageSpaceTree(owner.role) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || owner.lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	key, reject, err := s.idempotencyKey()
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	fingerprint := canonicalFingerprint(s.wire.body)
+	var storedFingerprint, storedNodeID, storedETag string
+	var storedBody []byte
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,node_id,response_body,response_etag FROM space_folder_create_requests
+ WHERE principal_id=$1 AND space_id=$2 AND request_key=$3 AND completed_at>clock_timestamp()-interval '24 hours'`,
+		s.principal, spaceID, key).Scan(&storedFingerprint, &storedNodeID, &storedBody, &storedETag)
+	if err == nil {
+		if storedFingerprint != fingerprint {
+			return problem("IDEMPOTENCY_KEY_REUSED"), nil
+		}
+		var original coreapi.SpaceNode
+		if err = json.Unmarshal(storedBody, &original); err != nil {
+			return nil, err
+		}
+		currentAuth := spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, owner.role)
+		if original.Authorization.Role != currentAuth.Role {
+			original.Authorization = currentAuth
+			if row, rowErr := scanSpaceNode(s.tx.QueryRow(s.ctx, selectSpaceNode+" WHERE n.id=$1 AND n.space_id=$2", storedNodeID, spaceID)); rowErr == nil {
+				storedETag = spaceNodeETag(row, currentAuth)
+			}
+		}
+		return &projectResponse{status: 201, body: original, etag: storedETag}, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+
+	body := s.wire.body
+	for k := range body {
+		if k != "name" && k != "slug" && k != "parentNodeId" && k != "position" {
+			return invalid(""), nil
+		}
+	}
+	name, reject := parseSpaceFolderName(body["name"])
+	if reject != nil {
+		return reject, nil
+	}
+	explicitSlug, reject := requestedContentSlug(body)
+	if reject != nil {
+		return reject, nil
+	}
+	parentID, reject := parseOptionalParentNodeID(body["parentNodeId"])
+	if reject != nil {
+		return reject, nil
+	}
+	var targetPos *int
+	if rawPos, hasPos := body["position"]; hasPos {
+		pos, posReject := parseSpacePosition(rawPos)
+		if posReject != nil {
+			return posReject, nil
+		}
+		targetPos = &pos
+	}
+	if reject, err = s.validateTargetParent(spaceID, "", "folder", parentID, 1); reject != nil || err != nil {
+		return reject, err
+	}
+	siblings, err := s.listSiblingNodes(spaceID, parentID, "")
+	if err != nil {
+		return nil, err
+	}
+	pos := len(siblings) + 1
+	if targetPos != nil {
+		if *targetPos > len(siblings)+1 {
+			return invalid("/position"), nil
+		}
+		pos = *targetPos
+	}
+
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM space_folder_create_requests WHERE principal_id=$1 AND space_id=$2 AND request_key=$3",
+		s.principal, spaceID, key); err != nil {
+		return nil, err
+	}
+	slug, err := s.allocateContentSlug(spaceID, name, "folder", explicitSlug)
+	if err != nil {
+		return nil, err
+	}
+	if pos <= len(siblings) {
+		if err = s.insertAndRenumberSiblings(spaceID, parentID, pos); err != nil {
+			return nil, err
+		}
+	}
+	id := newEntityID("f")
+	version := randomSecretToken()
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,document_id,metadata_version)
+ VALUES($1,$2,'folder',$3,$4,$5,$6,NULL,$7)`, id, spaceID, parentID, pos, name, slug, version); err != nil {
+		return contentSlugWriteError(err)
+	}
+	row, err := scanSpaceNode(s.tx.QueryRow(s.ctx, selectSpaceNode+" WHERE n.id=$1 AND n.space_id=$2", id, spaceID))
+	if err != nil {
+		return nil, err
+	}
+	auth := spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, owner.role)
+	created := spaceNodeOf(row, row.parent, row.position, auth)
+	tag := spaceNodeETag(row, auth)
+	data, _ := json.Marshal(created)
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_folder_create_requests(principal_id,space_id,request_key,fingerprint,node_id,response_body,response_etag)
+ VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, spaceID, key, fingerprint, id, data, tag); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 201, body: created, etag: tag}, nil
+}
+
+func (s *projectSession) updateSpaceNode(spaceID, nodeID string) (*projectResponse, error) {
+	project, reject, err := s.spaceProject(spaceID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	owner, reject, err := s.loadSpace(spaceID, project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !canManageSpaceTree(owner.role) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || owner.lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if !idPattern.MatchString(nodeID) {
+		return invalid("/nodeId"), nil
+	}
+	row, err := scanSpaceNode(s.tx.QueryRow(s.ctx, selectSpaceNode+" WHERE n.id=$1 AND n.space_id=$2 FOR UPDATE OF n", nodeID, spaceID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	nodeRole := owner.role
+	if row.kind == "document" {
+		docRow, reject, err := s.loadDocument(stringOrEmpty(row.documentID), true)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
+			return problem("FORBIDDEN"), nil
+		}
+		nodeRole = docRow.role()
+	}
+
+	auth := spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, nodeRole)
+	currentTag := spaceNodeETag(row, auth)
+	if reject = s.checkIfMatchETag(currentTag); reject != nil {
+		return reject, nil
+	}
+
+	body := s.wire.body
+	if len(body) == 0 {
+		return invalid(""), nil
+	}
+	for k := range body {
+		if k != "name" && k != "slug" && k != "parentNodeId" && k != "position" {
+			return invalid(""), nil
+		}
+	}
+
+	newName := row.name
+	if rawName, hasName := body["name"]; hasName {
+		if row.kind != "folder" {
+			return invalid("/name"), nil
+		}
+		parsed, reject := parseSpaceFolderName(rawName)
+		if reject != nil {
+			return reject, nil
+		}
+		newName = &parsed
+	}
+	newSlug := row.slug
+	if _, hasSlug := body["slug"]; hasSlug {
+		if row.kind != "folder" {
+			return invalid("/slug"), nil
+		}
+		parsed, reject := requestedContentSlug(body)
+		if reject != nil {
+			return reject, nil
+		}
+		newSlug = parsed
+	}
+
+	newParent := row.parent
+	hasParent := false
+	if rawParent, ok := body["parentNodeId"]; ok {
+		hasParent = true
+		parsedParent, reject := parseOptionalParentNodeID(rawParent)
+		if reject != nil {
+			return reject, nil
+		}
+		newParent = parsedParent
+	}
+
+	var reqPos *int
+	if rawPos, hasPos := body["position"]; hasPos {
+		parsedPos, reject := parseSpacePosition(rawPos)
+		if reject != nil {
+			return reject, nil
+		}
+		reqPos = &parsedPos
+	}
+
+	moving := parentKey(row.parent) != parentKey(newParent)
+	if moving {
+		height, err := s.spaceSubtreeHeight(spaceID, row.id)
+		if err != nil {
+			return nil, err
+		}
+		if reject, err = s.validateTargetParent(spaceID, row.id, row.kind, newParent, height); reject != nil || err != nil {
+			return reject, err
+		}
+	} else if hasParent && newParent != nil {
+		// Prevent probing a restricted hidden parent by passing its ID as parentNodeId.
+		if reject, err = s.validateTargetParent(spaceID, row.id, row.kind, newParent, 1); reject != nil || err != nil {
+			return reject, err
+		}
+	}
+
+	targetOthers, err := s.listSiblingNodes(spaceID, newParent, row.id)
+	if err != nil {
+		return nil, err
+	}
+	targetPos := row.position
+	if reqPos != nil {
+		if *reqPos > len(targetOthers)+1 {
+			return invalid("/position"), nil
+		}
+		targetPos = *reqPos
+	} else if moving {
+		targetPos = len(targetOthers) + 1
+	}
+
+	nameChanged := stringOrEmpty(newName) != stringOrEmpty(row.name)
+	slugChanged := stringOrEmpty(newSlug) != stringOrEmpty(row.slug)
+	if !moving && targetPos == row.position && !nameChanged && !slugChanged {
+		return s.spaceNodeResponse(row, auth, currentTag, p.OrganizationId)
+	}
+
+	if !moving && targetPos == row.position {
+		row.name = newName
+		row.slug = newSlug
+		row.version = randomSecretToken()
+		if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET name=$2,slug=$3,metadata_version=$4 WHERE id=$1`,
+			row.id, row.name, row.slug, row.version); err != nil {
+			return contentSlugWriteError(err)
+		}
+		return s.spaceNodeResponse(row, auth, spaceNodeETag(row, auth), p.OrganizationId)
+	}
+
+	if moving {
+		oldOthers, err := s.listSiblingNodes(spaceID, row.parent, row.id)
+		if err != nil {
+			return nil, err
+		}
+		if err = s.renumberSiblingGroup(spaceID, oldOthers, ""); err != nil {
+			return nil, err
+		}
+	}
+
+	merged := make([]treeSibling, 0, len(targetOthers)+1)
+	insertIdx := targetPos - 1
+	merged = append(merged, targetOthers[:insertIdx]...)
+	merged = append(merged, treeSibling{id: row.id, pos: targetPos})
+	merged = append(merged, targetOthers[insertIdx:]...)
+	if err = s.renumberSiblingGroup(spaceID, merged, row.id); err != nil {
+		return nil, err
+	}
+
+	row.parent = newParent
+	row.position = targetPos
+	row.name = newName
+	row.slug = newSlug
+	row.version = randomSecretToken()
+	if _, err = s.tx.Exec(s.ctx, `UPDATE space_nodes SET parent_node_id=$2,position=$3,name=$4,slug=$5,metadata_version=$6 WHERE id=$1`,
+		row.id, row.parent, row.position, row.name, row.slug, row.version); err != nil {
+		return contentSlugWriteError(err)
+	}
+	return s.spaceNodeResponse(row, auth, spaceNodeETag(row, auth), p.OrganizationId)
+}
+
+func (s *projectSession) spaceNodeResponse(row spaceNodeRow, auth coreapi.AuthorizationContext, tag, organization string) (*projectResponse, error) {
+	visibleParent := row.parent
+	effectivePos := row.position
+	if row.kind == "document" && row.documentID != nil {
+		defaultLocale, err := s.spaceDefaultLocale(row.space)
+		if err != nil {
+			return nil, err
+		}
+		placements, err := s.loadSpaceTreePlacements(row.space, organization, defaultLocale)
+		if err != nil {
+			return nil, err
+		}
+		if placement, ok := placements[*row.documentID]; ok {
+			visibleParent = placement.visibleParent
+			effectivePos = placement.position
+		}
+	}
+	return &projectResponse{status: 200, body: spaceNodeOf(row, visibleParent, effectivePos, auth), etag: tag}, nil
+}
+
+func (s *projectSession) nodeReferencedBySites(projectID, spaceID, nodeID string) (bool, error) {
+	var inSources bool
+	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(
+  SELECT 1 FROM site_sources ss
+  JOIN sites s ON s.id=ss.site_id
+  CROSS JOIN LATERAL jsonb_array_elements(ss.sources) AS elem
+  WHERE s.project_id=$1
+    AND elem->>'kind'='subtree'
+    AND elem->>'spaceId'=$2
+    AND elem->>'rootNodeId'=$3
+)`, projectID, spaceID, nodeID).Scan(&inSources); err != nil {
+		return false, err
+	}
+	if inSources {
+		return true, nil
+	}
+	var inNavigation bool
+	if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(
+  WITH RECURSIVE walk AS (
+    SELECT elem AS node,1 AS depth
+    FROM site_navigation sn
+    JOIN sites s ON s.id=sn.site_id
+    CROSS JOIN LATERAL jsonb_array_elements(sn.nodes) AS elem
+    WHERE s.project_id=$1
+    UNION ALL
+    SELECT child,w.depth+1
+    FROM walk w
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE WHEN jsonb_typeof(w.node->'children')='array'
+        THEN w.node->'children' ELSE '[]'::jsonb END
+    ) AS child
+    WHERE w.depth<32
+  )
+  SELECT 1 FROM walk
+  WHERE node->>'kind'='subtree'
+    AND node->>'spaceId'=$2
+    AND node->>'rootNodeId'=$3
+)`, projectID, spaceID, nodeID).Scan(&inNavigation); err != nil {
+		return false, err
+	}
+	return inNavigation, nil
+}
+
+func (s *projectSession) deleteSpaceFolder(spaceID, nodeID string) (*projectResponse, error) {
+	project, reject, err := s.spaceProject(spaceID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	owner, reject, err := s.loadSpace(spaceID, project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if !canManageSpaceTree(owner.role) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || owner.lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if !idPattern.MatchString(nodeID) {
+		return invalid("/nodeId"), nil
+	}
+	row, err := scanSpaceNode(s.tx.QueryRow(s.ctx, selectSpaceNode+" WHERE n.id=$1 AND n.space_id=$2 FOR UPDATE OF n", nodeID, spaceID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	nodeRole := owner.role
+	if row.kind == "document" {
+		docRow, reject, err := s.loadDocument(stringOrEmpty(row.documentID), false)
+		if reject != nil || err != nil {
+			return reject, err
+		}
+		if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("read")) {
+			return problem("NOT_FOUND"), nil
+		}
+		nodeRole = docRow.role()
+	}
+
+	auth := spaceNodeAuth(p.OrganizationId, s.principal, project, spaceID, nodeRole)
+	if reject = s.checkIfMatchETag(spaceNodeETag(row, auth)); reject != nil {
+		return reject, nil
+	}
+	if row.kind != "folder" {
+		return invalid("/nodeId"), nil
+	}
+
+	var hasChildren bool
+	if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM space_nodes WHERE space_id=$1 AND parent_node_id=$2)", spaceID, nodeID).Scan(&hasChildren); err != nil {
+		return nil, err
+	}
+	if hasChildren {
+		return problem("FOLDER_NOT_EMPTY"), nil
+	}
+
+	inUse, err := s.nodeReferencedBySites(project, spaceID, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	if inUse {
+		return problem("NODE_IN_USE"), nil
+	}
+
+	if _, err = s.tx.Exec(s.ctx, "DELETE FROM space_nodes WHERE id=$1 AND space_id=$2", nodeID, spaceID); err != nil {
+		return nil, err
+	}
+	remaining, err := s.listSiblingNodes(spaceID, row.parent, "")
+	if err != nil {
+		return nil, err
+	}
+	if err = s.renumberSiblingGroup(spaceID, remaining, ""); err != nil {
+		return nil, err
+	}
+	return &projectResponse{status: 204}, nil
+}

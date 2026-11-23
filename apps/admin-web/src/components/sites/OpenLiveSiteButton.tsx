@@ -39,6 +39,13 @@ export interface OpenLiveSiteButtonProps {
   variant?: "default" | "outline";
   /** Compact rows omit the URL/hint line but keep the same state semantics. */
   compact?: boolean;
+  /** Non-compact headers may suppress the raw-URL line (e.g. moved into meta). */
+  hideUrlLine?: boolean;
+  /**
+   * Hide the 复制链接 button where the same address is already copyable
+   * elsewhere in view (site header meta icon). Defaults to true.
+   */
+  showCopyLink?: boolean;
   /** Only set when a runtime health probe actually reported unhealthy. */
   runtimeWarning?: string | null;
   className?: string;
@@ -55,13 +62,17 @@ export function OpenLiveSiteButton({
   size = "sm",
   variant = "outline",
   compact = false,
+  hideUrlLine = false,
+  showCopyLink = true,
   runtimeWarning = null,
   className,
   testId,
 }: OpenLiveSiteButtonProps) {
   const view = liveSiteDescriptor(site);
+  const iconSize = size === "xs" ? 12 : 13;
   const hintId = `${useId()}-live-hint`;
   const [announcement, setAnnouncement] = useState("");
+  const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -73,17 +84,51 @@ export function OpenLiveSiteButton({
   const copy = async () => {
     if (!view.url) return;
     if (timer.current !== null) window.clearTimeout(timer.current);
-    const copied = await copyTextToClipboard(view.url);
+    const copiedOk = await copyTextToClipboard(view.url);
     setAnnouncement(
-      copied ? "已复制站点访问地址" : "无法访问剪贴板，请手动复制",
+      copiedOk ? "已复制站点访问地址" : "无法访问剪贴板，请手动复制",
     );
+    setCopied(copiedOk);
     timer.current = window.setTimeout(() => {
       setAnnouncement("");
+      setCopied(false);
       timer.current = null;
     }, 2000);
   };
 
   if (view.state === "ready") {
+    if (compact) {
+      return (
+        <div
+          className={cn(
+            "inline-flex shrink-0 items-center whitespace-nowrap",
+            className,
+          )}
+          data-testid={testId ?? "open-live-site"}
+          data-live-site-state={view.state}
+        >
+          <Button asChild variant={variant} size={size}>
+            <a
+              href={view.url ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={view.url ?? undefined}
+              aria-label={`访问真实站点：${view.url}`}
+              data-testid={liveSiteTestId(view.state, testId)}
+              onClick={(event) => event.stopPropagation()}
+            >
+              访问真实站点
+              <ConsoleIcon name="open_in_new" size={iconSize} />
+            </a>
+          </Button>
+          {runtimeWarning ? (
+            <StatusBadge tone="warning" className="ml-1.5">
+              运行时可能离线
+            </StatusBadge>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div
         className={cn("flex min-w-0 flex-col gap-1.5", className)}
@@ -99,30 +144,40 @@ export function OpenLiveSiteButton({
               title={view.url ?? undefined}
               aria-label={`访问真实站点：${view.url}`}
               data-testid={liveSiteTestId(view.state, testId)}
+              onClick={(event) => event.stopPropagation()}
             >
               访问真实站点
-              <ConsoleIcon name="open_in_new" size={13} />
+              <ConsoleIcon name="open_in_new" size={iconSize} />
             </a>
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size={size}
-            aria-label={`复制链接：${view.url}`}
-            onClick={() => void copy()}
-          >
-            <ConsoleIcon name="content_copy" size={13} />
-            复制链接
-          </Button>
+          {showCopyLink && (
+            <Button
+              type="button"
+              variant="ghost"
+              size={size}
+              aria-label={`复制链接：${view.url}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                void copy();
+              }}
+              className={cn(copied && "text-success-surface-foreground")}
+            >
+              <ConsoleIcon
+                name={copied ? "check" : "content_copy"}
+                size={iconSize}
+              />
+              {copied ? "已复制" : "复制链接"}
+            </Button>
+          )}
           {runtimeWarning ? (
             <StatusBadge tone="warning">运行时可能离线</StatusBadge>
           ) : null}
         </div>
-        {!compact ? (
+        {!hideUrlLine && (
           <p className="min-w-0 break-all text-xs text-muted-foreground">
             {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
           </p>
-        ) : null}
+        )}
         {runtimeWarning ? (
           <p className="min-w-0 break-words text-xs text-warning-surface-foreground">
             {runtimeWarning}
@@ -138,7 +193,12 @@ export function OpenLiveSiteButton({
   if (view.action === "entrypoints") {
     return (
       <div
-        className={cn("flex min-w-0 flex-col gap-1.5", className)}
+        className={cn(
+          compact
+            ? "inline-flex shrink-0 items-center whitespace-nowrap"
+            : "flex min-w-0 flex-col gap-1.5",
+          className,
+        )}
         data-testid={testId ?? "open-live-site"}
         data-live-site-state={view.state}
       >
@@ -147,11 +207,13 @@ export function OpenLiveSiteButton({
           variant={variant}
           size={size}
           disabled={!onOpenEntrypoints}
-          onClick={onOpenEntrypoints}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenEntrypoints?.();
+          }}
           data-testid={liveSiteTestId(view.state, testId)}
         >
           配置域名与入口
-          <ConsoleIcon name="arrow_forward" size={13} />
         </Button>
         {!compact ? (
           <p className="min-w-0 break-words text-xs text-warning-surface-foreground">
@@ -164,7 +226,12 @@ export function OpenLiveSiteButton({
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col gap-1.5", className)}
+      className={cn(
+        compact
+          ? "inline-flex shrink-0 items-center whitespace-nowrap"
+          : "flex min-w-0 flex-col gap-1.5",
+        className,
+      )}
       data-testid={testId ?? "open-live-site"}
       data-live-site-state={view.state}
     >
@@ -178,7 +245,7 @@ export function OpenLiveSiteButton({
         data-testid={liveSiteTestId(view.state, testId)}
       >
         访问真实站点
-        <ConsoleIcon name="open_in_new" size={13} />
+        <ConsoleIcon name="open_in_new" size={iconSize} />
       </Button>
       {!compact ? (
         <p

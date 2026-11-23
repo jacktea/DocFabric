@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from "react";
-import type { Organization, Project, OperatorUser } from "../../types.ts";
+import type {
+  OperatorUser,
+  Organization,
+  Project,
+  SpaceItem,
+} from "../../types.ts";
+import {
+  type ParsedProjectRoute,
+  type SpaceWorkspaceTab,
+} from "../../utils/projectRoutes.ts";
 import {
   DefaultDocumentService,
   HttpDocumentService,
-  type DocumentService,
 } from "../../services/documentService.ts";
 import {
   FixtureFaqService,
@@ -19,9 +27,28 @@ import { HttpSiteService } from "../../services/siteService.ts";
 import {
   DefaultSpaceService,
   HttpSpaceService,
-  type SpaceService,
 } from "../../services/spaceService.ts";
+import {
+  FixtureSnippetService,
+  HttpSnippetService,
+  type SnippetService,
+} from "../../services/snippetService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+  type AssetService,
+} from "../../services/assetService.ts";
+import {
+  FixtureApiDefinitionService,
+  HttpApiDefinitionService,
+  type ApiDefinitionService,
+} from "../../services/apiDefinitionService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
+import {
+  NAV_COUNTS_CHANGED_EVENT,
+  type NavCountKey,
+  type NavCountsChangedDetail,
+} from "../../utils/navCounts.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
@@ -35,49 +62,115 @@ interface ProjectAppShellProps {
   projects: Project[];
   user: OperatorUser;
   activeRoute: string;
+  parsedRoute?: ParsedProjectRoute;
   initialSwitcherOpen?: boolean;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
-  initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
+  initialSpaceTab?: SpaceWorkspaceTab;
+  onSyncRouteFromHash?: () => void;
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
   onOpenCreateProject?: () => void;
 }
 
-async function countAllFaqs(
-  service: FaqService,
-  projectId: string,
+/** 列表全量分页（limit=100 + cursor），徽标必须覆盖授权可见全集。 */
+async function countAllPages<T>(
+  fetchPage: (
+    cursor: string | null,
+  ) => Promise<{ items: T[]; nextCursor: string | null }>,
 ): Promise<number> {
   let cursor: string | null = null;
   let total = 0;
   do {
-    const page = await service.listFaqs(projectId, {
-      limit: 100,
-      cursor: cursor ?? undefined,
-    });
+    const page = await fetchPage(cursor);
     total += page.items.length;
     cursor = page.nextCursor;
   } while (cursor);
   return total;
 }
 
+async function countAllFaqs(
+  service: FaqService,
+  projectId: string,
+): Promise<number> {
+  return countAllPages((cursor) =>
+    service.listFaqs(projectId, {
+      limit: 100,
+      cursor: cursor ?? undefined,
+    }),
+  );
+}
+
 async function countAllMembers(
   service: TeamService,
   projectId: string,
 ): Promise<number> {
-  let cursor: string | null = null;
-  let total = 0;
-  do {
-    const page = await service.listProjectMembers(projectId, {
+  return countAllPages((cursor) =>
+    service.listProjectMembers(projectId, {
       limit: 100,
       cursor: cursor ?? undefined,
-    });
-    total += page.items.length;
-    cursor = page.nextCursor;
-  } while (cursor);
-  return total;
+    }),
+  );
+}
+
+async function countAllSnippets(
+  service: SnippetService,
+  projectId: string,
+): Promise<number> {
+  return countAllPages((cursor) =>
+    service.listSnippets(projectId, {
+      limit: 100,
+      cursor: cursor ?? undefined,
+    }),
+  );
+}
+
+async function countAllApiDefinitions(
+  service: ApiDefinitionService,
+  projectId: string,
+): Promise<number> {
+  return countAllPages((cursor) =>
+    service.listApiDefinitions(projectId, {
+      lifecycle: "all",
+      limit: 100,
+      cursor: cursor ?? undefined,
+    }),
+  );
+}
+
+/**
+ * 素材库总数不翻页：每个 Asset 只有一个主文件夹（或未分组），
+ * `listAssetFolders` 一次返回同权限范围的各文件夹计数与未分组计数。
+ */
+async function countAssets(
+  service: AssetService,
+  projectId: string,
+): Promise<number> {
+  const folders = await service.listAssetFolders(projectId);
+  return (
+    folders.items.reduce((sum, folder) => sum + folder.assetCount, 0) +
+    folders.ungroupedAssetCount
+  );
+}
+
+const ALL_NAV_COUNT_KEYS: readonly NavCountKey[] = [
+  "documents",
+  "faq",
+  "members",
+  "spaces",
+  "sites",
+  "snippets",
+  "assets",
+  "api",
+];
+
+interface NavCountLoad {
+  key: NavCountKey;
+  value: number;
+  /** 空间读取同时带回名称表，供“知识空间”路由标题使用。 */
+  spaces?: SpaceItem[];
 }
 
 export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
@@ -87,74 +180,172 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   projects,
   user,
   activeRoute,
+  parsedRoute,
   initialSwitcherOpen = false,
   initialCreateOpen = false,
   initialSpaceId = null,
-  initialSpaceTab = "overview",
+  initialSpaceTab = "workspace",
   registerSpaceSettingsLeave,
+  onSyncRouteFromHash,
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
   onOpenCreateProject,
 }) => {
-  // 侧栏计数只来自列表读取（文档/FAQ/成员/站点）：演示模式读 fixture 数据，
-  // 真实模式读接口，失败或无权时省略徽标，不回退到 fixtures 的常量。
+  // 侧栏计数只来自列表读取（文档/FAQ/复用内容/素材/API/成员/空间/站点）：
+  // 演示模式读 fixture 数据，真实模式读接口，失败或无权时省略徽标，
+  // 不回退到 fixtures 的常量。
   const [navCounts, setNavCounts] = useState<Record<string, number>>({});
-  // 空间列表创建成功后由 SpaceListView 广播；侧栏计数在 shell 层统一刷新，
-  // 不依赖路由切换（创建空间停留在列表页，activeRoute 不变）。
+  const [spacesList, setSpacesList] = useState<SpaceItem[]>([]);
+  // 空间列表创建成功后由 SpaceListView 广播全量刷新；内容资产的创建/归档
+  // 由 NAV_COUNTS_CHANGED_EVENT 带上受影响的键做局部刷新。
   const [countsVersion, setCountsVersion] = useState(0);
+  const projectId = currentProject.id;
+  const sitesLength = currentProject.sites?.length ?? 0;
+
+  const services = React.useMemo(() => {
+    if (!projectId) return null;
+    return {
+      documents: demo
+        ? new DefaultDocumentService()
+        : new HttpDocumentService(),
+      faqs: demo ? new FixtureFaqService() : new HttpFaqService(),
+      teams: demo ? new FixtureTeamService() : new HttpTeamService(),
+      spaces: demo
+        ? new DefaultSpaceService()
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS),
+      // 演示模式的站点挂在 project fixture 上；真实模式没有站点内联字段，
+      // 只能读站点上下文，读不到就不显示徽标。
+      sites: demo
+        ? null
+        : new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+      snippets: demo ? new FixtureSnippetService() : new HttpSnippetService(),
+      assets: demo ? new FixtureAssetService() : new HttpAssetService(),
+      apiDefinitions: demo
+        ? new FixtureApiDefinitionService()
+        : new HttpApiDefinitionService(),
+    };
+  }, [demo, projectId]);
+
+  const loadNavCount = React.useCallback(
+    async (key: NavCountKey): Promise<NavCountLoad> => {
+      if (!services) throw new Error("项目导航计数不可用");
+      switch (key) {
+        case "documents":
+          return {
+            key,
+            value: await services.documents
+              .listDocuments(projectId)
+              .then((result) => result.summary.total),
+          };
+        case "faq":
+          return { key, value: await countAllFaqs(services.faqs, projectId) };
+        case "members":
+          return {
+            key,
+            value: await countAllMembers(services.teams, projectId),
+          };
+        case "spaces": {
+          const result = await services.spaces.listSpaces(projectId);
+          return {
+            key,
+            value: result.summary.totalSpaces,
+            spaces: result.spaces,
+          };
+        }
+        case "sites": {
+          const value = services.sites
+            ? await services.sites
+                .load(projectId)
+                .then((context) => context.sites.length)
+            : sitesLength;
+          return { key, value };
+        }
+        case "snippets":
+          return {
+            key,
+            value: await countAllSnippets(services.snippets, projectId),
+          };
+        case "assets":
+          return { key, value: await countAssets(services.assets, projectId) };
+        case "api":
+          return {
+            key,
+            value: await countAllApiDefinitions(
+              services.apiDefinitions,
+              projectId,
+            ),
+          };
+      }
+    },
+    [services, projectId, sitesLength],
+  );
+
+  // 项目/演示模式切换：旧徽标立即清空，等新读取填充，避免跨项目串数。
+  useEffect(() => {
+    setNavCounts({});
+    setSpacesList([]);
+  }, [services]);
+
+  // 全量读取：首次进入项目、切项目与 spaces-changed 后刷新全部徽标。
+  useEffect(() => {
+    if (!services) return;
+    let alive = true;
+    void Promise.allSettled(ALL_NAV_COUNT_KEYS.map(loadNavCount)).then(
+      (settled) => {
+        if (!alive) return;
+        const next: Record<string, number> = {};
+        let nextSpaces: SpaceItem[] | undefined;
+        for (const result of settled) {
+          if (result.status !== "fulfilled") continue;
+          next[result.value.key] = result.value.value;
+          if (result.value.spaces) nextSpaces = result.value.spaces;
+        }
+        setNavCounts((previous) => ({ ...previous, ...next }));
+        if (nextSpaces) setSpacesList(nextSpaces);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [services, loadNavCount, countsVersion]);
+
+  // 内容资产在各自管理页内创建/归档后广播受影响的键，就地刷新徽标，
+  // 不要求用户刷新整页，也不因一次 FAQ 新建去重读素材/AI 等无关计数。
+  useEffect(() => {
+    if (!services) return;
+    let alive = true;
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<NavCountsChangedDetail>).detail;
+      const keys = detail?.keys?.length ? detail.keys : [...ALL_NAV_COUNT_KEYS];
+      void Promise.allSettled(keys.map(loadNavCount)).then((settled) => {
+        if (!alive) return;
+        const updates: Record<string, number> = {};
+        let nextSpaces: SpaceItem[] | undefined;
+        for (const result of settled) {
+          if (result.status !== "fulfilled") continue;
+          updates[result.value.key] = result.value.value;
+          if (result.value.spaces) nextSpaces = result.value.spaces;
+        }
+        if (Object.keys(updates).length > 0) {
+          setNavCounts((previous) => ({ ...previous, ...updates }));
+        }
+        if (nextSpaces) setSpacesList(nextSpaces);
+      });
+    };
+    window.addEventListener(NAV_COUNTS_CHANGED_EVENT, handler);
+    return () => {
+      alive = false;
+      window.removeEventListener(NAV_COUNTS_CHANGED_EVENT, handler);
+    };
+  }, [services, loadNavCount]);
+
   useEffect(() => {
     const refresh = () => setCountsVersion((value) => value + 1);
     window.addEventListener("docfabric:spaces-changed", refresh);
     return () =>
       window.removeEventListener("docfabric:spaces-changed", refresh);
   }, []);
-  const projectId = currentProject.id;
-  const sitesLength = currentProject.sites?.length ?? 0;
-  useEffect(() => {
-    let alive = true;
-    setNavCounts({});
-    if (!projectId) return;
-    const documents: DocumentService = demo
-      ? new DefaultDocumentService()
-      : new HttpDocumentService();
-    const faqs: FaqService = demo
-      ? new FixtureFaqService()
-      : new HttpFaqService();
-    const teams: TeamService = demo
-      ? new FixtureTeamService()
-      : new HttpTeamService();
-    const spaces: SpaceService = demo
-      ? new DefaultSpaceService()
-      : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS);
-    // 演示模式的站点挂在 project fixture 上；真实模式没有站点内联字段，
-    // 只能读站点上下文，读不到就不显示徽标。
-    const siteCount: Promise<number> = demo
-      ? Promise.resolve(sitesLength)
-      : new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS)
-          .load(projectId)
-          .then((context) => context.sites.length);
-    void Promise.allSettled([
-      documents.listDocuments(projectId).then((result) => result.summary.total),
-      countAllFaqs(faqs, projectId),
-      countAllMembers(teams, projectId),
-      spaces.listSpaces(projectId).then((result) => result.summary.totalSpaces),
-      siteCount,
-    ]).then(([documentCount, faqCount, memberCount, spaceCount, sites]) => {
-      if (!alive) return;
-      const next: Record<string, number> = {};
-      if (documentCount.status === "fulfilled")
-        next.documents = documentCount.value;
-      if (faqCount.status === "fulfilled") next.faq = faqCount.value;
-      if (memberCount.status === "fulfilled") next.members = memberCount.value;
-      if (spaceCount.status === "fulfilled") next.spaces = spaceCount.value;
-      if (sites.status === "fulfilled") next.sites = sites.value;
-      setNavCounts(next);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [demo, projectId, sitesLength, countsVersion]);
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);
@@ -171,6 +362,10 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     }
     drawerClose();
   };
+  const activeSpaceId = parsedRoute?.spaceId ?? initialSpaceId ?? null;
+  const activeSpaceName =
+    activeSpaceId && spacesList.find((s) => s.id === activeSpaceId)?.name;
+
   return (
     <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
       {/* 1. Global Top Bar */}
@@ -195,13 +390,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             : activeRoute === "sites"
               ? "发布站点"
               : activeRoute === "documents"
-                ? "文档"
+                ? parsedRoute?.deepLinkDocumentId
+                  ? "文档工作区"
+                  : "全部文档"
                 : activeRoute === "faq"
                   ? "FAQ"
                   : activeRoute === "api"
                     ? "API 定义"
                     : activeRoute === "spaces"
-                      ? "知识空间"
+                      ? activeSpaceName || "知识空间"
                       : activeRoute === "assets"
                         ? "素材库"
                         : activeRoute === "snippets"
@@ -269,11 +466,14 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           organizationName={currentOrg.name}
           demo={demo}
           activeRoute={activeRoute}
+          parsedRoute={parsedRoute}
           searchFocusRequest={searchFocusRequest}
           initialCreateOpen={initialCreateOpen}
-          initialSpaceId={initialSpaceId}
-          initialSpaceTab={initialSpaceTab}
+          initialSpaceId={activeSpaceId}
+          initialSpaceTab={parsedRoute?.spaceTab ?? initialSpaceTab}
+          writableSpaces={spacesList}
           registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+          onSyncRouteFromHash={onSyncRouteFromHash}
         />
       </div>
     </div>

@@ -374,7 +374,8 @@ try {
     await page.getByRole("button", { name: "连接并加载", exact: true }).click();
   };
   await page.goto(frontendBase + "/#/project/airplm/sites");
-  await page.getByText("需要登录以继续访问", { exact: true }).waitFor();
+  // P2-T056 appended a trailing period to the AsyncState auth-required copy.
+  await page.getByText("需要登录以继续访问。", { exact: true }).waitFor();
   await screenshot("auth-required");
   // Observe actual pending HTTP before allowing the real upstream response.
   await page.route(
@@ -569,8 +570,9 @@ try {
     .getByRole("button", { name: "返回发布站点列表", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "固定到总览 P3 真实帮助中心", exact: true })
+    .getByRole("button", { name: "更多操作：P3 真实帮助中心", exact: true })
     .click();
+  await page.getByRole("menuitem", { name: "固定到总览", exact: true }).click();
   await page.getByText("总览固定项已保存。", { exact: true }).waitFor();
   await page.getByLabel("搜索站点").fill("unmatched");
   await page.getByText("没有匹配的站点", { exact: false }).waitFor();
@@ -593,18 +595,25 @@ try {
   }
   await page.getByRole("button", { name: "刷新站点", exact: true }).click();
   await page
-    .getByRole("button", { name: "固定到总览 额外站点 0", exact: true })
+    .getByRole("button", { name: "更多操作：额外站点 0", exact: true })
     .click();
+  await page.getByRole("menuitem", { name: "固定到总览", exact: true }).click();
   await page.getByText("总览固定项已保存。", { exact: true }).waitFor();
   await page
-    .getByRole("button", { name: "固定到总览 额外站点 1", exact: true })
+    .getByRole("button", { name: "更多操作：额外站点 1", exact: true })
     .click();
+  await page.getByRole("menuitem", { name: "固定到总览", exact: true }).click();
   await page.getByText("总览固定项已保存。", { exact: true }).waitFor();
-  assert(
+  await page
+    .getByRole("button", { name: "更多操作：额外站点 2", exact: true })
+    .click();
+  assert.equal(
     await page
-      .getByRole("button", { name: "固定到总览 额外站点 2", exact: true })
-      .isDisabled(),
+      .getByRole("menuitem", { name: "固定到总览", exact: true })
+      .getAttribute("aria-disabled"),
+    "true",
   );
+  await page.keyboard.press("Escape");
   for (const width of [1440, 1024, 768]) {
     await page.setViewportSize({ width, height: 1000 });
     await screenshot("list-" + width);

@@ -33,6 +33,8 @@ export type BlockMenuIconName =
   | "snippet"
   | "file-text"
   | "external-link"
+  | "steps"
+  | "tabs"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -107,6 +109,10 @@ export function blockTypeIcon(
       return "image";
     case "attachment":
       return "paperclip";
+    case "steps":
+      return "steps";
+    case "tabs":
+      return "tabs";
     case "snippetRef":
       return "snippet";
     case "documentRef":
@@ -154,6 +160,8 @@ const INSERT_META: Record<
   image: { icon: "image", tone: "amber" },
   "image-upload": { icon: "image", tone: "amber" },
   attachment: { icon: "paperclip", tone: "sky" },
+  steps: { icon: "steps", tone: "indigo" },
+  tabs: { icon: "tabs", tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
 };
@@ -163,6 +171,8 @@ const COMMON_ORDER: readonly string[] = [
   "image-upload",
   "attachment",
   "table",
+  "steps",
+  "tabs",
   "snippetRef",
   "documentRef",
 ];

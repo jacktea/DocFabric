@@ -165,7 +165,7 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	base := "/sites/" + site
 	source := request("GET", base+"/sources", "axadmin", nil, nil)
 	want(source, 200, "")
-	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "collectionId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
+	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
 	snapshot := request("POST", base+"/publications", "axadmin", map[string]any{}, headers("snapshot"))
 	want(snapshot, 201, "")
 	pub := snapshot.body["publicationId"].(string)
@@ -405,7 +405,7 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	want(request("PUT", base+"/draft", "axadmin", draft, map[string]string{"If-Match": siteGet.etag}), 200, "")
 	exec(`INSERT INTO spaces(id,project_id,name,lifecycle) VALUES('axarch','axp','Archived','archived')`)
 	src := request("GET", base+"/sources", "axadmin", nil, nil)
-	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "collectionId": nil}, {"kind": "space", "label": "Archived", "spaceId": "axarch", "collectionId": nil}}}, map[string]string{"If-Match": src.etag}), 200, "")
+	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "rootNodeId": nil}, {"kind": "space", "label": "Archived", "spaceId": "axarch", "rootNodeId": nil}}}, map[string]string{"If-Match": src.etag}), 200, "")
 	snap := request("POST", base+"/publications", "axadmin", map[string]any{}, headers("archived-warning"))
 	want(snap, 201, "")
 	collection = base + "/publications/" + snap.body["publicationId"].(string) + "/builds"
@@ -417,10 +417,10 @@ func TestPublicationActivationIntegration(t *testing.T) {
 
 	// Navigation loss is an independent warning even with a visible source document.
 	src = request("GET", base+"/sources", "axadmin", nil, nil)
-	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "collectionId": nil}}}, map[string]string{"If-Match": src.etag}), 200, "")
+	want(request("PUT", base+"/sources", "axadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "axspace", "rootNodeId": nil}}}, map[string]string{"If-Match": src.etag}), 200, "")
 	exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('axunapproved','axp','axspace','m0')`)
 	nav := request("GET", base+"/navigation", "axadmin", nil, nil)
-	want(request("PUT", base+"/navigation", "axadmin", map[string]any{"nodes": []map[string]any{{"kind": "page", "nodeId": "axpage", "label": "Unapproved", "route": "/unapproved", "children": nil, "documentId": "axunapproved", "spaceId": nil, "collectionId": nil}}}, map[string]string{"If-Match": nav.etag}), 200, "")
+	want(request("PUT", base+"/navigation", "axadmin", map[string]any{"nodes": []map[string]any{{"kind": "page", "nodeId": "axpage", "label": "Unapproved", "route": "/unapproved", "children": nil, "documentId": "axunapproved", "spaceId": nil, "rootNodeId": nil}}}, map[string]string{"If-Match": nav.etag}), 200, "")
 	snap = request("POST", base+"/publications", "axadmin", map[string]any{}, headers("nav-warning"))
 	want(snap, 201, "")
 	if snap.body["summary"].(map[string]any)["navDroppedPages"] != float64(1) {

@@ -72,8 +72,6 @@ test("DocumentEditor secondary modals use ModalDialog panel body/footer instead 
   for (const title of [
     "提交精确修订审核",
     "归档当前语言文档",
-    "添加语言变体",
-    "添加到集合",
     "添加适用产品版本",
     "选择目标文档语言",
   ]) {
@@ -100,22 +98,25 @@ test("DocumentEditor secondary modals use ModalDialog panel body/footer instead 
       `Modal "${title}" must not set flushBody`,
     );
   }
+
+  for (const modalPath of [
+    "src/components/editor/AddLocaleVariantModal.tsx",
+    "src/components/editor/DuplicateDocumentModal.tsx",
+  ]) {
+    const modalSrc = readAdmin(modalPath);
+    assert.match(modalSrc, /layout="panel"/);
+    assert.doesNotMatch(modalSrc, /\bEditorModalFrame\b/);
+  }
 });
 
-test("Admin layout polish: padded RevisionReview Sections, auto-height multi-line Buttons, no nested FilterToolbar Cards, and no contract-gap prose", () => {
+test("Admin layout polish: padded RevisionReview Sections, auto-height multi-line Buttons, no nested FilterToolbar Cards, and no collection-picker prose", () => {
   const reviewSrc = readAdmin("src/components/editor/RevisionReview.tsx");
   assert.doesNotMatch(reviewSrc, /variant="flush"/);
   assert.doesNotMatch(reviewSrc, /✓ 已批准|↩ 已退回/);
 
   const docEditorSrc = readAdmin("src/components/editor/DocumentEditor.tsx");
-  const contextOccurLines = docEditorSrc
-    .split("\n")
-    .filter((line) => line.includes("context-occurrence"));
-  assert.equal(contextOccurLines.length, 2);
-  for (const line of contextOccurLines) {
-    assert.match(line, /\bh-auto\b/);
-    assert.match(line, /\bwhitespace-normal\b/);
-  }
+  assert.doesNotMatch(docEditorSrc, /collection_picker|add_locale_gap/);
+  assert.match(docEditorSrc, /editor-properties-location/);
 
   for (const pickerPath of [
     "src/components/editor/DocumentReferencePicker.tsx",

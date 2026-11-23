@@ -53,109 +53,54 @@ test("Space Management: Space list filtering, search and sorting", async () => {
   assert.equal(sortedRes.spaces[3].id, "space-ops-delivery");
 });
 
-test("Space Management: Acceptance Criterion 1 — Single Document Identity across Multiple Collections (No Duplication)", async () => {
+test("Space Management: Single-parent unified tree (folders and nested documents without duplication)", async () => {
   const service = new DefaultSpaceService();
 
-  // 获取用户指南空间内的文档
-  const docs = await service.getSpaceDocuments("space-user-guide");
-  const doc1 = docs.find((d) => d.id === "doc-1");
-  assert.ok(doc1, "doc-1 must exist");
+  const tree = await service.getSpaceTree("space-user-guide");
+  const doc1Node = tree.nodes.find((n) => n.documentId === "doc-1");
+  const doc6Node = tree.nodes.find((n) => n.documentId === "doc-6");
+  assert.ok(doc1Node, "doc-1 must appear once in tree");
+  assert.equal(doc1Node.parentNodeId, "f_identity_perms");
+  assert.ok(doc6Node, "doc-6 can live directly under doc-1");
+  assert.equal(doc6Node.parentNodeId, "doc-1");
 
-  // doc-1 同时属于 col-admin-guide 与 col-security-compliance
-  assert.equal(doc1.collections.length, 2);
-  const primary = doc1.collections.find((c) => c.isPrimary);
-  const secondary = doc1.collections.find((c) => !c.isPrimary);
-
-  assert.ok(primary, "Primary collection must exist");
-  assert.equal(primary.id, "col-admin-guide");
-  assert.equal(primary.name, "管理员指南");
-
-  assert.ok(secondary, "Secondary collection must exist");
-  assert.equal(secondary.id, "col-security-compliance");
-  assert.equal(secondary.name, "安全与合规");
-
-  // 跨集合展示时，doc-1 在两个集合内引用同一个文档 ID，不产生第二份文档实体
-  const colAdminDocs = docs.filter((d) =>
-    d.collections.some((c) => c.id === "col-admin-guide"),
+  // Moving doc-1 under f_empty_guide preserves single identity and uses If-Match ETag
+  const moved = await service.updateSpaceNode(
+    "space-user-guide",
+    doc1Node.nodeId,
+    { parentNodeId: "f_empty_guide", position: 1 },
+    doc1Node.etag,
   );
-  const colSecDocs = docs.filter((d) =>
-    d.collections.some((c) => c.id === "col-security-compliance"),
-  );
-
-  assert.ok(colAdminDocs.some((d) => d.id === "doc-1"));
-  assert.ok(colSecDocs.some((d) => d.id === "doc-1"));
-
-  // 切换主集合原子性：将 col-security-compliance 设为主集合
-  const updatedDoc = await service.updateDocumentMembership("doc-1", {
-    collectionIds: ["col-admin-guide", "col-security-compliance"],
-    primaryCollectionId: "col-security-compliance",
-  });
-
-  assert.equal(
-    updatedDoc.collections.find((c) => c.id === "col-security-compliance")
-      ?.isPrimary,
-    true,
-  );
-  assert.equal(
-    updatedDoc.collections.find((c) => c.id === "col-admin-guide")?.isPrimary,
-    false,
-  );
-
-  // 拒绝非法的 primaryCollectionId (不在 collectionIds 列表中的 ID)
-  await assert.rejects(
-    async () => {
-      await service.updateDocumentMembership("doc-1", {
-        collectionIds: ["col-admin-guide"],
-        primaryCollectionId: "col-non-existent",
-      });
-    },
-    { message: /422/ },
-  );
+  assert.equal(moved.parentNodeId, "f_empty_guide");
+  assert.notEqual(moved.etag, doc1Node.etag);
 });
 
-test("Space Management: Acceptance Criterion 2 — Removing Membership vs Archiving Document semantic distinction", async () => {
+test("Space Management: Moving node to root vs archiving Document semantic distinction", async () => {
   const service = new DefaultSpaceService();
 
-  // 1. 移除 membership：解除集合归属关系，但保留文档实体
-  const docBefore = await service.getSpaceDocuments("space-user-guide");
-  const doc1 = docBefore.find((d) => d.id === "doc-1")!;
-  assert.equal(doc1.collections.length, 2);
+  const treeBefore = await service.getSpaceTree("space-user-guide");
+  const doc1Node = treeBefore.nodes.find((n) => n.documentId === "doc-1")!;
 
-  // 从 col-security-compliance 移除 doc-1
-  const afterRemoveCol = await service.updateDocumentMembership("doc-1", {
-    collectionIds: ["col-admin-guide"],
-    primaryCollectionId: "col-admin-guide",
-  });
-
-  assert.equal(afterRemoveCol.collections.length, 1);
-  assert.equal(afterRemoveCol.collections[0].id, "col-admin-guide");
-  // 文档依然处于草稿编校状态，并未被删除或归档
-  assert.equal(afterRemoveCol.editorialState, "draft");
-
-  // 清空所有 membership：文档成为 Space 根节点的直接文档，依然存在
-  const rootDoc = await service.updateDocumentMembership("doc-1", {
-    collectionIds: [],
-    primaryCollectionId: null,
-  });
-  assert.equal(rootDoc.collections.length, 0);
-  assert.equal(rootDoc.editorialState, "draft");
-
-  const allDocs = await service.getSpaceDocuments("space-user-guide");
-  assert.ok(
-    allDocs.some((d) => d.id === "doc-1"),
-    "Document must remain in space after removing all memberships",
+  // Moving doc-1 to space root keeps it as draft without deleting or archiving
+  const movedRoot = await service.updateSpaceNode(
+    "space-user-guide",
+    doc1Node.nodeId,
+    { parentNodeId: null },
+    doc1Node.etag,
   );
+  assert.equal(movedRoot.parentNodeId, null);
+  assert.equal(movedRoot.editorialState, "draft");
 
-  // 2. 归档文档：明确冻结文档编校状态 (editorialState 变为 archived)
+  // Archiving doc-1 freezes editorialState to archived
   const archivedDoc = await service.archiveDocument("doc-1");
   assert.equal(archivedDoc.editorialState, "archived");
   assert.ok(archivedDoc.revisionText.includes("已归档"));
 });
 
-test("Space Management: Acceptance Criterion 3 — Collection has no ACL, Space Archive write restrictions strictly enforced", async () => {
+test("Space Management: Tree folders have no ACL, Space Archive write restrictions strictly enforced", async () => {
   const service = new DefaultSpaceService();
 
-  // 1. Collection 无独立 ACL：权限属于 Space/Document，Collection 纯用于组织目录
+  // 1. Folders have no independent ACL: permissions belong to Space/Document
   const spacePerms = await service.getSpacePermissions(
     "project-airplm",
     "space-user-guide",
@@ -166,6 +111,11 @@ test("Space Management: Acceptance Criterion 3 — Collection has no ACL, Space 
   // 2. 空间归档行为与写入限制
   const spaceBefore = await service.getSpace("space-user-guide");
   assert.equal(spaceBefore?.lifecycle, "active");
+
+  const treeBefore = await service.getSpaceTree("space-user-guide");
+  const emptyFolder = treeBefore.nodes.find(
+    (n) => n.nodeId === "f_empty_guide",
+  )!;
 
   // 归档 space-user-guide
   const archivedSpace = await service.archiveSpace("space-user-guide");
@@ -179,24 +129,39 @@ test("Space Management: Acceptance Criterion 3 — Collection has no ACL, Space 
     { message: /409: 已归档的知识空间禁止修改设置/ },
   );
 
-  // 归档后：新建集合被 409 拒绝
+  // 归档后：新建文件夹被 409 拒绝
   await assert.rejects(
     async () => {
-      await service.createCollection("space-user-guide", {
-        name: "新集合尝试",
+      await service.createSpaceFolder("space-user-guide", {
+        name: "新文件夹尝试",
       });
     },
-    { message: /409: 已归档的知识空间禁止新建集合/ },
+    { message: /409: 已归档的知识空间禁止新建文件夹/ },
   );
 
-  // 归档后：修改集合结构被 409 拒绝
+  // 归档后：修改目录树结构被 409 拒绝
   await assert.rejects(
     async () => {
-      await service.updateCollection("col-admin-guide", {
-        name: "集合改名尝试",
-      });
+      await service.updateSpaceNode(
+        "space-user-guide",
+        emptyFolder.nodeId,
+        { name: "文件夹改名尝试" },
+        emptyFolder.etag,
+      );
     },
-    { message: /409: 已归档的知识空间禁止修改集合结构/ },
+    { message: /409: 已归档的知识空间禁止修改目录树结构/ },
+  );
+
+  // 归档后：删除文件夹被 409 拒绝
+  await assert.rejects(
+    async () => {
+      await service.deleteSpaceFolder(
+        "space-user-guide",
+        emptyFolder.nodeId,
+        emptyFolder.etag,
+      );
+    },
+    { message: /409: 已归档的知识空间禁止删除文件夹/ },
   );
 
   // 归档后：修改权限模式被 409 拒绝
@@ -209,17 +174,6 @@ test("Space Management: Acceptance Criterion 3 — Collection has no ACL, Space 
       );
     },
     { message: /409: 已归档的知识空间禁止修改权限访问策略/ },
-  );
-
-  // 归档后：修改文档集合归属被 409 拒绝
-  await assert.rejects(
-    async () => {
-      await service.updateDocumentMembership("doc-1", {
-        collectionIds: [],
-        primaryCollectionId: null,
-      });
-    },
-    { message: /409: 已归档的知识空间禁止修改文档集合结构/ },
   );
 
   // 归档后读取仍然保持正常 (不可变历史保留)
@@ -257,37 +211,59 @@ test("Space Management: If-Match ETag concurrency precondition protection", asyn
   assert.notEqual(updated.etag, currentEtag);
 });
 
-test("Space Management: Collection hierarchy invariants and cycle prevention", async () => {
+test("Space Management: Unified tree hierarchy invariants, Folder-under-Document blocking, and empty folder deletion", async () => {
   const service = new DefaultSpaceService();
+  const tree = await service.getSpaceTree("space-user-guide");
+  const adminFolder = tree.nodes.find((n) => n.nodeId === "f_admin_guide")!;
+  const emptyFolder = tree.nodes.find((n) => n.nodeId === "f_empty_guide")!;
 
-  // 1. 集合不能将自身设为父级
-  await assert.rejects(
-    async () => {
-      await service.updateCollection("col-admin-guide", {
-        parentId: "col-admin-guide",
-      });
-    },
-    { message: /422: 集合不能将自身设为父级/ },
-  );
+  // 1. 节点不能将自身设为父级
+  await assert.rejects(async () => {
+    await service.updateSpaceNode(
+      "space-user-guide",
+      adminFolder.nodeId,
+      { parentNodeId: adminFolder.nodeId },
+      adminFolder.etag,
+    );
+  }, /422/);
 
-  // 2. 父级集合必须存在且同属于一个 Space
-  await assert.rejects(
-    async () => {
-      await service.createCollection("space-user-guide", {
-        name: "跨空间父级测试",
-        parentId: "col-api-auth", // 属于 space-dev-knowledge
-      });
-    },
-    { message: /422: 父级集合不存在或不属于同一知识空间/ },
-  );
+  // 2. 文件夹禁止放入文档节点之下
+  await assert.rejects(async () => {
+    await service.createSpaceFolder("space-user-guide", {
+      name: "非法文件夹",
+      parentNodeId: "doc-1",
+    });
+  }, /422/);
 
-  // 3. 正常创建子集合并自动计算 1-based position
-  const subCol = await service.createCollection("space-user-guide", {
-    name: "新子集合",
-    parentId: "col-admin-guide",
+  // 3. 父节点必须同属于一个 Space
+  await assert.rejects(async () => {
+    await service.createSpaceFolder("space-user-guide", {
+      name: "跨空间父级测试",
+      parentNodeId: "f_api_auth",
+    });
+  }, /422/);
+
+  // 4. 正常创建子文件夹并自动计算 1-based position
+  const subFolder = await service.createSpaceFolder("space-user-guide", {
+    name: "新子文件夹",
+    parentNodeId: "f_admin_guide",
   });
-  assert.equal(subCol.parentId, "col-admin-guide");
-  assert.ok(subCol.position && subCol.position >= 1);
+  assert.equal(subFolder.parentNodeId, "f_admin_guide");
+  assert.ok(subFolder.position >= 1);
+
+  // 5. 非空文件夹禁止删除，空文件夹可删除
+  await assert.rejects(async () => {
+    await service.deleteSpaceFolder(
+      "space-user-guide",
+      adminFolder.nodeId,
+      adminFolder.etag,
+    );
+  }, /409/);
+  await service.deleteSpaceFolder(
+    "space-user-guide",
+    emptyFolder.nodeId,
+    emptyFolder.etag,
+  );
 });
 
 test("Space Management: Space permissions mode and direct grants management", async () => {

@@ -35,6 +35,9 @@ test("Core API adaptCoreProject domain model to UI view model mapping", () => {
   assert.equal(uiProject.code, "AE"); // AirPLM Enterprise -> AE
   assert.equal(uiProject.status, "active");
   assert.ok(uiProject.description.includes("zh-CN"));
+  // Project 契约只给 defaultProductVersionId，没有版本 key/名称。
+  // 不得把「是否配置默认产品版本」伪造成 version 标签（曾挤占侧栏与卡片）。
+  assert.equal(uiProject.version, "");
 
   // 验证单字代号派生
   const singleWordCore: CoreProject = {

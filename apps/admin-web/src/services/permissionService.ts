@@ -820,7 +820,7 @@ export class FixturePermissionService implements PermissionService {
         "fixture",
       );
     }
-    // Document scope never accepts team grants (Collections/teams cannot form
+    // Document scope never accepts team grants (Folders/teams cannot form
     // per-document ACLs).
     if (teamId && kind === "document") {
       throw permissionHttpError(

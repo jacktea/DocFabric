@@ -1,14 +1,9 @@
 import React from "react";
-import type {
-  SpaceItem,
-  CollectionItem,
-  DocumentFilterParams,
-} from "../../types.ts";
+import type { SpaceItem, DocumentFilterParams } from "../../types.ts";
 import { FilterToolbar } from "../patterns/index.ts";
 
 interface DocumentToolbarProps {
   spaces: SpaceItem[];
-  collections: CollectionItem[];
   filters: DocumentFilterParams;
   onFilterChange: (filters: Partial<DocumentFilterParams>) => void;
   onResetFilters: () => void;
@@ -24,14 +19,12 @@ const DEMO_OWNER_OPTIONS = ["李文华", "刘芳", "王敏", "陈晨", "研发�
 
 export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
   spaces,
-  collections,
   filters,
   onFilterChange,
   onResetFilters,
   versionOptions,
   ownerDirectory = true,
 }) => {
-  const isSpaceSelected = Boolean(filters.spaceId && filters.spaceId !== "all");
   const versions = versionOptions ?? DEMO_VERSION_OPTIONS;
   const ownerOptions = ownerDirectory ? DEMO_OWNER_OPTIONS : [];
 
@@ -45,7 +38,7 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
         filters.search ||
         [
           filters.spaceId,
-          filters.collectionId,
+          filters.subtreeRootNodeId,
           filters.editorialState,
           filters.version,
           filters.audience,
@@ -64,26 +57,13 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
           onChange: (val) => {
             onFilterChange({
               spaceId: val,
-              collectionId: "all",
+              subtreeRootNodeId: undefined,
             });
           },
           options: [
             { value: "all", label: "全部空间" },
             ...spaces.map((s) => ({ value: s.id, label: s.name })),
           ],
-        },
-        {
-          label: "集合",
-          id: "filter-collection",
-          disabled: !isSpaceSelected,
-          value: isSpaceSelected ? (filters.collectionId ?? "all") : "",
-          onChange: (val) => onFilterChange({ collectionId: val }),
-          options: !isSpaceSelected
-            ? [{ value: "", label: "请先选空间" }]
-            : [
-                { value: "all", label: "全部集合" },
-                ...collections.map((c) => ({ value: c.id, label: c.name })),
-              ],
         },
         {
           id: "document-filter-2",

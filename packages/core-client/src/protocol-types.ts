@@ -23,12 +23,26 @@ export function protocolTypes(
     },
     body: { ...revision, expectedWorkingCopyVersion: "wc-1" },
   });
-  void client.PATCH("/documents/{documentId}", {
+  void client.PATCH("/spaces/{spaceId}/nodes/{nodeId}", {
+    params: {
+      path: { spaceId: "space-1", nodeId: "doc-1" },
+      header: { "If-Match": '"node-1"' },
+    },
+    body: { parentNodeId: null, position: 1 },
+  });
+  void client.POST("/documents/{documentId}/duplicate", {
     params: {
       path: { documentId: "doc-1" },
-      header: { "If-Match": '"doc-1"' },
+      header: { "Idempotency-Key": "dup-intent" },
     },
-    body: { collectionIds: [], primaryCollectionId: null },
+    body: { targetSpaceId: "space-2", localeMode: "all" },
+  });
+  void client.POST("/documents/{documentId}/variants", {
+    params: {
+      path: { documentId: "doc-1" },
+      header: { "Idempotency-Key": "var-intent" },
+    },
+    body: { locale: "zh", title: "用户指南" },
   });
   void client.GET("/projects", {
     params: {

@@ -9,6 +9,7 @@ import {
   createFaqEditorExtensions,
   MARKDOWN_INPUT_PRIORITIES,
   toKdocInput,
+  type EditorBlockRestriction,
 } from "../../src/core/index.ts";
 
 /**
@@ -16,10 +17,17 @@ import {
  * draftHistoryAndIds 插件链：每次键入逐字符走 handleTextInput，支持回车、
  * 中文 IME compositionend、Backspace undoInputRule，并用 tiptapToKdoc 验证 KDoc 合法性。
  */
-function createHeadlessSession(initialDoc?: JSONContent, faqMode = false) {
+function createHeadlessSession(
+  initialDoc?: JSONContent,
+  faqMode = false,
+  restriction?: EditorBlockRestriction,
+) {
   const extensions = faqMode
     ? createFaqEditorExtensions({ hostHooks: { ensureTrailingBlock: true } })
-    : createEditorExtensions({ hostHooks: { ensureTrailingBlock: true } });
+    : createEditorExtensions({
+        hostHooks: { ensureTrailingBlock: true },
+        ...(restriction ? { restriction } : {}),
+      });
   const editor = new Editor({
     extensions,
     content: initialDoc ?? {
@@ -310,16 +318,22 @@ test("Step 1: Backspace right after '# ' undoes heading back to '# '", () => {
   assert.equal(session.state.doc.firstChild?.textContent, "# ");
 });
 
-test("Step 1: FAQ restricted schema ignores disallowed heading/taskList rules safely", () => {
+test("Step 1: FAQ shares document rules; an even narrower schema degrades safely", () => {
+  // 2026-11-23：FAQ 答案已放开标题/任务列表（与文档同一可写块集合）。
   const faq = createHeadlessSession(undefined, true);
-  faq.typeText("# 不应变标题");
-  assert.equal(faq.toKdoc().content[0].type, "paragraph");
+  faq.typeText("# 常见问题标题");
+  assert.equal(faq.toKdoc().content[0].type, "heading");
 
   const faqTask = createHeadlessSession(undefined, true);
-  faqTask.typeText("- [ ] 退回无序或文本");
-  const kdoc = faqTask.toKdoc();
-  // FAQ 不允许 taskList，所以只会保留 bulletList 内的 "[ ] 退回无序或文本"
-  assert.equal(kdoc.content[0].type, "bulletList");
+  faqTask.typeText("- [ ] 待办步骤");
+  assert.equal(faqTask.toKdoc().content[0].type, "taskList");
+
+  // 更窄的受限 schema（只有段落）继续安全跳过缺失节点的规则。
+  const narrowed = createHeadlessSession(undefined, false, {
+    containers: ["paragraph"],
+  });
+  narrowed.typeText("# 不应变标题");
+  assert.equal(narrowed.toKdoc().content[0].type, "paragraph");
 });
 
 test("Step 2: fenced code blocks (```lang / ~~~lang) convert on Space or Enter and stay literal inside", () => {
@@ -400,7 +414,7 @@ test("Step 2: callout (:::info/tip/warning/danger) wraps paragraph and prevents 
   assert.equal(k2.content[0].content?.[1]?.type, "paragraph");
 });
 
-test("Step 2: Backspace undoInputRule reverts wrapped blocks and horizontal rule; FAQ skips horizontalRule", () => {
+test("Step 2: Backspace undoInputRule reverts wrapped blocks and horizontal rule; FAQ shares the divider rule", () => {
   const bullet = createHeadlessSession();
   bullet.typeText("- ");
   assert.equal(bullet.state.doc.firstChild?.type.name, "bulletList");
@@ -423,10 +437,11 @@ test("Step 2: Backspace undoInputRule reverts wrapped blocks and horizontal rule
   assert.equal(hrEnter.state.doc.firstChild?.type.name, "paragraph");
   assert.equal(hrEnter.state.doc.firstChild?.textContent, "---");
 
+  // 2026-11-23：FAQ 答案放开水平分隔线（与文档编辑同一可写块集合）。
   const faq = createHeadlessSession(undefined, true);
   faq.typeText("---");
   faq.pressKey("Enter");
-  assert.equal(faq.toKdoc().content[0].type, "paragraph");
+  assert.equal(faq.toKdoc().content[0].type, "divider");
 });
 
 test("Step 3: inline marks convert in priority order and work adjacent to Chinese prose", () => {

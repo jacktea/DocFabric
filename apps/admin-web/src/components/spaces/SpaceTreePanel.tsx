@@ -1,0 +1,837 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
+import { StatusBadge } from "../patterns/index.ts";
+import type { EditorialState, SpaceTreeNodeItem } from "../../types.ts";
+import {
+  buildSpaceTree,
+  collectAncestorIds,
+  computeDropMove,
+  computeKeyboardMove,
+  filterSpaceTree,
+  flattenVisibleSpaceTree,
+  nodeLabel,
+  type DropPlacement,
+} from "./spaceTreeModel.ts";
+
+const STATE_DOT_CLASS: Record<EditorialState, string> = {
+  draft: "bg-warning",
+  in_review: "bg-info",
+  approved: "bg-success",
+  archived: "bg-muted-foreground",
+};
+
+const STATE_TITLE: Record<EditorialState, string> = {
+  draft: "草稿",
+  in_review: "审核中",
+  approved: "已批准",
+  archived: "已归档",
+};
+
+export interface TreeConflictBanner {
+  message: string;
+  intentSummary: string;
+}
+
+interface SpaceTreePanelProps {
+  nodes: SpaceTreeNodeItem[];
+  selectedNodeId: string | null;
+  activeLocale: string;
+  availableLocales: string[];
+  canManageTree: boolean;
+  canCreateDocument: boolean;
+  readOnlyHint?: string;
+  treeConflict?: TreeConflictBanner | null;
+  actionFeedback?: string | null;
+  onClearFeedback?: () => void;
+  onRefreshTree: () => void;
+  onChangeTreeLocale?: (locale: string) => void;
+  onSelectNode: (node: SpaceTreeNodeItem) => void;
+  onCreateDocument: (parentNodeId: string | null) => void;
+  onCreateFolder: (parentNodeId: string | null) => void;
+  onRenameFolder: (node: SpaceTreeNodeItem) => void;
+  onRequestMoveModal: (node: SpaceTreeNodeItem) => void;
+  onMoveNodeDirect: (
+    node: SpaceTreeNodeItem,
+    parentNodeId: string | null,
+    position: number,
+    intentSummary: string,
+  ) => void;
+  onDeleteFolder: (node: SpaceTreeNodeItem, hasChildren: boolean) => void;
+  onDuplicateDocument: (node: SpaceTreeNodeItem) => void;
+  onOpenReview: (node: SpaceTreeNodeItem) => void;
+  onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
+  className?: string;
+}
+
+export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
+  nodes,
+  selectedNodeId,
+  activeLocale,
+  canManageTree,
+  canCreateDocument,
+  readOnlyHint,
+  treeConflict,
+  actionFeedback,
+  onClearFeedback,
+  onRefreshTree,
+  onSelectNode,
+  onCreateDocument,
+  onCreateFolder,
+  onRenameFolder,
+  onRequestMoveModal,
+  onMoveNodeDirect,
+  onDeleteFolder,
+  onDuplicateDocument,
+  onOpenReview,
+  onCopyDocumentLink,
+  className = "",
+}) => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    for (const id of collectAncestorIds(nodes, selectedNodeId)) {
+      initial.add(id);
+    }
+    return initial;
+  });
+  const [dragNodeId, setDragNodeId] = useState<string | null>(null);
+  const [dropHint, setDropHint] = useState<{
+    targetId: string;
+    placement: DropPlacement;
+    allowed: boolean;
+  } | null>(null);
+  const [localHint, setLocalHint] = useState<string | null>(null);
+
+  // 当选中节点变更时，自动展开其全部祖先路径
+  useEffect(() => {
+    if (!selectedNodeId) return;
+    const ancestors = collectAncestorIds(nodes, selectedNodeId);
+    if (ancestors.length === 0) return;
+    setExpandedIds((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const id of ancestors) {
+        if (!next.has(id)) {
+          next.add(id);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [nodes, selectedNodeId]);
+
+  const { filteredNodes, autoExpandedIds } = useMemo(
+    () => filterSpaceTree(nodes, searchQuery),
+    [nodes, searchQuery],
+  );
+
+  const effectiveExpanded = useMemo(() => {
+    if (!searchQuery.trim()) return expandedIds;
+    return new Set([...expandedIds, ...autoExpandedIds]);
+  }, [expandedIds, autoExpandedIds, searchQuery]);
+
+  const branches = useMemo(
+    () => buildSpaceTree(filteredNodes),
+    [filteredNodes],
+  );
+
+  const rows = useMemo(
+    () => flattenVisibleSpaceTree(branches, effectiveExpanded),
+    [branches, effectiveExpanded],
+  );
+
+  const childCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const n of nodes) {
+      if (n.parentNodeId) {
+        map.set(n.parentNodeId, (map.get(n.parentNodeId) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [nodes]);
+
+  const toggleExpand = (nodeId: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
+      return next;
+    });
+  };
+
+  const handleKeyboardAction = (
+    node: SpaceTreeNodeItem,
+    action: "up" | "down" | "indent" | "outdent",
+  ) => {
+    const plan = computeKeyboardMove(nodes, node.nodeId, action);
+    if (!plan.allowed) {
+      setLocalHint(plan.reason ?? "当前无法执行该位置调整");
+      return;
+    }
+    setLocalHint(null);
+    const labelMap = {
+      up: "上移",
+      down: "下移",
+      indent: "缩进为子级",
+      outdent: "提升一级",
+    };
+    onMoveNodeDirect(
+      node,
+      plan.parentNodeId,
+      plan.position,
+      `将「${nodeLabel(node)}」${labelMap[action]}`,
+    );
+  };
+
+  const resolveDragOverPlacement = (
+    e: React.DragEvent<HTMLDivElement>,
+    target: SpaceTreeNodeItem,
+  ): { placement: DropPlacement; allowed: boolean } | null => {
+    if (!dragNodeId || dragNodeId === target.nodeId) return null;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+    let preferred: DropPlacement =
+      ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
+
+    const dragNode = nodes.find((n) => n.nodeId === dragNodeId);
+    // 严格约束：拖动 Folder 经过 Document 主体时，不提供“移入子级”高亮，仅试探前后插入线
+    if (
+      dragNode?.kind === "folder" &&
+      target.kind === "document" &&
+      preferred === "inside"
+    ) {
+      preferred = ratio < 0.5 ? "before" : "after";
+    }
+
+    const plan = computeDropMove(nodes, dragNodeId, target.nodeId, preferred);
+    return { placement: preferred, allowed: plan.allowed };
+  };
+
+  const handleDrop = (
+    e: React.DragEvent<HTMLDivElement>,
+    target: SpaceTreeNodeItem,
+  ) => {
+    e.preventDefault();
+    if (!dragNodeId || !canManageTree) {
+      setDragNodeId(null);
+      setDropHint(null);
+      return;
+    }
+    const dragNode = nodes.find((n) => n.nodeId === dragNodeId);
+    const resolved = resolveDragOverPlacement(e, target);
+    setDragNodeId(null);
+    setDropHint(null);
+    if (!dragNode || !resolved || !resolved.allowed) {
+      if (dragNode?.kind === "folder" && target.kind === "document") {
+        setLocalHint("文件夹不能放入文档之下");
+      }
+      return;
+    }
+    const plan = computeDropMove(
+      nodes,
+      dragNode.nodeId,
+      target.nodeId,
+      resolved.placement,
+    );
+    if (!plan.allowed) {
+      setLocalHint(plan.reason ?? "无法移动到目标位置");
+      return;
+    }
+    setLocalHint(null);
+    const placementCopy =
+      resolved.placement === "inside"
+        ? `移入「${nodeLabel(target)}」之下`
+        : resolved.placement === "before"
+          ? `移动到「${nodeLabel(target)}」之前`
+          : `移动到「${nodeLabel(target)}」之后`;
+    onMoveNodeDirect(
+      dragNode,
+      plan.parentNodeId,
+      plan.position,
+      `将「${nodeLabel(dragNode)}」${placementCopy}`,
+    );
+  };
+
+  return (
+    <aside
+      aria-label="空间目录树"
+      data-testid="space-tree-panel"
+      className={cn(
+        "flex h-full w-full lg:w-72 shrink-0 flex-col border-r border-border bg-muted/25 select-none",
+        className,
+      )}
+    >
+      {/* 顶部搜索与快捷创建 */}
+      <div className="border-b border-border p-3">
+        <TooltipProvider delayDuration={150}>
+          <div className="relative flex items-center gap-1">
+            <div className="relative min-w-0 flex-1">
+              <ConsoleIcon
+                name="search"
+                size={14}
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                aria-label="搜索空间目录"
+                placeholder="过滤目录…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-8 pl-8 pr-7 text-xs"
+              />
+              {searchQuery && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="清空目录过滤"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                >
+                  <ConsoleIcon name="close" size={12} />
+                </Button>
+              )}
+            </div>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={!canCreateDocument}
+                    aria-label="新建文档"
+                    onClick={() => onCreateDocument(null)}
+                    data-testid="tree-new-document"
+                  >
+                    <ConsoleIcon name="file_plus" size={14} />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {!canCreateDocument
+                  ? (readOnlyHint ?? "只读或已归档状态不可新建")
+                  : "新建文档"}
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    disabled={!canManageTree}
+                    aria-label="新建文件夹"
+                    onClick={() => onCreateFolder(null)}
+                    data-testid="tree-new-folder"
+                  >
+                    <ConsoleIcon name="create_new_folder" size={14} />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {!canManageTree
+                  ? (readOnlyHint ?? "只读或已归档状态不可新建")
+                  : "新建文件夹"}
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="刷新目录树"
+                  onClick={onRefreshTree}
+                  className="shrink-0"
+                >
+                  <ConsoleIcon name="refresh" size={14} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                刷新目录树（同步他人最新改动）
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
+      </div>
+
+      {/* 412 冲突恢复与提示 */}
+      {treeConflict && (
+        <Alert
+          variant="destructive"
+          role="alert"
+          className="rounded-none border-x-0 border-t-0 py-2.5"
+          data-testid="tree-conflict-alert"
+        >
+          <ConsoleIcon name="error" size={15} />
+          <AlertDescription className="space-y-1.5 text-xs">
+            <p className="font-medium">{treeConflict.message}</p>
+            <p className="text-muted-foreground">
+              已保留操作意图：{treeConflict.intentSummary}
+            </p>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={onRefreshTree}
+            >
+              <ConsoleIcon name="refresh" size={12} />
+              刷新最新目录树
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {(localHint || actionFeedback) && (
+        <Alert
+          role="status"
+          className="rounded-none border-x-0 border-t-0 bg-accent/50 py-2"
+        >
+          <ConsoleIcon name="info" size={14} />
+          <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+            <span>{localHint || actionFeedback}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="关闭提示"
+              onClick={() => {
+                setLocalHint(null);
+                onClearFeedback?.();
+              }}
+            >
+              <ConsoleIcon name="close" size={12} />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* 树节点主体 */}
+      <div className="flex-1 overflow-y-auto px-2 py-2">
+        {rows.length === 0 ? (
+          <div className="px-3 py-8 text-center text-xs text-muted-foreground">
+            {searchQuery.trim()
+              ? "未找到匹配的文档或文件夹"
+              : "当前空间暂无文档与文件夹"}
+          </div>
+        ) : (
+          <ul role="tree" aria-label="空间内容目录树" className="space-y-0.5">
+            {rows.map(({ node, depth, hasChildren }) => {
+              const isSelected = selectedNodeId === node.nodeId;
+              const isExpanded = effectiveExpanded.has(node.nodeId);
+              const title = nodeLabel(node);
+              const isFolder = node.kind === "folder";
+              const isDropTarget = dropHint?.targetId === node.nodeId;
+              const dropInside =
+                isDropTarget &&
+                dropHint.placement === "inside" &&
+                dropHint.allowed;
+              const dropBefore =
+                isDropTarget &&
+                dropHint.placement === "before" &&
+                dropHint.allowed;
+              const dropAfter =
+                isDropTarget &&
+                dropHint.placement === "after" &&
+                dropHint.allowed;
+              const hasAnyHistoryOrReview =
+                node.kind === "document" &&
+                node.variants.some(
+                  (v) =>
+                    v.editorialState === "in_review" ||
+                    v.reviewRevision !== null ||
+                    v.approvedRevision !== null,
+                );
+
+              return (
+                <li
+                  key={node.nodeId}
+                  role="treeitem"
+                  aria-level={depth}
+                  aria-selected={isSelected}
+                  aria-expanded={hasChildren ? isExpanded : undefined}
+                  data-testid={`tree-node-${node.nodeId}`}
+                >
+                  <div
+                    draggable={canManageTree}
+                    onDragStart={(e) => {
+                      if (!canManageTree) {
+                        e.preventDefault();
+                        return;
+                      }
+                      setDragNodeId(node.nodeId);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", node.nodeId);
+                    }}
+                    onDragEnd={() => {
+                      setDragNodeId(null);
+                      setDropHint(null);
+                    }}
+                    onDragOver={(e) => {
+                      if (!canManageTree || !dragNodeId) return;
+                      e.preventDefault();
+                      const resolved = resolveDragOverPlacement(e, node);
+                      if (resolved) {
+                        e.dataTransfer.dropEffect = resolved.allowed
+                          ? "move"
+                          : "none";
+                        setDropHint({
+                          targetId: node.nodeId,
+                          placement: resolved.placement,
+                          allowed: resolved.allowed,
+                        });
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dropHint?.targetId === node.nodeId) {
+                        setDropHint(null);
+                      }
+                    }}
+                    onDrop={(e) => handleDrop(e, node)}
+                    style={{ paddingLeft: `${(depth - 1) * 14 + 4}px` }}
+                    className={cn(
+                      "group relative flex min-h-8 items-center gap-1 rounded-md pr-1 text-[13px] transition-colors",
+                      isSelected
+                        ? "bg-accent text-accent-foreground font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                        : "text-foreground/90 hover:bg-secondary/80",
+                      dropInside && "ring-2 ring-primary bg-primary/10",
+                      dropBefore && "border-t-2 border-primary",
+                      dropAfter && "border-b-2 border-primary",
+                    )}
+                  >
+                    {/* 展开/收起按钮 */}
+                    {hasChildren ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={
+                          isExpanded ? `收起 ${title}` : `展开 ${title}`
+                        }
+                        className="size-5 shrink-0 text-muted-foreground"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpand(node.nodeId);
+                        }}
+                      >
+                        <ConsoleIcon
+                          name={isExpanded ? "expand_more" : "chevron_right"}
+                          size={13}
+                        />
+                      </Button>
+                    ) : (
+                      <span
+                        className="inline-block w-5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    {/* 主选择区 */}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-current={isSelected ? "page" : undefined}
+                      onClick={() => onSelectNode(node)}
+                      className={cn(
+                        "h-auto min-h-7 min-w-0 flex-1 justify-start gap-1.5 px-1 py-1 text-left font-normal hover:bg-transparent",
+                        isSelected && "font-semibold text-accent-foreground",
+                      )}
+                    >
+                      <ConsoleIcon
+                        name={
+                          isFolder
+                            ? isExpanded
+                              ? "folder_open"
+                              : "folder"
+                            : "article"
+                        }
+                        size={15}
+                        className={cn(
+                          "shrink-0",
+                          isFolder ? "text-primary" : "text-muted-foreground",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "truncate",
+                          node.missingRequestedLocale &&
+                            "text-muted-foreground",
+                        )}
+                        title={title}
+                      >
+                        {title}
+                      </span>
+                      {node.missingRequestedLocale && (
+                        <StatusBadge
+                          tone="neutral"
+                          variant="outline"
+                          className="ml-1 shrink-0 px-1 py-0 text-[10px]"
+                          title={`暂无 ${activeLocale} 译文`}
+                        >
+                          未译
+                        </StatusBadge>
+                      )}
+                      {!isFolder && node.editorialState && (
+                        <span
+                          className={cn(
+                            "ml-auto size-1.5 shrink-0 rounded-full",
+                            STATE_DOT_CLASS[node.editorialState],
+                          )}
+                          title={STATE_TITLE[node.editorialState]}
+                          aria-label={STATE_TITLE[node.editorialState]}
+                        />
+                      )}
+                    </Button>
+
+                    {/* Hover 快捷新建按钮 + 节点操作菜单 */}
+                    <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                      {canCreateDocument && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                          aria-label={`在 ${title} 下新建子文档`}
+                          title="新建子文档"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCreateDocument(node.nodeId);
+                          }}
+                        >
+                          <ConsoleIcon name="add" size={13} />
+                        </Button>
+                      )}
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="size-6 text-muted-foreground hover:text-foreground"
+                            aria-label={`${title} 更多操作`}
+                            data-testid={`tree-menu-${node.nodeId}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <ConsoleIcon name="more_horiz" size={14} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          {isFolder ? (
+                            <>
+                              {canCreateDocument && (
+                                <DropdownMenuItem
+                                  onSelect={() => onCreateDocument(node.nodeId)}
+                                >
+                                  <ConsoleIcon name="add" size={14} />
+                                  新建子文档
+                                </DropdownMenuItem>
+                              )}
+                              {canManageTree && (
+                                <>
+                                  <DropdownMenuItem
+                                    onSelect={() => onCreateFolder(node.nodeId)}
+                                  >
+                                    <ConsoleIcon
+                                      name="create_new_folder"
+                                      size={14}
+                                    />
+                                    新建子文件夹
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() => onRenameFolder(node)}
+                                  >
+                                    <ConsoleIcon name="edit" size={14} />
+                                    重命名 / 编辑 Slug
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "up")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_upward"
+                                      size={14}
+                                    />
+                                    上移
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "down")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_downward"
+                                      size={14}
+                                    />
+                                    下移
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "indent")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_forward"
+                                      size={14}
+                                    />
+                                    缩进为子级
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "outdent")
+                                    }
+                                  >
+                                    <ConsoleIcon name="arrow_back" size={14} />
+                                    提升一级
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() => onRequestMoveModal(node)}
+                                  >
+                                    <ConsoleIcon
+                                      name="drive_file_move"
+                                      size={14}
+                                    />
+                                    移动到…
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className="text-destructive focus:text-destructive"
+                                    onSelect={() =>
+                                      onDeleteFolder(
+                                        node,
+                                        (childCountMap.get(node.nodeId) ?? 0) >
+                                          0,
+                                      )
+                                    }
+                                  >
+                                    <ConsoleIcon name="delete" size={14} />
+                                    删除空文件夹
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              {canCreateDocument && (
+                                <DropdownMenuItem
+                                  onSelect={() => onCreateDocument(node.nodeId)}
+                                >
+                                  <ConsoleIcon name="add" size={14} />
+                                  新建子文档
+                                </DropdownMenuItem>
+                              )}
+                              {canCreateDocument && (
+                                <DropdownMenuItem
+                                  onSelect={() => onDuplicateDocument(node)}
+                                >
+                                  <ConsoleIcon name="content_copy" size={14} />
+                                  复制文档
+                                </DropdownMenuItem>
+                              )}
+                              {hasAnyHistoryOrReview && (
+                                <DropdownMenuItem
+                                  onSelect={() => onOpenReview(node)}
+                                >
+                                  <ConsoleIcon name="fact_check" size={14} />
+                                  在审校视图打开
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem
+                                onSelect={() => onCopyDocumentLink(node)}
+                              >
+                                <ConsoleIcon name="link" size={14} />
+                                复制文档链接
+                              </DropdownMenuItem>
+                              {canManageTree && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "up")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_upward"
+                                      size={14}
+                                    />
+                                    上移
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "down")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_downward"
+                                      size={14}
+                                    />
+                                    下移
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "indent")
+                                    }
+                                  >
+                                    <ConsoleIcon
+                                      name="arrow_forward"
+                                      size={14}
+                                    />
+                                    缩进为子级
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() =>
+                                      handleKeyboardAction(node, "outdent")
+                                    }
+                                  >
+                                    <ConsoleIcon name="arrow_back" size={14} />
+                                    提升一级
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onSelect={() => onRequestMoveModal(node)}
+                                  >
+                                    <ConsoleIcon
+                                      name="drive_file_move"
+                                      size={14}
+                                    />
+                                    移动到…
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </aside>
+  );
+};

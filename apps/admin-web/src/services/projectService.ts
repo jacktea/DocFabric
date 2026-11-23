@@ -35,11 +35,10 @@ export function adaptCoreProject(
     orgId: core.organizationId,
     code: extra?.code ?? code,
     name: core.name,
-    version:
-      extra?.version ??
-      (core.defaultProductVersionId
-        ? "已配置默认产品版本"
-        : "未配置默认产品版本"),
+    // Project 契约只暴露 defaultProductVersionId，不含版本的 key/名称。
+    // 这里保持显示位为空，而不是把「是否配置了默认产品版本」伪造成版本标签：
+    // 那句长文案曾出现在侧栏头部、项目卡片和切换器徽标里，喧宾夺主。
+    version: extra?.version ?? "",
     description:
       extra?.description ??
       `${core.name} 知识库与多端发布渠道管理（默认语言：${core.defaultLocale}）`,

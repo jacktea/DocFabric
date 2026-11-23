@@ -191,9 +191,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		spaceOwnerCandidates := len(segment) == 3 && segment[0] == "projects" && segment[2] == "space-owner-candidates" && r.Method == "GET"
 		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
-		spaceCollections := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "collections" && (r.Method == "GET" || r.Method == "POST")
-		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
-		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		spaceTree := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "tree" && r.Method == "GET"
+		spaceFolders := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "folders" && r.Method == "POST"
+		spaceNodeSingle := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "nodes" && (r.Method == "PATCH" || r.Method == "DELETE")
+		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && r.Method == "GET"
+		documentDuplicate := len(segment) == 3 && segment[0] == "documents" && segment[2] == "duplicate" && r.Method == "POST"
+		documentVariants := len(segment) == 3 && segment[0] == "documents" && segment[2] == "variants" && r.Method == "POST"
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
@@ -227,8 +230,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
+		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || projectVersions || spaceSingle || spaceArchive ||
+			spaceTree || spaceFolders || spaceNodeSingle ||
+			documentSingle || documentDuplicate || documentVariants || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -842,6 +846,30 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitSearchProjectResponse(w)
 			}
+		case spaceTree:
+			result, e := a.GetSpaceTree(ctx, coreapi.GetSpaceTreeRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetSpaceTreeResponse(w)
+			}
+		case spaceFolders:
+			result, e := a.CreateSpaceFolder(ctx, coreapi.CreateSpaceFolderRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateSpaceFolderResponse(w)
+			}
+		case spaceNodeSingle && r.Method == "PATCH":
+			result, e := a.UpdateSpaceNode(ctx, coreapi.UpdateSpaceNodeRequestObject{SpaceId: segment[1], NodeId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateSpaceNodeResponse(w)
+			}
+		case spaceNodeSingle:
+			result, e := a.DeleteSpaceFolder(ctx, coreapi.DeleteSpaceFolderRequestObject{SpaceId: segment[1], NodeId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteSpaceFolderResponse(w)
+			}
 		case spaceDocuments && r.Method == "GET":
 			result, e := a.ListSpaceDocuments(ctx, coreapi.ListSpaceDocumentsRequestObject{SpaceId: segment[1]})
 			err = e
@@ -881,41 +909,23 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitArchiveSpaceResponse(w)
 			}
-		case spaceCollections && r.Method == "GET":
-			result, e := a.ListCollections(ctx, coreapi.ListCollectionsRequestObject{SpaceId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitListCollectionsResponse(w)
-			}
-		case spaceCollections:
-			result, e := a.CreateCollection(ctx, coreapi.CreateCollectionRequestObject{SpaceId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitCreateCollectionResponse(w)
-			}
-		case collectionSingle && r.Method == "GET":
-			result, e := a.GetCollection(ctx, coreapi.GetCollectionRequestObject{CollectionId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitGetCollectionResponse(w)
-			}
-		case collectionSingle:
-			result, e := a.UpdateCollection(ctx, coreapi.UpdateCollectionRequestObject{CollectionId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitUpdateCollectionResponse(w)
-			}
 		case documentSingle && r.Method == "GET":
 			result, e := a.GetDocument(ctx, coreapi.GetDocumentRequestObject{DocumentId: segment[1]})
 			err = e
 			if err == nil {
 				err = result.VisitGetDocumentResponse(w)
 			}
-		case documentSingle:
-			result, e := a.UpdateDocument(ctx, coreapi.UpdateDocumentRequestObject{DocumentId: segment[1]})
+		case documentDuplicate:
+			result, e := a.DuplicateDocument(ctx, coreapi.DuplicateDocumentRequestObject{DocumentId: segment[1]})
 			err = e
 			if err == nil {
-				err = result.VisitUpdateDocumentResponse(w)
+				err = result.VisitDuplicateDocumentResponse(w)
+			}
+		case documentVariants:
+			result, e := a.CreateDocumentVariant(ctx, coreapi.CreateDocumentVariantRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentVariantResponse(w)
 			}
 		case documentGovernance && r.Method == "GET":
 			result, e := a.GetDocumentGovernance(ctx, coreapi.GetDocumentGovernanceRequestObject{DocumentId: segment[1]})
@@ -1170,18 +1180,6 @@ func (p *projectResponse) VisitUpdateSpaceResponse(w http.ResponseWriter) error 
 func (p *projectResponse) VisitArchiveSpaceResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
-func (p *projectResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitGetCollectionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
 func (p *projectResponse) VisitGetDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
 	return p.write(w)
@@ -1192,8 +1190,21 @@ func (p *projectResponse) VisitListProjectDocumentsResponse(w http.ResponseWrite
 func (p *projectResponse) VisitListSpaceDocumentsResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateSpaceNodeResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
-func (p *projectResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+func (p *projectResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
@@ -1392,6 +1403,10 @@ func problem(code string) *projectResponse {
 			409, "Managed default entrypoint is derived from the Site slug", "entrypoint-managed-derived",
 		},
 		"SITE_SLUG_EXISTS": {409, "Site slug already exists", "site-slug-exists"},
+		// P2-T074 Space unified tree & Document variant conflicts (ADR-056).
+		"FOLDER_NOT_EMPTY":       {409, "Folder is not empty", "folder-not-empty"},
+		"NODE_IN_USE":            {409, "Node is referenced by a Site configuration", "node-in-use"},
+		"VARIANT_ALREADY_EXISTS": {409, "Locale variant already exists", "variant-already-exists"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}

@@ -265,7 +265,7 @@ func TestDocumentGovernanceIntegration(t *testing.T) {
 		site := created.body["siteId"].(string)
 		source := request("GET", "/sites/"+site+"/sources", "gvadmin", nil, nil)
 		want(source, 200, "")
-		want(request("PUT", "/sites/"+site+"/sources", "gvadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "gvspace", "collectionId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
+		want(request("PUT", "/sites/"+site+"/sources", "gvadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "gvspace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
 		snapshot := request("POST", "/sites/"+site+"/publications", "gvadmin", map[string]any{}, map[string]string{"Idempotency-Key": "gv-snapshot-0001"})
 		want(snapshot, 201, "")
 		publication := snapshot.body["publicationId"].(string)

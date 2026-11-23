@@ -296,7 +296,7 @@ func TestP2T071ReadabilityAndPermissionMaskIntegration(t *testing.T) {
 		siteID := siteRes.body["siteId"].(string)
 		srcGet := req("GET", "/sites/"+siteID+"/sources", "t71ad", nil, nil)
 		srcPut := req("PUT", "/sites/"+siteID+"/sources", "t71ad", map[string]any{
-			"sources": []map[string]any{{"kind": "space", "label": "Public", "spaceId": "t71sp_pub", "collectionId": nil}},
+			"sources": []map[string]any{{"kind": "space", "label": "Public", "spaceId": "t71sp_pub", "rootNodeId": nil}},
 		}, map[string]string{"If-Match": srcGet.etag})
 		if srcPut.status != 200 {
 			t.Fatalf("put sources=%d %s", srcPut.status, srcPut.raw)

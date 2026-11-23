@@ -288,8 +288,28 @@ func (a *API) GetDocument(ctx context.Context, r coreapi.GetDocumentRequestObjec
 	return a.projectOperation(ctx, "document-get", r.DocumentId, r)
 }
 
-func (a *API) UpdateDocument(ctx context.Context, r coreapi.UpdateDocumentRequestObject) (coreapi.UpdateDocumentResponseObject, error) {
-	return a.projectOperation(ctx, "document-update", r.DocumentId, r)
+func (a *API) GetSpaceTree(ctx context.Context, r coreapi.GetSpaceTreeRequestObject) (coreapi.GetSpaceTreeResponseObject, error) {
+	return a.projectOperation(ctx, "space-tree-get", r.SpaceId, r)
+}
+
+func (a *API) CreateSpaceFolder(ctx context.Context, r coreapi.CreateSpaceFolderRequestObject) (coreapi.CreateSpaceFolderResponseObject, error) {
+	return a.projectOperation(ctx, "space-folder-create", r.SpaceId, r)
+}
+
+func (a *API) UpdateSpaceNode(ctx context.Context, r coreapi.UpdateSpaceNodeRequestObject) (coreapi.UpdateSpaceNodeResponseObject, error) {
+	return a.projectOperation(ctx, "space-node-update", r.SpaceId, r.NodeId)
+}
+
+func (a *API) DeleteSpaceFolder(ctx context.Context, r coreapi.DeleteSpaceFolderRequestObject) (coreapi.DeleteSpaceFolderResponseObject, error) {
+	return a.projectOperation(ctx, "space-folder-delete", r.SpaceId, r.NodeId)
+}
+
+func (a *API) DuplicateDocument(ctx context.Context, r coreapi.DuplicateDocumentRequestObject) (coreapi.DuplicateDocumentResponseObject, error) {
+	return a.projectOperation(ctx, "document-duplicate", r.DocumentId, r)
+}
+
+func (a *API) CreateDocumentVariant(ctx context.Context, r coreapi.CreateDocumentVariantRequestObject) (coreapi.CreateDocumentVariantResponseObject, error) {
+	return a.projectOperation(ctx, "document-variant-create", r.DocumentId, r)
 }
 
 func (a *API) GetDocumentGovernance(ctx context.Context, r coreapi.GetDocumentGovernanceRequestObject) (coreapi.GetDocumentGovernanceResponseObject, error) {
@@ -310,22 +330,6 @@ func (a *API) GetDocumentHealth(ctx context.Context, r coreapi.GetDocumentHealth
 
 func (a *API) GetPublicationHealth(ctx context.Context, r coreapi.GetPublicationHealthRequestObject) (coreapi.GetPublicationHealthResponseObject, error) {
 	return a.projectOperation(ctx, "publication-health-get", r.SiteId, r)
-}
-
-func (a *API) ListCollections(ctx context.Context, r coreapi.ListCollectionsRequestObject) (coreapi.ListCollectionsResponseObject, error) {
-	return a.projectOperation(ctx, "collection-list", r.SpaceId, r)
-}
-
-func (a *API) CreateCollection(ctx context.Context, r coreapi.CreateCollectionRequestObject) (coreapi.CreateCollectionResponseObject, error) {
-	return a.projectOperation(ctx, "collection-create", r.SpaceId, r)
-}
-
-func (a *API) GetCollection(ctx context.Context, r coreapi.GetCollectionRequestObject) (coreapi.GetCollectionResponseObject, error) {
-	return a.projectOperation(ctx, "collection-get", r.CollectionId, r)
-}
-
-func (a *API) UpdateCollection(ctx context.Context, r coreapi.UpdateCollectionRequestObject) (coreapi.UpdateCollectionResponseObject, error) {
-	return a.projectOperation(ctx, "collection-update", r.CollectionId, r)
 }
 
 func (a *API) ListProjectVersions(ctx context.Context, r coreapi.ListProjectVersionsRequestObject) (coreapi.ListProjectVersionsResponseObject, error) {

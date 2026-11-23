@@ -8,9 +8,10 @@ import type { Site } from "../../services/siteService.ts";
 export type ServingBadge = { label: string; tone: "serving" | "paused" };
 
 export function servingBadge(site: Pick<Site, "servingState">): ServingBadge {
+  // Callers render StatusBadge with `dot`; the label must not repeat the dot.
   return site.servingState === "deactivated"
-    ? { label: "● 已停用 (Deactivated)", tone: "paused" }
-    : { label: "● 已启用 (Serving)", tone: "serving" };
+    ? { label: "已停用 (Deactivated)", tone: "paused" }
+    : { label: "已启用 (Serving)", tone: "serving" };
 }
 
 export function deactivationRequestEnabled(

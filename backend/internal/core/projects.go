@@ -137,8 +137,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "space-owner-candidates" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "kind": true, "spaceId": true, "candidateId": true}
 	}
-	if operation == "collection-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
+	if operation == "space-tree-get" {
+		allowed = map[string]bool{"locale": true}
 	}
 	if operation == "site-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
@@ -183,7 +183,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "project-document-list" || operation == "space-document-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "collectionId": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "subtreeRootNodeId": true}
 		if operation == "project-document-list" {
 			allowed["spaceId"] = true
 			allowed["q"] = true
@@ -393,25 +393,27 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.archiveSpace(id)
 	case "project-archive":
 		response, err = s.archiveProject(id)
-	case "collection-list":
-		response, err = s.listCollections(id, query)
-	case "collection-create":
-		response, err = s.createCollection(id)
-	case "collection-get":
-		response, err = s.getCollection(id)
-	case "collection-update":
-		response, err = s.updateCollection(id)
+	case "space-tree-get":
+		response, err = s.getSpaceTree(id, query)
+	case "space-folder-create":
+		response, err = s.createSpaceFolder(id)
+	case "space-node-update":
+		response, err = s.updateSpaceNode(id, request.(string))
+	case "space-folder-delete":
+		response, err = s.deleteSpaceFolder(id, request.(string))
 	case "document-get":
 		if _, scoped := query["projectId"]; scoped && !idPattern.MatchString(query.Get("projectId")) {
 			return invalid("/projectId"), nil
 		}
-		response, err = s.document(id, false, query.Get("projectId"))
+		response, err = s.document(id, query.Get("projectId"))
 	case "document-create":
 		response, err = s.createDocument(id)
+	case "document-duplicate":
+		response, err = s.duplicateDocument(id)
+	case "document-variant-create":
+		response, err = s.createDocumentVariant(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
-	case "document-update":
-		response, err = s.document(id, true, "")
 	case projectAnalyticsOperation:
 		response, err = s.projectAnalytics(id, query)
 	case "project-governance-list":

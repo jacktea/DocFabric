@@ -1,5 +1,12 @@
 import * as React from "react";
-import { Button, ConsoleIcon } from "@docfabric/ui";
+import {
+  Button,
+  ConsoleIcon,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import { StatusBadge } from "./StatusBadge.tsx";
 
@@ -109,6 +116,96 @@ export interface DetailHeaderProps {
   actions?: React.ReactNode;
 }
 
+export interface TruncateTipProps {
+  text: string;
+  /** Max visible lines; `1` uses single-line `truncate`, `2` uses `line-clamp-2`. */
+  lines?: 1 | 2;
+  className?: string;
+  tooltipClassName?: string;
+}
+
+/**
+ * Ellipsized text (single-line `truncate` or two-line `line-clamp`) that only
+ * shows a Tooltip with the full content while it is actually truncated, so
+ * short strings stay hover-silent.
+ */
+export function TruncateTip({
+  text,
+  lines = 1,
+  className,
+  tooltipClassName,
+}: TruncateTipProps) {
+  const textRef = React.useRef<HTMLParagraphElement>(null);
+  const [clamped, setClamped] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = textRef.current;
+    if (!el) {
+      setClamped(false);
+      return;
+    }
+    const check = () =>
+      setClamped(
+        lines === 1
+          ? el.scrollWidth > el.clientWidth
+          : el.scrollHeight > el.clientHeight + 1,
+      );
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [lines, text]);
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <p
+            ref={textRef}
+            className={cn(lines === 1 ? "truncate" : "line-clamp-2", className)}
+          >
+            {text}
+          </p>
+        </TooltipTrigger>
+        {clamped && (
+          <TooltipContent
+            className={cn(
+              "max-w-md break-words text-xs leading-5",
+              tooltipClassName,
+            )}
+          >
+            {text}
+          </TooltipContent>
+        )}
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * Detail header description: clamped to two lines so a long entity description
+ * cannot push the page body down; when the text is actually truncated, hovering
+ * reveals the full content in a Tooltip.
+ */
+const DetailHeaderDescription: React.FC<{ description: React.ReactNode }> = ({
+  description,
+}) => {
+  if (typeof description !== "string") {
+    return (
+      <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
+        {description}
+      </p>
+    );
+  }
+  return (
+    <TruncateTip
+      text={description}
+      lines={2}
+      className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground"
+    />
+  );
+};
+
 /**
  * Secondary Detail page header with breadcrumb, entity icon tile, title, badges, and single-arrow back button.
  */
@@ -179,11 +276,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
             </h1>
             {badges}
           </div>
-          {description && (
-            <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
-              {description}
-            </p>
-          )}
+          {description && <DetailHeaderDescription description={description} />}
           {meta && (
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {meta}

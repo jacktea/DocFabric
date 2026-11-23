@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  partitionTableRowActions,
   resolveAsyncStateMode,
+  resolveTableRowIconPlacement,
   formatPaginationSummary,
 } from "../components/patterns/patternHelpers.ts";
 import {
@@ -247,11 +249,11 @@ test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagem
     false,
   );
 
-  const spaceDetailSrc = fs.readFileSync(
-    path.join(adminSrcRoot, "components/spaces/SpaceDetailView.tsx"),
+  const spaceWorkspaceSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
     "utf8",
   );
-  assert.match(spaceDetailSrc, /from "\.\.\/patterns\/index\.ts"/);
+  assert.match(spaceWorkspaceSrc, /from "\.\.\/patterns\/index\.ts"/);
 
   const showcaseSrc = fs.readFileSync(
     path.join(adminSrcRoot, "components/dev/UiShowcasePage.tsx"),
@@ -262,4 +264,116 @@ test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagem
     showcaseSrc,
     /common\/(?:Select|OverlayDialog|DatePicker)/,
   );
+});
+
+test("TableRowActions helpers: enforce 2+1 inline budget, icon placement direction, and bottom destructive grouping", () => {
+  assert.equal(resolveTableRowIconPlacement(undefined), undefined);
+  assert.equal(resolveTableRowIconPlacement("content_copy"), "left");
+  assert.equal(resolveTableRowIconPlacement("download"), "left");
+  assert.equal(resolveTableRowIconPlacement("arrow_forward"), "right");
+  assert.equal(resolveTableRowIconPlacement("open_in_new"), "right");
+  assert.equal(resolveTableRowIconPlacement("settings", "only"), "only");
+
+  const partitioned = partitionTableRowActions(
+    [
+      { id: "a", label: "编辑" },
+      { id: "b", label: "设置", icon: "settings" },
+      { id: "c", label: "归档", tone: "destructive" },
+      { id: "d", label: "复制", icon: "content_copy" },
+    ],
+    [
+      { id: "e", label: "重命名" },
+      { id: "f", label: "删除", variant: "destructive" },
+    ],
+  );
+  assert.deepEqual(
+    partitioned.visibleInline.map((item) => item.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    partitioned.normalOverflow.map((item) => item.id),
+    ["d", "e"],
+  );
+  assert.deepEqual(
+    partitioned.destructiveOverflow.map((item) => item.id),
+    ["c", "f"],
+  );
+  assert.equal(partitioned.hasOverflow, true);
+});
+
+test("TableRowActions adoption: unified table action columns use TableRowActions without legacy style overrides", () => {
+  const tableFiles = [
+    "components/documents/DocumentTable.tsx",
+    "components/spaces/SpaceFolderView.tsx",
+    "components/spaces/SpaceListView.tsx",
+    "components/spaces/SpacePermissionsTab.tsx",
+    "components/sites/SiteManagementView.tsx",
+    "components/sites/SiteSourcesTab.tsx",
+    "components/versions/VersionManagementView.tsx",
+    "components/api/ApiDefinitionManagementView.tsx",
+    "components/organizations/OrganizationMembersView.tsx",
+    "components/members/MembersPermissionsView.tsx",
+    "components/identity/ApiTokensView.tsx",
+  ];
+
+  for (const rel of tableFiles) {
+    const src = fs.readFileSync(path.join(adminSrcRoot, rel), "utf8");
+    assert.match(
+      src,
+      /<TableRowActions\b/,
+      `${rel} must render row actions via TableRowActions`,
+    );
+  }
+
+  const tokensSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/identity/ApiTokensView.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    tokensSrc,
+    /border-destructive-border/,
+    "ApiTokensView must not use custom destructive border overrides in table actions",
+  );
+
+  const spacePermsSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/spaces/SpacePermissionsTab.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    spacePermsSrc,
+    /<TableRowActions[\s\S]*?hover:underline[\s\S]*?<\/TableCell>/,
+    "SpacePermissionsTab must not style 移除授权 with hover:underline",
+  );
+
+  const rowActionsSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/patterns/TableRowActions.tsx"),
+    "utf8",
+  );
+  assert.match(rowActionsSrc, /name="more_horiz"/);
+  assert.match(rowActionsSrc, /stopPropagation\(\)/);
+  assert.match(rowActionsSrc, /<TooltipProvider/);
+  assert.match(rowActionsSrc, /<DropdownMenuSeparator/);
+  assert.match(rowActionsSrc, /isIconOnly \? "ghost" : "outline"/);
+
+  const liveBtnSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/sites/OpenLiveSiteButton.tsx"),
+    "utf8",
+  );
+  assert.match(
+    liveBtnSrc,
+    /inline-flex shrink-0 items-center whitespace-nowrap/,
+  );
+
+  const apiSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/api/ApiDefinitionManagementView.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(apiSrc, />\s*…\s*<\/Button>/);
+  assert.match(apiSrc, /align:\s*"right"/);
+
+  const siteMgmtSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/sites/SiteManagementView.tsx"),
+    "utf8",
+  );
+  assert.match(siteMgmtSrc, /align:\s*"right"/);
 });

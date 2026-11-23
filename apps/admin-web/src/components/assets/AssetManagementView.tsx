@@ -40,6 +40,7 @@ import {
   uploadFailureMessage,
   type AdminMediaType,
 } from "../../services/adminAssetUpload.ts";
+import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 
 import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
 import { AssetPreview, LazyAssetPreview } from "./AssetPreview.tsx";
@@ -735,6 +736,7 @@ const ProjectAssetLibrary: React.FC<
       `本批完成 ${succeeded} 项${failed > 0 ? `，失败 ${failed} 项（可逐项重试）` : ""}。`,
     );
     if (succeeded > 0) {
+      notifyNavCountsChanged("assets");
       setSearchInput("");
       setSearch("");
       setCursorStack([undefined]);

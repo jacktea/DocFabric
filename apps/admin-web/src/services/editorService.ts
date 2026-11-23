@@ -14,6 +14,8 @@ export type DocumentGovernance = Schemas["DocumentGovernance"];
 export type ReplaceDocumentGovernance = Schemas["ReplaceDocumentGovernance"];
 export type DocumentHealth = Schemas["DocumentHealth"];
 export type HealthIssue = Schemas["HealthIssue"];
+export type DuplicateDocumentInput = Schemas["DuplicateDocument"];
+export type CreateDocumentVariantInput = Schemas["CreateDocumentVariant"];
 
 function referenceRequestSignal(signal: AbortSignal) {
   return AbortSignal.any([signal, AbortSignal.timeout(8_000)]);
@@ -31,10 +33,44 @@ export interface EditorSnapshot {
   actions: string[];
   frozen: boolean;
   spaceName: string;
-  collections: { collectionId: string; name: string }[];
-  availableCollections: { collectionId: string; name: string }[];
+  projectDefaultLocale?: string;
   availableVersions: Schemas["ProjectVersion"][];
 }
+
+export class MissingLocaleVariantError extends Error {
+  readonly status = 404;
+  readonly document: Schemas["Document"];
+  readonly documentEtag: string;
+  readonly requestedLocale: string;
+  readonly defaultLocale: string;
+  readonly spaceName: string;
+  readonly availableVersions: Schemas["ProjectVersion"][];
+  readonly actions: string[];
+  readonly frozen: boolean;
+
+  constructor(init: {
+    document: Schemas["Document"];
+    documentEtag: string;
+    requestedLocale: string;
+    defaultLocale: string;
+    spaceName: string;
+    availableVersions: Schemas["ProjectVersion"][];
+    actions: string[];
+    frozen: boolean;
+  }) {
+    super(`当前文档暂无 ${init.requestedLocale} 译文`);
+    this.name = "MissingLocaleVariantError";
+    this.document = init.document;
+    this.documentEtag = init.documentEtag;
+    this.requestedLocale = init.requestedLocale;
+    this.defaultLocale = init.defaultLocale;
+    this.spaceName = init.spaceName;
+    this.availableVersions = init.availableVersions;
+    this.actions = init.actions;
+    this.frozen = init.frozen;
+  }
+}
+
 export interface EditorService {
   readonly demo: boolean;
   readonly cacheNamespace?: string;
@@ -75,14 +111,19 @@ export interface EditorService {
     signal?: AbortSignal,
   ): Promise<Revision | null>;
   getEditorial(documentId: string, locale: string): Promise<Tagged<Editorial>>;
-  updateMembership(
-    documentId: string,
-    membership: Schemas["Membership"],
-    etag: string,
-  ): Promise<Tagged<Schemas["Document"]>>;
   getDocument(
     documentId: string,
     options?: { projectId?: string; signal?: AbortSignal },
+  ): Promise<Tagged<Schemas["Document"]>>;
+  createVariant(
+    documentId: string,
+    input: CreateDocumentVariantInput,
+    key: string,
+  ): Promise<Tagged<Schemas["Document"]>>;
+  duplicateDocument(
+    documentId: string,
+    input: DuplicateDocumentInput,
+    key: string,
   ): Promise<Tagged<Schemas["Document"]>>;
   getGovernance(documentId: string): Promise<Tagged<DocumentGovernance>>;
   updateGovernance(
@@ -94,23 +135,32 @@ export interface EditorService {
 }
 export class EditorError extends Error {
   status: number;
+  code?: string;
   problem: unknown;
   constructor(status: number, problem: unknown) {
+    const code =
+      problem && typeof problem === "object" && "code" in problem
+        ? String((problem as { code?: unknown }).code ?? "")
+        : undefined;
     super(
       status === 422 && hasRetiredAssetIssue(problem)
         ? retiredAssetMessage
-        : status === 401
-          ? "登录已失效，请重新登录"
-          : status === 403
-            ? "无权执行此操作"
-            : status === 404
-              ? "文档不存在或不可见"
-              : status === 409 || status === 412
-                ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
-                : ((status === 422 ? contentSlugProblem(problem) : undefined) ??
-                  `请求失败 (${status})，本地输入已保留`),
+        : code === "VARIANT_ALREADY_EXISTS"
+          ? "该语言变体已存在，请直接切换到该语言编辑。"
+          : status === 401
+            ? "登录已失效，请重新登录"
+            : status === 403
+              ? "无权执行此操作"
+              : status === 404
+                ? "文档不存在或不可见"
+                : status === 409 || status === 412
+                  ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
+                  : ((status === 422
+                      ? contentSlugProblem(problem)
+                      : undefined) ?? `请求失败 (${status})，本地输入已保留`),
     );
     this.status = status;
+    this.code = code;
     this.problem = problem;
   }
 }
@@ -166,71 +216,62 @@ export class HttpEditorService implements EditorService {
     >(`/documents/${encodeURIComponent(id)}`, {}, true);
     if (projectId && document.projectId !== projectId)
       throw new EditorError(404, null);
-    const [
-      draft,
-      editorial,
-      governance,
-      permissions,
-      space,
-      project,
-      spaceCollections,
-      projectVersions,
-    ] = await Promise.all([
+    const [governance, permissions, space, project, projectVersions] =
+      await Promise.all([
+        this.request<DocumentGovernance>(
+          `/documents/${encodeURIComponent(id)}/governance`,
+          {},
+          true,
+        ),
+        this.request<Schemas["PermissionView"]>(
+          `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
+        ),
+        this.request<Schemas["Space"]>(
+          `/spaces/${encodeURIComponent(document.spaceId)}`,
+        ).catch((error: unknown) => {
+          if (error instanceof EditorError && error.status === 404) return null;
+          throw error;
+        }),
+        this.request<Schemas["Project"]>(
+          `/projects/${encodeURIComponent(document.projectId)}`,
+        ),
+        this.request<Schemas["ProjectVersionList"]>(
+          `/projects/${encodeURIComponent(document.projectId)}/versions`,
+        ).catch(() => ({
+          value: { items: [] as Schemas["ProjectVersion"][] },
+          etag: "",
+        })),
+      ]);
+
+    const spaceName = space?.value.name ?? document.spaceId;
+    const availableVersions = projectVersions.value.items ?? [];
+    const defaultLocale =
+      space?.value.defaultLocale ??
+      project.value.defaultLocale ??
+      document.variants[0]?.locale ??
+      "zh-CN";
+    const baseFrozen =
+      (space?.value.lifecycle ?? document.spaceLifecycle ?? "archived") ===
+        "archived" || project.value.lifecycle === "archived";
+
+    if (!document.variants.some((v) => v.locale === locale)) {
+      throw new MissingLocaleVariantError({
+        document,
+        documentEtag,
+        requestedLocale: locale,
+        defaultLocale,
+        spaceName,
+        availableVersions,
+        actions: permissions.value.actions,
+        frozen: baseFrozen,
+      });
+    }
+
+    const [draft, editorial] = await Promise.all([
       this.request<WorkingCopy>(this.path(id, locale, "draft"), {}, true),
       this.request<Editorial>(this.path(id, locale, "editorial"), {}, true),
-      this.request<DocumentGovernance>(
-        `/documents/${encodeURIComponent(id)}/governance`,
-        {},
-        true,
-      ),
-      this.request<Schemas["PermissionView"]>(
-        `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
-      ),
-      this.request<Schemas["Space"]>(
-        `/spaces/${encodeURIComponent(document.spaceId)}`,
-      ).catch((error: unknown) => {
-        if (error instanceof EditorError && error.status === 404) return null;
-        throw error;
-      }),
-      this.request<Schemas["Project"]>(
-        `/projects/${encodeURIComponent(document.projectId)}`,
-      ),
-      this.request<Schemas["CollectionList"]>(
-        `/spaces/${encodeURIComponent(document.spaceId)}/collections`,
-      ).catch(() => ({
-        value: { items: [] as Schemas["Collection"][] },
-        etag: "",
-      })),
-      this.request<Schemas["ProjectVersionList"]>(
-        `/projects/${encodeURIComponent(document.projectId)}/versions`,
-      ).catch(() => ({
-        value: { items: [] as Schemas["ProjectVersion"][] },
-        etag: "",
-      })),
     ]);
-    const availableCollections = (spaceCollections.value.items ?? []).map(
-      (c) => ({
-        collectionId: c.collectionId,
-        name: c.name,
-      }),
-    );
-    const availableVersions = projectVersions.value.items ?? [];
-    const availableMap = new Map(
-      availableCollections.map((c) => [c.collectionId, c.name]),
-    );
-    // Resolve only this authorized Document's memberships; never enumerate hidden titles.
-    const collections = await Promise.all(
-      document.membership.collectionIds.map(async (collectionId) => {
-        if (availableMap.has(collectionId)) {
-          return { collectionId, name: availableMap.get(collectionId)! };
-        }
-        if (!space) return { collectionId, name: collectionId };
-        const { value } = await this.request<Schemas["Collection"]>(
-          `/collections/${encodeURIComponent(collectionId)}`,
-        );
-        return { collectionId, name: value.name };
-      }),
-    );
+
     return {
       document,
       documentEtag,
@@ -238,15 +279,10 @@ export class HttpEditorService implements EditorService {
       editorial,
       governance,
       actions: permissions.value.actions,
-      spaceName: space?.value.name ?? document.spaceId,
-      collections,
-      availableCollections,
+      spaceName,
+      projectDefaultLocale: project.value.defaultLocale,
       availableVersions,
-      frozen:
-        (space?.value.lifecycle ?? document.spaceLifecycle ?? "archived") ===
-          "archived" ||
-        project.value.lifecycle === "archived" ||
-        editorial.value.editorialState === "archived",
+      frozen: baseFrozen || editorial.value.editorialState === "archived",
     };
   }
   getDocument(
@@ -261,6 +297,36 @@ export class HttpEditorService implements EditorService {
       {
         signal: options?.signal && referenceRequestSignal(options.signal),
         cache: "no-store",
+      },
+      true,
+    );
+  }
+  createVariant(
+    id: string,
+    input: CreateDocumentVariantInput,
+    key: string,
+  ): Promise<Tagged<Schemas["Document"]>> {
+    return this.request<Schemas["Document"]>(
+      `/documents/${encodeURIComponent(id)}/variants`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        body: JSON.stringify(input),
+      },
+      true,
+    );
+  }
+  duplicateDocument(
+    id: string,
+    input: DuplicateDocumentInput,
+    key: string,
+  ): Promise<Tagged<Schemas["Document"]>> {
+    return this.request<Schemas["Document"]>(
+      `/documents/${encodeURIComponent(id)}/duplicate`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        body: JSON.stringify(input),
       },
       true,
     );
@@ -315,21 +381,6 @@ export class HttpEditorService implements EditorService {
         method: "PUT",
         headers: { "If-Match": etag },
         body: JSON.stringify(input),
-      },
-      true,
-    );
-  }
-  updateMembership(
-    id: string,
-    membership: Schemas["Membership"],
-    etag: string,
-  ) {
-    return this.request<Schemas["Document"]>(
-      `/documents/${encodeURIComponent(id)}`,
-      {
-        method: "PATCH",
-        headers: { "If-Match": etag },
-        body: JSON.stringify(membership),
       },
       true,
     );

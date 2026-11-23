@@ -1,5 +1,22 @@
 # Core HTTP protocol — P0-T010
 
+## P2-T074 — 空间统一树、复制与多语言契约及 Collection 退役（0.79.0）
+
+See [ADR-056](../docs/adr/ADR-056-space-unified-tree-and-authoring.md), [Spec](../docs/design/space-unified-tree-spec.md) and [实施计划](../docs/plans/space-unified-tree-plan.md). OpenAPI `0.79.0`（190 操作 / 608 contract cases / 1351 protocol entries / 49 protocol sequences）retires the multi-parent Collection model without a compatibility layer and delivers the formal contract, migration `0059`, and Go/TS codegen foundation:
+
+- **Collection 退役**：删除 `listCollections`、`createCollection`、`getCollection`、`updateCollection`、`updateDocument`（`PATCH /documents/{documentId}`）、`Membership`、`Document.collections`/`primaryCollectionId`、`collectionId` 查询过滤、`SiteSource(kind='collection')` 与 `SiteNavigationNode(kind='collection')`；变更事件目标移除 `collection`/`collection_membership` 并新增 `space_node`（41 kinds / 71 operations）。
+- **统一单父级空间树（`space_nodes`）**：
+  - `GET /spaces/{spaceId}/tree`（`getSpaceTree`，可选 `?locale=`）：返回按权掩码的统一空间树（`folder` + `document`）及每节点强 `ETag`；受限父文档在读响应中隐藏并使可读子文档自动上浮至最近可见祖先或 Space 根，零 ID/标题/计数泄露。
+  - `POST /spaces/{spaceId}/folders`（`createSpaceFolder`，必填 `Idempotency-Key` 24h 重放）：在 Space 根或其他 `folder` 下新建 `f_` 短 ID 纯容器节点（禁止置于 `document` 下，数据库触发器 `core_space_node_hierarchy()` 与服务校验双重强制）。
+  - `PATCH /spaces/{spaceId}/nodes/{nodeId}`（`updateSpaceNode`，必填强 `If-Match`）：重命名/改 Slug（仅 `folder`）或同空间移动/混排 `position`（同事务重排受影响兄弟组并轮换变更节点令牌）。
+  - `DELETE /spaces/{spaceId}/nodes/{nodeId}`（`deleteSpaceFolder`，必填强 `If-Match`）：仅允许删除空且未被同项目 `site_sources`/`site_navigation` 引用的 `folder`（`document` 节点返回 422；非空返回 `409 FOLDER_NOT_EMPTY`；站点引用中返回 `409 NODE_IN_USE`）。
+- **Document 树定位、复制与多语言变体**：
+  - `POST /spaces/{spaceId}/documents` 新增可选 `parentNodeId`、`position`（缺省追加至 Space 根末尾）；`Document` 读模型携带 `parentNodeId`、`position`、`ancestorPath`；`listProjectDocuments` / `listSpaceDocuments` 移除 `collectionId` 并新增同 Space `subtreeRootNodeId` 过滤（`listProjectDocuments` 传 `subtreeRootNodeId` 须同时传 `spaceId`）。
+  - `POST /documents/{documentId}/duplicate`（`duplicateDocument`，必填 `Idempotency-Key`）：支持同空间或同项目其他可写 Space（`targetSpaceId`），支持 `localeMode: "all" | "single"` 与 KDoc 块 ID / `#blockId` 锚点重映射，创建干净 `draft` 副本（绝不复制历史修订、审核决定、`document_grants` 或治理日期）。
+  - `POST /documents/{documentId}/variants`（`createDocumentVariant`，必填 `Idempotency-Key`）：为已有文档新增语言变体（支持基于已有语言 `working_copy`/`approved_revision` 复制底稿或空白创建），重复语言返回 `409 VARIANT_ALREADY_EXISTS`。
+- **站点来源与导航 `subtree` 化**：`SiteSource`、`SiteSourceResolutionEntry`、`SiteNavigationNode`、`ResolvedNavigationNode`、`NavigationLostSource` 与 `NavigationAvailableEntry` 将 `collection` / `collectionId` / `missing_collection` 替换为 `subtree` / `rootNodeId` / `missing_node`；历史 Publication 与 `apps/site-renderer` 零改动。
+- **迁移 `0059_space_unified_tree.sql`**：支持空库与 `0058→0059` 存量无损升级（59 迁移 / 128 表），并在 `P2-T074` 阶段以受控 501 边界衔接 T075～T077 运行时实现。
+
 ## P3-T037 — 导航文档层级（0.78.0）
 
 OpenAPI `0.78.0`（189 操作 / 599 contract cases / 1339 protocol entries）additively allows a `page` navigation node to own manual child pages:

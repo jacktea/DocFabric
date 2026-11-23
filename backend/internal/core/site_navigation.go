@@ -1,9 +1,11 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -11,65 +13,195 @@ import (
 	"github.com/oapi-codegen/nullable"
 )
 
-// Site navigation is draft configuration (P3-T003): manual group/page nodes
-// plus dynamic Collection references whose children are never stored. Nothing
-// here mutates Spaces, Collections, Documents, WorkingCopies or the current
+// Site navigation is draft configuration (P3-T003, updated by P2-T077 / ADR-056):
+// manual group/page nodes plus dynamic space_nodes subtree references whose
+// expanded children are computed dynamically at preview and snapshot time.
+// Nothing here mutates Spaces, Documents, WorkingCopies or the current
 // Publication pointer; resolution recomputes from current state only.
 const selectSiteNavigation = `SELECT nodes,metadata_version FROM site_navigation`
-const maxNavigationRoute = 512
+const (
+	maxNavigationRoute = 512
+	maxNavigationNodes = 200
+	maxNavigationDepth = 4
+)
 
 type siteNavigationRow struct {
 	body    []byte
 	version string
 }
 
-func generatedNavigationID(nodeID, documentID string) string {
-	return "gen_" + digest(nodeID + "/" + documentID)[:12]
+func generatedNavigationID(nodeID, targetID string) string {
+	return "gen_" + digest(nodeID + "/" + targetID)[:12]
 }
 
-type collectionRouteMember struct {
+func uniqueGeneratedNavID(seen, reserved map[string]bool, subtreeNodeID, targetID string) string {
+	base := generatedNavigationID(subtreeNodeID, targetID)
+	candidate := base
+	for suffix := 2; seen[candidate] || reserved[candidate]; suffix++ {
+		candidate = base + "-" + strconv.Itoa(suffix)
+	}
+	seen[candidate] = true
+	return candidate
+}
+
+func folderRouteSlug(folderID string, slug *string) string {
+	if slug != nil && *slug != "" {
+		return *slug
+	}
+	return "folder-" + digest(folderID)[:10]
+}
+
+type documentSlugRow struct {
 	Document string
 	Slug     *string
 }
 
-// Read the same ordered membership and Slug facts for preview and snapshot.
-func (s *projectSession) navigationCollectionMembers(spaceID, collectionID string) ([]collectionRouteMember, error) {
-	rows, err := s.tx.Query(s.ctx, `SELECT d.id,d.slug
- FROM collection_documents m JOIN documents d ON d.id=m.document_id
- JOIN spaces sp ON sp.id=m.space_id
- WHERE m.space_id=$1 AND m.collection_id=$2 AND sp.lifecycle <> 'archived'
- ORDER BY d.id COLLATE "C"`, spaceID, collectionID)
+type subtreeSpaceNode struct {
+	ID           string
+	Kind         string // "folder" | "document"
+	ParentNodeID *string
+	Position     int
+	Name         *string
+	Slug         *string
+	DocumentID   *string
+	Children     []*subtreeSpaceNode
+}
+
+type navigationSubtree struct {
+	Root        *subtreeSpaceNode
+	ExpandSeeds []*subtreeSpaceNode // folder => Root.Children; document => [Root]
+	Documents   []*subtreeSpaceNode // pre-order documents inside ExpandSeeds
+}
+
+func buildNavigationSubtree(rootID string, nodes []*subtreeSpaceNode) *navigationSubtree {
+	if len(nodes) == 0 {
+		return nil
+	}
+	byID := make(map[string]*subtreeSpaceNode, len(nodes))
+	for _, n := range nodes {
+		n.Children = nil
+		byID[n.ID] = n
+	}
+	root := byID[rootID]
+	if root == nil {
+		return nil
+	}
+	for _, n := range nodes {
+		if n.ID == rootID || n.ParentNodeID == nil {
+			continue
+		}
+		if parent := byID[*n.ParentNodeID]; parent != nil {
+			parent.Children = append(parent.Children, n)
+		}
+	}
+	for _, n := range nodes {
+		if len(n.Children) > 1 {
+			sort.Slice(n.Children, func(i, j int) bool {
+				if n.Children[i].Position != n.Children[j].Position {
+					return n.Children[i].Position < n.Children[j].Position
+				}
+				return n.Children[i].ID < n.Children[j].ID
+			})
+		}
+	}
+	seeds := root.Children
+	if root.Kind == "document" {
+		seeds = []*subtreeSpaceNode{root}
+	}
+	var docs []*subtreeSpaceNode
+	var collect func(list []*subtreeSpaceNode)
+	collect = func(list []*subtreeSpaceNode) {
+		for _, n := range list {
+			if n.Kind == "document" && n.DocumentID != nil {
+				docs = append(docs, n)
+			}
+			collect(n.Children)
+		}
+	}
+	collect(seeds)
+	return &navigationSubtree{
+		Root:        root,
+		ExpandSeeds: seeds,
+		Documents:   docs,
+	}
+}
+
+// loadNavigationSubtree reads the ordered space_nodes hierarchy under rootNodeID
+// for preview and Publication snapshot generation. Archived Spaces resolve to nil.
+func (s *projectSession) loadNavigationSubtree(spaceID, rootNodeID string) (*navigationSubtree, error) {
+	rows, err := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT n.id, n.kind, n.parent_node_id, n.position, n.name, n.slug AS folder_slug, n.document_id, 1 AS depth
+    FROM space_nodes n
+    JOIN spaces sp ON sp.id = n.space_id
+   WHERE n.id = $2 AND n.space_id = $1 AND sp.lifecycle <> 'archived'
+  UNION ALL
+  SELECT c.id, c.kind, c.parent_node_id, c.position, c.name, c.slug AS folder_slug, c.document_id, sub.depth + 1
+    FROM space_nodes c
+    JOIN sub ON c.space_id = $1 AND c.parent_node_id = sub.id
+   WHERE sub.depth < 32
+)
+SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name,
+       CASE WHEN sub.kind = 'document' THEN d.slug ELSE sub.folder_slug END AS slug,
+       sub.document_id
+  FROM sub
+  LEFT JOIN documents d ON d.id = sub.document_id
+ ORDER BY sub.depth ASC, sub.position ASC, sub.id COLLATE "C" ASC`, spaceID, rootNodeID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[collectionRouteMember])
+	defer rows.Close()
+	var nodes []*subtreeSpaceNode
+	for rows.Next() {
+		var n subtreeSpaceNode
+		if err := rows.Scan(&n.ID, &n.Kind, &n.ParentNodeID, &n.Position, &n.Name, &n.Slug, &n.DocumentID); err != nil {
+			return nil, err
+		}
+		nodes = append(nodes, &n)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return buildNavigationSubtree(rootNodeID, nodes), nil
 }
 
-// Reserve authored paths before allocating derived paths. Identical Slugs in
-// distinct folders stay readable; competing claims receive stable short suffixes.
-func assignCollectionRoutes(stored []navEntry, members map[string][]collectionRouteMember) (map[string]map[string]string, map[string]bool, bool) {
+// Reserve authored paths before allocating derived document paths. Documents
+// claim clean slugs before generated preview folders; competing claims receive
+// stable short suffixes.
+func assignSubtreeRoutes(stored []navEntry, subtrees map[string]*navigationSubtree) (map[string]map[string]string, map[string]bool, bool) {
 	claimed := map[string]bool{"/faq": true, "/api": true}
 	for _, e := range stored {
 		claimed[slugRouteKey(string(e.node.Route))] = true
 	}
-	routes := make(map[string]map[string]string, len(members))
+	routes := make(map[string]map[string]string, len(subtrees))
 	for _, e := range stored {
-		node := string(e.node.NodeId)
-		list := members[node]
-		if len(list) == 0 {
+		if e.node.Kind != "subtree" {
 			continue
 		}
-		routes[node] = make(map[string]string, len(list))
+		node := string(e.node.NodeId)
+		tree := subtrees[node]
+		if tree == nil || len(tree.Documents) == 0 {
+			continue
+		}
+		routes[node] = make(map[string]string, len(tree.Documents))
 		prefix := strings.TrimRight(string(e.node.Route), "/")
-		for _, member := range list {
-			route := claimContentRoute(claimed, prefix, documentRouteSlug(member.Document, member.Slug), member.Document)
+		for _, member := range tree.Documents {
+			docID := *member.DocumentID
+			route := claimContentRoute(claimed, prefix, documentRouteSlug(docID, member.Slug), docID)
 			if route == "" {
 				return nil, nil, false
 			}
-			routes[node][member.Document] = route
+			routes[node][docID] = route
 		}
 	}
 	return routes, claimed, true
+}
+
+func cloneRouteClaims(src map[string]bool) map[string]bool {
+	out := make(map[string]bool, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
 }
 
 func navigationEntries(nodes []coreapi.SiteNavigationNode) []navEntry {
@@ -132,13 +264,15 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 		return nil, invalid(""), nil
 	}
 	var nodes []coreapi.SiteNavigationNode
-	if json.Unmarshal(raw, &nodes) != nil || nodes == nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&nodes) != nil || dec.More() || nodes == nil {
 		return nil, invalid("/nodes"), nil
 	}
 	entries := make([]navEntry, 0, 16)
 	var walk func(list []coreapi.SiteNavigationNode, depth int) bool
 	walk = func(list []coreapi.SiteNavigationNode, depth int) bool {
-		if depth > 4 || len(entries)+len(list) > 200 {
+		if depth > maxNavigationDepth || len(entries)+len(list) > maxNavigationNodes {
 			return false
 		}
 		for i := range list {
@@ -176,7 +310,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 		seenRoute[string(n.Route)] = true
 		switch n.Kind {
 		case "group":
-			if n.Children.IsNull() || !n.DocumentId.IsNull() || !n.SpaceId.IsNull() || !n.CollectionId.IsNull() {
+			if n.Children.IsNull() || !n.DocumentId.IsNull() || !n.SpaceId.IsNull() || !n.RootNodeId.IsNull() {
 				return nil, invalid("/nodes"), nil
 			}
 		case "page":
@@ -185,7 +319,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 			if _, extra := navScope(n.SpaceId); extra {
 				return nil, invalid("/nodes"), nil
 			}
-			if _, extra := navScope(n.CollectionId); extra {
+			if _, extra := navScope(n.RootNodeId); extra {
 				return nil, invalid("/nodes"), nil
 			}
 			document, ok := navScope(n.DocumentId)
@@ -199,7 +333,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 			if !exists {
 				return nil, invalid("/nodes"), nil
 			}
-		case "collection":
+		case "subtree":
 			if !n.Children.IsNull() {
 				return nil, invalid("/nodes"), nil
 			}
@@ -207,12 +341,12 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 				return nil, invalid("/nodes"), nil
 			}
 			space, hasSpace := navScope(n.SpaceId)
-			collection, hasCollection := navScope(n.CollectionId)
-			if !hasSpace || !idPattern.MatchString(space) || !hasCollection || !idPattern.MatchString(collection) {
+			rootNode, hasRoot := navScope(n.RootNodeId)
+			if !hasSpace || !idPattern.MatchString(space) || !hasRoot || !idPattern.MatchString(rootNode) {
 				return nil, invalid("/nodes"), nil
 			}
 			var exists bool
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collection, space, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3)`, rootNode, space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 			if !exists {
@@ -340,9 +474,10 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 			return nil, err
 		}
 	}
-	covered := func(spaceId, collectionId string) bool {
+	covered, err := func(spaceId, rootNodeId string) (bool, error) {
+		var subtreeRoots []string
 		for _, src := range sourceEntries {
-			if src.Kind == "faq_category" || src.SpaceId.IsNull() {
+			if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
 				continue
 			}
 			space, _ := src.SpaceId.Get()
@@ -350,17 +485,34 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 				continue
 			}
 			if src.Kind == "space" {
-				return true
+				return true, nil
 			}
-			if !src.CollectionId.IsNull() {
-				value, _ := src.CollectionId.Get()
-				if string(value) == collectionId {
-					return true
+			if !src.RootNodeId.IsNull() {
+				value, _ := src.RootNodeId.Get()
+				if string(value) == rootNodeId {
+					return true, nil
 				}
+				subtreeRoots = append(subtreeRoots, string(value))
 			}
 		}
-		return false
-	}
+		if len(subtreeRoots) == 0 {
+			return false, nil
+		}
+		var ok bool
+		err := s.tx.QueryRow(s.ctx, `WITH RECURSIVE anc AS (
+  SELECT id, parent_node_id, 1 AS depth
+    FROM space_nodes
+   WHERE space_id=$1 AND id=$2
+  UNION ALL
+  SELECT p.id, p.parent_node_id, anc.depth + 1
+    FROM space_nodes p
+    JOIN anc ON p.space_id=$1 AND p.id=anc.parent_node_id
+   WHERE anc.depth < 32
+)
+SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtreeRoots).Scan(&ok)
+		return ok, err
+	}, error(nil)
+	_ = err
 
 	defaultKey := normalizeLocale(r.site.Draft.DefaultLocale)
 	fallbackKey := ""
@@ -374,22 +526,23 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	}
 
 	// Collect every document identity the preview evaluates: palette scopes,
-	// generated Collection children and manual page links.
+	// generated subtree trees and manual page links.
 	palette := map[string][]string{} // scope key -> document ids
-	generated := map[string][]collectionRouteMember{}
+	generated := map[string]*navigationSubtree{}
+	coveredCache := map[string]bool{}
 	pageDocs := map[string]bool{}
 	archived := map[string]bool{}
 	archivedList := []string{}
 	for _, src := range sourceEntries {
-		if src.Kind == "faq_category" || src.SpaceId.IsNull() {
-			// FAQ categories select FAQ identities, never Document palette
-			// entries (ADR-034); the navigation builder stays document-only.
+		if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
+			// FAQ categories and API definitions do not enter the document
+			// navigation builder palette (ADR-034, ADR-038).
 			continue
 		}
 		space, _ := src.SpaceId.Get()
 		key := string(src.Kind) + ":" + space + ":"
-		if !src.CollectionId.IsNull() {
-			value, _ := src.CollectionId.Get()
+		if !src.RootNodeId.IsNull() {
+			value, _ := src.RootNodeId.Get()
 			key += string(value)
 		}
 		var lifecycle string
@@ -411,10 +564,14 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		}
 		var rows pgx.Rows
 		if src.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
+			rows, err = s.tx.Query(s.ctx, `SELECT id FROM documents WHERE space_id=$1 ORDER BY id COLLATE "C"`, space)
 		} else {
-			collection, _ := src.CollectionId.Get()
-			rows, err = s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collection)
+			rootNode, _ := src.RootNodeId.Get()
+			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
+  UNION ALL
+  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
+) SELECT document_id FROM (SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL) docs ORDER BY document_id COLLATE "C"`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -436,7 +593,7 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		palette[key] = ids
 	}
 	for _, e := range stored {
-		if e.node.Kind != "collection" {
+		if e.node.Kind != "subtree" {
 			if e.node.Kind == "page" {
 				if document, ok := navScope(e.node.DocumentId); ok {
 					pageDocs[document] = true
@@ -460,17 +617,29 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 			}
 			continue
 		}
-		collection, _ := e.node.CollectionId.Get()
-		members, err := s.navigationCollectionMembers(spaceId, string(collection))
+		rootNode, _ := e.node.RootNodeId.Get()
+		isCovered, err := covered(spaceId, string(rootNode))
 		if err != nil {
 			return nil, err
 		}
-		generated[string(e.node.NodeId)] = members
+		nodeID := string(e.node.NodeId)
+		coveredCache[nodeID] = isCovered
+		if !isCovered {
+			continue
+		}
+		tree, err := s.loadNavigationSubtree(spaceId, string(rootNode))
+		if err != nil {
+			return nil, err
+		}
+		if tree != nil {
+			generated[nodeID] = tree
+		}
 	}
-	collectionRoutes, _, ok := assignCollectionRoutes(stored, generated)
+	subtreeRoutes, claimedRoutes, ok := assignSubtreeRoutes(stored, generated)
 	if !ok {
 		return invalid("/nodes"), nil
 	}
+	previewClaimed := cloneRouteClaims(claimedRoutes)
 
 	// Variant facts per (normalized Locale, document): editorial state, exact
 	// approved pointer presence, default-Locale title and the frozen
@@ -481,9 +650,9 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 			needed[document] = true
 		}
 	}
-	for _, ids := range generated {
-		for _, member := range ids {
-			needed[member.Document] = true
+	for _, tree := range generated {
+		for _, member := range tree.Documents {
+			needed[*member.DocumentID] = true
 		}
 	}
 	for document := range pageDocs {
@@ -507,7 +676,7 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		if err != nil {
 			return nil, err
 		}
-		facts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[collectionRouteMember])
+		facts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[documentSlugRow])
 		if err != nil {
 			return nil, err
 		}
@@ -646,21 +815,27 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		return document
 	}
 
-	// Resolve the stored tree depth-first; Collection references gain generated
-	// children and a reference-health state, everything else passes through.
+	// Resolve the stored tree depth-first; subtree references expand the
+	// space_nodes hierarchy with reference-health state, everything else passes through.
 	conflicts := map[string][]string{}
 	claim := func(route string, nodeId string) {
 		conflicts[route] = append(conflicts[route], nodeId)
 	}
+	reservedIDs := make(map[string]bool, len(stored))
+	for _, e := range stored {
+		reservedIDs[string(e.node.NodeId)] = true
+	}
+	seenNode := map[string]bool{}
+	remainingBudget := max(0, maxNavigationNodes-len(stored))
 	lost := []coreapi.NavigationLostSource{}
-	var resolve func(list []coreapi.SiteNavigationNode) ([]coreapi.ResolvedNavigationNode, error)
-	resolve = func(list []coreapi.SiteNavigationNode) ([]coreapi.ResolvedNavigationNode, error) {
+	var resolve func(list []coreapi.SiteNavigationNode, depth int) ([]coreapi.ResolvedNavigationNode, bool, error)
+	resolve = func(list []coreapi.SiteNavigationNode, depth int) ([]coreapi.ResolvedNavigationNode, bool, error) {
 		out := make([]coreapi.ResolvedNavigationNode, 0, len(list))
 		for i := range list {
 			n := &list[i]
 			item := coreapi.ResolvedNavigationNode{
 				Kind: coreapi.ResolvedNavigationNodeKind(n.Kind), NodeId: n.NodeId, Label: n.Label,
-				Route: n.Route, DocumentId: n.DocumentId, SpaceId: n.SpaceId, CollectionId: n.CollectionId,
+				Route: n.Route, DocumentId: n.DocumentId, SpaceId: n.SpaceId, RootNodeId: n.RootNodeId,
 				State: coreapi.ResolvedNavigationNodeStateOk, Publishable: false, Fallback: false,
 				UnusableReason: nullable.NewNullNullable[coreapi.NavigationUnusableReason](),
 				Children:       nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
@@ -671,9 +846,12 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 				if !n.Children.IsNull() {
 					children, _ = n.Children.Get()
 				}
-				resolved, err := resolve(children)
+				resolved, ok, err := resolve(children, depth+1)
 				if err != nil {
-					return nil, err
+					return nil, false, err
+				}
+				if !ok {
+					return nil, false, nil
 				}
 				if len(resolved) > 0 {
 					item.Children = nullable.NewNullableWithValue(resolved)
@@ -689,68 +867,69 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 				// with the same visibility rules.
 				if !n.Children.IsNull() {
 					children, _ := n.Children.Get()
-					resolved, err := resolve(children)
+					resolved, ok, err := resolve(children, depth+1)
 					if err != nil {
-						return nil, err
+						return nil, false, err
+					}
+					if !ok {
+						return nil, false, nil
 					}
 					if len(resolved) > 0 {
 						item.Children = nullable.NewNullableWithValue(resolved)
 					}
 				}
-			case "collection":
+			case "subtree":
 				spaceId, _ := navScope(n.SpaceId)
-				collectionId, _ := navScope(n.CollectionId)
+				rootNodeId, _ := navScope(n.RootNodeId)
 				var exists bool
-				if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collectionId, spaceId, project).Scan(&exists); err != nil {
-					return nil, err
+				if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3)`, rootNodeId, spaceId, project).Scan(&exists); err != nil {
+					return nil, false, err
 				}
 				claim(string(n.Route), string(n.NodeId))
 				switch {
 				case !exists:
-					item.State = coreapi.ResolvedNavigationNodeStateMissingCollection
-					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonMissingCollection})
+					item.State = coreapi.ResolvedNavigationNodeStateMissingNode
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), RootNodeId: n.RootNodeId, Reason: coreapi.NavigationLostSourceReasonMissingNode})
 				case archived[spaceId]:
 					item.State = coreapi.ResolvedNavigationNodeStateArchivedSpace
-					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonArchivedSpace})
-				case !covered(spaceId, collectionId):
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), RootNodeId: n.RootNodeId, Reason: coreapi.NavigationLostSourceReasonArchivedSpace})
+				case !coveredCache[string(n.NodeId)]:
 					item.State = coreapi.ResolvedNavigationNodeStateOutsideSources
-					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), CollectionId: n.CollectionId, Reason: coreapi.NavigationLostSourceReasonOutsideSources})
+					lost = append(lost, coreapi.NavigationLostSource{NodeId: n.NodeId, SpaceId: coreapi.Id(spaceId), RootNodeId: n.RootNodeId, Reason: coreapi.NavigationLostSourceReasonOutsideSources})
 				default:
-					ids := generated[string(n.NodeId)]
-					children := make([]coreapi.ResolvedNavigationNode, 0, len(ids))
-					for _, member := range ids {
-						document := member.Document
-						state := content(document)
-						childId := generatedNavigationID(string(n.NodeId), document)
-						child := coreapi.ResolvedNavigationNode{
-							Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childId),
-							Label: navLabel(document), Route: coreapi.NavigationRoute(collectionRoutes[string(n.NodeId)][document]),
-							DocumentId:   nullable.NewNullableWithValue(coreapi.NullableId(document)),
-							SpaceId:      nullable.NewNullNullable[coreapi.NullableId](),
-							CollectionId: nullable.NewNullNullable[coreapi.NullableId](),
-							State:        coreapi.ResolvedNavigationNodeStateOk,
-							Publishable:  state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
-							Children: nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
-						}
-						children = append(children, child)
-						claim(string(child.Route), childId)
+					tree := generated[string(n.NodeId)]
+					var seeds []*subtreeSpaceNode
+					if tree != nil {
+						seeds = tree.ExpandSeeds
 					}
-					item.GeneratedCount = len(children)
+					prefix := strings.TrimRight(string(n.Route), "/")
+					children, stats, ok := expandSubtreeForPreview(
+						string(n.NodeId), prefix, depth+1, seeds,
+						subtreeRoutes[string(n.NodeId)], previewClaimed,
+						seenNode, reservedIDs, &remainingBudget,
+						content, navLabel, claim,
+					)
+					if !ok {
+						return nil, false, nil
+					}
+					if children == nil {
+						children = []coreapi.ResolvedNavigationNode{}
+					}
+					item.GeneratedCount = stats.generatedCount
+					item.PublishableCount = stats.publishableCount
 					item.Children = nullable.NewNullableWithValue(children)
-					for _, child := range children {
-						if child.Publishable {
-							item.PublishableCount++
-						}
-					}
 				}
 			}
 			out = append(out, item)
 		}
-		return out, nil
+		return out, true, nil
 	}
-	resolved, err := resolve(nodes)
+	resolved, ok, err := resolve(nodes, 1)
 	if err != nil {
 		return nil, err
+	}
+	if !ok {
+		return invalid("/nodes"), nil
 	}
 	conflictList := []coreapi.NavigationRouteConflict{}
 	for route, owners := range conflicts {
@@ -774,18 +953,18 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	sort.Slice(conflictList, func(i, j int) bool { return conflictList[i].Route < conflictList[j].Route })
 	available := []coreapi.NavigationAvailableEntry{}
 	for _, src := range sourceEntries {
-		if src.Kind == "faq_category" || src.SpaceId.IsNull() {
+		if (src.Kind != "space" && src.Kind != "subtree") || src.SpaceId.IsNull() {
 			continue
 		}
 		space, _ := src.SpaceId.Get()
 		key := string(src.Kind) + ":" + space + ":"
-		if !src.CollectionId.IsNull() {
-			value, _ := src.CollectionId.Get()
+		if !src.RootNodeId.IsNull() {
+			value, _ := src.RootNodeId.Get()
 			key += string(value)
 		}
 		entry := coreapi.NavigationAvailableEntry{
 			Kind: coreapi.NavigationAvailableEntryKind(src.Kind), Label: src.Label,
-			SpaceId: coreapi.Id(space), CollectionId: src.CollectionId, ArchivedSpace: archived[space],
+			SpaceId: coreapi.Id(space), RootNodeId: src.RootNodeId, ArchivedSpace: archived[space],
 			Documents: []coreapi.NavigationAvailableDocument{},
 		}
 		for _, document := range palette[key] {
@@ -805,4 +984,202 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		Nodes:               resolved, Conflicts: conflictList, LostSources: lost,
 		ArchivedSpaces: archivedList, Available: available,
 	}}, nil
+}
+
+type previewSubtreeStats struct {
+	generatedCount   int
+	publishableCount int
+}
+
+func subtreeHasAnyDoc(node *subtreeSpaceNode) bool {
+	if node == nil {
+		return false
+	}
+	if node.Kind == "document" && node.DocumentID != nil {
+		return true
+	}
+	for _, child := range node.Children {
+		if subtreeHasAnyDoc(child) {
+			return true
+		}
+	}
+	return false
+}
+
+func expandSubtreeForPreview(
+	subtreeNodeID, prefix string,
+	curDepth int,
+	seeds []*subtreeSpaceNode,
+	docRoutes map[string]string,
+	previewClaimed map[string]bool,
+	seenNode, reservedIDs map[string]bool,
+	budget *int,
+	content func(string) navContent,
+	navLabel func(string) string,
+	claim func(route, nodeID string),
+) ([]coreapi.ResolvedNavigationNode, previewSubtreeStats, bool) {
+	var flatten func(list []*subtreeSpaceNode) ([]coreapi.ResolvedNavigationNode, previewSubtreeStats, bool)
+	flatten = func(list []*subtreeSpaceNode) ([]coreapi.ResolvedNavigationNode, previewSubtreeStats, bool) {
+		var out []coreapi.ResolvedNavigationNode
+		var stats previewSubtreeStats
+		for _, node := range list {
+			if *budget <= 0 {
+				break
+			}
+			if node.Kind == "folder" {
+				flat, subStats, ok := flatten(node.Children)
+				if !ok {
+					return nil, previewSubtreeStats{}, false
+				}
+				out = append(out, flat...)
+				stats.generatedCount += subStats.generatedCount
+				stats.publishableCount += subStats.publishableCount
+				continue
+			}
+			if node.DocumentID == nil {
+				continue
+			}
+			*budget--
+			docID := *node.DocumentID
+			state := content(docID)
+			childID := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, docID)
+			route := docRoutes[docID]
+			claim(route, childID)
+			out = append(out, coreapi.ResolvedNavigationNode{
+				Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childID),
+				Label: navLabel(docID), Route: coreapi.NavigationRoute(route),
+				DocumentId:  nullable.NewNullableWithValue(coreapi.NullableId(docID)),
+				SpaceId:     nullable.NewNullNullable[coreapi.NullableId](),
+				RootNodeId:  nullable.NewNullNullable[coreapi.NullableId](),
+				State:       coreapi.ResolvedNavigationNodeStateOk,
+				Publishable: state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
+				Children: nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
+			})
+			stats.generatedCount++
+			if state.publishable {
+				stats.publishableCount++
+			}
+			if *budget > 0 && len(node.Children) > 0 {
+				flat, subStats, ok := flatten(node.Children)
+				if !ok {
+					return nil, previewSubtreeStats{}, false
+				}
+				out = append(out, flat...)
+				stats.generatedCount += subStats.generatedCount
+				stats.publishableCount += subStats.publishableCount
+			}
+		}
+		return out, stats, true
+	}
+
+	if curDepth >= maxNavigationDepth {
+		return flatten(seeds)
+	}
+
+	var out []coreapi.ResolvedNavigationNode
+	var stats previewSubtreeStats
+	for _, node := range seeds {
+		if *budget <= 0 {
+			break
+		}
+		if node.Kind == "folder" {
+			if !subtreeHasAnyDoc(node) {
+				continue
+			}
+			if *budget >= 2 {
+				*budget--
+				children, subStats, ok := expandSubtreeForPreview(
+					subtreeNodeID, prefix, curDepth+1, node.Children,
+					docRoutes, previewClaimed, seenNode, reservedIDs, budget,
+					content, navLabel, claim,
+				)
+				if !ok {
+					return nil, previewSubtreeStats{}, false
+				}
+				if len(children) == 0 {
+					*budget++
+					continue
+				}
+				groupID := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, node.ID)
+				route := claimContentRoute(previewClaimed, prefix, folderRouteSlug(node.ID, node.Slug), node.ID)
+				if route == "" {
+					return nil, previewSubtreeStats{}, false
+				}
+				claim(route, groupID)
+				label := stringOrEmpty(node.Name)
+				if label == "" {
+					label = node.ID
+				}
+				out = append(out, coreapi.ResolvedNavigationNode{
+					Kind: coreapi.ResolvedNavigationNodeKindGroup, NodeId: coreapi.Id(groupID),
+					Label: label, Route: coreapi.NavigationRoute(route),
+					DocumentId:       nullable.NewNullNullable[coreapi.NullableId](),
+					SpaceId:          nullable.NewNullNullable[coreapi.NullableId](),
+					RootNodeId:       nullable.NewNullNullable[coreapi.NullableId](),
+					State:            coreapi.ResolvedNavigationNodeStateOk,
+					Publishable:      subStats.publishableCount > 0,
+					Fallback:         false,
+					UnusableReason:   nullable.NewNullNullable[coreapi.NavigationUnusableReason](),
+					GeneratedCount:   subStats.generatedCount,
+					PublishableCount: subStats.publishableCount,
+					Children:         nullable.NewNullableWithValue(children),
+				})
+				stats.generatedCount += subStats.generatedCount
+				stats.publishableCount += subStats.publishableCount
+			} else {
+				flat, flatStats, ok := flatten(node.Children)
+				if !ok {
+					return nil, previewSubtreeStats{}, false
+				}
+				out = append(out, flat...)
+				stats.generatedCount += flatStats.generatedCount
+				stats.publishableCount += flatStats.publishableCount
+			}
+			continue
+		}
+		if node.DocumentID == nil {
+			continue
+		}
+		*budget--
+		docID := *node.DocumentID
+		state := content(docID)
+		childID := uniqueGeneratedNavID(seenNode, reservedIDs, subtreeNodeID, docID)
+		route := docRoutes[docID]
+		claim(route, childID)
+		var children []coreapi.ResolvedNavigationNode
+		var subStats previewSubtreeStats
+		if *budget > 0 && len(node.Children) > 0 {
+			var ok bool
+			children, subStats, ok = expandSubtreeForPreview(
+				subtreeNodeID, prefix, curDepth+1, node.Children,
+				docRoutes, previewClaimed, seenNode, reservedIDs, budget,
+				content, navLabel, claim,
+			)
+			if !ok {
+				return nil, previewSubtreeStats{}, false
+			}
+		}
+		child := coreapi.ResolvedNavigationNode{
+			Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childID),
+			Label: navLabel(docID), Route: coreapi.NavigationRoute(route),
+			DocumentId:  nullable.NewNullableWithValue(coreapi.NullableId(docID)),
+			SpaceId:     nullable.NewNullNullable[coreapi.NullableId](),
+			RootNodeId:  nullable.NewNullNullable[coreapi.NullableId](),
+			State:       coreapi.ResolvedNavigationNodeStateOk,
+			Publishable: state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
+			GeneratedCount:   subStats.generatedCount,
+			PublishableCount: subStats.publishableCount,
+			Children:         nullable.NewNullNullable[[]coreapi.ResolvedNavigationNode](),
+		}
+		if len(children) > 0 {
+			child.Children = nullable.NewNullableWithValue(children)
+		}
+		out = append(out, child)
+		stats.generatedCount += 1 + subStats.generatedCount
+		if state.publishable {
+			stats.publishableCount++
+		}
+		stats.publishableCount += subStats.publishableCount
+	}
+	return out, stats, true
 }

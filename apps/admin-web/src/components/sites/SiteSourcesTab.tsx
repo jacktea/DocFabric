@@ -20,9 +20,11 @@ import {
 } from "../../services/apiDefinitionService.ts";
 import {
   SOURCE_KINDS,
+  flattenSpaceTreeOptions,
   sourceRowSummary,
   funnelRows,
   sourcesEqual,
+  type SpaceSubtreeOption,
 } from "./siteSources.ts";
 import {
   Button,
@@ -40,6 +42,7 @@ import {
   DataTable,
   Section,
   StatusBadge,
+  TableRowActions,
   formatTruncatedId,
   type DataTableColumn,
 } from "../patterns/index.ts";
@@ -50,7 +53,7 @@ type Row = {
   kind: SiteSource["kind"];
   label: string;
   spaceId: string;
-  collectionId: string | null;
+  rootNodeId: string | null;
   categoryId: string | null;
   apiDefinitionId: string | null;
 };
@@ -63,7 +66,7 @@ const sourceRows = (list: SiteSource[]): Row[] =>
     kind: s.kind,
     label: s.label,
     spaceId: s.spaceId ?? "",
-    collectionId: s.collectionId ?? null,
+    rootNodeId: s.rootNodeId ?? null,
     categoryId: s.categoryId ?? null,
     apiDefinitionId: s.apiDefinitionId ?? null,
   }));
@@ -104,8 +107,8 @@ export function SiteSourcesTab({
   const [spaces, setSpaces] = useState<
     { id: string; name: string; lifecycle: string }[]
   >([]);
-  const [collections, setCollections] = useState<
-    Record<string, { id: string; name: string }[]>
+  const [treeOptions, setTreeOptions] = useState<
+    Record<string, SpaceSubtreeOption[]>
   >({});
   const [faqCategories, setFaqCategories] = useState<CoreFaqCategory[]>([]);
   const [apiDefinitions, setApiDefinitions] = useState<CoreApiDefinition[]>([]);
@@ -135,7 +138,8 @@ export function SiteSourcesTab({
       );
       const perSpace = await Promise.all(
         [...needed].map(
-          async (id) => [id, await client.collections(id)] as const,
+          async (id) =>
+            [id, await client.spaceTree(id).catch(() => null)] as const,
         ),
       );
       if (n !== seq.current) return;
@@ -152,11 +156,11 @@ export function SiteSourcesTab({
       );
       setFaqCategories(categoryList);
       setApiDefinitions(definitionList);
-      setCollections(
+      setTreeOptions(
         Object.fromEntries(
-          perSpace.map(([id, list]) => [
+          perSpace.map(([id, tree]) => [
             id,
-            list.map((c) => ({ id: c.collectionId, name: c.name })),
+            tree ? flattenSpaceTreeOptions(tree.nodes) : [],
           ]),
         ),
       );
@@ -182,19 +186,17 @@ export function SiteSourcesTab({
       list.map((r, i) => (i === index ? { ...r, ...next } : r)),
     );
   const onSpaceChange = (index: number, spaceId: string) => {
-    patch(index, { spaceId, collectionId: null });
-    ensureCollections(spaceId);
+    patch(index, { spaceId, rootNodeId: null });
+    ensureSpaceTree(spaceId);
   };
-  // A row can turn into a collection source before any saved source named its
-  // Space, so the lazy fetch is keyed by demand, not just by initial loads.
-  const ensureCollections = (spaceId: string) => {
-    if (!collections[spaceId])
+  const ensureSpaceTree = (spaceId: string) => {
+    if (spaceId && !treeOptions[spaceId])
       void client
-        .collections(spaceId)
-        .then((list) =>
-          setCollections((map) => ({
+        .spaceTree(spaceId)
+        .then((tree) =>
+          setTreeOptions((map) => ({
             ...map,
-            [spaceId]: list.map((c) => ({ id: c.collectionId, name: c.name })),
+            [spaceId]: flattenSpaceTreeOptions(tree.nodes),
           })),
         )
         .catch(() => undefined);
@@ -206,7 +208,7 @@ export function SiteSourcesTab({
           kind: "api_definition",
           label: r.label,
           spaceId: null,
-          collectionId: null,
+          rootNodeId: null,
           categoryId: null,
           apiDefinitionId: r.apiDefinitionId,
         };
@@ -216,14 +218,14 @@ export function SiteSourcesTab({
             kind: "faq_category",
             label: r.label,
             spaceId: null,
-            collectionId: null,
+            rootNodeId: null,
             categoryId: r.categoryId,
           }
         : {
             kind: r.kind,
             label: r.label,
             spaceId: r.spaceId,
-            collectionId: r.collectionId,
+            rootNodeId: r.rootNodeId,
           };
     });
 
@@ -294,7 +296,7 @@ export function SiteSourcesTab({
             kind: "space",
             label: spaces[0]?.name ?? "来源",
             spaceId: spaces[0]?.id ?? "",
-            collectionId: null,
+            rootNodeId: null,
             categoryId: null,
             apiDefinitionId: null,
           }
@@ -303,7 +305,7 @@ export function SiteSourcesTab({
             kind: "api_definition",
             label: apiDefinitions[0]?.name ?? "API 定义",
             spaceId: "",
-            collectionId: null,
+            rootNodeId: null,
             categoryId: null,
             apiDefinitionId: apiDefinitions[0]?.apiDefinitionId ?? null,
           },
@@ -352,7 +354,7 @@ export function SiteSourcesTab({
               disabled={busy}
               onChange={(nextKind) => {
                 const next = nextKind as SiteSource["kind"];
-                if (next === "collection") ensureCollections(row.spaceId);
+                if (next === "subtree") ensureSpaceTree(row.spaceId);
                 if (next === "api_definition") {
                   const chosen =
                     apiDefinitions.find(
@@ -362,7 +364,7 @@ export function SiteSourcesTab({
                     kind: next,
                     label: chosen?.name ?? row.label,
                     spaceId: "",
-                    collectionId: null,
+                    rootNodeId: null,
                     categoryId: null,
                     apiDefinitionId: chosen?.apiDefinitionId ?? null,
                   });
@@ -375,16 +377,18 @@ export function SiteSourcesTab({
                       faqCategories.find((c) => c.categoryId === row.categoryId)
                         ?.name ?? row.label,
                     spaceId: "",
-                    collectionId: null,
+                    rootNodeId: null,
                     categoryId:
                       row.categoryId ?? faqCategories[0]?.categoryId ?? null,
                   });
                   return;
                 }
+                const targetSpaceId = row.spaceId || spaces[0]?.id || "";
+                if (next === "subtree") ensureSpaceTree(targetSpaceId);
                 patch(index, {
                   kind: next,
-                  spaceId: spaces[0]?.id ?? row.spaceId,
-                  collectionId: next === "space" ? null : row.collectionId,
+                  spaceId: targetSpaceId,
+                  rootNodeId: next === "space" ? null : row.rootNodeId,
                   categoryId: null,
                   apiDefinitionId: null,
                 });
@@ -489,30 +493,27 @@ export function SiteSourcesTab({
                 label: `${s.name}${s.lifecycle === "archived" ? "（已归档）" : ""}`,
               }))}
             />
-            {row.kind === "collection" && (
+            {row.kind === "subtree" && (
               <>
-                <label
-                  className="sr-only"
-                  htmlFor={`source-collection-${index}`}
-                >
-                  集合
+                <label className="sr-only" htmlFor={`source-subtree-${index}`}>
+                  子树根节点
                 </label>
                 <SelectControl
-                  id={`source-collection-${index}`}
-                  aria-label="集合"
+                  id={`source-subtree-${index}`}
+                  aria-label="子树根节点"
                   size="sm"
-                  value={row.collectionId ?? ""}
+                  value={row.rootNodeId ?? ""}
                   disabled={busy}
                   onChange={(val) =>
                     patch(index, {
-                      collectionId: val || null,
+                      rootNodeId: val || null,
                     })
                   }
                   options={[
-                    { value: "", label: "选择集合…" },
-                    ...(collections[row.spaceId] ?? []).map((c) => ({
-                      value: c.id,
-                      label: c.name,
+                    { value: "", label: "选择子树根节点…" },
+                    ...(treeOptions[row.spaceId] ?? []).map((opt) => ({
+                      value: opt.id,
+                      label: opt.displayLabel,
                     })),
                   ]}
                 />
@@ -536,20 +537,22 @@ export function SiteSourcesTab({
     {
       id: "actions",
       header: "操作",
+      align: "right",
       cell: (row) => {
         const index = rows.indexOf(row);
         return (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={busy}
-            onClick={() =>
-              setRows((list) => list.filter((_, j) => j !== index))
-            }
-          >
-            移除
-          </Button>
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "remove",
+                label: "移除",
+                tone: "destructive",
+                disabled: busy,
+                onClick: () =>
+                  setRows((list) => list.filter((_, j) => j !== index)),
+              },
+            ]}
+          />
         );
       },
     },
@@ -631,7 +634,7 @@ export function SiteSourcesTab({
           getRowKey={(row) => row.rowId}
           minWidthClassName="min-w-[720px]"
           emptyTitle="尚未配置内容来源"
-          emptyDescription="添加知识空间、空间内集合、FAQ 分类或 API 定义后可查看解析预览。"
+          emptyDescription="添加知识空间、目录子树、FAQ 分类或 API 定义后可查看解析预览。"
         />
         <p className="mt-3 text-xs text-muted-foreground">
           API 定义是项目级独立来源：不进入 Space

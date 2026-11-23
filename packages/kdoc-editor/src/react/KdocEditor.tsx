@@ -1048,6 +1048,27 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       insertKdocBlock(editor, content, pos, forceAfter);
     };
 
+    /** 2026-11-23：在当前标签页之后追加同级标签页（标签名按序号递增）。 */
+    const appendSiblingTab = () => {
+      const tabsType = editor.schema.nodes.tabs;
+      const tabType = editor.schema.nodes.tab;
+      const paragraphType = editor.schema.nodes.paragraph;
+      if (!tabsType || !tabType || !paragraphType) return;
+      const { $from } = editor.state.selection;
+      for (let depth = $from.depth; depth > 0; depth -= 1) {
+        if ($from.node(depth).type !== tabType) continue;
+        const parent = $from.node(depth - 1);
+        const insertPos = $from.after(depth);
+        const tab = tabType.create(
+          { id: newBlockId(), label: `标签 ${parent.childCount + 1}` },
+          paragraphType.create({ id: newBlockId() }),
+        );
+        editor.view.dispatch(editor.state.tr.insert(insertPos, tab));
+        editor.commands.focus(insertPos + 2);
+        return;
+      }
+    };
+
     const editorContentWidth = (): number | null => {
       const dom = editor?.view?.dom;
       if (!dom) return null;
@@ -1821,7 +1842,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.isActive("codeBlock") ||
       editor.isActive("callout") ||
       editor.isActive("attachment") ||
-      editor.isActive("snippetRef");
+      editor.isActive("snippetRef") ||
+      editor.isActive("tab");
 
     const hint =
       emptyHint ??
@@ -2022,6 +2044,24 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   <span className="text-slate-400">
                     显示素材最新版本（重开后口径）
                   </span>
+                </div>
+              )}
+              {editor.isActive("tab") && (
+                <div
+                  className="flex items-center gap-2 text-xs"
+                  data-testid="tab-toolbar"
+                >
+                  <span className="font-semibold text-slate-700">标签页</span>
+                  <TabLabelField editor={editor} />
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    aria-label="追加标签页"
+                    onClick={() => appendSiblingTab()}
+                  >
+                    + 标签页
+                  </Button>
                 </div>
               )}
               {editor.isActive("snippetRef") && (
@@ -2968,3 +3008,46 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     );
   },
 );
+
+/**
+ * 2026-11-23：标签页（Tabs）标题编辑。输入框保持本地态，失焦/回车才写回
+ * attrs——避免 IME 组字期间每敲一个字都产生一个编辑器事务。光标换到另一个
+ * 标签页时用 effect 同步（不能按 tab id 换 key：父级重渲染会换掉输入节点，
+ * 输入焦点随之丢失）。
+ */
+function TabLabelField({ editor }: { editor: Editor }) {
+  const attrs = editor.getAttributes("tab");
+  const tabId = typeof attrs.id === "string" ? attrs.id : "";
+  const current = typeof attrs.label === "string" ? attrs.label : "";
+  const [value, setValue] = useState(current);
+  useEffect(() => {
+    setValue(current);
+    // 只跟随标签页切换；同页内的 attrs 变化来自本输入自己的提交。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabId]);
+  const commit = () => {
+    const next = value.trim();
+    if (!next) {
+      setValue(current);
+      return;
+    }
+    if (next !== current)
+      editor.commands.updateAttributes("tab", { label: next });
+  };
+  return (
+    <Input
+      aria-label="标签页名称"
+      value={value}
+      maxLength={80}
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commit();
+        event.currentTarget.blur();
+      }}
+      className="h-7 w-36"
+    />
+  );
+}

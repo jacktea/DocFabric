@@ -1,6 +1,9 @@
-import { FIXTURE_DOCUMENTS } from "./mockData.ts";
+import { FIXTURE_DOCUMENTS, FIXTURE_SPACES } from "./mockData.ts";
 import {
   EditorError,
+  MissingLocaleVariantError,
+  type CreateDocumentVariantInput,
+  type DuplicateDocumentInput,
   type EditorService,
   type EditorSnapshot,
   type SaveDraft,
@@ -10,6 +13,7 @@ import {
   type DocumentGovernance,
   type DocumentHealth,
   type HealthIssue,
+  type ReferenceDocument,
   type ReplaceDocumentGovernance,
   type Revision,
 } from "../services/editorService.ts";
@@ -191,7 +195,7 @@ const body: KDocDocument = {
         },
         {
           type: "text",
-          text: "，而集合与知识空间边界的历史沿革另见附录的对应章节。若锚点缺失，治理面板会把该链接标记为坏链，便于在发布前修复，不影响其余引用的校验结果。",
+          text: "，而目录树与知识空间边界的历史沿革另见附录的对应章节。若锚点缺失，治理面板会把该链接标记为坏链，便于在发布前修复，不影响其余引用的校验结果。",
         },
       ],
     },
@@ -206,7 +210,7 @@ const body: KDocDocument = {
           content: [
             {
               type: "text",
-              text: "集合用于组织同一文档的多个入口，不形成独立权限边界。",
+              text: "文件夹与父文档用于组织统一空间树，不形成独立权限边界。",
               marks: [{ type: "bold" }],
             },
           ],
@@ -424,14 +428,104 @@ const SSO_REVIEW_BODY: KDocDocument = {
   ],
 };
 
+const DEMO_AVAILABLE_VERSIONS = (projectId: string, spaceId: string) => [
+  {
+    versionId: "ver-2-1",
+    projectId,
+    key: "v2.1",
+    name: "AirPLM v2.1 LTS",
+    status: "maintenance" as const,
+    authorization: {
+      principalId: "demo-user",
+      organizationId: "demo-org",
+      projectId,
+      spaceId,
+      role: "editor" as const,
+    },
+  },
+  {
+    versionId: "ver-3-0",
+    projectId,
+    key: "v3.0",
+    name: "AirPLM v3.0 Current",
+    status: "active" as const,
+    authorization: {
+      principalId: "demo-user",
+      organizationId: "demo-org",
+      projectId,
+      spaceId,
+      role: "editor" as const,
+    },
+  },
+  {
+    versionId: "ver-3-1",
+    projectId,
+    key: "v3.1",
+    name: "AirPLM v3.1 Preview",
+    status: "active" as const,
+    authorization: {
+      principalId: "demo-user",
+      organizationId: "demo-org",
+      projectId,
+      spaceId,
+      role: "editor" as const,
+    },
+  },
+];
+
 /** Explicit in-memory demo only. Production errors never fall back to this service. */
 export class FixtureEditorService implements EditorService {
   readonly demo = true;
   snapshot: EditorSnapshot | null = null;
   revisions: Revision[] = [];
   readonly scenario: string;
+  private documents = JSON.parse(
+    JSON.stringify(FIXTURE_DOCUMENTS),
+  ) as typeof FIXTURE_DOCUMENTS;
+  private customDrafts = new Map<string, Tagged<WorkingCopy>>();
+  private customEditorials = new Map<string, Tagged<Editorial>>();
   constructor(scenario = "") {
     this.scenario = scenario;
+  }
+  private buildCoreDocument(
+    d: (typeof FIXTURE_DOCUMENTS)[number],
+    locale: string,
+    isReview: boolean,
+  ): ReferenceDocument {
+    return {
+      slug: d.slug,
+      documentId: d.id,
+      projectId: d.projectId,
+      spaceId: d.spaceId,
+      spaceLifecycle: d.spaceLifecycle ?? "active",
+      parentNodeId: d.parentNodeId,
+      position: d.position,
+      ancestorPath: d.ancestorPath.map((a) => ({
+        nodeId: a.nodeId,
+        kind: a.kind,
+        title: a.title,
+        slug: a.slug,
+      })),
+      ownerUserId: d.ownerUserId,
+      variants: d.variants.map((v) => ({
+        ...v,
+        title:
+          isReview && v.locale === locale
+            ? "SSO 统一身份认证与 SAML 规范"
+            : v.title,
+        audience: v.audience as WorkingCopy["audience"],
+      })),
+      authorization: {
+        principalId: "demo-user",
+        organizationId: "demo-org",
+        projectId: d.projectId,
+        spaceId: d.spaceId,
+        role:
+          this.scenario === "viewer" || this.scenario === "review_viewer"
+            ? "viewer"
+            : "editor",
+      },
+    };
   }
   async load(id: string, locale: string): Promise<EditorSnapshot> {
     if (this.scenario === "loading" || this.scenario === "review-loading")
@@ -450,12 +544,31 @@ export class FixtureEditorService implements EditorService {
     ) {
       return structuredClone(this.snapshot);
     }
-    const d = FIXTURE_DOCUMENTS.find((d) => d.id === id);
-    const variant = d?.variants.find((v) => v.locale === locale);
-    if (!d || !variant) throw new EditorError(404, null);
+    const d = this.documents.find((doc) => doc.id === id);
+    if (!d) throw new EditorError(404, null);
+    const isReview = this.scenario.startsWith("review");
     const frozen =
       this.scenario === "archived" || d.editorialState === "archived";
-    const isReview = this.scenario.startsWith("review");
+    const actions =
+      this.scenario === "viewer" || this.scenario === "review_viewer"
+        ? ["read"]
+        : isReview
+          ? ["read", "edit", "submit_review", "approve"]
+          : ["read", "edit", "submit_review"];
+    const variant = d.variants.find((v) => v.locale === locale);
+    if (!variant) {
+      const space = FIXTURE_SPACES.find((s) => s.id === d.spaceId);
+      throw new MissingLocaleVariantError({
+        document: this.buildCoreDocument(d, locale, isReview),
+        documentEtag: '"demo-doc-v1"',
+        requestedLocale: locale,
+        defaultLocale: space?.defaultLocale ?? d.variants[0]?.locale ?? "zh-CN",
+        spaceName: d.spaceName,
+        availableVersions: DEMO_AVAILABLE_VERSIONS(d.projectId, d.spaceId),
+        actions,
+        frozen,
+      });
+    }
 
     if (isReview && this.revisions.length === 0) {
       this.revisions = [
@@ -482,84 +595,71 @@ export class FixtureEditorService implements EditorService {
       ];
     }
 
-    const draft: WorkingCopy = {
-      documentId: id,
-      locale,
-      title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
-      audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
-      applicableProductVersionIds: variant.applicableProductVersionIds ?? [],
-      workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
-      approvedRevision: isReview ? 23 : variant.approvedRevision,
-      body: (this.scenario === "empty"
-        ? { ...body, content: [] }
-        : isReview
-          ? structuredClone(SSO_REVIEW_BODY)
-          : structuredClone(body)) as WorkingCopy["body"],
-    };
-    const editorial: Editorial = {
-      documentId: id,
-      locale,
-      editorialState: frozen
-        ? "archived"
-        : isReview
-          ? "in_review"
-          : variant.editorialState,
-      reviewRevision: isReview ? 24 : variant.reviewRevision,
-      approvedRevision: isReview ? 23 : variant.approvedRevision,
-      decisions: isReview
-        ? [
-            {
-              sequence: 1,
-              action: "approve",
-              revision: 23,
-              actorId: "admin-user",
-              reason: "初始版本审核通过，可供后续发布选取",
-              createdAt: "2026-10-17T09:00:00.000Z",
-            },
-            {
-              sequence: 2,
-              action: "submit",
-              revision: 24,
-              actorId: "wangmin",
-              reason: "升级 SAML 2.0 算法至 SHA-256 并引入回调验证契约",
-              createdAt: "2026-10-17T10:15:00.000Z",
-            },
-          ]
-        : [],
-    };
+    const customKey = `${id}|${locale}`;
+    const storedDraft = this.customDrafts.get(customKey);
+    const storedEditorial = this.customEditorials.get(customKey);
+
+    const draft: WorkingCopy = storedDraft
+      ? structuredClone(storedDraft.value)
+      : {
+          documentId: id,
+          locale,
+          title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
+          audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
+          applicableProductVersionIds:
+            variant.applicableProductVersionIds ?? [],
+          workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
+          approvedRevision: isReview ? 23 : variant.approvedRevision,
+          body: (this.scenario === "empty"
+            ? { ...body, content: [] }
+            : isReview
+              ? structuredClone(SSO_REVIEW_BODY)
+              : structuredClone(body)) as WorkingCopy["body"],
+        };
+    const editorial: Editorial = storedEditorial
+      ? structuredClone(storedEditorial.value)
+      : {
+          documentId: id,
+          locale,
+          editorialState: frozen
+            ? "archived"
+            : isReview
+              ? "in_review"
+              : variant.editorialState,
+          reviewRevision: isReview ? 24 : variant.reviewRevision,
+          approvedRevision: isReview ? 23 : variant.approvedRevision,
+          decisions: isReview
+            ? [
+                {
+                  sequence: 1,
+                  action: "approve",
+                  revision: 23,
+                  actorId: "admin-user",
+                  reason: "初始版本审核通过，可供后续发布选取",
+                  createdAt: "2026-10-17T09:00:00.000Z",
+                },
+                {
+                  sequence: 2,
+                  action: "submit",
+                  revision: 24,
+                  actorId: "wangmin",
+                  reason: "升级 SAML 2.0 算法至 SHA-256 并引入回调验证契约",
+                  createdAt: "2026-10-17T10:15:00.000Z",
+                },
+              ]
+            : [],
+        };
     this.snapshot = {
-      document: {
-        documentId: id,
-        projectId: d.projectId,
-        spaceId: d.spaceId,
-        ownerUserId: d.ownerUserId,
-        membership: {
-          collectionIds: d.collections.map((c) => c.id),
-          primaryCollectionId:
-            d.collections.find((c) => c.isPrimary)?.id ?? null,
-        },
-        variants: d.variants.map((v) => ({
-          ...v,
-          title:
-            isReview && v.locale === locale
-              ? "SSO 统一身份认证与 SAML 规范"
-              : v.title,
-          audience: v.audience as WorkingCopy["audience"],
-        })),
-        authorization: {
-          principalId: "demo-user",
-          organizationId: "demo-org",
-          projectId: d.projectId,
-          spaceId: d.spaceId,
-          role:
-            this.scenario === "viewer" || this.scenario === "review_viewer"
-              ? "viewer"
-              : "editor",
-        },
-      },
+      document: this.buildCoreDocument(d, locale, isReview),
       documentEtag: '"demo-doc-v1"',
-      draft: { value: draft, etag: '"demo-v1"' },
-      editorial: { value: editorial, etag: '"demo-e1"' },
+      draft: {
+        value: draft,
+        etag: storedDraft?.etag ?? '"demo-v1"',
+      },
+      editorial: {
+        value: editorial,
+        etag: storedEditorial?.etag ?? '"demo-e1"',
+      },
       governance: {
         value: fixtureGovernance(
           id,
@@ -569,111 +669,210 @@ export class FixtureEditorService implements EditorService {
         ),
         etag: '"demo-gov-v1"',
       },
-      actions:
-        this.scenario === "viewer" || this.scenario === "review_viewer"
-          ? ["read"]
-          : isReview
-            ? ["read", "edit", "submit_review", "approve"]
-            : ["read", "edit", "submit_review"],
+      actions,
       frozen,
       spaceName: d.spaceName,
-      collections: d.collections.map((c) => ({
-        collectionId: c.id,
-        name: c.name,
-      })),
-      availableCollections: [
-        { collectionId: "col-admin-guide", name: "管理员指南" },
-        { collectionId: "col-security-compliance", name: "安全与合规" },
-        { collectionId: "col-api-ref", name: "API 接口参考" },
-        { collectionId: "col-quick-start", name: "快速入门手册" },
-      ],
-      availableVersions: [
-        {
-          versionId: "ver-2-1",
-          projectId: d.projectId,
-          key: "v2.1",
-          name: "AirPLM v2.1 LTS",
-          status: "maintenance",
-          authorization: {
-            principalId: "demo-user",
-            organizationId: "demo-org",
-            projectId: d.projectId,
-            spaceId: d.spaceId,
-            role: "editor",
-          },
-        },
-        {
-          versionId: "ver-3-0",
-          projectId: d.projectId,
-          key: "v3.0",
-          name: "AirPLM v3.0 Current",
-          status: "active",
-          authorization: {
-            principalId: "demo-user",
-            organizationId: "demo-org",
-            projectId: d.projectId,
-            spaceId: d.spaceId,
-            role: "editor",
-          },
-        },
-        {
-          versionId: "ver-3-1",
-          projectId: d.projectId,
-          key: "v3.1",
-          name: "AirPLM v3.1 Preview",
-          status: "active",
-          authorization: {
-            principalId: "demo-user",
-            organizationId: "demo-org",
-            projectId: d.projectId,
-            spaceId: d.spaceId,
-            role: "editor",
-          },
-        },
-      ],
+      projectDefaultLocale: "zh-CN",
+      availableVersions: DEMO_AVAILABLE_VERSIONS(d.projectId, d.spaceId),
     };
     return structuredClone(this.snapshot!);
   }
-  async updateMembership(
-    _id: string,
-    membership: { collectionIds: string[]; primaryCollectionId: string | null },
-    etag: string,
-  ): Promise<Tagged<EditorSnapshot["document"]>> {
-    if (!this.snapshot || this.snapshot.frozen)
-      throw new EditorError(409, null);
-    if (this.scenario === "conflict" || etag !== this.snapshot.documentEtag)
-      throw new EditorError(412, null);
-    const availableIds = new Set(
-      this.snapshot.availableCollections.map((c) => c.collectionId),
-    );
-    for (const cid of membership.collectionIds) {
-      if (!availableIds.has(cid)) throw new EditorError(422, null);
+  async createVariant(
+    documentId: string,
+    input: CreateDocumentVariantInput,
+    _key: string,
+  ): Promise<Tagged<ReferenceDocument>> {
+    const d = this.documents.find((doc) => doc.id === documentId);
+    if (!d) throw new EditorError(404, null);
+    if (this.scenario === "archived" || d.editorialState === "archived") {
+      throw new EditorError(409, { code: "ARCHIVED" });
     }
     if (
-      membership.primaryCollectionId !== null &&
-      !membership.collectionIds.includes(membership.primaryCollectionId)
+      d.variants.some(
+        (v) => v.locale.toLowerCase() === input.locale.toLowerCase(),
+      )
     ) {
+      throw new EditorError(409, { code: "VARIANT_ALREADY_EXISTS" });
+    }
+
+    const sourceVariant = input.copyFromLocale
+      ? d.variants.find((v) => v.locale === input.copyFromLocale)
+      : undefined;
+    if (input.copyFromLocale && !sourceVariant) {
       throw new EditorError(422, null);
     }
-    const newDocEtag = `"demo-doc-${crypto.randomUUID()}"`;
-    this.snapshot.document = {
-      ...this.snapshot.document,
-      membership: {
-        collectionIds: [...membership.collectionIds],
-        primaryCollectionId: membership.primaryCollectionId,
+    if (
+      input.copyFromLocale &&
+      input.copyBasis === "approved_revision" &&
+      sourceVariant?.approvedRevision == null
+    ) {
+      throw new EditorError(422, {
+        code: "VALIDATION_FAILED",
+        errors: [{ pointer: "/copyBasis" }],
+      });
+    }
+
+    const sourceDraft = input.copyFromLocale
+      ? this.customDrafts.get(`${documentId}|${input.copyFromLocale}`)?.value
+      : undefined;
+
+    const title =
+      input.title?.trim() ||
+      sourceDraft?.title ||
+      sourceVariant?.title ||
+      `${d.title} (${input.locale})`;
+    const audience =
+      input.audience ??
+      sourceDraft?.audience ??
+      (sourceVariant?.audience as WorkingCopy["audience"]) ??
+      "Customer";
+    const versions =
+      input.applicableProductVersionIds ??
+      sourceDraft?.applicableProductVersionIds ??
+      sourceVariant?.applicableProductVersionIds ??
+      [];
+    const nextBody: WorkingCopy["body"] = input.copyFromLocale
+      ? structuredClone(sourceDraft?.body ?? (body as WorkingCopy["body"]))
+      : (input.body ?? {
+          schema: "kdoc",
+          version: 1,
+          type: "document",
+          content: [
+            {
+              type: "paragraph",
+              id: `b_${Date.now().toString(36)}`,
+              content: [{ type: "text", text: "" }],
+            },
+          ],
+        });
+
+    d.variants = [
+      ...d.variants,
+      {
+        locale: input.locale,
+        title,
+        editorialState: "draft",
+        approvedRevision: null,
+        reviewRevision: null,
+        audience,
+        applicableProductVersionIds: versions,
       },
-    };
-    this.snapshot.documentEtag = newDocEtag;
-    const availableMap = new Map(
-      this.snapshot.availableCollections.map((c) => [c.collectionId, c.name]),
-    );
-    this.snapshot.collections = membership.collectionIds.map((cid) => ({
-      collectionId: cid,
-      name: availableMap.get(cid) ?? cid,
+    ];
+    d.locales = d.variants.map((v) => v.locale);
+
+    const wcVer = `demo-${crypto.randomUUID()}`;
+    this.customDrafts.set(`${documentId}|${input.locale}`, {
+      value: {
+        documentId,
+        locale: input.locale,
+        title,
+        audience,
+        applicableProductVersionIds: versions,
+        workingCopyVersion: wcVer,
+        approvedRevision: null,
+        body: nextBody,
+      },
+      etag: `"${wcVer}"`,
+    });
+    this.customEditorials.set(`${documentId}|${input.locale}`, {
+      value: {
+        documentId,
+        locale: input.locale,
+        editorialState: "draft",
+        reviewRevision: null,
+        approvedRevision: null,
+        decisions: [],
+      },
+      etag: `"demo-e-${crypto.randomUUID()}"`,
+    });
+
+    const coreDoc = this.buildCoreDocument(d, input.locale, false);
+    const nextEtag = `"demo-doc-${crypto.randomUUID()}"`;
+    if (this.snapshot && this.snapshot.document.documentId === documentId) {
+      this.snapshot.document = structuredClone(coreDoc);
+      this.snapshot.documentEtag = nextEtag;
+    }
+    return { value: coreDoc, etag: nextEtag };
+  }
+  async duplicateDocument(
+    documentId: string,
+    input: DuplicateDocumentInput,
+    _key: string,
+  ): Promise<Tagged<ReferenceDocument>> {
+    const source = this.documents.find((doc) => doc.id === documentId);
+    if (!source) throw new EditorError(404, null);
+    const targetSpaceId = input.targetSpaceId ?? source.spaceId;
+    const targetSpace = FIXTURE_SPACES.find((s) => s.id === targetSpaceId);
+    if (!targetSpace || targetSpace.lifecycle === "archived") {
+      throw new EditorError(409, { code: "ARCHIVED" });
+    }
+    const variantsToCopy =
+      input.localeMode === "single"
+        ? source.variants.filter(
+            (v) => v.locale === (input.sourceLocale ?? source.locales[0]),
+          )
+        : source.variants;
+    const newId = `d_${Date.now().toString(36)}`;
+    const titleOverride = input.title?.trim();
+    const copiedVariants = (
+      variantsToCopy.length > 0 ? variantsToCopy : [source.variants[0]]
+    ).map((v, idx) => ({
+      ...v,
+      title:
+        titleOverride && (idx === 0 || input.localeMode === "single")
+          ? titleOverride
+          : `${v.title}（副本）`,
+      editorialState: "draft" as const,
+      approvedRevision: null,
+      reviewRevision: null,
     }));
+    const duplicated = {
+      ...structuredClone(source),
+      id: newId,
+      slug: source.slug ? `${source.slug}-copy` : undefined,
+      spaceId: targetSpaceId,
+      spaceName: targetSpace.name,
+      parentNodeId:
+        input.parentNodeId !== undefined
+          ? input.parentNodeId
+          : targetSpaceId === source.spaceId
+            ? source.parentNodeId
+            : null,
+      position: input.position ?? source.position + 1,
+      title: copiedVariants[0]?.title ?? `${source.title}（副本）`,
+      editorialState: "draft" as const,
+      revisionText: "初稿草稿",
+      approvedRevision: null,
+      reviewRevision: null,
+      variants: copiedVariants,
+      locales: copiedVariants.map((v) => v.locale),
+      ownerUserId: input.copyGovernanceOwner ? source.ownerUserId : null,
+      ownerName: input.copyGovernanceOwner ? source.ownerName : "未分配",
+    };
+    this.documents.push(duplicated);
+    for (const v of copiedVariants) {
+      const wcVer = `demo-${crypto.randomUUID()}`;
+      this.customDrafts.set(`${newId}|${v.locale}`, {
+        value: {
+          documentId: newId,
+          locale: v.locale,
+          title: v.title,
+          audience: (v.audience as WorkingCopy["audience"]) ?? "Customer",
+          applicableProductVersionIds: v.applicableProductVersionIds ?? [],
+          workingCopyVersion: wcVer,
+          approvedRevision: null,
+          body: structuredClone(body) as WorkingCopy["body"],
+        },
+        etag: `"${wcVer}"`,
+      });
+    }
     return {
-      value: structuredClone(this.snapshot.document),
-      etag: newDocEtag,
+      value: this.buildCoreDocument(
+        duplicated,
+        copiedVariants[0]?.locale ?? "zh-CN",
+        false,
+      ),
+      etag: `"demo-doc-${crypto.randomUUID()}"`,
     };
   }
   async getDocument(id: string): Promise<Tagged<EditorSnapshot["document"]>> {

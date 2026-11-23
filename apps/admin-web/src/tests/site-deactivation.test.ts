@@ -40,12 +40,14 @@ function site(overrides: Partial<Site>): Site {
 }
 
 test("serving badge reflects the only two contract states without inventing a restore", () => {
+  // Labels carry no leading dot: all call sites render StatusBadge with `dot`,
+  // so a literal "●" prefix produced a double dot in the UI.
   assert.deepEqual(servingBadge(site({})), {
-    label: "● 已启用 (Serving)",
+    label: "已启用 (Serving)",
     tone: "serving",
   });
   assert.deepEqual(servingBadge(site({ servingState: "deactivated" })), {
-    label: "● 已停用 (Deactivated)",
+    label: "已停用 (Deactivated)",
     tone: "paused",
   });
 });

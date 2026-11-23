@@ -41,6 +41,7 @@ import {
   ListPage,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type ServerSortState,
   type StatusTone,
@@ -456,6 +457,48 @@ export const ShowcasePatternsSection: React.FC = () => {
           <span className="tabular-nums text-muted-foreground">
             {row.updatedAt}
           </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cell: (row) => (
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "open",
+                label: "打开",
+                onClick: () => {},
+              },
+              {
+                id: "settings",
+                label: "设置",
+                variant: "ghost",
+                icon: "settings",
+                iconPlacement: "only",
+                ariaLabel: `设置：${row.title}`,
+                tooltip: "设置",
+                onClick: () => {},
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${row.title}`}
+            overflowActions={[
+              {
+                id: "copy-id",
+                label: "复制标识",
+                icon: "content_copy",
+                onSelect: () => {},
+              },
+              {
+                id: "archive",
+                label: "归档",
+                icon: "archive",
+                variant: "destructive",
+                onSelect: () => {},
+              },
+            ]}
+          />
         ),
       },
     ],

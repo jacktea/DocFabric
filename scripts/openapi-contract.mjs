@@ -200,10 +200,10 @@ export const routes = {
   getSpace: ["/spaces/{spaceId}", "get"],
   updateSpace: ["/spaces/{spaceId}", "patch"],
   archiveSpace: ["/spaces/{spaceId}/archive", "post"],
-  listCollections: ["/spaces/{spaceId}/collections", "get"],
-  createCollection: ["/spaces/{spaceId}/collections", "post"],
-  getCollection: ["/collections/{collectionId}", "get"],
-  updateCollection: ["/collections/{collectionId}", "patch"],
+  getSpaceTree: ["/spaces/{spaceId}/tree", "get"],
+  createSpaceFolder: ["/spaces/{spaceId}/folders", "post"],
+  updateSpaceNode: ["/spaces/{spaceId}/nodes/{nodeId}", "patch"],
+  deleteSpaceFolder: ["/spaces/{spaceId}/nodes/{nodeId}", "delete"],
   listProjectVersions: ["/projects/{projectId}/versions", "get"],
   createProjectVersion: ["/projects/{projectId}/versions", "post"],
   getProjectVersion: ["/versions/{versionId}", "get"],
@@ -238,7 +238,8 @@ export const routes = {
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
   getDocument: ["/documents/{documentId}", "get"],
-  updateDocument: ["/documents/{documentId}", "patch"],
+  duplicateDocument: ["/documents/{documentId}/duplicate", "post"],
+  createDocumentVariant: ["/documents/{documentId}/variants", "post"],
   getWorkingCopy: ["/documents/{documentId}/draft", "get"],
   saveWorkingCopy: ["/documents/{documentId}/draft", "put"],
   createRevision: ["/documents/{documentId}/revisions", "post"],
@@ -532,8 +533,11 @@ export async function loadOpenAPI(
             op.operationId,
           )) ||
         op.operationId === "createSpace" ||
-        op.operationId === "createCollection" ||
+        op.operationId === "createSpaceFolder" ||
+        op.operationId === "deleteSpaceFolder" ||
         op.operationId === "createDocument" ||
+        op.operationId === "duplicateDocument" ||
+        op.operationId === "createDocumentVariant" ||
         op.operationId === "createRevision" ||
         op.operationId === "createProjectVersion" ||
         op.operationId === "createAsset" ||

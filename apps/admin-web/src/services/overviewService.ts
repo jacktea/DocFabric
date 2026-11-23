@@ -9,7 +9,7 @@
  * 3. 我的待审 = 变体 editorialState=in_review 且 reviewRevision 非空的
  *    (document, locale) 聚合；Snippet 批准为直接动作、无审核中状态，故待审
  *    仅来自文档；
- * 4. 不显示 API 运行监控与全局 Published 内容状态；Collection 无 ACL、
+ * 4. 不显示 API 运行监控与全局 Published 内容状态；Folder/父文档无 ACL、
  *    Publication 状态属于 Site 的冻结决议不受影响。
  */
 
@@ -242,7 +242,9 @@ function fixtureDocument(input: {
     documentId: input.documentId,
     projectId: "project-airplm",
     spaceId: input.spaceId,
-    membership: { collectionIds: [], primaryCollectionId: null },
+    parentNodeId: null,
+    position: 1,
+    ancestorPath: [],
     variants: [
       {
         locale: input.locale,

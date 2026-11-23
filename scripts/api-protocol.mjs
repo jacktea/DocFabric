@@ -25,7 +25,7 @@ function listIdentity(item) {
     item.teamId ??
     item.userId ??
     item.documentId ??
-    item.collectionId ??
+    item.nodeId ??
     item.versionId ??
     item.spaceId ??
     item.projectId ??
@@ -238,6 +238,14 @@ export function checkResponseSemantics(operation, status, input) {
         );
       }
     }
+    if (operation === "getSpaceTree") {
+      fail(
+        body.summary.totalNodes ===
+          body.summary.folderCount + body.summary.documentCount &&
+          body.nodes.length === body.summary.totalNodes,
+        "space tree summary count mismatch",
+      );
+    }
     if (operation === "searchProject") {
       fail(
         body.total >= body.items.length,
@@ -282,6 +290,7 @@ export function checkResponseSemantics(operation, status, input) {
       operation.startsWith("create") ||
         operation.startsWith("archive") ||
         operation === "importApiDefinitionRevision" ||
+        operation === "duplicateDocument" ||
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
@@ -331,8 +340,8 @@ export function checkResponseSemantics(operation, status, input) {
         "replaceSiteTheme",
         "updateProject",
         "updateSpace",
-        "updateCollection",
-        "updateDocument",
+        "updateSpaceNode",
+        "deleteSpaceFolder",
         "updateDocumentGovernance",
         "updateFaqCategory",
         "replaceFaqCategoryAssignments",
@@ -798,10 +807,10 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     }
     if (
       operationId === "listProjectDocuments" &&
-      request.query?.collectionId &&
+      request.query?.subtreeRootNodeId &&
       !request.query?.spaceId
     )
-      errors.push("Collection filter requires a Space");
+      errors.push("Subtree filter requires a Space");
     if (
       ["createRevision", "createFaqRevision"].includes(operationId) &&
       body.sourceWorkingCopyVersion !== request.body.expectedWorkingCopyVersion
@@ -832,10 +841,22 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
     )
       errors.push("Space response identity mismatch");
     if (
-      ["getCollection", "updateCollection"].includes(operationId) &&
-      body.collectionId !== request.path?.collectionId
+      ["getSpaceTree", "createSpaceFolder", "updateSpaceNode"].includes(
+        operationId,
+      ) &&
+      body.spaceId !== request.path?.spaceId
     )
-      errors.push("Collection response identity mismatch");
+      errors.push("Space node Space mismatch");
+    if (
+      operationId === "updateSpaceNode" &&
+      body.nodeId !== request.path?.nodeId
+    )
+      errors.push("Space node identity mismatch");
+    if (
+      operationId === "duplicateDocument" &&
+      body.documentId === request.path?.documentId
+    )
+      errors.push("Duplicated Document must allocate a new identity");
     if (
       ["getProjectVersion", "updateProjectVersion"].includes(operationId) &&
       body.versionId !== request.path?.versionId
@@ -909,12 +930,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         errors.push("appended version differs from uploaded content");
     }
     if (
-      operationId === "createCollection" &&
-      body.spaceId !== request.path?.spaceId
-    )
-      errors.push("Collection parent differs from creation path");
-    if (
-      ["getDocument", "updateDocument"].includes(operationId) &&
+      ["getDocument", "createDocumentVariant"].includes(operationId) &&
       body.documentId !== request.path?.documentId
     )
       errors.push("Document response identity mismatch");
@@ -928,11 +944,6 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       body.spaceId !== request.path?.spaceId
     )
       errors.push("Document Space differs from creation path");
-    if (
-      operationId === "updateDocument" &&
-      canonical(body.membership) !== canonical(request.body)
-    )
-      errors.push("metadata membership differs from requested replacement");
     if (
       ["saveWorkingCopy", "getWorkingCopy", "createRevision"].includes(
         operationId,
@@ -952,10 +963,14 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           if (request.query?.spaceId && item.spaceId !== request.query.spaceId)
             errors.push("Document Space filter mismatch");
           if (
-            request.query?.collectionId &&
-            !item.membership.collectionIds.includes(request.query.collectionId)
+            request.query?.subtreeRootNodeId &&
+            item.documentId !== request.query.subtreeRootNodeId &&
+            !(item.ancestorPath ?? []).some(
+              (/** @type {any} */ ancestor) =>
+                ancestor.nodeId === request.query.subtreeRootNodeId,
+            )
           )
-            errors.push("Document Collection filter mismatch");
+            errors.push("Document subtree filter mismatch");
         }
         if (
           operationId === "listProjects" &&
@@ -974,7 +989,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         )
           errors.push("list Project scope mismatch");
         if (
-          ["listCollections", "listSpaceDocuments"].includes(operationId) &&
+          operationId === "listSpaceDocuments" &&
           item.spaceId !== request.path?.spaceId
         )
           errors.push("list Space scope mismatch");
@@ -1108,6 +1123,7 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
         !(
           first.operationId.startsWith("create") ||
           first.operationId.startsWith("archive") ||
+          first.operationId === "duplicateDocument" ||
           first.operationId === "replaceAsset" ||
           first.operationId === "approveSnippetRevision" ||
           first.operationId === "rollbackSitePublication" ||

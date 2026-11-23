@@ -356,4 +356,48 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 3. 文档间块引用显示被引用块的内容（标记 + hover/聚焦/点按浮层），目标文档是否属于站点来源不影响内容显示；该内容必须在构建时从目标精确已批准修订冻结进制品；
 4. 跨站点文档引用（显式 `siteId` 语法、作者入口、follow/arrive、handoff 与相关表）整体退役，不为兼容保留旧模型；当前数据可清理。
 
-技术承接见 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)，批次 `P3-E09`（`P3-T032`～`P3-T036`）与 [实施计划](../plans/document-links-excerpts-plan.md)。`P3-T032` 合同/迁移已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）；其余 Issue 开工前仍按既有流程逐项确认。
+技术承接见 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)，批次 `P3-E09`（`P3-T032`～`P3-T036`）与 [实施计划](../plans/document-links-excerpts-plan.md)。`P3-E09` 五项与用户直报增补 `P3-T037` 均已完成（Done / `self_review_passed`，自审）。
+
+## 2026-11-22 知识空间统一树（左树右编）、文档复制与多语言工作流（APPROVED）
+
+用户在复盘“文档归属知识空间”与日常编辑交互后，确认推翻原“独立文档管理主入口 + 多对多 Collection”模型（修订 §3、§10～§12，替代 `document-management-v1.md` / `document-editor-v2.md` 中的 Collection 与空间上下文树规则），正式拍板以下产品语义：
+
+1. **多对多 Collection 彻底退役，转为统一单父级空间树（`folder` + `document`）**：
+   - 删除 `Collection`、多集合 membership、`Primary Collection` 与 `Active Structure Context`；
+   - 保留传统 `folder`（纯容器，无正文、无审校、无 ACL）与 `document`（承载 KDoc 正文、多语言变体与审校），在同 Space 内统一单父级树混排；
+   - **严格父子边界**：`folder` **仅允许**放在 Space 根或其他 `folder` 之下（禁止放进 `document` 之下）；`document` 可放在 Space 根、`folder` 之下或另一 `document` 之下；
+   - 仅允许删除**空且未被站点引用**的 `folder`（非空 `409 FOLDER_NOT_EMPTY`，被站点引用 `409 NODE_IN_USE`）；归档父文档不破坏树结构也不级联归档子文档；
+   - 树结构写权限当前放开给 **Space 有效 `edit` 权限**（保留后续独立细化收紧的扩展点），且树结构本身不产生 ACL 继承。
+2. **左侧栏与空间“左树右编”一体化工作台**：
+   - 侧栏以 **知识空间** 为一级核心入口（直达活跃空间工作台），进入空间默认 **左树右编**（左侧统一空间树，右侧直接编辑当前文档或查看文件夹清单，空间概览/权限/设置收为顶栏入口）；
+   - 原侧栏「文档」改名为 **「全部文档」** 并降级为次级聚合列表（用于跨空间查找、审核筛选与批量治理，点开文档直接跳入所属空间工作台）；兼容旧文档深链与治理定位跳转。
+3. **补齐复制文档与新增语言变体**：
+   - 新增「复制文档」：默认复制到当前空间同级位置，支持选择同 Project 内其他可写空间；克隆当前草稿并重映射 KDoc 块 ID 与文内锚点，不复制历史修订与独立权限；
+   - 坚持“一份 Document 身份 + 多语言变体（`DocumentVariant`）”模型，补齐「为已有文档新增语言变体」正式接口与编辑器语言切换/`+ 添加语言` 交互。
+4. **站点来源与动态导航子树化**：
+   - `site_sources` 与 `site_navigation` 中的 `collection` 整体转为 `subtree`（绑定任意 `folder` 或父 `document`）；历史不可变 Publication 与 Reader 保持零破坏。
+
+技术承接见 [ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md)、[功能规格](space-unified-tree-spec.md) 与 [实施计划](../plans/space-unified-tree-plan.md)，批次 `P2-E18`（`P2-T074`～`P2-T079`）；各项实现待逐项授权开工。
+
+### Addendum 2026-11-23 — 侧栏「知识空间」单菜单与目录树开关落位修订（APPROVED）
+
+用户实测后确认两项 UI 交互修订：
+1. **左侧栏「知识空间」收拢为单菜单**：不再在左侧边栏平铺具体空间列表或内嵌「新建空间」，改为单一「知识空间」导航项（带总数徽标），点击进入空间列表页，点击列表项正式进入对应空间的「左树右编」工作台。
+2. **目录树收起/展开开关左移至工作区顶栏左端**：从空间页头右上角移至右侧主工作区左上角工具栏最左端（紧邻左树分割线与编辑器 `撤销/重做` 左侧；文件夹、审校与空态视图保持同位对齐），确保展开与收起原地触发、操作动线最短。
+
+## 2026-11-23 彻底退役项目产品版本（ProjectVersion）与 Publication V3 收敛（APPROVED）
+
+用户在复盘“项目产品版本”的实际效用与架构复杂度后，正式拍板采用**方案 A（彻底退役）**，废止 2026-10-17 冻结规则 #8（默认产品版本规则），同步修订 §1、§3、§9 与 §12 中的版本导航与属性栏规定，冻结以下决定：
+
+1. **彻底移除 `ProjectVersion` 领域模型与过滤层**：
+   - 删除 `ProjectVersion` 注册表、`Project.defaultProductVersionId`、Document / FAQ / API 的 `applicableProductVersionIds` 以及 `Site.productVersionId`；
+   - 站点发布不再执行产品版本过滤，移除 `excludedVersionMismatch` 与 `version_excluded` 诊断；存量曾绑定版本的站点已激活线上快照不受影响，下次重新构建时直接按配置的 `space`/`subtree`/FAQ/API 来源收录全部已批准内容；
+   - 文档/FAQ 不可变 `Revision`、API OpenAPI `apiVersion`/`definitionRevision`、Snippet 修订、Asset 版本与 Publication 序号均完全独立保留。
+2. **新立 Publication V3 与 FAQ Payload V3（历史 V1/V2 只读兼容）**：
+   - 新构建一律产出 **Publication V3**（`schema: "publication", version: 3`，彻底移除 `productVersion`）与 **FAQ Payload V3**（`schema: "faq-payload", version: 3`，彻底移除 `applicableProductVersionIds`；跳过 `version: 2` 以规避历史退役跨站封套冲突）；
+   - 历史 V1/V2 Publication 与 V1 FAQ Payload 保持逐字节不变，供 Reader、预览、健康审计与历史回滚只读兼容；UI 统一移除版本徽章。
+3. **数据库原地清理与 UI 收敛**：
+   - 新增前向迁移 `0060_retire_product_versions.sql` 原地清洗 `sites.draft`、删除 3 张版本表、`core_version_status` 枚举与各业务表版本列（含重构 `search_query_metrics` 约束），历史 `outbox_events` / `core_change_audit` 只读保留；
+   - 管理端侧栏移除「版本管理」入口与页面，全站表单/属性栏/站点配置/管理搜索清理版本控件，读者端移除版本徽章。
+
+技术承接见 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md)、[功能规格](retire-product-versions-spec.md) 与 [实施计划](../plans/retire-product-versions-plan.md)，批次 `P2-E19`（`P2-T080`～`P2-T085`）；各项实现待逐项授权开工。

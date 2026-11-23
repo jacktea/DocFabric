@@ -100,6 +100,10 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M9 5v14H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".22" stroke="none"/>\n  <path d="M9 3v18"/>\n  <path d="M9 9h12"/>\n  <path d="M9 15h12"/>\n</svg>',
   "table-header-row":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M5 3h14a2 2 0 0 1 2 2v4H3V5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".22" stroke="none"/>\n  <path d="M3 9h18"/>\n  <path d="M9 9v12"/>\n  <path d="M15 9v12"/>\n</svg>',
+  // 2026-11-23：Steps/Tabs 插入菜单图标（冻结原型「知识块」组）。
+  steps:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="5" cy="6" r="2"/>\n  <circle cx="5" cy="12" r="2"/>\n  <circle cx="5" cy="18" r="2"/>\n  <line x1="10" y1="6" x2="20" y2="6"/>\n  <line x1="10" y1="12" x2="20" y2="12"/>\n  <line x1="10" y1="18" x2="20" y2="18"/>\n</svg>',
+  tabs: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="4" width="8" height="4" rx="1"/>\n  <rect x="13" y="4" width="8" height="4" rx="1"/>\n  <rect x="3" y="9" width="18" height="11" rx="2"/>\n</svg>',
   table:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <line x1="3" y1="9" x2="21" y2="9"/>\n  <line x1="3" y1="15" x2="21" y2="15"/>\n  <line x1="9" y1="3" x2="9" y2="21"/>\n  <line x1="15" y1="3" x2="15" y2="21"/>\n</svg>',
   "task-list":

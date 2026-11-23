@@ -79,9 +79,18 @@ export interface OrgNavItem {
   path: string;
 }
 
-// ================= Document Management Types (P2-T003) =================
+// ================= Document & Space Unified Tree Types (ADR-056) =================
 
 export type EditorialState = "draft" | "in_review" | "approved" | "archived";
+
+export type SpaceNodeKind = "folder" | "document";
+
+export interface SpaceNodeAncestor {
+  nodeId: string;
+  kind: SpaceNodeKind;
+  title: string;
+  slug?: string;
+}
 
 export interface SpaceSiteRef {
   id: string;
@@ -98,7 +107,7 @@ export interface SpaceItem {
   slug?: string;
   description?: string;
   docCount?: number;
-  collectionCount?: number;
+  folderCount?: number;
   defaultLocale?: string | null;
   role?: Project["role"];
   ownerTeamId?: string | null;
@@ -115,17 +124,34 @@ export interface SpaceItem {
   etag?: string;
 }
 
-export interface CollectionItem {
+export interface SpaceTreeNodeItem {
+  nodeId: string;
+  kind: SpaceNodeKind;
+  parentNodeId: string | null;
+  position: number;
+  etag: string;
+  name: string | null;
   slug?: string;
-  id: string;
+  documentId: string | null;
+  ownerUserId: string | null;
+  displayTitle: string | null;
+  missingRequestedLocale: boolean;
+  editorialState: EditorialState | null;
+  variants: DocumentVariantItem[];
+}
+
+export interface SpaceTreeData {
   spaceId: string;
   projectId: string;
-  parentId: string | null;
-  name: string;
-  position?: number;
-  docCount?: number;
-  metadataVersion?: string;
-  etag?: string;
+  defaultLocale: string;
+  requestedLocale: string | null;
+  nodes: SpaceTreeNodeItem[];
+  summary: {
+    totalNodes: number;
+    folderCount: number;
+    documentCount: number;
+  };
+  role: NonNullable<Project["role"]>;
 }
 
 export interface SpaceDirectGrant {
@@ -145,17 +171,11 @@ export interface SpaceStats {
   draftDocs: number;
   inReviewDocs: number;
   approvedDocs: number;
-  collectionCount: number;
+  folderCount: number;
   maxDepth: number;
+  rootNodesCount: number;
   rootDocsCount: number;
-  multiCollectionDocsCount: number;
   approvedRate: number;
-}
-
-export interface DocumentCollectionRef {
-  id: string;
-  name: string;
-  isPrimary: boolean;
 }
 
 export interface DocumentVariantItem {
@@ -176,13 +196,15 @@ export interface DocumentItem {
   projectId: string;
   spaceId: string;
   spaceName: string;
+  parentNodeId: string | null;
+  position: number;
+  ancestorPath: SpaceNodeAncestor[];
   title: string;
   summary: string;
   editorialState: EditorialState;
   revisionText: string;
   approvedRevision: number | null;
   reviewRevision: number | null;
-  collections: DocumentCollectionRef[];
   variants: DocumentVariantItem[];
   locales: string[];
   applicableVersions: string[];
@@ -202,7 +224,7 @@ export type SavedViewType =
 export interface DocumentFilterParams {
   search?: string;
   spaceId?: string;
-  collectionId?: string;
+  subtreeRootNodeId?: string;
   editorialState?: EditorialState | "all";
   version?: string;
   audience?: string;
