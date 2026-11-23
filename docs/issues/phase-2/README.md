@@ -197,3 +197,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T077 — Site Sources 与 Site Navigation 子树化解析及快照构建](P2-T077.md)
 - [P2-T078 — Admin-Web 侧栏重构、空间“左树右编”工作台、复制/多语言与站点子树 UI](P2-T078.md)
 - [P2-T079 — 空间统一树、复制与多语言全链路真实栈联合验收](P2-T079.md)
+
+## P2-E19
+
+彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级（2026-11-23 退出后增补）。[ADR-057](../../adr/ADR-057-retire-product-versions-and-publication-v3.md) · [Spec](../../design/retire-product-versions-spec.md) · [实施计划](../../plans/retire-product-versions-plan.md)。彻底退役 `ProjectVersion`、项目默认版本、文档/FAQ/API 适用版本数组与站点版本过滤层（Superseded [ADR-013](../../adr/ADR-013-product-versions.md)，废止冻结规则 #8）；新立 Publication V3 与 FAQ Payload V3（V1/V2 历史只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与版本列。六项（`P2-T080`～`P2-T085`）均登记为 `Planned` / 未分配，待逐项授权开工，不改变既有历史阶段 Gate。
+
+- [P2-T080 — 产品版本退役契约收口（OpenAPI 0.80.0 / Publication V3 / FAQ V3 / Search / Events）与迁移 0060](P2-T080.md)
+- [P2-T081 — Core 项目与内容模块退役产品版本（Version / Project / Document / FAQ / API）](P2-T081.md)
+- [P2-T082 — 发布构建升级 Publication V3 / FAQ V3 与移除站点版本过滤（Core + Worker）](P2-T082.md)
+- [P2-T083 — 搜索投影清理版本维度与 Reader 索引适配 Publication V3](P2-T083.md)
+- [P2-T084 — Admin-Web 清理版本界面并适配 0.80.0 与 Site-Renderer 适配 Publication V3](P2-T084.md)
+- [P2-T085 — 退役产品版本全链路真实栈联合验收与 0059→0060 升级演练](P2-T085.md)

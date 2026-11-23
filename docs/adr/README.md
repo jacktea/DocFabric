@@ -44,7 +44,7 @@ is Accepted for P1-T008; runtime acceptance and review remain in its Issue evide
 [ADR-010 — Effective Core permissions](ADR-010-effective-permissions.md) 为 Accepted，承接 2026-10-19 用户确认的 Document 例外合成规则；验收归 P1-T010。
 [ADR-011 — Space lifecycle and archive boundary](ADR-011-space-lifecycle.md) 为 Accepted，承接 P1-T002 的 Space 表示/并发、显式单向归档命令与冻结边界；验收归 P1-T002。
 [ADR-012 — Collection structure and Document membership](ADR-012-collection-structure-membership.md) — P1-T003，**Superseded by [ADR-056](ADR-056-space-unified-tree-and-authoring.md)（2026-11-22）**；多对多 Collection 拟在 `P2-E18` 彻底退役并由单父级空间树取代，本文保留作历史依据。
-[ADR-013 — Product versions and the default initial value](ADR-013-product-versions.md) 为 Accepted，承接 P1-T009 的版本注册表、单向状态矩阵与默认值资格规则；验收归 P1-T009。
+[ADR-013 — Product versions and the default initial value](ADR-013-product-versions.md) — P1-T009，**Superseded by [ADR-057](ADR-057-retire-product-versions-and-publication-v3.md)（2026-11-23）**；项目产品版本拟在 `P2-E19` 彻底退役，本文保留作历史依据。
 
 ## Frozen Direction
 
@@ -154,4 +154,6 @@ Follow-ups
 
 - [ADR-055 — 作者侧文档链接、发布期降级与冻结段落摘录（退役跨站点引用）](ADR-055-author-centric-document-links-and-excerpts.md)：Accepted（2026-11-21 用户确认三项产品决定与数据可清理）；作者只存 Document 身份，文档间链接在发布期按可见集合解析、缺失退化为文字；`documentRef + blockId` 冻结目标块到 Publication V2 `excerpts[]`，Reader 以标记 + hover/聚焦/点按浮层呈现；KDoc 保持 V1，Publication 升 V2；ADR-049 跨站点语法/入口/follow-arrive/handoff 与三张表整体退役，迁移 `0056`。`P3-E09`（`P3-T032`～`P3-T036`）与增补 `P3-T037` 均已完成（Done / `self_review_passed`）。
 
-- [ADR-056 — 知识空间统一单父级树（Folder + Document）、空间左树右编与多语言/复制补齐（退役多对多 Collection）](ADR-056-space-unified-tree-and-authoring.md)：Accepted（2026-11-22 用户确认四项细节）；彻底退役多对多 Collection 与 `collection_documents`（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许置于 Space 根或其他 `folder` 下，`document` 可置于根/`folder`/其他 `document` 下，支持混排与删除空且未被站点引用的 `folder`）；补齐 `POST /documents/{documentId}/duplicate`（支持同空间与同项目跨空间、KDoc 块 ID 与锚点重映射）与 `POST /documents/{documentId}/variants`（新增语言变体）；`site_sources` 与 `site_navigation` 转向 `subtree`；管理端侧栏以知识空间为一级入口、空间内左树右编、原「文档」降级为次级「全部文档」台账。规划批次 `P2-E18`（`P2-T074`～`P2-T079`），`P2-T074` 就绪待授权开工。
+- [ADR-056 — 知识空间统一单父级树（Folder + Document）、空间左树右编与多语言/复制补齐（退役多对多 Collection）](ADR-056-space-unified-tree-and-authoring.md)：Accepted（2026-11-22 用户确认四项细节）；彻底退役多对多 Collection 与 `collection_documents`（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许置于 Space 根或其他 `folder` 下，`document` 可置于根/`folder`/其他 `document` 下，支持混排与删除空且未被站点引用的 `folder`）；补齐 `POST /documents/{documentId}/duplicate`（支持同空间与同项目跨空间、KDoc 块 ID 与锚点重映射）与 `POST /documents/{documentId}/variants`（新增语言变体）；`site_sources` 与 `site_navigation` 转向 `subtree`；管理端侧栏以知识空间为一级入口、空间内左树右编、原「文档」降级为次级「全部文档」台账。批次 `P2-E18`（`P2-T074`～`P2-T079`）已全部 Done / `self_review_passed`。
+
+- [ADR-057 — 彻底退役项目产品版本（ProjectVersion）并升级 Publication V3 / FAQ Payload V3](ADR-057-retire-product-versions-and-publication-v3.md)：Accepted（2026-11-23 用户拍板方案 A 与三项技术边界）；彻底退役 `ProjectVersion`、项目默认版本、文档/FAQ/API 适用版本数组与站点版本过滤层（Superseded ADR-013，废止冻结规则 #8）；新立 Publication V3（`schema-v3.json`，移除 `productVersion`）与 FAQ Payload V3（`faq-payload-v3.schema.json`，移除 `applicableProductVersionIds` 并跳过历史退役跨站 v2 封套号），V1/V2 保留历史只读与回滚兼容；OpenAPI 升级至 `0.80.0`（190 → 186 操作）、前向迁移 `0060_retire_product_versions.sql` 原地删 3 表 1 枚举与关联列并清洗 `sites.draft`（历史 `outbox_events` / `core_change_audit` 只读保留）；规划批次 `P2-E19`（`P2-T080`～`P2-T085`），`P2-T080` 就绪待授权开工。

@@ -248,3 +248,16 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T036](phase-3/P3-T036.md) | P3-T033, P3-T034, P3-T035（均 Done）；T036 本身 Done / `self_review_passed` |
 
 P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
+
+## 2026-11-23 P2-E19 彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级
+
+`P2-T080`～`P2-T085` 于 2026-11-23 登记（全部 `Planned` / 未分配，待用户处理工作区未提交改动后逐项授权开工）。按 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) 彻底退役 `ProjectVersion`（Superseded ADR-013，废止冻结规则 #8），新立 Publication V3 与 FAQ Payload V3（V1/V2 保留只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与关联列并清洗 `sites.draft`。[Spec](../design/retire-product-versions-spec.md) · [实施计划](../plans/retire-product-versions-plan.md) · [首项交接](handoffs/P2-T080-next-session.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T080](phase-2/P2-T080.md) | P2-EXIT（Done）, P2-T079（Done） |
+| [P2-T081](phase-2/P2-T081.md) | P2-T080 |
+| [P2-T082](phase-2/P2-T082.md) | P2-T080, P2-T081 |
+| [P2-T083](phase-2/P2-T083.md) | P2-T080, P2-T081, P2-T082 |
+| [P2-T084](phase-2/P2-T084.md) | P2-T081, P2-T082, P2-T083 |
+| [P2-T085](phase-2/P2-T085.md) | P2-T080, P2-T081, P2-T082, P2-T083, P2-T084 |

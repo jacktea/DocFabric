@@ -384,3 +384,20 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 用户实测后确认两项 UI 交互修订：
 1. **左侧栏「知识空间」收拢为单菜单**：不再在左侧边栏平铺具体空间列表或内嵌「新建空间」，改为单一「知识空间」导航项（带总数徽标），点击进入空间列表页，点击列表项正式进入对应空间的「左树右编」工作台。
 2. **目录树收起/展开开关左移至工作区顶栏左端**：从空间页头右上角移至右侧主工作区左上角工具栏最左端（紧邻左树分割线与编辑器 `撤销/重做` 左侧；文件夹、审校与空态视图保持同位对齐），确保展开与收起原地触发、操作动线最短。
+
+## 2026-11-23 彻底退役项目产品版本（ProjectVersion）与 Publication V3 收敛（APPROVED）
+
+用户在复盘“项目产品版本”的实际效用与架构复杂度后，正式拍板采用**方案 A（彻底退役）**，废止 2026-10-17 冻结规则 #8（默认产品版本规则），同步修订 §1、§3、§9 与 §12 中的版本导航与属性栏规定，冻结以下决定：
+
+1. **彻底移除 `ProjectVersion` 领域模型与过滤层**：
+   - 删除 `ProjectVersion` 注册表、`Project.defaultProductVersionId`、Document / FAQ / API 的 `applicableProductVersionIds` 以及 `Site.productVersionId`；
+   - 站点发布不再执行产品版本过滤，移除 `excludedVersionMismatch` 与 `version_excluded` 诊断；存量曾绑定版本的站点已激活线上快照不受影响，下次重新构建时直接按配置的 `space`/`subtree`/FAQ/API 来源收录全部已批准内容；
+   - 文档/FAQ 不可变 `Revision`、API OpenAPI `apiVersion`/`definitionRevision`、Snippet 修订、Asset 版本与 Publication 序号均完全独立保留。
+2. **新立 Publication V3 与 FAQ Payload V3（历史 V1/V2 只读兼容）**：
+   - 新构建一律产出 **Publication V3**（`schema: "publication", version: 3`，彻底移除 `productVersion`）与 **FAQ Payload V3**（`schema: "faq-payload", version: 3`，彻底移除 `applicableProductVersionIds`；跳过 `version: 2` 以规避历史退役跨站封套冲突）；
+   - 历史 V1/V2 Publication 与 V1 FAQ Payload 保持逐字节不变，供 Reader、预览、健康审计与历史回滚只读兼容；UI 统一移除版本徽章。
+3. **数据库原地清理与 UI 收敛**：
+   - 新增前向迁移 `0060_retire_product_versions.sql` 原地清洗 `sites.draft`、删除 3 张版本表、`core_version_status` 枚举与各业务表版本列（含重构 `search_query_metrics` 约束），历史 `outbox_events` / `core_change_audit` 只读保留；
+   - 管理端侧栏移除「版本管理」入口与页面，全站表单/属性栏/站点配置/管理搜索清理版本控件，读者端移除版本徽章。
+
+技术承接见 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md)、[功能规格](retire-product-versions-spec.md) 与 [实施计划](../plans/retire-product-versions-plan.md)，批次 `P2-E19`（`P2-T080`～`P2-T085`）；各项实现待逐项授权开工。
