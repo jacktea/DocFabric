@@ -42,7 +42,6 @@ import {
   FormField,
   Section,
   StatusBadge,
-  formatTruncatedId,
 } from "../patterns/index.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
@@ -1309,29 +1308,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                       : "空间根目录"}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                <div className="flex items-start justify-between gap-3">
                   <dt className="text-muted-foreground shrink-0">受众分类</dt>
                   <dd>
                     <Badge variant="outline">
                       {targetRev?.audience ?? "Customer"}
                     </Badge>
-                  </dd>
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="text-muted-foreground shrink-0">适用版本</dt>
-                  <dd className="text-right font-medium text-foreground">
-                    {targetRev?.applicableProductVersionIds?.length
-                      ? targetRev.applicableProductVersionIds
-                          .map((vid) => {
-                            const matched = snapshot.availableVersions?.find(
-                              (v) => v.versionId === vid,
-                            );
-                            return matched
-                              ? `${matched.key} · ${matched.name}`
-                              : formatTruncatedId(vid);
-                          })
-                          .join("、")
-                      : "通用 (全部适用)"}
                   </dd>
                 </div>
               </dl>
@@ -1435,7 +1417,6 @@ function getBlockTitle(
 ): string {
   if (diff.id === "title") return "文档标题";
   if (diff.id === "audience") return "受众分类";
-  if (diff.id === "applicableProductVersionIds") return "适用产品版本";
 
   const block =
     (targetRev?.body?.content ?? []).find((b) => String(b?.id) === diff.id) ??

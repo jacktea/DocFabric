@@ -181,14 +181,14 @@ func TestP3T033DocumentLinksExcerptsIntegration(t *testing.T) {
 		raw, _ := json.Marshal(body)
 		exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES($1,$2,$3,'t33m')`, document, projectFor(space), space)
 		exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,$2,'draft')`, document, locale)
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,1,'w1',$3,$4,'[]',$5::jsonb)`, document, locale, title, audience, string(raw))
-		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,'w1',$3,$4,'[]',$5::jsonb)`, document, locale, title, audience, string(raw))
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES($1,$2,1,'w1',$3,$4,$5::jsonb)`, document, locale, title, audience, string(raw))
+		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES($1,$2,'w1',$3,$4,$5::jsonb)`, document, locale, title, audience, string(raw))
 	}
 	approve := func(document, locale string, body map[string]any) {
 		t.Helper()
 		raw, _ := json.Marshal(body)
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-		 SELECT document_id,locale,2,'w2',title,audience,applicable_product_version_ids,$2::jsonb FROM document_revisions WHERE document_id=$1 AND locale=$3 AND revision_no=1`,
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+		 SELECT document_id,locale,2,'w2',title,audience,$2::jsonb FROM document_revisions WHERE document_id=$1 AND locale=$3 AND revision_no=1`,
 			document, string(raw), locale)
 		exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id=$1 AND locale=$2`, document, locale)
 		exec(`UPDATE document_working_copies SET version='w2',body=$2::jsonb WHERE document_id=$1 AND locale=$3`, document, string(raw), locale)
@@ -315,8 +315,11 @@ func TestP3T033DocumentLinksExcerptsIntegration(t *testing.T) {
 	status, _, detail := request("t33admin", "GET", base+"/publications/"+publication, nil, nil)
 	want(status, detail, 200, "")
 	manifest := detail["manifest"].(map[string]any)
-	if manifest["version"] != float64(2) {
-		t.Fatalf("new publications must be V2: %v", manifest["version"])
+	if manifest["version"] != float64(3) {
+		t.Fatalf("new publications must be V3: %v", manifest["version"])
+	}
+	if _, hasPV := manifest["productVersion"]; hasPV {
+		t.Fatalf("V3 manifest must not contain productVersion: %v", manifest["productVersion"])
 	}
 	excerpts := manifest["excerpts"].([]any)
 	if len(excerpts) != 9 {
@@ -458,8 +461,11 @@ func TestP3T033DocumentLinksExcerptsIntegration(t *testing.T) {
 		t.Fatal(e)
 	}
 	readerManifest, _ := readerBody["manifest"].(map[string]any)
-	if readerManifest["version"] != float64(2) {
-		t.Fatalf("reader did not receive V2: %v", readerManifest["version"])
+	if readerManifest["version"] != float64(3) {
+		t.Fatalf("reader did not receive V3: %v", readerManifest["version"])
+	}
+	if _, hasPV := readerManifest["productVersion"]; hasPV {
+		t.Fatalf("reader V3 manifest must not contain productVersion: %v", readerManifest["productVersion"])
 	}
 	if _, leaked := readerBody["links"]; leaked {
 		t.Fatal("anonymous reader envelope must not carry cross-site links")

@@ -57,7 +57,6 @@ test("faqRows: 按显示语言取变体摘要；缺失语言诚实降级为 null
         approvedRevision: 3,
         reviewRevision: null,
         audience: "Customer",
-        applicableProductVersionIds: ["ver-1"],
       },
       {
         locale: "en-US",
@@ -288,7 +287,6 @@ test("fixture 保存冲突：陈旧 If-Match → 412 + FaqConflict 上下文；�
         expectedApprovedRevision: draft.value.approvedRevision,
         question: "本地问题",
         audience: "Customer",
-        applicableProductVersionIds: [],
         answer: {
           schema: "kdoc",
           version: 1,
@@ -313,7 +311,6 @@ test("fixture 保存冲突：陈旧 If-Match → 412 + FaqConflict 上下文；�
         expectedApprovedRevision: 99,
         question: "本地问题",
         audience: "Customer",
-        applicableProductVersionIds: [],
         answer: {
           schema: "kdoc",
           version: 1,
@@ -334,7 +331,6 @@ test("fixture 保存冲突：陈旧 If-Match → 412 + FaqConflict 上下文；�
       expectedApprovedRevision: draft.value.approvedRevision,
       question: "如何配置企业 SSO（更新）？",
       audience: "Customer",
-      applicableProductVersionIds: [],
       answer: {
         schema: "kdoc",
         version: 1,
@@ -394,7 +390,6 @@ test("fixture 编校状态机：冻结→审核绑定精确修订→批准/退�
       expectedApprovedRevision: 4,
       question: "审核中继续编辑",
       audience: "Customer",
-      applicableProductVersionIds: [],
       answer: {
         schema: "kdoc",
         version: 1,
@@ -451,7 +446,6 @@ test("fixture 编校状态机：冻结→审核绑定精确修订→批准/退�
           expectedApprovedRevision: 5,
           question: "x",
           audience: "Customer",
-          applicableProductVersionIds: [],
           answer: {
             schema: "kdoc",
             version: 1,
@@ -511,7 +505,6 @@ test("fixture 关联文档：available/archived 显标题；missing 掩码无标
       expectedApprovedRevision: draft.value.approvedRevision,
       question: draft.value.question,
       audience: draft.value.audience,
-      applicableProductVersionIds: [],
       answer: {
         schema: "kdoc",
         version: 1,
@@ -615,7 +608,6 @@ test("createFaqLocale: 新语言获得独立 WorkingCopy；重复 locale 409", a
         type: "document",
         content: [paragraph("p-en", "First")],
       },
-      applicableProductVersionIds: [],
     },
     idempotencyKey("faqlocale"),
   );
@@ -637,7 +629,6 @@ test("createFaqLocale: 新语言获得独立 WorkingCopy；重复 locale 409", a
           type: "document",
           content: [paragraph("p-dup", "dup")],
         },
-        applicableProductVersionIds: [],
       }),
     /409|EDITORIAL/,
   );

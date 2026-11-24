@@ -15,7 +15,6 @@
   "title": "如何配置企业 SSO？",
   "bodyText": "在组织设置中接入身份提供商，选择 SAML 2.0 或 OIDC 协议并保存元数据。",
   "audience": "Public",
-  "applicableProductVersionIds": ["airplm-v1"],
   "ownerUserId": null,
   "faqCategoryIds": ["fcat-getting-started"],
   "updatedAt": "2026-11-07T05:12:44.123456Z"

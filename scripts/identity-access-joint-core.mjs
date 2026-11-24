@@ -1159,8 +1159,7 @@ try {
           expectedApprovedRevision: publicDraft.body.approvedRevision,
           title: publicDraft.body.title,
           audience: publicDraft.body.audience,
-          applicableProductVersionIds:
-            publicDraft.body.applicableProductVersionIds,
+
           body: {
             schema: "kdoc",
             version: 1,
@@ -2674,7 +2673,6 @@ try {
             expectedApprovedRevision: draft.body.approvedRevision,
             title: draft.body.title,
             audience: draft.body.audience,
-            applicableProductVersionIds: draft.body.applicableProductVersionIds,
             body: {
               schema: "kdoc",
               version: 1,
@@ -2753,8 +2751,7 @@ try {
             expectedApprovedRevision: draft2.body.approvedRevision,
             title: draft2.body.title,
             audience: draft2.body.audience,
-            applicableProductVersionIds:
-              draft2.body.applicableProductVersionIds,
+
             body: {
               schema: "kdoc",
               version: 1,

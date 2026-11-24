@@ -336,9 +336,9 @@ try {
        ('doc-internal','${projectId}','space-guides','internal-v1');
      INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('space-guides','col-guides','doc-guide',true);
      INSERT INTO document_variants(document_id,locale) VALUES('doc-guide','zh-CN'),('doc-internal','zh-CN');
-     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-       ('doc-guide','zh-CN',1,'w1','快速上手指南 v1','Public','[]','${kdoc("快速上手指南 v1", "本指南说明如何配置站点来源、导航与主题。")}'),
-       ('doc-internal','zh-CN',1,'w2','内部运维手册','Internal','[]','${kdoc("内部运维手册", "内部内容在公开站点需要管理员显式风险确认。")}');
+     INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+       ('doc-guide','zh-CN',1,'w1','快速上手指南 v1','Public','${kdoc("快速上手指南 v1", "本指南说明如何配置站点来源、导航与主题。")}'),
+       ('doc-internal','zh-CN',1,'w2','内部运维手册','Internal','${kdoc("内部运维手册", "内部内容在公开站点需要管理员显式风险确认。")}');
      UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('doc-guide','doc-internal');`,
   );
   const reserve = http.createServer();
@@ -882,8 +882,8 @@ try {
 
   // ---- 12. New approval makes the preview stale ----
   query(
-    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-       ('doc-guide','zh-CN',2,'w3','快速上手指南 v2','Public','[]','${kdoc("快速上手指南 v2", "v2 修订改写了指南内容，旧预览必须过期。")}');
+    `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+       ('doc-guide','zh-CN',2,'w3','快速上手指南 v2','Public','${kdoc("快速上手指南 v2", "v2 修订改写了指南内容，旧预览必须过期。")}');
      UPDATE document_variants SET approved_revision=2 WHERE document_id='doc-guide' AND locale='zh-CN';`,
   );
   await openTab("预览与解析");

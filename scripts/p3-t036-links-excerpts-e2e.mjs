@@ -268,7 +268,7 @@ const kdoc = (...content) => ({
   content,
 });
 
-async function publishDoc(space, title, body, applicable = []) {
+async function publishDoc(space, title, body) {
   const created = await ok(adminToken, "POST", `/spaces/${space}/documents`, {
     locale: "en",
     title,
@@ -290,7 +290,6 @@ async function publishDoc(space, title, body, applicable = []) {
       expectedApprovedRevision: draft.body.approvedRevision,
       title,
       audience: "Public",
-      applicableProductVersionIds: applicable,
       body,
     },
     { "if-match": draft.etag },
@@ -354,8 +353,6 @@ async function createSite(token, project, name, options = {}) {
   draft.enabledLocales = ["en"];
   draft.missingLocalePolicy = "hide";
   if (options.accessMode) draft.accessMode = options.accessMode;
-  if (options.productVersionId)
-    draft.productVersionId = options.productVersionId;
   await ok(token, "PUT", `/sites/${site}/draft`, draft, {
     "if-match": read.etag,
   });
@@ -525,15 +522,14 @@ const en = (id, title, body, options = {}) => {
   const project = options.project ?? "p3proj";
   const space = options.space;
   const audience = options.audience ?? "Public";
-  const applicable = options.applicable ?? [];
   const raw = jsonb(body);
   query(`
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES(${literal(id)},${literal(project)},${literal(space)},'t36m');
  INSERT INTO document_variants(document_id,locale,editorial_state) VALUES(${literal(id)},${literal(locale)},${literal(state)});
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES(${literal(id)},${literal(locale)},1,'t36-w1',${literal(title)},${literal(audience)},${jsonb(applicable)},${raw});
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES(${literal(id)},${literal(locale)},'t36-w1',${literal(title)},${literal(audience)},${jsonb(applicable)},${raw});
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES(${literal(id)},${literal(locale)},1,'t36-w1',${literal(title)},${literal(audience)},${raw});
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES(${literal(id)},${literal(locale)},'t36-w1',${literal(title)},${literal(audience)},${raw});
  ${approved ? `UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id=${literal(id)} AND locale=${literal(locale)};` : ""}
 `);
 };
@@ -541,14 +537,13 @@ const en = (id, title, body, options = {}) => {
 const addRevision = (id, title, body, options = {}) => {
   const locale = options.locale ?? "en";
   const audience = options.audience ?? "Public";
-  const applicable = options.applicable ?? [];
   const raw = jsonb(body);
   query(`
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- SELECT document_id,locale,2,'t36-w2',${literal(title)},${literal(audience)},${jsonb(applicable)},${raw}
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ SELECT document_id,locale,2,'t36-w2',${literal(title)},${literal(audience)},${raw}
  FROM document_revisions WHERE document_id=${literal(id)} AND locale=${literal(locale)} AND revision_no=1;
  UPDATE document_variants SET editorial_state='approved',approved_revision=2 WHERE document_id=${literal(id)} AND locale=${literal(locale)};
- UPDATE document_working_copies SET version='t36-w2',title=${literal(title)},body=${raw},applicable_product_version_ids=${jsonb(applicable)}
+ UPDATE document_working_copies SET version='t36-w2',title=${literal(title)},body=${raw}
  WHERE document_id=${literal(id)} AND locale=${literal(locale)};
 `);
 };
@@ -558,10 +553,10 @@ const faqSeed = () => {
   query(`
  INSERT INTO faqs(id,project_id,metadata_version) VALUES('t36-faq','p3proj','t36m');
  INSERT INTO faq_variants(faq_id,locale,editorial_state) VALUES('t36-faq','en','draft');
- INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer)
- VALUES('t36-faq','en',1,'t36-w1','How do I start?','Public','[]',${jsonb(answer)});
- INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer)
- VALUES('t36-faq','en','t36-w1','How do I start?','Public','[]',${jsonb(answer)});
+ INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
+ VALUES('t36-faq','en',1,'t36-w1','How do I start?','Public',${jsonb(answer)});
+ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
+ VALUES('t36-faq','en','t36-w1','How do I start?','Public',${jsonb(answer)});
  UPDATE faq_variants SET editorial_state='approved',approved_revision=1 WHERE faq_id='t36-faq' AND locale='en';
  INSERT INTO faq_categories(id,project_id,name,sort_order,lifecycle,metadata_version)
  VALUES('t36-cat','p3proj','Getting started',10,'active','t36m');
@@ -698,9 +693,6 @@ try {
   ('t36-arch','p3proj','Archived Targets','inherit'),
   ('t37-nav','p3proj','P3-T037 Navigation','inherit'),
   ('t36-foreign-space','p3foreign','Foreign Space','inherit');
- INSERT INTO project_versions(id,project_id,name,key,status,metadata_version) VALUES
-  ('pv-main','p3proj','Version 1','1','active','t36m'),
-  ('pv-other','p3proj','Version 2','2','active','t36m');
  INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES
   (${literal(hash(adminToken))},'p3admin',clock_timestamp()+interval '1 day'),
   (${literal(hash(ownerToken))},'p3owner',clock_timestamp()+interval '1 day'),
@@ -815,7 +807,7 @@ try {
     "p3doc_version",
     "Version Target",
     kdoc(paragraph("t36-version-block", "Version frozen text")),
-    { space: "t36-src", applicable: ["pv-other"] },
+    { space: "t36-src" },
   );
   query("UPDATE spaces SET lifecycle='archived' WHERE id='t36-arch';");
 
@@ -958,9 +950,7 @@ try {
     documentRef("t36-ref-locale", "p3doc_locale", "t36-locale-block"),
     documentRef("t36-ref-version", "p3doc_version", "t36-version-block"),
   );
-  const sourceDoc = await publishDoc("t36-src", "Source Guide", sourceBody, [
-    "pv-main",
-  ]);
+  const sourceDoc = await publishDoc("t36-src", "Source Guide", sourceBody);
   // A target that becomes unreadable *after* authoring cannot be created
   // through the write admission (it rejects unreadable documentLink targets).
   // The snapshot matrix requires that state, so revision 2 is appended in the
@@ -977,9 +967,7 @@ try {
       ]),
     ]),
   );
-  addRevision(sourceDoc, "Source Guide", sourceRev1, {
-    applicable: ["pv-main"],
-  });
+  addRevision(sourceDoc, "Source Guide", sourceRev1);
   markPass(
     "a source document with anchors, document links and eleven block references was authored and approved through the real API (a later-unreadable foreign link was appended as revision 2)",
   );
@@ -1118,13 +1106,7 @@ try {
     accessMode: "restricted",
     sources: [spaceSource("t36-src", "Source")],
   });
-  const siteD = await createSite(adminToken, "p3proj", "T36 Versioned", {
-    ownerUserId: "p3owner",
-    accessMode: "restricted",
-    productVersionId: "pv-main",
-    sources: [spaceSource("t36-src", "Source")],
-  });
-  for (const site of [siteA, siteB, siteC, siteD]) {
+  for (const site of [siteA, siteB, siteC]) {
     const read = await ok(adminToken, "GET", `/sites/${site}`);
     siteSlug[site] = read.body.slug;
   }
@@ -1194,7 +1176,6 @@ try {
   const reasons = diagnostics.map((item) => item.reason);
   for (const reason of [
     "source_excluded",
-    "version_excluded",
     "locale_hidden",
     "target_unapproved",
     "target_archived",
@@ -1205,17 +1186,12 @@ try {
     "excerpt_binding_unsupported",
     "excerpt_audience_risk",
   ]) {
-    if (reason === "version_excluded")
-      assert.equal(
-        reasons.includes(reason),
-        false,
-        "Site A has no product version, so no version exclusion is expected",
-      );
-    else
+    {
       assert.ok(
         reasons.includes(reason),
         `diagnostic ${reason} missing: ${reasons}`,
       );
+    }
   }
   const JSONA1 = JSON.stringify(detailA1.body);
   assert.equal(JSONA1.includes("Foreign Secret Title"), false);
@@ -2072,31 +2048,19 @@ try {
   }
   const orgOnly = await snapshot(foreignToken, siteA);
   assert.equal(orgOnly.status, 404);
-  // The explicit Site owner (a Project viewer) publishes the versioned Site.
-  const ownerSnapD = await snapshot(ownerToken, siteD);
-  assert.equal(ownerSnapD.status, 201, ownerSnapD.raw);
-  const dDetail = await publicationDetail(
+  // The explicit Site owner (a Project viewer) publishes the restricted Site.
+  const ownerSnapC = await snapshot(ownerToken, siteC);
+  assert.equal(ownerSnapC.status, 201, ownerSnapC.raw);
+  const cBuild = await queueBuild(
     ownerToken,
-    siteD,
-    ownerSnapD.body.publicationId,
+    siteC,
+    ownerSnapC.body.publicationId,
   );
-  const dDiag = dDetail.body.referenceDiagnostics.map(
-    (item) => `${item.blockId}:${item.reason}`,
-  );
-  assert.ok(
-    dDiag.includes("t36-p-version:version_excluded"),
-    `version-excluded link diagnostic missing: ${dDiag.join(";")}`,
-  );
-  const dBuild = await queueBuild(
-    ownerToken,
-    siteD,
-    ownerSnapD.body.publicationId,
-  );
-  assert.equal(dBuild.status, 201, dBuild.raw);
-  await waitBuild(siteD, dBuild.body.buildId);
-  await activate(ownerToken, siteD, dBuild.body.buildId);
+  assert.equal(cBuild.status, 201, cBuild.raw);
+  await waitBuild(siteC, cBuild.body.buildId);
+  await activate(ownerToken, siteC, cBuild.body.buildId);
   markPass(
-    "the Project administrator and explicit Site owner (a Project viewer) published, editor/reviewer/viewer were 403, an Organization-only administrator was 404, and the versioned Site degraded its excluded link to author text",
+    "the Project administrator and explicit Site owner (a Project viewer) published, editor/reviewer/viewer were 403, an Organization-only administrator was 404 (the version-exclusion site scenario was retired with P2-E19)",
   );
 
   // ------------------------------------------------------------ Admin browser

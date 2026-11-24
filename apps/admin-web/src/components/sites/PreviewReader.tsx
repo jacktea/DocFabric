@@ -148,7 +148,8 @@ export function PreviewReader({
       // (T035); this host only selects the frozen entry for this document and
       // resolves the optional same-snapshot "open original" route.
       resolveExcerpt(blockId) {
-        if (manifest.version !== 2 || !document) return null;
+        if ((manifest.version !== 2 && manifest.version !== 3) || !document)
+          return null;
         const excerpt = (manifest.excerpts ?? []).find(
           (candidate) =>
             candidate.sourceBlockId === blockId &&

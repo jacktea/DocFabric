@@ -120,3 +120,12 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 - `bindings.documents[]` 只包含已解析目标；悬空 `documentLink` 没有 binding，读者渲染作者文字。跨站点 Reader V2、FAQ payload V2、candidate V2 与 handoff V1 已整体退役。
 
 [scripts/publication-contract.mjs](../../scripts/publication-contract.mjs) 同时编译 V1/V2：V1 保持原有严格 binding 校验，V2 增加摘录覆盖、唯一性、目标身份、来源语言与无回退 locale 校验；manifest 内实体正文按“结构 + 重复块 ID + 文档链接 occurrence”完整性校验（不套用发布后才加入的 `documentRef.blockId` 写规则，历史正文仍可读取）。[fixtures/excerpts-v2/](fixtures/excerpts-v2/) 覆盖可用/不可用、悬空链接、缺失/孤儿摘录与不可用条目携带 target 的反例，并验证 V1/V2 可被同一读取器接受。FAQ payload 保持 V1，第一版 FAQ/Snippet 不产生可用摘录（片段正文中的 `documentRef` 写目标无关的 `available:false` 条目以满足 V2 闭合）。
+
+## Publication V3 与 FAQ Payload V3（P2-T080 / ADR-057）
+
+按 [ADR-057](../../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md)，项目级产品版本（`ProjectVersion`）正式退役；[schema.json](schema.json)（V1）、[schema-v2.json](schema-v2.json)（V2）与 [faq-payload.schema.json](faq-payload.schema.json)（FAQ V1）保持**逐字节不变**，仅用于读取与回滚历史已冻结制品：
+
+- **Publication Manifest V3**（[schema-v3.json](schema-v3.json)）：`schema: "publication", version: 3`，完整继承 V2 的 `excerpts[]` 闭合规则与嵌套导航，**彻底移除顶层 `productVersion` 与 `$defs.productVersion`**；对象继续封闭（`additionalProperties: false`），携带 `productVersion`（含 `null`）直接判失败。
+- **FAQ Payload V3**（[faq-payload-v3.schema.json](faq-payload-v3.schema.json)）：`schema: "faq-payload", version: 3`，完整继承 V1 FAQ payload 结构并**彻底移除 `applicableProductVersionIds`**；直接跳过 `version: 2` 以与 Publication V3 版本号对齐并规避历史上已退役的 ADR-049 跨站 `faq-payload v2` 外层封套。
+- **V1/V2/V3 读写矩阵**：新构建写入唯一使用 Publication V3 + FAQ Payload V3；只读消费与回滚路径接受 `Publication version ∈ {1, 2, 3}`（`version == 3` 绑定 `faq-payload v3`，`version ∈ {1, 2}` 绑定 `faq-payload v1`），对历史 V1/V2 残留的产品版本字段静默忽略。
+- **离线验证与 Fixtures**：[fixtures/v3/](fixtures/v3/) 覆盖 V3 合法 manifest 与携带 `productVersion`（`null` 及对象）反例；[fixtures/airplm/reader-v3.json](fixtures/airplm/reader-v3.json) 与 [fixtures/airplm/faq/airplm-faq-r1-en.json](fixtures/airplm/faq/airplm-faq-r1-en.json) 验证 V3 manifest + FAQ V3 payload + SHA-256 一致性。

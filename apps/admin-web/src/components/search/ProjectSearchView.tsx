@@ -55,9 +55,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   const [activeState, setActiveState] = useState<
     "draft" | "in_review" | "approved" | "archived" | undefined
   >(undefined);
-  const [activeVersion, setActiveVersion] = useState<string | undefined>(
-    undefined,
-  );
   const [offset, setOffset] = useState(0);
   const limit = 20;
 
@@ -74,7 +71,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
       spaceVal?: string,
       localeVal?: string,
       stateVal?: "draft" | "in_review" | "approved" | "archived",
-      versionVal?: string,
       offsetVal: number = 0,
     ) => {
       if (!currentProject.id) return;
@@ -94,7 +90,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
             spaceId: spaceVal,
             locale: localeVal,
             editorialState: stateVal,
-            productVersionId: versionVal,
             offset: offsetVal,
             limit,
           },
@@ -123,7 +118,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
       activeSpaceId,
       activeLocale,
       activeState,
-      activeVersion,
       offset,
     );
     return () => {
@@ -136,7 +130,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
     activeSpaceId,
     activeLocale,
     activeState,
-    activeVersion,
     offset,
   ]);
 
@@ -156,7 +149,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
     setActiveSpaceId(undefined);
     setActiveLocale(undefined);
     setActiveState(undefined);
-    setActiveVersion(undefined);
     setOffset(0);
   };
 
@@ -166,7 +158,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   };
 
   const hasFilters = Boolean(
-    activeKind || activeSpaceId || activeLocale || activeState || activeVersion,
+    activeKind || activeSpaceId || activeLocale || activeState,
   );
   const hasConditions = Boolean(activeQ || hasFilters);
 
@@ -369,7 +361,6 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
                 activeSpaceId,
                 activeLocale,
                 activeState,
-                activeVersion,
                 offset,
               ),
           }}
@@ -576,25 +567,6 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
               <span className="text-border">•</span>
               <span>
                 受众: <span className="text-foreground">{hit.audience}</span>
-              </span>
-            </>
-          )}
-          {((hit.applicableProductVersionKeys &&
-            hit.applicableProductVersionKeys.length > 0) ||
-            (hit.applicableProductVersionIds &&
-              hit.applicableProductVersionIds.length > 0)) && (
-            <>
-              <span className="text-border">•</span>
-              <span>
-                适用版本:{" "}
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
-                  {(hit.applicableProductVersionKeys?.length
-                    ? hit.applicableProductVersionKeys
-                    : hit.applicableProductVersionIds.map((vid) =>
-                        formatTruncatedId(vid),
-                      )
-                  ).join(", ")}
-                </span>
               </span>
             </>
           )}

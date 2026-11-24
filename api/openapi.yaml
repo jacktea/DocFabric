@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.79.0
+  version: 0.80.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -83,8 +83,11 @@ info:
     (`space_nodes` with `folder` and `document` nodes), `getSpaceTree`,
     `createSpaceFolder`, `updateSpaceNode`, `deleteSpaceFolder`,
     `duplicateDocument`, `createDocumentVariant`, and `subtree` Site sources
-    and navigation nodes. See
-    api/PROTOCOL.md and ADR-009/010/011/013/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056
+    and navigation nodes. P2-T080 (ADR-057) retires project-level product versions, product
+    version metadata across Project/Document/FAQ/API/Site/Search/Publication
+    summaries, and upgrades Publication manifests to V3 (historical V1/V2
+    remain readable). See
+    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -96,7 +99,6 @@ tags:
   - name: Projects
   - name: Spaces
   - name: Documents
-  - name: Versions
   - name: Assets
   - name: API Definitions
   - name: Teams
@@ -1879,10 +1881,6 @@ paths:
         Requires effective Project administration permission. Archived Projects
         reject settings/content writes; the explicit archive command is
         POST /projects/{projectId}/archive and restore stays out of scope.
-        Changing defaultProductVersionId initializes only future Document/FAQ/Site
-        objects; it never migrates existing applicability, sources or Publications.
-        The default must reference an active or maintenance version of this
-        Project; an archived version can never become the default.
       requestBody:
         required: true
         content:
@@ -1999,69 +1997,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Invalid" }
-  /projects/{projectId}/versions:
-    parameters:
-      - { $ref: "#/components/parameters/ProjectId" }
-    get:
-      tags: [Versions]
-      operationId: listProjectVersions
-      summary: List product versions of one visible Project
-      description: >-
-        Every Project member sees the whole registry: versions are Project
-        classification metadata without per-version ACL. Snapshot-cursor
-        pagination ordered by versionId ascending; archived Projects and
-        archived versions stay readable. No usage counts are represented;
-        applicability joins belong to later consuming operations.
-      parameters:
-        - { $ref: "#/components/parameters/Cursor" }
-        - { $ref: "#/components/parameters/Limit" }
-      responses:
-        "422": { $ref: "#/components/responses/Invalid" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "200":
-          description: Version registry of the authorized Project
-          headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ProjectVersionList" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    post:
-      tags: [Versions]
-      operationId: createProjectVersion
-      summary: Create a product version in the path Project
-      description: >-
-        Requires effective Project administration (manage_project semantics,
-        ADR-010); archived Projects reject creation. The version is created in
-        active status; there is no initial status, Site or membership input and
-        creation never mutates Site drafts or sources. key is the per-Project
-        unique identifier, immutable afterwards; name is the mutable display
-        label. A key duplicated in the same Project is rejected without
-        disclosing other Projects, where the same key may exist.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CreateProjectVersion" }
-      parameters:
-        - { $ref: "#/components/parameters/IdempotencyKey" }
-      responses:
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "201":
-          description: Version created
-          headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
-            ETag: { $ref: "#/components/headers/ETag" }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ProjectVersion" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/CreationRejected" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/documents:
     parameters:
@@ -2408,68 +2343,6 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
-  /versions/{versionId}:
-    parameters:
-      - { $ref: "#/components/parameters/VersionId" }
-    get:
-      tags: [Versions]
-      operationId: getProjectVersion
-      summary: Read one visible product version
-      description: >-
-        Owner Project is resolved server-side from the version. Invisible,
-        cross-Project and absent targets share one masked 404. Archived
-        versions and versions of archived Projects stay readable; the
-        representation is the If-Match basis for updateProjectVersion.
-      responses:
-        "422": { $ref: "#/components/responses/Invalid" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "200":
-          description: Version detail
-          headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
-            ETag: { $ref: "#/components/headers/ETag" }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ProjectVersion" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    patch:
-      tags: [Versions]
-      operationId: updateProjectVersion
-      summary: Rename and/or advance one product version status
-      description: >-
-        Requires effective Project administration (manage_project semantics,
-        ADR-010). Archived Projects and archived versions reject the write.
-        status moves one way only: active→maintenance, maintenance→archived
-        or direct active→archived; reverse moves and restores are invalid
-        input. Archiving the current Project default is rejected — clear or
-        move the default first; existing applicability is never rewritten by
-        this operation. key and owner Project are immutable.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/UpdateProjectVersion" }
-      parameters:
-        - { $ref: "#/components/parameters/IfMatch" }
-      responses:
-        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
-        "428": { $ref: "#/components/responses/PreconditionRequired" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "200":
-          description: Updated version representation
-          headers:
-            Cache-Control: { $ref: "#/components/headers/CacheControl" }
-            ETag: { $ref: "#/components/headers/ETag" }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ProjectVersion" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/ArchiveRejected" }
-        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/asset-cleanup:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -3831,10 +3704,6 @@ paths:
           required: false
           description: Document and FAQ editorial state filter. Rejected with 422 together with kind=api_contract; API definitions have lifecycle, not an editorial state machine.
           schema: { type: string, enum: [draft, in_review, approved, archived] }
-        - name: productVersionId
-          in: query
-          required: false
-          schema: { $ref: "#/components/schemas/Id" }
         - name: offset
           in: query
           required: false
@@ -6277,9 +6146,8 @@ paths:
       summary: createApiDefinition
       description: >-
         Creates Project-level API definition identity. The slug is immutable and
-        unique inside the Project. applicableProductVersionIds is explicit and
-        never initialized from the Project default product version. No OpenAPI
-        document is accepted here; revision import belongs to P6-T002. P6-T001.
+        unique inside the Project. No OpenAPI document is accepted here;
+        revision import belongs to P6-T002. P6-T001.
       parameters:
         - name: projectId
           in: path
@@ -6348,8 +6216,7 @@ paths:
       tags: [API Definitions]
       summary: updateApiDefinition
       description: >-
-        Conditionally replaces display metadata and the explicit applicable
-        product-version list. slug is absent from the request. Archived
+        Conditionally replaces display metadata. slug is absent from the request. Archived
         definitions reject every update. A new revision also rotates the ETag.
         P6-T001.
       parameters:
@@ -8284,11 +8151,6 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
-    VersionId:
-      name: versionId
-      in: path
-      required: true
-      schema: { $ref: "#/components/schemas/Id" }
     AssetId:
       name: assetId
       in: path
@@ -9595,70 +9457,6 @@ components:
       type: string
       enum: [Public, Customer, Partner, Internal, Private]
       description: Classification only, never an ACL, Site access mode or public-risk confirmation
-    ProductVersionIds:
-      type: array
-      uniqueItems: true
-      items: { $ref: "#/components/schemas/Id" }
-      description: >-
-        Explicit applicable product-version identities in this Project; [] means
-        no version selected, not latest. Business applicability/resolution is
-        checked in its owning phase. Revision/API/Publication versions differ.
-    VersionKey:
-      type: string
-      minLength: 1
-      maxLength: 64
-      pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-      description: >-
-        Project-unique version identifier such as v3.1; immutable after
-        creation and distinct from the opaque versionId, content revisions,
-        API DefinitionRevisions and Publication versions.
-    VersionStatus:
-      type: string
-      enum: [active, maintenance, archived]
-      description: >-
-        Support classification only; never an ACL, access rule, Site source
-        change or applicability rewrite for existing content.
-    ProjectVersion:
-      type: object
-      additionalProperties: false
-      required: [versionId, projectId, key, name, status, authorization]
-      description: >-
-        One product version of exactly one Project: classification metadata,
-        never a Git branch, inheritance or merge model. key is immutable; the
-        Project default pointer lives only on the Project representation, so
-        default changes never rotate version concurrency bases.
-      properties:
-        versionId: { $ref: "#/components/schemas/Id" }
-        projectId: { $ref: "#/components/schemas/Id" }
-        key: { $ref: "#/components/schemas/VersionKey" }
-        name: { $ref: "#/components/schemas/Name" }
-        status: { $ref: "#/components/schemas/VersionStatus" }
-        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
-    CreateProjectVersion:
-      type: object
-      additionalProperties: false
-      required: [key, name]
-      description: >-
-        New version in the path Project, created in active status; there is no
-        initial status, Site association or membership input. A key duplicated
-        in the same Project is rejected; the same key may exist in another
-        Project.
-      properties:
-        key: { $ref: "#/components/schemas/VersionKey" }
-        name: { $ref: "#/components/schemas/Name" }
-    UpdateProjectVersion:
-      type: object
-      additionalProperties: false
-      minProperties: 1
-      description: >-
-        At least one of rename (name) or status advance. key and owner Project
-        are immutable. Allowed transitions: active→maintenance,
-        maintenance→archived and direct active→archived; reverse moves are
-        invalid input and archived versions reject every write. Archiving the
-        current Project default is rejected; clear or move the default first.
-      properties:
-        name: { $ref: "#/components/schemas/Name" }
-        status: { $ref: "#/components/schemas/VersionStatus" }
     Lifecycle:
       type: string
       enum: [active, archived]
@@ -9697,7 +9495,6 @@ components:
           name,
           lifecycle,
           defaultLocale,
-          defaultProductVersionId,
           authorization,
         ]
       properties:
@@ -9706,7 +9503,6 @@ components:
         name: { $ref: "#/components/schemas/Name" }
         lifecycle: { $ref: "#/components/schemas/Lifecycle" }
         defaultLocale: { $ref: "#/components/schemas/Locale" }
-        defaultProductVersionId: { $ref: "#/components/schemas/NullableId" }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
     CreateProject:
       type: object
@@ -9727,7 +9523,6 @@ components:
       properties:
         name: { $ref: "#/components/schemas/Name" }
         defaultLocale: { $ref: "#/components/schemas/Locale" }
-        defaultProductVersionId: { $ref: "#/components/schemas/NullableId" }
     SpaceSlug:
       type: string
       minLength: 3
@@ -10101,8 +9896,6 @@ components:
           description: Source snapshot when copyFromLocale is set (defaults to working_copy)
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          $ref: "#/components/schemas/ProductVersionIds"
         body: { $ref: "#/components/schemas/EditorialKDoc" }
       allOf:
         - if:
@@ -10131,8 +9924,6 @@ components:
         [locale, title, editorialState, approvedRevision, reviewRevision]
       properties:
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         locale: { $ref: "#/components/schemas/Locale" }
         title: { $ref: "#/components/schemas/Name" }
         editorialState:
@@ -10599,9 +10390,6 @@ components:
         locale: { $ref: "#/components/schemas/Locale" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          $ref: "#/components/schemas/ProductVersionIds"
-          description: Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it.
         body: { $ref: "#/components/schemas/EditorialKDoc" }
         parentNodeId:
           $ref: "#/components/schemas/NullableId"
@@ -10634,7 +10422,6 @@ components:
           approvedRevision,
           title,
           audience,
-          applicableProductVersionIds,
           body,
         ]
       description: >-
@@ -10651,20 +10438,11 @@ components:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         body: { $ref: "#/components/schemas/EditorialKDoc" }
     SaveWorkingCopy:
       type: object
       additionalProperties: false
-      required:
-        [
-          expectedApprovedRevision,
-          title,
-          audience,
-          applicableProductVersionIds,
-          body,
-        ]
+      required: [expectedApprovedRevision, title, audience, body]
       description: >-
         Full content replacement for the path Document and query Locale. Client
         retains its unsaved input, documentId/locale and approved basis on any
@@ -10676,8 +10454,6 @@ components:
           { $ref: "#/components/schemas/NullableRevisionNumber" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         body: { $ref: "#/components/schemas/EditorialKDoc" }
     CreateRevision:
       type: object
@@ -10699,14 +10475,13 @@ components:
           sourceWorkingCopyVersion,
           title,
           audience,
-          applicableProductVersionIds,
           body,
         ]
       description: >-
         Immutable content snapshot at documentId/locale/revision. Review and
         approval decisions bind this exact tuple separately. Neither current
-        WorkingCopy nor Site Active pointer can replace it. Body, metadata,
-        applicable versions and fixed Snippet revisions remain immutable.
+        WorkingCopy nor Site Active pointer can replace it. Body, metadata
+        and fixed Snippet revisions remain immutable.
       properties:
         documentId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
@@ -10714,8 +10489,6 @@ components:
         sourceWorkingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
         title: { $ref: "#/components/schemas/Name" }
         audience: { $ref: "#/components/schemas/Audience" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         body: { $ref: "#/components/schemas/EditorialKDoc" }
     ProjectList:
       type: object
@@ -11008,18 +10781,6 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Document" }
-    ProjectVersionList:
-      type: object
-      additionalProperties: false
-      required: [items, nextCursor]
-      properties:
-        nextCursor:
-          anyOf:
-            - { $ref: "#/components/schemas/CursorToken" }
-            - { type: "null" }
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/ProjectVersion" }
     AssetVersionNumber:
       type: integer
       minimum: 1
@@ -11978,7 +11739,6 @@ components:
             [
               target_unavailable,
               source_excluded,
-              version_excluded,
               locale_hidden,
               target_unapproved,
               target_archived,
@@ -11992,7 +11752,6 @@ components:
           x-enum-varnames:
             - PublicationReferenceTargetUnavailable
             - PublicationReferenceSourceExcluded
-            - PublicationReferenceVersionExcluded
             - PublicationReferenceLocaleHidden
             - PublicationReferenceTargetUnapproved
             - PublicationReferenceTargetArchived
@@ -12153,25 +11912,6 @@ components:
             "traceId": { "$ref": "#/components/schemas/Id" },
           },
       }
-    VersionKeyProblem:
-      {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["type", "title", "status", "code", "traceId"],
-        "properties":
-          {
-            "type":
-              {
-                "type": "string",
-                "const": "urn:docfabric:problem:version-key-exists",
-              },
-            "title":
-              { "type": "string", "const": "Version key already exists" },
-            "status": { "type": "integer", "const": 409 },
-            "code": { "type": "string", "const": "VERSION_KEY_EXISTS" },
-            "traceId": { "$ref": "#/components/schemas/Id" },
-          },
-      }
     StorageUnavailableProblem:
       {
         "type": "object",
@@ -12254,7 +11994,6 @@ components:
             { "$ref": "#/components/schemas/ArchivedProblem" },
             { "$ref": "#/components/schemas/KeyReusedProblem" },
             { "$ref": "#/components/schemas/KeyPendingProblem" },
-            { "$ref": "#/components/schemas/VersionKeyProblem" },
           ],
       }
     RevisionProblem:
@@ -12589,7 +12328,6 @@ components:
             "enabledLocales",
             "missingLocalePolicy",
             "fallbackLocale",
-            "productVersionId",
             "accessMode",
             "themePreset",
           ],
@@ -12628,7 +12366,6 @@ components:
                     { "type": "null" },
                   ],
               },
-            "productVersionId": { "$ref": "#/components/schemas/NullableId" },
             "accessMode":
               { "enum": ["public", "restricted"], "type": "string" },
             "themePreset":
@@ -12948,7 +12685,6 @@ components:
             "hidden",
             "hiddenMissingLocale",
             "hiddenNoApprovedRevision",
-            "excludedVersionMismatch",
             "excludedArchivedVariant",
             "archivedSpaces",
             "navDroppedPages",
@@ -12965,7 +12701,6 @@ components:
             "hidden": { "type": "integer", "minimum": 0 },
             "hiddenMissingLocale": { "type": "integer", "minimum": 0 },
             "hiddenNoApprovedRevision": { "type": "integer", "minimum": 0 },
-            "excludedVersionMismatch": { "type": "integer", "minimum": 0 },
             "excludedArchivedVariant": { "type": "integer", "minimum": 0 },
             "archivedSpaces": { "type": "integer", "minimum": 0 },
             "navDroppedPages": { "type": "integer", "minimum": 0 },
@@ -13031,7 +12766,6 @@ components:
             "published",
             "noUsableRevision",
             "excludedInvalidRevision",
-            "excludedVersionMismatch",
             "excludedMissingRevision",
             "archivedDefinitions",
             "entries",
@@ -13045,8 +12779,6 @@ components:
             "noUsableRevision":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedInvalidRevision":
-              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "excludedVersionMismatch":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedMissingRevision":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -13073,7 +12805,6 @@ components:
             "hidden",
             "hiddenMissingLocale",
             "hiddenNoApprovedRevision",
-            "excludedVersionMismatch",
             "excludedArchivedVariant",
             "archivedCategories",
           ],
@@ -13092,8 +12823,6 @@ components:
             "hiddenMissingLocale":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "hiddenNoApprovedRevision":
-              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "excludedVersionMismatch":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedArchivedVariant":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -13159,7 +12888,7 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts.",
+                "description": "Publication Manifest V1, V2, or V3 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V3 and carry top-level excerpts without productVersion.",
               },
             "referenceDiagnostics":
               {
@@ -13199,7 +12928,7 @@ components:
         "additionalProperties": false,
         "required":
           ["siteId", "publicationId", "buildId", "manifest", "effectiveTheme"],
-        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).",
+        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1/V2 for historical snapshots, V3 for new snapshots without productVersion). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).",
         "properties":
           {
             "siteId": { "$ref": "#/components/schemas/Id" },
@@ -13208,7 +12937,7 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets.",
+                "description": "Publication Manifest V1, V2, or V3 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2/V3 add top-level excerpts frozen from documentRef targets; V3 retires productVersion.",
               },
             "effectiveTheme": { "$ref": "#/components/schemas/ThemeTokenSet" },
           },
@@ -13510,7 +13239,6 @@ components:
                       "enum":
                         [
                           "archived_definition",
-                          "version_mismatch",
                           "missing_revision",
                           "invalid_revision",
                         ],
@@ -13532,7 +13260,6 @@ components:
             "fallback",
             "hiddenMissingLocale",
             "hiddenNoApprovedRevision",
-            "excludedVersionMismatch",
             "excludedArchivedVariant",
           ],
         "properties":
@@ -13545,8 +13272,6 @@ components:
             "hiddenMissingLocale":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "hiddenNoApprovedRevision":
-              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "excludedVersionMismatch":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedArchivedVariant":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -13563,7 +13288,6 @@ components:
             "defaultLocale",
             "fallbackLocale",
             "missingLocalePolicy",
-            "productVersionId",
             "rawReferences",
             "dedupedCandidates",
             "archivedSpaces",
@@ -13586,7 +13310,6 @@ components:
               },
             "missingLocalePolicy":
               { "enum": ["hide", "fallback"], "type": "string" },
-            "productVersionId": { "$ref": "#/components/schemas/NullableId" },
             "rawReferences":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "dedupedCandidates":
@@ -13622,7 +13345,6 @@ components:
             "candidates",
             "noUsableRevision",
             "excludedInvalidRevision",
-            "excludedVersionMismatch",
             "excludedMissingRevision",
             "archivedDefinitions",
             "publishedRevisions",
@@ -13636,8 +13358,6 @@ components:
             "noUsableRevision":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedInvalidRevision":
-              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "excludedVersionMismatch":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedMissingRevision":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -13664,7 +13384,6 @@ components:
             "hidden",
             "hiddenMissingLocale",
             "hiddenNoApprovedRevision",
-            "excludedVersionMismatch",
             "excludedArchivedVariant",
             "archivedCategories",
           ],
@@ -13683,8 +13402,6 @@ components:
             "hiddenMissingLocale":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "hiddenNoApprovedRevision":
-              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "excludedVersionMismatch":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
             "excludedArchivedVariant":
               { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -13709,7 +13426,6 @@ components:
           [
             "missing_approved_translation",
             "no_approved_revision",
-            "version_mismatch",
             "archived_variant",
           ],
         "type": "string",
@@ -14013,7 +13729,6 @@ components:
             "defaultLocale",
             "fallbackLocale",
             "missingLocalePolicy",
-            "productVersionId",
             "nodes",
             "conflicts",
             "lostSources",
@@ -14035,7 +13750,6 @@ components:
               },
             "missingLocalePolicy":
               { "enum": ["hide", "fallback"], "type": "string" },
-            "productVersionId": { "$ref": "#/components/schemas/NullableId" },
             "nodes":
               {
                 "type": "array",
@@ -14325,7 +14039,6 @@ components:
             "title",
             "bodySnippet",
             "highlights",
-            "applicableProductVersionIds",
             "updatedAt",
           ],
         "description": "One admin search hit. Document and FAQ hits carry locale and editorial state; API definition hits are locale-neutral and carry exact definition revision metadata instead. API definitions are Project-owned, so an api_contract hit has no spaceId, documentId, faqId, audience, ownerUserId or editorialState.",
@@ -14384,13 +14097,6 @@ components:
             "reviewRevision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "applicableProductVersionIds":
-              {
-                "type": "array",
-                "items": { "$ref": "#/components/schemas/Id" },
-              },
-            "applicableProductVersionKeys":
-              { "type": "array", "items": { "type": "string" } },
             "ownerUserId": { "$ref": "#/components/schemas/NullableId" },
             "definitionRevision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
@@ -14747,7 +14453,6 @@ components:
             "approvedRevision",
             "question",
             "audience",
-            "applicableProductVersionIds",
             "answer",
           ],
         "description": "Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.",
@@ -14761,8 +14466,6 @@ components:
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
@@ -14771,13 +14474,7 @@ components:
         "type": "object",
         "additionalProperties": false,
         "required":
-          [
-            "expectedApprovedRevision",
-            "question",
-            "audience",
-            "applicableProductVersionIds",
-            "answer",
-          ],
+          ["expectedApprovedRevision", "question", "audience", "answer"],
         "description": "Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.",
         "properties":
           {
@@ -14785,8 +14482,6 @@ components:
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
@@ -14802,10 +14497,9 @@ components:
             "sourceWorkingCopyVersion",
             "question",
             "audience",
-            "applicableProductVersionIds",
             "answer",
           ],
-        "description": "Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.",
+        "description": "Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata and fixed Snippet revisions remain immutable.",
         "properties":
           {
             "faqId": { "$ref": "#/components/schemas/Id" },
@@ -14815,8 +14509,6 @@ components:
               { "$ref": "#/components/schemas/VersionToken" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
@@ -15009,8 +14701,6 @@ components:
                 "description": "Exact immutable target of an open review for this Locale; never follows WorkingCopy.",
               },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
           },
       }
     FaqCategorySummary:
@@ -15197,30 +14887,19 @@ components:
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
           },
       }
     CreateFaqLocale:
       {
         "type": "object",
         "additionalProperties": false,
-        "required":
-          [
-            "locale",
-            "question",
-            "audience",
-            "answer",
-            "applicableProductVersionIds",
-          ],
+        "required": ["locale", "question", "audience", "answer"],
         "properties":
           {
             "locale": { "$ref": "#/components/schemas/Locale" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
             "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
-            "applicableProductVersionIds":
-              { "$ref": "#/components/schemas/ProductVersionIds" },
           },
       }
     FaqList:
@@ -15348,7 +15027,6 @@ components:
           name,
           description,
           lifecycle,
-          applicableProductVersionIds,
           revisionCount,
           latestRevision,
           ownerUserId,
@@ -15369,8 +15047,6 @@ components:
         name: { $ref: "#/components/schemas/Name" }
         description: { type: string, maxLength: 4096 }
         lifecycle: { $ref: "#/components/schemas/ApiDefinitionLifecycle" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         revisionCount: { type: integer, minimum: 0, maximum: 2147483647 }
         latestRevision:
           anyOf:
@@ -15401,8 +15077,6 @@ components:
         slug: { $ref: "#/components/schemas/ApiDefinitionSlug" }
         name: { $ref: "#/components/schemas/Name" }
         description: { type: string, maxLength: 4096, default: "" }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
     UpdateApiDefinition:
@@ -15412,8 +15086,6 @@ components:
       properties:
         name: { $ref: "#/components/schemas/Name" }
         description: { type: string, maxLength: 4096 }
-        applicableProductVersionIds:
-          { $ref: "#/components/schemas/ProductVersionIds" }
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
     ApiDefinitionRevisionSummary:

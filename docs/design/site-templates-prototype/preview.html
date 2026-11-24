@@ -1,0 +1,152 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-template="help-center"
+  data-mode="light"
+  data-width="standard"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AirPLM 协同云 — 站点模板预览</title>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#reader-main">跳转到正文</a>
+
+    <div id="site-app" class="site-app-shell"></div>
+
+    <!-- Cmd/Ctrl+K 快速搜索弹层 -->
+    <div
+      id="cmdk-backdrop"
+      class="modal-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cmdk-title"
+    >
+      <div class="cmdk-dialog">
+        <h2 id="cmdk-title" class="sr-only">全局快速搜索</h2>
+        <div class="cmdk-input-row">
+          <span aria-hidden="true" id="cmdk-search-icon"></span>
+          <input
+            id="cmdk-input"
+            class="cmdk-input"
+            type="search"
+            placeholder="搜索文档、小节标题、FAQ 或 API 接口…"
+            autocomplete="off"
+            aria-label="搜索全站内容"
+          />
+          <button
+            type="button"
+            class="kbd"
+            id="cmdk-esc-btn"
+            title="关闭 (Esc)"
+          >
+            Esc
+          </button>
+        </div>
+        <div
+          id="cmdk-results"
+          class="cmdk-results"
+          role="listbox"
+          aria-label="搜索结果列表"
+        ></div>
+        <div class="cmdk-footer">
+          <span>↑↓ 选择结果 · Enter 跳转 · Esc 关闭</span>
+          <span>同源读者检索预览</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 正文图片放大灯箱 -->
+    <div
+      id="lightbox-backdrop"
+      class="lightbox-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+    >
+      <div class="lightbox-card">
+        <div class="lightbox-bar">
+          <span id="lightbox-title" style="font-weight: 600; font-size: 14px">
+            架构图放大预览
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary"
+            id="lightbox-close-btn"
+          >
+            关闭 (Esc)
+          </button>
+        </div>
+        <div id="lightbox-stage" class="lightbox-stage"></div>
+      </div>
+    </div>
+
+    <!-- 段落引用 Excerpt 浮层 -->
+    <div
+      id="excerpt-popover"
+      class="excerpt-popover"
+      hidden
+      role="dialog"
+      aria-labelledby="excerpt-popover-title"
+    >
+      <div class="excerpt-popover-head">
+        <div>
+          <div
+            id="excerpt-popover-title"
+            style="font-weight: 600; font-size: 14px"
+          ></div>
+          <div id="excerpt-popover-meta" class="excerpt-popover-meta"></div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          id="excerpt-close-btn"
+        >
+          关闭
+        </button>
+      </div>
+      <p id="excerpt-popover-quote" class="excerpt-popover-quote"></p>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        id="excerpt-open-btn"
+      >
+        打开来源文档
+      </button>
+    </div>
+
+    <!-- 移动端导航抽屉 -->
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="mobile-drawer"
+      class="mobile-drawer"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="站点目录抽屉"
+    >
+      <div class="mobile-drawer-head">
+        <span style="font-weight: 600; font-size: 14px">站点导航与目录</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          id="drawer-close-btn"
+        >
+          关闭
+        </button>
+      </div>
+      <div id="mobile-drawer-body"></div>
+    </aside>
+
+    <!-- 轻量反馈提示 -->
+    <div id="proto-toast" class="proto-toast" role="status" hidden></div>
+
+    <script defer src="./data.js"></script>
+    <script defer src="./app.js"></script>
+  </body>
+</html>

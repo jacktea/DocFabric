@@ -485,7 +485,6 @@ try {
       locale: "zh-CN",
       question: "如何配置企业 SSO 回调？",
       audience: "Customer",
-      applicableProductVersionIds: [],
       answer: faqKdoc("初始 FAQ 答案正文。"),
     }),
   });
@@ -500,7 +499,6 @@ try {
       locale: "en-US",
       question: "How to configure enterprise SSO callback?",
       audience: "Customer",
-      applicableProductVersionIds: [],
       answer: faqKdoc("Initial English FAQ answer."),
     }),
   });
@@ -881,7 +879,6 @@ try {
       expectedApprovedRevision: docDraft.approvedRevision ?? null,
       title: "外部并发已保存标题",
       audience: docDraft.audience,
-      applicableProductVersionIds: docDraft.applicableProductVersionIds ?? [],
       body: {
         ...docDraft.body,
         content: docDraft.body.content.map((b) =>
@@ -1148,7 +1145,6 @@ try {
       expectedApprovedRevision: faqLatest.approvedRevision,
       question: "外部并发 FAQ 问题",
       audience: faqLatest.audience,
-      applicableProductVersionIds: faqLatest.applicableProductVersionIds ?? [],
       answer: faqKdoc("外部并发 FAQ 答案正文。"),
     }),
   });

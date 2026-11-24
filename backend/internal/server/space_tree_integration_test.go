@@ -66,7 +66,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
  UPDATE spaces SET permission_mode='restricted' WHERE id='sutsr';
  INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES('sutp','suto','sutt','viewer');
  INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES('sutsr','suto','sutp','sutt','editor');
- INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('sutsite','sutp','suto','suta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
+ INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('sutsite','sutp','suto','suta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
 
 	tokens := map[string]string{}
 	for _, user := range []string{"suta", "sute", "sutr", "sutv", "sutteam", "sutorg", "sutf"} {
@@ -337,10 +337,10 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		dVis1ID := dVis1.body["documentId"].(string)
 		// Add zh-CN variant to dVis1 and move it to in_review for locale projection assertion
 		exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,'zh-CN','draft')`, dVis1ID)
-		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES($1,'zh-CN','wzh1','可见文档一','Public','[]'::jsonb,'{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb)`, dVis1ID)
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES($1,'zh-CN',1,'wzh1','可见文档一','Public','[]'::jsonb,'{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb)`, dVis1ID)
+		exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,'zh-CN','wzh1','可见文档一','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb)`, dVis1ID)
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES($1,'zh-CN',1,'wzh1','可见文档一','Public','{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb)`, dVis1ID)
 		exec(`UPDATE document_variants SET editorial_state='in_review',review_revision=1 WHERE document_id=$1 AND locale='zh-CN'`, dVis1ID)
 
 		dSecret1 := createDoc("sutmask", "mask-doc-sec1-0001", "suta", "Secret Parent One", fTop1ID, nil)
@@ -647,11 +647,10 @@ func TestSpaceTreeIntegration(t *testing.T) {
 			t.Fatalf("failed reading child draft under archived parent: %d %s", childDraft.status, childDraft.raw)
 		}
 		want(request("PUT", "/documents/"+childDID+"/draft?locale=en", "sute", map[string]any{
-			"expectedApprovedRevision":    nil,
-			"title":                       "Child Edited",
-			"audience":                    "Public",
-			"applicableProductVersionIds": []string{},
-			"body":                        kdocBody("still editable"),
+			"expectedApprovedRevision": nil,
+			"title":                    "Child Edited",
+			"audience":                 "Public",
+			"body":                     kdocBody("still editable"),
 		}, map[string]string{"If-Match": childDraft.etag}), 200, "")
 		tAfter := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		var childETag string

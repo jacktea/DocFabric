@@ -115,8 +115,6 @@ export function sourceRowSummary(entry: SiteSourceResolutionEntry): string {
         return "尚无修订 · 不可发布";
       if (api.excludedReason === "invalid_revision")
         return `最新修订 r${api.definitionRevision ?? "?"} 无效 · 不可发布`;
-      if (api.excludedReason === "version_mismatch")
-        return "产品版本不适用 · 已排除";
       return "无可用修订 · 不可发布";
     }
     return `r${api.definitionRevision} · ${api.apiVersion ?? ""} · ${api.validationState ?? ""}`;
@@ -132,7 +130,6 @@ export type FunnelRow = {
   fallback: number;
   hiddenMissingLocale: number;
   hiddenNoApprovedRevision: number;
-  excludedVersionMismatch: number;
   excludedArchivedVariant: number;
   /** fallback policy resolves missing translations through the configured
    * fallback Locale; every such use is counted, never masqueraded. */
@@ -146,7 +143,6 @@ export function funnelRows(resolution: SiteSourceResolution): FunnelRow[] {
     fallback: locale.fallback,
     hiddenMissingLocale: locale.hiddenMissingLocale,
     hiddenNoApprovedRevision: locale.hiddenNoApprovedRevision,
-    excludedVersionMismatch: locale.excludedVersionMismatch,
     excludedArchivedVariant: locale.excludedArchivedVariant,
     fallbackPolicy: resolution.missingLocalePolicy === "fallback",
   }));

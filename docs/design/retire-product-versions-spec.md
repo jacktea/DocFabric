@@ -1,6 +1,6 @@
 # 退役项目产品版本（ProjectVersion）与 Publication V3 收敛 — 功能规格（Spec）
 
-- 状态：**Approved**（2026-11-23 用户确认方案 A 及 Publication V3 / 迁移 `0060` 彻底清理 / 先出规划待授权开工；已同步冻结至 [`docs/design/decisions.md`](decisions.md) 并登记批次 `P2-E19`）
+- 状态：**Delivered**（方案 A 于 2026-11-23 批准并交付完毕：批次 `P2-E19` 六项全部完成并自审通过，含 `P2-T085` 真实栈联合验收与 `0059→0060` 升级演练；[证据](../issues/evidence/P2-T085.md)）
 - 关联决策：[ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md)（Supersedes [ADR-013](../adr/ADR-013-product-versions.md)）
 - 实施计划：[retire-product-versions-plan.md](../plans/retire-product-versions-plan.md)
 

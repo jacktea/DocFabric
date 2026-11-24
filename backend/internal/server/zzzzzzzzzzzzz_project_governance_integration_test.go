@@ -110,16 +110,16 @@ func TestProjectGovernanceIntegration(t *testing.T) {
 	exec(`INSERT INTO document_variants(document_id,locale) VALUES
   ('gvlneeds','en'),('gvlexpired','en'),('gvlhealthy','en'),
   ('gvlhidden','en'),('gvlforeign','en'),('gvlarchived','en')`)
-	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-  ('gvlneeds','en','gvlwc1','Needs review','Internal','[]',$1),
-  ('gvlexpired','en','gvlwc2','Expired','Internal','[]',$2),
-  ('gvlhealthy','en','gvlwc3','Healthy','Internal','[]',$2),
-  ('gvlhidden','en','gvlwc4','Hidden','Internal','[]',$2),
-  ('gvlforeign','en','gvlwc5','Foreign','Internal','[]',$2),
-  ('gvlarchived','en','gvlwc6','Archived','Internal','[]',$3)`, brokenJSON, healthyJSON, archivedJSON)
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('gvlneeds','en',1,'gvlwc1','Needs review','Internal','[]',$1),
-  ('gvlhealthy','en',1,'gvlwc3','Healthy','Internal','[]',$1)`, healthyJSON)
+	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('gvlneeds','en','gvlwc1','Needs review','Internal',$1),
+  ('gvlexpired','en','gvlwc2','Expired','Internal',$2),
+  ('gvlhealthy','en','gvlwc3','Healthy','Internal',$2),
+  ('gvlhidden','en','gvlwc4','Hidden','Internal',$2),
+  ('gvlforeign','en','gvlwc5','Foreign','Internal',$2),
+  ('gvlarchived','en','gvlwc6','Archived','Internal',$3)`, brokenJSON, healthyJSON, archivedJSON)
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('gvlneeds','en',1,'gvlwc1','Needs review','Internal',$1),
+  ('gvlhealthy','en',1,'gvlwc3','Healthy','Internal',$1)`, healthyJSON)
 	exec(`UPDATE document_variants v SET editorial_state=u.state::core_editorial_state,approved_revision=u.approved
  FROM (VALUES ('gvlneeds','approved',1),('gvlexpired','draft',NULL::integer),
               ('gvlhealthy','approved',1),('gvlhidden','draft',NULL::integer),

@@ -54,14 +54,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 <h3 className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
                   {project.name}
                 </h3>
-                {project.version && (
-                  <StatusBadge
-                    tone="neutral"
-                    className="px-1.5 py-0 font-mono text-[11px]"
-                  >
-                    {project.version}
-                  </StatusBadge>
-                )}
                 {project.status === "archived" && (
                   <StatusBadge tone="warning" className="text-[10px]">
                     已归档
@@ -130,14 +122,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 <h3 className="truncate text-base font-semibold text-foreground transition-colors group-hover:text-primary">
                   {project.name}
                 </h3>
-                {project.version && (
-                  <StatusBadge
-                    tone="neutral"
-                    className="px-1.5 py-0 font-mono text-[11px]"
-                  >
-                    {project.version}
-                  </StatusBadge>
-                )}
                 {project.status === "archived" && (
                   <StatusBadge tone="warning" className="text-[11px]">
                     已归档

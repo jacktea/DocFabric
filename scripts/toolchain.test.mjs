@@ -7,6 +7,7 @@ import { plan, execute, versions } from "./toolchain.mjs";
 import {
   documentLinkBindingFixture,
   excerptFixtureFiles,
+  v3FixtureFiles,
 } from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import {
@@ -113,12 +114,15 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   const publicationInputs = [
     "packages/publication-schema/schema.json",
     "packages/publication-schema/schema-v2.json",
+    "packages/publication-schema/schema-v3.json",
     "packages/publication-schema/examples/valid.json",
     "packages/publication-schema/examples/fallback.json",
     "packages/publication-schema/examples/invalid.json",
     "packages/publication-schema/examples/invalid-reference.json",
     "packages/publication-schema/faq-payload.schema.json",
+    "packages/publication-schema/faq-payload-v3.schema.json",
     "packages/publication-schema/examples/faq-payload.json",
+    "packages/publication-schema/examples/faq-payload-v3.json",
     "packages/publication-schema/api-payload.schema.json",
     "packages/publication-schema/examples/api-payload.json",
     "scripts/publication-contract.mjs",
@@ -127,6 +131,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "scripts/publication-fixture.mjs",
     documentLinkBindingFixture,
     ...excerptFixtureFiles,
+    ...v3FixtureFiles,
     ...publicationFixtureFiles.map(
       (p) => "packages/publication-schema/fixtures/" + p,
     ),

@@ -32,11 +32,11 @@ test("Design Freeze & State Acceptance Matrix Invariants", () => {
     }
   }
 
-  // 3. Exactly 13 Project Nav items across 5 canonical sections
+  // 3. Exactly 12 Project Nav items across 5 canonical sections (product versions retired in ADR-057)
   assert.equal(
     PROJECT_NAV_ITEMS.length,
-    13,
-    "Must have exactly 13 Project Nav items",
+    12,
+    "Must have exactly 12 Project Nav items",
   );
   const sections = new Set(PROJECT_NAV_ITEMS.map((item) => item.section));
   assert.deepEqual(
@@ -47,7 +47,6 @@ test("Design Freeze & State Acceptance Matrix Invariants", () => {
   // 4. AirPLM canonical fixture invariants (from prototype 56ee1707da574ef894916e0c41cb9e51)
   const airplm = FIXTURE_PROJECTS.find((p) => p.name === "AirPLM");
   assert.ok(airplm, "AirPLM project must exist");
-  assert.equal(airplm?.version, "v3.0");
   assert.equal(airplm?.contentCount, 324);
   assert.equal(airplm?.sitesCount, 3);
   assert.equal(airplm?.membersCount, 18);

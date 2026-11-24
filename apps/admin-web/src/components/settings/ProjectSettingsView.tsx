@@ -23,7 +23,6 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 import type {
   CoreProject,
-  CoreProjectVersion,
   ProjectAdminService,
 } from "../../services/projectAdminService.ts";
 import {
@@ -32,7 +31,6 @@ import {
   isProjectSettingsDirty,
   projectSettingsDiff,
   projectSettingsForm,
-  versionStatusLabel,
   type ProjectSettingsForm,
 } from "../../services/projectAdminService.ts";
 
@@ -69,7 +67,6 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
   const [project, setProject] = useState<CoreProject | null>(null);
   const [projectEtag, setProjectEtag] = useState("");
-  const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [form, setForm] = useState<ProjectSettingsForm | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
@@ -91,10 +88,8 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
     setError(null);
     try {
       const tagged = await admin.getProject(currentProject.id);
-      const list = await admin.listVersions(currentProject.id);
       setProject(tagged.value);
       setProjectEtag(tagged.etag);
-      setVersions(list.items);
       setForm(projectSettingsForm(tagged.value));
       setSuccessMsg(null);
       setConflicted(false);
@@ -140,7 +135,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
       setProject(tagged.value);
       setProjectEtag(tagged.etag);
       setForm(projectSettingsForm(tagged.value));
-      setSuccessMsg("项目设置已保存；默认值的变更仅影响后续新建内容。");
+      setSuccessMsg("项目设置已保存。");
     } catch (err) {
       const status = (err as { status?: number }).status;
       setError(viewErrorFrom(err));
@@ -195,17 +190,11 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
         ...LOCALES,
       ];
 
-  const versionLabel = (id: string | null) => {
-    if (!id) return "无默认版本";
-    const v = versions.find((x) => x.versionId === id);
-    return v ? `${v.key}（${versionStatusLabel(v.status)}）` : id;
-  };
-
   return (
     <SettingsPage
       header={{
         title: "项目设置",
-        description: `配置 ${project.name} 的基本资料、默认语言与默认产品版本。`,
+        description: `配置 ${project.name} 的基本资料与默认语言。`,
         meta: <StatusBadge tone="neutral">{currentProject.code}</StatusBadge>,
         actions: (
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -386,122 +375,36 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           </div>
         </section>
 
-        {/* 默认基线配置：双栏对齐铺满画布宽度 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-          {/* 语言与多语言 */}
-          <section className="console-panel p-6 flex flex-col justify-between gap-4">
-            <div className="space-y-4">
-              <h2 className="console-section-title flex items-center gap-1.5">
-                <Icon name="translate" size={16} className="text-primary" />
-                语言与多语言支持
-              </h2>
-              <div>
-                <Label
-                  htmlFor="settings-default-locale"
-                  className="block text-xs font-medium text-secondary-foreground mb-1"
-                >
-                  默认语言
-                </Label>
-                <SelectControl
-                  id="settings-default-locale"
-                  value={form.defaultLocale}
-                  disabled={!writable}
-                  onChange={(val) => setForm({ ...form, defaultLocale: val })}
-                  className="w-full"
-                  options={localeOptions}
-                />
-              </div>
+        {/* 默认基线配置 */}
+        <section className="console-panel p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <h2 className="console-section-title flex items-center gap-1.5">
+              <Icon name="translate" size={16} className="text-primary" />
+              语言与多语言支持
+            </h2>
+            <div>
+              <Label
+                htmlFor="settings-default-locale"
+                className="block text-xs font-medium text-secondary-foreground mb-1"
+              >
+                默认语言
+              </Label>
+              <SelectControl
+                id="settings-default-locale"
+                value={form.defaultLocale}
+                disabled={!writable}
+                onChange={(val) => setForm({ ...form, defaultLocale: val })}
+                className="w-full max-w-md"
+                options={localeOptions}
+              />
             </div>
-            <div className="p-3 bg-[var(--console-canvas)] border border-border rounded-lg text-[11px] text-muted-foreground leading-relaxed">
-              更改默认语言仅作为<strong>后续新建文档</strong>
-              的默认选项，绝不修改已有文档变体；已批准修订与历史 Publication
-              保持不变。
-            </div>
-          </section>
-
-          {/* 默认产品版本 */}
-          <section className="console-panel p-6 flex flex-col justify-between gap-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h2 className="console-section-title flex items-center gap-1.5">
-                  <Icon
-                    name="deployed_code"
-                    size={16}
-                    className="text-primary"
-                  />
-                  默认产品版本
-                </h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  className="text-primary hover:underline flex items-center gap-1"
-                  onClick={() => {
-                    window.location.hash = `/project/${currentProject.name.toLowerCase()}/versions`;
-                  }}
-                >
-                  前往版本管理配置更多产品版本
-                  <Icon name="arrow_forward" size={12} />
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label className="block text-xs font-medium text-secondary-foreground mb-1">
-                    当前默认
-                  </Label>
-                  <div className="min-h-9 px-3 py-2 bg-[var(--console-canvas)] border border-border rounded-lg text-xs text-secondary-foreground flex items-center">
-                    {versionLabel(project.defaultProductVersionId)}
-                  </div>
-                </div>
-                <div>
-                  <Label
-                    htmlFor="settings-default-version"
-                    className="block text-xs font-medium text-secondary-foreground mb-1"
-                  >
-                    切换默认产品版本
-                  </Label>
-                  <SelectControl
-                    id="settings-default-version"
-
-                    value={form.defaultProductVersionId ?? ""}
-                    disabled={!writable}
-                    onChange={(val) =>
-                      setForm({
-                        ...form,
-                        defaultProductVersionId: val === "" ? null : val,
-                      })
-                    }
-                    className="w-full"
-                    options={[
-                      {
-                        value: "",
-                        label: "无默认版本（新建内容不预填适用版本）",
-                      },
-                      ...versions
-                        .filter((v) => v.status !== "archived")
-                        .map((v) => ({
-                          value: v.versionId,
-                          label: `${v.key} · ${v.name}${
-                            v.versionId === project.defaultProductVersionId
-                              ? "（当前默认）"
-                              : ""
-                          }`,
-                        })),
-                    ]}
-                  />
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                已归档版本不可成为默认（服务端 422
-                拒绝）；归档当前默认版本前需先在此清除或切换默认。
-              </p>
-            </div>
-            <div className="p-3 bg-[var(--console-canvas)] border border-border rounded-lg text-[11px] text-muted-foreground leading-relaxed">
-              设为项目默认版本仅影响<strong>后续新建文档/FAQ/站点</strong>
-              的初始适用范围，绝不改写已有历史内容的版本适用范围，也不轮换任何版本令牌。
-            </div>
-          </section>
-        </div>
+          </div>
+          <div className="p-3 bg-[var(--console-canvas)] border border-border rounded-lg text-[11px] text-muted-foreground leading-relaxed">
+            更改默认语言仅作为<strong>后续新建文档</strong>
+            的默认选项，绝不修改已有文档变体；已批准修订与历史 Publication
+            保持不变。
+          </div>
+        </section>
 
         {/* 危险区：项目归档 */}
         <section className="console-panel border-destructive-border p-6">

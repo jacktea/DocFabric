@@ -206,8 +206,6 @@ func TestPublishingJointIntegration(t *testing.T) {
 			operation = "archiveSpace"
 		case strings.HasSuffix(route, "/archive"):
 			operation = "archiveProject"
-		case strings.HasSuffix(route, "/versions"):
-			operation = "createProjectVersion"
 		case strings.HasSuffix(route, "/sites"):
 			operation = "createSite"
 		case strings.HasSuffix(route, "/draft") && strings.Contains(route, "/sites/"):
@@ -287,11 +285,10 @@ func TestPublishingJointIntegration(t *testing.T) {
 		t.Helper()
 		_, draftTag, draft := request("pjadmin", "GET", "/documents/"+document+"/draft?locale=en", nil, nil)
 		saved, _, savedBody := request("pjadmin", "PUT", "/documents/"+document+"/draft?locale=en", map[string]any{
-			"expectedApprovedRevision":    draft["approvedRevision"],
-			"title":                       draft["title"],
-			"audience":                    draft["audience"],
-			"applicableProductVersionIds": draft["applicableProductVersionIds"],
-			"body":                        kdoc(text),
+			"expectedApprovedRevision": draft["approvedRevision"],
+			"title":                    draft["title"],
+			"audience":                 draft["audience"],
+			"body":                     kdoc(text),
 		}, map[string]string{"If-Match": draftTag})
 		want(saved, savedBody, 200, "")
 		status, _, frozen := request("pjadmin", "POST", "/documents/"+document+"/revisions?locale=en", map[string]any{
@@ -337,8 +334,8 @@ func TestPublishingJointIntegration(t *testing.T) {
 	}
 	exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES($1,'pjproj','pjspace','legacy-meta')`, docCustomer)
 	exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,'en','draft')`, docCustomer)
-	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
-		VALUES($1,'en','legacy-draft','Customer guide','Customer','[]',$2::jsonb)`, docCustomer, customerBody)
+	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+		VALUES($1,'en','legacy-draft','Customer guide','Customer',$2::jsonb)`, docCustomer, customerBody)
 	docPublic := publishDoc("pjspace", "Public guide", "Public", "joint acceptance revision one text")
 	approveRevision(docCustomer, customerText)
 	docBoundary := publishDoc("pjarch", "Boundary guide", "Public", "content in the later-archived Space")
@@ -573,20 +570,26 @@ func TestPublishingJointIntegration(t *testing.T) {
 		t.Fatalf("reader drifted off the pinned revision: %v", pinnedRevision(served, docPublic))
 	}
 
-	// ---- Default product version only initializes future documents ---------
-	status, _, version := request("pjadmin", "POST", "/projects/pjproj/versions", map[string]any{
-		"key": "pj-v2", "name": "Joint V2",
-	}, nil)
-	want(status, version, 201, "")
-	version2 := version["versionId"].(string)
-	_, projectTag, _ := request("pjadmin", "GET", "/projects/pjproj", nil, nil)
-	status, _, updated := request("pjadmin", "PATCH", "/projects/pjproj", map[string]any{
-		"defaultProductVersionId": version2,
-	}, map[string]string{"If-Match": projectTag})
-	want(status, updated, 200, "")
-	if updated["defaultProductVersionId"] != version2 {
-		t.Fatal("default version not switched")
+	// ---- Retired product-version endpoints stay 404/422 without touching live snapshots ----
+	versionReq, err := http.NewRequest("POST", server.URL+"/api/v1/projects/pjproj/versions", bytes.NewReader([]byte(`{"key":"pj-v2","name":"Joint V2"}`)))
+	if err != nil {
+		t.Fatal(err)
 	}
+	versionReq.Header.Set("Authorization", "Bearer "+tokens["pjadmin"])
+	versionReq.Header.Set("Content-Type", "application/json")
+	versionResp, err := http.DefaultClient.Do(versionReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	versionResp.Body.Close()
+	if versionResp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected retired /versions route to return 404, got %d", versionResp.StatusCode)
+	}
+	_, projectTag, _ := request("pjadmin", "GET", "/projects/pjproj", nil, nil)
+	status, _, rejectedUpdate := request("pjadmin", "PATCH", "/projects/pjproj", map[string]any{
+		"defaultProductVersionId": "v1",
+	}, map[string]string{"If-Match": projectTag})
+	want(status, rejectedUpdate, 422, "VALIDATION_FAILED")
 	// Existing resolution, snapshot bytes and the artifact stay untouched.
 	status, _, resolutionAfter := request("pjowner", "GET", base+"/sources/resolution", nil, nil)
 	want(status, resolutionAfter, 200, "")
@@ -604,16 +607,15 @@ func TestPublishingJointIntegration(t *testing.T) {
 	if scalar(`SELECT sha256 FROM publication_build_artifacts WHERE build_id=$1`, build1) != artifact1 {
 		t.Fatal("default switch rewrote the artifact")
 	}
-	// A document created afterwards inherits the new default applicability.
+	// Newly created documents contain no retired applicableProductVersionIds field.
 	status, _, futureDoc := request("pjadmin", "POST", "/spaces/pjspace/documents", map[string]any{
 		"locale": "en", "title": "Future guide", "audience": "Internal", "body": kdoc("future default inheritance"),
 	}, nil)
 	want(status, futureDoc, 201, "")
 	future := futureDoc["documentId"].(string)
 	_, _, futureDraft := request("pjadmin", "GET", "/documents/"+future+"/draft?locale=en", nil, nil)
-	inherited, _ := futureDraft["applicableProductVersionIds"].([]any)
-	if len(inherited) != 1 || inherited[0] != version2 {
-		t.Fatalf("new document did not inherit the switched default: %v", inherited)
+	if _, hasPV := futureDraft["applicableProductVersionIds"]; hasPV {
+		t.Fatalf("new document draft unexpectedly carries applicableProductVersionIds: %v", futureDraft)
 	}
 
 	// ---- Escalation: new non-Public content invalidates the confirmation ---

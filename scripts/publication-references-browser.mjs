@@ -80,19 +80,8 @@ export async function verifyPublicationReferences(input) {
   const sourceSpace = await space("Publication source");
   const targetSpace = await space("Publication target");
   const privateSpace = await space("Publication confidential");
-  const product = expect(
-    await admin(
-      "POST",
-      project + "/versions",
-      { key: "links-v1", name: "Links V1" },
-      key(),
-    ),
-    201,
-  ).versionId;
-  assert(product);
-
-  /** @param {string} spaceId @param {string} title @param {string} locale @param {unknown[]} content @param {string[]} [versions] */
-  const doc = async (spaceId, title, locale, content, versions = []) =>
+  /** @param {string} spaceId @param {string} title @param {string} locale @param {unknown[]} content */
+  const doc = async (spaceId, title, locale, content) =>
     expect(
       await admin(
         "POST",
@@ -101,7 +90,6 @@ export async function verifyPublicationReferences(input) {
           title,
           locale,
           audience: "Public",
-          applicableProductVersionIds: versions,
           membership: { collectionIds: [], primaryCollectionId: null },
           body: body(content),
         },
@@ -122,7 +110,6 @@ export async function verifyPublicationReferences(input) {
           expectedApprovedRevision: current.approvedRevision,
           title: title ?? current.title,
           audience: current.audience,
-          applicableProductVersionIds: current.applicableProductVersionIds,
           body: body(blocks),
         },
         key(read),
@@ -133,7 +120,7 @@ export async function verifyPublicationReferences(input) {
   const target = await doc(targetSpace, "链接目标", "en", [
     disclosure([heading("target-anchor", "固定目标章节")]),
   ]);
-  const source = await doc(sourceSpace, "链接来源", "zh", [], [product]);
+  const source = await doc(sourceSpace, "链接来源", "zh", []);
   /** @param {string} occurrenceId @param {string} documentId @param {string} [blockId] */
   const link = (occurrenceId, documentId, blockId) => ({
     type: "documentLink",
@@ -255,7 +242,6 @@ export async function verifyPublicationReferences(input) {
           question: current.question,
           answer: current.answer,
           audience: current.audience,
-          applicableProductVersionIds: current.applicableProductVersionIds,
           expectedApprovedRevision: null,
         },
         key(faqDraft),
@@ -336,8 +322,8 @@ export async function verifyPublicationReferences(input) {
     ref("cross-ref", target, "target-anchor"),
   ]);
   sql(`INSERT INTO document_variants(document_id,locale) VALUES('${source}','en');
-    INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
-    VALUES('${source}','en','links-en-seed','English source','Public','${JSON.stringify([product])}','${JSON.stringify(english)}');`);
+    INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+    VALUES('${source}','en','links-en-seed','English source','Public','${JSON.stringify(english)}');`);
   if (inline) {
     await edit(source, "en", [
       ...english.content,
@@ -515,15 +501,12 @@ export async function verifyPublicationReferences(input) {
   expect(await member("GET", sitePath), 200);
   await sources([sourceSpace, targetSpace]);
   find(await reject("/previews"), "locale_hidden");
-  await draft({ productVersionId: product });
-  find(await reject("/publications"), "version_excluded", "en");
-  await draft({ productVersionId: null });
   sql(
     `INSERT INTO document_variants(document_id,locale) VALUES('${target}','zh');`,
   );
   find(await reject("/previews"), "target_unapproved");
   console.log(
-    "L04/L05: source and product version exclusion, missing translation and unapproved target block snapshot generation.",
+    "L04/L05: source exclusion, missing translation and unapproved target block snapshot generation (product version exclusion retired).",
   );
 
   const hidden = await doc(privateSpace, "Private source title", "zh", [

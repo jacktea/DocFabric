@@ -54,7 +54,6 @@ var ReaderClassification = []KindRule{
 	{Kind: "space_node", Role: RoleIrrelevant},
 	{Kind: "space", Role: RoleIrrelevant},
 	{Kind: "project", Role: RoleIrrelevant},
-	{Kind: "project_version", Role: RoleIrrelevant},
 	{Kind: "asset", Role: RoleIrrelevant},
 	{Kind: "asset_version", Role: RoleIrrelevant},
 	{Kind: "asset_folder", Role: RoleIrrelevant},

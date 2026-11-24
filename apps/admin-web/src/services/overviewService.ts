@@ -59,7 +59,6 @@ export type CoreSpace = components["schemas"]["Space"];
 export type CoreDocument = components["schemas"]["Document"];
 export type CoreSnippet = components["schemas"]["Snippet"];
 export type CoreAsset = components["schemas"]["Asset"];
-export type CoreProjectVersion = components["schemas"]["ProjectVersion"];
 
 /** 状态矩阵：总览最多展示 3 个重点站点（decisions.md §6），V1 由 Phase 3 接入。 */
 export const OVERVIEW_SITE_SLOTS = 3;
@@ -128,7 +127,6 @@ export interface OverviewCounts {
   snippets: number;
   spaces: number;
   assets: number;
-  versions: number;
   /** FAQ 未开放（Phase 5）：永远 null，由视图呈现"未开放"。 */
   faq: null;
   /** API 定义未开放（Phase 6）：永远 null。 */
@@ -142,14 +140,12 @@ export function overviewCounts(
   snippets: CoreSnippet[],
   spaces: CoreSpace[],
   assets: CoreAsset[],
-  versions: CoreProjectVersion[],
 ): OverviewCounts {
   return {
     documents: documents.length,
     snippets: snippets.length,
     spaces: spaces.length,
     assets: assets.length,
-    versions: versions.length,
     faq: null,
     apiDefinitions: null,
     members: null,
@@ -158,8 +154,6 @@ export function overviewCounts(
 
 export interface OverviewAggregate {
   project: CoreProject;
-  /** 默认产品版本的展示 key；Project 未设置默认时为 null（显式"未设置"）。 */
-  defaultVersionKey: string | null;
   counts: OverviewCounts;
   pendingReviews: PendingReviewItem[];
   sites: SiteSlotState[];
@@ -172,25 +166,16 @@ export function buildOverviewAggregate(input: {
   documents: CoreDocument[];
   snippets: CoreSnippet[];
   assets: CoreAsset[];
-  versions: CoreProjectVersion[];
   sites?: Site[];
   pins?: SitePins;
 }): OverviewAggregate {
-  const defaultVersionKey =
-    input.project.defaultProductVersionId != null
-      ? (input.versions.find(
-          (v) => v.versionId === input.project.defaultProductVersionId,
-        )?.key ?? null)
-      : null;
   return {
     project: input.project,
-    defaultVersionKey,
     counts: overviewCounts(
       input.documents,
       input.snippets,
       input.spaces,
       input.assets,
-      input.versions,
     ),
     pendingReviews: collectPendingReviews(input.documents),
     sites:
@@ -370,31 +355,12 @@ export class FixtureOverviewService implements OverviewService {
         authorization: FixtureOverviewService.authorization,
       },
     ];
-    const versions: CoreProjectVersion[] = [
-      {
-        versionId: "version-airplm-v30",
-        projectId: "project-airplm",
-        key: "v3.0",
-        name: "AirPLM 3.0 企业增强版",
-        status: "active",
-        authorization: FixtureOverviewService.authorization,
-      },
-      {
-        versionId: "version-airplm-v21",
-        projectId: "project-airplm",
-        key: "v2.1",
-        name: "AirPLM 2.1 稳定演进版",
-        status: "maintenance",
-        authorization: FixtureOverviewService.authorization,
-      },
-    ];
     const project: CoreProject = {
       projectId: "project-airplm",
       organizationId: "org-1",
       name: "AirPLM",
       lifecycle: "active",
       defaultLocale: "zh-CN",
-      defaultProductVersionId: "version-airplm-v30",
       authorization: FixtureOverviewService.authorization,
     };
     const aggregate = buildOverviewAggregate({
@@ -403,7 +369,6 @@ export class FixtureOverviewService implements OverviewService {
       documents,
       snippets,
       assets,
-      versions,
     });
     return { value: structuredClone(aggregate), etag: '"overview-fixture"' };
   }
@@ -469,16 +434,12 @@ export class HttpOverviewService implements OverviewService {
   async load(projectId: string): Promise<Tagged<OverviewAggregate>> {
     const id = encodeURIComponent(projectId);
     const project = await this.request<CoreProject>(`/projects/${id}`);
-    const [spaces, documents, snippets, assets, versions, sites, pins] =
+    const [spaces, documents, snippets, assets, sites, pins] =
       await Promise.all([
         this.listAll<CoreSpace>(`/projects/${id}/spaces`, (p) => p.items),
         this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
         this.listAll<CoreSnippet>(`/projects/${id}/snippets`, (p) => p.items),
         this.listAll<CoreAsset>(`/projects/${id}/assets`, (p) => p.items),
-        this.listAll<CoreProjectVersion>(
-          `/projects/${id}/versions`,
-          (p) => p.items,
-        ),
         this.listAll<Site>(`/projects/${id}/sites`, (p) => p.items),
         this.request<SitePins>(`/projects/${id}/site-pins`),
       ]);
@@ -488,7 +449,6 @@ export class HttpOverviewService implements OverviewService {
       documents,
       snippets,
       assets,
-      versions,
       sites,
       pins,
     });

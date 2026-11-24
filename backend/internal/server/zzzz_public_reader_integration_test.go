@@ -70,9 +70,9 @@ func TestPublicReaderIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('prspace','prp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('prdoc1','prp','prspace','prm1'),('prdoc2','prp','prspace','prm2');
  INSERT INTO document_variants(document_id,locale) VALUES('prdoc1','en'),('prdoc2','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('prdoc1','en',1,'prw1','Reader guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version one body"}]},{"type":"image","id":"primage1","attrs":{"assetId":"proasset","altText":"override alt"}}]}'),
-  ('prdoc2','en',1,'prw2','Second guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara2","content":[{"type":"text","text":"Second document body"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('prdoc1','en',1,'prw1','Reader guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version one body"}]},{"type":"image","id":"primage1","attrs":{"assetId":"proasset","altText":"override alt"}}]}'),
+  ('prdoc2','en',1,'prw2','Second guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara2","content":[{"type":"text","text":"Second document body"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id IN ('prdoc1','prdoc2');
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('proasset','prp','Logo','default alt')`)
 	// P7-T004 private reader principals: an Organization member without a
@@ -356,8 +356,8 @@ func TestPublicReaderIntegration(t *testing.T) {
 	want(status, body, 200, "")
 	// Approve revision two (trusted seed; the editorial loop has its own
 	// suites), publish and activate: the public head follows exactly.
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('prdoc1','en',2,'prw1b','Reader guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version two body"}]},{"type":"image","id":"primage1","attrs":{"assetId":"proasset","altText":"override alt"}}]}');
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('prdoc1','en',2,'prw1b','Reader guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version two body"}]},{"type":"image","id":"primage1","attrs":{"assetId":"proasset","altText":"override alt"}}]}');
  UPDATE document_variants SET approved_revision=2 WHERE document_id='prdoc1' AND locale='en'`)
 	_, _, snapshot2 := request("POST", base+"/publications", map[string]any{}, nil)
 	publication2 := snapshot2["publicationId"].(string)

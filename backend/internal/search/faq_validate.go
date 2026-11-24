@@ -26,7 +26,7 @@ var adminFaqSchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
 	"projectId", "faqId", "locale", "editorialState", "workingCopyVersion",
 	"approvedRevision", "reviewRevision", "title", "bodyText", "audience",
-	"applicableProductVersionIds", "ownerUserId", "faqCategoryIds", "updatedAt",
+	"ownerUserId", "faqCategoryIds", "updatedAt",
 }
 
 // readerFaqSchemaFields is the closed property set of
@@ -149,7 +149,6 @@ func validateAdminFaqIssues(object map[string]any) []Issue {
 			seen[id] = true
 		}
 	}
-	idArray("applicableProductVersionIds")
 	idArray("faqCategoryIds")
 	if len(issues) > 0 {
 		return issues

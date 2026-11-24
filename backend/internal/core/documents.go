@@ -169,7 +169,7 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 	}
 
 	variants := []coreapi.VariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=$1 ORDER BY v.locale`, r.id)
 	if err != nil {
@@ -179,18 +179,11 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 		var v coreapi.VariantSummary
 		var approved, review *int
 		var audience coreapi.Audience
-		var versions []byte
-		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &versions); err != nil {
+		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience); err != nil {
 			vrows.Close()
 			return coreapi.Document{}, err
 		}
 		v.Audience = &audience
-		var ids coreapi.ProductVersionIds
-		if err = json.Unmarshal(versions, &ids); err != nil {
-			vrows.Close()
-			return coreapi.Document{}, err
-		}
-		v.ApplicableProductVersionIds = &ids
 		v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 		if approved != nil {
 			v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))
@@ -251,7 +244,6 @@ type documentInput struct {
 	locale, title, audience string
 	owner, parentNodeID     *string
 	position                *int
-	versions                []string
 	body                    any
 }
 
@@ -259,7 +251,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	var in documentInput
 	body := s.wire.body
 	for k := range body {
-		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "parentNodeId", "position", "slug"}, k) {
+		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "body", "parentNodeId", "position", "slug"}, k) {
 			return in, invalid(""), nil
 		}
 	}
@@ -286,23 +278,6 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 			return in, invalid("/ownerUserId"), nil
 		}
 		in.owner = &owner
-	}
-	in.versions = []string{}
-	if raw, ok := body["applicableProductVersionIds"]; ok {
-		if json.Unmarshal(raw, &in.versions) != nil || in.versions == nil {
-			return in, invalid("/applicableProductVersionIds"), nil
-		}
-	} else {
-		var defaultID *string
-		if err := s.tx.QueryRow(s.ctx, "SELECT default_product_version_id FROM projects WHERE id=$1", project).Scan(&defaultID); err != nil {
-			return in, nil, err
-		}
-		if defaultID != nil {
-			in.versions = append(in.versions, *defaultID)
-		}
-	}
-	if reject, err := s.validateDocumentVersions(project, in.versions); reject != nil || err != nil {
-		return in, reject, err
 	}
 	parentID, reject := parseOptionalParentNodeID(body["parentNodeId"])
 	if reject != nil {
@@ -422,9 +397,8 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, id, in.locale); err != nil {
 		return nil, err
 	}
-	versions, _ := json.Marshal(in.versions)
 	body, _ := json.Marshal(in.body)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.locale, randomSecretToken(), in.title, in.audience, versions, body); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES($1,$2,$3,$4,$5,$6)`, id, in.locale, randomSecretToken(), in.title, in.audience, body); err != nil {
 		return nil, err
 	}
 	if pos <= len(siblings) {

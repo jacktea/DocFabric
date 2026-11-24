@@ -27,7 +27,9 @@ export const outputs = [
 export const embeddedSchemaFiles = [
   "packages/publication-schema/schema.json",
   "packages/publication-schema/schema-v2.json",
+  "packages/publication-schema/schema-v3.json",
   "packages/publication-schema/faq-payload.schema.json",
+  "packages/publication-schema/faq-payload-v3.schema.json",
 ];
 export const inputs = [
   ...embeddedSchemaFiles,

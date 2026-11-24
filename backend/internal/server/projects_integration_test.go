@@ -56,8 +56,7 @@ func TestProjectsIntegration(t *testing.T) {
  INSERT INTO users(id,display_name) VALUES ('alice','Alice'),('bob','Bob'),('orgadmin','Org Admin'),('editor','Editor'),('reviewer','Reviewer'),('viewer','Viewer'),('noorg','No Org'),('safety','Safety');
  INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('oa','safety','viewer'),('oa','alice','administrator'),('oa','orgadmin','administrator'),('ob','bob','administrator'),('empty','alice','viewer'),('oa','editor','editor'),('oa','reviewer','reviewer'),('oa','viewer','viewer');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('a1','oa','Authorized One','en-US','m1'),('a2','oa','Authorized Two','en-US','m2'),('a3','oa','Hidden Same Org','en-US','m3'),('b1','ob','Hidden Other Org','en-US','m4');
- INSERT INTO project_memberships(project_id,user_id,role) VALUES ('a1','safety','administrator'),('a1','alice','administrator'),('a2','alice','viewer'),('b1','bob','administrator'),('a1','editor','editor'),('a1','reviewer','reviewer'),('a1','viewer','viewer'),('a1','noorg','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES ('v1','a1','one','One','active','pv1'),('v2','a2','two','Two','active','pv2');`)
+ INSERT INTO project_memberships(project_id,user_id,role) VALUES ('a1','safety','administrator'),('a1','alice','administrator'),('a2','alice','viewer'),('b1','bob','administrator'),('a1','editor','editor'),('a1','reviewer','reviewer'),('a1','viewer','viewer'),('a1','noorg','administrator');`)
 	tokens := map[string]string{}
 	for i, user := range []string{"alice", "bob", "orgadmin", "editor", "reviewer", "viewer", "noorg"} {
 		token := strings.Repeat(string(rune('a'+i)), 43)
@@ -196,7 +195,7 @@ func TestProjectsIntegration(t *testing.T) {
 		r := create("create-project-key-0001", body, "alice")
 		want(r, 201, "")
 		id := r.body["projectId"].(string)
-		if r.body["defaultLocale"] != "en-US" || r.body["defaultProductVersionId"] != nil {
+		if _, has := r.body["defaultProductVersionId"]; has || r.body["defaultLocale"] != "en-US" {
 			t.Fatal("template defaults")
 		}
 		for _, k := range []string{"type", "projectType", "template"} {
@@ -252,21 +251,15 @@ func TestProjectsIntegration(t *testing.T) {
 		want(request("PATCH", "/projects/a1", "alice", `{"name":"X"}`, map[string]string{"If-Match": other.etag}), 412, "RESOURCE_CONFLICT")
 		viewer := request("GET", "/projects/a1", "viewer", "", nil)
 		want(request("PATCH", "/projects/a1", "alice", `{"name":"X"}`, map[string]string{"If-Match": viewer.etag}), 412, "RESOURCE_CONFLICT")
-		want(request("PATCH", "/projects/a1", "alice", `{"defaultProductVersionId":"v2"}`, map[string]string{"If-Match": original.etag}), 422, "VALIDATION_FAILED")
-		changed := request("PATCH", "/projects/a1", "alice", `{"name":"New name","defaultLocale":"zh-cn","defaultProductVersionId":"v1"}`, map[string]string{"If-Match": original.etag})
+		changed := request("PATCH", "/projects/a1", "alice", `{"name":"New name","defaultLocale":"zh-cn"}`, map[string]string{"If-Match": original.etag})
 		want(changed, 200, "")
-		if changed.etag == original.etag || changed.body["defaultProductVersionId"] != "v1" || changed.body["defaultLocale"] != "zh-CN" {
+		if _, has := changed.body["defaultProductVersionId"]; has || changed.etag == original.etag || changed.body["defaultLocale"] != "zh-CN" {
 			t.Fatal("update not reflected")
 		}
 		want(request("PATCH", "/projects/a1", "alice", `{"name":"Stale"}`, map[string]string{"If-Match": original.etag}), 412, "RESOURCE_CONFLICT")
 		current := request("GET", "/projects/a1", "alice", "", nil)
-		if current.etag != changed.etag {
-			t.Fatal("unstable ETag")
-		}
-		cleared := request("PATCH", "/projects/a1", "alice", `{"defaultProductVersionId":null}`, map[string]string{"If-Match": current.etag})
-		want(cleared, 200, "")
-		if cleared.body["defaultProductVersionId"] != nil {
-			t.Fatal("null ignored")
+		if _, has := current.body["defaultProductVersionId"]; has || current.etag != changed.etag {
+			t.Fatal("unstable ETag or unexpected defaultProductVersionId")
 		}
 		exec("UPDATE projects SET lifecycle='archived' WHERE id='a1'")
 		want(request("PATCH", "/projects/a1", "alice", `{"name":"No"}`, nil), 409, "ARCHIVED")
@@ -284,11 +277,11 @@ func TestProjectsIntegration(t *testing.T) {
 		want(create("rollback-project-key-0001", `{"organizationId":"oa","name":"Rollback","defaultLocale":"en-US"}`, "alice"), 201, "")
 	})
 	t.Run("invalid_inputs_and_no_key_consumption", func(t *testing.T) {
-		for _, body := range []string{`{}`, `{"organizationId":"oa","name":null,"defaultLocale":"en-US"}`, `{"organizationId":"oa","name":"","defaultLocale":"en-US"}`, `{"organizationId":"oa","name":"X","defaultLocale":"bad_locale"}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","authorization":{"role":"administrator"}}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","template":"invented"}`} {
+		for _, body := range []string{`{}`, `{"organizationId":"oa","name":null,"defaultLocale":"en-US"}`, `{"organizationId":"oa","name":"","defaultLocale":"en-US"}`, `{"organizationId":"oa","name":"X","defaultLocale":"bad_locale"}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","authorization":{"role":"administrator"}}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","template":"invented"}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","defaultProductVersionId":"v1"}`, `{"organizationId":"oa","name":"X","defaultLocale":"en-US","defaultProductVersionId":null}`} {
 			want(create("validation-key-0001", body, "alice"), 422, "VALIDATION_FAILED")
 		}
 		want(create("validation-key-0001", `{"organizationId":"oa","name":"Valid","defaultLocale":"en-US"}`, "alice"), 201, "")
-		for _, body := range []string{`{"name":null}`, `{}`, `{"organizationId":"ob"}`, `{"defaultProductVersionId":"absent"}`} {
+		for _, body := range []string{`{"name":null}`, `{}`, `{"organizationId":"ob"}`, `{"defaultProductVersionId":"v1"}`, `{"defaultProductVersionId":null}`} {
 			current := request("GET", "/projects/a1", "alice", "", nil)
 			want(request("PATCH", "/projects/a1", "alice", body, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
 		}
@@ -297,6 +290,33 @@ func TestProjectsIntegration(t *testing.T) {
 		want(create("duplicate-json-key-001", `{"organizationId":"oa","organizationId":"ob","name":"X","defaultLocale":"en-US"}`, "alice"), 400, "MALFORMED_REQUEST")
 		want(request("GET", "/projects?organizationId=oa&limit=0", "alice", "", nil), 422, "VALIDATION_FAILED")
 		want(request("GET", "/projects?organizationId=oa&cursor=tampered", "alice", "", nil), 400, "INVALID_CURSOR")
+	})
+	t.Run("retired_version_routes_unavailable", func(t *testing.T) {
+		for _, tc := range []struct {
+			method, path, body string
+		}{
+			{"GET", "/projects/a1/versions", ""},
+			{"POST", "/projects/a1/versions", `{"key":"v1","name":"V1"}`},
+			{"GET", "/versions/v1", ""},
+			{"PATCH", "/versions/v1", `{"name":"Renamed"}`},
+		} {
+			req, e := http.NewRequest(tc.method, active.URL+"/api/v1"+tc.path, bytes.NewBufferString(tc.body))
+			if e != nil {
+				t.Fatal(e)
+			}
+			req.Header.Set("Authorization", "Bearer "+tokens["alice"])
+			if tc.body != "" {
+				req.Header.Set("Content-Type", "application/json")
+			}
+			resp, e := client.Do(req)
+			if e != nil {
+				t.Fatal(e)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusNotFound {
+				t.Fatalf("%s %s returned %d, want 404", tc.method, tc.path, resp.StatusCode)
+			}
+		}
 	})
 	t.Run("snapshot_order_stability_binding_expiry_and_revocation", func(t *testing.T) {
 		first := request("GET", "/projects?organizationId=oa&limit=1", "alice", "", nil)

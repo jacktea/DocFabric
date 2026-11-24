@@ -24,7 +24,6 @@ function site(overrides: Partial<Site>): Site {
       enabledLocales: ["zh-CN"],
       missingLocalePolicy: "hide",
       fallbackLocale: null,
-      productVersionId: null,
       accessMode: "public",
       themePreset: "help-center",
     },

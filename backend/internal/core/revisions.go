@@ -249,14 +249,13 @@ func (s *projectSession) createRevision(id, locale, role string) (*projectRespon
 	if err != nil {
 		return nil, err
 	}
-	versions, _ := json.Marshal(w.ApplicableProductVersionIds)
 	body, _ := json.Marshal(w.Body)
-	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, locale, n, token, w.Title, w.Audience, versions, body)
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, n, token, w.Title, w.Audience, body)
 	if err != nil {
 		return nil, err
 	}
-	revision := coreapi.Revision{DocumentId: id, Locale: locale, Revision: n, SourceWorkingCopyVersion: token, Title: w.Title, Audience: w.Audience, ApplicableProductVersionIds: w.ApplicableProductVersionIds, Body: w.Body}
+	revision := coreapi.Revision{DocumentId: id, Locale: locale, Revision: n, SourceWorkingCopyVersion: token, Title: w.Title, Audience: w.Audience, Body: w.Body}
 	return s.rememberRevisionResponse(id, locale, "revision-create", key, fingerprint, &projectResponse{status: 201, body: revision})
 }
 
@@ -418,18 +417,15 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, `SELECT revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body
+		rows, e := s.tx.Query(s.ctx, `SELECT revision_no,source_working_copy_version,title,audience,body
  FROM document_revisions WHERE document_id=$1 AND locale=$2 AND ($3='' OR revision_no::text=$3) ORDER BY revision_no`, id, locale, filter)
 		if e != nil {
 			return nil, e
 		}
 		for rows.Next() {
 			r := coreapi.Revision{DocumentId: id, Locale: locale}
-			var versions, body []byte
-			if err = rows.Scan(&r.Revision, &r.SourceWorkingCopyVersion, &r.Title, &r.Audience, &versions, &body); err != nil {
-				break
-			}
-			if err = json.Unmarshal(versions, &r.ApplicableProductVersionIds); err != nil {
+			var body []byte
+			if err = rows.Scan(&r.Revision, &r.SourceWorkingCopyVersion, &r.Title, &r.Audience, &body); err != nil {
 				break
 			}
 			if err = json.Unmarshal(body, &r.Body); err != nil {

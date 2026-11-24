@@ -14,9 +14,7 @@ import {
 import {
   FixtureProjectAdminService,
   HttpProjectAdminService,
-  versionStatusLabel,
   type CoreProject,
-  type CoreProjectVersion,
   type ProjectAdminService,
 } from "../../services/projectAdminService.ts";
 import type { Tagged } from "../../services/editorService.ts";
@@ -62,7 +60,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Checkbox,
   ConsoleIcon,
   Input,
   Textarea,
@@ -140,7 +137,7 @@ export function ApiDefinitionDetailView({
         : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode, demoRole, demoScenario],
   );
-  const versionService = useMemo<ProjectAdminService>(() => {
+  const projectAdminService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
       return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const fixture = new FixtureProjectAdminService();
@@ -165,7 +162,6 @@ export function ApiDefinitionDetailView({
   const [definition, setDefinition] =
     useState<Tagged<CoreApiDefinition> | null>(null);
   const [project, setProject] = useState<CoreProject | null>(null);
-  const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [recentRevisions, setRecentRevisions] = useState<
     CoreApiDefinitionRevisionSummary[]
   >([]);
@@ -184,16 +180,13 @@ export function ApiDefinitionDetailView({
     if (!quiet) setLoading(true);
     setError(null);
     try {
-      const [tagged, projectTagged, versionPage, revisionPage] =
-        await Promise.all([
-          service.getApiDefinition(apiDefinitionId),
-          versionService.getProject(currentProject.id),
-          versionService.listVersions(currentProject.id),
-          service.listApiDefinitionRevisions(apiDefinitionId, { limit: 5 }),
-        ]);
+      const [tagged, projectTagged, revisionPage] = await Promise.all([
+        service.getApiDefinition(apiDefinitionId),
+        projectAdminService.getProject(currentProject.id),
+        service.listApiDefinitionRevisions(apiDefinitionId, { limit: 5 }),
+      ]);
       setDefinition(tagged);
       setProject(projectTagged.value);
-      setVersions(versionPage.items);
       setRecentRevisions(revisionPage.items);
       setLatestDetail(null);
       setLatestDetailError(null);
@@ -236,7 +229,7 @@ export function ApiDefinitionDetailView({
   }, [
     apiDefinitionId,
     service,
-    versionService,
+    projectAdminService,
     teamService,
     currentProject.id,
   ]);
@@ -381,12 +374,6 @@ export function ApiDefinitionDetailView({
                 接口规模 <StatsLine stats={latestSummary.stats} />
               </span>
             )}
-            <span>
-              适用版本{" "}
-              {definitionValue.applicableProductVersionIds.length
-                ? `${definitionValue.applicableProductVersionIds.length} 个`
-                : "未指定"}
-            </span>
             <span>最近更新 {formatDateTime(definitionValue.updatedAt)}</span>
             <span>负责人：{ownerLabel(definitionValue, directory)}</span>
           </>
@@ -440,7 +427,6 @@ export function ApiDefinitionDetailView({
         <OverviewTab
           definition={definitionValue}
           project={project}
-          versions={versions}
           directory={directory}
           latestSummary={latestSummary}
           previousSummary={previousSummary}
@@ -480,7 +466,6 @@ export function ApiDefinitionDetailView({
       {tab === "settings" && (
         <SettingsTab
           definition={definition}
-          versions={versions}
           service={service}
           directory={directory}
           directoryError={directoryError}
@@ -508,7 +493,6 @@ export function ApiDefinitionDetailView({
 function OverviewTab({
   definition,
   project,
-  versions,
   directory,
   latestSummary,
   previousSummary,
@@ -523,7 +507,6 @@ function OverviewTab({
 }: {
   definition: CoreApiDefinition;
   project: CoreProject;
-  versions: CoreProjectVersion[];
   directory: OwnerDirectory | null;
   latestSummary: CoreApiDefinitionRevisionSummary | null;
   previousSummary: CoreApiDefinitionRevisionSummary | null;
@@ -536,10 +519,6 @@ function OverviewTab({
   onOpenRevisions: () => void;
   onOpenContract: (target: "interfaces" | "models" | "security") => void;
 }) {
-  const versionNames = definition.applicableProductVersionIds.map((id) => {
-    const version = versions.find((item) => item.versionId === id);
-    return version ? `${version.name} (${version.key})` : id;
-  });
   const validation = latestDetail?.validation;
   return (
     <div className="space-y-3">
@@ -592,9 +571,6 @@ function OverviewTab({
                 </OverviewField>
                 <OverviewField label="文档大小">
                   {formatBytes(latestSummary.byteSize)}
-                </OverviewField>
-                <OverviewField label="适用产品版本">
-                  {versionNames.length ? versionNames.join("、") : "未指定"}
                 </OverviewField>
                 <div className="sm:col-span-2">
                   <OverviewField label="契约描述">
@@ -839,7 +815,6 @@ function ownerLabel(
 
 function SettingsTab({
   definition,
-  versions,
   service,
   directory,
   directoryError,
@@ -850,7 +825,6 @@ function SettingsTab({
   onDeleted,
 }: {
   definition: Tagged<CoreApiDefinition>;
-  versions: CoreProjectVersion[];
   service: ApiDefinitionService;
   directory: OwnerDirectory | null;
   directoryError: string | null;
@@ -992,7 +966,7 @@ function SettingsTab({
     <div className="max-w-3xl space-y-3">
       <Section
         title="基本设置"
-        description="仅修改名称、描述与适用版本；保存使用 ETag 乐观锁。"
+        description="仅修改名称、描述与负责人；保存使用 ETag 乐观锁。"
       >
         <form
           className="space-y-3"
@@ -1058,61 +1032,6 @@ function SettingsTab({
                 }}
                 options={ownerOptions}
               />
-            )}
-          </FormField>
-          <FormField
-            id="api-definition-settings-versions"
-            label="适用产品版本"
-            description={
-              versions.length === 0
-                ? `版本列表不可用；当前已选 ${form.applicableProductVersionIds.length} 个。`
-                : undefined
-            }
-          >
-            {versions.length === 0 ? null : (
-              <div
-                tabIndex={0}
-                aria-label="适用产品版本列表"
-                className="mt-1 max-h-40 divide-y divide-border overflow-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-              >
-                {versions.map((version) => {
-                  const checked = form.applicableProductVersionIds.includes(
-                    version.versionId,
-                  );
-                  return (
-                    <label
-                      key={version.versionId}
-                      className="flex items-start gap-2 px-3 py-1.5 text-[11px] hover:bg-muted/40"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={!writable}
-                        onCheckedChange={(next) =>
-                          setForm({
-                            ...form,
-                            applicableProductVersionIds: next
-                              ? [
-                                  ...form.applicableProductVersionIds,
-                                  version.versionId,
-                                ]
-                              : form.applicableProductVersionIds.filter(
-                                  (id) => id !== version.versionId,
-                                ),
-                          })
-                        }
-                      />
-                      <span>
-                        <span className="font-mono text-secondary-foreground">
-                          {version.key}
-                        </span>{" "}
-                        <span className="text-muted-foreground">
-                          {version.name} · {versionStatusLabel(version.status)}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
             )}
           </FormField>
           <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">

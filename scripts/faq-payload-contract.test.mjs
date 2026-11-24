@@ -7,11 +7,15 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import {
   compileFaqPayload,
+  compileFaqPayloadV3,
   loadFaqPayloadExample,
+  loadFaqPayloadV3Example,
 } from "./faq-payload-contract.mjs";
 
 const validate = compileFaqPayload();
+const validateV3 = compileFaqPayloadV3();
 const example = loadFaqPayloadExample();
+const exampleV3 = loadFaqPayloadV3Example();
 
 test("FAQ payload example is valid under the closed V1 envelope", () => {
   assert.equal(validate(example), true, JSON.stringify(validate.errors));
@@ -52,4 +56,43 @@ test("fixed FAQ payload accepts the same inline binding shape", () => {
   assert.equal(validate(payload), true, JSON.stringify(validate.errors));
   payload.bindings.documents[0].occurrenceId = null;
   assert.equal(validate(payload), false);
+});
+
+test("FAQ payload V3 example is valid and rejects applicableProductVersionIds, version 2, unknown fields, and bad KDoc", () => {
+  assert.equal(validateV3(exampleV3), true, JSON.stringify(validateV3.errors));
+  assert.equal(
+    "applicableProductVersionIds" in exampleV3,
+    false,
+    "V3 example must omit applicableProductVersionIds",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, applicableProductVersionIds: ["product-1"] }),
+    false,
+    "V3 must reject applicableProductVersionIds",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, applicableProductVersionIds: [] }),
+    false,
+    "V3 must reject even empty applicableProductVersionIds",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, version: 2 }),
+    false,
+    "V3 must reject retired version 2",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, version: 1 }),
+    false,
+    "V3 must reject version 1",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, indexStatus: "indexed" }),
+    false,
+    "V3 must remain closed against unknown fields",
+  );
+  assert.equal(
+    validateV3({ ...exampleV3, answer: { schema: "kdoc", version: 2 } }),
+    false,
+    "V3 answer must remain KDoc V1",
+  );
 });

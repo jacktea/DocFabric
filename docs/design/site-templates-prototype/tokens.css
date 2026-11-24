@@ -1,0 +1,343 @@
+/* AirPLM 协同云 — 5 套站点模板双模式（浅色 / 深色）语义 Design Tokens
+ * 严格遵守：4px 栅格、无色相渐变/霓虹光晕、三层文字色阶、WCAG AA 对比度保障
+ */
+:root {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-mid: 200ms;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --header-h: 60px;
+  --sidebar-w: 256px;
+  --toc-w: 220px;
+  --content-max: 760px;
+
+  /* 代码块窗口在浅/深模式下的统一工程质感基准 */
+  --code-bg: #0f172a;
+  --code-header-bg: #162033;
+  --code-border: #25334a;
+  --code-text: #e2e8f0;
+  --code-muted: #94a3b8;
+  --tok-kw: #93c5fd;
+  --tok-str: #86efac;
+  --tok-num: #fcd34d;
+  --tok-com: #64748b;
+  --tok-fn: #c4b5fd;
+  --tok-key: #7dd3fc;
+  --tok-pun: #94a3b8;
+
+  /* 语义状态（浅色默认） */
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+  --info-text: #1e40af;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --warn-text: #92400e;
+  --ok-bg: #ecfdf5;
+  --ok-border: #a7f3d0;
+  --ok-text: #065f46;
+
+  /* 默认兜底为 help-center light */
+  --page-bg: #ffffff;
+  --surface-bg: #f8fafc;
+  --card-bg: #ffffff;
+  --elevated-bg: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --brand-primary: #2563eb;
+  --brand-ink: #1d4ed8;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eff6ff;
+  --brand-tint-border: #bfdbfe;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 10px 28px -12px rgba(15, 23, 42, 0.14);
+}
+
+/* =========================================================
+ * 1. help-center（帮助中心）：清透蓝、亲和圆润、清晰留白
+ * ========================================================= */
+[data-template="help-center"][data-mode="light"] {
+  --page-bg: #ffffff;
+  --surface-bg: #f8fafc;
+  --card-bg: #ffffff;
+  --elevated-bg: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #5b6b82;
+  --brand-primary: #2563eb;
+  --brand-ink: #1d4ed8;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eff6ff;
+  --brand-tint-border: #bfdbfe;
+  --sidebar-w: 260px;
+}
+
+[data-template="help-center"][data-mode="dark"] {
+  --page-bg: #0b0f17;
+  --surface-bg: #111827;
+  --card-bg: #161f30;
+  --elevated-bg: #1e293b;
+  --border: #263246;
+  --border-strong: #34445e;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --brand-primary: #60a5fa;
+  --brand-ink: #93c5fd;
+  --brand-on-solid: #09111f;
+  --brand-tint: rgba(96, 165, 250, 0.14);
+  --brand-tint-border: rgba(96, 165, 250, 0.34);
+  --info-bg: rgba(59, 130, 246, 0.12);
+  --info-border: rgba(96, 165, 250, 0.32);
+  --info-text: #bfdbfe;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fde68a;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.32);
+  --ok-text: #a7f3d0;
+  --sidebar-w: 260px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* =========================================================
+ * 2. developer-portal（开发者门户）：冷静青绿、紧凑工程密度
+ * ========================================================= */
+[data-template="developer-portal"][data-mode="light"] {
+  --page-bg: #ffffff;
+  --surface-bg: #f7f9fa;
+  --card-bg: #ffffff;
+  --elevated-bg: #eef3f5;
+  --border: #dce3e8;
+  --border-strong: #c2cdd6;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #5a697d;
+  --brand-primary: #0f766e;
+  --brand-ink: #0f766e;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #f0fdfa;
+  --brand-tint-border: #99f6e4;
+  --sidebar-w: 240px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+}
+
+[data-template="developer-portal"][data-mode="dark"] {
+  --page-bg: #090d11;
+  --surface-bg: #0f141b;
+  --card-bg: #141b24;
+  --elevated-bg: #1b2430;
+  --border: #25303f;
+  --border-strong: #354459;
+  --text-primary: #edf2f7;
+  --text-secondary: #cbd5e1;
+  --text-muted: #93a3b8;
+  --brand-primary: #2dd4bf;
+  --brand-ink: #5eead4;
+  --brand-on-solid: #06211e;
+  --brand-tint: rgba(45, 212, 191, 0.13);
+  --brand-tint-border: rgba(45, 212, 191, 0.32);
+  --code-bg: #05080b;
+  --code-header-bg: #0c1118;
+  --code-border: #1e2836;
+  --info-bg: rgba(45, 212, 191, 0.11);
+  --info-border: rgba(94, 234, 212, 0.3);
+  --info-text: #ccfbf1;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fde68a;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.32);
+  --ok-text: #a7f3d0;
+  --sidebar-w: 240px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* =========================================================
+ * 3. internal-knowledge（内部知识库）：中性石板灰 + 靛青点缀
+ * ========================================================= */
+[data-template="internal-knowledge"][data-mode="light"] {
+  --page-bg: #ffffff;
+  --surface-bg: #fafafa;
+  --card-bg: #ffffff;
+  --elevated-bg: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text-primary: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #5f5f69;
+  --brand-primary: #4338ca;
+  --brand-ink: #4338ca;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eef2ff;
+  --brand-tint-border: #c7d2fe;
+  --sidebar-w: 248px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+}
+
+[data-template="internal-knowledge"][data-mode="dark"] {
+  --page-bg: #0e0e11;
+  --surface-bg: #15151a;
+  --card-bg: #1c1c23;
+  --elevated-bg: #24242d;
+  --border: #2e2e38;
+  --border-strong: #3f3f4d;
+  --text-primary: #f4f4f5;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --brand-primary: #818cf8;
+  --brand-ink: #a5b4fc;
+  --brand-on-solid: #0c0a26;
+  --brand-tint: rgba(129, 140, 248, 0.14);
+  --brand-tint-border: rgba(129, 140, 248, 0.34);
+  --code-bg: #121218;
+  --code-header-bg: #181820;
+  --code-border: #2b2b36;
+  --info-bg: rgba(129, 140, 248, 0.12);
+  --info-border: rgba(165, 180, 252, 0.32);
+  --info-text: #e0e7ff;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fde68a;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.32);
+  --ok-text: #a7f3d0;
+  --sidebar-w: 248px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* =========================================================
+ * 4. partner-portal（合作伙伴门户）：沉稳松青、暖白微调
+ * ========================================================= */
+[data-template="partner-portal"][data-mode="light"] {
+  --page-bg: #fcfcfb;
+  --surface-bg: #f4f6f4;
+  --card-bg: #ffffff;
+  --elevated-bg: #eaecea;
+  --border: #dce3df;
+  --border-strong: #c2cec8;
+  --text-primary: #1a2421;
+  --text-secondary: #3a4a44;
+  --text-muted: #52645d;
+  --brand-primary: #15614b;
+  --brand-ink: #15614b;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #ebf5f0;
+  --brand-tint-border: #b5dac8;
+  --sidebar-w: 256px;
+}
+
+[data-template="partner-portal"][data-mode="dark"] {
+  --page-bg: #0c1210;
+  --surface-bg: #121b18;
+  --card-bg: #182420;
+  --elevated-bg: #1f2e29;
+  --border: #293a34;
+  --border-strong: #394f47;
+  --text-primary: #ecf3f0;
+  --text-secondary: #c4d4cd;
+  --text-muted: #91aaa0;
+  --brand-primary: #34d399;
+  --brand-ink: #6ee7b7;
+  --brand-on-solid: #052318;
+  --brand-tint: rgba(52, 211, 153, 0.13);
+  --brand-tint-border: rgba(52, 211, 153, 0.34);
+  --code-bg: #0a100e;
+  --code-header-bg: #101916;
+  --code-border: #23332d;
+  --info-bg: rgba(52, 211, 153, 0.11);
+  --info-border: rgba(110, 231, 183, 0.3);
+  --info-text: #d1fae5;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fde68a;
+  --ok-bg: rgba(52, 211, 153, 0.13);
+  --ok-border: rgba(110, 231, 183, 0.32);
+  --ok-text: #a7f3d0;
+  --sidebar-w: 256px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* =========================================================
+ * 5. blank（极简空白）：纯净黑白灰、1px 发丝线、低噪阅读
+ * ========================================================= */
+[data-template="blank"][data-mode="light"] {
+  --page-bg: #ffffff;
+  --surface-bg: #ffffff;
+  --card-bg: #ffffff;
+  --elevated-bg: #f9fafb;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #59606d;
+  --brand-primary: #111827;
+  --brand-ink: #111827;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #f3f4f6;
+  --brand-tint-border: #d1d5db;
+  --sidebar-w: 244px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: none;
+}
+
+[data-template="blank"][data-mode="dark"] {
+  --page-bg: #0a0a0a;
+  --surface-bg: #111111;
+  --card-bg: #161616;
+  --elevated-bg: #1f1f1f;
+  --border: #262626;
+  --border-strong: #383838;
+  --text-primary: #f4f4f5;
+  --text-secondary: #d4d4d8;
+  --text-muted: #9ca3af;
+  --brand-primary: #f4f4f5;
+  --brand-ink: #ffffff;
+  --brand-on-solid: #0a0a0a;
+  --brand-tint: rgba(244, 244, 245, 0.1);
+  --brand-tint-border: rgba(244, 244, 245, 0.24);
+  --code-bg: #111111;
+  --code-header-bg: #171717;
+  --code-border: #262626;
+  --info-bg: rgba(244, 244, 245, 0.06);
+  --info-border: #333333;
+  --info-text: #e4e4e7;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fde68a;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.32);
+  --ok-text: #a7f3d0;
+  --sidebar-w: 244px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.7);
+}

@@ -22,7 +22,6 @@ const targetLocale = manifest.locales.default;
 const sections = homeGroups(manifest, targetLocale);
 const pages = orderedPages(manifest, targetLocale);
 const siteName = manifest.site.name;
-const versionLabel = manifest.productVersion?.label ?? null;
 const faqEntries = faqEntriesForLocale(manifest, targetLocale);
 const faqIndex = faqIndexRoute(manifest, targetLocale);
 const faqHref = faqIndex ? withMountPrefix(mountPrefix, faqIndex) : null;
@@ -77,11 +76,6 @@ const faqCategories = faqCategoryCounts(faqPayloads);
       />
       <button type="submit">搜索</button>
     </form>
-    {versionLabel && (
-      <p class="hero-version">
-        当前发布适用版本：<strong>{versionLabel}</strong>
-      </p>
-    )}
   </section>
 
   {pages.length === 0 ? (

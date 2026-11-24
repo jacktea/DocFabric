@@ -403,17 +403,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                         ? "素材库"
                         : activeRoute === "snippets"
                           ? "复用内容"
-                          : activeRoute === "versions"
-                            ? "版本管理"
-                            : activeRoute === "members"
-                              ? "成员与权限"
-                              : activeRoute === "search"
-                                ? "搜索"
-                                : activeRoute === "analytics"
-                                  ? "访问分析"
-                                  : activeRoute === "settings"
-                                    ? "项目设置"
-                                    : activeRoute
+                          : activeRoute === "members"
+                            ? "成员与权限"
+                            : activeRoute === "search"
+                              ? "搜索"
+                              : activeRoute === "analytics"
+                                ? "访问分析"
+                                : activeRoute === "settings"
+                                  ? "项目设置"
+                                  : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />

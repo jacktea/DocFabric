@@ -909,11 +909,6 @@ export function SiteManagementView({
   }
 
   const currentDirty = dirty;
-  const resolvedProductVersion = selected.value.draft.productVersionId
-    ? context.versions.find(
-        (v) => v.versionId === selected.value.draft.productVersionId,
-      )
-    : null;
   const overviewPanel = (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Section
@@ -984,19 +979,6 @@ export function SiteManagementView({
               selected.value.draft.accessMode === "public"
                 ? "公开访问"
                 : "受限访问",
-            ],
-            [
-              "产品版本",
-              resolvedProductVersion ? (
-                `${resolvedProductVersion.key} · ${resolvedProductVersion.name}`
-              ) : selected.value.draft.productVersionId ? (
-                <CopyableId
-                  value={selected.value.draft.productVersionId}
-                  label="产品版本 ID"
-                />
-              ) : (
-                "未设置"
-              ),
             ],
             ["主题预设", selected.value.draft.themePreset],
             ["生命周期", selected.value.lifecycle],
@@ -1186,30 +1168,6 @@ export function SiteManagementView({
                 )}
               </FormField>
             </div>
-            <Field>
-              <FieldLabel htmlFor="site-product-version">
-                产品版本上下文
-              </FieldLabel>
-              <SelectControl
-                id="site-product-version"
-                aria-label="产品版本上下文"
-                value={draft.productVersionId ?? ""}
-                onChange={(val) => patch("productVersionId", val || null)}
-                options={[
-                  { value: "", label: "未设置" },
-                  ...context.versions.map((v) => ({
-                    value: v.versionId,
-                    label: `${v.key} · ${v.name}${
-                      v.status === "archived" ? "（已归档）" : ""
-                    }`,
-                    disabled: v.status === "archived",
-                  })),
-                ]}
-              />
-              <FieldDescription>
-                仅作站点草稿的来源过滤上下文，不改变文档适用版本。
-              </FieldDescription>
-            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel>访问模式</FieldLabel>
@@ -1589,11 +1547,7 @@ export function SiteManagementView({
         }
       >
         {tab === "sources" ? (
-          <SiteSourcesTab
-            projectId={currentProject.id}
-            site={selected}
-            versions={context.versions}
-          />
+          <SiteSourcesTab projectId={currentProject.id} site={selected} />
         ) : tab === "access" ? (
           <SiteAccessTab
             site={selected}

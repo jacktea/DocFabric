@@ -122,11 +122,6 @@ export function DocumentTable({
     },
     { id: "locale", header: "语言", cell: (doc) => doc.locales.join(" · ") },
     {
-      id: "versions",
-      header: "适用版本",
-      cell: (doc) => doc.applicableVersions.join(", "),
-    },
-    {
       id: "audience",
       header: "受众",
       cell: (doc) => doc.audiences.join(" · "),

@@ -363,12 +363,37 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T039 adds the asset_folder source kind and its four mutations.
   // P8-T001 adds the document-governance-update operation.
   // P2-T074 retires collection/collection_membership and replaces them with space_node.
-  assert.equal(report.coreKinds, 41);
-  // Derived from the frozen event schema; P2-T074 retires collection-create,
-  // collection-update, document-update and adds space-folder-create,
-  // space-node-update, space-folder-delete, document-duplicate,
-  // document-variant-create (69 - 3 + 5 = 71).
-  assert.equal(report.coreOperations, 71);
+  // P2-T080 retires project_version and version-create/version-update.
+  assert.equal(report.coreKinds, 40);
+  // Derived from the frozen event schema; P2-T080 retires version-create and
+  // version-update (71 - 2 = 69).
+  assert.equal(report.coreOperations, 69);
+});
+
+test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
+  const validator = createSearchProjectionValidator();
+  for (const [name, sample] of [
+    ["document", read("admin-draft.json")],
+    ["faq", read("admin-faq-draft.json")],
+    ["api_contract", read("admin-api-definition.json")],
+  ]) {
+    const result = validator.validate(
+      { ...sample, applicableProductVersionIds: ["airplm-v1"] },
+      "admin",
+    );
+    assert.equal(result.verdict, "invalid", name);
+    assert.deepEqual(
+      result.issues,
+      [
+        {
+          path: "/applicableProductVersionIds",
+          code: "schema",
+          message: "must NOT have additional properties",
+        },
+      ],
+      name,
+    );
+  }
 });
 
 test("browser-side code never reaches the index directly", () => {
@@ -426,12 +451,12 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 41);
-  assert.equal(first.coreOperations, 71);
+  assert.equal(first.coreKinds, 40);
+  assert.equal(first.coreOperations, 69);
   // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
   assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 41);
+  assert.equal(coreEventVocabulary().kinds.length, 40);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

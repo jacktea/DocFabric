@@ -51,7 +51,6 @@ export async function setupActivePublication(
         defaultLocale: "zh",
         missingLocalePolicy: "hide",
         fallbackLocale: null,
-        productVersionId: null,
       },
       { "If-Match": settings.etag ?? "" },
     ),
@@ -260,21 +259,12 @@ export async function verifySpaceSettingsBrowser(options) {
       ),
       201,
     );
-    const version = check(
-      await admin(
-        "POST",
-        projectRoute + "/versions",
-        { key: "space-v1", name: "Space Version" },
-        key(),
-      ),
-      201,
-    ).body.versionId;
     const project = check(await admin("GET", projectRoute), 200);
     check(
       await admin(
         "PATCH",
         projectRoute,
-        { defaultLocale: "de-DE", defaultProductVersionId: version },
+        { defaultLocale: "de-DE" },
         { "If-Match": project.etag ?? "" },
       ),
       200,
@@ -692,10 +682,7 @@ export async function verifySpaceSettingsBrowser(options) {
       primaryCollectionId: null,
     });
     assert(!("applicableProductVersionIds" in payload));
-    assert.deepEqual(
-      (await result.json()).variants[0].applicableProductVersionIds,
-      [version],
-    );
+    assert.equal((await result.json()).variants[0].locale, "es-MX");
     await getDialog().waitFor({ state: "hidden" });
 
     for (const tab of ["overview", "structure"]) {

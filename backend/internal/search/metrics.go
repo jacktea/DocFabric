@@ -44,7 +44,6 @@ type SearchMetric struct {
 	KindFilter           string
 	EditorialStateFilter string
 	SpaceFilter          string
-	ProductVersionFilter string
 	ResultTotal          int
 }
 
@@ -84,8 +83,7 @@ func (m SearchMetric) Validate() error {
 		if m.ProjectID != "" ||
 			m.KindFilter != "" ||
 			m.EditorialStateFilter != "" ||
-			m.SpaceFilter != "" ||
-			m.ProductVersionFilter != "" {
+			m.SpaceFilter != "" {
 			return errors.New("reader search metric must not carry a project or editorial filters")
 		}
 		if m.SiteID == "" || m.PublicationID == "" {
@@ -132,9 +130,8 @@ func (w *PostgresMetricWriter) InsertSearchMetric(ctx context.Context, metric Se
 	}
 	_, err := w.pool.Exec(ctx, `INSERT INTO search_query_metrics
   (surface, project_id, site_id, publication_id, query_text, locale_filter,
-   kind_filter, editorial_state_filter, space_filter, product_version_filter,
-   result_total)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+   kind_filter, editorial_state_filter, space_filter, result_total)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 		metric.Surface,
 		metricNullable(metric.ProjectID),
 		metricNullable(metric.SiteID),
@@ -144,7 +141,6 @@ func (w *PostgresMetricWriter) InsertSearchMetric(ctx context.Context, metric Se
 		metricNullable(metric.KindFilter),
 		metricNullable(metric.EditorialStateFilter),
 		metricNullable(metric.SpaceFilter),
-		metricNullable(metric.ProductVersionFilter),
 		metric.ResultTotal,
 	)
 	return err

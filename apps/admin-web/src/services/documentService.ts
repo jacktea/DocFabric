@@ -45,7 +45,6 @@ import {
 export function adaptCoreDocumentToItem(
   core: CoreDocument,
   spaces: CoreSpaceIdentity[],
-  versionKeys?: Map<string, string>,
   defaultLocale?: string | null,
 ): DocumentItem {
   const space = spaces.find((s) => s.spaceId === core.spaceId);
@@ -77,17 +76,6 @@ export function adaptCoreDocumentToItem(
   }
 
   const locales = core.variants.map((v) => v.locale);
-
-  const applicableVersions = Array.from(
-    new Set(
-      core.variants.flatMap(
-        (v) =>
-          v.applicableProductVersionIds?.map(
-            (id) => versionKeys?.get(id) ?? id,
-          ) ?? [],
-      ),
-    ),
-  );
   const audiences = Array.from(
     new Set(
       core.variants
@@ -130,10 +118,8 @@ export function adaptCoreDocumentToItem(
       approvedRevision: v.approvedRevision,
       reviewRevision: v.reviewRevision,
       audience: v.audience,
-      applicableProductVersionIds: v.applicableProductVersionIds,
     })),
     locales,
-    applicableVersions,
     audience: primaryVariant?.audience ?? "",
     audiences,
     ownerUserId: core.ownerUserId ?? null,
@@ -154,7 +140,6 @@ export interface CreateDocumentInput {
   audience: "public" | "customer" | "partner" | "internal" | "private";
   parentNodeId?: string | null;
   position?: number;
-  applicableProductVersionIds?: string[];
 }
 
 export interface DocumentCreationContext {
@@ -183,7 +168,6 @@ export interface DocumentService {
     signal?: AbortSignal,
   ): Promise<DocumentListResult>;
   listSpaces(projectId: string): Promise<SpaceItem[]>;
-  listVersions(projectId: string): Promise<string[]>;
   isMine(item: DocumentItem): boolean;
   getCreationContext(
     projectId: string,
@@ -249,7 +233,7 @@ export function documentHttpError(
     } else {
       message =
         contentSlugProblem(body) ??
-        "请求未通过验证，请检查标题、语言、位置或适用版本设置。";
+        "请求未通过验证，请检查标题、语言或位置设置。";
     }
   } else {
     message = `请求失败（HTTP ${status}）`;
@@ -349,14 +333,6 @@ export function filterDocumentItems(
     result = result.filter((d) => d.editorialState === targetState);
   }
 
-  if (params?.version && params.version !== "all") {
-    result = result.filter(
-      (d) =>
-        d.applicableVersions.includes(params.version!) ||
-        d.applicableVersions.includes("全版本"),
-    );
-  }
-
   if (params?.audience && params.audience !== "all") {
     result = result.filter(
       (d) =>
@@ -395,8 +371,6 @@ const FIXTURE_DOCUMENT_SEMANTICS: DocumentViewSemantics = {
     item.ownerName.includes("李文华") || item.lastUpdatedBy.includes("李文华"),
   hasTimestamps: true,
 };
-
-const FIXTURE_VERSION_OPTIONS = ["v3.0", "v2.1", "v1.x", "全版本"];
 
 export class DefaultDocumentService implements DocumentService {
   readonly demo = true;
@@ -456,10 +430,6 @@ export class DefaultDocumentService implements DocumentService {
       locale: space?.defaultLocale ?? "zh-CN",
       treeNodes: [...folders, ...docNodes],
     };
-  }
-
-  async listVersions(): Promise<string[]> {
-    return [...FIXTURE_VERSION_OPTIONS];
   }
 
   async listDocuments(
@@ -586,13 +556,9 @@ export class DefaultDocumentService implements DocumentService {
           approvedRevision: null,
           reviewRevision: null,
           audience: input.audience,
-          applicableProductVersionIds: input.applicableProductVersionIds ?? [
-            "v3.0",
-          ],
         },
       ],
       locales: [input.locale],
-      applicableVersions: input.applicableProductVersionIds ?? ["v3.0"],
       audience: input.audience,
       audiences: [input.audience],
       ownerUserId: "user-current",
@@ -705,10 +671,6 @@ export class DefaultDocumentService implements DocumentService {
       approvedRevision: null,
       reviewRevision: null,
       audience: input.audience ?? sourceVariant?.audience ?? doc.audience,
-      applicableProductVersionIds:
-        input.applicableProductVersionIds ??
-        sourceVariant?.applicableProductVersionIds ??
-        doc.applicableVersions,
     };
     doc.variants = [...doc.variants, newVariant];
     doc.locales = doc.variants.map((v) => v.locale);
@@ -733,11 +695,6 @@ const AUDIENCE_CONTRACT_ENUM: Record<string, string> = {
   Private: "Private",
 };
 
-interface CoreProjectVersionRef {
-  versionId: string;
-  key: string;
-}
-
 function adaptTreeNode(
   node: CoreSpaceTreeResponse["nodes"][number],
 ): SpaceTreeNodeItem {
@@ -761,7 +718,6 @@ function adaptTreeNode(
       approvedRevision: v.approvedRevision,
       reviewRevision: v.reviewRevision,
       audience: v.audience,
-      applicableProductVersionIds: v.applicableProductVersionIds,
     })),
   };
 }
@@ -776,7 +732,6 @@ export class HttpDocumentService implements DocumentService {
   private readonly getHeaders: () => Record<string, string>;
   private principalId: string | null = null;
   private spacesPromise: Promise<CoreSpace[]> | null = null;
-  private versionsPromise: Promise<CoreProjectVersionRef[]> | null = null;
 
   constructor(
     baseUrl = "/api/v1",
@@ -849,11 +804,6 @@ export class HttpDocumentService implements DocumentService {
     }));
   }
 
-  async listVersions(projectId: string): Promise<string[]> {
-    const versions = await this.loadVersionsFor(projectId);
-    return versions.map((v) => v.key);
-  }
-
   async getCreationContext(
     projectId: string,
     spaceId: string,
@@ -903,31 +853,16 @@ export class HttpDocumentService implements DocumentService {
     return this.spacesPromise;
   }
 
-  private loadVersionsFor(projectId: string): Promise<CoreProjectVersionRef[]> {
-    const id = encodeURIComponent(projectId);
-    this.versionsPromise ??= this.listAll<CoreProjectVersionRef>(
-      `/projects/${id}/versions`,
-      (p) => p.items,
-    );
-    return this.versionsPromise;
-  }
-
   private async adaptationContext(projectId: string): Promise<{
     spaces: CoreSpace[];
-    versionKeys: Map<string, string>;
     defaultLocale: string | null;
   }> {
     const id = encodeURIComponent(projectId);
     const project = await this.request<CoreProject>(`/projects/${id}`);
     this.principalId = project.authorization.principalId;
-    const [spaces, versions] = await Promise.all([
-      this.loadSpacesFor(projectId),
-      this.loadVersionsFor(projectId),
-    ]);
-    const versionKeys = new Map(versions.map((v) => [v.versionId, v.key]));
+    const spaces = await this.loadSpacesFor(projectId);
     return {
       spaces,
-      versionKeys,
       defaultLocale: project.defaultLocale,
     };
   }
@@ -959,21 +894,19 @@ export class HttpDocumentService implements DocumentService {
     const project = await this.request<CoreProject>(`/projects/${id}`, {
       signal,
     });
-    const [documents, spaces, versions] = await Promise.all([
+    const [documents, spaces] = await Promise.all([
       this.listAll<CoreDocument>(
         `/projects/${id}/documents`,
         (p) => p.items,
         signal,
       ),
       this.loadSpacesFor(projectId),
-      this.loadVersionsFor(projectId),
     ]);
     signal?.throwIfAborted();
     this.principalId = project.authorization.principalId;
-    const versionKeys = new Map(versions.map((v) => [v.versionId, v.key]));
 
     const universe = documents.map((d) =>
-      adaptCoreDocumentToItem(d, spaces, versionKeys, project.defaultLocale),
+      adaptCoreDocumentToItem(d, spaces, project.defaultLocale),
     );
     const summary = summarizeDocuments(universe);
     const filtered = filterDocumentItems(universe, params, {
@@ -1025,9 +958,6 @@ export class HttpDocumentService implements DocumentService {
     if (input.parentNodeId !== undefined)
       payload.parentNodeId = input.parentNodeId;
     if (input.position !== undefined) payload.position = input.position;
-    if (input.applicableProductVersionIds !== undefined) {
-      payload.applicableProductVersionIds = input.applicableProductVersionIds;
-    }
 
     const response = await this.request<CoreDocument>(
       `/spaces/${encodeURIComponent(input.spaceId)}/documents`,
@@ -1045,7 +975,6 @@ export class HttpDocumentService implements DocumentService {
     return adaptCoreDocumentToItem(
       response,
       context.spaces,
-      context.versionKeys,
       context.defaultLocale,
     );
   }
@@ -1071,7 +1000,6 @@ export class HttpDocumentService implements DocumentService {
     return adaptCoreDocumentToItem(
       response,
       context.spaces,
-      context.versionKeys,
       context.defaultLocale,
     );
   }
@@ -1097,7 +1025,6 @@ export class HttpDocumentService implements DocumentService {
     return adaptCoreDocumentToItem(
       response,
       context.spaces,
-      context.versionKeys,
       context.defaultLocale,
     );
   }

@@ -57,8 +57,6 @@
         "draft-save",
         "revision-create",
         "editorial-action",
-        "version-create",
-        "version-update",
         "asset-create",
         "asset-update",
         "asset-replace",
@@ -143,7 +141,6 @@
             "project_membership",
             "space_grant",
             "document_grant",
-            "project_version",
             "site",
             "site_entrypoint",
             "site_pins",
@@ -227,7 +224,6 @@
               "kind": {
                 "enum": [
                   "project",
-                  "project_version",
                   "space",
                   "space_node",
                   "document",

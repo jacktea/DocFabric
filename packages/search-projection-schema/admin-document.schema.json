@@ -22,7 +22,6 @@
     "title",
     "bodyText",
     "audience",
-    "applicableProductVersionIds",
     "ownerUserId",
     "updatedAt"
   ],
@@ -81,13 +80,6 @@
     },
     "audience": {
       "$ref": "#/$defs/audience"
-    },
-    "applicableProductVersionIds": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/id"
-      },
-      "uniqueItems": true
     },
     "ownerUserId": {
       "anyOf": [

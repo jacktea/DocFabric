@@ -74,7 +74,7 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 	// row is created in the same transaction as the variant, so the join is
 	// total; every locale of f.Locales yields exactly one summary entry.
 	variants := []coreapi.FaqVariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience,w.applicable_product_version_ids
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience
  FROM faq_variants v
  JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
  WHERE v.faq_id=$1
@@ -87,8 +87,7 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		var item coreapi.FaqVariantSummary
 		var approved, review *int
 		var audience string
-		var versions []byte
-		if err = vrows.Scan(&item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience, &versions); err != nil {
+		if err = vrows.Scan(&item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience); err != nil {
 			return f, err
 		}
 		item.ApprovedRevision = revisionNullable(approved)
@@ -96,11 +95,6 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		if coreapi.Audience(audience).Valid() {
 			item.Audience = (*coreapi.Audience)(&audience)
 		}
-		var parsed []string
-		if err = json.Unmarshal(versions, &parsed); err != nil {
-			return f, err
-		}
-		item.ApplicableProductVersionIds = &parsed
 		variants = append(variants, item)
 	}
 	if err = vrows.Err(); err != nil {
@@ -133,11 +127,10 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 		return invalid("/locale"), nil
 	}
 	for k := range s.wire.body {
-		if !slices.Contains([]string{"locale", "question", "answer", "audience", "applicableProductVersionIds"}, k) {
+		if !slices.Contains([]string{"locale", "question", "answer", "audience"}, k) {
 			return invalid(""), nil
 		}
 	}
-	// Explicit versions are required for additional locales; Project defaults only initialize new identities.
 	original := s.wire.body
 	input := map[string]json.RawMessage{}
 	for k, v := range original {
@@ -145,20 +138,9 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 			input[k] = v
 		}
 	}
-	if _, ok := input["applicableProductVersionIds"]; !ok {
-		if op == "faq-locale-create" {
-			return invalid("/applicableProductVersionIds"), nil
-		}
-		versions := []string{}
-		if !p.DefaultProductVersionId.IsNull() {
-			v, _ := p.DefaultProductVersionId.Get()
-			versions = append(versions, v)
-		}
-		input["applicableProductVersionIds"], _ = json.Marshal(versions)
-	}
 	input["expectedApprovedRevision"] = json.RawMessage("null")
 	s.wire.body = input
-	in, reject, err := s.faqSaveInput(p.ProjectId)
+	in, reject, err := s.faqSaveInput()
 	s.wire.body = original
 	if reject != nil || err != nil {
 		return reject, err
@@ -211,9 +193,8 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	if _, err = s.tx.Exec(s.ctx, "INSERT INTO faq_variants(faq_id,locale) VALUES($1,$2)", id, locale); err != nil {
 		return nil, err
 	}
-	versions, _ := json.Marshal(in.ApplicableProductVersionIds)
 	answer, _ := json.Marshal(in.Answer)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, randomSecretToken(), in.Question, in.Audience, versions, answer); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES($1,$2,$3,$4,$5,$6)`, id, locale, randomSecretToken(), in.Question, in.Audience, answer); err != nil {
 		return nil, err
 	}
 	f, err := s.faqRepresentation(id, p)

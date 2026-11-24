@@ -47,9 +47,7 @@ func TestSitesIntegration(t *testing.T) {
  INSERT INTO users(id,display_name) VALUES('stad','Admin'),('stowner','Owner'),('stviewer','Viewer'),('steditor','Editor'),('stforeign','Foreign');
  INSERT INTO organization_memberships VALUES('sto','stad','administrator'),('sto','stowner','viewer'),('sto','stviewer','viewer'),('sto','steditor','editor'),('stx','stforeign','administrator');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('stp','sto','Sites','en','st0'),('stp2','sto','Other','en','st0'),('stfx','stx','Foreign','en','st0');
- INSERT INTO project_memberships VALUES('stp','stad','administrator'),('stp','stowner','viewer'),('stp','stviewer','viewer'),('stp','steditor','editor'),('stp2','stad','administrator'),('stfx','stforeign','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('stv','stp','v1','Initial','active','st1'),('stv2','stp','v2','Later','active','st2'),('stfv','stp2','v1','Foreign','active','st3');
- UPDATE projects SET default_product_version_id='stv' WHERE id='stp';`)
+ INSERT INTO project_memberships VALUES('stp','stad','administrator'),('stp','stowner','viewer'),('stp','stviewer','viewer'),('stp','steditor','editor'),('stp2','stad','administrator'),('stfx','stforeign','administrator');`)
 	tokens := map[string]string{}
 	for i, user := range []string{"stad", "stowner", "stviewer", "steditor", "stforeign"} {
 		token := strings.Repeat(fmt.Sprint(i+1), 43)
@@ -141,7 +139,7 @@ func TestSitesIntegration(t *testing.T) {
 	path := "/sites/" + id
 	t.Run("creation_defaults_replay_and_template_are_not_types", func(t *testing.T) {
 		draft := cloneDraft(first)
-		if draft["productVersionId"] != "stv" || draft["defaultLocale"] != "en" || first.body["currentPublicationId"] != nil {
+		if _, hasPV := draft["productVersionId"]; hasPV || draft["defaultLocale"] != "en" || first.body["currentPublicationId"] != nil {
 			t.Fatal(first.body)
 		}
 		replay := create("stp", "site-intent-00001", "Help", "stad", "help-center", "stowner")
@@ -159,14 +157,14 @@ func TestSitesIntegration(t *testing.T) {
 				t.Fatal("permanent type")
 			}
 		}
-		exec("UPDATE projects SET default_product_version_id='stv2',default_locale='zh-CN' WHERE id='stp'")
+		exec("UPDATE projects SET default_locale='zh-CN' WHERE id='stp'")
 		current := request("GET", path, "stad", nil, nil)
-		if cloneDraft(current)["productVersionId"] != "stv" || cloneDraft(current)["defaultLocale"] != "en" {
+		if _, hasPV := cloneDraft(current)["productVersionId"]; hasPV || cloneDraft(current)["defaultLocale"] != "en" {
 			t.Fatal("existing draft changed")
 		}
 		later := create("stp", "site-intent-00004", "Later", "stad", "blank", "stad")
 		want(later, 201, "")
-		if cloneDraft(later)["productVersionId"] != "stv2" || cloneDraft(later)["defaultLocale"] != "zh-CN" {
+		if _, hasPV := cloneDraft(later)["productVersionId"]; hasPV || cloneDraft(later)["defaultLocale"] != "zh-CN" {
 			t.Fatal("new defaults not copied")
 		}
 		server.Close()
@@ -204,7 +202,7 @@ func TestSitesIntegration(t *testing.T) {
 		want(request("PUT", path+"/draft", "stviewer", cloneDraft(viewer), tag(viewer)), 403, "FORBIDDEN")
 		want(request("PATCH", path, "stowner", map[string]string{"ownerUserId": "stad"}, tag(saved)), 403, "FORBIDDEN")
 		before := count("SELECT count(*) FROM core_change_audit WHERE project_id='stp'")
-		for _, change := range []map[string]any{{"currentPublicationId": "pub-illegal"}, {"type": "fixed"}, {"defaultLocale": "fr"}, {"productVersionId": "stfv"}, {"fallbackLocale": "en"}, {"enabledLocales": []string{"en", "EN"}}, {"description": nil}, {"canonicalUrl": "javascript:alert(1)"}} {
+		for _, change := range []map[string]any{{"currentPublicationId": "pub-illegal"}, {"type": "fixed"}, {"defaultLocale": "fr"}, {"productVersionId": "stfv"}, {"productVersionId": nil}, {"fallbackLocale": "en"}, {"enabledLocales": []string{"en", "EN"}}, {"description": nil}, {"canonicalUrl": "javascript:alert(1)"}} {
 			bad := cloneDraft(saved)
 			for k, v := range change {
 				bad[k] = v

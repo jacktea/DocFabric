@@ -21,7 +21,6 @@ const summary = {
   hidden: 6,
   hiddenMissingLocale: 4,
   hiddenNoApprovedRevision: 1,
-  excludedVersionMismatch: 1,
   excludedArchivedVariant: 0,
   archivedSpaces: 1,
   navDroppedPages: 3,
@@ -32,7 +31,7 @@ const summary = {
 
 test("summary rows expose every stored counter verbatim", () => {
   const rows = summaryRows(summary);
-  assert.equal(rows.length, 14);
+  assert.equal(rows.length, 13);
   const byLabel = new Map(rows.map((row) => [row.label, row.value]));
   assert.equal(byLabel.get("可见文档"), 4);
   assert.equal(byLabel.get("其中显式回退"), 1);

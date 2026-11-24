@@ -415,9 +415,9 @@ func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse
 }
 
 // navContent is the ADR-021 funnel result for one document identity under the
-// Site default Locale: exact approved revisions and their frozen applicability
-// decide usability; the configured fallback Locale is counted explicitly and
-// never masquerades as a native translation.
+// Site default Locale: exact approved revisions decide usability; the
+// configured fallback Locale is counted explicitly and never masquerades as a
+// native translation.
 type navContent struct {
 	publishable bool
 	fallback    bool
@@ -519,10 +519,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	if r.site.Draft.MissingLocalePolicy == "fallback" && !r.site.Draft.FallbackLocale.IsNull() {
 		fallbackValue, _ := r.site.Draft.FallbackLocale.Get()
 		fallbackKey = normalizeLocale(fallbackValue)
-	}
-	productVersion := ""
-	if !r.site.Draft.ProductVersionId.IsNull() {
-		productVersion, _ = r.site.Draft.ProductVersionId.Get()
 	}
 
 	// Collect every document identity the preview evaluates: palette scopes,
@@ -642,8 +638,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	previewClaimed := cloneRouteClaims(claimedRoutes)
 
 	// Variant facts per (normalized Locale, document): editorial state, exact
-	// approved pointer presence, default-Locale title and the frozen
-	// applicability of that approved revision.
+	// approved pointer presence and default-Locale title.
 	needed := map[string]bool{}
 	for _, ids := range palette {
 		for _, document := range ids {
@@ -668,7 +663,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		title    string
 	}
 	variants := map[string]map[string]variantFact{}
-	applicable := map[string]map[string]bool{}
 	draftTitles := map[string]map[string]string{}
 	slugs := map[string]*string{}
 	if len(ids) > 0 {
@@ -708,42 +702,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 			return nil, e
 		}
 		rows.Close()
-		rows, err = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.applicable_product_version_ids FROM document_revisions dr
- JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
- WHERE dr.document_id = ANY($1)`, ids)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var document, locale string
-			var applicability []byte
-			if e := rows.Scan(&document, &locale, &applicability); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			key := normalizeLocale(locale)
-			if applicable[key] == nil {
-				applicable[key] = map[string]bool{}
-			}
-			if productVersion == "" {
-				applicable[key][document] = true
-				continue
-			}
-			var versions []string
-			if json.Unmarshal(applicability, &versions) == nil {
-				for _, candidate := range versions {
-					if candidate == productVersion {
-						applicable[key][document] = true
-						break
-					}
-				}
-			}
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
 		rows, err = s.tx.Query(s.ctx, "SELECT document_id,locale,title FROM document_working_copies WHERE document_id = ANY($1) ORDER BY document_id,locale", ids)
 		if err != nil {
 			return nil, err
@@ -768,23 +726,21 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	}
 	content := func(document string) navContent {
 		fact, has := variants[defaultKey][document]
-		if has && fact.state != "archived" && fact.approved && applicable[defaultKey][document] {
+		if has && fact.state != "archived" && fact.approved {
 			return usableNav(false)
 		}
 		if fallbackKey != "" && fallbackKey != defaultKey {
-			if fallback, ok := variants[fallbackKey][document]; ok && fallback.state != "archived" && fallback.approved && applicable[fallbackKey][document] {
+			if fallback, ok := variants[fallbackKey][document]; ok && fallback.state != "archived" && fallback.approved {
 				return usableNav(true)
 			}
 		}
 		switch {
 		case !has:
-			return unusable(coreapi.NavigationUnusableReasonMissingApprovedTranslation)
+			return unusable(coreapi.MissingApprovedTranslation)
 		case fact.state == "archived":
-			return unusable(coreapi.NavigationUnusableReasonArchivedVariant)
-		case !fact.approved:
-			return unusable(coreapi.NavigationUnusableReasonNoApprovedRevision)
+			return unusable(coreapi.ArchivedVariant)
 		default:
-			return unusable(coreapi.NavigationUnusableReasonVersionMismatch)
+			return unusable(coreapi.NoApprovedRevision)
 		}
 	}
 	// Label cascade: the exact approved revision title that would publish,
@@ -980,7 +936,6 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		SiteId: id, ProjectId: project,
 		DefaultLocale: r.site.Draft.DefaultLocale, FallbackLocale: r.site.Draft.FallbackLocale,
 		MissingLocalePolicy: coreapi.SiteNavigationResolutionMissingLocalePolicy(r.site.Draft.MissingLocalePolicy),
-		ProductVersionId:    r.site.Draft.ProductVersionId,
 		Nodes:               resolved, Conflicts: conflictList, LostSources: lost,
 		ArchivedSpaces: archivedList, Available: available,
 	}}, nil

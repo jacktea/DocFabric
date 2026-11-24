@@ -26,7 +26,6 @@ export interface FaqRow {
     approvedRevision: number | null;
     reviewRevision: number | null;
     audience: string | null;
-    applicableProductVersionIds: string[];
   } | null;
   /** 契约未提供列表答案摘要；副行展示同 identity 的其他 Locale（不复制标题）。 */
   otherLocales: string[];
@@ -52,9 +51,6 @@ export function faqRows(
             approvedRevision: variant.approvedRevision,
             reviewRevision: variant.reviewRevision,
             audience: variant.audience ?? null,
-            applicableProductVersionIds: [
-              ...(variant.applicableProductVersionIds ?? []),
-            ],
           }
         : null,
       otherLocales,

@@ -67,9 +67,9 @@ func ReaderIndexKeyFromLogical(documentKey string) (string, bool) {
 	return "", false
 }
 
-// PublicationManifest is the subset of Publication Manifest V1 the reader
-// projection reads. Entries outside this subset are not projected: the reader
-// index carries no Space/Project ownership, editorial state or bindings.
+// PublicationManifest is the subset of Publication Manifest (V1, V2, or V3)
+// the reader projection reads. Entries outside this subset are not projected:
+// the reader index carries no Space/Project ownership, editorial state or bindings.
 type PublicationManifest struct {
 	Schema        string `json:"schema"`
 	Version       int    `json:"version"`
@@ -81,6 +81,25 @@ type PublicationManifest struct {
 	Documents []ManifestDocument `json:"documents"`
 	Faqs      []ManifestFaq      `json:"faqs"`
 	Apis      []ManifestApi      `json:"apis"`
+}
+
+// parseReaderPublicationManifest decodes one Publication Manifest (V1/V2/V3)
+// and verifies its schema/version envelope and Site/Publication identity.
+func parseReaderPublicationManifest(siteID, publicationID string, manifestBytes []byte) (PublicationManifest, error) {
+	var manifest PublicationManifest
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		return PublicationManifest{}, fmt.Errorf("parse publication manifest: %w", err)
+	}
+	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2 && manifest.Version != 3) {
+		return PublicationManifest{}, fmt.Errorf("publication manifest schema %q version %d is not publication v1, v2, or v3", manifest.Schema, manifest.Version)
+	}
+	if manifest.PublicationID != publicationID {
+		return PublicationManifest{}, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)
+	}
+	if manifest.Site.SiteID != siteID {
+		return PublicationManifest{}, fmt.Errorf("publication manifest siteId %q does not match serving site %q", manifest.Site.SiteID, siteID)
+	}
+	return manifest, nil
 }
 
 // ManifestDocument is one exact resolved (document, target locale) entry.
@@ -99,24 +118,15 @@ type ManifestDocument struct {
 	Body     json.RawMessage `json:"body"`
 }
 
-// BuildReaderDocuments projects every Manifest V1 document entry of one exact
+// BuildReaderDocuments projects every Manifest (V1/V2/V3) document entry of one exact
 // active Publication. The publication and site identities are cross-checked
 // against the manifest header and the gate row, so a manifest from another
 // snapshot can never be written under the serving publication id. Output is
 // sorted by logical key for deterministic writes and evidence.
 func BuildReaderDocuments(siteID, publicationID string, manifestBytes []byte) ([]ReaderDocument, error) {
-	var manifest PublicationManifest
-	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
-		return nil, fmt.Errorf("parse publication manifest: %w", err)
-	}
-	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2) {
-		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1 or v2", manifest.Schema, manifest.Version)
-	}
-	if manifest.PublicationID != publicationID {
-		return nil, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)
-	}
-	if manifest.Site.SiteID != siteID {
-		return nil, fmt.Errorf("publication manifest siteId %q does not match serving site %q", manifest.Site.SiteID, siteID)
+	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
+	if err != nil {
+		return nil, err
 	}
 	documents := make([]ReaderDocument, 0, len(manifest.Documents))
 	seen := make(map[string]bool, len(manifest.Documents))

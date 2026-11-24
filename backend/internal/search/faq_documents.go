@@ -22,26 +22,25 @@ import (
 // AdminFaqDocument is one admin index FAQ document. Field order and names are
 // the closed admin-faq-document.schema.json shape.
 type AdminFaqDocument struct {
-	Schema                   string   `json:"schema"`
-	Version                  int      `json:"version"`
-	Projection               string   `json:"projection"`
-	DocumentKey              string   `json:"documentKey"`
-	IndexID                  string   `json:"indexId"`
-	Kind                     string   `json:"kind"`
-	ProjectID                string   `json:"projectId"`
-	FaqID                    string   `json:"faqId"`
-	Locale                   string   `json:"locale"`
-	EditorialState           string   `json:"editorialState"`
-	WorkingCopyVersion       string   `json:"workingCopyVersion"`
-	ApprovedRevision         *int64   `json:"approvedRevision"`
-	ReviewRevision           *int64   `json:"reviewRevision"`
-	Title                    string   `json:"title"`
-	BodyText                 string   `json:"bodyText"`
-	Audience                 string   `json:"audience"`
-	ApplicableProductVersion []string `json:"applicableProductVersionIds"`
-	OwnerUserID              *string  `json:"ownerUserId"`
-	FaqCategoryIDs           []string `json:"faqCategoryIds"`
-	UpdatedAt                string   `json:"updatedAt"`
+	Schema             string   `json:"schema"`
+	Version            int      `json:"version"`
+	Projection         string   `json:"projection"`
+	DocumentKey        string   `json:"documentKey"`
+	IndexID            string   `json:"indexId"`
+	Kind               string   `json:"kind"`
+	ProjectID          string   `json:"projectId"`
+	FaqID              string   `json:"faqId"`
+	Locale             string   `json:"locale"`
+	EditorialState     string   `json:"editorialState"`
+	WorkingCopyVersion string   `json:"workingCopyVersion"`
+	ApprovedRevision   *int64   `json:"approvedRevision"`
+	ReviewRevision     *int64   `json:"reviewRevision"`
+	Title              string   `json:"title"`
+	BodyText           string   `json:"bodyText"`
+	Audience           string   `json:"audience"`
+	OwnerUserID        *string  `json:"ownerUserId"`
+	FaqCategoryIDs     []string `json:"faqCategoryIds"`
+	UpdatedAt          string   `json:"updatedAt"`
 }
 
 // AdminFaqDocumentKeyFormat builds the admin FAQ logical key namespace, kept
@@ -77,7 +76,6 @@ type AdminFaqTruthRow struct {
 	WCVersion   string
 	Title       string
 	Audience    string
-	VersionIDs  []byte
 	Answer      []byte
 	CategoryIDs []byte
 	UpdatedAt   time.Time
@@ -87,15 +85,6 @@ type AdminFaqTruthRow struct {
 // WorkingCopy question and answer, so an unsubmitted draft is findable by
 // editors; the projection still carries no Space, route or publication binding.
 func BuildAdminFaqDocument(row AdminFaqTruthRow) (AdminFaqDocument, error) {
-	var versions []string
-	if len(row.VersionIDs) > 0 {
-		if err := json.Unmarshal(row.VersionIDs, &versions); err != nil {
-			return AdminFaqDocument{}, fmt.Errorf("faq working copy applicable_product_version_ids: %w", err)
-		}
-	}
-	if versions == nil {
-		versions = []string{}
-	}
 	categories := []string{}
 	if len(row.CategoryIDs) > 0 {
 		if err := json.Unmarshal(row.CategoryIDs, &categories); err != nil {
@@ -112,31 +101,30 @@ func BuildAdminFaqDocument(row AdminFaqTruthRow) (AdminFaqDocument, error) {
 		}
 	}
 	return AdminFaqDocument{
-		Schema:                   "search-projection",
-		Version:                  1,
-		Projection:               "admin",
-		DocumentKey:              AdminFaqDocumentKeyFormat(row.ProjectID, row.FaqID, row.Locale),
-		IndexID:                  AdminFaqIndexKeyFormat(row.ProjectID, row.FaqID, row.Locale),
-		Kind:                     "faq",
-		ProjectID:                row.ProjectID,
-		FaqID:                    row.FaqID,
-		Locale:                   row.Locale,
-		EditorialState:           row.State,
-		WorkingCopyVersion:       row.WCVersion,
-		ApprovedRevision:         row.Approved,
-		ReviewRevision:           row.Review,
-		Title:                    row.Title,
-		BodyText:                 PlainText(answer),
-		Audience:                 row.Audience,
-		ApplicableProductVersion: versions,
-		OwnerUserID:              nil,
-		FaqCategoryIDs:           categories,
-		UpdatedAt:                FormatTime(row.UpdatedAt),
+		Schema:             "search-projection",
+		Version:            1,
+		Projection:         "admin",
+		DocumentKey:        AdminFaqDocumentKeyFormat(row.ProjectID, row.FaqID, row.Locale),
+		IndexID:            AdminFaqIndexKeyFormat(row.ProjectID, row.FaqID, row.Locale),
+		Kind:               "faq",
+		ProjectID:          row.ProjectID,
+		FaqID:              row.FaqID,
+		Locale:             row.Locale,
+		EditorialState:     row.State,
+		WorkingCopyVersion: row.WCVersion,
+		ApprovedRevision:   row.Approved,
+		ReviewRevision:     row.Review,
+		Title:              row.Title,
+		BodyText:           PlainText(answer),
+		Audience:           row.Audience,
+		OwnerUserID:        nil,
+		FaqCategoryIDs:     categories,
+		UpdatedAt:          FormatTime(row.UpdatedAt),
 	}, nil
 }
 
 const faqTruthSelect = `SELECT f.id,f.project_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,
- w.version,w.question,w.audience,w.applicable_product_version_ids,w.answer,w.updated_at,
+ w.version,w.question,w.audience,w.answer,w.updated_at,
  COALESCE((SELECT jsonb_agg(a.category_id ORDER BY c.sort_order,c.name COLLATE "C",c.id COLLATE "C")
    FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id
    WHERE a.faq_id=f.id AND c.lifecycle='active'),'[]'::jsonb)
@@ -209,7 +197,7 @@ func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) ([]Admi
 			var truth AdminFaqTruthRow
 			if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
 				&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
-				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs,
+				&truth.WCVersion, &truth.Title, &truth.Audience,
 				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
 				rows.Close()
 				return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
@@ -250,7 +238,7 @@ func LoadProjectFaqs(ctx context.Context, q Queryer, projectID string) ([]AdminF
 		var truth AdminFaqTruthRow
 		if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
 			&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
-			&truth.WCVersion, &truth.Title, &truth.Audience, &truth.VersionIDs,
+			&truth.WCVersion, &truth.Title, &truth.Audience,
 			&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
 			return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
 		}
@@ -329,8 +317,9 @@ type ManifestFaq struct {
 	} `json:"payload"`
 }
 
-// PublicationFaqPayload is the frozen FAQ payload V1 written by the snapshot
-// transaction. Only the fields the reader projection needs are decoded.
+// PublicationFaqPayload is the frozen FAQ payload (V1 for Publication V1/V2,
+// V3 for Publication V3) written by the snapshot transaction. Only the fields
+// the reader projection needs are decoded.
 type PublicationFaqPayload struct {
 	Schema    string `json:"schema"`
 	Version   int    `json:"version"`
@@ -374,18 +363,13 @@ func FaqCategoryFilterKey(categoryID string) string {
 // ids, every payload is digest-verified and identity-checked before parsing,
 // and category ids are reduced to opaque filter keys.
 func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte, payloads map[string][]byte) ([]ReaderFaqDocument, error) {
-	var manifest PublicationManifest
-	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
-		return nil, fmt.Errorf("parse publication manifest: %w", err)
+	manifest, err := parseReaderPublicationManifest(siteID, publicationID, manifestBytes)
+	if err != nil {
+		return nil, err
 	}
-	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2) {
-		return nil, fmt.Errorf("publication manifest schema %q version %d is not publication v1 or v2", manifest.Schema, manifest.Version)
-	}
-	if manifest.PublicationID != publicationID {
-		return nil, fmt.Errorf("publication manifest publicationId %q does not match serving publication %q", manifest.PublicationID, publicationID)
-	}
-	if manifest.Site.SiteID != siteID {
-		return nil, fmt.Errorf("publication manifest siteId %q does not match serving site %q", manifest.Site.SiteID, siteID)
+	expectedPayloadVersion := 1
+	if manifest.Version == 3 {
+		expectedPayloadVersion = 3
 	}
 	documents := make([]ReaderFaqDocument, 0, len(manifest.Faqs))
 	seen := make(map[string]bool, len(manifest.Faqs))
@@ -404,23 +388,11 @@ func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte,
 		if hex.EncodeToString(digest[:]) != entry.Payload.SHA256 {
 			return nil, fmt.Errorf("publication FAQ %q payload digest mismatch", entry.FaqID)
 		}
-		// P3-T018: a cross-site FAQ payload is the Reader V2 wrapper around the
-		// projected V1 payload. The digest pins the wrapper bytes; identity and
-		// answer projection are read from the inner payload.
-		payloadBytes := content
-		var probe struct {
-			Schema  string          `json:"schema"`
-			Version int             `json:"version"`
-			Payload json.RawMessage `json:"payload"`
-		}
-		if json.Unmarshal(content, &probe) == nil && probe.Schema == "faq-payload" && probe.Version == 2 && len(probe.Payload) > 0 {
-			payloadBytes = probe.Payload
-		}
 		var payload PublicationFaqPayload
-		if err := json.Unmarshal(payloadBytes, &payload); err != nil {
+		if err := json.Unmarshal(content, &payload); err != nil {
 			return nil, fmt.Errorf("parse publication FAQ %q payload: %w", entry.FaqID, err)
 		}
-		if payload.Schema != "faq-payload" || payload.Version != 1 ||
+		if payload.Schema != "faq-payload" || payload.Version != expectedPayloadVersion ||
 			payload.FaqID != entry.FaqID || payload.Revision != entry.Revision ||
 			payload.Locale.Target != entry.Locale.Target ||
 			payload.Question != entry.Title || payload.Audience != entry.Audience ||

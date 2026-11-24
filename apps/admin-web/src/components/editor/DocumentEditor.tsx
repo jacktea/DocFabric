@@ -21,6 +21,13 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@docfabric/ui";
 import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
@@ -42,7 +49,6 @@ import {
   CopyableId,
   ModalDialog,
   StatusBadge,
-  formatTruncatedId,
 } from "../patterns/index.ts";
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import {
@@ -63,6 +69,7 @@ import {
   parseBlockId,
   parseInlineHighlightTarget,
   type AttachmentActions,
+  type InlineHighlightTarget,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
 import {
@@ -84,6 +91,16 @@ import {
   referenceVariant,
   type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
+import {
+  buildCurrentDraftPanelData,
+  buildTargetResourceHash,
+  extractDraftReferences,
+  healthContextLabel,
+  healthReasonLabel,
+  healthReferenceLabel,
+  safeExternalHref,
+  type CurrentDraftPanelEntry,
+} from "../../editor/documentReferencesPanel.ts";
 
 import {
   HttpEditorService,
@@ -154,50 +171,32 @@ const documentInsertKinds = [
   ["documentRef", "文档引用"],
 ] as const;
 
-/** 文档引用面板的类型标识（图标与文字来自同一套编辑器图标）。 */
-const referenceTypeMeta: Record<
-  string,
-  { icon: EditorIconName; label: string }
-> = {
-  image: { icon: "image", label: "图片 Asset" },
-  snippetRef: { icon: "snippet", label: "复用片段 Snippet" },
-  attachment: { icon: "paperclip", label: "附件 Asset" },
-  documentRef: { icon: "file-text", label: "文档引用" },
-};
-const externalReferenceMeta = {
-  icon: "external-link" as const,
-  label: "外部引用",
+/** 文档引用面板的类型图标映射（图标来自编辑器图标库，标签来自 documentReferencesPanel）。 */
+const referenceKindIcon: Record<string, EditorIconName> = {
+  image: "image",
+  attachment: "paperclip",
+  asset_reference: "image",
+  snippetRef: "snippet",
+  snippet_reference: "snippet",
+  documentRef: "file-text",
+  documentLink: "file-text",
+  document_reference: "file-text",
+  apiRef: "code",
+  api_reference: "code",
+  block_link: "link",
+  external_link: "external-link",
+  embed: "external-link",
 };
 
-// P8-T002 fixed diagnostic labels. The server returns the closed reason
-// vocabulary; the console never invents a stronger claim than the server.
-const healthReasonLabel: Record<string, string> = {
-  target_unavailable: "目标不可用或不可见",
-  target_archived: "目标已归档",
-  target_locale_missing: "目标缺少该语言版本",
-  target_unapproved: "目标尚未批准",
-  anchor_missing: "锚点不存在",
-  revision_missing: "修订不存在",
-  revision_unapproved: "修订未批准",
-  revision_invalid: "修订无效",
-  asset_missing: "素材不存在",
-  operation_missing: "接口操作不存在",
-  external_not_checked: "外链未校验",
-};
-const healthReferenceLabel: Record<string, string> = {
-  document_reference: "文档引用",
-  snippet_reference: "片段引用",
-  asset_reference: "素材引用",
-  api_reference: "接口引用",
-  block_link: "文档锚点",
-  external_link: "外链",
-};
-const healthContextLabel = (
-  context: DocumentHealth["contexts"][number],
-): string =>
-  context.kind === "working_copy"
-    ? `当前草稿 · ${context.locale}`
-    : `Revision #${context.revision ?? "?"} · ${context.locale}`;
+export interface LocaleSwitchLocate {
+  blockId?: string;
+  referenceType?: string;
+  targetId?: string;
+  anchor?: string | null;
+  reviewMode?: boolean;
+  revision?: number;
+  view?: string;
+}
 
 export interface EditorDirtyBridge {
   isDirty: () => boolean;
@@ -244,7 +243,7 @@ export function DocumentEditor({
   writableSpaces?: SpaceItem[];
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
-  onSelectLocale?: (locale: string) => void;
+  onSelectLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
   onOpenMoveModal?: () => void;
   onDocumentMutated?: () => void;
   onDuplicated?: (created: ReferenceDocument) => void;
@@ -305,33 +304,37 @@ export function DocumentEditor({
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [currentLocale, setCurrentLocale] = useState(locale);
-  const [pendingLocaleSwitch, setPendingLocaleSwitch] = useState<string | null>(
-    null,
-  );
+  const [pendingLocaleSwitch, setPendingLocaleSwitch] = useState<{
+    locale: string;
+    locate?: LocaleSwitchLocate;
+  } | null>(null);
+  const [standaloneLocate, setStandaloneLocate] =
+    useState<LocaleSwitchLocate | null>(null);
 
   useEffect(() => {
     setCurrentLocale(locale);
   }, [locale]);
 
   const commitLocaleSwitch = useCallback(
-    (newLocale: string) => {
+    (newLocale: string, locate?: LocaleSwitchLocate) => {
+      setStandaloneLocate(locate ?? null);
       setCurrentLocale(newLocale);
-      onSelectLocale?.(newLocale);
+      onSelectLocale?.(newLocale, locate);
     },
     [onSelectLocale],
   );
 
   const switchLocale = useCallback(
-    (newLocale: string) => {
-      if (newLocale === currentLocale) return;
+    (newLocale: string, locate?: LocaleSwitchLocate) => {
+      if (newLocale === currentLocale && !locate?.reviewMode) return;
       if (
         session &&
         (session.dirty || session.busy || session.pendingOperation)
       ) {
-        setPendingLocaleSwitch(newLocale);
+        setPendingLocaleSwitch({ locale: newLocale, locate });
         return;
       }
-      commitLocaleSwitch(newLocale);
+      commitLocaleSwitch(newLocale, locate);
     },
     [commitLocaleSwitch, currentLocale, session],
   );
@@ -490,6 +493,7 @@ export function DocumentEditor({
         session && (
           <EditorWorkspace
             key={`${documentId}/${currentLocale}/${attempt}`}
+            documentId={documentId}
             session={session}
             spaceService={spaceService}
             writableSpaces={writableSpaces}
@@ -499,7 +503,10 @@ export function DocumentEditor({
             apiDefinitionService={apiDefinitionService}
             reviewIntent={reviewIntent}
             embeddedInWorkspace={embeddedInWorkspace}
-            initialReviewMode={initialReviewMode}
+            initialReviewMode={
+              initialReviewMode || Boolean(standaloneLocate?.reviewMode)
+            }
+            initialLocate={standaloneLocate}
             suspendAutoSave={suspendAutoSave}
             dirtyBridgeRef={dirtyBridgeRef}
             leftToolbarSlot={leftToolbarSlot}
@@ -523,7 +530,10 @@ export function DocumentEditor({
         confirmVariant="destructive"
         onConfirm={() => {
           if (pendingLocaleSwitch) {
-            commitLocaleSwitch(pendingLocaleSwitch);
+            commitLocaleSwitch(
+              pendingLocaleSwitch.locale,
+              pendingLocaleSwitch.locate,
+            );
           }
           setPendingLocaleSwitch(null);
         }}
@@ -543,6 +553,7 @@ function EditorWorkspace({
   reviewIntent = false,
   embeddedInWorkspace: _embeddedInWorkspace = false,
   initialReviewMode = false,
+  initialLocate = null,
   suspendAutoSave = false,
   dirtyBridgeRef,
   leftToolbarSlot,
@@ -552,6 +563,7 @@ function EditorWorkspace({
   onDocumentMutated,
   onDuplicated,
 }: {
+  documentId: string;
   session: EditorSession;
   spaceService: SpaceService;
   writableSpaces?: SpaceItem[];
@@ -562,11 +574,12 @@ function EditorWorkspace({
   reviewIntent?: boolean;
   embeddedInWorkspace?: boolean;
   initialReviewMode?: boolean;
+  initialLocate?: LocaleSwitchLocate | null;
   suspendAutoSave?: boolean;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
   onReload: () => void;
-  onSwitchLocale?: (locale: string) => void;
+  onSwitchLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
   onOpenMoveModal?: () => void;
   onDocumentMutated?: () => void;
   onDuplicated?: (created: ReferenceDocument) => void;
@@ -591,29 +604,41 @@ function EditorWorkspace({
   // P8-T002: dependency health is a separate read. Its failure must not block
   // editing or saving, so it has an independent loading/error/retry state.
   const [health, setHealth] = useState<DocumentHealth | null>(null);
+  const healthRef = useRef<DocumentHealth | null>(null);
   const [healthState, setHealthState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const [healthRefreshing, setHealthRefreshing] = useState(false);
   const [healthAttempt, setHealthAttempt] = useState(0);
+  const healthSnapshotVersion = s.snapshot.draft.value.workingCopyVersion;
+  const healthEditorialState = s.snapshot.editorial.value.editorialState;
   useEffect(() => {
     let live = true;
-    setHealthState("loading");
+    if (healthRef.current) {
+      setHealthRefreshing(true);
+    } else {
+      setHealthState("loading");
+    }
     s.service
       .getHealth(s.snapshot.document.documentId)
       .then((result) => {
         if (!live) return;
+        healthRef.current = result;
         setHealth(result);
         setHealthState("ready");
+        setHealthRefreshing(false);
       })
       .catch(() => {
         if (!live) return;
+        healthRef.current = null;
         setHealth(null);
         setHealthState("error");
+        setHealthRefreshing(false);
       });
     return () => {
       live = false;
     };
-  }, [s, healthAttempt]);
+  }, [s, healthAttempt, healthSnapshotVersion, healthEditorialState]);
   useEffect(() => {
     let live = true;
     setMembersState("loading");
@@ -718,7 +743,6 @@ function EditorWorkspace({
     | "archive"
     | "history"
     | "compare"
-    | "version_picker"
     | "add_variant"
     | "duplicate"
     | "edit_reference"
@@ -782,18 +806,41 @@ function EditorWorkspace({
   // P2-T021 block link target: independent of mode — a block link opened on
   // the working editor scrolls and highlights, and on a preview it does the
   // same read-only. The highlight is a temporary DOM class, never persisted.
-  const highlightBlockId = parseBlockId(window.location.hash);
+  const [localHighlight, setLocalHighlight] = useState<{
+    blockId: string;
+    inline: InlineHighlightTarget | null;
+  } | null>(() =>
+    initialLocate?.blockId
+      ? {
+          blockId: initialLocate.blockId,
+          inline:
+            initialLocate.targetId &&
+            (initialLocate.referenceType === "block_link" ||
+              initialLocate.referenceType === "document_reference")
+              ? {
+                  referenceType: initialLocate.referenceType,
+                  targetId: initialLocate.targetId,
+                  anchor: initialLocate.anchor ?? null,
+                }
+              : null,
+        }
+      : null,
+  );
+  const highlightBlockId =
+    parseBlockId(window.location.hash) ?? localHighlight?.blockId ?? null;
   // P8-T008 governance locate: inline target context (referenceType/targetId/
   // anchor) parsed next to blockId; the editor highlights the exact link text
   // or documentRef node inside the flashing block, falling back to the plain
   // block highlight when nothing matches. Memoized on the hash so unrelated
   // re-renders keep a stable object identity — the editor's flash effect
   // depends on it and must not restart on every keystroke-driven render.
-  const highlightInlineTarget = useMemo(
+  const parsedHashInline = useMemo(
     () => parseInlineHighlightTarget(window.location.hash),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hash is the reactive input; WorkspaceSlot re-renders this tree on hashchange
     [window.location.hash],
   );
+  const highlightInlineTarget =
+    parsedHashInline ?? localHighlight?.inline ?? null;
   const exitPreview = useCallback(() => {
     window.location.hash = exitPreviewHash(window.location.hash);
   }, []);
@@ -807,7 +854,7 @@ function EditorWorkspace({
   const parsedRevision =
     hashRevision && Number.isInteger(Number(hashRevision))
       ? Number(hashRevision)
-      : undefined;
+      : initialLocate?.revision;
   const hashBaseRev = hashParams.get("baseRevision");
   const parsedBaseRev =
     hashBaseRev && Number.isInteger(Number(hashBaseRev))
@@ -838,6 +885,7 @@ function EditorWorkspace({
   } | null>(null);
   const [referenceLocales, setReferenceLocales] = useState<{
     documentId: string;
+    requestedLocale: string;
     locales: string[];
   } | null>(null);
   const openingReference = useRef<AbortController | null>(null);
@@ -846,53 +894,10 @@ function EditorWorkspace({
   const kdocRef = useRef<KdocEditorHandle>(null);
   const latestValueRef = useRef<JSONContent>(s.content());
   const [resetGeneration, setResetGeneration] = useState(0);
-  const documentReferences = useMemo(() => {
-    const refs: {
-      type: string;
-      id?: string;
-      assetId?: string;
-      altText?: string;
-      snippetId?: string;
-      revision?: number;
-      documentId?: string;
-      apiDefinitionId?: string;
-      operationId?: string;
-      provider?: string;
-      resourceId?: string;
-    }[] = [];
-    const walk = (node: any) => {
-      if (!node || typeof node !== "object") return;
-      if (
-        [
-          "image",
-          "attachment",
-          "snippetRef",
-          "documentRef",
-          "apiRef",
-          "embed",
-        ].includes(node.type)
-      ) {
-        refs.push({
-          type: node.type,
-          id: node.id ?? node.attrs?.id,
-          assetId: node.attrs?.assetId,
-          altText: node.attrs?.altText,
-          snippetId: node.attrs?.snippetId,
-          revision: node.attrs?.revision,
-          documentId: node.attrs?.documentId,
-          apiDefinitionId: node.attrs?.apiDefinitionId,
-          operationId: node.attrs?.operationId,
-          provider: node.attrs?.provider,
-          resourceId: node.attrs?.resourceId,
-        });
-      }
-      if (Array.isArray(node.content)) {
-        node.content.forEach(walk);
-      }
-    };
-    walk(s.draft.body);
-    return refs;
-  }, [s.draft.body]);
+  const documentReferences = useMemo(
+    () => extractDraftReferences(s.draft.body),
+    [s.draft.body],
+  );
   // P2-T010 explicit upgrade: resolve per-Snippet approved revisions for every
   // snippetRef in this draft. Only approved revisions are ever offered; there
   // is no floating "latest" reference.
@@ -908,8 +913,8 @@ function EditorWorkspace({
     const snippetIds = [
       ...new Set(
         documentReferences
-          .filter((r) => r.type === "snippetRef" && r.snippetId)
-          .map((r) => r.snippetId!),
+          .filter((r) => r.kind === "snippetRef" && r.targetId)
+          .map((r) => r.targetId),
       ),
     ];
     for (const id of snippetIds) {
@@ -931,76 +936,99 @@ function EditorWorkspace({
       );
     }
   }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [refTargetNames, setRefTargetNames] = useState<Record<string, string>>(
     {},
   );
+  const [refTargetStatus, setRefTargetStatus] = useState<
+    Record<string, "loading" | "ready" | "unavailable">
+  >({});
   const refNameLookups = useRef(new Set<string>());
   useEffect(() => {
-    let active = true;
     const locale = s.snapshot.draft.value.locale;
     const projectId = s.snapshot.document.projectId;
+    const markLoading = (key: string) => {
+      setRefTargetStatus((prev) =>
+        prev[key] ? prev : { ...prev, [key]: "loading" },
+      );
+    };
+    const markReady = (key: string, name: string) => {
+      if (!mountedRef.current) return;
+      setRefTargetNames((prev) => ({ ...prev, [key]: name }));
+      setRefTargetStatus((prev) => ({ ...prev, [key]: "ready" }));
+    };
+    const markUnavailable = (key: string) => {
+      if (!mountedRef.current) return;
+      setRefTargetStatus((prev) => ({ ...prev, [key]: "unavailable" }));
+    };
+
     for (const ref of documentReferences) {
-      if (ref.assetId) {
-        const key = `asset:${ref.assetId}`;
+      if ((ref.kind === "image" || ref.kind === "attachment") && ref.targetId) {
+        const key = `asset:${ref.targetId}`;
         if (!refNameLookups.current.has(key)) {
           refNameLookups.current.add(key);
+          markLoading(key);
           void assetService
-            .getAsset(ref.assetId)
+            .getAsset(ref.targetId)
             .then((res) => {
-              if (!active || !res.value.name) return;
-              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+              if (res.value.name) markReady(key, res.value.name);
+              else markUnavailable(key);
             })
-            .catch(() => {});
+            .catch(() => markUnavailable(key));
         }
-      }
-      if (ref.snippetId) {
-        const key = `snippet:${ref.snippetId}`;
+      } else if (ref.kind === "snippetRef" && ref.targetId) {
+        const key = `snippet:${ref.targetId}`;
         if (!refNameLookups.current.has(key)) {
           refNameLookups.current.add(key);
+          markLoading(key);
           void snippetService
-            .getSnippet(ref.snippetId)
+            .getSnippet(ref.targetId)
             .then((res) => {
-              if (!active || !res.value.name) return;
-              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+              if (res.value.name) markReady(key, res.value.name);
+              else markUnavailable(key);
             })
-            .catch(() => {});
+            .catch(() => markUnavailable(key));
         }
-      }
-      if (ref.documentId) {
-        const key = `doc:${ref.documentId}`;
+      } else if (
+        (ref.kind === "documentRef" || ref.kind === "documentLink") &&
+        ref.targetId
+      ) {
+        const key = `doc:${locale}:${ref.targetId}`;
         if (!refNameLookups.current.has(key)) {
           refNameLookups.current.add(key);
+          markLoading(key);
           void s.service
-            .getDocument(ref.documentId, { projectId })
+            .getDocument(ref.targetId, { projectId })
             .then((res) => {
-              if (!active) return;
               const title =
                 res.value.variants.find((variant) => variant.locale === locale)
                   ?.title || res.value.variants[0]?.title;
-              if (title) {
-                setRefTargetNames((prev) => ({ ...prev, [key]: title }));
-              }
+              if (title) markReady(key, title);
+              else markUnavailable(key);
             })
-            .catch(() => {});
+            .catch(() => markUnavailable(key));
         }
-      }
-      if (ref.apiDefinitionId) {
-        const key = `api:${ref.apiDefinitionId}`;
+      } else if (ref.kind === "apiRef" && ref.targetId) {
+        const key = `api:${ref.targetId}`;
         if (!refNameLookups.current.has(key)) {
           refNameLookups.current.add(key);
+          markLoading(key);
           void apiDefinitionService
-            .getApiDefinition(ref.apiDefinitionId)
+            .getApiDefinition(ref.targetId)
             .then((res) => {
-              if (!active || !res.value.name) return;
-              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+              if (res.value.name) markReady(key, res.value.name);
+              else markUnavailable(key);
             })
-            .catch(() => {});
+            .catch(() => markUnavailable(key));
         }
       }
     }
-    return () => {
-      active = false;
-    };
   }, [
     documentReferences,
     assetService,
@@ -1391,6 +1419,7 @@ function EditorWorkspace({
       if (!target.variant) {
         setReferenceLocales({
           documentId,
+          requestedLocale: locale,
           locales: target.document.variants.map((variant) => variant.locale),
         });
         return;
@@ -1436,6 +1465,176 @@ function EditorWorkspace({
       );
     } finally {
       if (!signal.aborted) refresh();
+    }
+  };
+  const [refPanelTab, setRefPanelTab] = useState<"current" | "other">(
+    "current",
+  );
+  const [expandedRefIds, setExpandedRefIds] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [externalLinksExpanded, setExternalLinksExpanded] = useState(false);
+  const currentWorkingCopyContext = useMemo(
+    () =>
+      health?.contexts.find(
+        (context) =>
+          context.kind === "working_copy" && context.locale === d.locale,
+      ) ?? null,
+    [health, d.locale],
+  );
+  const otherHealthContexts = useMemo(
+    () =>
+      health?.contexts.filter(
+        (context) =>
+          !(context.kind === "working_copy" && context.locale === d.locale),
+      ) ?? [],
+    [health, d.locale],
+  );
+  const currentDraftPanel = useMemo(
+    () =>
+      buildCurrentDraftPanelData(
+        documentReferences,
+        currentWorkingCopyContext?.issues ?? [],
+      ),
+    [documentReferences, currentWorkingCopyContext],
+  );
+  const otherBrokenCount = useMemo(
+    () =>
+      otherHealthContexts.reduce(
+        (sum, context) => sum + context.summary.broken,
+        0,
+      ),
+    [otherHealthContexts],
+  );
+  const toggleRefIdDetails = (key: string) => {
+    setExpandedRefIds((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const locateInCurrentDraft = (blockId: string) => {
+    const ok = blockId ? kdocRef.current?.scrollToBlock(blockId) : false;
+    if (ok) {
+      if (properties.drawer) properties.close();
+    } else {
+      setNotice("当前草稿中未找到对应段落，可能已被修改或删除。");
+    }
+  };
+  const locateInOtherContext = (
+    context: DocumentHealth["contexts"][number],
+    issue: DocumentHealth["contexts"][number]["issues"][number],
+  ) => {
+    const inlineType =
+      issue.referenceType === "block_link" ||
+      issue.referenceType === "document_reference"
+        ? issue.referenceType
+        : undefined;
+    if (context.kind === "revision" && context.revision !== null) {
+      if (context.locale === d.locale) {
+        setSelectedReviewRev(context.revision);
+        setSelectedReviewView("full");
+        setLocalHighlight(
+          issue.blockId
+            ? {
+                blockId: issue.blockId,
+                inline: inlineType
+                  ? {
+                      referenceType: inlineType,
+                      targetId: issue.targetId,
+                      anchor: issue.anchor ?? null,
+                    }
+                  : null,
+              }
+            : null,
+        );
+        setViewMode("review");
+        if (properties.drawer) properties.close();
+        return;
+      }
+      onSwitchLocale?.(context.locale, {
+        blockId: issue.blockId || undefined,
+        referenceType: inlineType,
+        targetId: inlineType ? issue.targetId : undefined,
+        anchor: inlineType ? issue.anchor : undefined,
+        reviewMode: true,
+        revision: context.revision,
+        view: "full",
+      });
+      return;
+    }
+    onSwitchLocale?.(context.locale, {
+      blockId: issue.blockId || undefined,
+      referenceType: inlineType,
+      targetId: inlineType ? issue.targetId : undefined,
+      anchor: inlineType ? issue.anchor : undefined,
+    });
+  };
+  const resolveEntryTitle = (entry: CurrentDraftPanelEntry): string => {
+    if (entry.issue?.reason === "target_unavailable") {
+      return "不可用或无权访问的目标";
+    }
+    if (entry.issue?.targetTitle?.trim()) {
+      return entry.issue.targetTitle.trim();
+    }
+    if (entry.kind === "external_link") {
+      return entry.targetId;
+    }
+    if (entry.kind === "block_link") {
+      return entry.targetId ? `页内锚点 #${entry.targetId}` : "页内锚点";
+    }
+    if (entry.kind === "embed") {
+      return entry.draftRef?.provider
+        ? `${entry.draftRef.provider}: ${entry.draftRef.resourceId ?? entry.targetId}`
+        : entry.targetId || "外部嵌入";
+    }
+    const lookupKey =
+      entry.kind === "image" ||
+      entry.kind === "attachment" ||
+      entry.kind === "asset_reference"
+        ? `asset:${entry.targetId}`
+        : entry.kind === "snippetRef" || entry.kind === "snippet_reference"
+          ? `snippet:${entry.targetId}`
+          : entry.kind === "documentRef" ||
+              entry.kind === "documentLink" ||
+              entry.kind === "document_reference"
+            ? `doc:${d.locale}:${entry.targetId}`
+            : entry.kind === "apiRef" || entry.kind === "api_reference"
+              ? `api:${entry.targetId}`
+              : "";
+    const resolved = lookupKey ? refTargetNames[lookupKey] : undefined;
+    if (resolved) {
+      return (entry.kind === "apiRef" || entry.kind === "api_reference") &&
+        entry.operationId
+        ? `${resolved} / ${entry.operationId}`
+        : resolved;
+    }
+    const status = lookupKey ? refTargetStatus[lookupKey] : undefined;
+    if (status === "loading") return "正在读取目标名称…";
+    if (status === "unavailable") return "未找到或无权访问的目标";
+    if (entry.draftRef?.linkText?.trim()) return entry.draftRef.linkText.trim();
+    return "未命名目标";
+  };
+  const openTargetResource = (
+    referenceType: string,
+    targetId: string,
+    anchor: string | null,
+    targetLocale: string,
+  ) => {
+    if (!targetId) return;
+    if (
+      referenceType === "documentRef" ||
+      referenceType === "documentLink" ||
+      referenceType === "document_reference"
+    ) {
+      void openReference(targetId, anchor ?? undefined, targetLocale);
+      return;
+    }
+    const targetHash = buildTargetResourceHash({
+      projectId,
+      referenceType,
+      targetId,
+      locale: targetLocale,
+      demo: s.service.demo,
+    });
+    if (targetHash) {
+      window.location.hash = targetHash;
     }
   };
   previewHost.current = {
@@ -1629,6 +1828,7 @@ function EditorWorkspace({
           setSelectedReviewRev(undefined);
           setSelectedBaseRev(undefined);
           setSelectedReviewView("diff");
+          setLocalHighlight(null);
           if (
             window.location.hash.includes("/review") ||
             window.location.hash.includes("mode=review")
@@ -2316,66 +2516,6 @@ function EditorWorkspace({
                 受众为内容分类，非 RBAC 访问权限
               </div>
             </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-muted-foreground block font-medium">
-                  适用产品版本
-                </label>
-                {s.writable && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    disabled={s.busy}
-                    className="text-[11px] text-primary hover:underline disabled:opacity-40"
-                    onClick={() => setModal("version_picker")}
-                  >
-                    + 添加版本
-                  </Button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {s.draft.applicableProductVersionIds.length === 0 ? (
-                  <span className="text-muted-foreground text-xs italic">
-                    未指定适用版本
-                  </span>
-                ) : (
-                  s.draft.applicableProductVersionIds.map((vid) => {
-                    const ver = (s.snapshot.availableVersions ?? []).find(
-                      (v) => v.versionId === vid,
-                    );
-                    const label = ver ? ver.key : vid;
-                    return (
-                      <span
-                        key={vid}
-                        className="inline-flex items-center bg-muted text-foreground px-2 py-0.5 rounded text-xs border border-border font-mono"
-                      >
-                        {label}
-                        {s.writable && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            disabled={s.busy}
-                            aria-label={`移除版本 ${label}`}
-                            className="ml-1.5 h-auto p-0.5 text-muted-foreground hover:text-destructive-surface-foreground disabled:opacity-40"
-                            onClick={() => {
-                              s.removeApplicableProductVersion(vid);
-                              refresh();
-                            }}
-                          >
-                            <EditorIcon name="x" size={10} />
-                          </Button>
-                        )}
-                      </span>
-                    );
-                  })
-                )}
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                产品默认版本仅影响新建文档初始值，不更改既有适用版本
-              </div>
-            </div>
           </div>
 
           {/* SECTION 4: 治理与复审（P8-T001） */}
@@ -2620,12 +2760,50 @@ function EditorWorkspace({
             </div>
           </div>
 
-          {/* SECTION 5: 依赖健康（P8-T002） */}
+          {/* SECTION 4: 正文引用与健康（合并依赖健康与当前草稿引用清单） */}
           <div className="h-px bg-border mb-6" />
-          <div className="space-y-3 mb-6 text-xs" aria-label="依赖健康">
-            <div className="flex items-start justify-between gap-2">
-              <span className="editor-properties-label">依赖健康</span>
-              <div className="flex flex-wrap justify-end gap-1">
+          <div
+            className="space-y-3 mb-6 text-xs min-w-0"
+            aria-label="正文引用与健康"
+            data-testid="editor-references-health"
+          >
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="editor-properties-label">正文引用与健康</span>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="引用与依赖检测说明"
+                      title="引用与依赖检测说明"
+                      className="size-5 text-muted-foreground hover:text-foreground"
+                    >
+                      <ConsoleIcon name="help_outline" size={13} />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    className="w-72 space-y-2 p-3 text-[11px] leading-relaxed text-muted-foreground"
+                  >
+                    <p className="font-medium text-foreground">
+                      检测范围与产品规则
+                    </p>
+                    <p>
+                      仅只读检测当前各语言草稿与当前审核中/已批准
+                      Revision；不改变编校状态，也不会自动修复引用。
+                    </p>
+                    <p>
+                      线上站点（Publication）使用发布时固定的不可变快照，当前引用变化不会影响已发布站点。外链不做联网探测。
+                    </p>
+                    <p>
+                      复用片段（Snippet）固定在精确已批准修订；显式升级只修改当前草稿并需重新提审。
+                    </p>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
                 {healthState === "ready" && health && (
                   <>
                     {health.summary.broken > 0 ? (
@@ -2644,23 +2822,32 @@ function EditorWorkspace({
                     )}
                   </>
                 )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="重新检测依赖健康"
+                  title="重新检测"
+                  disabled={healthState === "loading" || healthRefreshing}
+                  className="size-5 text-muted-foreground hover:text-foreground"
+                  onClick={() => setHealthAttempt((value) => value + 1)}
+                >
+                  <ConsoleIcon name="refresh" size={13} />
+                </Button>
               </div>
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              仅检测当前草稿与当前 Revision；线上 Publication
-              使用固定快照，当前引用漂移不会判坏或追写旧快照。外链不做联网探测。
-            </p>
+
             {healthState === "loading" && (
               <div role="status" className="text-[11px] text-muted-foreground">
-                正在检测正文引用…
+                正在检测依赖健康…
               </div>
             )}
             {healthState === "error" && (
               <div
                 role="alert"
-                className="flex items-center gap-2 text-[11px] text-destructive-surface-foreground"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-2 text-[11px] text-destructive-surface-foreground"
               >
-                依赖健康检测暂不可用。
+                <span>依赖健康检测暂不可用。</span>
                 <Button
                   variant="ghost"
                   size="xs"
@@ -2672,292 +2859,684 @@ function EditorWorkspace({
                 </Button>
               </div>
             )}
-            {healthState === "ready" && health && (
-              <div className="space-y-2">
-                <div className="text-[11px] text-muted-foreground">
-                  共检测 {health.summary.references} 处引用 · 坏链{" "}
-                  {health.summary.broken} · 外链未校验{" "}
-                  {health.summary.unverified}
+
+            {healthState === "ready" &&
+              otherBrokenCount > 0 &&
+              refPanelTab === "current" && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-surface/40 px-2.5 py-1.5 text-[11px] text-destructive-surface-foreground">
+                  <span className="min-w-0 break-words">
+                    其他语言或修订有 {otherBrokenCount} 处坏链
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="shrink-0 text-primary underline"
+                    onClick={() => setRefPanelTab("other")}
+                  >
+                    查看详情 →
+                  </Button>
                 </div>
-                <div className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
-                  {health.contexts.map((context) => (
-                    <span
-                      key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
-                      className="rounded bg-muted px-1.5 py-0.5"
-                    >
-                      {healthContextLabel(context)}
+              )}
+
+            <Tabs
+              value={refPanelTab}
+              onValueChange={(value) =>
+                setRefPanelTab(value === "other" ? "other" : "current")
+              }
+              className="gap-2.5 min-w-0"
+            >
+              <TabsList
+                aria-label="引用查看范围"
+                className="grid h-auto w-full grid-cols-2 p-0.5"
+              >
+                <TabsTrigger
+                  value="current"
+                  className="h-auto px-2 py-1 text-[11px] min-w-0"
+                >
+                  <span className="truncate">草稿 · {d.locale}</span>
+                  {currentDraftPanel.brokenCount > 0 ? (
+                    <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 text-[10px] text-destructive-surface-foreground">
+                      {currentDraftPanel.brokenCount}
                     </span>
-                  ))}
-                </div>
-                {health.contexts.every(
-                  (context) => context.issues.length === 0,
-                ) ? (
-                  <div className="text-muted-foreground text-xs italic">
-                    当前草稿与当前 Revision 的引用均可解析
+                  ) : (
+                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                      ({currentDraftPanel.entries.length})
+                    </span>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="other"
+                  className="h-auto px-2 py-1 text-[11px] min-w-0"
+                >
+                  <span className="truncate">其他版本</span>
+                  {otherBrokenCount > 0 ? (
+                    <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 text-[10px] text-destructive-surface-foreground">
+                      {otherBrokenCount} 异常
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                      ({otherHealthContexts.length})
+                    </span>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="current" className="space-y-2 min-w-0 mt-0">
+                {currentDraftPanel.entries.length === 0 &&
+                currentDraftPanel.externalLinks.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+                    当前草稿中暂无引用，也未发现异常引用
                   </div>
                 ) : (
-                  health.contexts
-                    .filter((context) => context.issues.length > 0)
-                    .map((context) => (
-                      <div
-                        key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
-                        className="space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between text-[11px] font-medium text-foreground">
-                          <span>{healthContextLabel(context)}</span>
-                          <span className="text-muted-foreground">
-                            {context.summary.broken} 坏链
+                  <>
+                    {currentDraftPanel.entries.map((entry) => {
+                      const issue = entry.issue;
+                      const ref = entry.draftRef;
+                      const masked = issue?.reason === "target_unavailable";
+                      const broken = entry.status === "broken";
+                      const title = resolveEntryTitle(entry);
+                      const excerpt = !masked
+                        ? issue?.blockExcerpt?.trim() ||
+                          ref?.blockExcerpt?.trim() ||
+                          ""
+                        : "";
+                      const iconName =
+                        referenceKindIcon[entry.kind] ?? "file-text";
+                      const typeLabel = healthReferenceLabel(entry.kind);
+                      const targetHref =
+                        !masked && entry.targetId
+                          ? buildTargetResourceHash({
+                              projectId,
+                              referenceType: entry.kind,
+                              targetId: entry.targetId,
+                              locale: d.locale,
+                              demo: s.service.demo,
+                            })
+                          : null;
+                      const canOpenDocument =
+                        !masked &&
+                        Boolean(entry.targetId) &&
+                        (entry.kind === "documentRef" ||
+                          entry.kind === "documentLink" ||
+                          entry.kind === "document_reference");
+                      const externalHref =
+                        entry.kind === "external_link"
+                          ? safeExternalHref(entry.targetId)
+                          : null;
+                      const showIdToggle =
+                        !masked &&
+                        (Boolean(entry.targetId) || Boolean(entry.blockId));
+                      const idExpanded = Boolean(expandedRefIds[entry.key]);
+
+                      const snippetApprovedRevs =
+                        ref?.kind === "snippetRef" && ref.targetId
+                          ? snippetApproved[ref.targetId]
+                          : undefined;
+                      const snippetPinned = ref?.snippetRevision ?? 1;
+                      const snippetLatest =
+                        snippetApprovedRevs && snippetApprovedRevs.length > 0
+                          ? Math.max(...snippetApprovedRevs)
+                          : null;
+                      const snippetUpgradeable =
+                        snippetLatest !== null && snippetLatest > snippetPinned;
+
+                      return (
+                        <div
+                          key={entry.key}
+                          data-block-id={entry.blockId || undefined}
+                          className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-xs ${
+                            broken
+                              ? "border-destructive-border bg-destructive-surface/30"
+                              : "border-border bg-muted/40"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2 min-w-0">
+                            <span className="inline-flex items-center gap-1 font-medium text-muted-foreground min-w-0">
+                              <EditorIcon
+                                name={iconName}
+                                size={13}
+                                className="shrink-0"
+                              />
+                              <span className="truncate">{typeLabel}</span>
+                            </span>
+                            {broken && issue ? (
+                              <span className="shrink-0 rounded-full bg-destructive-surface px-1.5 py-0.5 text-[10px] font-medium text-destructive-surface-foreground border border-destructive-border">
+                                {healthReasonLabel(issue.reason, d.locale)}
+                              </span>
+                            ) : snippetUpgradeable ? (
+                              <span className="shrink-0 rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-surface-foreground border border-warning-border">
+                                有新修订 #{snippetLatest}
+                              </span>
+                            ) : healthState === "ready" ? (
+                              <span className="shrink-0 rounded-full bg-success-surface px-1.5 py-0.5 text-[10px] font-medium text-success-surface-foreground border border-success-border">
+                                正常
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div className="font-medium text-foreground break-words line-clamp-2">
+                            {title}
+                          </div>
+
+                          {ref?.kind === "image" && (
+                            <div className="text-[11px] text-muted-foreground break-words">
+                              AltText：
+                              {ref.altText === undefined
+                                ? "继承素材默认"
+                                : ref.altText === ""
+                                  ? "装饰图片 (留空)"
+                                  : `「${ref.altText}」`}
+                            </div>
+                          )}
+
+                          {ref?.kind === "snippetRef" && (
+                            <div className="text-[11px] text-muted-foreground">
+                              固定已批准修订 #{snippetPinned}
+                              {snippetLatest !== null &&
+                                !snippetUpgradeable &&
+                                "（已是最新）"}
+                            </div>
+                          )}
+
+                          {excerpt && (
+                            <div className="text-[11px] text-muted-foreground break-words line-clamp-2">
+                              位于：「{excerpt}」
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+                            {entry.blockId && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                onClick={() =>
+                                  locateInCurrentDraft(entry.blockId)
+                                }
+                              >
+                                <ConsoleIcon name="search" size={12} />
+                                定位正文
+                              </Button>
+                            )}
+                            {canOpenDocument && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                onClick={() =>
+                                  openTargetResource(
+                                    entry.kind,
+                                    entry.targetId,
+                                    entry.anchor,
+                                    d.locale,
+                                  )
+                                }
+                              >
+                                <ConsoleIcon name="open_in_new" size={12} />
+                                打开目标
+                              </Button>
+                            )}
+                            {targetHref && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                onClick={() =>
+                                  openTargetResource(
+                                    entry.kind,
+                                    entry.targetId,
+                                    entry.anchor,
+                                    d.locale,
+                                  )
+                                }
+                              >
+                                <ConsoleIcon name="open_in_new" size={12} />
+                                {entry.kind === "snippetRef" ||
+                                entry.kind === "snippet_reference"
+                                  ? "查看片段"
+                                  : entry.kind === "apiRef" ||
+                                      entry.kind === "api_reference"
+                                    ? "查看接口"
+                                    : "打开素材库"}
+                              </Button>
+                            )}
+                            {externalHref && (
+                              <a
+                                href={externalHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] text-primary hover:underline"
+                              >
+                                <ConsoleIcon name="open_in_new" size={12} />
+                                访问外链
+                              </a>
+                            )}
+                            {s.writable && ref?.kind === "image" && (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  type="button"
+                                  disabled={s.busy}
+                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                  onClick={() => {
+                                    setSelectedRef(ref.rawNode);
+                                    setAssetPickerMode("replace");
+                                  }}
+                                >
+                                  更换素材
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  type="button"
+                                  disabled={s.busy}
+                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                  onClick={() => {
+                                    setSelectedRef(ref.rawNode);
+                                    setModal("edit_reference");
+                                  }}
+                                >
+                                  编辑 AltText
+                                </Button>
+                              </>
+                            )}
+                            {s.writable && ref?.kind === "snippetRef" && (
+                              <>
+                                {snippetUpgradeable &&
+                                  snippetLatest !== null && (
+                                    <Button
+                                      variant="ghost"
+                                      size="xs"
+                                      type="button"
+                                      disabled={s.busy}
+                                      data-testid={`snippet-upgrade-${ref.blockId}`}
+                                      className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline disabled:opacity-40"
+                                      onClick={() =>
+                                        updateSnippetRefRevision(
+                                          ref.blockId,
+                                          snippetLatest,
+                                        )
+                                      }
+                                    >
+                                      升级到 #{snippetLatest}
+                                    </Button>
+                                  )}
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  type="button"
+                                  disabled={s.busy}
+                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                  onClick={() => {
+                                    setSelectedRef(ref.rawNode);
+                                    setModal("edit_reference");
+                                  }}
+                                >
+                                  切换修订
+                                </Button>
+                              </>
+                            )}
+                            {showIdToggle && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                aria-expanded={idExpanded}
+                                onClick={() => toggleRefIdDetails(entry.key)}
+                                className="ml-auto h-auto px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:underline"
+                              >
+                                {idExpanded ? "收起 ID" : "ID"}
+                              </Button>
+                            )}
+                          </div>
+
+                          {showIdToggle && idExpanded && (
+                            <div className="space-y-1 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground">
+                              {entry.targetId &&
+                                entry.kind !== "external_link" && (
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="shrink-0">目标 ID</span>
+                                    <CopyableId
+                                      value={entry.targetId}
+                                      label="目标 ID"
+                                      truncate={{ head: 6, tail: 4 }}
+                                    />
+                                  </div>
+                                )}
+                              {entry.blockId && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="shrink-0">所在块 ID</span>
+                                  <CopyableId
+                                    value={entry.blockId}
+                                    label="块 ID"
+                                    truncate={{ head: 6, tail: 4 }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {currentDraftPanel.externalLinks.length > 0 && (
+                      <div className="rounded-lg border border-border bg-muted/20 p-2 text-[11px]">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          aria-expanded={externalLinksExpanded}
+                          onClick={() =>
+                            setExternalLinksExpanded((prev) => !prev)
+                          }
+                          className="flex h-auto w-full items-center justify-between gap-2 px-0 py-0.5 text-left text-[11px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                        >
+                          <span>
+                            外部链接（未联网校验 ·{" "}
+                            {currentDraftPanel.externalLinks.length} 条）
+                          </span>
+                          <ConsoleIcon
+                            name={
+                              externalLinksExpanded
+                                ? "expand_less"
+                                : "expand_more"
+                            }
+                            size={14}
+                          />
+                        </Button>
+                        {externalLinksExpanded && (
+                          <ul className="mt-2 space-y-1.5">
+                            {currentDraftPanel.externalLinks.map((ext) => {
+                              const href = safeExternalHref(ext.targetId);
+                              return (
+                                <li
+                                  key={ext.key}
+                                  className="min-w-0 rounded border border-border/60 bg-background p-2 space-y-1"
+                                >
+                                  <div className="break-all line-clamp-2 font-medium text-foreground">
+                                    {ext.targetId}
+                                  </div>
+                                  {ext.issue?.blockExcerpt && (
+                                    <div className="break-words line-clamp-2 text-[10px] text-muted-foreground">
+                                      位于：「{ext.issue.blockExcerpt}」
+                                    </div>
+                                  )}
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {ext.blockId && (
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                        onClick={() =>
+                                          locateInCurrentDraft(ext.blockId)
+                                        }
+                                      >
+                                        定位正文
+                                      </Button>
+                                    )}
+                                    {href && (
+                                      <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                      >
+                                        <ConsoleIcon
+                                          name="open_in_new"
+                                          size={11}
+                                        />
+                                        访问外链
+                                      </a>
+                                    )}
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </TabsContent>
+              <TabsContent value="other" className="space-y-2.5 min-w-0 mt-0">
+                {healthState !== "ready" ? (
+                  <div className="text-[11px] text-muted-foreground">
+                    {healthState === "loading"
+                      ? "正在加载其他语言及修订的检测结果…"
+                      : "依赖健康检测失败，请重试后查看其他版本。"}
+                  </div>
+                ) : otherHealthContexts.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+                    暂无其他语言变体或已提交修订
+                  </div>
+                ) : (
+                  otherHealthContexts.map((context) => {
+                    const contextKey = `${context.kind}-${context.locale}-${context.revision ?? ""}`;
+                    return (
+                      <div key={contextKey} className="space-y-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-foreground">
+                          <span className="truncate">
+                            {healthContextLabel(context)}
+                          </span>
+                          <span
+                            className={
+                              context.summary.broken > 0
+                                ? "shrink-0 text-destructive-surface-foreground"
+                                : "shrink-0 text-muted-foreground"
+                            }
+                          >
+                            {context.summary.broken > 0
+                              ? `${context.summary.broken} 处坏链`
+                              : `共 ${context.summary.references} 处 · 正常`}
                             {context.summary.unverified > 0
                               ? ` · ${context.summary.unverified} 未校验`
                               : ""}
                           </span>
                         </div>
-                        <ul className="space-y-1.5">
-                          {context.issues.map((issue) => {
-                            const masked =
-                              issue.reason === "target_unavailable";
-                            const targetLabel = masked
-                              ? "不可用或无权访问的目标"
-                              : issue.targetTitle?.trim() ||
-                                (issue.referenceType === "external_link"
-                                  ? issue.targetId
-                                  : formatTruncatedId(issue.targetId));
-                            const excerpt = !masked
-                              ? issue.blockExcerpt?.trim() || ""
-                              : "";
-                            return (
-                              <li
-                                key={issue.pointer}
-                                className="rounded-lg border border-border bg-muted/40 p-2 text-[11px]"
-                                data-block-id={issue.blockId}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span
-                                    className={
-                                      issue.status === "broken"
-                                        ? "font-medium text-destructive-surface-foreground"
-                                        : "font-medium text-muted-foreground"
-                                    }
-                                  >
-                                    {healthReasonLabel[issue.reason] ??
-                                      issue.reason}
-                                  </span>
-                                  <span className="text-muted-foreground">
-                                    {healthReferenceLabel[
-                                      issue.referenceType
-                                    ] ?? issue.referenceType}
-                                  </span>
-                                </div>
-                                <div className="mt-1 truncate font-medium text-foreground">
-                                  {targetLabel}
-                                </div>
-                                {excerpt && (
-                                  <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                                    「{excerpt}」
-                                  </div>
-                                )}
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                                  {!masked &&
-                                    issue.referenceType !== "external_link" &&
-                                    issue.targetId && (
-                                      <CopyableId
-                                        value={issue.targetId}
-                                        label="目标 ID"
-                                        truncate={{ head: 6, tail: 4 }}
+                        {context.issues.length === 0 ? (
+                          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                            该版本引用均可解析
+                          </div>
+                        ) : (
+                          <ul className="space-y-1.5">
+                            {context.issues.map((issue) => {
+                              const masked =
+                                issue.reason === "target_unavailable";
+                              const targetLabel = masked
+                                ? "不可用或无权访问的目标"
+                                : issue.targetTitle?.trim() ||
+                                  refTargetNames[
+                                    `doc:${context.locale}:${issue.targetId}`
+                                  ] ||
+                                  refTargetNames[
+                                    `doc:${d.locale}:${issue.targetId}`
+                                  ] ||
+                                  (issue.referenceType === "external_link"
+                                    ? issue.targetId
+                                    : "未命名目标");
+                              const excerpt = !masked
+                                ? issue.blockExcerpt?.trim() || ""
+                                : "";
+                              const issueKey = `${contextKey}:${issue.pointer}`;
+                              const idExpanded = Boolean(
+                                expandedRefIds[issueKey],
+                              );
+                              const canOpenTarget =
+                                !masked &&
+                                Boolean(issue.targetId) &&
+                                (issue.referenceType === "document_reference" ||
+                                  buildTargetResourceHash({
+                                    projectId,
+                                    referenceType: issue.referenceType,
+                                    targetId: issue.targetId,
+                                    locale: context.locale,
+                                    demo: s.service.demo,
+                                  }) !== null);
+                              const showIdToggle =
+                                !masked &&
+                                (Boolean(issue.targetId) ||
+                                  Boolean(issue.blockId));
+
+                              return (
+                                <li
+                                  key={issue.pointer}
+                                  data-block-id={issue.blockId}
+                                  className={`min-w-0 rounded-lg border p-2.5 space-y-1.5 text-[11px] ${
+                                    issue.status === "broken"
+                                      ? "border-destructive-border bg-destructive-surface/30"
+                                      : "border-border bg-muted/40"
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2 min-w-0">
+                                    <span className="inline-flex items-center gap-1 text-muted-foreground min-w-0">
+                                      <EditorIcon
+                                        name={
+                                          referenceKindIcon[
+                                            issue.referenceType
+                                          ] ?? "file-text"
+                                        }
+                                        size={12}
+                                        className="shrink-0"
                                       />
-                                    )}
-                                  {issue.blockId ? (
-                                    <CopyableId
-                                      value={issue.blockId}
-                                      label="块 ID"
-                                      truncate={{ head: 6, tail: 4 }}
-                                    />
-                                  ) : (
-                                    <span className="truncate font-mono">
-                                      {issue.pointer}
+                                      <span className="truncate">
+                                        {healthReferenceLabel(
+                                          issue.referenceType,
+                                        )}
+                                      </span>
                                     </span>
+                                    <span
+                                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium border ${
+                                        issue.status === "broken"
+                                          ? "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                                          : "border-border bg-muted text-muted-foreground"
+                                      }`}
+                                    >
+                                      {healthReasonLabel(
+                                        issue.reason,
+                                        context.locale,
+                                      )}
+                                    </span>
+                                  </div>
+
+                                  <div className="font-medium text-foreground break-words line-clamp-2">
+                                    {targetLabel}
+                                  </div>
+
+                                  {excerpt && (
+                                    <div className="text-[10px] text-muted-foreground break-words line-clamp-2">
+                                      位于：「{excerpt}」
+                                    </div>
                                   )}
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
+
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="xs"
+                                      className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                      onClick={() =>
+                                        locateInOtherContext(context, issue)
+                                      }
+                                    >
+                                      <ConsoleIcon name="search" size={12} />
+                                      {context.kind === "revision"
+                                        ? `查看修订 #${context.revision}`
+                                        : issue.blockId
+                                          ? `切到 ${context.locale} 并定位`
+                                          : `切到 ${context.locale}`}
+                                    </Button>
+                                    {canOpenTarget && (
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                        onClick={() =>
+                                          openTargetResource(
+                                            issue.referenceType,
+                                            issue.targetId,
+                                            issue.anchor,
+                                            context.locale,
+                                          )
+                                        }
+                                      >
+                                        <ConsoleIcon
+                                          name="open_in_new"
+                                          size={12}
+                                        />
+                                        打开目标
+                                      </Button>
+                                    )}
+                                    {showIdToggle && (
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-expanded={idExpanded}
+                                        onClick={() =>
+                                          toggleRefIdDetails(issueKey)
+                                        }
+                                        className="ml-auto h-auto px-1 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:underline"
+                                      >
+                                        {idExpanded ? "收起 ID" : "ID"}
+                                      </Button>
+                                    )}
+                                  </div>
+
+                                  {showIdToggle && idExpanded && (
+                                    <div className="space-y-1 border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground">
+                                      {issue.targetId &&
+                                        issue.referenceType !==
+                                          "external_link" && (
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="shrink-0">
+                                              目标 ID
+                                            </span>
+                                            <CopyableId
+                                              value={issue.targetId}
+                                              label="目标 ID"
+                                              truncate={{ head: 6, tail: 4 }}
+                                            />
+                                          </div>
+                                        )}
+                                      {issue.blockId && (
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span className="shrink-0">
+                                            所在块 ID
+                                          </span>
+                                          <CopyableId
+                                            value={issue.blockId}
+                                            label="块 ID"
+                                            truncate={{ head: 6, tail: 4 }}
+                                          />
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
                         {context.issuesTruncated && (
                           <div className="text-[11px] text-warning-surface-foreground">
                             仅显示前 200 条，计数仍为完整结果。
                           </div>
                         )}
                       </div>
-                    ))
+                    );
+                  })
                 )}
-              </div>
-            )}
-            <div className="text-[11px] text-muted-foreground">
-              检测只读：不改变编校状态、Revision、审核判定或当前线上
-              Publication，也不会自动修复引用。
-            </div>
-          </div>
+              </TabsContent>
+            </Tabs>
 
-          {/* SECTION 4: 文档内合法引用与发布引用 */}
-          <div className="h-px bg-border mb-6" />
-          <div className="space-y-3 mb-6 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="editor-properties-label">文档内合法引用</span>
-              <span className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                精确绑定
-              </span>
-            </div>
-            <div className="space-y-2">
-              {documentReferences.length === 0 ? (
-                <div className="text-muted-foreground text-xs italic">
-                  正文中暂无资源引用
-                </div>
-              ) : (
-                documentReferences.map((ref, idx) => {
-                  const meta =
-                    referenceTypeMeta[ref.type] ?? externalReferenceMeta;
-                  return (
-                    <div
-                      key={ref.id ?? idx}
-                      className="p-2.5 rounded-lg border border-border bg-muted/40 space-y-1 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                          <EditorIcon
-                            name={meta.icon}
-                            size={13}
-                            className="text-muted-foreground"
-                          />
-                          {meta.label}
-                        </span>
-                        {s.writable && ref.type !== "documentRef" && (
-                          <div className="flex items-center gap-2">
-                            {ref.type === "image" && (
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                type="button"
-                                disabled={s.busy}
-                                className="text-[11px] text-primary hover:underline disabled:opacity-40"
-                                onClick={() => {
-                                  setSelectedRef(ref);
-                                  setAssetPickerMode("replace");
-                                }}
-                              >
-                                更换素材
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              type="button"
-                              disabled={s.busy}
-                              className="text-[11px] text-muted-foreground hover:underline disabled:opacity-40"
-                              onClick={() => {
-                                setSelectedRef(ref);
-                                setModal("edit_reference");
-                              }}
-                            >
-                              编辑引用
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                      {(() => {
-                        const rawTargetId =
-                          ref.assetId ??
-                          ref.snippetId ??
-                          ref.documentId ??
-                          ref.apiDefinitionId ??
-                          ref.resourceId ??
-                          ref.id ??
-                          "";
-                        const resolvedTitle = ref.assetId
-                          ? refTargetNames[`asset:${ref.assetId}`]
-                          : ref.snippetId
-                            ? refTargetNames[`snippet:${ref.snippetId}`]
-                            : ref.documentId
-                              ? refTargetNames[`doc:${ref.documentId}`]
-                              : ref.apiDefinitionId
-                                ? `${refTargetNames[`api:${ref.apiDefinitionId}`] ?? formatTruncatedId(ref.apiDefinitionId)} / ${ref.operationId ?? ""}`
-                                : ref.provider
-                                  ? `${ref.provider}: ${ref.resourceId ?? ref.id}`
-                                  : undefined;
-                        return (
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="truncate font-medium text-foreground">
-                              {resolvedTitle ?? formatTruncatedId(rawTargetId)}
-                            </span>
-                            {rawTargetId && (
-                              <CopyableId
-                                value={rawTargetId}
-                                label="引用目标 ID"
-                                truncate={{ head: 6, tail: 4 }}
-                              />
-                            )}
-                          </div>
-                        );
-                      })()}
-                      {ref.type === "image" && (
-                        <div className="text-[11px] text-muted-foreground">
-                          AltText:{" "}
-                          {ref.altText === undefined
-                            ? "继承素材默认 (未覆写)"
-                            : ref.altText === ""
-                              ? "显式留空 (装饰图片)"
-                              : `覆写: "${ref.altText}"`}
-                        </div>
-                      )}
-                      {ref.type === "snippetRef" && (
-                        <div className="text-[11px] text-muted-foreground space-y-1">
-                          <div>已批准修订 #{ref.revision ?? 1}</div>
-                          {(() => {
-                            const approved =
-                              ref.snippetId != null
-                                ? snippetApproved[ref.snippetId]
-                                : undefined;
-                            if (!approved || approved.length === 0) return null;
-                            const pinned = ref.revision ?? 1;
-                            const latest = Math.max(...approved);
-                            if (latest <= pinned)
-                              return (
-                                <div className="text-success-surface-foreground">
-                                  已是最新已批准修订
-                                </div>
-                              );
-                            return (
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="px-1 py-0.5 rounded bg-warning-surface text-warning-surface-foreground border border-warning-border font-medium">
-                                  #{pinned} 待升级（可用 #{latest}）
-                                </span>
-                                {s.writable && (
-                                  <Button
-                                    variant="ghost"
-                                    size="xs"
-                                    type="button"
-                                    disabled={s.busy}
-                                    data-testid={`snippet-upgrade-${ref.id ?? ""}`}
-                                    className="text-[11px] text-primary hover:underline disabled:opacity-40"
-                                    onClick={() =>
-                                      updateSnippetRefRevision(ref.id, latest)
-                                    }
-                                  >
-                                    显式升级到 #{latest}
-                                  </Button>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            <div className="text-[11px] text-muted-foreground leading-tight">
-              Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。
-            </div>
             <div className="pt-2 border-t border-border">
               <Button
                 variant="ghost"
@@ -3216,68 +3795,6 @@ function EditorWorkspace({
           }}
         />
       )}
-      {modal === "version_picker" &&
-        (() => {
-          const available = (s.snapshot.availableVersions ?? []).filter(
-            (v) => !s.draft.applicableProductVersionIds.includes(v.versionId),
-          );
-          return (
-            <ModalDialog
-              label="添加适用产品版本"
-              title="添加适用产品版本"
-              description="选择此文档适用的产品版本。修改适用版本随当前草稿保存。"
-              layout="panel"
-              size="md"
-              onClose={() => setModal(null)}
-              footer={
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setModal(null)}
-                >
-                  取消
-                </Button>
-              }
-            >
-              {available.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-[13px] text-muted-foreground">
-                  所有项目版本均已添加或暂无可用版本。
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {available.map((v) => (
-                    <div
-                      key={v.versionId}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-foreground">
-                          {v.key}
-                        </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {v.name} ({v.status})
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="xs"
-                        className="shrink-0"
-                        onClick={() => {
-                          s.addApplicableProductVersion(v.versionId);
-                          refresh();
-                          setModal(null);
-                        }}
-                      >
-                        添加
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ModalDialog>
-          );
-        })()}
       {modal === "edit_reference" &&
         selectedRef &&
         (() => {
@@ -3389,7 +3906,8 @@ function EditorWorkspace({
           }
         >
           <p className="text-[13px] leading-relaxed text-foreground">
-            目标缺少当前语言 {d.locale}。请选择要打开的版本。
+            目标文档缺少 {referenceLocales.requestedLocale}{" "}
+            语言版本。请选择要打开的已有语言版本：
           </p>
           <div className="flex flex-wrap gap-2">
             {referenceLocales.locales.map((locale) => (

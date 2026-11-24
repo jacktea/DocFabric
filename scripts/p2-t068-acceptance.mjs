@@ -3,7 +3,8 @@
 // for <CopyableId /> and UI ID denoising across TeamsHub, MembersPermissionsView,
 // SpaceContentStructureTab, SnippetManagementView, DocumentReferencePicker,
 // DocumentEditor, ApiDefinitionDetailView, IdentityIntegration,
-// ProjectSettingsView, OrganizationSettings, VersionManagementView, AssetManagementView.
+// ProjectSettingsView, OrganizationSettings, AssetManagementView (the
+// VersionManagementView coverage was retired with P2-E19/ADR-057).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -549,17 +550,6 @@ try {
       },
     }),
   });
-  const version1 = await apiJson(`/projects/${projectId}/versions`, {
-    method: "POST",
-    headers: { "Idempotency-Key": randomUUID() },
-    body: JSON.stringify({ key: "v1.0", name: "初始稳定版" }),
-  });
-  const v1Get = await api(`/versions/${version1.versionId}`);
-  await apiJson(`/versions/${version1.versionId}`, {
-    method: "PATCH",
-    headers: { "If-Match": v1Get.headers.get("ETag") },
-    body: JSON.stringify({ status: "archived" }),
-  });
   const asset = await apiJson(`/projects/${projectId}/assets`, {
     method: "POST",
     headers: { "Idempotency-Key": randomUUID() },
@@ -941,28 +931,8 @@ try {
   await assertAxeZero(page, "project-settings-pine-1440");
   markPass("PASS 7: ProjectSettingsView org name + <CopyableId /> & axe");
 
-  // 8. VersionManagementView: archived detail modal CopyableId
-  await page.goto(`${consoleOrigin}/#/project/${projectId}/versions`);
-  await page
-    .getByRole("heading", { name: "产品版本管理", exact: true })
-    .waitFor();
-  await page.getByRole("button", { name: "查看详情" }).first().click();
-  const verDialog = page.getByRole("dialog", { name: "版本详情 · v1.0" });
-  await verDialog.waitFor();
-  await assertCopyableIdWorks(
-    page,
-    verDialog,
-    version1.versionId,
-    "VersionManagementView detail",
-  );
-  await page.keyboard.press("Escape");
-  await verDialog.waitFor({ state: "hidden" });
-  await assertAxeZero(page, "versions-pine-1440");
-  markPass(
-    "PASS 8: VersionManagementView archived detail <CopyableId /> & axe",
-  );
-
-  // 9. AssetManagementView: inspector & version history SHA-256 CopyableId
+  // 9→8. AssetManagementView: inspector & version history SHA-256 CopyableId
+  // (the VersionManagementView section was retired with P2-E19/ADR-057)
   await page.goto(`${consoleOrigin}/#/project/${projectId}/assets`);
   await page.getByRole("heading", { name: "素材库", exact: true }).waitFor();
   await page.locator(`[data-asset-card="${asset.assetId}"]`).click();
@@ -985,7 +955,7 @@ try {
   await page.keyboard.press("Escape");
   await histDialog.waitFor({ state: "hidden" });
   await assertAxeZero(page, "assets-pine-1440");
-  markPass("PASS 9: AssetManagementView SHA-256 <CopyableId /> & axe");
+  markPass("PASS 8: AssetManagementView SHA-256 <CopyableId /> & axe");
 
   // 10. ApiDefinitionDetailView owner select + DocumentEditor owner select + DocumentReferencePicker
   await page.goto(
@@ -1049,7 +1019,7 @@ try {
     .catch(() => {});
   await page.waitForTimeout(300);
   markPass(
-    "PASS 10: DocumentEditor, DocumentReferencePicker & ApiDefinitionDetailView denoised & axe",
+    "PASS 9: DocumentEditor, DocumentReferencePicker & ApiDefinitionDetailView denoised & axe",
   );
 
   // 11. 4 themes + 390px responsive check on CopyableId & MembersPermissionsView
@@ -1071,7 +1041,7 @@ try {
     await assertAxeZero(page, `members-${theme}-390`);
   }
   markPass(
-    "PASS 11: 4 themes (pine/slate/warm/midnight) x 390px overflow=0 & axe=0",
+    "PASS 10: 4 themes (pine/slate/warm/midnight) x 390px overflow=0 & axe=0",
   );
 
   assert.deepEqual(

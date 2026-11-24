@@ -332,22 +332,6 @@ func (a *API) GetPublicationHealth(ctx context.Context, r coreapi.GetPublication
 	return a.projectOperation(ctx, "publication-health-get", r.SiteId, r)
 }
 
-func (a *API) ListProjectVersions(ctx context.Context, r coreapi.ListProjectVersionsRequestObject) (coreapi.ListProjectVersionsResponseObject, error) {
-	return a.projectOperation(ctx, "version-list", r.ProjectId, r)
-}
-
-func (a *API) CreateProjectVersion(ctx context.Context, r coreapi.CreateProjectVersionRequestObject) (coreapi.CreateProjectVersionResponseObject, error) {
-	return a.projectOperation(ctx, "version-create", r.ProjectId, r)
-}
-
-func (a *API) GetProjectVersion(ctx context.Context, r coreapi.GetProjectVersionRequestObject) (coreapi.GetProjectVersionResponseObject, error) {
-	return a.projectOperation(ctx, "version-get", r.VersionId, r)
-}
-
-func (a *API) UpdateProjectVersion(ctx context.Context, r coreapi.UpdateProjectVersionRequestObject) (coreapi.UpdateProjectVersionResponseObject, error) {
-	return a.projectOperation(ctx, "version-update", r.VersionId, r)
-}
-
 func (a *API) GetWorkingCopy(ctx context.Context, r coreapi.GetWorkingCopyRequestObject) (coreapi.GetWorkingCopyResponseObject, error) {
 	return a.projectOperation(ctx, "draft-get", r.DocumentId, r)
 }

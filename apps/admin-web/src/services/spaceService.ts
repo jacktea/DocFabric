@@ -1203,7 +1203,6 @@ function adaptSpaceTreeNode(
       approvedRevision: v.approvedRevision,
       reviewRevision: v.reviewRevision,
       audience: v.audience,
-      applicableProductVersionIds: v.applicableProductVersionIds,
     })),
   };
 }

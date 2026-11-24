@@ -1,5 +1,15 @@
 # Core HTTP protocol — P0-T010
 
+## P2-T080 — 产品版本退役契约收口（0.80.0）
+
+See [ADR-057](../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md), [Spec](../docs/design/retire-product-versions-spec.md) and [实施计划](../docs/plans/retire-product-versions-plan.md). OpenAPI `0.80.0`（186 操作）retires project-level `ProjectVersion` and all product-version applicability/filtering semantics across Core, Search, Events, Publications, and PostgreSQL:
+
+- **Endpoint & Schema Retirement**：删除 `listProjectVersions`、`createProjectVersion`（`GET/POST /projects/{projectId}/versions`）、`getProjectVersion`、`updateProjectVersion`（`GET/PATCH /versions/{versionId}`）、`ProjectVersion`、`ProjectVersionList`、`CreateProjectVersion`、`UpdateProjectVersion`、`VersionKey`、`VersionStatus`、`ProductVersionIds`、`VersionKeyProblem`（`409 VERSION_KEY_EXISTS`）与参数 `VersionId`。
+- **Field & Enum Cleanup**：从 `Project`/`UpdateProject` 移除 `defaultProductVersionId`；从 Document / FAQ / API Definition 全量读写 DTO 与 `ProjectSearchHit` 移除 `applicableProductVersionIds` 与 `applicableProductVersionKeys`；从 `SiteDraft`/`SiteSourceResolution`/`SiteNavigationResolution`/`searchProject` 移除 `productVersionId`；从 `LocaleResolution`/`SiteSourceFaqResolution`/`SiteSourceApiResolution`/`PublicationSnapshotSummary`/`PublicationSnapshotFaqSummary`/`PublicationSnapshotApiSummary` 移除 `excludedVersionMismatch`；从 `PublicationReferenceDiagnostic.reason` 移除 `version_excluded`，从 `SiteSourceApiEntry.excludedReason`/`NavigationUnusableReason` 移除 `version_mismatch`。
+- **Publication V3 & FAQ Payload V3**：新立 `schema-v3.json`（`schema: "publication", version: 3`，无 `productVersion`）与 `faq-payload-v3.schema.json`（`schema: "faq-payload", version: 3`，无 `applicableProductVersionIds`），保持 V1/V2/FAQ V1 逐字节不变供历史制品只读与回滚兼容。
+- **Core Events V1 & Search Projection Schema**：`api/events/change.schema.json` 移除 `version-create`、`version-update`（69 operations）与 `project_version`（40 kinds）；`packages/search-projection-schema` 全部 admin 文档与 `manifest.json` 移除 `applicableProductVersionIds`、`project_versions` 与 `project_version`。
+- **PostgreSQL Migration `0060_retire_product_versions.sql`**：原地清洗 `sites.draft`、`DROP COLUMN` 业务表版本列、重建无 `product_version_filter` 的 `search_query_metrics_reader_filters` 约束、删除 3 张版本表与 `core_version_status`（60 迁移 / 125 表 / 42 `z_core_change`），保留历史不可变 `publications.manifest`/`outbox_events`/`core_change_audit`。
+
 ## P2-T074 — 空间统一树、复制与多语言契约及 Collection 退役（0.79.0）
 
 See [ADR-056](../docs/adr/ADR-056-space-unified-tree-and-authoring.md), [Spec](../docs/design/space-unified-tree-spec.md) and [实施计划](../docs/plans/space-unified-tree-plan.md). OpenAPI `0.79.0`（190 操作 / 608 contract cases / 1351 protocol entries / 49 protocol sequences）retires the multi-parent Collection model without a compatibility layer and delivers the formal contract, migration `0059`, and Go/TS codegen foundation:

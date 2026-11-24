@@ -1002,7 +1002,6 @@ try {
       {
         title: "Deploy Guide 1 v2",
         audience: "Public",
-        applicableProductVersionIds: [],
         body: kdoc("deploy guide 1 v2 switched publication needle"),
         expectedApprovedRevision: 1,
       },
@@ -1073,7 +1072,6 @@ try {
         {
           title: "Deploy Guide 1 v2",
           audience: "Public",
-          applicableProductVersionIds: [],
           body: kdoc("working copy only needle never searchable"),
           expectedApprovedRevision: 2,
         },

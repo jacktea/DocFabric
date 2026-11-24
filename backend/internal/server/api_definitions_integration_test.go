@@ -53,9 +53,7 @@ func TestApiDefinitionIntegration(t *testing.T) {
  INSERT INTO users(id,display_name) VALUES('zapia','Admin'),('zapie','Editor'),('zapir','Reviewer'),('zapiv','Viewer'),('zapig','Org Only'),('zapif','Foreign');
  INSERT INTO organization_memberships VALUES('zapio','zapia','administrator'),('zapio','zapie','editor'),('zapio','zapir','reviewer'),('zapio','zapiv','viewer'),('zapio','zapig','administrator'),('zapifo','zapif','administrator');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('zapip','zapio','API Project','en','m1'),('zapip2','zapio','Second','en','m1'),('zapifp','zapifo','Foreign','en','m1');
- INSERT INTO project_memberships VALUES('zapip','zapia','administrator'),('zapip','zapie','editor'),('zapip','zapir','reviewer'),('zapip','zapiv','viewer'),('zapip2','zapia','administrator'),('zapifp','zapif','administrator');
- INSERT INTO project_versions(id,project_id,key,name) VALUES('zapiv1','zapip','v1','V1'),('zapiv2','zapip2','v2','V2');
- INSERT INTO project_versions(id,project_id,key,name) VALUES('zapifv','zapifp','fv','Foreign V');`)
+ INSERT INTO project_memberships VALUES('zapip','zapia','administrator'),('zapip','zapie','editor'),('zapip','zapir','reviewer'),('zapip','zapiv','viewer'),('zapip2','zapia','administrator'),('zapifp','zapif','administrator');`)
 	tokens := map[string]string{}
 	for _, u := range []string{"zapia", "zapie", "zapir", "zapiv", "zapig", "zapif"} {
 		token := "api-" + u + strings.Repeat("x", 40)
@@ -148,9 +146,10 @@ func TestApiDefinitionIntegration(t *testing.T) {
 	created := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-public-api"), createKey)
 	want(created, 201, "")
 	id := created.body["apiDefinitionId"].(string)
-	if fmt.Sprint(created.body["applicableProductVersionIds"]) != "[]" {
-		t.Fatalf("omitted product versions must stay empty: %v", created.body["applicableProductVersionIds"])
+	if _, has := created.body["applicableProductVersionIds"]; has {
+		t.Fatalf("unexpected retired product versions field: %v", created.body["applicableProductVersionIds"])
 	}
+	want(request(0, "createApiDefinition", "POST", base, "zapie", jsonOf(map[string]any{"slug": "retired-ver-api", "name": "Retired", "applicableProductVersionIds": []string{}}), key()), 422, "VALIDATION_FAILED")
 	if created.etag == "" {
 		t.Fatal("missing ETag")
 	}
@@ -175,15 +174,18 @@ func TestApiDefinitionIntegration(t *testing.T) {
 	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "No If-Match"}), nil), 428, "PRECONDITION_REQUIRED")
 	want(request(0, "updateApiDefinition", "PATCH", detail, "zapiv", jsonOf(map[string]any{"name": "Denied"}), map[string]string{"If-Match": created.etag}), 403, "FORBIDDEN")
 	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"slug": "changed"}), map[string]string{"If-Match": created.etag}), 422, "VALIDATION_FAILED")
-	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"applicableProductVersionIds": []string{"zapifv"}}), map[string]string{"If-Match": created.etag}), 422, "VALIDATION_FAILED")
+	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"applicableProductVersionIds": []string{}}), map[string]string{"If-Match": created.etag}), 422, "VALIDATION_FAILED")
 	// ETags bind the exact representation including the caller's authorization,
 	// so the reviewer obtains its own current ETag before writing.
 	reviewer := request(0, "getApiDefinition", "GET", detail, "zapir", "", nil)
 	want(reviewer, 200, "")
-	updated := request(0, "updateApiDefinition", "PATCH", detail, "zapir", jsonOf(map[string]any{"name": "AirPLM API v3", "applicableProductVersionIds": []string{"zapiv1"}}), map[string]string{"If-Match": reviewer.etag})
+	updated := request(0, "updateApiDefinition", "PATCH", detail, "zapir", jsonOf(map[string]any{"name": "AirPLM API v3"}), map[string]string{"If-Match": reviewer.etag})
 	want(updated, 200, "")
-	if fmt.Sprint(updated.body["applicableProductVersionIds"]) != "[zapiv1]" {
-		t.Fatalf("product version mapping not explicit: %v", updated.body["applicableProductVersionIds"])
+	if updated.body["name"] != "AirPLM API v3" {
+		t.Fatalf("API definition name not updated: %v", updated.body)
+	}
+	if _, has := updated.body["applicableProductVersionIds"]; has {
+		t.Fatalf("unexpected retired product versions field: %v", updated.body["applicableProductVersionIds"])
 	}
 	want(request(0, "updateApiDefinition", "PATCH", detail, "zapie", jsonOf(map[string]any{"name": "Stale"}), map[string]string{"If-Match": created.etag}), 412, "RESOURCE_CONFLICT")
 	want(request(0, "listApiDefinitionRevisions", "GET", detail+"/revisions?limit=10", "zapiv", "", nil), 200, "")

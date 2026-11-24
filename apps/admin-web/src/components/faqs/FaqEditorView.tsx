@@ -16,7 +16,6 @@ import { ModalDialog } from "../patterns/ModalDialog.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Button } from "@docfabric/ui/components/button";
-import { Checkbox } from "@docfabric/ui/components/checkbox";
 import { Input } from "@docfabric/ui/components/input";
 import { Label } from "@docfabric/ui/components/label";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
@@ -90,11 +89,6 @@ import {
   LOCALE_PRESETS,
 } from "../common/localeCatalog.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
-import {
-  FixtureProjectAdminService,
-  HttpProjectAdminService,
-  type CoreProjectVersion,
-} from "../../services/projectAdminService.ts";
 import "@docfabric/kdoc-editor/styles.css";
 
 const AUDIENCES = [
@@ -243,13 +237,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   );
   attachmentDisplay.current.assetService = assetService;
 
-  const adminService = useMemo(
-    () =>
-      demoMode
-        ? new FixtureProjectAdminService()
-        : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [demoMode],
-  );
   const [locale, setLocale] = useState(initialLocale);
   const [faq, setFaq] = useState<CoreFaq | null>(null);
   const [draft, setDraft] = useState<CoreFaqWorkingCopy | null>(null);
@@ -263,7 +250,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [allCategories, setAllCategories] = useState<
     Awaited<ReturnType<FaqService["listFaqCategories"]>>
   >([]);
-  const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [relatedDocs, setRelatedDocs] = useState<{
     loading: boolean;
     items: Awaited<ReturnType<FaqService["getFaqRelatedDocuments"]>>;
@@ -310,7 +296,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<FaqAnswer | null>(null);
   const [audience, setAudience] = useState<string>("Customer");
-  const [applicableVersions, setApplicableVersions] = useState<string[]>([]);
   const saveTimer = useRef<number | null>(null);
   const answerRef = useRef<FaqAnswer | null>(null);
   answerRef.current = answer;
@@ -364,14 +349,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         editorialTagged,
         revs,
         assignmentTagged,
-        versionRes,
         categoryRes,
       ] = await Promise.all([
         service.getFaqWorkingCopy(faqId, locale),
         service.getFaqEditorial(faqId, locale),
         service.listFaqRevisions(faqId, locale),
         service.getFaqCategoryAssignments(faqId),
-        adminService.listVersions(projectId),
         service.listFaqCategories(projectId),
       ]);
       setFaq(faqTagged.value);
@@ -381,10 +364,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       setRevisions(revs);
       setAssignments(assignmentTagged);
       setAllCategories(categoryRes);
-      setVersions(versionRes.items);
       setQuestion(draftTagged.value.question);
       setAudience(draftTagged.value.audience);
-      setApplicableVersions([...draftTagged.value.applicableProductVersionIds]);
       setAnswer(structuredClone(draftTagged.value.answer));
       setDirty(false);
       setSaveState("saved");
@@ -393,7 +374,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       savedSignatureRef.current = JSON.stringify([
         draftTagged.value.question,
         draftTagged.value.audience,
-        draftTagged.value.applicableProductVersionIds,
         draftTagged.value.answer,
       ]);
       setReloadToken((t) => t + 1);
@@ -446,7 +426,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           expectedApprovedRevision: draft.approvedRevision,
           question: questionRef.current.trim(),
           audience: audience as CoreFaqWorkingCopy["audience"],
-          applicableProductVersionIds: applicableVersions,
           answer: structuredClone(answerRef.current),
         },
         draftEtag,
@@ -456,7 +435,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       savedSignatureRef.current = JSON.stringify([
         saved.value.question,
         saved.value.audience,
-        saved.value.applicableProductVersionIds,
         saved.value.answer,
       ]);
       setSaveState("saved");
@@ -488,16 +466,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       );
       return null;
     }
-  }, [
-    applicableVersions,
-    audience,
-    draft,
-    draftEtag,
-    faqId,
-    locale,
-    refreshDerived,
-    service,
-  ]);
+  }, [audience, draft, draftEtag, faqId, locale, refreshDerived, service]);
 
   // Debounced autosave；冲突/错误态暂停（由用户显式处理）。
   useEffect(() => {
@@ -510,16 +479,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     return () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
     };
-  }, [
-    dirty,
-    answer,
-    question,
-    audience,
-    applicableVersions,
-    save,
-    saveState,
-    busy,
-  ]);
+  }, [dirty, answer, question, audience, save, saveState, busy]);
 
   const handleAnswerChange = useCallback(
     (next: FaqAnswer | null, invalid: string) => {
@@ -527,27 +487,19 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       if (!next) return;
       setAnswer(next);
       if (
-        JSON.stringify([
-          questionRef.current,
-          audience,
-          applicableVersions,
-          next,
-        ]) !== savedSignatureRef.current
+        JSON.stringify([questionRef.current, audience, next]) !==
+        savedSignatureRef.current
       )
         setDirty(true);
     },
-    [applicableVersions, audience],
+    [audience],
   );
 
   const updateQuestion = (value: string) => {
     setQuestion(value);
     if (
-      JSON.stringify([
-        value,
-        audience,
-        applicableVersions,
-        answerRef.current,
-      ]) !== savedSignatureRef.current
+      JSON.stringify([value, audience, answerRef.current]) !==
+      savedSignatureRef.current
     )
       setDirty(true);
   };
@@ -555,32 +507,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const updateAudience = (value: string) => {
     setAudience(value);
     if (
-      JSON.stringify([
-        questionRef.current,
-        value,
-        applicableVersions,
-        answerRef.current,
-      ]) !== savedSignatureRef.current
+      JSON.stringify([questionRef.current, value, answerRef.current]) !==
+      savedSignatureRef.current
     )
       setDirty(true);
-  };
-
-  const toggleVersion = (versionId: string) => {
-    setApplicableVersions((prev) => {
-      const next = prev.includes(versionId)
-        ? prev.filter((v) => v !== versionId)
-        : [...prev, versionId];
-      if (
-        JSON.stringify([
-          questionRef.current,
-          audience,
-          next,
-          answerRef.current,
-        ]) !== savedSignatureRef.current
-      )
-        setDirty(true);
-      return next;
-    });
   };
 
   // 提交审核：先冲刷待保存草稿，再用保存响应里的精确 wire token 冻结修订。
@@ -723,7 +653,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               },
             ],
           },
-          applicableProductVersionIds: applicableVersions,
         },
         idempotencyKey("faqlocale"),
       );
@@ -1335,31 +1264,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 ))}
               </SelectContent>
             </Select>
-            <div className="mt-2">
-              <span className="block text-[11px] text-muted-foreground mb-1">
-                适用产品版本
-              </span>
-              <div className="space-y-1">
-                {versions.map((v) => (
-                  <label
-                    key={v.versionId}
-                    className="flex items-center gap-2 text-[11px] text-foreground"
-                  >
-                    <Checkbox
-                      disabled={!writable || previewMode}
-                      checked={applicableVersions.includes(v.versionId)}
-                      onCheckedChange={() => toggleVersion(v.versionId)}
-                    />
-                    {v.name}（{v.key}）
-                  </label>
-                ))}
-                {versions.length === 0 && (
-                  <span className="text-[11px] text-muted-foreground">
-                    项目尚未定义产品版本
-                  </span>
-                )}
-              </div>
-            </div>
           </section>
 
           {/* 站点使用（P5-T004 前显式未接入） */}
@@ -2089,7 +1993,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     conflict.latestWorkingCopy.approvedRevision,
                   question: questionRef.current.trim(),
                   audience: audience as CoreFaqWorkingCopy["audience"],
-                  applicableProductVersionIds: applicableVersions,
                   answer: structuredClone(answerRef.current!),
                 },
                 conflict.latestETag,
@@ -2099,7 +2002,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               savedSignatureRef.current = JSON.stringify([
                 saved.value.question,
                 saved.value.audience,
-                saved.value.applicableProductVersionIds,
                 saved.value.answer,
               ]);
               setSaveState("saved");

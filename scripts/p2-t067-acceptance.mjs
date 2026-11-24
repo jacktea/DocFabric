@@ -215,8 +215,7 @@ function measureBundleStats(distPath) {
         name.startsWith("PageHeader-") ||
         name.startsWith("DocumentEditor-") ||
         name.startsWith("SiteManagementView-") ||
-        name.startsWith("UiShowcasePage-") ||
-        name.startsWith("VersionManagementView-")
+        name.startsWith("UiShowcasePage-")
       ) {
         keyChunks.push({ asset: name, rawBytes: buf.length, gzipBytes: gz });
       }
@@ -650,7 +649,6 @@ try {
       expectedApprovedRevision: docDraft2.approvedRevision ?? null,
       title: docDraft2.title,
       audience: docDraft2.audience,
-      applicableProductVersionIds: docDraft2.applicableProductVersionIds ?? [],
       body: kdocBody("联合验收标题", "工作副本草稿正文段落。"),
     }),
   });

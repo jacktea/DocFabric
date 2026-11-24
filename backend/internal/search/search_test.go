@@ -164,6 +164,9 @@ func TestClassificationMatchesManifest(t *testing.T) {
 	if _, ok := ClassifyAdmin("definitely_not_a_kind"); ok {
 		t.Fatal("unknown kinds must not classify")
 	}
+	if got := len(AdminFilterableAttributes); got != 9 {
+		t.Fatalf("expected 9 admin filterable attributes, got %d (%v)", got, AdminFilterableAttributes)
+	}
 	if !AdmittedTrigger("document_working_copy", "draft-save") {
 		t.Fatal("draft-save must be an admitted trigger")
 	}
@@ -276,10 +279,9 @@ func TestBuildAdminDocumentProjectsWorkingCopyTruth(t *testing.T) {
 		DocumentID: "getting-started", ProjectID: "airplm", SpaceID: "airplm-help",
 		OwnerUserID: &owner, Locale: "en", EditorialState: "draft",
 		Approved: &approved, WCVersion: "5f1c9a2b7d", Title: "Getting Started",
-		Audience:   "Public",
-		VersionIDs: []byte(`["airplm-v1"]`),
-		Body:       []byte(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Install the service"}]}]}`),
-		UpdatedAt:  time.Date(2026, 11, 2, 5, 12, 44, 123456000, time.UTC),
+		Audience:  "Public",
+		Body:      []byte(`{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Install the service"}]}]}`),
+		UpdatedAt: time.Date(2026, 11, 2, 5, 12, 44, 123456000, time.UTC),
 	}
 	document, err := BuildAdminDocument(truth)
 	if err != nil {

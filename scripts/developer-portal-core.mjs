@@ -369,7 +369,6 @@ try {
         slug: "airplm-users",
         name: "AirPLM Users API",
         description: "管理 AirPLM 用户与访问权限范围的示例契约。",
-        applicableProductVersionIds: [],
       }),
     }),
   );
@@ -397,7 +396,6 @@ try {
         slug: "empty-api",
         name: "Empty API",
         description: "无模型、无安全声明、无 server 的最小契约。",
-        applicableProductVersionIds: [],
       }),
     }),
   );

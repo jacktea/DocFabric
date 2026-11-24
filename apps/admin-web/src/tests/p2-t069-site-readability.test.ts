@@ -60,11 +60,7 @@ test("P2-T069: site preview, management, theme, sources and overview remove raw 
 
   const siteMgmt = readAdminSrc("components/sites/SiteManagementView.tsx");
   assert.match(siteMgmt, /<CopyableId\b/);
-  assert.match(siteMgmt, /resolvedProductVersion/);
-  assert.doesNotMatch(
-    siteMgmt,
-    /\["产品版本", selected\.value\.draft\.productVersionId \?\? "未设置"\]/,
-  );
+  assert.doesNotMatch(siteMgmt, /resolvedProductVersion/);
 
   const themeTab = readAdminSrc("components/sites/SiteThemeTab.tsx");
   assert.match(themeTab, /<CopyableId\b/);
@@ -74,12 +70,8 @@ test("P2-T069: site preview, management, theme, sources and overview remove raw 
   );
 
   const sourcesTab = readAdminSrc("components/sites/SiteSourcesTab.tsx");
-  assert.match(sourcesTab, /<CopyableId\b/);
-  assert.match(sourcesTab, /matchedVersion/);
-  assert.doesNotMatch(
-    sourcesTab,
-    /版本上下文：\$\{resolution\.productVersionId\}/,
-  );
+  assert.match(sourcesTab, /formatTruncatedId/);
+  assert.doesNotMatch(sourcesTab, /productVersionId/);
 
   const overview = readAdminSrc("components/overview/ProjectOverviewView.tsx");
   assert.match(overview, /<CopyableId\b/);

@@ -447,7 +447,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await open();
     await shot(
       "properties-panel",
-      "文档属性侧边栏：基础状态、空间不可变性、多集合归属与 Primary ★ 高亮、五类受众、适用产品版本标签及合法引用",
+      "文档属性侧边栏：基础状态、空间不可变性、多集合归属与 Primary ★ 高亮、五类受众及合法引用",
       "P2-T006-",
     );
 
@@ -459,19 +459,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
     await shot(
       "collection-picker",
       "集合选择弹窗：同空间可选集合过滤，原子更新归属",
-      "P2-T006-",
-    );
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(
-      () => document.querySelectorAll("dialog").length === 0,
-    );
-
-    // Version Picker modal
-    await page.getByRole("button", { name: "+ 添加版本" }).click();
-    await page.getByRole("dialog").waitFor();
-    await shot(
-      "version-picker",
-      "适用产品版本选择弹窗：项目版本维护与随草稿保存",
       "P2-T006-",
     );
     await page.keyboard.press("Escape");
@@ -926,106 +913,21 @@ export async function editorScreenshots(baseUrl, outputDir) {
       "PASS: P2-T010 snippet library, independent editor with freeze+approve, explicit consumer upgrade, and 768 responsive",
     );
 
-    // P2-T011: product version management + project settings (fixture mode)
+    // P2-T011 (post P2-E19): the version registry was retired; the settings
+    // journey keeps its dirty/cancel/save semantics via the project name
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
-    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
-    await page.getByText("产品版本列表（共 3 个版本）").waitFor();
-    await page.getByRole("row", { name: /v3\.0/ }).getByText("★ 是").waitFor();
-
-    // 1. Desktop version registry with status badges, default marker and
-    // the frozen semantics footer
-    await shot(
-      "version-registry-desktop",
-      "1440 产品版本管理主视图（独立分类维度、状态徽章、默认标记、架构与语义约定页脚）",
-      "P2-T011-",
-    );
-
-    // 2. Create drawer: immutable key hint, invalid shape guidance, then a
-    // duplicate-key 409 surfaced inline
-    await page.getByRole("button", { name: "新建产品版本" }).click();
-    await page.getByRole("dialog", { name: "新建产品版本" }).waitFor();
-    await page.getByLabel(/版本标识/).fill("bad key!");
-    await page.getByText(/形状要求/).waitFor();
-    await page.getByLabel(/显示名称/).fill("AirPLM 3.1 智造协同版");
-    await shot(
-      "version-create-drawer-key-hint",
-      "新建产品版本抽屉（key 创建后一键锁定、形状校验提示；无初始状态/站点关联/设为默认输入）",
-      "P2-T011-",
-    );
-    await page.getByLabel(/版本标识/).fill("v3.0");
-    await page.getByRole("button", { name: "确认创建" }).click();
-    await page.getByText(/版本标识已存在/).waitFor();
-    await shot(
-      "version-create-duplicate-409",
-      "同项目重名 key 的 409 VERSION_KEY_EXISTS 抽屉内联错误（跨项目重名合法）",
-      "P2-T011-",
-    );
-    await page.getByLabel(/版本标识/).fill("v3.1");
-    await page.getByRole("button", { name: "确认创建" }).click();
-    await page.getByText("产品版本 v3.1 已创建").waitFor();
-    await page
-      .getByRole("row", { name: /v3\.1/ })
-      .getByText("活跃支持")
-      .waitFor();
-
-    // 3. Default switch moves only the Project pointer
-    await page
-      .getByRole("row", { name: /v3\.1/ })
-      .getByRole("button", { name: "设为默认" })
-      .click();
-    await page.getByText("默认产品版本已切换为 v3.1").waitFor();
-    await page.getByRole("row", { name: /v3\.1/ }).getByText("★ 是").waitFor();
-    await shot(
-      "version-default-switched",
-      "设为默认仅切换 Project 默认指针（★ 标记移动；只影响后续新建，不改写既有适用范围）",
-      "P2-T011-",
-    );
-
-    // 4. One-way status advance then the frozen archived terminal
-    await page
-      .getByRole("row", { name: /v2\.1/ })
-      .getByRole("button", { name: "编辑" })
-      .click();
-    await page.getByRole("heading", { name: "编辑版本 · v2.1" }).waitFor();
-    await page.getByLabel("状态推进（单向）").selectOption("archived");
-    await shot(
-      "version-edit-one-way-status",
-      "版本编辑弹窗（key 不可变、状态仅单向推进；逆向流转与恢复不存在）",
-      "P2-T011-",
-    );
-    await page.getByRole("button", { name: "保存修改" }).click();
-    await page.getByText(/v2\.1 已归档：冻结终态/).waitFor();
-    await page
-      .getByRole("row", { name: /v2\.1/ })
-      .getByRole("button", { name: "查看详情" })
-      .click();
-    await page.getByText("版本详情 · v2.1").waitFor();
-    await page.getByText(/已归档为冻结终态/).waitFor();
-    await shot(
-      "version-archived-frozen-detail",
-      "已归档版本的冻结终态详情（一切写操作被拒绝，读取与既有引用保持有效）",
-      "P2-T011-",
-    );
-    await page.getByRole("button", { name: "关闭", exact: true }).click();
-
-    // 5. Project settings: dirty indicator, cancel restores, save persists
     await page.goto(`${baseUrl}/#/project/airplm/settings?demo=fixture`);
     await page.getByRole("heading", { name: "项目设置" }).waitFor();
-    await page
-      .getByLabel("切换默认产品版本")
-      .selectOption("version-airplm-v21");
+    await page.locator("#settings-project-name").fill("AirPLM 3.1 智造协同版");
     await page.getByText("未保存的更改").waitFor();
     await page.getByRole("button", { name: "取消" }).click();
     await page.getByText("未保存的更改").waitFor({ state: "hidden" });
-    await page
-      .getByLabel("切换默认产品版本")
-      .selectOption("version-airplm-v21");
+    await page.locator("#settings-project-name").fill("AirPLM 3.1 智造协同版");
     await page.getByRole("button", { name: "保存更改" }).click();
     await page.getByText("项目设置已保存").waitFor();
     await shot(
       "project-settings-saved",
-      "项目设置保存成功（Dirty/取消/保存一致；默认版本仅影响后续新建，改默认语言绝不修改已有文档变体）",
+      "项目设置保存成功（Dirty/取消/保存一致；默认语言仅影响后续新建，改默认语言绝不修改已有文档变体）",
       "P2-T011-",
     );
 
@@ -1050,25 +952,24 @@ export async function editorScreenshots(baseUrl, outputDir) {
       .getByRole("dialog", { name: "归档项目 AirPLM" })
       .waitFor({ state: "hidden" });
 
-    // 7. Responsive 768px version registry without horizontal overflow
+    // 7. Responsive 768px settings without horizontal overflow
     await page.setViewportSize({ width: 768, height: 1000 });
-    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
-    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
-    await page.getByText("产品版本列表（共 3 个版本）").waitFor();
+    await page.goto(`${baseUrl}/#/project/airplm/settings?demo=fixture`);
+    await page.getByRole("heading", { name: "项目设置" }).waitFor();
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
-      "768 version view must not have horizontal overflow",
+      "768 settings view must not have horizontal overflow",
     );
     await shot(
-      "version-responsive-768",
-      "768 移动端产品版本管理响应式自适应布局（横向滚动保护）",
+      "settings-responsive-768",
+      "768 移动端项目设置响应式自适应布局（横向滚动保护）",
       "P2-T011-",
     );
 
     console.log(
-      "PASS: P2-T011 version registry create/duplicate-409/default switch, one-way status freeze, settings dirty/cancel/save and archive confirmation, and 768 responsive",
+      "PASS: P2-T011 settings dirty/cancel/save round-trip, archive confirmation, and 768 responsive (version registry retired by P2-E19)",
     );
 
     // P2-T012: members & effective permissions (fixture mode mirrors the real
@@ -1180,64 +1081,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     // page.keyboard, never from screenshots).
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    // 1. Handwritten overlay keyboard convergence: the create-version drawer
-    //    (focus in, Tab cycle, Esc close, focus restore, aria error link).
-    await page.goto(`${baseUrl}/#/project/airplm/versions?demo=fixture`);
-    await page.getByRole("heading", { name: "产品版本管理" }).waitFor();
-    const createTrigger = page.getByRole("button", { name: "新建产品版本" });
-    await createTrigger.click();
-    const drawer = page.getByRole("dialog", { name: "新建产品版本" });
-    await drawer.waitFor();
-    assert(
-      await page.evaluate(() =>
-        document.activeElement?.closest('[role="dialog"]'),
-      ),
-      "drawer open must move focus into the dialog",
-    );
-    // aria: invalid key shape is announced on the field via aria-describedby.
-    await page.getByLabel("版本标识 (Identifier)").fill("a b");
-    await page.getByLabel("版本标识 (Identifier)").blur();
-    assert.equal(
-      await page
-        .getByLabel("版本标识 (Identifier)")
-        .getAttribute("aria-invalid"),
-      "true",
-    );
-    assert(
-      await page.evaluate(() => {
-        const input = document.querySelector("#version-key-input");
-        if (!input) return false;
-        const described = input.getAttribute("aria-describedby");
-        if (!described) return false;
-        const target = input.ownerDocument.getElementById(described);
-        return !!target?.textContent?.includes("形状要求");
-      }),
-      "key error text must be aria-describedby linked to the field",
-    );
-    // Tab cycle: from the last focusable, Tab wraps to a focusable inside.
-    await page
-      .getByRole("button", { name: "确认创建" })
-      .evaluate((el) => el.focus());
-    await page.keyboard.press("Tab");
-    assert(
-      await page.evaluate(() =>
-        document.activeElement?.closest('[role="dialog"]'),
-      ),
-      "Tab from the last element must wrap inside the drawer",
-    );
-    await page.keyboard.press("Escape");
-    await drawer.waitFor({ state: "hidden" });
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.textContent),
-      "新建产品版本",
-      "Esc close must restore focus to the trigger button",
-    );
-    await shot(
-      "shared-states-version-drawer-focus",
-      "新建产品版本抽屉（手写浮层键盘收敛：焦点移入/Tab 循环/Esc 关闭/焦点恢复/报错 aria 关联）",
-      "P2-T013-",
-    );
-
+    // 1. (The version-drawer keyboard vehicle was retired with the version
+    //    registry by P2-E19; the native <dialog> baseline below keeps the
+    //    shared focus/Esc coverage.)
     // 2. Native <dialog> baseline (EditorDialog): focus inside, Esc closes,
     //    focus returns to the row's 编辑 trigger.
     const editTrigger = page
@@ -1358,9 +1204,8 @@ export async function editorScreenshots(baseUrl, outputDir) {
       {
         width: 1024,
         height: 768,
-        route: "versions?demo=fixture",
-        ready: () =>
-          page.getByRole("heading", { name: "产品版本管理" }).waitFor(),
+        route: "settings?demo=fixture",
+        ready: () => page.getByRole("heading", { name: "项目设置" }).waitFor(),
       },
       {
         width: 768,
@@ -1399,7 +1244,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     console.log(
-      "PASS: P2-T013 shared states, keyboard focus and responsive — drawer focus trap/Esc/restore, native dialog baseline, aria error link, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions",
+      "PASS: P2-T013 shared states, keyboard focus and responsive — native dialog baseline focus trap/Esc/restore, no-results reset, 1024 inspector drawer, 768 nav drawer, and three-breakpoint overflow assertions (version drawer retired)",
     );
 
     // P2-T014: Project Overview real aggregation — fixture mode rides the
@@ -1565,7 +1410,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           approvedRevision: 1,
           reviewRevision: 2,
           audience: "Customer",
-          applicableProductVersionIds: ["pv-2"],
         },
       ],
       authorization: coreAuth,
@@ -1585,7 +1429,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
             approvedRevision: 1,
             reviewRevision: null,
             audience: "Internal",
-            applicableProductVersionIds: [],
           },
         ],
       }),
@@ -1613,7 +1456,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           name: "AirPLM",
           lifecycle: "active",
           defaultLocale: "zh-CN",
-          defaultProductVersionId: "pv-2",
           authorization: coreAuth,
         });
       if (
@@ -1623,14 +1465,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
         return json({ items: coreDocuments, nextCursor: null });
       if (method === "GET" && path === "/api/v1/projects/project-airplm/spaces")
         return json({ items: [coreSpace], nextCursor: null });
-      if (
-        method === "GET" &&
-        path === "/api/v1/projects/project-airplm/versions"
-      )
-        return json({
-          items: [{ versionId: "pv-2", key: "v3.0", name: "Current" }],
-          nextCursor: null,
-        });
       if (method === "GET" && path === "/api/v1/spaces/space-guide/collections")
         return json({ items: coreCollections, nextCursor: null });
       if (
@@ -1649,7 +1483,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
                 approvedRevision: null,
                 reviewRevision: null,
                 audience: body.audience,
-                applicableProductVersionIds: [],
               },
             ],
           }),
@@ -1724,7 +1557,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
       2,
       "each real-mode row marks the timestamp caliber as explicitly unavailable (no fabricated last-updated-by lines)",
     );
-    // 适用版本选项来自 listProjectVersions 的契约 key，而非演示键位。
     assert.equal(
       await page
         .locator("select")
@@ -2058,7 +1890,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           approvedRevision: null,
           reviewRevision: null,
           audience: "Customer",
-          applicableProductVersionIds: [],
         },
       ],
       authorization: t016Auth,
@@ -2197,7 +2028,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
             approvedRevision: null,
             title: "T016 真实模式预览检查",
             audience: "Customer",
-            applicableProductVersionIds: [],
             body: {
               schema: "kdoc",
               version: 1,
@@ -2615,7 +2445,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           approvedRevision: null,
           reviewRevision: null,
           audience: "Customer",
-          applicableProductVersionIds: [],
         },
       ],
       authorization: t017Auth,
@@ -2747,7 +2576,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
             approvedRevision: null,
             title: saved.title,
             audience: saved.audience,
-            applicableProductVersionIds: saved.applicableProductVersionIds,
             body: t017SavedBody,
           },
           `"${t017WorkingCopyVersion}"`,
@@ -2765,7 +2593,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
             approvedRevision: null,
             title: "T017 真实模式图片显示检查",
             audience: "Customer",
-            applicableProductVersionIds: [],
             body: t017DraftBody(),
           },
           // ETag is the quoted workingCopyVersion (WorkingCopy schema).
@@ -2841,11 +2668,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           defaultLocale: "zh-CN",
           authorization: t017Auth,
         });
-      if (
-        method === "GET" &&
-        path === "/api/v1/projects/project-airplm/versions"
-      )
-        return json({ items: [], nextCursor: null });
       if (method === "GET" && path === "/api/v1/spaces/space-guide/collections")
         return json({
           items: [
@@ -3325,7 +3147,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           approvedRevision: null,
           reviewRevision: null,
           audience: "Customer",
-          applicableProductVersionIds: [],
         },
       ],
       authorization: t018Auth,
@@ -3414,7 +3235,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
             approvedRevision: null,
             title: "T018 真实模式结构页快捷操作检查",
             audience: "Customer",
-            applicableProductVersionIds: [],
             body: t018DraftBody,
           },
           '"3"',
@@ -3463,11 +3283,6 @@ export async function editorScreenshots(baseUrl, outputDir) {
           defaultLocale: "zh-CN",
           authorization: t018Auth,
         });
-      if (
-        method === "GET" &&
-        path === "/api/v1/projects/project-airplm/versions"
-      )
-        return json({ items: [], nextCursor: null });
       if (method === "GET" && path === "/api/v1/assets/ast-core-18")
         return tagged(
           {

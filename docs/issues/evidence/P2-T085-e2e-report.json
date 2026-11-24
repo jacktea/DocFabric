@@ -1,0 +1,66 @@
+{
+  "startedAt": "2026-11-23T15:45:28.174Z",
+  "finishedAt": "2026-11-23T15:46:04.433Z",
+  "baseline": "P2-T085",
+  "passes": [
+    "compiled real Go Core Server, Outbox Worker and admin/reader search rebuild binaries (Go 1.25.5)",
+    "empty PostgreSQL 0001..0060: 60 migrations / 125 tables / 42 z_core_change triggers; project_versions tables, core_version_status enum and every version column physically absent",
+    "seeded legacy 0059 state: project_versions + create/list request tables, default pointer, version-tagged WorkingCopies/Revisions/FAQ/API rows, productVersionId-bound Site draft, ACTIVATED historical Publication V1/V2 with real storage artifacts, version-shaped metrics and project_version audit rows",
+    "0059 -> 0060 lossless upgrade: draft productVersionId cleaned, 3 version tables + enum + 7 columns gone, 125 tables / 42 triggers, historical V1/V2 manifests & FAQ payload & revisions & project_version audit byte-identical, zero fake events, idempotent replay",
+    "embedded Admin console answers from the real Core binary via /admin/",
+    "real Core Server, Outbox Worker, single multi-site Renderer and production Admin proxy started against the upgraded database",
+    "upgraded-state API surface: Project/Document/Site Draft carry no retired version fields and the resolution funnel has no version-mismatch diagnostics",
+    "historical V2 Site serves with zero interruption through the real renderer; V1/V2 builds stay available and rollbackEligible; read-only productVersion preserved; no version badge rendered",
+    "rebuild produced Publication V3 / FAQ Payload V3 with no productVersion: the previously version-excluded approved Document, FAQ and API are now all included (snapshotNo=3 after the two historical snapshots)",
+    "activated V3: renderer picked it up live (no restart), reader search hits the newly included document, public resources serve FAQ Payload V3, still zero version badges",
+    "V3 -> V2 -> V1 -> V3 rollback regression: reader serves each exact immutable historical artifact, manifests and artifact SHA byte-identical, zero new builds, zero version badges on every head",
+    "admin full index rebuild + reader rebuild: permission-isolated search without version filters or restricted-space leaks; metrics satisfy the rebuilt constraint",
+    "restricted V3 site answers a generic 401 (no site/content leak) and same-origin search is 401 without a session",
+    "axe 0 violations — Reader public home 1440",
+    "no horizontal overflow — Reader public home 1440",
+    "axe 0 violations — Reader public document 1440",
+    "no horizontal overflow — Reader public document 1440",
+    "axe 0 violations — Reader public FAQ 1440",
+    "axe 0 violations — Reader public document 390",
+    "no horizontal overflow — Reader public document 390",
+    "reader V3 home/document/FAQ verified in Chromium at 1440 and 390: zero version badges, zero axe violations, zero page errors",
+    "axe 0 violations — Restricted reader 1440 after local login",
+    "restricted site local-account login keeps the Site session on the same origin, authorized search returns hits, and role revocation flips to a generic 403",
+    "Admin sidebar carries no 版本管理 entry and the retired #/projects/{id}/versions deep link falls back to the project overview without an error",
+    "axe 0 violations — Admin project settings 1440",
+    "axe 0 violations — Admin document editor 1440",
+    "axe 0 violations — Admin FAQ list 1440",
+    "axe 0 violations — Admin API definitions 1440",
+    "axe violations (excluding 1 documented pre-existing) — Admin site publication history 1440",
+    "axe 0 violations — Admin search 1440",
+    "axe 0 violations — Admin sites 390",
+    "no horizontal overflow — Admin sites 390",
+    "Admin Chromium journey at 1440/390: settings, editor, FAQ, API, sites sources/publication and search carry zero retired version UI; publication history shows V1/V2/V3 with diagnostics clean; axe 0 violations and zero page errors everywhere"
+  ],
+  "unverified": [
+    "axe color-contrast on Admin site publication history 1440: pre-existing, excluded by policy (shared StatusBadge tone tokens); nodes: section[aria-labelledby=\"_r_52_-heading\"] > .bg-card.text-card-foreground.gap-0 > .\\@container\\/card-header.auto-rows-min.grid-rows-\\[auto_auto\\] > .sm\\:max-w-\\[55\\%\\].sm\\:shrink-0.sm\\:justify-end > .hover\\:bg-primary-hover.bg-primary[data-variant=\"default\"]"
+  ],
+  "screenshots": [
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-reader-v3-home-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-reader-v3-doc-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-reader-v3-faq-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-reader-v3-doc-390.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-restricted-reader-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-deep-link-fallback-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-settings-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-doc-editor-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-site-publish-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-search-1440.png",
+    "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots/P2-T085/P2-T085-admin-sites-390.png"
+  ],
+  "details": {
+    "upgradeDrill": {
+      "db": "p2t085_upgrade",
+      "tablesAfter": 125,
+      "triggersAfter": 42,
+      "manifestsPreserved": true,
+      "auditRowsPreserved": "1",
+      "draftCleaned": true
+    }
+  }
+}

@@ -70,7 +70,8 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
   }
 
   const projectKey = parts[1] ? safeDecode(parts[1]) : null;
-  const route = parts[2] || "overview";
+  const rawRoute = parts[2] || "overview";
+  const route = rawRoute === "versions" ? "overview" : rawRoute;
 
   let spaceId: string | null = query.get("spaceId");
   let spaceTab: SpaceWorkspaceTab = "workspace";

@@ -33,7 +33,6 @@ const doc = (overrides: Partial<DocumentItem> = {}): DocumentItem => ({
   reviewRevision: null,
   variants: [],
   locales: ["zh-CN"],
-  applicableVersions: [],
   audience: "Customer",
   audiences: ["Customer"],
   ownerUserId: "user-lf",

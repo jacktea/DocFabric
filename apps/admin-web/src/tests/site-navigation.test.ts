@@ -234,7 +234,6 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
     defaultLocale: "en",
     fallbackLocale: null,
     missingLocalePolicy: "hide",
-    productVersionId: null,
     nodes: [
       resolved({
         nodeId: "c1",
@@ -335,7 +334,6 @@ test("P2-T069: resolveSubtreeScopeLabel prefers readable space and subtree names
     defaultLocale: "zh-CN",
     fallbackLocale: null,
     missingLocalePolicy: "hide",
-    productVersionId: null,
     nodes: [],
     conflicts: [],
     lostSources: [],

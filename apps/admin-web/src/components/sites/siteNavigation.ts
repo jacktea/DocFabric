@@ -45,7 +45,6 @@ export const LOST_REASON_LABELS: Record<
 export const UNUSABLE_LABELS: Record<NavigationUnusableReason, string> = {
   missing_approved_translation: "目标语言缺少已批准翻译",
   no_approved_revision: "尚无已批准修订",
-  version_mismatch: "不适用于站点产品版本",
   archived_variant: "变体已归档",
 };
 

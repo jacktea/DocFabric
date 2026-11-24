@@ -421,7 +421,6 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         meta={<StatusBadge tone="neutral">{currentProject.code}</StatusBadge>}
         actions={
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span>产品版本 {aggregate.defaultVersionKey ?? "未设置"}</span>
             <span>默认语言 {project.defaultLocale}</span>
             <span>当前角色 {roleLabel(project.authorization.role)}</span>
           </div>
@@ -537,22 +536,6 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             data-testid="overview-count-assets"
           >
             {counts.assets}
-          </strong>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => navigate("versions")}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Icon name="layers" size={15} className="text-muted-foreground" />
-          产品版本
-          <strong
-            className="text-foreground"
-            data-testid="overview-count-versions"
-          >
-            {counts.versions}
           </strong>
         </Button>
       </section>

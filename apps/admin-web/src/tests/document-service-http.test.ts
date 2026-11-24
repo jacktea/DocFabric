@@ -1,7 +1,7 @@
 // P2-T015 — HttpDocumentService: the T003 document management aggregate list
-// reads the real Core aggregate through the formal OpenAPI 0.11.0 operations
-// (listProjectDocuments / listSpaces / listCollections / listProjectVersions /
-// createDocument). No new contract operation, no fabricated calibers: fields
+// reads the real Core aggregate through the formal OpenAPI 0.80.0 operations
+// (listProjectDocuments / listSpaces / createDocument). No new contract
+// operation, no fabricated calibers: fields
 // the contract does not provide (summary, owner display name, timestamps) stay
 // empty and are rendered as explicit unavailable states by the view.
 import test from "node:test";
@@ -45,7 +45,6 @@ function coreDocument(overrides: Partial<CoreDocument> = {}): CoreDocument {
         approvedRevision: null,
         reviewRevision: 3,
         audience: "Customer",
-        applicableProductVersionIds: ["pv-2"],
       },
       {
         locale: "en-US",
@@ -54,7 +53,6 @@ function coreDocument(overrides: Partial<CoreDocument> = {}): CoreDocument {
         approvedRevision: null,
         reviewRevision: null,
         audience: "Partner",
-        applicableProductVersionIds: [],
       },
     ],
     authorization: AUTH,
@@ -70,11 +68,6 @@ const SPACES = [
     lifecycle: "active" as const,
     authorization: AUTH,
   },
-];
-
-const VERSIONS = [
-  { versionId: "pv-1", key: "v2.1", name: "LTS" },
-  { versionId: "pv-2", key: "v3.0", name: "Current" },
 ];
 
 interface RecordedCall {
@@ -112,15 +105,12 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
         name: "AirPLM",
         lifecycle: "active",
         defaultLocale: "zh-CN",
-        defaultProductVersionId: "pv-2",
         authorization: AUTH,
       });
     if (path === "/api/v1/projects/project-airplm/documents")
       return json({ items: [coreDocument()], nextCursor: null });
     if (path === "/api/v1/projects/project-airplm/spaces")
       return json({ items: SPACES, nextCursor: null });
-    if (path === "/api/v1/projects/project-airplm/versions")
-      return json({ items: VERSIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
 
@@ -138,10 +128,9 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
     assert.deepEqual(row.locales, ["zh-CN", "en-US"]);
     assert.equal(row.parentNodeId, "f_guide");
     assert.equal(row.ancestorPath[0]?.title, "快速指南");
-    // 行内首要 variant 取 Project defaultLocale（zh-CN），版本 id 映射为展示 key
+    // 行内首要 variant 取 Project defaultLocale（zh-CN）
     assert.equal(row.title, "接入与鉴权说明");
     assert.equal(row.editorialState, "in_review");
-    assert.deepEqual(row.applicableVersions, ["v3.0"]);
     // 不发明统计：摘要 / 负责人显示名与团队 / 更新时间戳如实留空
     assert.equal(row.summary, "");
     assert.equal(row.ownerName, "user-admin");
@@ -158,10 +147,11 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
     assert(listCall, "listProjectDocuments must be called");
     assert.equal(listCall.headers.authorization, "Bearer list-token");
     assert(listCall.url.includes("limit=100"), "pagination uses limit=100");
-    const versionCall = calls.find((c) =>
-      c.url.includes("/projects/project-airplm/versions"),
+    assert.equal(
+      calls.some((c) => c.url.includes("/versions")),
+      false,
+      "retired /versions endpoint must not be queried",
     );
-    assert(versionCall, "listProjectVersions feeds the version key mapping");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -183,7 +173,6 @@ test("HttpDocumentService: my-documents caliber is ownerUserId === requesting pr
         name: "AirPLM",
         lifecycle: "active",
         defaultLocale: "zh-CN",
-        defaultProductVersionId: null,
         authorization: AUTH,
       });
     if (path.endsWith("/documents"))
@@ -208,8 +197,6 @@ test("HttpDocumentService: my-documents caliber is ownerUserId === requesting pr
       });
     if (path.endsWith("/spaces"))
       return json({ items: SPACES, nextCursor: null });
-    if (path.endsWith("/versions"))
-      return json({ items: VERSIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
   try {
@@ -270,7 +257,6 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
         name: "AirPLM",
         lifecycle: "active",
         defaultLocale: "zh-CN",
-        defaultProductVersionId: "pv-2",
         authorization: AUTH,
       });
     if (path === "/api/v1/spaces/space-guide/documents" && method === "POST")
@@ -285,7 +271,6 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
               approvedRevision: null,
               reviewRevision: null,
               audience: "Customer",
-              applicableProductVersionIds: ["pv-2"],
             },
           ],
         }),
@@ -293,8 +278,6 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
       );
     if (path === "/api/v1/projects/project-airplm/spaces")
       return json({ items: SPACES, nextCursor: null });
-    if (path === "/api/v1/projects/project-airplm/versions")
-      return json({ items: VERSIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
   try {
@@ -335,10 +318,6 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
     assert.equal(post.body.parentNodeId ?? null, null);
     assert.equal(post.body.body.schema, "kdoc");
     assert.equal(post.body.body.version, 1);
-    assert(
-      !("applicableProductVersionIds" in post.body),
-      "omitting applicableProductVersionIds inherits the Project default (AGENTS 冻结规则)",
-    );
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -363,34 +342,10 @@ test("documentHttpError: safe read semantics per status without leaking resource
 });
 
 test("adaptCoreDocumentToItem: single row per identity, ancestorPath populated, honest unavailable calibers", () => {
-  const item = adaptCoreDocumentToItem(
-    coreDocument(),
-    SPACES,
-    new Map(VERSIONS.map((v) => [v.versionId, v.key])),
-    "zh-CN",
-  );
+  const item = adaptCoreDocumentToItem(coreDocument(), SPACES, "zh-CN");
   assert.equal(item.id, "doc-1");
   assert.equal(item.spaceName, "用户指南");
   assert.equal(item.ancestorPath[0]?.nodeId, "f_guide");
   assert.deepEqual(item.locales, ["zh-CN", "en-US"]);
   assert.equal(item.variants.length, 2);
-  // Unknown version ids are kept as-is, never guessed into fixture keys
-  const unknown = adaptCoreDocumentToItem(
-    coreDocument({
-      variants: [
-        {
-          locale: "zh-CN",
-          title: "t",
-          editorialState: "draft",
-          approvedRevision: null,
-          reviewRevision: null,
-          applicableProductVersionIds: ["pv-unknown"],
-        },
-      ],
-    }),
-    SPACES,
-    new Map([["pv-2", "v3.0"]]),
-    "zh-CN",
-  );
-  assert.deepEqual(unknown.applicableVersions, ["pv-unknown"]);
 });

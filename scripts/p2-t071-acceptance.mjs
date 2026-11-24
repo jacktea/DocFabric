@@ -285,7 +285,6 @@ try {
     ),
   );
 
-  const pvId = "pv_p2t071Version30LongId000000000001";
   const pubSpaceId = "s_p2t071PublicSpaceLongId00000000001";
   const privSpaceId = "s_p2t071SecretSpaceLongId00000000002";
   const colId = "c_p2t071QuickstartColLongId000000001";
@@ -373,8 +372,6 @@ try {
       ('${projectId}','${adminUserId}','administrator'),
       ('${projectId}','${removedUserId}','administrator'),
       ('${projectId}','${editorUserId}','editor');
-    INSERT INTO project_versions(id,project_id,key,name,status) VALUES('${pvId}','${projectId}','v3.0','DocFabric 3.0 企业版','active');
-    UPDATE projects SET default_product_version_id='${pvId}' WHERE id='${projectId}';
     INSERT INTO spaces(id,project_id,name,permission_mode) VALUES
       ('${pubSpaceId}','${projectId}','公共指南','inherit'),
       ('${privSpaceId}','${projectId}','机密限制空间','restricted');
@@ -392,13 +389,13 @@ try {
       ('${srcDocId}','zh-CN','draft'),
       ('${unapprovedDocId}','zh-CN','draft'),
       ('${secretDocId}','zh-CN','draft');
-    INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-      ('${srcDocId}','zh-CN','wc1','主文档部署指南','Customer','["${pvId}"]','${srcKdoc}'::jsonb),
-      ('${unapprovedDocId}','zh-CN','wc2','未批准目标文档','Public','["${pvId}"]','${simpleKdoc}'::jsonb),
-      ('${secretDocId}','zh-CN','wc3','机密隐藏标题','Internal','["${pvId}"]','${simpleKdoc}'::jsonb);
-    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-      ('${srcDocId}','zh-CN',1,'wc1','主文档部署指南','Customer','["${pvId}"]','${srcKdoc}'::jsonb),
-      ('${secretDocId}','zh-CN',1,'wc3','机密隐藏标题','Internal','["${pvId}"]','${simpleKdoc}'::jsonb);
+    INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+      ('${srcDocId}','zh-CN','wc1','主文档部署指南','Customer','${srcKdoc}'::jsonb),
+      ('${unapprovedDocId}','zh-CN','wc2','未批准目标文档','Public','${simpleKdoc}'::jsonb),
+      ('${secretDocId}','zh-CN','wc3','机密隐藏标题','Internal','${simpleKdoc}'::jsonb);
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+      ('${srcDocId}','zh-CN',1,'wc1','主文档部署指南','Customer','${srcKdoc}'::jsonb),
+      ('${secretDocId}','zh-CN',1,'wc3','机密隐藏标题','Internal','${simpleKdoc}'::jsonb);
     UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('${srcDocId}','${secretDocId}') AND locale='zh-CN';
     INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id)
       VALUES('ed_p2t071_1','${srcDocId}','zh-CN',1,'submit',1,'${removedUserId}');
@@ -407,10 +404,10 @@ try {
     INSERT INTO faqs(id,project_id,metadata_version) VALUES('${faqId}','${projectId}','fm1');
     INSERT INTO faq_variants(faq_id,locale,editorial_state) VALUES('${faqId}','zh-CN','draft');
     INSERT INTO faq_category_assignments(faq_id,category_id) VALUES('${faqId}','${fcatId}');
-    INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer)
-      VALUES('${faqId}','zh-CN','fwc1','如何启用计费部署模式','Public','["${pvId}"]','${simpleKdoc}'::jsonb);
-    INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,applicable_product_version_ids,metadata_version)
-      VALUES('${apiDefId}','${projectId}','orders-deploy-api','订单开放接口部署','订单接口说明','active','["${pvId}"]','am1');
+    INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
+      VALUES('${faqId}','zh-CN','fwc1','如何启用计费部署模式','Public','${simpleKdoc}'::jsonb);
+    INSERT INTO api_definitions(id,project_id,slug,name,description,lifecycle,metadata_version)
+      VALUES('${apiDefId}','${projectId}','orders-deploy-api','订单开放接口部署','订单接口说明','active','am1');
   `);
   command("go", ["run", "./cmd/admin-search-rebuild", "--project", projectId], {
     cwd: path.join(root, "backend"),
@@ -563,7 +560,6 @@ try {
       ...activeSiteDetail.draft,
       defaultLocale: "zh-CN",
       enabledLocales: ["zh-CN"],
-      productVersionId: pvId,
       accessMode: "public",
     }),
   });
@@ -761,7 +757,7 @@ try {
     "PASS 2: SiteAccessTab shows confirmedByDisplayName (林管理员) & SiteSourcesTab hides bare space IDs",
   );
 
-  // 3. ProjectSearchView (Admin sees spaceName, faqCategoryNames, apiDefinitionName, applicableProductVersionKeys)
+  // 3. ProjectSearchView (Admin sees spaceName, faqCategoryNames, apiDefinitionName; version keys retired by P2-E19)
   await page.goto(`${consoleOrigin}/#/project/${projectId}/search`);
   const searchInput = page.getByTestId("project-search-input");
   await searchInput.waitFor({ timeout: 15000 });
@@ -776,7 +772,6 @@ try {
     searchText.includes("公共指南"),
     `missing 公共指南; apiItems=${JSON.stringify(apiSearchCheck.items.map((x) => ({ kind: x.kind, title: x.title, spaceId: x.spaceId, spaceName: x.spaceName })))}; searchText=${searchText}`,
   );
-  assert.ok(searchText.includes("v3.0"), `missing v3.0 in ${searchText}`);
   assert.ok(
     searchText.includes("计费常见问题"),
     `missing 计费常见问题 in ${searchText}`,
@@ -787,11 +782,14 @@ try {
   );
   assert.ok(!searchText.includes(pubSpaceId));
   assert.ok(!searchText.includes(fcatId));
-  assert.ok(!searchText.includes(pvId));
+  assert.ok(
+    !searchText.includes("v3.0"),
+    "search must not render any product version key",
+  );
   await shot("01-project-search-hydrated");
   await axeZero("project-search-admin");
   markPass(
-    "PASS 3: ProjectSearchView hydrates spaceName, apiDefinitionName, faqCategoryNames, and applicableProductVersionKeys",
+    "PASS 3: ProjectSearchView hydrates spaceName, apiDefinitionName, faqCategoryNames with no version keys (retired)",
   );
 
   // 4. GovernanceDashboardView: ownerName fallback + expanded health details & strict mask

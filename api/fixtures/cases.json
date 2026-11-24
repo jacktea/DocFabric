@@ -224,7 +224,6 @@
           "title": "Guide",
           "audience": "Private",
           "ownerUserId": "user-1",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -361,7 +360,6 @@
               "name": "AirPLM",
               "lifecycle": "active",
               "defaultLocale": "en",
-              "defaultProductVersionId": null,
               "authorization": {
                 "principalId": "user-1",
                 "organizationId": "org-1",
@@ -409,7 +407,6 @@
           "name": "AirPLM",
           "lifecycle": "active",
           "defaultLocale": "en",
-          "defaultProductVersionId": null,
           "authorization": {
             "principalId": "user-1",
             "organizationId": "org-1",
@@ -449,7 +446,6 @@
           "name": "AirPLM",
           "lifecycle": "active",
           "defaultLocale": "en",
-          "defaultProductVersionId": null,
           "authorization": {
             "principalId": "user-1",
             "organizationId": "org-1",
@@ -470,7 +466,7 @@
           "projectId": "project-1"
         },
         "body": {
-          "defaultProductVersionId": "version-2"
+          "name": "AirPLM Docs"
         },
         "headers": {
           "if-match": "\"version-1\""
@@ -495,7 +491,6 @@
           "name": "AirPLM",
           "lifecycle": "active",
           "defaultLocale": "en",
-          "defaultProductVersionId": "version-2",
           "authorization": {
             "principalId": "user-1",
             "organizationId": "org-1",
@@ -742,7 +737,6 @@
           "locale": "en",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -890,7 +884,6 @@
           "approvedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -927,7 +920,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -970,7 +962,6 @@
           "approvedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1030,7 +1021,6 @@
           "sourceWorkingCopyVersion": "wc-8",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1086,7 +1076,6 @@
               "sourceWorkingCopyVersion": "wc-8",
               "title": "User guide",
               "audience": "Customer",
-              "applicableProductVersionIds": ["version-1"],
               "body": {
                 "schema": "kdoc",
                 "version": 1,
@@ -1126,7 +1115,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1162,7 +1150,6 @@
         "body": {
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1202,7 +1189,6 @@
           "expectedApprovedRevision": "latest",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1239,7 +1225,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1279,7 +1264,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1326,7 +1310,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1367,7 +1350,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "type": "doc",
             "content": []
@@ -1394,7 +1376,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1429,7 +1410,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1465,7 +1445,7 @@
       "expect": "invalid"
     },
     {
-      "id": "save-duplicate-product-versions",
+      "id": "save-retired-product-versions",
       "operationId": "saveWorkingCopy",
       "direction": "request",
       "input": {
@@ -1479,7 +1459,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1", "version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1496,7 +1475,8 @@
                 ]
               }
             ]
-          }
+          },
+          "applicableProductVersionIds": ["version-1"]
         },
         "headers": {
           "if-match": "\"wc-7\""
@@ -1519,7 +1499,6 @@
           "expectedApprovedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1559,7 +1538,6 @@
           "expectedApprovedRevision": 9007199254740992,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1599,7 +1577,6 @@
           "expectedApprovedRevision": null,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1633,7 +1610,6 @@
           "locale": "en",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1670,7 +1646,6 @@
           "locale": "en",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1787,7 +1762,6 @@
           "sourceWorkingCopyVersion": "wc-8",
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1828,7 +1802,6 @@
           "approvedRevision": 3,
           "title": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -1898,7 +1871,6 @@
           "projectId": "project-1"
         },
         "body": {
-          "defaultProductVersionId": "version-2",
           "lifecycle": "archived"
         },
         "headers": {
@@ -2206,7 +2178,6 @@
           "name": "AirPLM",
           "lifecycle": "archived",
           "defaultLocale": "en",
-          "defaultProductVersionId": null,
           "authorization": {
             "principalId": "user-1",
             "organizationId": "org-1",
@@ -2279,277 +2250,6 @@
         },
         "headers": {
           "if-match": "\"metadata-1\""
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "listProjectVersions-request",
-      "operationId": "listProjectVersions",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "query": {
-          "limit": 50
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listProjectVersions-response",
-      "operationId": "listProjectVersions",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store"
-        },
-        "body": {
-          "items": [
-            {
-              "versionId": "version-1",
-              "projectId": "project-1",
-              "key": "v3.0",
-              "name": "AirPLM 3.0",
-              "status": "active",
-              "authorization": {
-                "principalId": "user-1",
-                "organizationId": "org-1",
-                "projectId": "project-1",
-                "spaceId": null,
-                "role": "administrator"
-              }
-            },
-            {
-              "versionId": "version-2",
-              "projectId": "project-1",
-              "key": "v2.1",
-              "name": "AirPLM 2.1 LTS",
-              "status": "maintenance",
-              "authorization": {
-                "principalId": "user-1",
-                "organizationId": "org-1",
-                "projectId": "project-1",
-                "spaceId": null,
-                "role": "administrator"
-              }
-            }
-          ],
-          "nextCursor": null
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listProjectVersions-bad-limit",
-      "operationId": "listProjectVersions",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "query": {
-          "limit": 0
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "createProjectVersion-request",
-      "operationId": "createProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000020"
-        },
-        "body": {
-          "key": "v3.2",
-          "name": "Winter Release"
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createProjectVersion-response",
-      "operationId": "createProjectVersion",
-      "direction": "response",
-      "status": 201,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-3\""
-        },
-        "body": {
-          "versionId": "version-3",
-          "projectId": "project-1",
-          "key": "v3.2",
-          "name": "Winter Release",
-          "status": "active",
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": null,
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "createProjectVersion-missing-key",
-      "operationId": "createProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000020"
-        },
-        "body": {
-          "name": "Winter Release"
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "createProjectVersion-bad-key",
-      "operationId": "createProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "headers": {
-          "idempotency-key": "intent-0000000020"
-        },
-        "body": {
-          "key": ".hidden",
-          "name": "Winter Release"
-        }
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "getProjectVersion-request",
-      "operationId": "getProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "versionId": "version-1"
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "getProjectVersion-response",
-      "operationId": "getProjectVersion",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-1\""
-        },
-        "body": {
-          "versionId": "version-1",
-          "projectId": "project-1",
-          "key": "v3.0",
-          "name": "AirPLM 3.0",
-          "status": "active",
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": null,
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateProjectVersion-request",
-      "operationId": "updateProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "versionId": "version-1"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "status": "maintenance"
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateProjectVersion-response",
-      "operationId": "updateProjectVersion",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-          "etag": "\"metadata-2\""
-        },
-        "body": {
-          "versionId": "version-1",
-          "projectId": "project-1",
-          "key": "v3.0",
-          "name": "AirPLM 3.0",
-          "status": "maintenance",
-          "authorization": {
-            "principalId": "user-1",
-            "organizationId": "org-1",
-            "projectId": "project-1",
-            "spaceId": null,
-            "role": "administrator"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "updateProjectVersion-empty-body",
-      "operationId": "updateProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "versionId": "version-1"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {}
-      },
-      "expect": "invalid"
-    },
-    {
-      "id": "updateProjectVersion-bad-status",
-      "operationId": "updateProjectVersion",
-      "direction": "request",
-      "input": {
-        "path": {
-          "versionId": "version-1"
-        },
-        "headers": {
-          "if-match": "\"metadata-1\""
-        },
-        "body": {
-          "status": "restored"
         }
       },
       "expect": "invalid"
@@ -3794,7 +3494,6 @@
                 "enabledLocales": ["en"],
                 "missingLocalePolicy": "hide",
                 "fallbackLocale": null,
-                "productVersionId": null,
                 "accessMode": "public",
                 "themePreset": "help-center"
               },
@@ -3858,7 +3557,6 @@
             "enabledLocales": ["en"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -3911,7 +3609,6 @@
             "enabledLocales": ["en"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -3970,7 +3667,6 @@
             "enabledLocales": ["en"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -4005,7 +3701,6 @@
           "enabledLocales": ["en"],
           "missingLocalePolicy": "hide",
           "fallbackLocale": null,
-          "productVersionId": null,
           "accessMode": "public",
           "themePreset": "help-center"
         }
@@ -4039,7 +3734,6 @@
             "enabledLocales": ["en"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -4138,7 +3832,6 @@
           "enabledLocales": ["en"],
           "missingLocalePolicy": "hide",
           "fallbackLocale": null,
-          "productVersionId": null,
           "accessMode": "public",
           "themePreset": "help-center",
           "type": "Help Center"
@@ -4200,7 +3893,6 @@
           "enabledLocales": ["en"],
           "missingLocalePolicy": "hide",
           "fallbackLocale": null,
-          "productVersionId": null,
           "accessMode": "public",
           "themePreset": "help-center",
           "currentPublicationId": "pub-1"
@@ -4340,7 +4032,6 @@
           "defaultLocale": "en",
           "fallbackLocale": null,
           "missingLocalePolicy": "hide",
-          "productVersionId": null,
           "rawReferences": 5,
           "dedupedCandidates": 4,
           "archivedSpaces": [],
@@ -4369,7 +4060,6 @@
               "fallback": 0,
               "hiddenMissingLocale": 0,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 0,
               "excludedArchivedVariant": 0
             }
           ],
@@ -4378,7 +4068,6 @@
             "candidates": 0,
             "noUsableRevision": 0,
             "excludedInvalidRevision": 0,
-            "excludedVersionMismatch": 0,
             "excludedMissingRevision": 0,
             "archivedDefinitions": [],
             "publishedRevisions": 0
@@ -4774,7 +4463,6 @@
           "defaultLocale": "en",
           "fallbackLocale": null,
           "missingLocalePolicy": "hide",
-          "productVersionId": null,
           "nodes": [
             {
               "kind": "group",
@@ -5355,7 +5043,6 @@
             "hidden": 6,
             "hiddenMissingLocale": 4,
             "hiddenNoApprovedRevision": 1,
-            "excludedVersionMismatch": 1,
             "excludedArchivedVariant": 0,
             "archivedSpaces": 1,
             "navDroppedPages": 3,
@@ -5424,7 +5111,6 @@
                 "hidden": 6,
                 "hiddenMissingLocale": 4,
                 "hiddenNoApprovedRevision": 1,
-                "excludedVersionMismatch": 1,
                 "excludedArchivedVariant": 0,
                 "archivedSpaces": 1,
                 "navDroppedPages": 3,
@@ -5490,7 +5176,6 @@
             "hidden": 6,
             "hiddenMissingLocale": 4,
             "hiddenNoApprovedRevision": 1,
-            "excludedVersionMismatch": 1,
             "excludedArchivedVariant": 0,
             "archivedSpaces": 1,
             "navDroppedPages": 3,
@@ -5919,7 +5604,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -6030,7 +5714,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -6213,7 +5896,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -6312,7 +5994,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -6682,7 +6363,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -7097,7 +6777,6 @@
                   "hidden": 6,
                   "hiddenMissingLocale": 4,
                   "hiddenNoApprovedRevision": 1,
-                  "excludedVersionMismatch": 1,
                   "excludedArchivedVariant": 0,
                   "archivedSpaces": 1,
                   "navDroppedPages": 3,
@@ -7159,7 +6838,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -7275,7 +6953,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -7422,7 +7099,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -7538,7 +7214,6 @@
               "hidden": 6,
               "hiddenMissingLocale": 4,
               "hiddenNoApprovedRevision": 1,
-              "excludedVersionMismatch": 1,
               "excludedArchivedVariant": 0,
               "archivedSpaces": 1,
               "navDroppedPages": 3,
@@ -8083,7 +7758,6 @@
               "approvedRevision": null,
               "reviewRevision": null,
               "audience": "Internal",
-              "applicableProductVersionIds": ["ver-1"],
               "ownerUserId": "user-1",
               "updatedAt": "2026-10-24T00:00:00Z"
             }
@@ -8135,7 +7809,6 @@
           "locale": "en",
           "title": "Formatted guide",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8202,7 +7875,6 @@
           "locale": "en",
           "title": "Bad color",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8247,7 +7919,6 @@
           "locale": "en",
           "title": "Image display guide",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8301,7 +7972,6 @@
           "locale": "en",
           "title": "Bad image display",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8337,7 +8007,6 @@
           "locale": "en",
           "title": "Table display guide",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8435,7 +8104,6 @@
           "locale": "en",
           "title": "Bad table display",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8489,7 +8157,6 @@
           "locale": "en",
           "title": "Color and border guide",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8592,7 +8259,6 @@
           "locale": "en",
           "title": "Bad color and border",
           "audience": "Private",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -8925,7 +8591,6 @@
           "locale": "en",
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9043,7 +8708,6 @@
           "approvedRevision": 3,
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9080,7 +8744,6 @@
           "expectedApprovedRevision": 3,
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9123,7 +8786,6 @@
           "approvedRevision": 3,
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9183,7 +8845,6 @@
           "sourceWorkingCopyVersion": "wc-8",
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9239,7 +8900,6 @@
               "sourceWorkingCopyVersion": "wc-8",
               "question": "User guide",
               "audience": "Customer",
-              "applicableProductVersionIds": ["version-1"],
               "answer": {
                 "schema": "kdoc",
                 "version": 1,
@@ -9276,7 +8936,6 @@
           "locale": "en",
           "question": "User guide",
           "audience": "Customer",
-          "applicableProductVersionIds": ["version-1"],
           "answer": {
             "schema": "kdoc",
             "version": 1,
@@ -9862,8 +9521,7 @@
                   "editorialState": "approved",
                   "approvedRevision": 3,
                   "reviewRevision": null,
-                  "audience": "Customer",
-                  "applicableProductVersionIds": ["version-1"]
+                  "audience": "Customer"
                 },
                 {
                   "locale": "zh-CN",
@@ -9871,8 +9529,7 @@
                   "editorialState": "in_review",
                   "approvedRevision": 2,
                   "reviewRevision": 3,
-                  "audience": "Customer",
-                  "applicableProductVersionIds": ["version-1"]
+                  "audience": "Customer"
                 }
               ]
             }
@@ -10036,7 +9693,6 @@
           "defaultLocale": "en",
           "fallbackLocale": null,
           "missingLocalePolicy": "hide",
-          "productVersionId": null,
           "rawReferences": 0,
           "dedupedCandidates": 0,
           "archivedSpaces": [],
@@ -10059,7 +9715,6 @@
               "fallback": 0,
               "hiddenMissingLocale": 0,
               "hiddenNoApprovedRevision": 0,
-              "excludedVersionMismatch": 0,
               "excludedArchivedVariant": 0
             }
           ],
@@ -10068,7 +9723,6 @@
             "candidates": 0,
             "noUsableRevision": 0,
             "excludedInvalidRevision": 0,
-            "excludedVersionMismatch": 0,
             "excludedMissingRevision": 0,
             "archivedDefinitions": [],
             "publishedRevisions": 0
@@ -10081,7 +9735,6 @@
             "hidden": 1,
             "hiddenMissingLocale": 0,
             "hiddenNoApprovedRevision": 1,
-            "excludedVersionMismatch": 0,
             "excludedArchivedVariant": 0,
             "archivedCategories": []
           }
@@ -10214,7 +9867,6 @@
               "approvedRevision": null,
               "reviewRevision": null,
               "audience": "Internal",
-              "applicableProductVersionIds": ["ver-1"],
               "ownerUserId": null,
               "updatedAt": "2026-11-07T00:00:00Z"
             }
@@ -10355,7 +10007,6 @@
               "name": "AirPLM Public API",
               "description": "Public integration API",
               "lifecycle": "active",
-              "applicableProductVersionIds": ["version-1"],
               "revisionCount": 3,
               "latestRevision": {
                 "revision": 3,
@@ -10399,7 +10050,6 @@
           "slug": "airplm-public-api",
           "name": "AirPLM Public API",
           "description": "Public integration API",
-          "applicableProductVersionIds": ["version-1"],
           "ownerUserId": "user-2",
           "ownerTeamId": null
         }
@@ -10424,7 +10074,6 @@
           "name": "AirPLM Public API",
           "description": "Public integration API",
           "lifecycle": "active",
-          "applicableProductVersionIds": ["version-1"],
           "revisionCount": 0,
           "latestRevision": null,
           "authorization": {
@@ -10471,7 +10120,6 @@
           "name": "AirPLM Public API",
           "description": "Public integration API",
           "lifecycle": "active",
-          "applicableProductVersionIds": ["version-1"],
           "revisionCount": 3,
           "latestRevision": {
             "revision": 3,
@@ -10511,7 +10159,6 @@
         "body": {
           "name": "AirPLM Public API v3",
           "description": "Updated description",
-          "applicableProductVersionIds": [],
           "ownerUserId": null,
           "ownerTeamId": "team-1"
         }
@@ -10536,7 +10183,6 @@
           "name": "AirPLM Public API v3",
           "description": "Updated description",
           "lifecycle": "active",
-          "applicableProductVersionIds": [],
           "revisionCount": 3,
           "latestRevision": {
             "revision": 3,
@@ -10618,7 +10264,6 @@
           "name": "AirPLM Public API",
           "description": "Public integration API",
           "lifecycle": "archived",
-          "applicableProductVersionIds": ["version-1"],
           "revisionCount": 3,
           "latestRevision": {
             "revision": 3,
@@ -13795,8 +13440,7 @@
                   "editorialState": "approved",
                   "approvedRevision": 2,
                   "reviewRevision": null,
-                  "audience": "Internal",
-                  "applicableProductVersionIds": []
+                  "audience": "Internal"
                 }
               ]
             },
@@ -15407,7 +15051,6 @@
             "enabledLocales": ["en-US"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -15672,7 +15315,6 @@
             "enabledLocales": ["en-US"],
             "missingLocalePolicy": "hide",
             "fallbackLocale": null,
-            "productVersionId": null,
             "accessMode": "public",
             "themePreset": "help-center"
           },
@@ -16173,7 +15815,6 @@
           "locale": "ja-JP",
           "title": "ユーザーガイド",
           "audience": "Customer",
-          "applicableProductVersionIds": [],
           "body": {
             "schema": "kdoc",
             "version": 1,
@@ -16572,6 +16213,51 @@
               "collectionId": "col-1"
             }
           ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "project-retired-default-product-version",
+      "operationId": "updateProject",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "AirPLM Docs",
+          "defaultProductVersionId": "version-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "site-retired-product-version",
+      "operationId": "saveSiteDraft",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-old\""
+        },
+        "body": {
+          "name": "Help Center",
+          "description": "",
+          "basePath": "/",
+          "canonicalUrl": "",
+          "defaultLocale": "en",
+          "enabledLocales": ["en"],
+          "missingLocalePolicy": "hide",
+          "fallbackLocale": null,
+          "accessMode": "public",
+          "themePreset": "help-center",
+          "productVersionId": null
         }
       },
       "expect": "invalid"

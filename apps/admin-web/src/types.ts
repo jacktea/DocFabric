@@ -26,7 +26,6 @@ export interface Project {
   orgId: string;
   code: string;
   name: string;
-  version: string;
   description: string;
   team: string;
   contentCount: number;
@@ -113,7 +112,6 @@ export interface SpaceItem {
   ownerTeamId?: string | null;
   ownerUserId?: string | null;
   defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
-  defaultVersion?: string;
   ownerTeam?: string;
   ownerName?: string;
   sitesCount?: number;
@@ -185,7 +183,6 @@ export interface DocumentVariantItem {
   approvedRevision: number | null;
   reviewRevision: number | null;
   audience?: string;
-  applicableProductVersionIds?: string[];
 }
 
 export interface DocumentItem {
@@ -207,7 +204,6 @@ export interface DocumentItem {
   reviewRevision: number | null;
   variants: DocumentVariantItem[];
   locales: string[];
-  applicableVersions: string[];
   audience: string;
   audiences: string[];
   ownerUserId: string | null;
@@ -226,7 +222,6 @@ export interface DocumentFilterParams {
   spaceId?: string;
   subtreeRootNodeId?: string;
   editorialState?: EditorialState | "all";
-  version?: string;
   audience?: string;
   locale?: string;
   owner?: string;

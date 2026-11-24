@@ -14,7 +14,6 @@
   "validationState": "valid",
   "title": "Users API",
   "bodyText": "Create and manage users in the Airplm directory. Scope requires users:write.",
-  "applicableProductVersionIds": ["airplm-v1"],
   "ownerUserId": "u-airplm-owner",
   "ownerTeamId": "tm-airplm-platform",
   "updatedAt": "2026-11-07T05:12:45.123456Z"

@@ -139,8 +139,7 @@ func TestApiDefinitionImportIntegration(t *testing.T) {
  INSERT INTO users(id,display_name) VALUES('zapima','Admin'),('zapime','Editor'),('zapimv','Viewer'),('zapimg','Org Only'),('zapimf','Foreign');
  INSERT INTO organization_memberships VALUES('zapimo','zapima','administrator'),('zapimo','zapime','editor'),('zapimo','zapimv','viewer'),('zapimo','zapimg','administrator'),('zapimfo','zapimf','administrator');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('zapimp','zapimo','Import Project','en','m1'),('zapimp2','zapimo','Second Import','en','m1'),('zapimfp','zapimfo','Foreign','en','m1');
- INSERT INTO project_memberships VALUES('zapimp','zapima','administrator'),('zapimp','zapime','editor'),('zapimp','zapimv','viewer'),('zapimp2','zapima','administrator'),('zapimfp','zapimf','administrator');
- INSERT INTO project_versions(id,project_id,key,name) VALUES('zapimv1','zapimp','v1','V1');`)
+ INSERT INTO project_memberships VALUES('zapimp','zapima','administrator'),('zapimp','zapime','editor'),('zapimp','zapimv','viewer'),('zapimp2','zapima','administrator'),('zapimfp','zapimf','administrator');`)
 	tokens := map[string]string{}
 	for _, user := range []string{"zapima", "zapime", "zapimv", "zapimg", "zapimf"} {
 		token := "import-" + user + strings.Repeat("x", 30)

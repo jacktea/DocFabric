@@ -179,7 +179,6 @@ test("RevisionReview: HttpEditorService getRevision and getEditorial send formal
               sourceWorkingCopyVersion: "wc-24",
               title: "SSO 规范",
               audience: "Customer",
-              applicableProductVersionIds: [],
               body: {
                 schema: "kdoc",
                 version: 1,
@@ -252,7 +251,6 @@ test("RevisionReview: compareRevisions and lineDiff handle null/undefined proper
     sourceWorkingCopyVersion: "wc-1",
     title: "T1",
     audience: "Customer",
-    applicableProductVersionIds: undefined as any,
     body: {
       schema: "kdoc",
       version: 1,
@@ -270,7 +268,6 @@ test("RevisionReview: compareRevisions and lineDiff handle null/undefined proper
     sourceWorkingCopyVersion: "wc-2",
     title: "T2",
     audience: "Partner",
-    applicableProductVersionIds: ["v1.0"],
     body: {
       schema: "kdoc",
       version: 1,

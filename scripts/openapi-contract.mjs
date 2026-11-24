@@ -204,10 +204,6 @@ export const routes = {
   createSpaceFolder: ["/spaces/{spaceId}/folders", "post"],
   updateSpaceNode: ["/spaces/{spaceId}/nodes/{nodeId}", "patch"],
   deleteSpaceFolder: ["/spaces/{spaceId}/nodes/{nodeId}", "delete"],
-  listProjectVersions: ["/projects/{projectId}/versions", "get"],
-  createProjectVersion: ["/projects/{projectId}/versions", "post"],
-  getProjectVersion: ["/versions/{versionId}", "get"],
-  updateProjectVersion: ["/versions/{versionId}", "patch"],
   getLatestAssetCleanup: ["/projects/{projectId}/asset-cleanup", "get"],
   startAssetCleanup: ["/projects/{projectId}/asset-cleanup", "post"],
   getAssetCleanup: ["/projects/{projectId}/asset-cleanup/{jobId}", "get"],
@@ -539,7 +535,6 @@ export async function loadOpenAPI(
         op.operationId === "duplicateDocument" ||
         op.operationId === "createDocumentVariant" ||
         op.operationId === "createRevision" ||
-        op.operationId === "createProjectVersion" ||
         op.operationId === "createAsset" ||
         op.operationId === "replaceAsset"
           ? ["409"]

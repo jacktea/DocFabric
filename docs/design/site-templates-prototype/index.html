@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DocFabric 站点模板视觉样板工作台</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        font-size: 13px;
+        color: #e2e8f0;
+        background: #0f172a;
+        overflow: hidden;
+      }
+
+      .wb-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      .wb-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 16px;
+        background: #111827;
+        border-bottom: 1px solid #263246;
+        flex-wrap: wrap;
+        z-index: 20;
+      }
+
+      .wb-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .wb-title {
+        font-weight: 600;
+        color: #f8fafc;
+        margin-right: 4px;
+        white-space: nowrap;
+      }
+
+      .wb-seg {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px;
+        border-radius: 8px;
+        background: #1e293b;
+        border: 1px solid #334155;
+        gap: 2px;
+      }
+
+      .wb-btn {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        color: #cbd5e1;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+      }
+
+      .wb-btn:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .wb-btn[aria-pressed="true"] {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+
+      .wb-btn[hidden] {
+        display: none;
+      }
+
+      .wb-action {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f1f5f9;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+      }
+
+      .wb-action:hover {
+        border-color: #64748b;
+        background: #273449;
+      }
+
+      .wb-action[aria-expanded="true"] {
+        border-color: #60a5fa;
+        color: #93c5fd;
+      }
+
+      /* 展开的外观配置条 */
+      .wb-config-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 16px;
+        background: #0b1120;
+        border-bottom: 1px solid #263246;
+        flex-wrap: wrap;
+      }
+
+      .wb-config-bar[hidden] {
+        display: none;
+      }
+
+      .wb-label {
+        font-size: 12px;
+        color: #94a3b8;
+        white-space: nowrap;
+      }
+
+      .wb-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: #cbd5e1;
+        cursor: pointer;
+      }
+
+      .wb-swatch {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .wb-color-input {
+        width: 28px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid #334155;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      /* 画布区 */
+      .wb-stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        background: #1e293b;
+        overflow: auto;
+      }
+
+      .wb-stage[data-viewport="mobile"] {
+        padding: 20px;
+        align-items: flex-start;
+      }
+
+      .wb-frame-wrap {
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        overflow: hidden;
+      }
+
+      .wb-stage[data-viewport="mobile"] .wb-frame-wrap {
+        width: 390px;
+        height: 844px;
+        flex-shrink: 0;
+        border-radius: 20px;
+        border: 6px solid #090d16;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wb-shell">
+      <header class="wb-bar" aria-label="样板评审工具栏">
+        <div class="wb-group">
+          <span class="wb-title">站点模板评审</span>
+          <div class="wb-seg" role="group" aria-label="切换站点模板">
+            <button
+              type="button"
+              class="wb-btn"
+              data-tpl="help-center"
+              aria-pressed="true"
+            >
+              帮助中心
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-tpl="developer-portal"
+              aria-pressed="false"
+            >
+              开发者门户
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-tpl="internal-knowledge"
+              aria-pressed="false"
+            >
+              内部知识库
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-tpl="partner-portal"
+              aria-pressed="false"
+            >
+              合作伙伴门户
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-tpl="blank"
+              aria-pressed="false"
+            >
+              极简空白
+            </button>
+          </div>
+        </div>
+
+        <div class="wb-group">
+          <div class="wb-seg" role="group" aria-label="切换预览页面">
+            <button
+              type="button"
+              class="wb-btn"
+              data-page="home"
+              aria-pressed="true"
+            >
+              首页
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-page="doc"
+              aria-pressed="false"
+            >
+              文档页
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-page="api"
+              aria-pressed="false"
+            >
+              API 参考
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-page="faq"
+              aria-pressed="false"
+            >
+              FAQ
+            </button>
+          </div>
+
+          <div class="wb-seg" role="group" aria-label="明暗模式">
+            <button
+              type="button"
+              class="wb-btn"
+              data-mode="light"
+              aria-pressed="true"
+            >
+              浅色
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-mode="dark"
+              aria-pressed="false"
+            >
+              深色
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-mode="system"
+              aria-pressed="false"
+            >
+              系统
+            </button>
+          </div>
+
+          <div class="wb-seg" role="group" aria-label="视口宽度">
+            <button
+              type="button"
+              class="wb-btn"
+              data-vp="desktop"
+              aria-pressed="true"
+            >
+              桌面
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-vp="mobile"
+              aria-pressed="false"
+            >
+              390px
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="wb-action"
+            id="toggle-config-btn"
+            aria-expanded="false"
+            aria-controls="wb-config-bar"
+          >
+            外观配置
+          </button>
+
+          <a
+            id="open-standalone"
+            class="wb-action"
+            href="./preview.html"
+            target="_blank"
+            rel="noopener"
+          >
+            独立打开纯净页
+          </a>
+        </div>
+      </header>
+
+      <div id="wb-config-bar" class="wb-config-bar" hidden>
+        <div class="wb-group">
+          <span class="wb-label">首页模式</span>
+          <div class="wb-seg" role="group" aria-label="首页模式">
+            <button
+              type="button"
+              class="wb-btn"
+              data-homemode="portal"
+              aria-pressed="true"
+            >
+              门户首页
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-homemode="first-doc"
+              aria-pressed="false"
+            >
+              直达首篇文档
+            </button>
+          </div>
+
+          <span class="wb-label" style="margin-left: 8px">阅读宽度</span>
+          <div class="wb-seg" role="group" aria-label="阅读宽度">
+            <button
+              type="button"
+              class="wb-btn"
+              data-width="standard"
+              aria-pressed="true"
+            >
+              标准 760px
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              data-width="wide"
+              aria-pressed="false"
+            >
+              宽幅 920px
+            </button>
+          </div>
+
+          <label class="wb-check" style="margin-left: 8px">
+            <input type="checkbox" id="cfg-announce" checked />
+            <span>显示公告条</span>
+          </label>
+          <label class="wb-check">
+            <input type="checkbox" id="cfg-logo" checked />
+            <span>显示站点 Logo</span>
+          </label>
+          <label class="wb-check">
+            <input type="checkbox" id="cfg-has-api" checked />
+            <span>包含 API 来源</span>
+          </label>
+          <label class="wb-check">
+            <input type="checkbox" id="cfg-has-faq" checked />
+            <span>包含 FAQ 来源</span>
+          </label>
+        </div>
+
+        <div class="wb-group">
+          <span class="wb-label">品牌主色覆盖</span>
+          <button
+            type="button"
+            class="wb-swatch"
+            style="background: #2563eb"
+            data-brand="#2563EB"
+            title="经典蓝 #2563EB"
+            aria-label="应用经典蓝"
+          ></button>
+          <button
+            type="button"
+            class="wb-swatch"
+            style="background: #0f766e"
+            data-brand="#0F766E"
+            title="青绿色 #0F766E"
+            aria-label="应用青绿色"
+          ></button>
+          <button
+            type="button"
+            class="wb-swatch"
+            style="background: #be123c"
+            data-brand="#BE123C"
+            title="绯红色 #BE123C"
+            aria-label="应用绯红色"
+          ></button>
+          <button
+            type="button"
+            class="wb-swatch"
+            style="background: #4338ca"
+            data-brand="#4338CA"
+            title="靛青色 #4338CA"
+            aria-label="应用靛青色"
+          ></button>
+          <input
+            type="color"
+            id="cfg-brand-picker"
+            class="wb-color-input"
+            value="#2563EB"
+            aria-label="自定义品牌主色"
+          />
+          <button type="button" class="wb-btn" id="cfg-brand-reset">
+            恢复模板默认
+          </button>
+        </div>
+      </div>
+
+      <main class="wb-stage" id="wb-stage" data-viewport="desktop">
+        <div class="wb-frame-wrap">
+          <iframe
+            id="preview-frame"
+            src="./preview.html"
+            title="DocFabric 站点模板实时预览"
+          ></iframe>
+        </div>
+      </main>
+    </div>
+
+    <script defer>
+      (function () {
+        "use strict";
+
+        var state = {
+          template: "help-center",
+          page: "home",
+          docId: "multi-site-runtime",
+          apiId: "create-publication",
+          faqId: "faq-build-vs-activate",
+          mode: "light",
+          homeMode: "portal",
+          width: "standard",
+          announce: true,
+          logo: true,
+          hasApi: true,
+          hasFaq: true,
+          brand: "",
+        };
+        var viewport = "desktop";
+
+        var frame = document.getElementById("preview-frame");
+        var stage = document.getElementById("wb-stage");
+        var standalone = document.getElementById("open-standalone");
+
+        function buildUrl() {
+          var q = new URLSearchParams();
+          q.set("template", state.template);
+          q.set("page", state.page);
+          q.set("docId", state.docId);
+          q.set("apiId", state.apiId);
+          q.set("mode", state.mode);
+          q.set("homeMode", state.homeMode);
+          q.set("width", state.width);
+          q.set("announce", state.announce ? "1" : "0");
+          q.set("logo", state.logo ? "1" : "0");
+          q.set("hasApi", state.hasApi ? "1" : "0");
+          q.set("hasFaq", state.hasFaq ? "1" : "0");
+          if (state.brand) q.set("brand", state.brand);
+          return "./preview.html?" + q.toString();
+        }
+
+        function syncControls() {
+          document.querySelectorAll("[data-tpl]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-tpl") === state.template ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-page]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-page") === state.page ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-mode]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-mode") === state.mode ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-vp]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-vp") === viewport ? "true" : "false",
+            );
+          });
+          document.querySelectorAll("[data-homemode]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-homemode") === state.homeMode
+                ? "true"
+                : "false",
+            );
+          });
+          document.querySelectorAll("[data-width]").forEach(function (b) {
+            b.setAttribute(
+              "aria-pressed",
+              b.getAttribute("data-width") === state.width ? "true" : "false",
+            );
+          });
+          document.getElementById("cfg-announce").checked = !!state.announce;
+          document.getElementById("cfg-logo").checked = !!state.logo;
+          document.getElementById("cfg-has-api").checked = !!state.hasApi;
+          document.getElementById("cfg-has-faq").checked = !!state.hasFaq;
+          var apiPageBtn = document.querySelector('[data-page="api"]');
+          if (apiPageBtn) apiPageBtn.hidden = !state.hasApi;
+          var faqPageBtn = document.querySelector('[data-page="faq"]');
+          if (faqPageBtn) faqPageBtn.hidden = !state.hasFaq;
+          if (state.brand) {
+            document.getElementById("cfg-brand-picker").value = state.brand;
+          }
+          stage.setAttribute("data-viewport", viewport);
+          standalone.href = buildUrl();
+        }
+
+        function pushToFrame() {
+          syncControls();
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage(
+              { type: "docfabric-proto-set", state: state },
+              "*",
+            );
+          }
+        }
+
+        document.addEventListener("click", function (e) {
+          var t = e.target;
+          if (!t || !t.closest) return;
+
+          var tplBtn = t.closest("[data-tpl]");
+          if (tplBtn) {
+            state.template = tplBtn.getAttribute("data-tpl");
+            pushToFrame();
+            return;
+          }
+          var pageBtn = t.closest("[data-page]");
+          if (pageBtn) {
+            state.page = pageBtn.getAttribute("data-page");
+            pushToFrame();
+            return;
+          }
+          var modeBtn = t.closest("[data-mode]");
+          if (modeBtn) {
+            state.mode = modeBtn.getAttribute("data-mode");
+            pushToFrame();
+            return;
+          }
+          var vpBtn = t.closest("[data-vp]");
+          if (vpBtn) {
+            viewport = vpBtn.getAttribute("data-vp");
+            syncControls();
+            return;
+          }
+          var hmBtn = t.closest("[data-homemode]");
+          if (hmBtn) {
+            state.homeMode = hmBtn.getAttribute("data-homemode");
+            pushToFrame();
+            return;
+          }
+          var wBtn = t.closest("[data-width]");
+          if (wBtn) {
+            state.width = wBtn.getAttribute("data-width");
+            pushToFrame();
+            return;
+          }
+          var brBtn = t.closest("[data-brand]");
+          if (brBtn) {
+            state.brand = brBtn.getAttribute("data-brand");
+            pushToFrame();
+            return;
+          }
+        });
+
+        document
+          .getElementById("toggle-config-btn")
+          .addEventListener("click", function () {
+            var bar = document.getElementById("wb-config-bar");
+            var expanded = this.getAttribute("aria-expanded") === "true";
+            this.setAttribute("aria-expanded", expanded ? "false" : "true");
+            bar.hidden = expanded;
+          });
+
+        document
+          .getElementById("cfg-announce")
+          .addEventListener("change", function () {
+            state.announce = this.checked;
+            pushToFrame();
+          });
+
+        document
+          .getElementById("cfg-logo")
+          .addEventListener("change", function () {
+            state.logo = this.checked;
+            pushToFrame();
+          });
+
+        document
+          .getElementById("cfg-has-api")
+          .addEventListener("change", function () {
+            state.hasApi = this.checked;
+            if (!state.hasApi && state.page === "api") state.page = "home";
+            pushToFrame();
+          });
+
+        document
+          .getElementById("cfg-has-faq")
+          .addEventListener("change", function () {
+            state.hasFaq = this.checked;
+            if (!state.hasFaq && state.page === "faq") state.page = "home";
+            pushToFrame();
+          });
+
+        document
+          .getElementById("cfg-brand-picker")
+          .addEventListener("input", function () {
+            state.brand = this.value.toUpperCase();
+            pushToFrame();
+          });
+
+        document
+          .getElementById("cfg-brand-reset")
+          .addEventListener("click", function () {
+            state.brand = "";
+            pushToFrame();
+          });
+
+        frame.addEventListener("load", function () {
+          pushToFrame();
+        });
+
+        window.addEventListener("message", function (e) {
+          if (!e.data || e.data.type !== "docfabric-proto-state") return;
+          var next = e.data.state || {};
+          Object.keys(next).forEach(function (k) {
+            if (k in state) state[k] = next[k];
+          });
+          syncControls();
+        });
+
+        syncControls();
+      })();
+    </script>
+  </body>
+</html>

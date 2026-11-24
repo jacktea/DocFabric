@@ -145,11 +145,6 @@ test("P2-T068 denoising invariants: removes raw list/select IDs and manual 45-ch
   );
   assert.match(orgSettingsSrc, /<CopyableId\b/);
 
-  const versionMgmtSrc = readAdminSrc(
-    "components/versions/VersionManagementView.tsx",
-  );
-  assert.match(versionMgmtSrc, /<CopyableId\b/);
-
   const assetMgmtSrc = readAdminSrc(
     "components/assets/AssetManagementView.tsx",
   );

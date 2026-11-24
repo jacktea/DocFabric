@@ -433,12 +433,6 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 {space.defaultAudience ?? "未提供"}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground">默认适用版本</span>
-              <span className="text-foreground font-mono">
-                {space.defaultVersion ?? "未提供"}
-              </span>
-            </div>
             <div className="flex justify-between py-1">
               <span className="text-muted-foreground">权限模式</span>
               <span className="text-foreground font-medium">

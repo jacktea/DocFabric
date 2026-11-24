@@ -654,7 +654,6 @@ try {
         "单点登录接入协议",
         "DocFabric 平台支持基于 SAML 与 OIDC 的单点登录协议，确保全企业无缝身份认证。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -679,7 +678,6 @@ try {
         "排查故障",
         "单点登录常见问题包括证书过期、回跳地址不匹配以及令牌签名失败。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -703,7 +701,6 @@ try {
         "安全审计",
         "严格记录单点登录的会话生命周期与敏感操作访问日志。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -728,7 +725,6 @@ try {
         "废弃归档",
         "旧版单点登录系统已停止维护，所有文档已归档，请迁移到新版架构。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -753,7 +749,6 @@ try {
         "绝密单点登录",
         "此文档存放于保密空间，仅超级管理员可阅览的私密单点登录密钥配置。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -777,7 +772,6 @@ try {
         "例外文档",
         "虽然位于公开空间，但设置了自定义权限，普通成员不可见单点登录核心配置。",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -803,7 +797,6 @@ try {
         "Enterprise SSO",
         "Enterprise single sign on overview and authentication federation details.",
       ),
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -1507,7 +1500,6 @@ try {
           "FAQ",
           "See the guide for signing in with your identity provider.",
         ),
-        applicableProductVersionIds: [],
       },
       idem(),
     );
@@ -1519,7 +1511,6 @@ try {
           slug: "navigation-users",
           name: "Navigation Users API",
           description: "Search navigation acceptance",
-          applicableProductVersionIds: [],
         },
         idem(),
       )

@@ -5,6 +5,10 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPublicationValidator } from "./publication-contract.mjs";
+import {
+  compileFaqPayload,
+  compileFaqPayloadV3,
+} from "./faq-payload-contract.mjs";
 
 export const fixtureRoot = fileURLToPath(
   new URL("../packages/publication-schema/fixtures/", import.meta.url),
@@ -17,11 +21,14 @@ export const publicationFixtureFiles = [
   "airplm/fallback.json",
   "airplm/reader-v2.json",
   "airplm/reader-v2-expected.json",
+  "airplm/reader-v3.json",
+  "airplm/reader-v3-expected.json",
   "airplm/normal-expected.json",
   "airplm/hide-expected.json",
   "airplm/fallback-expected.json",
   "airplm/assets/airplm-users-v2.svg",
   "airplm/api/airplm-users-r9-en.json",
+  "airplm/faq/airplm-faq-r1-en.json",
 ];
 
 /** @param {any} node @returns {any[]} */
@@ -37,7 +44,9 @@ export function inspectPublication(manifest) {
     publicationId: manifest.publicationId,
     site: manifest.site,
     theme: manifest.theme,
-    productVersion: manifest.productVersion,
+    ...(manifest.version < 3
+      ? { productVersion: manifest.productVersion }
+      : {}),
     locales: manifest.locales,
     navigation: manifest.navigation,
     documents: manifest.documents.map((/** @type {any} */ d) => ({
@@ -150,6 +159,8 @@ export function checkPublicationFixtures(root = fixtureRoot) {
     "fixture index must contain entries",
   );
   const validator = createPublicationValidator(),
+    validateFaqV1 = compileFaqPayload(),
+    validateFaqV3 = compileFaqPayloadV3(),
     names = new Set(),
     used = new Set(["cases.json"]);
   const reports = [];
@@ -193,6 +204,19 @@ export function checkPublicationFixtures(root = fixtureRoot) {
       );
       used.add(file);
     }
+    for (const faqEntry of manifest.faqs) {
+      const file = relative(
+        root,
+        join(dirname(safeFile(root, entry.input)), faqEntry.payload.path),
+      );
+      const payload = JSON.parse(readFileSync(safeFile(root, file), "utf8"));
+      const checkFaq = manifest.version >= 3 ? validateFaqV3 : validateFaqV1;
+      assert.equal(
+        checkFaq(payload),
+        true,
+        `${entry.name} FAQ payload invalid (${file}): ${JSON.stringify(checkFaq.errors)}`,
+      );
+    }
     const report = inspectPublication(manifest);
     assert.deepEqual(
       report,
@@ -208,8 +232,12 @@ export function checkPublicationFixtures(root = fixtureRoot) {
   }
   const actual = inventory(root)
     .filter((p) => !p.endsWith(".md"))
-    // P3-T032 V2 excerpt fixtures are owned by publication-contract.mjs.
-    .filter((p) => !relative(root, p).startsWith("excerpts-v2/"))
+    // P3-T032 V2 excerpt & P2-T080 V3 fixtures are owned by publication-contract.mjs.
+    .filter(
+      (p) =>
+        !relative(root, p).startsWith("excerpts-v2/") &&
+        !relative(root, p).startsWith("v3/"),
+    )
     .map((p) => relative(root, p))
     .sort();
   assert.deepEqual(

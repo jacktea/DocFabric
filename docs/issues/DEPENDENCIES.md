@@ -251,7 +251,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-23 P2-E19 彻底退役项目产品版本（ProjectVersion）与 Publication V3 升级
 
-`P2-T080`～`P2-T085` 于 2026-11-23 登记（全部 `Planned` / 未分配，待用户处理工作区未提交改动后逐项授权开工）。按 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) 彻底退役 `ProjectVersion`（Superseded ADR-013，废止冻结规则 #8），新立 Publication V3 与 FAQ Payload V3（V1/V2 保留只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与关联列并清洗 `sites.draft`。[Spec](../design/retire-product-versions-spec.md) · [实施计划](../plans/retire-product-versions-plan.md) · [首项交接](handoffs/P2-T080-next-session.md)
+`P2-T080`～`P2-T085` 于 2026-11-23 登记并已全部完成（六项均 `Done` / `self_review_passed`，自审；批次收口证据 [P2-T085](evidence/P2-T085.md)）。按 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) 彻底退役 `ProjectVersion`（Superseded ADR-013，废止冻结规则 #8），新立 Publication V3 与 FAQ Payload V3（V1/V2 保留只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与关联列并清洗 `sites.draft`。[Spec](../design/retire-product-versions-spec.md) · [实施计划](../plans/retire-product-versions-plan.md) · [首项交接](handoffs/P2-T080-next-session.md)
 
 | Issue | Depends on |
 | --- | --- |
@@ -261,3 +261,16 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T083](phase-2/P2-T083.md) | P2-T080, P2-T081, P2-T082 |
 | [P2-T084](phase-2/P2-T084.md) | P2-T081, P2-T082, P2-T083 |
 | [P2-T085](phase-2/P2-T085.md) | P2-T080, P2-T081, P2-T082, P2-T083, P2-T084 |
+
+## 2026-11-24 P3-E10 站点模板体系、受控外观与读者端阅读体验升级
+
+`P3-T038`～`P3-T043` 于 2026-11-24 立项登记，`P3-T038` 为 `Ready`（待认领开工），`P3-T039`～`P3-T043` 为 `Planned`。按 [ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md) 落实 5 套双模式预设模板、受控外观 `SiteAppearance`、可折叠文档树（Folder 仅折叠 / 父文档可打开可折叠）与 4 项阅读交互；[Spec](../design/site-templates-spec.md) · [实施计划](../plans/site-templates-plan.md) · [首项交接](handoffs/P3-T038-next-session.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T038](phase-3/P3-T038.md) | P3-T025（Done）, P2-T085（Done） |
+| [P3-T039](phase-3/P3-T039.md) | P3-T038 |
+| [P3-T040](phase-3/P3-T040.md) | P3-T038 |
+| [P3-T041](phase-3/P3-T041.md) | P3-T040 |
+| [P3-T042](phase-3/P3-T042.md) | P3-T039, P3-T040 |
+| [P3-T043](phase-3/P3-T043.md) | P3-T039, P3-T040, P3-T041, P3-T042 |

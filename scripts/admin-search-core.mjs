@@ -500,7 +500,6 @@ try {
         collectionIds: [collectionId],
         primaryCollectionId: collectionId,
       },
-      applicableProductVersionIds: [],
     },
     idem(),
   );
@@ -541,7 +540,6 @@ try {
     {
       title: "Search Draft Guide",
       audience: "Public",
-      applicableProductVersionIds: [],
       body: kdoc("draft save needle v2 lobster"),
       expectedApprovedRevision: null,
     },
@@ -637,7 +635,6 @@ try {
     {
       title: "Search Draft Guide",
       audience: "Public",
-      applicableProductVersionIds: [],
       body: kdoc("post-approval working copy needle v3 quokka"),
       expectedApprovedRevision: revisionNo,
     },
@@ -1012,7 +1009,6 @@ try {
         title: "Stale Ghost",
         bodyText: "ghost",
         audience: "Public",
-        applicableProductVersionIds: [],
         ownerUserId: null,
         updatedAt: "2026-11-02T00:00:00.000000Z",
       },
@@ -1049,7 +1045,6 @@ try {
     {
       title: "Recovery Document",
       audience: "Internal",
-      applicableProductVersionIds: [],
       body: kdoc("recovery resumed needle wallaby"),
       expectedApprovedRevision: null,
     },

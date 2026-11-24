@@ -34,7 +34,6 @@ export interface EditorSnapshot {
   frozen: boolean;
   spaceName: string;
   projectDefaultLocale?: string;
-  availableVersions: Schemas["ProjectVersion"][];
 }
 
 export class MissingLocaleVariantError extends Error {
@@ -44,7 +43,6 @@ export class MissingLocaleVariantError extends Error {
   readonly requestedLocale: string;
   readonly defaultLocale: string;
   readonly spaceName: string;
-  readonly availableVersions: Schemas["ProjectVersion"][];
   readonly actions: string[];
   readonly frozen: boolean;
 
@@ -54,7 +52,6 @@ export class MissingLocaleVariantError extends Error {
     requestedLocale: string;
     defaultLocale: string;
     spaceName: string;
-    availableVersions: Schemas["ProjectVersion"][];
     actions: string[];
     frozen: boolean;
   }) {
@@ -65,7 +62,6 @@ export class MissingLocaleVariantError extends Error {
     this.requestedLocale = init.requestedLocale;
     this.defaultLocale = init.defaultLocale;
     this.spaceName = init.spaceName;
-    this.availableVersions = init.availableVersions;
     this.actions = init.actions;
     this.frozen = init.frozen;
   }
@@ -216,35 +212,27 @@ export class HttpEditorService implements EditorService {
     >(`/documents/${encodeURIComponent(id)}`, {}, true);
     if (projectId && document.projectId !== projectId)
       throw new EditorError(404, null);
-    const [governance, permissions, space, project, projectVersions] =
-      await Promise.all([
-        this.request<DocumentGovernance>(
-          `/documents/${encodeURIComponent(id)}/governance`,
-          {},
-          true,
-        ),
-        this.request<Schemas["PermissionView"]>(
-          `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
-        ),
-        this.request<Schemas["Space"]>(
-          `/spaces/${encodeURIComponent(document.spaceId)}`,
-        ).catch((error: unknown) => {
-          if (error instanceof EditorError && error.status === 404) return null;
-          throw error;
-        }),
-        this.request<Schemas["Project"]>(
-          `/projects/${encodeURIComponent(document.projectId)}`,
-        ),
-        this.request<Schemas["ProjectVersionList"]>(
-          `/projects/${encodeURIComponent(document.projectId)}/versions`,
-        ).catch(() => ({
-          value: { items: [] as Schemas["ProjectVersion"][] },
-          etag: "",
-        })),
-      ]);
+    const [governance, permissions, space, project] = await Promise.all([
+      this.request<DocumentGovernance>(
+        `/documents/${encodeURIComponent(id)}/governance`,
+        {},
+        true,
+      ),
+      this.request<Schemas["PermissionView"]>(
+        `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
+      ),
+      this.request<Schemas["Space"]>(
+        `/spaces/${encodeURIComponent(document.spaceId)}`,
+      ).catch((error: unknown) => {
+        if (error instanceof EditorError && error.status === 404) return null;
+        throw error;
+      }),
+      this.request<Schemas["Project"]>(
+        `/projects/${encodeURIComponent(document.projectId)}`,
+      ),
+    ]);
 
     const spaceName = space?.value.name ?? document.spaceId;
-    const availableVersions = projectVersions.value.items ?? [];
     const defaultLocale =
       space?.value.defaultLocale ??
       project.value.defaultLocale ??
@@ -261,7 +249,6 @@ export class HttpEditorService implements EditorService {
         requestedLocale: locale,
         defaultLocale,
         spaceName,
-        availableVersions,
         actions: permissions.value.actions,
         frozen: baseFrozen,
       });
@@ -281,7 +268,6 @@ export class HttpEditorService implements EditorService {
       actions: permissions.value.actions,
       spaceName,
       projectDefaultLocale: project.value.defaultLocale,
-      availableVersions,
       frozen: baseFrozen || editorial.value.editorialState === "archived",
     };
   }

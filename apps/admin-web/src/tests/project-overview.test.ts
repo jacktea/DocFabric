@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  buildOverviewAggregate,
   collectPendingReviews,
   FixtureOverviewService,
   HttpOverviewService,
@@ -16,7 +15,6 @@ import type {
   CoreAsset,
   CoreDocument,
   CoreProject,
-  CoreProjectVersion,
   CoreSnippet,
   CoreSpace,
 } from "../services/overviewService.ts";
@@ -84,21 +82,12 @@ const asset = (assetId: string): CoreAsset => ({
   currentVersion: 1,
   authorization,
 });
-const version = (versionId: string, key: string): CoreProjectVersion => ({
-  versionId,
-  projectId: "project-airplm",
-  key,
-  name: key,
-  status: "active",
-  authorization,
-});
 const project = (overrides: Partial<CoreProject> = {}): CoreProject => ({
   projectId: "project-airplm",
   organizationId: "org-1",
   name: "AirPLM",
   lifecycle: "active",
   defaultLocale: "zh-CN",
-  defaultProductVersionId: null,
   authorization,
   ...overrides,
 });
@@ -186,14 +175,12 @@ test("P2-T014: counts cover frozen capabilities only; FAQ/API/members stay expli
     [snippet("s1")],
     [space("sp1"), space("sp2"), space("sp3")],
     [asset("a1")],
-    [version("v1", "v3.0"), version("v2", "v2.1")],
   );
   assert.deepEqual(counts, {
     documents: 2,
     snippets: 1,
     spaces: 3,
     assets: 1,
-    versions: 2,
     faq: null,
     apiDefinitions: null,
     members: null,
@@ -212,32 +199,6 @@ test("P2-T014: site region is exactly three fixed not-open slots without pseudo 
   }
 });
 
-test("P2-T014: aggregate resolves the default version key and never invents one", () => {
-  const base = {
-    spaces: [space("sp1")],
-    documents: [],
-    snippets: [],
-    assets: [],
-    versions: [version("v1", "v3.0")],
-  };
-  const withDefault = buildOverviewAggregate({
-    project: project({ defaultProductVersionId: "v1" }),
-    ...base,
-  });
-  assert.equal(withDefault.defaultVersionKey, "v3.0");
-  const withoutDefault = buildOverviewAggregate({
-    project: project({ defaultProductVersionId: null }),
-    ...base,
-  });
-  assert.equal(withoutDefault.defaultVersionKey, null);
-  // 指向不存在版本的悬空引用不得伪造 key，如实回退为 null
-  const dangling = buildOverviewAggregate({
-    project: project({ defaultProductVersionId: "v-missing" }),
-    ...base,
-  });
-  assert.equal(dangling.defaultVersionKey, null);
-});
-
 test("P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open, pending from documents only)", async () => {
   const { value } = await new FixtureOverviewService().load("project-airplm");
   assert.equal(value.counts.faq, null);
@@ -252,8 +213,6 @@ test("P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open
   assert.equal(value.counts.spaces, 2);
   assert.equal(value.counts.snippets, 2);
   assert.equal(value.counts.assets, 1);
-  assert.equal(value.counts.versions, 2);
-  assert.equal(value.defaultVersionKey, "v3.0");
 });
 
 test("P2-T014: HTTP service paginates every list fully and aggregates counts", async () => {
@@ -288,12 +247,7 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
           ]
         : route.endsWith("/snippets")
           ? [snippet(`s-${seen}`), snippet(`s-${seen}-b`)]
-          : route.endsWith("/assets")
-            ? [asset(`a-${seen}`), asset(`a-${seen}-b`)]
-            : [
-                version(`v-${seen}`, `v${seen}`),
-                version(`v-${seen}-b`, `w${seen}`),
-              ];
+          : [asset(`a-${seen}`), asset(`a-${seen}-b`)];
     return Response.json({ items, nextCursor: next });
   }) as typeof fetch;
   try {
@@ -305,16 +259,9 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
     assert.equal(aggregate.value.counts.spaces, 6);
     assert.equal(aggregate.value.counts.snippets, 6);
     assert.equal(aggregate.value.counts.assets, 6);
-    assert.equal(aggregate.value.counts.versions, 6);
     assert.equal(aggregate.value.counts.faq, null);
     // 每个列表恰好 3 次请求（两页 + 终止确认）
-    for (const route of [
-      "/spaces",
-      "/documents",
-      "/snippets",
-      "/assets",
-      "/versions",
-    ]) {
+    for (const route of ["/spaces", "/documents", "/snippets", "/assets"]) {
       assert.equal(
         calls.filter((c) => c.startsWith(`/projects/p1${route}`)).length,
         3,

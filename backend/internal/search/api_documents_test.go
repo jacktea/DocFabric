@@ -43,7 +43,7 @@ func TestBuildAdminAPIDocumentProjectsLatestRevision(t *testing.T) {
 	document, err := BuildAdminAPIDocument(AdminAPITruthRow{
 		APIDefinitionID: "search-users", ProjectID: "airplm",
 		Name: "AirPLM Users API", Description: "管理 AirPLM 用户与访问权限范围。",
-		Lifecycle: "active", VersionIDs: []byte(`["airplm-v1"]`),
+		Lifecycle: "active",
 		UpdatedAt: time.Date(2026, 11, 8, 0, 0, 0, 0, time.UTC),
 		Revision:  &revision, APIVersion: &apiVersion,
 		OpenapiVersion: &openapiVersion, ValidationState: &state,
@@ -217,5 +217,36 @@ func TestBuildReaderAPIDocumentsRejectsTamperedInput(t *testing.T) {
 		APIPayloadKey("search-users", "en"): content,
 	}); err == nil || !strings.Contains(err.Error(), "publicationId") {
 		t.Fatalf("wrong publication must fail: %v", err)
+	}
+}
+
+func TestBuildReaderAPIDocumentsSupportsV1V2V3AndRejectsV4(t *testing.T) {
+	manifestBytes, content := apiReaderFixture()
+	var base map[string]any
+	if err := json.Unmarshal(manifestBytes, &base); err != nil {
+		t.Fatal(err)
+	}
+	for _, version := range []int{1, 2, 3} {
+		base["version"] = version
+		raw, _ := json.Marshal(base)
+		docs, err := BuildReaderAPIDocuments("site-1", "pub-1", raw, map[string][]byte{
+			APIPayloadKey("search-users", "en"): content,
+		})
+		if err != nil {
+			t.Fatalf("manifest v%d rejected: %v", version, err)
+		}
+		if len(docs) != 1 || docs[0].APIDefinitionID != "search-users" {
+			t.Fatalf("manifest v%d unexpected docs: %+v", version, docs)
+		}
+		if verdict, issues := validateReaderAPI(t, docs[0]); verdict != VerdictValid {
+			t.Fatalf("manifest v%d reader API invalid: %v %v", version, verdict, issues)
+		}
+	}
+	base["version"] = 4
+	rawV4, _ := json.Marshal(base)
+	if _, err := BuildReaderAPIDocuments("site-1", "pub-1", rawV4, map[string][]byte{
+		APIPayloadKey("search-users", "en"): content,
+	}); err == nil {
+		t.Fatal("manifest v4 must be rejected")
 	}
 }

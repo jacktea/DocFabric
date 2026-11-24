@@ -50,8 +50,6 @@ func TestSiteSourcesIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('sro','srad','administrator'),('sro','srown','viewer'),('sro','srviewer','viewer'),('sro','sreditor','editor');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('srp','sro','Sources','en','sr0'),('srp2','sro','Other','en','sr0');
  INSERT INTO project_memberships VALUES('srp','srad','administrator'),('srp','srown','viewer'),('srp','srviewer','viewer'),('srp','sreditor','editor'),('srp2','srad','administrator');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('srv','srp','v1','One','active','sr1'),('srv2','srp','v2','Two','active','sr2');
- UPDATE projects SET default_product_version_id='srv' WHERE id='srp';
  INSERT INTO spaces(id,project_id,name) VALUES('srsp1','srp','One'),('srsp2','srp','Two'),('srsp3','srp','Three'),('srx','srp2','Foreign');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
    ('d1','srp','srsp1','m1'),('d2','srp','srsp1','m2'),('d3','srp','srsp1','m3'),('d4','srp','srsp1','m4'),
@@ -73,15 +71,15 @@ func TestSiteSourcesIntegration(t *testing.T) {
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
    ('d1','en','draft',NULL),('d2','en','draft',NULL),('d3','en','draft',NULL),('d4','zh-CN','draft',NULL),
    ('d5','en','draft',NULL),('d6','en','draft',NULL),('d7','en','draft',NULL),('d8','en','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-   ('d1','en','wc1','Guide','Public','["srv"]','` + body + `'),('d2','en','wc2','Draft','Public','["srv"]','` + body + `');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('d1','en',1,'wc1','Guide','Public','["srv"]','` + body + `'),
-   ('d3','en',1,'w3','Other version','Public','["srv2"]','` + body + `'),
-   ('d4','zh-CN',1,'w4','指南','Public','["srv"]','` + body + `'),
-   ('d5','en',1,'w5','Old','Public','["srv"]','` + body + `'),
-   ('d6','en',1,'w6','Six','Public','["srv"]','` + body + `'),
-   ('d8','en',1,'w8','Archived space','Public','["srv"]','` + body + `');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+   ('d1','en','wc1','Guide','Public','` + body + `'),('d2','en','wc2','Draft','Public','` + body + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('d1','en',1,'wc1','Guide','Public','` + body + `'),
+   ('d3','en',1,'w3','Other version','Public','` + body + `'),
+   ('d4','zh-CN',1,'w4','指南','Public','` + body + `'),
+   ('d5','en',1,'w5','Old','Public','` + body + `'),
+   ('d6','en',1,'w6','Six','Public','` + body + `'),
+   ('d8','en',1,'w8','Archived space','Public','` + body + `');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('d1','d3','d4','d6','d8');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='d5';
  UPDATE document_variants SET editorial_state='archived' WHERE document_id='d5';`)
@@ -179,7 +177,6 @@ func TestSiteSourcesIntegration(t *testing.T) {
 	draft["enabledLocales"] = []string{"en", "zh-CN"}
 	draft["missingLocalePolicy"] = "fallback"
 	draft["fallbackLocale"] = "en"
-	draft["productVersionId"] = "srv"
 	saved := request("PUT", path+"/draft", "srad", draft, tag(created))
 	want(saved, 200, "")
 	sourceList := func(entries ...map[string]any) map[string]any {
@@ -248,14 +245,20 @@ func TestSiteSourcesIntegration(t *testing.T) {
 			l := entry.(map[string]any)
 			locales[l["target"].(string)] = l
 		}
+		if _, hasPV := r.body["productVersionId"]; hasPV {
+			t.Fatal("unexpected productVersionId on source resolution", r.body)
+		}
 		en := locales["en"]
-		if en["usable"] != float64(2) || en["fallback"] != float64(0) ||
+		if _, hasMismatch := en["excludedVersionMismatch"]; hasMismatch {
+			t.Fatal("unexpected excludedVersionMismatch on locale resolution", en)
+		}
+		if en["usable"] != float64(3) || en["fallback"] != float64(0) ||
 			en["hiddenMissingLocale"] != float64(1) || en["hiddenNoApprovedRevision"] != float64(2) ||
-			en["excludedVersionMismatch"] != float64(1) || en["excludedArchivedVariant"] != float64(1) {
+			en["excludedArchivedVariant"] != float64(1) {
 			t.Fatal("en funnel", en)
 		}
 		zh := locales["zh-CN"]
-		if zh["usable"] != float64(3) || zh["fallback"] != float64(2) || zh["hiddenMissingLocale"] != float64(4) {
+		if zh["usable"] != float64(4) || zh["fallback"] != float64(3) || zh["hiddenMissingLocale"] != float64(3) {
 			t.Fatal("zh funnel must warn and count explicit fallbacks", zh)
 		}
 		current := request("GET", path+"/sources", "srown", nil, nil)
@@ -297,14 +300,14 @@ func TestSiteSourcesIntegration(t *testing.T) {
    ('sd_grand','srsub','document','sd_child',1,NULL,NULL,'sd_grand','sdn3');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
    ('sd_parent','en','draft',NULL),('sd_child','en','draft',NULL),('sd_grand','en','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-   ('sd_parent','en','swc1','Parent','Public','["srv"]','` + body + `'),
-   ('sd_child','en','swc2','Child','Public','["srv"]','` + body + `'),
-   ('sd_grand','en','swc3','Grand','Public','["srv"]','` + body + `');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('sd_parent','en',1,'sw1','Parent','Public','["srv"]','` + body + `'),
-   ('sd_child','en',1,'sw2','Child','Public','["srv"]','` + body + `'),
-   ('sd_grand','en',1,'sw3','Grand','Public','["srv"]','` + body + `');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+   ('sd_parent','en','swc1','Parent','Public','` + body + `'),
+   ('sd_child','en','swc2','Child','Public','` + body + `'),
+   ('sd_grand','en','swc3','Grand','Public','` + body + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('sd_parent','en',1,'sw1','Parent','Public','` + body + `'),
+   ('sd_child','en',1,'sw2','Child','Public','` + body + `'),
+   ('sd_grand','en',1,'sw3','Grand','Public','` + body + `');
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('sd_parent','sd_child','sd_grand');`)
 		current := request("GET", path+"/sources", "srown", nil, nil)
 		want(current, 200, "")

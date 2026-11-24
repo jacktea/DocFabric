@@ -6,7 +6,6 @@ import { CopyableId, formatTruncatedId } from "../patterns/index.ts";
 const reasonLabels: Record<string, string> = {
   target_unavailable: "目标文档不可用。请核对引用。",
   source_excluded: "目标文档未纳入本站内容来源。",
-  version_excluded: "目标文档不适用于本站产品版本。",
   locale_hidden: "目标语言缺失，目标文档在此次发布中隐藏。",
   target_unapproved: "目标文档没有可供发布的已批准修订。",
   target_archived: "目标文档的空间或语言已归档。",

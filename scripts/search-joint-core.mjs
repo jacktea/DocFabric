@@ -661,7 +661,6 @@ try {
           expectedApprovedRevision: draft.body.approvedRevision,
           title: "Closed Loop Guide",
           audience: "Public",
-          applicableProductVersionIds: draft.body.applicableProductVersionIds,
           body: kdoc(
             "closed-loop-needle-v1 quartz lantern marks the first revision edited by the author before review",
           ),
@@ -699,7 +698,6 @@ try {
           expectedApprovedRevision: draft.body.approvedRevision,
           title: "Closed Loop Guide",
           audience: "Public",
-          applicableProductVersionIds: draft.body.applicableProductVersionIds,
           body: kdoc(
             "unpublished-draft-needle ember drift stays in the editing room",
           ),
@@ -967,7 +965,6 @@ try {
           expectedApprovedRevision: draft.body.approvedRevision,
           title: "Closed Loop Guide v2",
           audience: "Public",
-          applicableProductVersionIds: draft.body.applicableProductVersionIds,
           body: kdoc(
             "closed-loop-needle-v2 saffron beacon marks the second revision",
           ),
@@ -1224,7 +1221,6 @@ try {
       title: "stale admin key",
       bodyText: "stale",
       audience: "Public",
-      applicableProductVersionIds: [],
       ownerUserId: null,
       updatedAt: "2026-11-07T00:00:00.000000Z",
     };

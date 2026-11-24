@@ -636,8 +636,7 @@ function SitePreviewSession({
                 />
               </div>
               <StatusBadge tone="neutral">
-                产品版本 {manifest.productVersion?.label ?? "不限定"} · 分类{" "}
-                {selected?.audience ?? "无"}
+                分类 {selected?.audience ?? "无"}
               </StatusBadge>
               <Button
                 type="button"

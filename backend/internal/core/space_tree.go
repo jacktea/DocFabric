@@ -571,7 +571,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 	}
 
 	if len(visibleDocs) > 0 {
-		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
+		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  JOIN documents d ON d.id=v.document_id
@@ -585,8 +585,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 			var v coreapi.VariantSummary
 			var approved, review *int
 			var audience coreapi.Audience
-			var versions []byte
-			if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &versions); err != nil {
+			if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience); err != nil {
 				vrows.Close()
 				return nil, nil, err
 			}
@@ -595,12 +594,6 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 				continue
 			}
 			v.Audience = &audience
-			var ids coreapi.ProductVersionIds
-			if err = json.Unmarshal(versions, &ids); err != nil {
-				vrows.Close()
-				return nil, nil, err
-			}
-			v.ApplicableProductVersionIds = &ids
 			v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 			if approved != nil {
 				v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))

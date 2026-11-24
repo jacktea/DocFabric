@@ -281,7 +281,7 @@ func TestSnippetsIntegration(t *testing.T) {
 		t.Fatal("replay moved pointer")
 	}
 	saveConsumer := func(body any, d liveProjectResult) liveProjectResult {
-		return request(0, "saveWorkingCopy", "PUT", docBase+"/draft?locale=en", "zsnse", jsonOf(map[string]any{"title": d.body["title"], "audience": d.body["audience"], "applicableProductVersionIds": d.body["applicableProductVersionIds"], "expectedApprovedRevision": d.body["approvedRevision"], "body": body}), map[string]string{"If-Match": d.etag})
+		return request(0, "saveWorkingCopy", "PUT", docBase+"/draft?locale=en", "zsnse", jsonOf(map[string]any{"title": d.body["title"], "audience": d.body["audience"], "expectedApprovedRevision": d.body["approvedRevision"], "body": body}), map[string]string{"If-Match": d.etag})
 	}
 	want(saveConsumer(refBody(id, 99), oldDraft), 422, "VALIDATION_FAILED")
 	if !reflect.DeepEqual(docDraft("zsnse").body, oldDraft.body) {
@@ -338,13 +338,13 @@ func TestSnippetsIntegration(t *testing.T) {
 	want(docFreeze(docDraft("zsnse")), 422, "VALIDATION_FAILED")
 	exec("UPDATE document_working_copies SET body=$2 WHERE document_id=$1 AND locale='en'", docID, jsonOf(refBody(id, 2)))
 	// Stored Revision validation must also run at submit and approve.
-	exec("INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES($1,'en',3,'seed','Seed','Public','[]',$2)", docID, badRaw)
+	exec("INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES($1,'en',3,'seed','Seed','Public',$2)", docID, badRaw)
 	want(editorial("submit", "zsnse", 3, 2), 422, "VALIDATION_FAILED")
 	exec("UPDATE document_variants SET editorial_state='in_review',review_revision=3 WHERE document_id=$1 AND locale='en'", docID)
 	want(editorial("approve", "zsnsr", 3, 2), 422, "VALIDATION_FAILED")
 	exec("UPDATE document_variants SET editorial_state='approved',review_revision=NULL WHERE document_id=$1 AND locale='en'", docID)
 	// Wrong Locale has no implicit English fallback.
-	exec(`INSERT INTO document_variants(document_id,locale) VALUES($1,'fr'); INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,'fr','fr1','French','Public','[]',$2)`, docID, jsonOf(refBody(id, 1)))
+	exec(`INSERT INTO document_variants(document_id,locale) VALUES($1,'fr'); INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES($1,'fr','fr1','French','Public',$2)`, docID, jsonOf(refBody(id, 1)))
 	french := request(0, "getWorkingCopy", "GET", docBase+"/draft?locale=fr", "zsnse", "", nil)
 	want(request(0, "createRevision", "POST", docBase+"/revisions?locale=fr", "zsnse", jsonOf(map[string]any{"expectedWorkingCopyVersion": french.body["workingCopyVersion"], "expectedApprovedRevision": nil}), key()), 422, "VALIDATION_FAILED")
 	// Concurrent saves use the same complete strong draft basis: only one wins.

@@ -112,9 +112,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             p.name.toLowerCase().includes(term) ||
             p.code.toLowerCase().includes(term) ||
             p.description.toLowerCase().includes(term) ||
-            (demo &&
-              (p.version.toLowerCase().includes(term) ||
-                p.team.toLowerCase().includes(term)))
+            (demo && p.team.toLowerCase().includes(term))
           );
         }
         return true;
@@ -304,14 +302,6 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                                 <span className="text-sm font-bold text-foreground transition-colors group-hover:text-primary">
                                   {p.name}
                                 </span>
-                                {p.version && (
-                                  <StatusBadge
-                                    tone="neutral"
-                                    className="px-1.5 py-0 font-mono text-[11px]"
-                                  >
-                                    {p.version}
-                                  </StatusBadge>
-                                )}
                               </div>
                               {p.description && (
                                 <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">

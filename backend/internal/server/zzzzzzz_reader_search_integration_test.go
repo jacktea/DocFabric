@@ -65,9 +65,9 @@ func TestReaderSearchIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('rsspace','rsp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('rsdoc1','rsp','rsspace','rsm1'),('rsdoc2','rsp','rsspace','rsm2');
  INSERT INTO document_variants(document_id,locale) VALUES('rsdoc1','en'),('rsdoc2','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('rsdoc1','en',1,'rsw1','Searchable guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"rspara1","content":[{"type":"text","text":"Reader search body one"}]}]}'),
-  ('rsdoc2','en',1,'rsw2','Second guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"rspara2","content":[{"type":"text","text":"Reader search body two"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('rsdoc1','en',1,'rsw1','Searchable guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"rspara1","content":[{"type":"text","text":"Reader search body one"}]}]}'),
+  ('rsdoc2','en',1,'rsw2','Second guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"rspara2","content":[{"type":"text","text":"Reader search body two"}]}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id IN ('rsdoc1','rsdoc2');
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('rsasset','rsp','Logo','default alt')`)
 	if err = store.Put(ctx, store.Key("reader-search-tests/source-v1"), resource, "image/png"); err != nil {

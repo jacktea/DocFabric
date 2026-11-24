@@ -60,7 +60,7 @@ func TestPublicationActivationIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('axspace','axp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('axdoc','axp','axspace','axm');
  INSERT INTO document_variants(document_id,locale) VALUES('axdoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('axdoc','en',1,'axw','Build guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"aximage","attrs":{"assetId":"axasset","altText":"fixed alt"}}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('axdoc','en',1,'axw','Build guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"aximage","attrs":{"assetId":"axasset","altText":"fixed alt"}}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='axdoc';
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('axasset','axp','Logo','default alt');`)
 	original := []byte("fixed resource bytes v1")

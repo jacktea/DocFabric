@@ -55,7 +55,6 @@ function makeWorkingCopy(
     locale,
     title: `Title ${documentId}`,
     audience: "Internal",
-    applicableProductVersionIds: [],
     workingCopyVersion: "wc-1",
     approvedRevision,
     body: {
@@ -85,7 +84,6 @@ function makeRevision(
     sourceWorkingCopyVersion: `wc-r${revision}`,
     title: `Title ${documentId}`,
     audience: "Internal",
-    applicableProductVersionIds: [],
     body: makeWorkingCopy(documentId, locale, headings, revision).body,
   };
 }

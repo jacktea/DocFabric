@@ -2,9 +2,15 @@
 // excerpt closure is validated before rendering, and reader-side helper
 // selection never re-resolves a target.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { test } from "node:test";
-import type { PublicationManifestV2 } from "../types";
+import type {
+  PublicationFaq,
+  PublicationManifestV2,
+  PublicationManifestV3,
+} from "../types";
 import {
+  loadFaqPayload,
   loadPublicationFixture,
   publicationExcerptKey,
   publicationManifestProblem,
@@ -12,6 +18,7 @@ import {
 import { findExcerpt, reachableBlockIds } from "../lib/kdoc.ts";
 
 const v2 = () => loadPublicationFixture("reader-v2") as PublicationManifestV2;
+const v3 = () => loadPublicationFixture("reader-v3") as PublicationManifestV3;
 
 test("the owned V2 reader fixture loads and its excerpt set closes", () => {
   const manifest = v2();
@@ -135,7 +142,7 @@ test("a manifest without the closed arrays is rejected for both versions", () =>
   );
   assert.equal(publicationManifestProblem(null), "missing manifest");
   const v1 = loadPublicationFixture("normal");
-  (v1 as { version: number }).version = 3;
+  (v1 as { version: number }).version = 4;
   assert.equal(publicationManifestProblem(v1), "schema/version");
 });
 
@@ -149,4 +156,130 @@ test("a single-locale manifest may omit sourceLocale", () => {
   for (const entry of manifest.excerpts) delete entry.sourceLocale;
   assert.equal(publicationManifestProblem(manifest), null);
   assert.equal(findExcerpt(manifest, "en", "ref-available")?.available, true);
+});
+
+test("P2-T084: Publication V3 fixture loads without productVersion and closes excerpts", () => {
+  const manifest = v3();
+  assert.equal(manifest.schema, "publication");
+  assert.equal(manifest.version, 3);
+  assert.equal(manifest.publicationId, "airplm-v3-reader");
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(manifest, "productVersion"),
+    false,
+  );
+  assert.equal(publicationManifestProblem(manifest), null);
+  assert.equal(
+    findExcerpt(manifest, "en", "ref-available")?.target?.title,
+    "Target guide",
+  );
+  assert.equal(
+    findExcerpt(manifest, "en", "ref-unavailable")?.available,
+    false,
+  );
+});
+
+test("P2-T084: Publication V3 rejects productVersion and enforces excerpt closure", () => {
+  for (const extra of [null, { productVersionId: "pv-1", label: "1.0" }]) {
+    const invalid = { ...v3(), productVersion: extra };
+    assert.equal(
+      publicationManifestProblem(invalid as unknown as PublicationManifestV3),
+      "unexpected productVersion",
+    );
+  }
+  const missingExcerpt = v3();
+  missingExcerpt.excerpts = missingExcerpt.excerpts.filter(
+    (entry) => entry.sourceBlockId !== "ref-unavailable",
+  );
+  assert.equal(
+    publicationManifestProblem(missingExcerpt),
+    "documentRef must have exactly one excerpt: ref-unavailable@en",
+  );
+});
+
+test("P2-T084: loadFaqPayload supports FAQ V3 on V3 manifests and retains V1 compat on V1/V2", () => {
+  const manifestV3 = v3();
+  const faqEntry = manifestV3.faqs[0] as PublicationFaq;
+  assert.ok(faqEntry, "reader-v3 must include at least one FAQ entry");
+  const makeSource = (
+    manifest: PublicationManifestV3 | ReturnType<typeof loadPublicationFixture>,
+    payloads?: Map<string, Buffer>,
+  ) => ({
+    mode: payloads ? ("remote" as const) : ("fixture" as const),
+    manifest,
+    effectiveTheme: null,
+    publicationId: manifest.publicationId,
+    buildId: null,
+    assetPrefix: "/",
+    ...(payloads ? { payloads } : {}),
+  });
+
+  const payload = loadFaqPayload(makeSource(manifestV3), faqEntry);
+  assert.equal(payload.version, 3);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      payload,
+      "applicableProductVersionIds",
+    ),
+    false,
+  );
+
+  const registerMem = (obj: unknown): { bytes: Buffer; sha256: string } => {
+    const bytes = Buffer.from(JSON.stringify(obj), "utf8");
+    const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    return { bytes, sha256 };
+  };
+
+  // V3 manifest rejects a V3 FAQ payload that still carries retired applicableProductVersionIds
+  const withRetiredField = registerMem({
+    ...payload,
+    applicableProductVersionIds: ["pv-1"],
+  });
+  assert.throws(
+    () =>
+      loadFaqPayload(
+        makeSource(
+          manifestV3,
+          new Map([[faqEntry.payload.path, withRetiredField.bytes]]),
+        ),
+        {
+          ...faqEntry,
+          payload: { ...faqEntry.payload, sha256: withRetiredField.sha256 },
+        },
+      ),
+    /FAQ payload identity mismatch/,
+  );
+
+  // V3 manifest rejects legacy V1 FAQ payload, whereas V1 manifest still accepts V1 FAQ payload
+  const v1CompatBytes = registerMem({
+    ...payload,
+    version: 1,
+    applicableProductVersionIds: ["pv-1"],
+  });
+  assert.throws(
+    () =>
+      loadFaqPayload(
+        makeSource(
+          manifestV3,
+          new Map([[faqEntry.payload.path, v1CompatBytes.bytes]]),
+        ),
+        {
+          ...faqEntry,
+          payload: { ...faqEntry.payload, sha256: v1CompatBytes.sha256 },
+        },
+      ),
+    /FAQ payload identity mismatch/,
+  );
+
+  const v1Manifest = loadPublicationFixture("normal");
+  const compatLoaded = loadFaqPayload(
+    makeSource(
+      v1Manifest,
+      new Map([[faqEntry.payload.path, v1CompatBytes.bytes]]),
+    ),
+    {
+      ...faqEntry,
+      payload: { ...faqEntry.payload, sha256: v1CompatBytes.sha256 },
+    },
+  );
+  assert.equal(compatLoaded.version, 1);
 });

@@ -86,7 +86,6 @@ test("RevisionFullText: deep-link view parsing — view=full selects full text, 
     sourceWorkingCopyVersion: "wc-1",
     title: "初始修订",
     audience: "Customer",
-    applicableProductVersionIds: [],
     body: {
       schema: "kdoc",
       version: 1,

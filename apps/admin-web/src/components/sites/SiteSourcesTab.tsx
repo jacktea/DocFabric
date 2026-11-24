@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { components } from "@docfabric/core-client";
 import type { Tagged } from "../../services/editorService.ts";
 import {
   HttpSiteService,
@@ -38,7 +37,6 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
-  CopyableId,
   DataTable,
   Section,
   StatusBadge,
@@ -76,11 +74,9 @@ const sourceRows = (list: SiteSource[]): Row[] =>
 export function SiteSourcesTab({
   projectId,
   site,
-  versions,
 }: {
   projectId: string;
   site: Tagged<Site>;
-  versions?: readonly components["schemas"]["ProjectVersion"][];
 }) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -437,7 +433,7 @@ export function SiteSourcesTab({
                 ]}
               />
               <p className="text-xs text-muted-foreground">
-                项目级独立来源；固定最新可发布修订，不替代产品版本。
+                项目级独立来源；固定最新可发布修订。
               </p>
             </div>
           );
@@ -690,8 +686,7 @@ export function SiteSourcesTab({
             <p className="mt-2 text-xs text-muted-foreground">
               尚无已批准修订 {resolution.faq.hiddenNoApprovedRevision}
               、缺失目标语言
-              {resolution.faq.hiddenMissingLocale}、版本不符
-              {resolution.faq.excludedVersionMismatch}、归档变体
+              {resolution.faq.hiddenMissingLocale}、归档变体
               {resolution.faq.excludedArchivedVariant}。FAQ 与 Space
               文档池分别计数，不合并为 Document 候选。
             </p>
@@ -729,9 +724,8 @@ export function SiteSourcesTab({
             <p className="mt-2 text-xs text-muted-foreground">
               无可用修订 {resolution.apis.noUsableRevision}（缺少修订
               {resolution.apis.excludedMissingRevision}、最新修订无效
-              {resolution.apis.excludedInvalidRevision}）、产品版本不符
-              {resolution.apis.excludedVersionMismatch}。 API
-              版本不替代产品版本，最新修订无效时不回退旧修订。
+              {resolution.apis.excludedInvalidRevision}
+              ）。最新修订无效时不回退旧修订。
             </p>
             {resolution.apis.archivedDefinitions.length > 0 && (
               <div
@@ -766,7 +760,6 @@ export function SiteSourcesTab({
                     "其中显式回退",
                     "缺失目标语言（隐藏）",
                     "尚无已批准修订",
-                    "版本不符",
                     "已归档变体",
                   ].map((head) => (
                     <TableHead key={head}>{head}</TableHead>
@@ -791,7 +784,6 @@ export function SiteSourcesTab({
                     </TableCell>
                     <TableCell>{row.hiddenMissingLocale}</TableCell>
                     <TableCell>{row.hiddenNoApprovedRevision}</TableCell>
-                    <TableCell>{row.excludedVersionMismatch}</TableCell>
                     <TableCell>{row.excludedArchivedVariant}</TableCell>
                   </TableRow>
                 ))}
@@ -805,30 +797,6 @@ export function SiteSourcesTab({
               ? "缺失策略：默认告警并隐藏缺失目标语言的已批准变体。"
               : "缺失策略：显式回退展示默认语言，并始终标注未翻译提示。"}
           </span>
-          {(() => {
-            if (!resolution.productVersionId) {
-              return <span>未设置版本上下文，不过滤产品版本。</span>;
-            }
-            const matchedVersion = versions?.find(
-              (v) => v.versionId === resolution.productVersionId,
-            );
-            if (matchedVersion) {
-              return (
-                <span>
-                  版本上下文：{matchedVersion.key} · {matchedVersion.name}。
-                </span>
-              );
-            }
-            return (
-              <span className="inline-flex flex-wrap items-center gap-1">
-                <span>版本上下文：</span>
-                <CopyableId
-                  value={resolution.productVersionId}
-                  label="产品版本 ID"
-                />
-              </span>
-            );
-          })()}
         </div>
       </Section>
     </div>

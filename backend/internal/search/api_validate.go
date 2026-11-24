@@ -25,7 +25,7 @@ var adminAPISchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
 	"projectId", "apiDefinitionId", "definitionRevision", "apiVersion",
 	"openapiVersion", "lifecycle", "validationState", "title", "bodyText",
-	"applicableProductVersionIds", "ownerUserId", "ownerTeamId", "updatedAt",
+	"ownerUserId", "ownerTeamId", "updatedAt",
 }
 
 // readerAPISchemaFields is the closed property set of
@@ -139,25 +139,6 @@ func validateAdminAPIIssues(object map[string]any) []Issue {
 		add("/title", "must have at least 1 characters")
 	}
 	text("bodyText")
-	if value, ok := object["applicableProductVersionIds"]; ok {
-		items, isArray := value.([]any)
-		if !isArray {
-			add("/applicableProductVersionIds", "must be array")
-		} else {
-			seen := map[string]bool{}
-			for _, item := range items {
-				id, isString := item.(string)
-				if !isString || !idPattern.MatchString(id) {
-					add("/applicableProductVersionIds", "must match the declared pattern")
-					continue
-				}
-				if seen[id] {
-					add("/applicableProductVersionIds", "must NOT have duplicate items")
-				}
-				seen[id] = true
-			}
-		}
-	}
 	pattern("updatedAt", timePattern)
 	if len(issues) > 0 {
 		return issues

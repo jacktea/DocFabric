@@ -213,7 +213,6 @@ async function publishDoc(space, title, body) {
       expectedApprovedRevision: draft.body.approvedRevision,
       title,
       audience: "Public",
-      applicableProductVersionIds: [],
       body,
     },
     { "if-match": draft.etag },

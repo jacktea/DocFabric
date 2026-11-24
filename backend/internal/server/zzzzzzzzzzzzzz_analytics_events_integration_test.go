@@ -90,10 +90,10 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('aespace','aep','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('aedoc','aep','aespace','aem1');
  INSERT INTO document_variants(document_id,locale) VALUES('aedoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-  ('aedoc','en',1,'aew1','Analytics guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"aep1","content":[{"type":"text","text":"analytics body"}]}]}');
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
-  ('aedoc','en','aewc1','Analytics guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"aep1","content":[{"type":"text","text":"analytics body"}]}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+  ('aedoc','en',1,'aew1','Analytics guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"aep1","content":[{"type":"text","text":"analytics body"}]}]}');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+  ('aedoc','en','aewc1','Analytics guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"aep1","content":[{"type":"text","text":"analytics body"}]}]}');
  UPDATE document_variants SET editorial_state='approved', approved_revision=1 WHERE document_id='aedoc' AND locale='en';`)
 	tokens := map[string]string{}
 	for _, user := range []string{"aeadmin", "aeeditor", "aeviewer", "aeoutsider", "aecross"} {
@@ -751,8 +751,7 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 			})
 			want(request("PUT", draftPath, "aeadmin", map[string]any{
 				"title": "Current draft guide", "audience": draft.body["audience"],
-				"applicableProductVersionIds": draft.body["applicableProductVersionIds"],
-				"body":                        body, "expectedApprovedRevision": draft.body["approvedRevision"],
+				"body": body, "expectedApprovedRevision": draft.body["approvedRevision"],
 			}, map[string]string{"If-Match": draft.header.Get("ETag")}), 200, "")
 			browserBaseline := state()
 			for _, user := range []string{"aeadmin", "aeviewer"} {

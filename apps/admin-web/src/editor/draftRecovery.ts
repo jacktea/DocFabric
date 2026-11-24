@@ -34,8 +34,6 @@ export function validDraft(value: unknown): value is SaveDraft {
     ["Public", "Customer", "Partner", "Internal", "Private"].includes(
       d.audience,
     ) &&
-    Array.isArray(d.applicableProductVersionIds) &&
-    d.applicableProductVersionIds.every((id) => typeof id === "string") &&
     (d.expectedApprovedRevision === null ||
       (Number.isInteger(d.expectedApprovedRevision) &&
         d.expectedApprovedRevision! > 0)) &&
@@ -152,11 +150,7 @@ export function compareDrafts(
   server: SaveDraft,
 ): BlockDifference[] {
   const result: BlockDifference[] = [];
-  for (const key of [
-    "title",
-    "audience",
-    "applicableProductVersionIds",
-  ] as const) {
+  for (const key of ["title", "audience"] as const) {
     if (JSON.stringify(local[key]) !== JSON.stringify(server[key]))
       result.push({
         id: key,
@@ -243,19 +237,11 @@ export function compareRevisions(
     return result;
   }
 
-  for (const key of [
-    "title",
-    "audience",
-    "applicableProductVersionIds",
-  ] as const) {
+  for (const key of ["title", "audience"] as const) {
     const baseVal = base[key] ?? null;
     const targetVal = target[key] ?? null;
-    const baseStr = JSON.stringify(
-      Array.isArray(baseVal) ? [...baseVal].sort() : baseVal,
-    );
-    const targetStr = JSON.stringify(
-      Array.isArray(targetVal) ? [...targetVal].sort() : targetVal,
-    );
+    const baseStr = JSON.stringify(baseVal);
+    const targetStr = JSON.stringify(targetVal);
     if (baseStr !== targetStr) {
       result.push({
         id: key,

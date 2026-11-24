@@ -282,7 +282,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                     从已有语言复制底稿（推荐）
                   </div>
                   <div className="text-muted-foreground">
-                    克隆源语言的标题、适用版本与 KDoc 结构块，便于对照翻译。
+                    克隆源语言的标题、受众与 KDoc 结构块，便于对照翻译。
                   </div>
                 </div>
               </label>
@@ -295,7 +295,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                 <div className="space-y-0.5 text-xs">
                   <div className="font-medium text-foreground">空白草稿</div>
                   <div className="text-muted-foreground">
-                    从空白正文起步撰写该语言版本，自动继承项目默认适用产品版本。
+                    从空白正文起步撰写该语言变体。
                   </div>
                 </div>
               </label>

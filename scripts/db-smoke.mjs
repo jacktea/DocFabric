@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "128");
+  assert.equal(tableCount, "125");
   const expectedTables = [
     "site_runtimes",
     "site_runtime_create_requests",
@@ -122,7 +122,6 @@ try {
     "organizations",
     "users",
     "projects",
-    "project_versions",
     "spaces",
     "space_nodes",
     "documents",
@@ -164,8 +163,6 @@ try {
     "space_folder_create_requests",
     "document_duplicate_requests",
     "document_variant_create_requests",
-    "project_version_create_requests",
-    "project_version_list_snapshots",
     "document_create_requests",
     "document_list_snapshots",
     "project_governance_snapshots",
@@ -251,21 +248,18 @@ try {
   query(`INSERT INTO organizations(id,name) VALUES ('org','Org');
 INSERT INTO users(id,display_name) VALUES ('user','User');
 INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('project','org','Project','en-US','meta_1');
-INSERT INTO project_versions(id,project_id,key,name) VALUES ('v1','project','v1','V1'),('v2','project','v2','V2');
-UPDATE projects SET default_product_version_id='v1';
 INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space');
 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
 INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US');
-INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}');
+INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES ('doc','en-US','draft_1','Title','Public','${literal}');
 UPDATE document_working_copies SET version='draft_2';`);
   assert.match(query("SELECT count(*) FROM document_revisions;"), /\b0\b/);
   assert.equal(
     query(`SELECT body = '${literal}'::jsonb FROM document_working_copies;`),
     "t",
   );
-  query(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,1,version,title,audience,applicable_product_version_ids,body FROM document_working_copies;
+  query(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) SELECT document_id,locale,1,version,title,audience,body FROM document_working_copies;
 UPDATE document_variants SET review_revision=1;
-UPDATE projects SET default_product_version_id='v2';
 INSERT INTO assets(id,project_id,name) VALUES ('asset','project','Image');
 INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES ('asset',1,'asset/1','image/png',1,repeat('a',64)),('asset',2,'asset/2','image/png',2,repeat('b',64));
 INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
@@ -278,9 +272,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     /duplicate key/,
   );
   assert.equal(
-    query(
-      "SELECT applicable_product_version_ids = '[\"v1\"]'::jsonb AS preserved FROM document_revisions;",
-    ),
+    query(`SELECT body = '${literal}'::jsonb FROM document_revisions;`),
     "t",
   );
   assert.match(query("SELECT count(*) FROM asset_versions;"), /\b2\b/);
@@ -388,7 +380,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "59",
+    "60",
   );
   assert.equal(
     upgradeQuery(
@@ -518,7 +510,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   const auditBefore59 = u59Query("SELECT count(*) FROM core_change_audit");
   apply59Upgrade(migrations);
   apply59Upgrade(migrations);
-  assert.equal(u59Query("SELECT max(version) FROM schema_migrations"), "59");
+  assert.equal(u59Query("SELECT max(version) FROM schema_migrations"), "60");
   assert.equal(u59Query("SELECT count(*) FROM outbox_events"), outboxBefore59);
   assert.equal(
     u59Query("SELECT count(*) FROM core_change_audit"),
@@ -559,8 +551,165 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   console.log(
     "PASS: 0058 -> 0059 upgrade preserves nested folders, deterministic document placement, dense positions, subtree source/navigation rewrites, zero extra events, and idempotent replay.",
   );
+
+  // Explicit 0059 -> 0060 lossless product-version retirement verification.
+  const upgrade60DB = "docfabric_0059_to_0060_upgrade";
+  docker(["exec", container, "createdb", "-U", "postgres", upgrade60DB]);
+  const u60Query = (/** @type {string} */ sql, success = true) => {
+    const r = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade60DB,
+      ],
+      { input: sql, encoding: "utf8" },
+    );
+    assert.equal(r.status === 0, success, r.stderr || r.stdout);
+    return (success ? r.stdout : r.stderr).trim();
+  };
+  const apply60Upgrade = (/** @type {typeof migrations} */ set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade60DB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const upTo59 = migrations.filter((m) => m.version <= 59);
+  assert.equal(upTo59.at(-1)?.version, 59);
+  apply60Upgrade(upTo59);
+  u60Query(`
+    INSERT INTO organizations(id,name) VALUES ('org60','Org 60');
+    INSERT INTO users(id,display_name) VALUES ('u60','Owner 60');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('proj60','org60','Project 60','en','pm60');
+    BEGIN;
+    SELECT set_config('docfabric.actor_id','u60',true),
+           set_config('docfabric.operation','version-create',true),
+           set_config('docfabric.mutation_id','mut60_0123456789012345678901234567890123456',true);
+    INSERT INTO project_versions(id,project_id,key,name,status,metadata_version)
+      VALUES ('pv60_1','proj60','v1','V1','active','pvm1'),
+             ('pv60_2','proj60','v2','V2','maintenance','pvm2');
+    COMMIT;
+    UPDATE projects SET default_product_version_id='pv60_1' WHERE id='proj60';
+    INSERT INTO project_version_create_requests(principal_id,project_id,request_key,fingerprint,version_id,response_body,response_etag)
+      VALUES ('u60','proj60','rk60','fp60','pv60_1','{}','"pvm1"');
+    INSERT INTO project_version_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
+      VALUES ('pvl60','u60','proj60',50,0,'[]'::jsonb,0,clock_timestamp()+interval '10 minutes');
+    INSERT INTO spaces(id,project_id,name) VALUES ('sp60','proj60','Space 60');
+    INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc60','proj60','sp60','dm60');
+    INSERT INTO document_variants(document_id,locale) VALUES ('doc60','en');
+    INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
+      VALUES ('doc60','en','wc60','Guide 60','Public','["pv60_1"]','${literal}');
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
+      VALUES ('doc60','en',1,'wc60','Guide 60','Public','["pv60_1"]','${literal}');
+    INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq60','proj60','fm60');
+    INSERT INTO faq_variants(faq_id,locale) VALUES ('faq60','en');
+    INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer)
+      VALUES ('faq60','en','fwc60','Q60','Public','["pv60_1"]','${literal}');
+    INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer)
+      VALUES ('faq60','en',1,'fwc60','Q60','Public','["pv60_1"]','${literal}');
+    INSERT INTO api_definitions(id,project_id,slug,name,description,applicable_product_version_ids,metadata_version)
+      VALUES ('api60','proj60','api-60','API 60','Desc','["pv60_2"]','am60');
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('site60','proj60','org60','site-60','u60','{"name":"Help 60","productVersionId":"pv60_1","accessMode":"public"}'::jsonb,'sm60');
+    INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+      VALUES ('pub60_v2','site60','proj60','{"schema":"publication","version":2,"productVersion":{"productVersionId":"pv60_1","label":"V1"}}'::jsonb,'{}'::jsonb,'{}'::jsonb,'u60','pubm60');
+    INSERT INTO search_query_metrics(surface,project_id,query_text,space_filter,product_version_filter,result_total)
+      VALUES ('admin','proj60','auth','sp60','pv60_1',3);
+    INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,locale_filter,result_total)
+      VALUES ('reader','site60','pub60_v2','auth','en',1);
+  `);
+  const outboxBefore60 = u60Query("SELECT count(*) FROM outbox_events;");
+  const auditBefore60 = u60Query("SELECT count(*) FROM core_change_audit;");
+  assert.equal(outboxBefore60, "2");
+  assert.equal(auditBefore60, "2");
+  apply60Upgrade(migrations);
+  apply60Upgrade(migrations);
+  assert.equal(u60Query("SELECT max(version) FROM schema_migrations;"), "60");
+  assert.equal(u60Query("SELECT count(*) FROM outbox_events;"), outboxBefore60);
+  assert.equal(
+    u60Query("SELECT count(*) FROM core_change_audit;"),
+    auditBefore60,
+  );
+  assert.equal(
+    u60Query(
+      `SELECT to_regclass('public.project_versions') IS NULL
+          AND to_regclass('public.project_version_create_requests') IS NULL
+          AND to_regclass('public.project_version_list_snapshots') IS NULL
+          AND NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'core_version_status')`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u60Query(
+      `SELECT count(*) FROM information_schema.columns
+       WHERE table_schema='public' AND (
+         (table_name='projects' AND column_name='default_product_version_id')
+         OR (table_name='search_query_metrics' AND column_name='product_version_filter')
+         OR (table_name IN ('document_working_copies','document_revisions','faq_working_copies','faq_revisions','api_definitions')
+             AND column_name='applicable_product_version_ids')
+       );`,
+    ),
+    "0",
+  );
+  assert.equal(
+    u60Query(
+      `SELECT (NOT (draft ? 'productVersionId'))
+          AND draft->>'name' = 'Help 60'
+          AND draft->>'accessMode' = 'public'
+       FROM sites WHERE id='site60';`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u60Query(
+      `SELECT (SELECT count(*) FROM document_revisions WHERE document_id='doc60') = 1
+          AND (SELECT count(*) FROM faq_revisions WHERE faq_id='faq60') = 1
+          AND (SELECT count(*) FROM api_definitions WHERE id='api60') = 1
+          AND (SELECT manifest->'productVersion'->>'productVersionId' FROM publications WHERE id='pub60_v2') = 'pv60_1'
+          AND (SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind' = 'project_version') = 2`,
+    ),
+    "t",
+  );
+  // Rebuilt search_query_metrics_reader_filters constraint works after column drop.
+  u60Query(
+    `INSERT INTO search_query_metrics(surface,project_id,query_text,space_filter,result_total) VALUES ('admin','proj60','after','sp60',2);
+     INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,locale_filter,result_total) VALUES ('reader','site60','pub60_v2','after','en',1);`,
+  );
+  assert.match(
+    u60Query(
+      `INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,space_filter,result_total) VALUES ('reader','site60','pub60_v2','bad','sp60',0);`,
+      false,
+    ),
+    /search_query_metrics_reader_filters/,
+  );
   console.log(
-    `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
+    "PASS: 0059 -> 0060 upgrade cleans sites.draft, drops 3 version tables, 1 enum and 7 columns, rebuilds search_query_metrics_reader_filters, preserves historical revisions/V2 manifests/audit rows, emits zero synthetic events, and supports idempotent replay.",
+  );
+  console.log(
+    `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retired product version schema, retained Asset/Snippet history with rotated Asset basis.`,
   );
   console.log(
     "LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.",

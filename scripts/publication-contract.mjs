@@ -16,6 +16,10 @@ export const schemaPathV2 = new URL(
   "../packages/publication-schema/schema-v2.json",
   import.meta.url,
 );
+export const schemaPathV3 = new URL(
+  "../packages/publication-schema/schema-v3.json",
+  import.meta.url,
+);
 /** @param {object} [schema] */
 export function compilePublication(
   schema = JSON.parse(readFileSync(schemaPath, "utf8")),
@@ -42,6 +46,9 @@ export function createPublicationValidator() {
   const structuralV2 = compilePublication(
     JSON.parse(readFileSync(schemaPathV2, "utf8")),
   );
+  const structuralV3 = compilePublication(
+    JSON.parse(readFileSync(schemaPathV3, "utf8")),
+  );
   const kdoc = createKDocValidator();
   /** @param {unknown} input */
   function validate(input) {
@@ -50,14 +57,17 @@ export function createPublicationValidator() {
     /** @param {string} path @param {string} message @param {string} [code] */
     const issue = (path, message, code = "snapshot") =>
       issues.push({ path, code, message });
-    const version =
-      input !== null &&
-      typeof input === "object" &&
-      !Array.isArray(input) &&
-      /** @type {any} */ (input).version === 2
-        ? 2
-        : 1;
-    const structural = version === 2 ? structuralV2 : structuralV1;
+    const rawVersion =
+      input !== null && typeof input === "object" && !Array.isArray(input)
+        ? /** @type {any} */ (input).version
+        : undefined;
+    const version = rawVersion === 3 ? 3 : rawVersion === 2 ? 2 : 1;
+    const structural =
+      version === 3
+        ? structuralV3
+        : version === 2
+          ? structuralV2
+          : structuralV1;
     const ok = structural(input);
     if (!ok) {
       for (const error of structural.errors ?? []) {
@@ -458,7 +468,7 @@ export function createPublicationValidator() {
           }
           for (const n of bodyNodes) {
             if (
-              version === 2 &&
+              version >= 2 &&
               n.type === "documentRef" &&
               typeof n.id === "string"
             ) {
@@ -484,7 +494,7 @@ export function createPublicationValidator() {
                 "apiRef",
               ].includes(n.type) &&
               !bound.has(n.id) &&
-              !(version === 2 && n.type === "documentRef")
+              !(version >= 2 && n.type === "documentRef")
             )
               issue(
                 base + "/bindings",
@@ -506,7 +516,7 @@ export function createPublicationValidator() {
         },
       );
     }
-    if (version === 2) {
+    if (version >= 2) {
       index(
         manifest.excerpts,
         (/** @type {any} */ e) =>
@@ -785,6 +795,66 @@ export function checkExcerptFixtures() {
   );
 }
 
+export const v3FixtureFiles = [
+  "packages/publication-schema/fixtures/v3/valid.json",
+  "packages/publication-schema/fixtures/v3/invalid-product-version.json",
+  "packages/publication-schema/fixtures/v3/invalid-product-version-object.json",
+];
+
+export function checkV3Fixtures() {
+  /** @param {string} file */
+  const read = (file) =>
+    JSON.parse(readFileSync(new URL("../" + file, import.meta.url), "utf8"));
+  const validator = createPublicationValidator();
+  // Mixed V1/V2/V3 read under one validator instance.
+  const v1 = read("packages/publication-schema/examples/valid.json");
+  assert.equal(validator.validate(v1).verdict, "valid");
+  const v2 = read(excerptFixtureFiles[0]);
+  assert.equal(validator.validate(v2).verdict, "valid");
+  const valid = read(v3FixtureFiles[0]);
+  assert.equal(valid.version, 3);
+  assert.equal("productVersion" in valid, false);
+  const validBefore = structuredClone(valid);
+  const validResult = validator.validate(valid);
+  assert.equal(
+    validResult.verdict,
+    "valid",
+    JSON.stringify(validResult.issues),
+  );
+  assert.deepEqual(valid, validBefore);
+
+  for (const invalidPath of [v3FixtureFiles[1], v3FixtureFiles[2]]) {
+    const invalid = read(invalidPath);
+    const result = validator.validate(invalid);
+    assert.equal(result.verdict, "invalid", invalidPath);
+    assert.deepEqual(
+      result.issues,
+      [
+        {
+          path: "/productVersion",
+          code: "schema",
+          message: "must NOT have additional properties",
+        },
+      ],
+      invalidPath + ": " + JSON.stringify(result.issues),
+    );
+  }
+
+  // Excerpt closure still applies in V3.
+  const missingExcerpt = structuredClone(valid);
+  missingExcerpt.excerpts.pop();
+  const missingResult = validator.validate(missingExcerpt);
+  assert.equal(missingResult.verdict, "invalid");
+  assert.equal(
+    missingResult.issues[0]?.message,
+    "documentRef must have exactly one excerpt: related-hidden@en",
+  );
+
+  console.log(
+    "Publication V3: productVersion retired (null/object rejected), V3 excerpts closure enforced, V1/V2/V3 mixed read valid",
+  );
+}
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -793,6 +863,7 @@ if (
     checkExamples();
     checkDocumentLinkBindings();
     checkExcerptFixtures();
+    checkV3Fixtures();
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

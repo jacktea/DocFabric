@@ -12,7 +12,6 @@ import {
 import {
   FixtureProjectAdminService,
   HttpProjectAdminService,
-  type CoreProjectVersion,
   type ProjectAdminService,
 } from "../../services/projectAdminService.ts";
 import {
@@ -34,7 +33,6 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
   Button,
-  Checkbox,
   ConsoleIcon,
   Dialog,
   DialogBody,
@@ -99,7 +97,7 @@ export const ApiDefinitionManagementView: React.FC<
         : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [apiDefinitionService, demoMode, demoRole, demoScenario],
   );
-  const versionService = useMemo<ProjectAdminService>(() => {
+  const projectAdminService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
       return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const fixture = new FixtureProjectAdminService();
@@ -138,7 +136,7 @@ export const ApiDefinitionManagementView: React.FC<
           lifecycle: "all",
           limit: 20,
         }),
-        versionService.getProject(currentProject.id),
+        projectAdminService.getProject(currentProject.id),
       ]);
       setItems(result.items);
       setNextCursor(result.nextCursor);
@@ -149,7 +147,7 @@ export const ApiDefinitionManagementView: React.FC<
     } finally {
       setLoading(false);
     }
-  }, [service, versionService, currentProject.id]);
+  }, [service, projectAdminService, currentProject.id]);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loadingMore) return;
@@ -287,20 +285,6 @@ export const ApiDefinitionManagementView: React.FC<
         ) : (
           <span className="text-muted-foreground">未解析</span>
         ),
-    },
-    {
-      id: "versions",
-      header: "适用版本",
-      cell: (item) => (
-        <div className="text-muted-foreground">
-          {item.applicableProductVersionIds.length
-            ? `${item.applicableProductVersionIds.length} 个版本`
-            : "未指定"}
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
-            不套用项目默认版本
-          </div>
-        </div>
-      ),
     },
     {
       id: "sites",
@@ -582,7 +566,6 @@ export const ApiDefinitionManagementView: React.FC<
         <CreateApiDefinitionDialog
           projectId={currentProject.id}
           service={service}
-          versionService={versionService}
           onClose={() => setCreateOpen(false)}
           onCreated={(created) => {
             setCreateOpen(false);
@@ -619,13 +602,11 @@ export const ApiDefinitionManagementView: React.FC<
 function CreateApiDefinitionDialog({
   projectId,
   service,
-  versionService,
   onClose,
   onCreated,
 }: {
   projectId: string;
   service: ApiDefinitionService;
-  versionService: ProjectAdminService;
   onClose: () => void;
   onCreated: (created: CoreApiDefinition) => void;
 }) {
@@ -633,25 +614,8 @@ function CreateApiDefinitionDialog({
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState("");
-  const [versionIds, setVersionIds] = useState<string[]>([]);
-  const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    void versionService
-      .listVersions(projectId)
-      .then((result) => {
-        if (alive) setVersions(result.items);
-      })
-      .catch(() => {
-        if (alive) setVersions([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [versionService, projectId]);
 
   const slugValue = slugTouched ? slug : slugify(name);
   const slugValid = SLUG_PATTERN.test(slugValue);
@@ -686,7 +650,6 @@ function CreateApiDefinitionDialog({
                 name: name.trim(),
                 slug: slugValue,
                 description: description.trim(),
-                applicableProductVersionIds: versionIds,
               });
               notifyNavCountsChanged("api");
               onCreated(created.value);
@@ -764,48 +727,6 @@ function CreateApiDefinitionDialog({
                 placeholder="说明该 API 的业务范围"
               />
             </Field>
-
-            <fieldset className="space-y-1.5">
-              <legend className="text-[13px] font-medium text-foreground">
-                适用产品版本（可选）
-              </legend>
-              <p className="text-xs text-muted-foreground">
-                省略即为空；不会套用项目默认产品版本。
-              </p>
-              <div
-                tabIndex={0}
-                aria-label="适用产品版本列表"
-                className="mt-1 max-h-28 space-y-1 overflow-auto rounded-lg border border-border p-2 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-              >
-                {versions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    暂无可选版本。
-                  </p>
-                ) : (
-                  versions.map((version) => (
-                    <label
-                      key={version.versionId}
-                      className="flex items-center gap-2 text-xs text-muted-foreground"
-                    >
-                      <Checkbox
-                        checked={versionIds.includes(version.versionId)}
-                        onCheckedChange={(checked) =>
-                          setVersionIds(
-                            checked
-                              ? [...versionIds, version.versionId]
-                              : versionIds.filter(
-                                  (id) => id !== version.versionId,
-                                ),
-                          )
-                        }
-                      />
-                      <span className="font-mono">{version.key}</span>
-                      <span>{version.name}</span>
-                    </label>
-                  ))
-                )}
-              </div>
-            </fieldset>
           </DialogBody>
 
           <DialogFooter>

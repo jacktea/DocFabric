@@ -7,6 +7,7 @@ import { mountAssetPrefix } from "./routes.ts";
 import type {
   PublicationManifest,
   PublicationManifestV2,
+  PublicationManifestV3,
   PublicationExcerpt,
   KDocNode,
   AssetBinding,
@@ -83,14 +84,16 @@ function collectDocumentRefBlocks(
 }
 
 /**
- * Closed V2 excerpt validation for the reader: one entry per
+ * Closed V2/V3 excerpt validation for the reader: one entry per
  * `(sourceBlockId, sourceLocale)`, available entries own a complete frozen
  * target, unavailable entries never name a target, and every manifest
  * documentRef (documents and snippets) owns exactly one entry. The formal
- * authority stays the Publication V2 schema + Worker closure check; this is
+ * authority stays the Publication V2/V3 schema + Worker closure check; this is
  * the renderer's fail-closed copy before any HTML is produced.
  */
-function excerptClosureProblem(manifest: PublicationManifestV2): string | null {
+function excerptClosureProblem(
+  manifest: PublicationManifestV2 | PublicationManifestV3,
+): string | null {
   const excerpts = manifest.excerpts;
   if (!Array.isArray(excerpts)) return "missing excerpts array";
 
@@ -186,7 +189,19 @@ export function publicationManifestProblem(
 ): string | null {
   if (!manifest || typeof manifest !== "object") return "missing manifest";
   if (manifest.schema !== "publication") return "schema";
-  if (manifest.version !== 1 && manifest.version !== 2) return "schema/version";
+  if (
+    manifest.version !== 1 &&
+    manifest.version !== 2 &&
+    manifest.version !== 3
+  ) {
+    return "schema/version";
+  }
+  if (
+    manifest.version === 3 &&
+    Object.prototype.hasOwnProperty.call(manifest, "productVersion")
+  ) {
+    return "unexpected productVersion";
+  }
   if (
     !Array.isArray(manifest.documents) ||
     !Array.isArray(manifest.assets) ||
@@ -196,7 +211,9 @@ export function publicationManifestProblem(
   ) {
     return "missing documents/assets/faqs/apis/snippets arrays";
   }
-  return manifest.version === 2 ? excerptClosureProblem(manifest) : null;
+  return manifest.version === 2 || manifest.version === 3
+    ? excerptClosureProblem(manifest)
+    : null;
 }
 
 export function verifyAndReadResource(
@@ -600,9 +617,15 @@ export function loadFaqPayload(
 ): FaqPayload {
   const bytes = readPinnedPayload(source, faq.payload);
   const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
+  const expectedFaqVersion = source.manifest.version === 3 ? 3 : 1;
   if (
     payload.schema !== "faq-payload" ||
-    payload.version !== 1 ||
+    payload.version !== expectedFaqVersion ||
+    (payload.version === 3 &&
+      Object.prototype.hasOwnProperty.call(
+        payload,
+        "applicableProductVersionIds",
+      )) ||
     payload.faqId !== faq.faqId ||
     payload.revision !== faq.revision ||
     payload.locale.target !== faq.locale.target ||

@@ -1,3 +1,5 @@
+2026-11-23：P2-T080 随 [ADR-057](../../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md) 退役 `project_version` 目标种类与 `version-create`/`version-update` 操作（收敛为 **40 种 target kind / 69 个 write operation**）；既有 `outbox_events` 与 `core_change_audit` 中的历史 `project_version` 记录保持不可变只读。
+
 2026-10-29：P3-T012 新增站点显式停用（OpenAPI 0.23.0 / 88 操作 / 57 路径；26 迁移 / 71 表；31 事件来源 / 40 写操作），见 [ADR-029](../../docs/adr/ADR-029-site-deactivation-archive-reader.md)。未推送、合并或部署，P3-EXIT 未放行。
 
 2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），**Done / self_review_passed（自审，非独立审查）**。见 [ADR-027](../../docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
@@ -35,7 +37,6 @@ No new public audit listing endpoint or audit retention policy is introduced.
 | Source table                 | target.kind           | target.id / extra identity             | versions                                           |
 | ---------------------------- | --------------------- | -------------------------------------- | -------------------------------------------------- |
 | projects                     | project               | Project                                | metadataVersion                                    |
-| project_versions             | project_version       | ProjectVersion                         | metadataVersion                                    |
 | spaces                       | space                 | Space                                  | metadataVersion                                    |
 | space_nodes                  | space_node            | SpaceNode (Folder or Document node)    | metadataVersion                                    |
 | documents                    | document              | Document                               | metadataVersion                                    |

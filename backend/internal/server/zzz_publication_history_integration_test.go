@@ -59,7 +59,7 @@ func TestPublicationHistoryIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('rxspace','rxp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('rxdoc','rxp','rxspace','rxm');
  INSERT INTO document_variants(document_id,locale) VALUES('rxdoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('rxdoc','en',1,'rxw','Build guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"rximage","attrs":{"assetId":"rxasset","altText":"fixed alt"}}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('rxdoc','en',1,'rxw','Build guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"rximage","attrs":{"assetId":"rxasset","altText":"fixed alt"}}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='rxdoc';
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('rxasset','rxp','Logo','default alt');`)
 	original := []byte("fixed resource bytes v1")
@@ -366,7 +366,7 @@ func TestPublicationHistoryIntegration(t *testing.T) {
 		t.Fatal("history mutated")
 	}
 	// A real Public -> Customer classification change requires a second acknowledgment.
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) SELECT document_id,locale,2,'rxw2',title,'Customer',applicable_product_version_ids,body FROM document_revisions WHERE document_id='rxdoc' AND revision_no=1;UPDATE document_variants SET approved_revision=2 WHERE document_id='rxdoc'`)
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) SELECT document_id,locale,2,'rxw2',title,'Customer',body FROM document_revisions WHERE document_id='rxdoc' AND revision_no=1;UPDATE document_variants SET approved_revision=2 WHERE document_id='rxdoc'`)
 	risk := request("GET", base+"/audience-risk", "rxadmin", nil, nil)
 	want(risk, 200, "")
 	want(request("POST", base+"/audience-risk", "rxadmin", map[string]any{"covered": []map[string]any{{"documentId": "rxdoc", "audience": "Customer"}}}, headers("risk")), 201, "")

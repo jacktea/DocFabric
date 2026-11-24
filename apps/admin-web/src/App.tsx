@@ -91,7 +91,6 @@ const EMPTY_PROJECT: Project = {
   orgId: "",
   code: "",
   name: "加载中…",
-  version: "",
   description: "",
   team: "",
   contentCount: 0,

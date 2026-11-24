@@ -300,7 +300,7 @@ func (s *projectSession) governanceVariants(ids []string) (map[string][]coreapi.
 	if len(ids) == 0 {
 		return result, nil
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,w.applicable_product_version_ids
+	rows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  WHERE v.document_id=ANY($1::text[])
  ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, ids)
@@ -313,16 +313,10 @@ func (s *projectSession) governanceVariants(ids []string) (map[string][]coreapi.
 		var variant coreapi.VariantSummary
 		var approved, review *int
 		var audience coreapi.Audience
-		var versions []byte
-		if err = rows.Scan(&document, &variant.Locale, &variant.EditorialState, &approved, &review, &variant.Title, &audience, &versions); err != nil {
+		if err = rows.Scan(&document, &variant.Locale, &variant.EditorialState, &approved, &review, &variant.Title, &audience); err != nil {
 			return nil, err
 		}
 		variant.Audience = &audience
-		var applicable coreapi.ProductVersionIds
-		if err = json.Unmarshal(versions, &applicable); err != nil {
-			return nil, err
-		}
-		variant.ApplicableProductVersionIds = &applicable
 		variant.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 		if approved != nil {
 			variant.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))

@@ -830,7 +830,6 @@ try {
     name: "Federated Platform API",
     slug: "federated-platform",
     description: "平台联合登录与用户只读接口。",
-    applicableProductVersionIds: [],
   });
   const revisionA1 = await call(
     `/api-definitions/${seedDefinitionA.apiDefinitionId}/revisions`,

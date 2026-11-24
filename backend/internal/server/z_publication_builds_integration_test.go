@@ -64,7 +64,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('bdspace','bdp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('bddoc','bdp','bdspace','bdm');
  INSERT INTO document_variants(document_id,locale) VALUES('bddoc','en');
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('bddoc','en',1,'bdw','Build guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"bdimage","attrs":{"assetId":"bdasset","altText":"fixed alt"}}]}');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('bddoc','en',1,'bdw','Build guide','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"image","id":"bdimage","attrs":{"assetId":"bdasset","altText":"fixed alt"}}]}');
  UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='bddoc';
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('bdasset','bdp','Logo','default alt');`)
 	original := []byte("fixed resource bytes v1")
@@ -411,7 +411,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		 INSERT INTO spaces(id,project_id,name) VALUES('bdspace2','bdp2','Guides 2');
 		 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('bddoc2','bdp2','bdspace2','bdm2');
 		 INSERT INTO document_variants(document_id,locale) VALUES('bddoc2','en');
-		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('bddoc2','en',1,'bdw2','Build guide 2','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"bd2-p1","content":[{"type":"text","text":"ok"}]}]}');
+		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES('bddoc2','en',1,'bdw2','Build guide 2','Public','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"bd2-p1","content":[{"type":"text","text":"ok"}]}]}');
 		 UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='bddoc2';`)
 		s1 := request("POST", "/projects/bdp2/sites", "bdadmin", map[string]any{"name": "SeqBuild1", "template": "blank", "ownerUserId": "bdadmin"}, headers("seq-s1"))
 		want(s1, 201, "")
@@ -501,6 +501,32 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		if s2B1.body["buildNo"] != float64(1) {
 			t.Fatalf("independent site expected buildNo=1, got %v", s2B1.body["buildNo"])
 		}
+	})
+	t.Run("v3_contract_enforcement_rejects_retired_product_version", func(t *testing.T) {
+		var frozenMap map[string]any
+		if err := json.Unmarshal([]byte(frozen), &frozenMap); err != nil {
+			t.Fatal(err)
+		}
+		if frozenMap["version"] != float64(3) {
+			t.Fatalf("expected V3 frozen manifest, got version=%v", frozenMap["version"])
+		}
+		if _, hasPV := frozenMap["productVersion"]; hasPV {
+			t.Fatalf("frozen V3 manifest must not contain productVersion: %v", frozenMap["productVersion"])
+		}
+		// Bypass Core transaction self-check via direct SQL to prove Worker
+		// ValidateV3 rejects a V3 manifest that carries productVersion: null.
+		frozenMap["publicationId"] = "bd_tampered_v3"
+		frozenMap["productVersion"] = nil
+		tamperedBytes, _ := json.Marshal(frozenMap)
+		exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+			SELECT 'bd_tampered_v3', site_id, project_id, $1::jsonb, effective_theme, summary, created_by, 'bd_tamp_v3'
+			FROM publications WHERE id=$2`, string(tamperedBytes), pub)
+		exec(`UPDATE projects SET lifecycle='active' WHERE id='bdp'`)
+		badBuild := request("POST", base+"/publications/bd_tampered_v3/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("tampered-v3"))
+		want(badBuild, 201, "")
+		badID := badBuild.body["buildId"].(string)
+		run(badID)
+		checkState(badID, "failed", "SNAPSHOT_INVALID")
 	})
 	t.Log(fmt.Sprintf("builds keep exact snapshot, old resource bytes, draft and retained-active pointer; per-event inbox, visible stages, safe failures, retries, revocation and archive verified"))
 }

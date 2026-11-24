@@ -93,21 +93,21 @@ func TestFaqPublicationIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('fpspace','fpproj','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('fpdoc','fpproj','fpspace','fp1');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES('fpdoc','en','draft',NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('fpdoc','en',1,'wcv1','Related guide','Customer','[]',$1);
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('fpdoc','en',1,'wcv1','Related guide','Customer',$1);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='fpdoc' AND locale='en';
  INSERT INTO faqs(id,project_id,metadata_version) VALUES('fpfaq_a','fpproj','fm1'),('fpfaq_b','fpproj','fm1'),('fpfaq_c','fpproj','fm1'),('fpfaq_d','fpproj','fm1');
  INSERT INTO faq_variants(faq_id,locale,editorial_state,approved_revision) VALUES
  ('fpfaq_a','en','draft',NULL),('fpfaq_b','en','draft',NULL),('fpfaq_c','en','draft',NULL),('fpfaq_d','en','draft',NULL);
- INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES
- ('fpfaq_a','en','fwc1','How do I start?','Public','[]',$2),
- ('fpfaq_b','en','fwc1','What is included?','Customer','[]',$3),
- ('fpfaq_c','en','fwc1','Draft question','Public','[]',$3),
- ('fpfaq_d','en','fwc1','Where are the guides?','Public','[]',$3);
- INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES
- ('fpfaq_a','en',1,'fwc1','How do I start?','Public','[]',$2),
- ('fpfaq_b','en',1,'fwc1','What is included?','Customer','[]',$3),
- ('fpfaq_d','en',1,'fwc1','Where are the guides?','Public','[]',$3);
+ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES
+ ('fpfaq_a','en','fwc1','How do I start?','Public',$2),
+ ('fpfaq_b','en','fwc1','What is included?','Customer',$3),
+ ('fpfaq_c','en','fwc1','Draft question','Public',$3),
+ ('fpfaq_d','en','fwc1','Where are the guides?','Public',$3);
+ INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES
+ ('fpfaq_a','en',1,'fwc1','How do I start?','Public',$2),
+ ('fpfaq_b','en',1,'fwc1','What is included?','Customer',$3),
+ ('fpfaq_d','en',1,'fwc1','Where are the guides?','Public',$3);
  UPDATE faq_variants SET editorial_state='approved',approved_revision=1 WHERE faq_id IN ('fpfaq_a','fpfaq_b','fpfaq_d') AND locale='en';
  INSERT INTO faq_categories(id,project_id,name,sort_order,lifecycle,metadata_version) VALUES
  ('fpcat1','fpproj','Getting started',0,'active','fc0'),
@@ -116,8 +116,8 @@ func TestFaqPublicationIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('fpotherspace','fppro2','Other');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('fpotherdoc','fppro2','fpotherspace','fp-other-1');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES('fpotherdoc','en','draft',NULL);
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES('fpotherdoc','en','fp-other-wc','Other project needle','Public','[]',$4);
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES('fpotherdoc','en','fp-other-wc','Other project needle','Public',$4);
  INSERT INTO faq_category_assignments(faq_id,category_id) VALUES
  ('fpfaq_a','fpcat1'),('fpfaq_b','fpcat1'),('fpfaq_c','fpcat1'),('fpfaq_d','fpcat1'),('fpfaq_d','fpcat2')`, jsonText(docBody()), jsonText(faqOneBody()), jsonText(faqPlainBody()), jsonText(faqPlainBodyText("other project needle")))
 	exec(`INSERT INTO users(id,display_name) VALUES('fpoutsider','Outsider');
@@ -492,8 +492,11 @@ func TestFaqPublicationIntegration(t *testing.T) {
 	if err := json.Unmarshal([]byte(payloadText("fpfaq_a")), &firstPayload); err != nil {
 		t.Fatal(err)
 	}
-	if firstPayload["schema"] != "faq-payload" || firstPayload["version"] != float64(1) || firstPayload["faqId"] != "fpfaq_a" || firstPayload["revision"] != float64(1) {
+	if firstPayload["schema"] != "faq-payload" || firstPayload["version"] != float64(3) || firstPayload["faqId"] != "fpfaq_a" || firstPayload["revision"] != float64(1) {
 		t.Fatalf("FAQ payload identity wrong: %v", firstPayload)
+	}
+	if _, hasPV := firstPayload["applicableProductVersionIds"]; hasPV {
+		t.Fatalf("FAQ Payload V3 must not contain applicableProductVersionIds: %v", firstPayload["applicableProductVersionIds"])
 	}
 	categories := firstPayload["categories"].([]any)
 	if len(categories) != 1 || categories[0].(map[string]any)["categoryId"] != "fpcat1" {
@@ -639,7 +642,7 @@ func TestFaqPublicationIntegration(t *testing.T) {
 		t.Helper()
 		status, tag, body := request("fpeditor", "PUT", "/faqs/"+faq+"/draft?locale=en", map[string]any{
 			"question": "How do I start?", "answer": faqPlainBodyText(text), "audience": "Public",
-			"applicableProductVersionIds": []string{}, "expectedApprovedRevision": draft.body["approvedRevision"],
+			"expectedApprovedRevision": draft.body["approvedRevision"],
 		}, map[string]string{"If-Match": draft.etag})
 		return liveProjectResult{status: status, body: body, etag: tag}
 	}

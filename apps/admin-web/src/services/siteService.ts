@@ -51,7 +51,6 @@ export type SiteContext = {
   project: Schemas["Project"];
   sites: Site[];
   pins: Tagged<SitePins>;
-  versions: Schemas["ProjectVersion"][];
 };
 export interface SiteService {
   readonly demo: boolean;
@@ -187,7 +186,7 @@ export function siteError(status: number): Error & { status: number } {
             : status === 412
               ? "服务器内容已变化，本地输入已保留。请重新加载后核对，再保存。"
               : status === 422
-                ? "输入无效，请核对负责人、语言、版本及固定站点范围。"
+                ? "输入无效，请核对负责人、语言及固定站点范围。"
                 : `请求失败（HTTP ${status}），请重试。`;
   return Object.assign(new Error(message), { status });
 }
@@ -270,13 +269,12 @@ export class HttpSiteService implements SiteService {
   }
   async load(projectId: string): Promise<SiteContext> {
     const path = `/projects/${encodeURIComponent(projectId)}`;
-    const [project, sites, pins, versions] = await Promise.all([
+    const [project, sites, pins] = await Promise.all([
       this.request<Schemas["Project"]>(path),
       this.list<Site>(`${path}/sites`),
       this.request<SitePins>(`${path}/site-pins`),
-      this.list<Schemas["ProjectVersion"]>(`${path}/versions`),
     ]);
-    return { project: project.value, sites, pins, versions };
+    return { project: project.value, sites, pins };
   }
   get(id: string) {
     return this.request<Site>(`/sites/${encodeURIComponent(id)}`);
@@ -1239,7 +1237,6 @@ const FIXTURE_SITE_DRAFT: SiteDraft = {
   enabledLocales: ["zh-CN"],
   missingLocalePolicy: "hide",
   fallbackLocale: null,
-  productVersionId: null,
   accessMode: "public",
   themePreset: "pine",
 };

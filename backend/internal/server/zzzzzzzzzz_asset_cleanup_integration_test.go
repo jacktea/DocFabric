@@ -84,15 +84,15 @@ func TestAssetCleanupIntegration(t *testing.T) {
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
  ('cleanup-doc','cleanup-project','cleanup-space','doc1');
  INSERT INTO document_variants(document_id,locale) VALUES('cleanup-doc','en'),('cleanup-doc','zh');
- INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
- VALUES('cleanup-doc','en','wd1','Seed','Internal','[]','{"schema":"kdoc","version":1,"type":"document","content":[]}'),
- ('cleanup-doc','zh','wd2','Second Locale','Internal','[]','{"schema":"kdoc","version":1,"type":"document","content":[]}');
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES('cleanup-doc','en','wd1','Seed','Internal','{"schema":"kdoc","version":1,"type":"document","content":[]}'),
+ ('cleanup-doc','zh','wd2','Second Locale','Internal','{"schema":"kdoc","version":1,"type":"document","content":[]}');
  INSERT INTO faqs(id,project_id,metadata_version) VALUES('cleanup-faq','cleanup-project','faq1');
  INSERT INTO faq_variants(faq_id,locale) VALUES('cleanup-faq','en');
  INSERT INTO snippets(id,project_id,name) VALUES('cleanup-snippet','cleanup-project','Private snippet');
  INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version)
  VALUES('cleanup-site','cleanup-project','cleanup-admin',
- '{"name":"Cleanup Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"help-center"}','site1');
+ '{"name":"Cleanup Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center"}','site1');
  INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
  VALUES('cleanup-pub','cleanup-site','cleanup-project','{"assets":[{"assetId":"cleanup-pub-asset","version":1}]}','{}','{}','cleanup-admin','pub1');
  INSERT INTO site_previews(id,site_id,project_id,publication_id,created_by,metadata_version,configuration_digest,content_generation,permission_generation,lifecycle_context)
@@ -100,13 +100,13 @@ func TestAssetCleanupIntegration(t *testing.T) {
  INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content)
  SELECT 'cleanup-pub','cleanup-faq','en','faqs/cleanup-faq/r1-en.json',repeat('b',64),'application/json',length(payload),convert_to(payload,'UTF8')
  FROM (VALUES ('{"bindings":{"assets":[{"assetId":"cleanup-payload","version":1}]}}')) p(payload);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('cleanup-doc','en',1,'wd1','Private revision','Internal','[]',
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('cleanup-doc','en',1,'wd1','Private revision','Internal',
  '{"type":"document","content":[{"type":"table","content":[{"type":"attachment","attrs":{"assetId":"cleanup-revision"}}]}]}');
- INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer)
- VALUES('cleanup-faq','en','fq1','Private FAQ','Internal','[]','{"content":[{"type":"image","attrs":{"assetId":"cleanup-faq-draft"}}]}');
- INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer)
- VALUES('cleanup-faq','en',1,'fq1','Private FAQ','Internal','[]','{"content":[{"type":"image","attrs":{"assetId":"cleanup-faq-revision"}}]}');
+ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
+ VALUES('cleanup-faq','en','fq1','Private FAQ','Internal','{"content":[{"type":"image","attrs":{"assetId":"cleanup-faq-draft"}}]}');
+ INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
+ VALUES('cleanup-faq','en',1,'fq1','Private FAQ','Internal','{"content":[{"type":"image","attrs":{"assetId":"cleanup-faq-revision"}}]}');
  INSERT INTO snippet_working_copies(snippet_id,locale,version,body)
  VALUES('cleanup-snippet','en','sn1','{"content":[{"type":"image","attrs":{"assetId":"cleanup-snippet-draft"}}]}');
  INSERT INTO snippet_revisions(snippet_id,locale,revision_no,body)
@@ -275,7 +275,7 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	save := func(tag, ref string, status int) liveProjectResult {
 		t.Helper()
 		return request("saveWorkingCopy", "PUT", draftPath, "admin", fmt.Sprintf(
-			`{"title":"New title","audience":"Internal","applicableProductVersionIds":[],"expectedApprovedRevision":null,
+			`{"title":"New title","audience":"Internal","expectedApprovedRevision":null,
  "body":{"schema":"kdoc","version":1,"type":"document","content":[{"id":"cleanup-image","type":"image","attrs":{"assetId":%q}}]}}`, ref),
 			map[string]string{"If-Match": tag}, status)
 	}

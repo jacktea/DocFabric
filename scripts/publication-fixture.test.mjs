@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdtempSync,
@@ -39,12 +40,13 @@ function mutate(root, file, change) {
   writeFileSync(path, JSON.stringify(value));
 }
 
-test("AirPLM four complete offline packages reproduce exact expected inputs and warnings", () => {
+test("AirPLM five complete offline packages reproduce exact expected inputs and warnings", () => {
   assert.deepEqual(checkPublicationFixtures(), [
     { name: "normal", documents: 6, warnings: 0 },
     { name: "hide", documents: 5, warnings: 1 },
     { name: "fallback", documents: 6, warnings: 1 },
     { name: "reader-v2", documents: 2, warnings: 0 },
+    { name: "reader-v3", documents: 2, warnings: 0 },
   ]);
   const normal = manifest("normal"),
     hide = manifest("hide"),
@@ -210,4 +212,22 @@ test("empty/duplicate indexes, traversal and symlinks cannot bypass fixture owne
   rmSync(file);
   symlinkSync(join(fixtureRoot, "airplm/assets/airplm-users-v2.svg"), file);
   assert.throws(() => checkPublicationFixtures(root), /regular file/);
+
+  // V3 manifest must reject a V1 FAQ payload carrying applicableProductVersionIds.
+  const badFaqV3 = copy(t);
+  const v1FaqPath = "airplm/faq/airplm-faq-r1-en.json";
+  mutate(badFaqV3, v1FaqPath, (v) => {
+    v.version = 1;
+    v.applicableProductVersionIds = ["airplm-v1"];
+  });
+  const badDigest = createHash("sha256")
+    .update(readFileSync(join(badFaqV3, v1FaqPath)))
+    .digest("hex");
+  mutate(badFaqV3, "airplm/reader-v3.json", (m) => {
+    m.faqs[0].payload.sha256 = badDigest;
+  });
+  assert.throws(
+    () => checkPublicationFixtures(badFaqV3),
+    /FAQ payload invalid/,
+  );
 });

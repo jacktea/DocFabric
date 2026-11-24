@@ -198,7 +198,7 @@ func TestEventsIntegration(t *testing.T) {
 	draftPath := "/documents/" + docID + "/draft?locale=en"
 	draft := request(0, "getWorkingCopy", "GET", draftPath, "zece", "", nil)
 	want(draft, 200)
-	saved := request(1, "saveWorkingCopy", "PUT", draftPath, "zece", `{"title":"Changed private title","audience":"Internal","body":{"schema":"kdoc","version":1,"type":"document","content":[]},"applicableProductVersionIds":[],"expectedApprovedRevision":null}`, map[string]string{"If-Match": draft.etag})
+	saved := request(1, "saveWorkingCopy", "PUT", draftPath, "zece", `{"title":"Changed private title","audience":"Internal","body":{"schema":"kdoc","version":1,"type":"document","content":[]},"expectedApprovedRevision":null}`, map[string]string{"If-Match": draft.etag})
 	want(saved, 200)
 	if scalar(`SELECT count(*)::text FROM document_revisions WHERE document_id=$1`, docID) != "0" {
 		t.Fatal("save created immutable revision")

@@ -291,7 +291,6 @@ export function revisionSummaryMatchesDetail(
 export interface ApiDefinitionForm {
   name: string;
   description: string;
-  applicableProductVersionIds: string[];
   ownerUserId: string | null;
   ownerTeamId: string | null;
 }
@@ -302,7 +301,6 @@ export function apiDefinitionForm(
   return {
     name: definition.name,
     description: definition.description,
-    applicableProductVersionIds: [...definition.applicableProductVersionIds],
     ownerUserId: definition.ownerUserId ?? null,
     ownerTeamId: definition.ownerTeamId ?? null,
   };
@@ -316,10 +314,6 @@ export function apiDefinitionUpdateDiff(
   if (form.name.trim() !== definition.name) diff.name = form.name.trim();
   if (form.description !== definition.description)
     diff.description = form.description;
-  const currentVersions = [...definition.applicableProductVersionIds].sort();
-  const nextVersions = [...new Set(form.applicableProductVersionIds)].sort();
-  if (JSON.stringify(currentVersions) !== JSON.stringify(nextVersions))
-    diff.applicableProductVersionIds = nextVersions;
   const currentOwnerUserId = definition.ownerUserId ?? null;
   const currentOwnerTeamId = definition.ownerTeamId ?? null;
   if (

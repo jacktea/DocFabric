@@ -52,9 +52,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('wo','wa','administrator'),('wo','we','editor'),('wo','wr','reviewer'),('wo','wv','viewer'),('wo','wg','administrator'),('wfo','wf','administrator');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('wp','wo','Docs','en','m1'),('wfp','wfo','Foreign','en','m1');
  INSERT INTO project_memberships VALUES('wp','wa','administrator'),('wp','we','editor'),('wp','wr','reviewer'),('wp','wv','viewer'),('wfp','wf','administrator');
- INSERT INTO spaces(id,project_id,name,permission_mode) VALUES('ws','wp','Docs','inherit'),('wfs','wfp','Foreign','inherit');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('wv1','wp','v1','One','active','m1'),('wv2','wp','v2','Two','maintenance','m1'),('wv3','wp','v3','Old','archived','m1'),('wvf','wfp','v1','Foreign','active','m1');
- UPDATE projects SET default_product_version_id='wv1' WHERE id='wp';`)
+ INSERT INTO spaces(id,project_id,name,permission_mode) VALUES('ws','wp','Docs','inherit'),('wfs','wfp','Foreign','inherit');`)
 	tokens := map[string]string{}
 	for _, user := range []string{"wa", "we", "wr", "wv", "wg", "wf"} {
 		token := "working-copy-" + user + strings.Repeat("x", 40)
@@ -168,7 +166,7 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		return r
 	}
 	input := func(title string, approved any) map[string]any {
-		return map[string]any{"title": title, "audience": "Internal", "applicableProductVersionIds": []string{}, "body": body("edited " + title), "expectedApprovedRevision": approved}
+		return map[string]any{"title": title, "audience": "Internal", "body": body("edited " + title), "expectedApprovedRevision": approved}
 	}
 	save := func(tag string, b map[string]any) liveProjectResult {
 		return request(0, "PUT", path, "we", encode(b), map[string]string{"If-Match": tag})
@@ -188,20 +186,17 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 	}
 	t.Run("initial_full_replacement_metadata_and_persistence", func(t *testing.T) {
 		first := read()
-		if first.body["title"] != "Initial" || first.body["approvedRevision"] != nil || encode(first.body["applicableProductVersionIds"]) != `["wv1"]` || encode(first.body["body"]) != encode(body("original")) {
+		if _, has := first.body["applicableProductVersionIds"]; has || first.body["title"] != "Initial" || first.body["approvedRevision"] != nil || encode(first.body["body"]) != encode(body("original")) {
 			t.Fatal(first.body)
 		}
 		meta := request(0, "GET", "/documents/"+id, "we", "", nil)
 		want(meta, 200, "")
 		gov := request(0, "GET", "/documents/"+id+"/governance", "we", "", nil)
 		want(gov, 200, "")
-		exec("UPDATE projects SET default_product_version_id='wv2' WHERE id='wp'")
 		b := input("替换 ✅", nil)
-		b["applicableProductVersionIds"] = []string{"wv3", "wv2"}
 		saved := save(first.etag, b)
 		want(saved, 200, "")
-		if saved.etag == first.etag || saved.body["title"] != b["title"] || saved.body["audience"] != "Internal" || encode(saved.body["body"]) != encode(b["body"]) ||
-			encode(saved.body["applicableProductVersionIds"]) != `["wv3","wv2"]` || revisions() != "0" {
+		if _, has := saved.body["applicableProductVersionIds"]; has || saved.etag == first.etag || saved.body["title"] != b["title"] || saved.body["audience"] != "Internal" || encode(saved.body["body"]) != encode(b["body"]) || revisions() != "0" {
 			t.Fatal(saved.body)
 		}
 		got := read()
@@ -231,9 +226,6 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		want(request(0, "PUT", "/documents/"+id+"/governance", "we", `{"ownerUserId":null,"reviewDate":null,"expirationDate":null}`, map[string]string{"If-Match": gov.etag}), 412, "RESOURCE_CONFLICT")
 		emptied := save(got.etag, input("explicit empty", nil))
 		want(emptied, 200, "")
-		if encode(emptied.body["applicableProductVersionIds"]) != "[]" {
-			t.Fatal("save reapplied Project default")
-		}
 		if read().etag != emptied.etag {
 			t.Fatal("PUT returned unquoted/wrong token")
 		}
@@ -250,13 +242,13 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		for _, tag := range []string{`W/"weak"`, "*", `"a","b"`, "bad", "\"\""} {
 			want(save(tag, input("x", nil)), 400, "MALFORMED_REQUEST")
 		}
-		for _, key := range []string{"title", "audience", "body", "applicableProductVersionIds", "expectedApprovedRevision"} {
+		for _, key := range []string{"title", "audience", "body", "expectedApprovedRevision"} {
 			b := input("x", nil)
 			delete(b, key)
 			want(save(current.etag, b), 422, "VALIDATION_FAILED")
 		}
 		invalids := []map[string]any{}
-		for _, value := range []any{nil, []any{"wv1", "wv1"}, []any{"wvf"}, []any{"missing"}, []any{12}} {
+		for _, value := range []any{nil, []any{}, []any{"wv1"}, 12} {
 			b := input("x", nil)
 			b["applicableProductVersionIds"] = value
 			invalids = append(invalids, b)
@@ -310,8 +302,8 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 		want(meta, 200, "")
 		// A second Locale is a SQL fixture; translation creation is not implemented.
 		exec(`INSERT INTO document_variants(document_id,locale) VALUES($1,'fr');
-  INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
-  SELECT document_id,'fr','same-nonce','French secret',audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, id)
+  INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+  SELECT document_id,'fr','same-nonce','French secret',audience,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, id)
 		fr := request(0, "GET", "/documents/"+id+"/draft?locale=fr", "we", "", nil)
 		want(fr, 200, "")
 		for _, tag := range []string{otherRead.etag, adminRead.etag, meta.etag, fr.etag} {
@@ -358,18 +350,18 @@ func TestWorkingCopiesIntegration(t *testing.T) {
 	t.Run("exact_approval_bases_null_same_changed_and_ABA", func(t *testing.T) {
 		before := read()
 		// Explicit SQL snapshots/approval-pointer fixtures, not implemented review actions.
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-  SELECT document_id,locale,1,$2,title,audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id=$1 AND locale='en';
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+  SELECT document_id,locale,1,$2,title,audience,body FROM document_working_copies WHERE document_id=$1 AND locale='en';
   UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id=$1 AND locale='en'`, id, before.body["workingCopyVersion"])
 		// A newer unapproved revision must never replace the exact approved base.
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-  SELECT document_id,locale,2,$2,'Unapproved newer snapshot',audience,applicable_product_version_ids,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, id, before.body["workingCopyVersion"])
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+  SELECT document_id,locale,2,$2,'Unapproved newer snapshot',audience,body FROM document_working_copies WHERE document_id=$1 AND locale='en'`, id, before.body["workingCopyVersion"])
 		current := read()
 		if before.etag == current.etag || current.body["approvedRevision"] != float64(1) {
 			t.Fatal("approval did not rotate draft context")
 		}
 		var base map[string]any
-		raw := scalar(`SELECT json_build_object('documentId',document_id,'locale',locale,'revision',revision_no,'sourceWorkingCopyVersion',source_working_copy_version,'title',title,'audience',audience,'applicableProductVersionIds',applicable_product_version_ids,'body',body)::text FROM document_revisions WHERE document_id=$1 AND locale='en' AND revision_no=1`, id)
+		raw := scalar(`SELECT json_build_object('documentId',document_id,'locale',locale,'revision',revision_no,'sourceWorkingCopyVersion',source_working_copy_version,'title',title,'audience',audience,'body',body)::text FROM document_revisions WHERE document_id=$1 AND locale='en' AND revision_no=1`, id)
 		if e := json.Unmarshal([]byte(raw), &base); e != nil {
 			t.Fatal(e)
 		}

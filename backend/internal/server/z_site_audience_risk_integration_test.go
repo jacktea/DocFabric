@@ -55,18 +55,17 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
  INSERT INTO organization_memberships VALUES('pao','paradmin','administrator'),('pao','parowner','viewer'),('pao','parviewer','viewer');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('pap','pao','Access','en','pa0'),('pap2','pao','Foreign','en','pa0');
  INSERT INTO project_memberships VALUES('pap','paradmin','administrator'),('pap','parowner','viewer'),('pap','parviewer','viewer');
- INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('parv1','pap','v1','One','active','parv');
  INSERT INTO spaces(id,project_id,name) VALUES('parspace','pap','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
    ('pardoc1','pap','parspace','m1'),('pardoc2','pap','parspace','m2'),('pardoc3','pap','parspace','m3');
  INSERT INTO document_variants(document_id,locale,editorial_state) VALUES
    ('pardoc1','en','draft'),('pardoc2','en','draft'),('pardoc3','en','draft');
  INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) VALUES
-   ('parsite_foreign','pap2','paradmin','{"name":"Foreign","description":"","basePath":"/foreign","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"help-center"}','paf0');`)
-	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
-   ('pardoc1','en',1,'pw1','Public guide','Public','[]',$1::jsonb),
-   ('pardoc2','en',1,'pw2','Customer guide','Customer','["parv1"]',$2::jsonb),
-   ('pardoc3','en',1,'pw3','Private guide','Private','[]',$3::jsonb)`, body, body, body)
+   ('parsite_foreign','pap2','paradmin','{"name":"Foreign","description":"","basePath":"/foreign","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"accessMode":"public","themePreset":"help-center"}','paf0');`)
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+   ('pardoc1','en',1,'pw1','Public guide','Public',$1::jsonb),
+   ('pardoc2','en',1,'pw2','Customer guide','Customer',$2::jsonb),
+   ('pardoc3','en',1,'pw3','Private guide','Private',$3::jsonb)`, body, body, body)
 	exec(`UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pardoc1','pardoc2')`)
 	tokens := map[string]string{}
 	for _, user := range []string{"paradmin", "parowner", "parviewer"} {
@@ -232,8 +231,6 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
 		if risk.body["stale"] != false || risk.body["confirmation"] != nil {
 			t.Fatalf("unconfirmed site must be fresh with null confirmation: %s", string(risk.raw))
 		}
-		// pardoc2 freezes its applicability to the parv1 product version, and
-		// the Site has no version filter, so the pair is exposed right now.
 		_ = draft
 	})
 
@@ -285,8 +282,6 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
 	})
 
 	t.Run("gate_relaxation_and_preview", func(t *testing.T) {
-		// pardoc2 still applies to parv1 and the Site has no version filter,
-		// so the confirmed pair is exactly what generation pins.
 		snap := request("POST", base+"/publications", "paradmin", map[string]any{}, map[string]string{"Idempotency-Key": "access-snapshot-0001"})
 		want(snap, 201, "")
 		if n := count("SELECT count(*) FROM publications WHERE site_id=$1", siteID); n != 1 {
@@ -355,8 +350,8 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
 		snap := request("POST", base+"/publications", "paradmin", map[string]any{}, map[string]string{"Idempotency-Key": "access-snapshot-0002"})
 		want(snap, 201, "")
 		// Audience escalation on a confirmed document is a new pair.
-		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-		 VALUES('pardoc2','en',2,'pw2b','Customer guide','Private','[]',$1::jsonb)`, body)
+		exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+		 VALUES('pardoc2','en',2,'pw2b','Customer guide','Private',$1::jsonb)`, body)
 		exec(`UPDATE document_variants SET approved_revision=2 WHERE document_id='pardoc2' AND locale='en'`)
 		want(request("POST", base+"/publications", "paradmin", map[string]any{}, map[string]string{"Idempotency-Key": "access-snapshot-esc1"}), 422, "VALIDATION_FAILED")
 		escalated := request("POST", base+"/audience-risk", "paradmin", map[string]any{"covered": coverage([2]string{"pardoc2", "Private"}, [2]string{"pardoc3", "Private"})}, map[string]string{"Idempotency-Key": "access-confirm-0003"})
@@ -395,8 +390,8 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
 		if _, err = tx.Exec(ctx, `INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('pardoc4','en','draft')`); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
-		 VALUES('pardoc4','en',1,'pw4','Partner guide','Partner','[]',$1::jsonb)`, body); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+		 VALUES('pardoc4','en',1,'pw4','Partner guide','Partner',$1::jsonb)`, body); err != nil {
 			t.Fatal(err)
 		}
 		if _, err = tx.Exec(ctx, `UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='pardoc4'`); err != nil {

@@ -340,21 +340,21 @@ try {
  INSERT INTO spaces(id,project_id,name) VALUES('fp-space','fp-project','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('fp-doc','fp-project','fp-space','fp-d1');
  INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES('fp-doc','en','draft',NULL);
- INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('fp-doc','en',1,'fp-w1','Related guide','Public','[]',${kdoc("related document body")});
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('fp-doc','en',1,'fp-w1','Related guide','Public',${kdoc("related document body")});
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='fp-doc';
  INSERT INTO faqs(id,project_id,metadata_version) VALUES('fp-faq-a','fp-project','fp-fm'),('fp-faq-b','fp-project','fp-fm'),('fp-faq-c','fp-project','fp-fm'),('fp-faq-d','fp-project','fp-fm');
  INSERT INTO faq_variants(faq_id,locale,editorial_state,approved_revision) VALUES
  ('fp-faq-a','en','draft',NULL),('fp-faq-b','en','draft',NULL),('fp-faq-c','en','draft',NULL),('fp-faq-d','en','draft',NULL);
- INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES
- ('fp-faq-a','en','fp-w1','How do I start?','Public','[]',${faqAnswer("start here", true)}),
- ('fp-faq-b','en','fp-w1','What is included?','Customer','[]',${faqAnswer("approved FAQ answer", false)}),
- ('fp-faq-c','en','fp-w1','Draft question','Public','[]',${faqAnswer("draft needle", false)}),
- ('fp-faq-d','en','fp-w1','Where are the guides?','Public','[]',${faqAnswer("approved FAQ answer", false)});
- INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,applicable_product_version_ids,answer) VALUES
- ('fp-faq-a','en',1,'fp-w1','How do I start?','Public','[]',${faqAnswer("start here", true)}),
- ('fp-faq-b','en',1,'fp-w1','What is included?','Customer','[]',${faqAnswer("approved FAQ answer", false)}),
- ('fp-faq-d','en',1,'fp-w1','Where are the guides?','Public','[]',${faqAnswer("approved FAQ answer", false)});
+ INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES
+ ('fp-faq-a','en','fp-w1','How do I start?','Public',${faqAnswer("start here", true)}),
+ ('fp-faq-b','en','fp-w1','What is included?','Customer',${faqAnswer("approved FAQ answer", false)}),
+ ('fp-faq-c','en','fp-w1','Draft question','Public',${faqAnswer("draft needle", false)}),
+ ('fp-faq-d','en','fp-w1','Where are the guides?','Public',${faqAnswer("approved FAQ answer", false)});
+ INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES
+ ('fp-faq-a','en',1,'fp-w1','How do I start?','Public',${faqAnswer("start here", true)}),
+ ('fp-faq-b','en',1,'fp-w1','What is included?','Customer',${faqAnswer("approved FAQ answer", false)}),
+ ('fp-faq-d','en',1,'fp-w1','Where are the guides?','Public',${faqAnswer("approved FAQ answer", false)});
  UPDATE faq_variants SET editorial_state='approved',approved_revision=1 WHERE faq_id IN ('fp-faq-a','fp-faq-b','fp-faq-d') AND locale='en';
  INSERT INTO faq_categories(id,project_id,name,sort_order,lifecycle,metadata_version) VALUES
  ('fp-cat-1','fp-project','Getting started',0,'active','fp-c0'),

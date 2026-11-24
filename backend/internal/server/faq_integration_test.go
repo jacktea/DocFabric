@@ -142,182 +142,190 @@ func TestFaqIntegration(t *testing.T) {
 	inline := inlineDocumentLinkBody(t)
 	inlineCreate := jsonOf(map[string]any{"question": "Inline link?", "locale": "en", "answer": inline, "audience": "Public"})
 	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", inlineCreate, key()), 422, "VALIDATION_FAILED")
-	createKey := key()
-	created := request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey)
-	want(created, 201, "")
-	id := created.body["faqId"].(string)
-	base := "/faqs/" + id
-	want(request(1, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 201, "")
-	want(request(0, "getFaq", "GET", base, "zfaqv", "", nil), 200, "")
-	want(request(0, "getFaq", "GET", base, "zfaqf", "", nil), 404, "NOT_FOUND")
-	want(request(0, "listFaqs", "GET", "/projects/zfaqp/faqs?limit=1", "zfaqv", "", nil), 200, "")
-	draft := func() liveProjectResult {
-		return request(0, "getFaqWorkingCopy", "GET", base+"/draft?locale=en", "zfaqe", "", nil)
-	}
-	d := draft()
-	want(d, 200, "")
-	save := func(current liveProjectResult, text, user string) liveProjectResult {
-		return request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", user, jsonOf(map[string]any{"question": "How?", "answer": textBody(text), "audience": "Public", "applicableProductVersionIds": []string{}, "expectedApprovedRevision": current.body["approvedRevision"]}), map[string]string{"If-Match": current.etag})
-	}
-	want(save(d, "denied", "zfaqv"), 403, "FORBIDDEN")
-	inlineSave := jsonOf(map[string]any{"question": "Inline link?", "answer": inline, "audience": "Public", "applicableProductVersionIds": []string{}, "expectedApprovedRevision": d.body["approvedRevision"]})
-	want(request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", "zfaqe", inlineSave, map[string]string{"If-Match": d.etag}), 422, "VALIDATION_FAILED")
-	if after := draft(); after.etag != d.etag {
-		t.Fatal("rejected inline link advanced the FAQ draft")
-	}
-	updated := save(d, "two", "zfaqe")
-	want(updated, 200, "")
-	want(save(d, "stale", "zfaqe"), 412, "FAQ_CONFLICT")
-	if scalar("SELECT count(*)::text FROM faq_revisions WHERE faq_id=$1", id) != "0" {
-		t.Fatal("ordinary save created revision")
-	}
-	freeze := func(d liveProjectResult, h map[string]string) liveProjectResult {
-		return request(0, "createFaqRevision", "POST", base+"/revisions?locale=en", "zfaqe", jsonOf(map[string]any{"expectedWorkingCopyVersion": d.body["workingCopyVersion"], "expectedApprovedRevision": d.body["approvedRevision"]}), h)
-	}
-	fk := key()
-	r := freeze(updated, fk)
-	want(r, 201, "")
-	want(freeze(updated, fk), 201, "")
-	want(request(0, "listFaqRevisions", "GET", base+"/revisions?locale=en&revision=1", "zfaqv", "", nil), 200, "")
-	editorial := func(user string) liveProjectResult {
-		return request(0, "getFaqEditorial", "GET", base+"/editorial?locale=en", user, "", nil)
-	}
-	action := func(user, name string, target any, e liveProjectResult) liveProjectResult {
-		h := key()
-		h["If-Match"] = e.etag
-		in := map[string]any{"action": name, "revision": target, "expectedApprovedRevision": e.body["approvedRevision"]}
-		if name == "return" {
-			in["reason"] = "Please revise"
+	var id, base string
+	var createKey map[string]string
+	t.Run("core_editorial_and_version_retirement", func(t *testing.T) {
+		createKey = key()
+		created := request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey)
+		want(created, 201, "")
+		id = created.body["faqId"].(string)
+		base = "/faqs/" + id
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", jsonOf(map[string]any{"question": "Retired?", "locale": "en", "answer": textBody("x"), "audience": "Public", "applicableProductVersionIds": []string{}}), key()), 422, "VALIDATION_FAILED")
+		want(request(1, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 201, "")
+		want(request(0, "getFaq", "GET", base, "zfaqv", "", nil), 200, "")
+		want(request(0, "getFaq", "GET", base, "zfaqf", "", nil), 404, "NOT_FOUND")
+		want(request(0, "listFaqs", "GET", "/projects/zfaqp/faqs?limit=1", "zfaqv", "", nil), 200, "")
+		draft := func() liveProjectResult {
+			return request(0, "getFaqWorkingCopy", "GET", base+"/draft?locale=en", "zfaqe", "", nil)
 		}
-		return request(0, "applyFaqEditorialAction", "POST", base+"/editorial?locale=en", user, jsonOf(in), h)
-	}
-	e := editorial("zfaqe")
-	want(e, 200, "")
-	want(action("zfaqe", "submit", 1, e), 200, "")
-	want(save(updated, "draft after submission", "zfaqe"), 200, "")
-	want(action("zfaqe", "approve", 1, editorial("zfaqe")), 403, "FORBIDDEN")
-	before := scalar("SELECT count(*)::text FROM publications")
-	want(action("zfaqr", "approve", 2, editorial("zfaqr")), 404, "NOT_FOUND")
-	want(action("zfaqr", "approve", 1, editorial("zfaqr")), 200, "")
-	if scalar("SELECT count(*)::text FROM publications") != before {
-		t.Fatal("approval published")
-	}
-	if scalar("SELECT answer->'content'->0->'content'->0->>'text' FROM faq_revisions WHERE faq_id=$1 AND locale='en' AND revision_no=1", id) != "two" {
-		t.Fatal("review followed draft")
-	}
-	// Immutable database history is enforced even for trusted direct SQL.
-	if _, err = pool.Exec(ctx, "UPDATE faq_revisions SET question='rewrite' WHERE faq_id=$1", id); err == nil {
-		t.Fatal("mutable revision")
-	}
-	if _, err = pool.Exec(ctx, "DELETE FROM faq_editorial_decisions WHERE faq_id=$1", id); err == nil {
-		t.Fatal("mutable decisions")
-	}
-	d = draft()
-	want(d, 200, "")
-	want(freeze(d, key()), 201, "")
-	want(action("zfaqe", "submit", 2, editorial("zfaqe")), 200, "")
-	want(action("zfaqr", "return", 2, editorial("zfaqr")), 200, "")
-	want(action("zfaqe", "archive", nil, editorial("zfaqe")), 200, "")
-	want(save(d, "archived", "zfaqe"), 409, "ARCHIVED")
-	want(freeze(d, fk), 409, "ARCHIVED")
-	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 409, "ARCHIVED")
-	// Add a locale to the same identity without reviving the archived locale.
-	localeIn := jsonOf(map[string]any{"question": "怎么做？", "locale": "zh-CN", "answer": textBody("中文"), "audience": "Public", "applicableProductVersionIds": []string{}})
-	want(request(0, "createFaqLocale", "POST", base+"/locales", "zfaqe", localeIn, key()), 201, "")
-	want(request(0, "getFaqWorkingCopy", "GET", base+"/draft?locale=zh-CN", "zfaqv", "", nil), 200, "")
-	want(request(0, "createFaqLocale", "POST", base+"/locales", "zfaqe", localeIn, key()), 409, "EDITORIAL_CONFLICT")
-	// Changing the Project default initializes only subsequent FAQ identities.
-	exec("INSERT INTO project_versions(id,project_id,key,name) VALUES('zfaqversion','zfaqp','v1','V1')")
-	exec("UPDATE projects SET default_product_version_id='zfaqversion' WHERE id='zfaqp'")
-	next := request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, key())
-	want(next, 201, "")
-	nextID := next.body["faqId"].(string)
-	if scalar("SELECT applicable_product_version_ids::text FROM faq_working_copies WHERE faq_id=$1", nextID) != "[\"zfaqversion\"]" {
-		t.Fatal("new identity default missing")
-	}
-	if scalar("SELECT applicable_product_version_ids::text FROM faq_working_copies WHERE faq_id=$1 AND locale='en'", id) != "[]" {
-		t.Fatal("default rewrote existing FAQ")
-	}
+		d := draft()
+		want(d, 200, "")
+		if _, has := d.body["applicableProductVersionIds"]; has {
+			t.Fatalf("unexpected applicableProductVersionIds on FAQ draft: %v", d.body)
+		}
+		save := func(current liveProjectResult, text, user string) liveProjectResult {
+			return request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", user, jsonOf(map[string]any{"question": "How?", "answer": textBody(text), "audience": "Public", "expectedApprovedRevision": current.body["approvedRevision"]}), map[string]string{"If-Match": current.etag})
+		}
+		want(save(d, "denied", "zfaqv"), 403, "FORBIDDEN")
+		want(request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", "zfaqe", jsonOf(map[string]any{"question": "How?", "answer": textBody("x"), "audience": "Public", "applicableProductVersionIds": []string{}, "expectedApprovedRevision": d.body["approvedRevision"]}), map[string]string{"If-Match": d.etag}), 422, "VALIDATION_FAILED")
+		inlineSave := jsonOf(map[string]any{"question": "Inline link?", "answer": inline, "audience": "Public", "expectedApprovedRevision": d.body["approvedRevision"]})
+		want(request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", "zfaqe", inlineSave, map[string]string{"If-Match": d.etag}), 422, "VALIDATION_FAILED")
+		if after := draft(); after.etag != d.etag {
+			t.Fatal("rejected inline link advanced the FAQ draft")
+		}
+		updated := save(d, "two", "zfaqe")
+		want(updated, 200, "")
+		want(save(d, "stale", "zfaqe"), 412, "FAQ_CONFLICT")
+		if scalar("SELECT count(*)::text FROM faq_revisions WHERE faq_id=$1", id) != "0" {
+			t.Fatal("ordinary save created revision")
+		}
+		freeze := func(d liveProjectResult, h map[string]string) liveProjectResult {
+			return request(0, "createFaqRevision", "POST", base+"/revisions?locale=en", "zfaqe", jsonOf(map[string]any{"expectedWorkingCopyVersion": d.body["workingCopyVersion"], "expectedApprovedRevision": d.body["approvedRevision"]}), h)
+		}
+		fk := key()
+		r := freeze(updated, fk)
+		want(r, 201, "")
+		if _, has := r.body["applicableProductVersionIds"]; has {
+			t.Fatalf("unexpected applicableProductVersionIds on FAQ revision: %v", r.body)
+		}
+		want(freeze(updated, fk), 201, "")
+		want(request(0, "listFaqRevisions", "GET", base+"/revisions?locale=en&revision=1", "zfaqv", "", nil), 200, "")
+		editorial := func(user string) liveProjectResult {
+			return request(0, "getFaqEditorial", "GET", base+"/editorial?locale=en", user, "", nil)
+		}
+		action := func(user, name string, target any, e liveProjectResult) liveProjectResult {
+			h := key()
+			h["If-Match"] = e.etag
+			in := map[string]any{"action": name, "revision": target, "expectedApprovedRevision": e.body["approvedRevision"]}
+			if name == "return" {
+				in["reason"] = "Please revise"
+			}
+			return request(0, "applyFaqEditorialAction", "POST", base+"/editorial?locale=en", user, jsonOf(in), h)
+		}
+		e := editorial("zfaqe")
+		want(e, 200, "")
+		want(action("zfaqe", "submit", 1, e), 200, "")
+		want(save(updated, "draft after submission", "zfaqe"), 200, "")
+		want(action("zfaqe", "approve", 1, editorial("zfaqe")), 403, "FORBIDDEN")
+		before := scalar("SELECT count(*)::text FROM publications")
+		want(action("zfaqr", "approve", 2, editorial("zfaqr")), 404, "NOT_FOUND")
+		want(action("zfaqr", "approve", 1, editorial("zfaqr")), 200, "")
+		if scalar("SELECT count(*)::text FROM publications") != before {
+			t.Fatal("approval published")
+		}
+		if scalar("SELECT answer->'content'->0->'content'->0->>'text' FROM faq_revisions WHERE faq_id=$1 AND locale='en' AND revision_no=1", id) != "two" {
+			t.Fatal("review followed draft")
+		}
+		// Immutable database history is enforced even for trusted direct SQL.
+		if _, err = pool.Exec(ctx, "UPDATE faq_revisions SET question='rewrite' WHERE faq_id=$1", id); err == nil {
+			t.Fatal("mutable revision")
+		}
+		if _, err = pool.Exec(ctx, "DELETE FROM faq_editorial_decisions WHERE faq_id=$1", id); err == nil {
+			t.Fatal("mutable decisions")
+		}
+		d = draft()
+		want(d, 200, "")
+		want(freeze(d, key()), 201, "")
+		want(action("zfaqe", "submit", 2, editorial("zfaqe")), 200, "")
+		want(action("zfaqr", "return", 2, editorial("zfaqr")), 200, "")
+		want(action("zfaqe", "archive", nil, editorial("zfaqe")), 200, "")
+		want(save(d, "archived", "zfaqe"), 409, "ARCHIVED")
+		want(freeze(d, fk), 409, "ARCHIVED")
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 409, "ARCHIVED")
+		// Add a locale to the same identity without reviving the archived locale.
+		want(request(0, "createFaqLocale", "POST", base+"/locales", "zfaqe", jsonOf(map[string]any{"question": "怎么做？", "locale": "zh-CN", "answer": textBody("中文"), "audience": "Public", "applicableProductVersionIds": []string{}}), key()), 422, "VALIDATION_FAILED")
+		localeIn := jsonOf(map[string]any{"question": "怎么做？", "locale": "zh-CN", "answer": textBody("中文"), "audience": "Public"})
+		want(request(0, "createFaqLocale", "POST", base+"/locales", "zfaqe", localeIn, key()), 201, "")
+		want(request(0, "getFaqWorkingCopy", "GET", base+"/draft?locale=zh-CN", "zfaqv", "", nil), 200, "")
+		want(request(0, "createFaqLocale", "POST", base+"/locales", "zfaqe", localeIn, key()), 409, "EDITORIAL_CONFLICT")
+		next := request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, key())
+		want(next, 201, "")
+		nextID := next.body["faqId"].(string)
 
-	// Two independent HTTP processes replay one exact request atomically.
-	nextBase := "/faqs/" + nextID
-	nd := request(0, "getFaqWorkingCopy", "GET", nextBase+"/draft?locale=en", "zfaqe", "", nil)
-	freezeInput := jsonOf(map[string]any{"expectedWorkingCopyVersion": nd.body["workingCopyVersion"], "expectedApprovedRevision": nil})
-	sharedKey := key()
-	var wg sync.WaitGroup
-	results := make(chan liveProjectResult, 2)
-	for i := 0; i < 2; i++ {
-		wg.Add(1)
-		go func(instance int) {
-			defer wg.Done()
-			results <- request(instance, "createFaqRevision", "POST", nextBase+"/revisions?locale=en", "zfaqe", freezeInput, sharedKey)
-		}(i)
-	}
-	wg.Wait()
-	close(results)
-	for result := range results {
-		want(result, 201, "")
-	}
-	if scalar("SELECT count(*)::text FROM faq_revisions WHERE faq_id=$1", nextID) != "1" {
-		t.Fatal("concurrent replay duplicated revision")
-	}
-	// A late database failure rolls back identity, content, event, audit and replay key.
-	exec(`CREATE FUNCTION test_faq_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected FAQ failure'; END $$;
+		// Two independent HTTP processes replay one exact request atomically.
+		nextBase := "/faqs/" + nextID
+		nd := request(0, "getFaqWorkingCopy", "GET", nextBase+"/draft?locale=en", "zfaqe", "", nil)
+		freezeInput := jsonOf(map[string]any{"expectedWorkingCopyVersion": nd.body["workingCopyVersion"], "expectedApprovedRevision": nil})
+		sharedKey := key()
+		var wg sync.WaitGroup
+		results := make(chan liveProjectResult, 2)
+		for i := 0; i < 2; i++ {
+			wg.Add(1)
+			go func(instance int) {
+				defer wg.Done()
+				results <- request(instance, "createFaqRevision", "POST", nextBase+"/revisions?locale=en", "zfaqe", freezeInput, sharedKey)
+			}(i)
+		}
+		wg.Wait()
+		close(results)
+		for result := range results {
+			want(result, 201, "")
+		}
+		if scalar("SELECT count(*)::text FROM faq_revisions WHERE faq_id=$1", nextID) != "1" {
+			t.Fatal("concurrent replay duplicated revision")
+		}
+		// A late database failure rolls back identity, content, event, audit and replay key.
+		exec(`CREATE FUNCTION test_faq_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected FAQ failure'; END $$;
  CREATE TRIGGER zz_test_faq_fail AFTER INSERT ON faq_working_copies FOR EACH ROW EXECUTE FUNCTION test_faq_fail();`)
-	beforeFaqs := scalar("SELECT count(*)::text FROM faqs")
-	beforeEvents := scalar("SELECT count(*)::text FROM outbox_events")
-	failureKey := key()
-	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, failureKey), 500, "INTERNAL_ERROR")
-	if scalar("SELECT count(*)::text FROM faqs") != beforeFaqs || scalar("SELECT count(*)::text FROM outbox_events") != beforeEvents {
-		t.Fatal("failed create leaked state")
-	}
-	exec("DROP TRIGGER zz_test_faq_fail ON faq_working_copies; DROP FUNCTION test_faq_fail()")
-	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, failureKey), 201, "")
-	// Actual consumers receive every FAQ event. Since P5-T005 FAQ editorial
-	// events are admin projection triggers, so a real engine is supplied; the
-	// reader projection still ignores them (only activation may write).
-	meili, meiliErr := search.NewMeili(search.MeiliConfig{
-		Endpoint: os.Getenv("DOCFABRIC_MEILISEARCH_URL"),
-		APIKey:   os.Getenv("DOCFABRIC_MEILISEARCH_API_KEY"),
+		beforeFaqs := scalar("SELECT count(*)::text FROM faqs")
+		beforeEvents := scalar("SELECT count(*)::text FROM outbox_events")
+		failureKey := key()
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, failureKey), 500, "INTERNAL_ERROR")
+		if scalar("SELECT count(*)::text FROM faqs") != beforeFaqs || scalar("SELECT count(*)::text FROM outbox_events") != beforeEvents {
+			t.Fatal("failed create leaked state")
+		}
+		exec("DROP TRIGGER zz_test_faq_fail ON faq_working_copies; DROP FUNCTION test_faq_fail()")
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, failureKey), 201, "")
 	})
-	if meiliErr != nil {
-		t.Fatal(meiliErr)
-	}
-	route := worker.RouteCoreChange(func(context.Context, worker.Event) error { t.Error("FAQ invoked publication builder"); return nil }, worker.AdminSearchProjectionHandler(pool, meili, slog.Default()), worker.ReaderSearchProjectionHandler(pool, meili, slog.Default()))
-	rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfaqp' AND payload->'target'->>'kind' LIKE 'faq%'")
-	if e2 != nil {
-		t.Fatal(e2)
-	}
-	events := []worker.Event{}
-	for rows.Next() {
-		var event worker.Event
-		if e2 = rows.Scan(&event.ID, &event.ProjectID, &event.Type, &event.AggregateID, &event.Payload); e2 != nil {
+	t.Run("admin_search_projection", func(t *testing.T) {
+		// Actual consumers receive every FAQ event. Since P5-T005 FAQ editorial
+		// events are admin projection triggers, so a real engine is supplied; the
+		// reader projection still ignores them (only activation may write).
+		meili, meiliErr := search.NewMeili(search.MeiliConfig{
+			Endpoint: os.Getenv("DOCFABRIC_MEILISEARCH_URL"),
+			APIKey:   os.Getenv("DOCFABRIC_MEILISEARCH_API_KEY"),
+		})
+		if meiliErr != nil {
+			t.Fatal(meiliErr)
+		}
+		route := worker.RouteCoreChange(func(context.Context, worker.Event) error { t.Error("FAQ invoked publication builder"); return nil }, worker.AdminSearchProjectionHandler(pool, meili, slog.Default()), worker.ReaderSearchProjectionHandler(pool, meili, slog.Default()))
+		rows, e2 := pool.Query(ctx, "SELECT id,project_id,event_type,aggregate_id,payload FROM outbox_events WHERE project_id='zfaqp' AND payload->'target'->>'kind' LIKE 'faq%'")
+		if e2 != nil {
 			t.Fatal(e2)
 		}
-		events = append(events, event)
-	}
-	e2 = rows.Err()
-	rows.Close()
-	if e2 != nil {
-		t.Fatal(e2)
-	}
-	if len(events) == 0 {
-		t.Fatal("no FAQ events")
-	}
-	for _, event := range events {
-		if e2 = route(ctx, event); e2 != nil {
+		events := []worker.Event{}
+		for rows.Next() {
+			var event worker.Event
+			if e2 = rows.Scan(&event.ID, &event.ProjectID, &event.Type, &event.AggregateID, &event.Payload); e2 != nil {
+				t.Fatal(e2)
+			}
+			events = append(events, event)
+		}
+		e2 = rows.Err()
+		rows.Close()
+		if e2 != nil {
 			t.Fatal(e2)
 		}
-	}
-	// Revocation is checked at query time and before idempotency replay.
-	exec("DELETE FROM project_memberships WHERE project_id='zfaqp' AND user_id='zfaqe'")
-	want(request(0, "getFaq", "GET", base, "zfaqe", "", nil), 404, "NOT_FOUND")
-	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 404, "NOT_FOUND")
-	exec("UPDATE projects SET lifecycle='archived' WHERE id='zfaqp'")
-	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqa", createInput, key()), 409, "ARCHIVED")
-	want(request(0, "getFaq", "GET", base, "zfaqa", "", nil), 200, "")
-	if scalar("SELECT count(*)::text FROM core_change_audit WHERE project_id='zfaqp'") == "0" {
-		t.Fatal("missing transactional audit")
-	}
-	t.Log("FAQ core invariants passed: Project isolation, exact review, save/revision separation, archive, defaults, permission revocation")
+		if len(events) == 0 {
+			t.Fatal("no FAQ events")
+		}
+		for _, event := range events {
+			if e2 = route(ctx, event); e2 != nil {
+				t.Fatal(e2)
+			}
+		}
+	})
+	t.Run("revocation_and_archive", func(t *testing.T) {
+		// Revocation is checked at query time and before idempotency replay.
+		exec("DELETE FROM project_memberships WHERE project_id='zfaqp' AND user_id='zfaqe'")
+		want(request(0, "getFaq", "GET", base, "zfaqe", "", nil), 404, "NOT_FOUND")
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey), 404, "NOT_FOUND")
+		exec("UPDATE projects SET lifecycle='archived' WHERE id='zfaqp'")
+		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqa", createInput, key()), 409, "ARCHIVED")
+		want(request(0, "getFaq", "GET", base, "zfaqa", "", nil), 200, "")
+		if scalar("SELECT count(*)::text FROM core_change_audit WHERE project_id='zfaqp'") == "0" {
+			t.Fatal("missing transactional audit")
+		}
+	})
+	t.Log("FAQ core invariants passed: Project isolation, exact review, save/revision separation, archive, permission revocation")
 }

@@ -267,7 +267,7 @@ try {
       "INSERT INTO spaces(id,project_id,name) VALUES('space-product','project-airplm','产品文档'); " +
       "INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('doc-sso-real','project-airplm','space-product','faq-doc-v1'); " +
       "INSERT INTO document_variants(document_id,locale) VALUES('doc-sso-real','zh-CN'); " +
-      'INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES(\'doc-sso-real\',\'zh-CN\',\'faq-doc-wc-1\',\'SSO 统一身份认证集成指南\',\'Customer\',\'[]\',\'{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"b-doc-sso-real-1","content":[{"type":"text","text":"包含 SAML 证书置换及故障排查全流程。"}]}]}\');',
+      'INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES(\'doc-sso-real\',\'zh-CN\',\'faq-doc-wc-1\',\'SSO 统一身份认证集成指南\',\'Customer\',\'{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"b-doc-sso-real-1","content":[{"type":"text","text":"包含 SAML 证书置换及故障排查全流程。"}]}]}\');',
   );
   const reserve = http.createServer();
   reserve.listen(0, "127.0.0.1");
