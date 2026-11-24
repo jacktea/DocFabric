@@ -71,6 +71,38 @@ Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.
   资源路径与站内路由）统一经 `withMountPrefix` 拼接；历史非 `/`
   `SiteDraft.basePath` 快照在路由匹配层兼容，不改写快照数据。
 
+## P3-T041 读者端阅读交互（已交付）
+
+ADR-058 §D6 / spec §4.1–§4.3 的四组交互全部为**渐进增强**：服务端 HTML 不依赖
+脚本即完整可读，交互由 `lib/readerInteractions.ts` 统一挂载。
+
+- **可折叠文档树**（`lib/navTree.ts` + `NavTree.astro`）：Folder（分组）整行
+  `<button aria-expanded aria-controls>` 仅折叠；含子文档的父节点为「链接 +
+  独立折叠按钮」双控件行，折叠按钮绝不导航并保留焦点；叶子保持纯链接。
+  折叠状态存 `sessionStorage`（键按 `mountPrefix` 隔离），由 `restoreNavCollapse`
+  序列化成的阻塞内联脚本在首帧前恢复，活动页（`aria-current="page"`）的祖先
+  永远展开；桌面侧栏与移动抽屉以 `idPrefix`（`reader-nav-` / `nav-drawer-`）
+  隔离全部面板 id。
+- **`Cmd/Ctrl+K` 快速搜索弹层**（`lib/quickSearch.ts` + `lib/quickSearchServer.ts`）：
+  受管模式请求同源 `{mountPrefix}/_gateway/search`（401→「重新登录」提示、
+  403→「无权搜索」，均零结果行）；静态导出/fixture 惰性拉取 `/search-index.json`
+  （文档 + h2–h4 锚点 + FAQ + API 端点，仅静态构建输出该文件，受管运行时 404）。
+  输入防抖、IME 合成保护、按类型分组的 `listbox/option/aria-activedescendant`
+  键盘导航、同文档锚点原位展开、Esc/遮罩/Esc 按钮关闭并恢复焦点；顶栏入口
+  无脚本时仍是普通 `/search` 链接，无障碍名即可见文本（含平台 `⌘K`/`Ctrl K`
+  提示），`/search` 完整检索页保持兼容。
+- **TOC Scrollspy + `#` 锚点复制**：`IntersectionObserver` + 几何兜底驱动右侧
+  目录（桌面 aside 与移动抽屉同一 `data-toc-id` 配对），正文 h2–h4 旁渲染
+  `#` 复制按钮，复制完整 `#blockId` URL 并经 `role="status"` toast 播报；
+  失败如实提示，不伪装成功。
+- **图片 Lightbox**：正文已发布 `figure.kdoc-image` 成为放大触发器（作者设定的
+  ≤48px 图标尺寸与摘录浮层内图片排除），原生 `<dialog>` 展示大图 + AltText，
+  Esc/遮罩/关闭按钮三条路径关闭并恢复焦点；页面滚动锁定配平。
+
+受限站点保持零泄露：受限页面带会话时弹层走同一网关（凭证不出本源），会话
+失效后的下一次搜索只得到登录提示。既有 AA 对比度问题一并修复（顶栏当前项、
+搜索页筛选激活项、浅色 Callout 标题为读者端覆盖，共享渲染器不动）。
+
 ## P3-T022 同源网关与受限登录（已交付）
 
 `{mountPrefix}/` 下的固定保留端点全部由 Renderer 服务端同源处理，浏览器不再
@@ -251,3 +283,5 @@ pnpm test
 - `src/tests/manifest-loader.test.ts`：测试普通、隐藏、回退包加载、素材 SHA-256 摘要强校验、AltText 覆写与缺省、片段/文档/API 绑定精确解析。
 - `src/tests/renderer-ssg.test.ts`：测试 `dist/` 真实静态产物、品牌与元数据、正文块与步骤、素材版本与多语言 AltText、API Payload 显示，以及回退告警与隐藏包隔离。
 - `src/tests/private.test.ts`：P7-T004 受限 SSR 辅助逻辑——凭证透传、401/403 通用拒绝、SSO 入口、`no-store`/`Vary`、payload 与资源摘要校验、资源路径约束。
+- `src/tests/p3-t041-harness.test.ts` 套件组（`p3-t041-nav-tree` / `p3-t041-quick-search` / `p3-t041-reader-runtime` / `p3-t041-reader-html`）：P3-T041 折叠树纯逻辑与内联恢复（happy-dom）、快速搜索纯逻辑与弹层全键盘/零泄露路径、阅读交互运行时（Scrollspy/锚点/Lightbox）以及真实 multi-site 渲染进程 + mock Core 的 SSR 标记、受限 401/403 与静态索引端点行为。
+- `src/tests/p3-t041-browser.scenario.ts`：按需运行的真实 Chromium 验收（`node src/tests/p3-t041-browser.scenario.ts`，不进 `pnpm test`）：48 项检查覆盖浅/深 × 1440/390、5 套模板矩阵、键盘/焦点/IME/剪贴板链路、受限站点与静态本地检索，每面 axe 零 serious/critical 与零重复 id；截图与 JSON 报告留在被忽略的 evidence 目录。

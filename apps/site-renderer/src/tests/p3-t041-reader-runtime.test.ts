@@ -1,0 +1,792 @@
+// P3-T041 tests: the reading interactions against a real DOM (spec §4.3).
+// Fold controls that never navigate, the TOC scrollspy, `#` heading anchor copy
+// and the image lightbox, each exercised through the same functions the page
+// script mounts.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Window } from "happy-dom";
+import type { PublicationManifestV3 } from "../types.ts";
+import {
+  navCollapseStorageKey,
+  readerNavTree,
+  renderNavTreeHtml,
+} from "../lib/navTree.ts";
+import {
+  mountHeadingAnchors,
+  mountLightbox,
+  mountNavToggles,
+  mountScrollspy,
+} from "../lib/readerInteractions.ts";
+import { treePublication } from "./p3-t041-harness.ts";
+
+const KEY = navCollapseStorageKey("/s/tree");
+
+const manifest = (): PublicationManifestV3 =>
+  treePublication({ siteId: "site_tree" }).manifest;
+
+const treeHtml = (idPrefix: string): string =>
+  renderNavTreeHtml(readerNavTree(manifest(), "en"), {
+    idPrefix,
+    mountPrefix: "/s/tree",
+    currentRoute: "/en/guide/advanced/deep-dive",
+  });
+
+const TOC = (variant: "aside" | "drawer"): string => {
+  const rows = ["g-overview", "g-install", "g-requirements", "g-checks"]
+    .map(
+      (id) =>
+        `<li class="toc-item"><a href="#${id}" data-toc-id="${id}">${id}</a></li>`,
+    )
+    .join("");
+  return `<ul class="toc-list">${rows}</ul>`;
+};
+
+const PAGE = `
+<header class="site-header">Tree Docs</header>
+<aside id="reader-nav" class="sidebar-left nav-tree">${treeHtml("reader-nav")}</aside>
+<div id="nav-drawer">${treeHtml("nav-drawer")}</div>
+<main id="reader-main">
+  <article class="article-view">
+    <div class="kdoc-body">
+      <h2 id="g-overview" class="kdoc-heading kdoc-h2">Overview</h2>
+      <h2 id="g-install" class="kdoc-heading kdoc-h2" style="text-align: center">Install <strong>the CLI</strong></h2>
+      <h3 id="g-requirements" class="kdoc-heading kdoc-h3">Requirements</h3>
+      <h4 id="g-checks" class="kdoc-heading kdoc-h4">Health checks</h4>
+      <h5 id="g-notes" class="kdoc-heading kdoc-h5">Not anchored</h5>
+      <p id="g-p1">Body text.</p>
+      <figure id="g-diagram" class="kdoc-image" data-block-id="g-diagram" style="text-align: center">
+        <img class="kdoc-image-img" src="/s/tree/_pub/bld_tree/assets/diagram-v1.png" alt="Three-tier deployment architecture" loading="lazy">
+        <figcaption class="kdoc-image-caption">Figure 1. Deployment</figcaption>
+      </figure>
+      <figure id="g-icon" class="kdoc-image" data-block-id="g-icon">
+        <img class="kdoc-image-img" src="/s/tree/_pub/bld_tree/assets/icon-v1.png" alt="" loading="lazy" style="width: 24px; height: 24px">
+      </figure>
+      <figure id="g-plain" class="kdoc-image" data-block-id="g-plain">
+        <img class="kdoc-image-img" src="/s/tree/_pub/bld_tree/assets/plain-v1.png" alt="" loading="lazy">
+        <figcaption class="kdoc-image-caption">A caption stands in for the alt</figcaption>
+      </figure>
+      <div class="kdoc-ref-marker">
+        <div class="kdoc-ref-popover-body kdoc-body">
+          <h2 id="pop-heading" class="kdoc-heading kdoc-h2">Popover heading</h2>
+          <figure class="kdoc-image"><img class="kdoc-image-img" src="/popover.png" alt="popover image"></figure>
+        </div>
+      </div>
+    </div>
+  </article>
+</main>
+<aside class="sidebar-right toc-aside">${TOC("aside")}</aside>
+<div id="toc-drawer" class="toc-drawer"><aside class="sidebar-right toc-drawer">${TOC("drawer")}</aside></div>
+<dialog id="reader-lightbox" class="reader-lightbox" aria-labelledby="reader-lightbox-title">
+  <div class="reader-lightbox-panel">
+    <div class="reader-lightbox-bar">
+      <span id="reader-lightbox-title" class="reader-lightbox-title">图片预览</span>
+      <button type="button" class="btn btn-sm btn-secondary" data-lightbox-close>关闭（Esc）</button>
+    </div>
+    <div class="reader-lightbox-stage" data-lightbox-stage></div>
+    <p class="reader-lightbox-caption" data-lightbox-caption hidden></p>
+  </div>
+</dialog>
+<p id="reader-toast" class="reader-toast" role="status"></p>
+`;
+
+interface Page {
+  window: Window;
+  document: Document;
+  click(selector: string): void;
+  copied: string[];
+  failClipboard: boolean;
+}
+
+const loadPage = (options: { clipboard?: "ok" | "fail" } = {}): Page => {
+  const window = new Window({
+    url: "https://tree.example.test/s/tree/en/guide",
+  });
+  const document = window.document as unknown as Document;
+  document.body.innerHTML = PAGE;
+  const page: Page = {
+    window,
+    document,
+    copied: [],
+    failClipboard: options.clipboard === "fail",
+    click(selector) {
+      const target = document.querySelector(selector);
+      assert(target, `${selector} exists`);
+      target.dispatchEvent(
+        new window.MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+        }) as unknown as Event,
+      );
+    },
+  };
+  Object.defineProperty(window.navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        if (page.failClipboard) throw new Error("NotAllowedError");
+        page.copied.push(text);
+      },
+    },
+  });
+  return page;
+};
+
+const state = (
+  page: Page,
+  scope: string,
+  nodeId: string,
+): [string | null, boolean | null] => {
+  const branch = page.document.querySelector(
+    `${scope} [data-nav-node="${nodeId}"]`,
+  );
+  const toggle = branch?.querySelector("[data-nav-toggle]") ?? null;
+  const panelId = toggle?.getAttribute("aria-controls") ?? "";
+  return [
+    toggle?.getAttribute("aria-expanded") ?? null,
+    panelId
+      ? (page.document.getElementById(panelId)?.hasAttribute("hidden") ?? null)
+      : null,
+  ];
+};
+
+// ---------------------------------------------------------------------------
+// Document tree fold controls
+// ---------------------------------------------------------------------------
+
+test("a Folder button folds only its own subtree, in both trees, and never navigates", async () => {
+  const page = loadPage();
+  mountNavToggles(page.document, KEY);
+  const button = page.document.querySelector<HTMLElement>(
+    '#reader-nav [data-nav-node="start"] > [data-nav-toggle]',
+  )!;
+  const folder = page.document.querySelector<HTMLElement>(
+    '#reader-nav [data-nav-node="concepts"] > [data-nav-toggle]',
+  )!;
+  assert(button && folder);
+
+  page.click('#reader-nav [data-nav-node="start"] > [data-nav-toggle]');
+  assert.deepEqual(state(page, "#reader-nav", "start"), ["false", true]);
+  assert.deepEqual(
+    state(page, "#nav-drawer", "start"),
+    ["false", true],
+    "the drawer tree shows the same fold",
+  );
+  assert.deepEqual(
+    state(page, "#reader-nav", "guides"),
+    ["true", false],
+    "other sections stay open",
+  );
+  assert.equal(
+    page.document.activeElement,
+    button,
+    "the fold keeps the focus on its control",
+  );
+  assert.equal(
+    page.window.sessionStorage.getItem(KEY),
+    JSON.stringify(["start"]),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(
+    page.window.location.href,
+    "https://tree.example.test/s/tree/en/guide",
+    "no navigation happened",
+  );
+
+  page.click('#reader-nav [data-nav-node="start"] > [data-nav-toggle]');
+  assert.deepEqual(state(page, "#reader-nav", "start"), ["true", false]);
+  assert.equal(
+    page.window.sessionStorage.getItem(KEY),
+    null,
+    "nothing folded clears the key",
+  );
+
+  page.click('#reader-nav [data-nav-node="concepts"] > [data-nav-toggle]');
+  assert.deepEqual(state(page, "#reader-nav", "concepts"), ["false", true]);
+  assert.deepEqual(
+    state(page, "#reader-nav", "start"),
+    ["true", false],
+    "the parent Folder is untouched",
+  );
+  assert.equal(page.document.activeElement, folder);
+});
+
+test("a parent document's fold button folds its children; the link beside it still opens the page", async () => {
+  const page = loadPage();
+  mountNavToggles(page.document, KEY);
+  const row = page.document.querySelector<HTMLElement>(
+    '#reader-nav [data-nav-node="guide"] > .nav-parent-row',
+  )!;
+  const link = row.querySelector<HTMLAnchorElement>("a.nav-link")!;
+  const fold = row.querySelector<HTMLElement>("[data-nav-toggle]")!;
+  assert.equal(link.getAttribute("href"), "/s/tree/en/guide");
+  assert.equal(link.getAttribute("aria-current"), null);
+  assert.equal(fold.getAttribute("aria-label"), "展开或折叠 Guide 的子文档");
+
+  page.click(
+    '#reader-nav [data-nav-node="guide"] > .nav-parent-row > [data-nav-toggle]',
+  );
+  assert.deepEqual(state(page, "#reader-nav", "guide"), ["false", true]);
+  assert.deepEqual(state(page, "#nav-drawer", "guide"), ["false", true]);
+  assert.deepEqual(state(page, "#reader-nav", "guides"), ["true", false]);
+  assert.deepEqual(
+    state(page, "#reader-nav", "adv"),
+    ["true", false],
+    "a nested Folder inside keeps its own state",
+  );
+  assert.equal(page.document.activeElement, fold);
+  assert.equal(
+    page.window.sessionStorage.getItem(KEY),
+    JSON.stringify(["guide"]),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(
+    page.window.location.href,
+    "https://tree.example.test/s/tree/en/guide",
+    "folding never leaves the page",
+  );
+
+  // The link is a plain link: the fold handler does not claim it.
+  const event = new page.window.MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+  }) as unknown as Event;
+  link.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, false);
+});
+
+test("folds made in the drawer are remembered in tree order; reopening a Folder drops it from the set", () => {
+  const first = loadPage();
+  mountNavToggles(first.document, KEY);
+  first.click('#nav-drawer [data-nav-node="guides"] > [data-nav-toggle]');
+  first.click('#nav-drawer [data-nav-node="adv"] > [data-nav-toggle]');
+  first.click('#nav-drawer [data-nav-node="start"] > [data-nav-toggle]');
+  first.click('#nav-drawer [data-nav-node="adv"] > [data-nav-toggle]');
+  assert.equal(
+    first.window.sessionStorage.getItem(KEY),
+    JSON.stringify(["start", "guides"]),
+    "folded in tree order; the Folder opened again is gone",
+  );
+});
+
+// ---------------------------------------------------------------------------
+// TOC scrollspy
+// ---------------------------------------------------------------------------
+
+interface Geometry {
+  headerBottom: number;
+  tops: Record<string, number>;
+  scrollY: number;
+  innerHeight: number;
+  scrollHeight: number;
+}
+
+const setGeometry = (page: Page, geometry: Geometry): void => {
+  const rect = (top: number): DOMRect =>
+    ({
+      top,
+      bottom: top + 30,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: 30,
+      x: 0,
+      y: top,
+    }) as DOMRect;
+  const header = page.document.querySelector(".site-header");
+  if (header)
+    header.getBoundingClientRect = () => rect(geometry.headerBottom - 30);
+  for (const [id, top] of Object.entries(geometry.tops)) {
+    const heading = page.document.getElementById(id);
+    if (heading) heading.getBoundingClientRect = () => rect(top);
+  }
+  Object.defineProperty(page.window, "scrollY", {
+    configurable: true,
+    writable: true,
+    value: geometry.scrollY,
+  });
+  Object.defineProperty(page.window, "innerHeight", {
+    configurable: true,
+    writable: true,
+    value: geometry.innerHeight,
+  });
+  Object.defineProperty(page.document.documentElement, "scrollHeight", {
+    configurable: true,
+    value: geometry.scrollHeight,
+  });
+};
+
+const activeIds = (page: Page, scope: string): string[] =>
+  [...page.document.querySelectorAll(`${scope} [data-toc-id]`)]
+    .filter((link) => link.classList.contains("is-active"))
+    .map((link) => link.getAttribute("data-toc-id") ?? "");
+
+test("the scrollspy marks the last heading above the header line, in the aside and the drawer", () => {
+  const page = loadPage();
+  const spy = mountScrollspy(page.document);
+  assert(spy);
+
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": -200,
+      "g-install": -50,
+      "g-requirements": 300,
+      "g-checks": 700,
+    },
+    scrollY: 300,
+    innerHeight: 800,
+    scrollHeight: 2000,
+  });
+  spy.update();
+  assert.deepEqual(activeIds(page, ".toc-aside"), ["g-install"]);
+  assert.deepEqual(activeIds(page, ".toc-drawer"), ["g-install"]);
+  const active = page.document.querySelector(
+    '.toc-aside [data-toc-id="g-install"]',
+  );
+  assert.equal(active?.getAttribute("aria-current"), "location");
+  assert(
+    active?.closest(".toc-item")?.classList.contains("is-active"),
+    "the row carries the class for the indicator",
+  );
+  assert.equal(
+    page.document.querySelectorAll('[aria-current="location"]').length,
+    2,
+    "one per TOC copy",
+  );
+  assert.equal(
+    page.document
+      .querySelector('.toc-aside [data-toc-id="g-overview"]')
+      ?.hasAttribute("aria-current"),
+    false,
+  );
+
+  spy.update();
+  assert.deepEqual(
+    activeIds(page, ".toc-aside"),
+    ["g-install"],
+    "recomputing is stable",
+  );
+
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": -900,
+      "g-install": -700,
+      "g-requirements": -300,
+      "g-checks": 40,
+    },
+    scrollY: 1000,
+    innerHeight: 800,
+    scrollHeight: 2000,
+  });
+  spy.update();
+  assert.deepEqual(
+    activeIds(page, ".toc-aside"),
+    ["g-checks"],
+    "40px is above the 57px header + 24px line",
+  );
+
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": -900,
+      "g-install": -700,
+      "g-requirements": -300,
+      "g-checks": 120,
+    },
+    scrollY: 920,
+    innerHeight: 800,
+    scrollHeight: 2000,
+  });
+  spy.update();
+  assert.deepEqual(
+    activeIds(page, ".toc-aside"),
+    ["g-requirements"],
+    "120px is below it",
+  );
+  spy.dispose();
+});
+
+test("nothing is active at the top, the last section counts at the end of a scrollable page", () => {
+  const page = loadPage();
+  const spy = mountScrollspy(page.document)!;
+
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": 400,
+      "g-install": 900,
+      "g-requirements": 1500,
+      "g-checks": 2100,
+    },
+    scrollY: 0,
+    innerHeight: 800,
+    scrollHeight: 2400,
+  });
+  spy.update();
+  assert.deepEqual(
+    activeIds(page, ".toc-aside"),
+    [],
+    "above the first heading no section is current",
+  );
+
+  // A last section shorter than one screen never reaches the line.
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": -1900,
+      "g-install": -1400,
+      "g-requirements": -800,
+      "g-checks": 500,
+    },
+    scrollY: 1600,
+    innerHeight: 800,
+    scrollHeight: 2400,
+  });
+  spy.update();
+  assert.deepEqual(activeIds(page, ".toc-aside"), ["g-checks"]);
+
+  // A page that cannot scroll has no "end": the top rule stands.
+  setGeometry(page, {
+    headerBottom: 57,
+    tops: {
+      "g-overview": 400,
+      "g-install": 900,
+      "g-requirements": 1500,
+      "g-checks": 2100,
+    },
+    scrollY: 0,
+    innerHeight: 800,
+    scrollHeight: 800,
+  });
+  spy.update();
+  assert.deepEqual(activeIds(page, ".toc-aside"), []);
+  spy.dispose();
+});
+
+test("without a sticky header the line sits 24px from the top; a page without TOC mounts nothing", () => {
+  const page = loadPage();
+  page.document.querySelector(".site-header")?.remove();
+  const spy = mountScrollspy(page.document)!;
+  setGeometry(page, {
+    headerBottom: 0,
+    tops: {
+      "g-overview": 10,
+      "g-install": 25,
+      "g-requirements": 100,
+      "g-checks": 300,
+    },
+    scrollY: 0,
+    innerHeight: 800,
+    scrollHeight: 2400,
+  });
+  spy.update();
+  assert.deepEqual(activeIds(page, ".toc-aside"), ["g-overview"]);
+  spy.dispose();
+
+  const bare = loadPage();
+  bare.document
+    .querySelectorAll("[data-toc-id]")
+    .forEach((link) => link.removeAttribute("data-toc-id"));
+  assert.equal(mountScrollspy(bare.document), null);
+});
+
+// ---------------------------------------------------------------------------
+// `#` heading anchor copy
+// ---------------------------------------------------------------------------
+
+test("every h2–h4 of the article gets a `#` control; h5 and excerpt popovers do not", () => {
+  const page = loadPage();
+  mountHeadingAnchors(page.document);
+  const anchors = [...page.document.querySelectorAll("[data-copy-anchor]")];
+  assert.deepEqual(
+    anchors.map((button) => button.parentElement?.id),
+    ["g-overview", "g-install", "g-requirements", "g-checks"],
+  );
+  assert.equal(
+    page.document.querySelector("#g-notes [data-copy-anchor]"),
+    null,
+  );
+  assert.equal(
+    page.document.querySelector("#pop-heading [data-copy-anchor]"),
+    null,
+  );
+  for (const id of ["g-overview", "g-install", "g-requirements", "g-checks"]) {
+    const heading = page.document.getElementById(id);
+    assert(heading?.classList.contains("has-anchor"));
+    assert.equal(
+      heading?.querySelector(".anchor-copy-btn")?.getAttribute("aria-label"),
+      `复制章节链接：${heading?.querySelector(".kdoc-heading-text")?.textContent?.trim()}`,
+    );
+    assert.equal(
+      heading?.querySelector(".anchor-copy-glyph")?.getAttribute("aria-hidden"),
+      "true",
+      "the glyph is decoration; the label names the action",
+    );
+  }
+  const install = page.document.getElementById("g-install");
+  assert.equal(
+    install?.textContent,
+    "Install the CLI#",
+    "the authored text is kept",
+  );
+  assert.equal(
+    install?.querySelector(".kdoc-heading-text strong")?.textContent,
+    "the CLI",
+    "inline marks survive the wrap",
+  );
+  assert.equal(
+    install?.style.justifyContent,
+    "center",
+    "an authored centered heading stays centered",
+  );
+  assert.equal(
+    page.document.getElementById("g-overview")?.style.justifyContent,
+    "flex-start",
+  );
+
+  mountHeadingAnchors(page.document);
+  assert.equal(
+    page.document.querySelectorAll("[data-copy-anchor]").length,
+    4,
+    "mounting twice adds nothing",
+  );
+});
+
+test("the `#` control copies the full URL with the block anchor and announces it", async () => {
+  const page = loadPage();
+  mountHeadingAnchors(page.document);
+  page.click("#g-requirements [data-copy-anchor]");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(page.copied, [
+    "https://tree.example.test/s/tree/en/guide#g-requirements",
+  ]);
+  const toast = page.document.getElementById("reader-toast");
+  assert.equal(toast?.getAttribute("role"), "status");
+  assert.equal(toast?.textContent, "已复制章节链接");
+  assert(toast?.classList.contains("is-visible"));
+  const button = page.document.querySelector(
+    "#g-requirements [data-copy-anchor]",
+  );
+  assert(button?.classList.contains("copied"));
+  assert.equal(button?.querySelector(".anchor-copy-glyph")?.textContent, "✓");
+  assert.equal(page.window.location.hash, "", "copying does not move the page");
+});
+
+test("a refused clipboard is reported honestly instead of pretending to copy", async () => {
+  const page = loadPage({ clipboard: "fail" });
+  mountHeadingAnchors(page.document);
+  page.click("#g-overview [data-copy-anchor]");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(page.copied, []);
+  assert.equal(
+    page.document.getElementById("reader-toast")?.textContent,
+    "复制失败，请从地址栏手动复制链接",
+  );
+  const button = page.document.querySelector("#g-overview [data-copy-anchor]");
+  assert.equal(button?.classList.contains("copied"), false);
+  assert.equal(button?.querySelector(".anchor-copy-glyph")?.textContent, "#");
+  assert.equal(
+    page.document.querySelector("textarea.reader-copy-fallback"),
+    null,
+    "the fallback textarea is removed again",
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Image lightbox
+// ---------------------------------------------------------------------------
+
+test("body images become zoom triggers; an icon-sized image and excerpt popovers do not", () => {
+  const page = loadPage();
+  mountLightbox(page.document);
+  const triggers = [...page.document.querySelectorAll("[data-lightbox-open]")];
+  assert.deepEqual(
+    triggers.map((trigger) => trigger.closest("figure")?.id),
+    ["g-diagram", "g-plain"],
+  );
+  assert.equal(
+    page.document
+      .querySelector("#g-diagram [data-lightbox-open]")
+      ?.getAttribute("aria-label"),
+    "放大图片：Three-tier deployment architecture，点击放大",
+  );
+  assert.equal(
+    page.document
+      .querySelector("#g-plain [data-lightbox-open]")
+      ?.getAttribute("aria-label"),
+    "放大图片：A caption stands in for the alt，点击放大",
+    "the caption names an image without AltText",
+  );
+  assert.equal(
+    page.document.querySelector("#g-icon [data-lightbox-open]"),
+    null,
+    "an authored 24px icon is decoration",
+  );
+  assert.equal(
+    page.document.querySelector(".kdoc-ref-popover-body [data-lightbox-open]"),
+    null,
+  );
+  assert.equal(
+    page.document
+      .querySelector("#g-diagram [data-lightbox-open] img.kdoc-image-img")
+      ?.getAttribute("src"),
+    "/s/tree/_pub/bld_tree/assets/diagram-v1.png",
+    "the published image keeps its source",
+  );
+  assert.equal(
+    page.document.querySelector("#g-diagram .kdoc-image-caption")?.textContent,
+    "Figure 1. Deployment",
+    "the caption stays outside the trigger",
+  );
+  mountLightbox(page.document);
+  assert.equal(
+    page.document.querySelectorAll("[data-lightbox-open]").length,
+    2,
+    "mounting twice wraps nothing twice",
+  );
+});
+
+test("the lightbox shows the enlarged image with its AltText; Escape, backdrop and the button close it", () => {
+  const page = loadPage();
+  mountLightbox(page.document);
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  const trigger = page.document.querySelector<HTMLElement>(
+    "#g-diagram [data-lightbox-open]",
+  )!;
+  const closeButton = page.document.querySelector<HTMLElement>(
+    "[data-lightbox-close]",
+  )!;
+  assert.equal(dialog.open, false);
+
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(dialog.open, true);
+  const enlarged = dialog.querySelector<HTMLImageElement>(
+    "[data-lightbox-stage] img",
+  );
+  assert.equal(
+    enlarged?.getAttribute("src"),
+    "https://tree.example.test/s/tree/_pub/bld_tree/assets/diagram-v1.png",
+  );
+  assert.equal(enlarged?.alt, "Three-tier deployment architecture");
+  assert.equal(
+    page.document.getElementById("reader-lightbox-title")?.textContent,
+    "Three-tier deployment architecture",
+  );
+  const caption = dialog.querySelector<HTMLElement>("[data-lightbox-caption]");
+  assert.equal(caption?.textContent, "Three-tier deployment architecture");
+  assert.equal(caption?.hasAttribute("hidden"), false);
+  assert.equal(
+    page.document.activeElement,
+    closeButton,
+    "focus moves into the dialog",
+  );
+  assert.equal(
+    page.document.documentElement.style.overflow,
+    "hidden",
+    "the page does not scroll behind it",
+  );
+
+  // Escape arrives as the dialog's cancel event.
+  dialog.dispatchEvent(
+    new page.window.Event("cancel", { cancelable: true }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false);
+  assert.equal(
+    page.document.activeElement,
+    trigger,
+    "focus returns to the trigger",
+  );
+  assert.equal(
+    dialog.querySelector("[data-lightbox-stage] img"),
+    null,
+    "the enlarged copy is dropped",
+  );
+  assert.equal(
+    page.document.documentElement.style.overflow,
+    "",
+    "the page scrolls again",
+  );
+
+  page.click("#g-diagram [data-lightbox-open]");
+  assert.equal(dialog.open, true);
+  dialog.dispatchEvent(
+    new page.window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false, "a click on the backdrop closes");
+  assert.equal(page.document.activeElement, trigger);
+
+  page.click("#g-diagram [data-lightbox-open]");
+  page.click("[data-lightbox-close]");
+  assert.equal(dialog.open, false, "the close button closes");
+  assert.equal(page.document.activeElement, trigger);
+  assert.equal(page.document.documentElement.style.overflow, "");
+});
+
+test("a click inside the lightbox card does not close it; an image without AltText gets a neutral title", () => {
+  const page = loadPage();
+  mountLightbox(page.document);
+  const dialog = page.document.getElementById(
+    "reader-lightbox",
+  ) as HTMLDialogElement;
+  page.click("#g-plain [data-lightbox-open]");
+  assert.equal(dialog.open, true);
+  dialog.querySelector("[data-lightbox-stage] img")?.dispatchEvent(
+    new page.window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(
+    dialog.open,
+    true,
+    "clicking the image itself keeps the lightbox",
+  );
+
+  dialog.dispatchEvent(
+    new page.window.Event("cancel", { cancelable: true }) as unknown as Event,
+  );
+  assert.equal(dialog.open, false);
+
+  // An image published without AltText and without a caption is still content.
+  const noAlt = page.document.createElement("img");
+  noAlt.className = "kdoc-image-img";
+  noAlt.alt = "";
+  noAlt.src = "/s/tree/_pub/bld_tree/assets/untitled-v1.png";
+  const figure = page.document.createElement("figure");
+  figure.className = "kdoc-image";
+  figure.appendChild(noAlt);
+  page.document.querySelector(".kdoc-body")?.appendChild(figure);
+  mountLightbox(page.document);
+  const triggers = page.document.querySelectorAll<HTMLElement>(
+    "[data-lightbox-open]",
+  );
+  assert.equal(triggers.length, 3);
+  assert.equal(
+    triggers[2].getAttribute("aria-label"),
+    "放大图片：图片，点击放大",
+  );
+  triggers[2].dispatchEvent(
+    new page.window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(dialog.open, true);
+  assert.equal(
+    page.document.getElementById("reader-lightbox-title")?.textContent,
+    "图片预览",
+  );
+  assert.equal(
+    dialog
+      .querySelector<HTMLElement>("[data-lightbox-caption]")
+      ?.hasAttribute("hidden"),
+    true,
+    "no AltText: no empty caption row",
+  );
+});

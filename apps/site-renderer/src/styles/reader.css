@@ -363,7 +363,8 @@ html[data-mode="dark"] .brand-logo-light {
 }
 
 .nav-link[aria-current="page"] {
-  color: var(--reader-brand);
+  /* The brand on its own tint is ~4.4:1; the strong ink keeps AA. */
+  color: var(--reader-brand-strong);
   background: var(--reader-selected);
   font-weight: 600;
 }
@@ -682,7 +683,9 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 
 .search-filter-item.active {
   background: var(--reader-selected);
-  color: var(--reader-brand);
+  /* The brand on its own 11% tint is 4.44:1 at this size; the strong ink
+   * (darker in light mode, lighter in dark) keeps the label at AA. */
+  color: var(--reader-brand-strong);
   font-weight: 600;
 }
 
@@ -1055,66 +1058,143 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   padding: 0 0.55rem;
 }
 
-.nav-group {
-  margin-bottom: 1rem;
+/* The shared renderer's callout titles use the accent as text on its own
+ * tinted background: below AA at this size in the light palettes. A reader-side
+ * override darkens the light-mode title toward ink (the dark accents already
+ * pass); the shared package stays untouched for the editor and admin preview. */
+html[data-mode="light"] .kdoc-body .kdoc-callout-title {
+  color: color-mix(in srgb, var(--kdoc-callout-accent) 72%, #062018);
 }
 
-.nav-group-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--reader-secondary);
-  padding: 0.3rem 0.55rem;
+/* Document tree (P3-T041, ADR-058 §D6.1). A Folder is one full-row fold
+ * button; a parent document is a link plus its own fold button; the rows sit
+ * in nested lists so one guide line follows the whole subtree. Tree rules are
+ * scoped under .nav-tree so the header's own .nav-link stays untouched. */
+.nav-section + .nav-section {
+  margin-top: 1rem;
 }
 
-.nav-page-list {
+.nav-list,
+.nav-children {
   list-style: none;
-  margin-top: 0.15rem;
-  padding-left: 0.15rem;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* A document page nested under another page keeps its indent and draws a
- * vertical guide, so a wiki hierarchy reads as a tree rather than as a plain
- * list of equally important entries. */
-.nav-page-item {
-  position: relative;
+.nav-list[hidden],
+.nav-children[hidden] {
+  display: none;
 }
 
-.nav-page-nested::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: calc(var(--nav-depth-indent) - 0.45rem);
-  top: 0.2rem;
-  bottom: 0.2rem;
-  border-inline-start: 1px solid var(--reader-control-line);
-  pointer-events: none;
+.nav-children {
+  margin: 2px 0 2px 0.7rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--reader-control-line);
 }
 
-.nav-page-item a,
-.nav-page-unavailable {
-  display: block;
-  font-size: 0.8125rem;
-  padding: 0.35rem 0.55rem;
-  border-radius: 7px;
+.nav-group-toggle,
+.nav-branch-toggle {
+  font-family: inherit;
+  border: 0;
+  background: transparent;
   color: var(--reader-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease);
 }
 
-/* A group nested below a document page (wiki hierarchy) keeps the section
- * label rhythm without opening another <ul>. */
-.nav-subgroup-label {
-  display: block;
+.nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 32px;
+  margin-bottom: 4px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 7px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--reader-muted);
-  padding: 0.3rem 0.55rem;
+  text-align: start;
 }
 
-.nav-page-item a:hover {
+.nav-group-toggle:hover {
+  background: var(--reader-elevated);
+  color: var(--reader-text);
+}
+
+.nav-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--reader-muted);
+  transition: transform 0.15s var(--reader-ease);
+}
+
+.nav-chevron svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+[aria-expanded="false"] > .nav-chevron {
+  transform: rotate(-90deg);
+}
+
+.nav-parent-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-parent-row > .nav-link,
+.nav-parent-row > .nav-page-unavailable {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 30px square: at least the 28px target of spec §4.1. */
+.nav-branch-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+
+.nav-branch-toggle:hover {
+  background: var(--reader-elevated);
+  color: var(--reader-text);
+}
+
+.nav-tree .nav-link,
+.nav-page-unavailable {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.nav-tree .nav-link:hover {
   background: var(--reader-page);
   color: var(--reader-text);
   text-decoration: none;
 }
 
-.nav-page-item a.active {
+.nav-tree .nav-link.active,
+.nav-tree .nav-link[aria-current="page"] {
   background: var(--reader-page);
   color: var(--reader-brand);
   font-weight: 600;
@@ -1813,7 +1893,10 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   padding-left: 0.65rem;
 }
 
+/* The active row carries the class on its item: the aside draws a brand bar on
+ * the guide line, the mobile drawer highlights the row itself. */
 .toc-item {
+  position: relative;
   margin-bottom: 0.4rem;
 }
 
@@ -1821,11 +1904,36 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   color: var(--reader-muted);
   display: block;
   line-height: 1.45;
+  border-radius: 6px;
+  transition:
+    color 0.15s var(--reader-ease),
+    background-color 0.15s var(--reader-ease);
 }
 
 .toc-item a:hover {
   color: var(--reader-brand);
   text-decoration: none;
+}
+
+.toc-item.is-active > a,
+.toc-item a[aria-current="location"] {
+  color: var(--reader-brand);
+  font-weight: 500;
+}
+
+.toc-aside .toc-item.is-active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-0.65rem - 1.5px);
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--reader-brand);
+}
+
+.toc-drawer .toc-item.is-active > a {
+  background: var(--reader-selected);
 }
 
 .toc-drawer .toc-list {

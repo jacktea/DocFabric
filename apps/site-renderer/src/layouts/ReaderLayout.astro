@@ -17,8 +17,11 @@ import ReaderFeedback from "../components/ReaderFeedback.astro";
 import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
 import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
+import { navCollapseStorageKey, restoreNavCollapse } from "../lib/navTree";
+import { readerQuickSearchConfig } from "../lib/quickSearchServer";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
+import "../styles/interactions.css";
 
 interface Props {
   title: string;
@@ -100,6 +103,16 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   /</g,
   "\\u003c",
 );
+
+// P3-T041 reader interactions. The folded document tree is remembered per Site
+// (sessionStorage keyed by the mount prefix scope) and restored by a blocking
+// inline script right after the tree markup, so it never flashes expanded.
+// The quick-search palette config follows the same rule as the analytics
+// endpoint: a managed page serializes mount-prefixed same-origin paths only.
+const navStorageKey = navCollapseStorageKey(mountPrefix || "/");
+const restoreNavScript = `(${restoreNavCollapse.toString()})(document, ${JSON.stringify(navStorageKey)});`;
+const quickSearch = readerQuickSearchConfig(source, currentLocale);
+const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
 ---
 
 <!doctype html>
@@ -144,6 +157,17 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
                 : "light";
           root.setAttribute("data-mode", resolved);
           root.setAttribute("data-color-pref", pref);
+          // P3-T041: the ⌘K / Ctrl K hint names the shortcut of this platform
+          // and is only shown once scripts can honour it.
+          var platform =
+            (navigator.userAgentData && navigator.userAgentData.platform) ||
+            navigator.platform ||
+            "";
+          root.setAttribute(
+            "data-os",
+            /mac|iphone|ipad|ipod/i.test(platform) ? "mac" : "other",
+          );
+          root.classList.add("reader-js");
         } catch (_err) {}
       })();
     </script>
@@ -208,6 +232,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           currentRoute={currentRoute}
           mountPrefix={mountPrefix}
           navId="reader-nav"
+          idPrefix="reader-nav"
         />
       )}
 
@@ -247,9 +272,11 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
             currentLocale={currentLocale}
             currentRoute={currentRoute}
             mountPrefix={mountPrefix}
+            idPrefix="nav-drawer"
           />
         </div>
       )}
+      {hasDocTree && <script is:inline set:html={restoreNavScript} />}
 
       <main
         class:list={["main-content", isHome && "main-content-portal"]}
@@ -368,6 +395,118 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       mountPrefix={mountPrefix}
       currentLocale={currentLocale}
     />
+
+    {/* P3-T041: the Cmd/Ctrl+K quick-search palette and the image lightbox are
+        native modal <dialog> elements (top layer, focus kept inside, Escape
+        via the cancel event). Both are inert markup until the script runs. */}
+    <dialog
+      id="quick-search"
+      class="quick-search"
+      aria-labelledby="quick-search-title"
+    >
+      <div class="quick-search-panel">
+        <h2 id="quick-search-title" class="sr-only">
+          快速搜索
+        </h2>
+        <div class="quick-search-input-row">
+          <span class="quick-search-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle
+                cx="8.5"
+                cy="8.5"
+                r="5.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+              ></circle>
+              <path
+                d="m13 13 3.5 3.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              ></path>
+            </svg>
+          </span>
+          <input
+            id="quick-search-input"
+            class="quick-search-input"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="quick-search-results"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="200"
+            placeholder="搜索文档、章节、FAQ 或 API 接口…"
+            aria-label="搜索全站内容"
+            data-quick-search-input
+          />
+          <!-- Named by its content (2.5.3 Label in Name): the visible "Esc"
+              is part of the accessible name. -->
+          <button
+            type="button"
+            class="kbd quick-search-kbd"
+            data-quick-search-close
+            title="关闭（Esc）"
+          >
+            <span class="sr-only">关闭快速搜索（</span>Esc
+            <span class="sr-only">）</span>
+          </button>
+        </div>
+        <div
+          class="quick-search-results"
+          id="quick-search-results"
+          data-quick-search-results
+        />
+        <p class="sr-only" role="status" data-quick-search-status />
+        <div class="quick-search-footer">
+          <span class="quick-search-hints">
+            <kbd class="kbd">↑</kbd>
+            <kbd class="kbd">↓</kbd> 选择 · <kbd class="kbd">Enter</kbd> 打开 ·{" "}
+            <kbd class="kbd">Esc</kbd> 关闭
+          </span>
+          {quickSearch.searchUrl && (
+            <a
+              href={quickSearch.searchUrl}
+              class="quick-search-full"
+              data-quick-search-full
+            >
+              完整检索页 →
+            </a>
+          )}
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
+      id="reader-lightbox"
+      class="reader-lightbox"
+      aria-labelledby="reader-lightbox-title"
+    >
+      <div class="reader-lightbox-panel">
+        <div class="reader-lightbox-bar">
+          <span id="reader-lightbox-title" class="reader-lightbox-title">
+            图片预览
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary"
+            data-lightbox-close
+          >
+            关闭（Esc）
+          </button>
+        </div>
+        <div class="reader-lightbox-stage" data-lightbox-stage />
+        <p class="reader-lightbox-caption" data-lightbox-caption hidden />
+      </div>
+    </dialog>
+    <p id="reader-toast" class="reader-toast" role="status" />
+    <script
+      type="application/json"
+      data-quick-search-config
+      set:html={quickSearchJson}
+    />
     {analyticsConfig && (
       <script
         type="application/json"
@@ -394,6 +533,15 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         visitorCookie,
         type ReaderAnalyticsConfig,
       } from "../lib/readerAnalytics";
+      import { navCollapseStorageKey } from "../lib/navTree";
+      import type { QuickSearchConfig } from "../lib/quickSearch";
+      import {
+        mountHeadingAnchors,
+        mountLightbox,
+        mountNavToggles,
+        mountQuickSearch,
+        mountScrollspy,
+      } from "../lib/readerInteractions";
 
       // Color mode 3-state toggle (light -> dark -> system)
       const rootEl = document.documentElement;
@@ -457,8 +605,12 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       function closeLayer(layer: Element | null, opener: HTMLElement | null) {
         if (!layer || layer.getAttribute("hidden") !== null) return;
         layer.setAttribute("hidden", "");
+        // Each drawer owns its own backdrop; a combined selector would match
+        // the nav backdrop first and leave the TOC one intercepting clicks.
         const backdrop = layer.parentElement?.querySelector(
-          "[data-drawer-backdrop],[data-toc-backdrop]",
+          layer.id === "toc-drawer"
+            ? "[data-toc-backdrop]"
+            : "[data-drawer-backdrop]",
         );
         if (backdrop) backdrop.setAttribute("hidden", "");
         opener?.focus();
@@ -585,6 +737,30 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           );
         }
       });
+
+      // P3-T041 reading interactions (ADR-058 §D6.2–D6.4). Each one is a
+      // progressive enhancement of markup that is already on the page.
+      const quickSearchConfigElement =
+        document.querySelector<HTMLScriptElement>("[data-quick-search-config]");
+      let quickSearchConfig: QuickSearchConfig | null = null;
+      try {
+        quickSearchConfig = JSON.parse(
+          quickSearchConfigElement?.textContent ?? "null",
+        );
+      } catch {
+        quickSearchConfig = null;
+      }
+      if (quickSearchConfig) {
+        // A same-document anchor chosen in the palette is revealed exactly like
+        // a followed `#blockId` link.
+        mountQuickSearch(document, quickSearchConfig, {
+          reveal: revealKdocAnchor,
+        });
+      }
+      mountNavToggles(document, navCollapseStorageKey(scope));
+      mountScrollspy(document);
+      mountHeadingAnchors(document);
+      mountLightbox(document);
 
       const configElement = document.querySelector<HTMLScriptElement>(
         "[data-reader-analytics-config]",

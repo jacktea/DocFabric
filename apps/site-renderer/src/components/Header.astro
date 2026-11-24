@@ -243,11 +243,16 @@ const apiLocaleAlternative = (
         </div>
       )}
 
+      {/* Stays a plain link to the full search page; the interaction script
+          turns it into the Cmd/Ctrl+K palette trigger (P3-T041). It has no
+          aria-label on purpose: the accessible name is its visible text
+          ("搜索文档… ⌘K"), and below 520px, where that text is hidden, the
+          visually hidden .search-name keeps it named. */}
       <a
         class="search-box"
         href={withMountPrefix(mountPrefix, "/search")}
-        aria-label="搜索文档"
         data-test="search-entry"
+        data-quick-search-open
       >
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <circle
@@ -265,6 +270,11 @@ const apiLocaleAlternative = (
           ></path>
         </svg>
         <span class="search-label">搜索文档…</span>
+        <span class="search-kbd">
+          <span class="search-kbd-mac">⌘K</span>
+          <span class="search-kbd-other">Ctrl K</span>
+        </span>
+        <span class="search-name">搜索文档</span>
       </a>
 
       <button

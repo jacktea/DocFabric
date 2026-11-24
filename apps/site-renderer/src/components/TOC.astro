@@ -20,7 +20,15 @@ const { headings, variant = "aside" } = Astro.props;
           class="toc-item"
           style={`padding-left:${Math.max(0, (heading.level - 2) * 0.85)}rem`}
         >
-          <a href={`#${heading.id}`}>{heading.text}</a>
+          <!-- data-toc-id pairs every TOC copy (aside and drawer) with its
+             heading for the scrollspy (P3-T041). -->
+          <a
+            href={`#${heading.id}`}
+            data-toc-id={heading.id}
+            data-level={heading.level}
+          >
+            {heading.text}
+          </a>
         </li>
       ))}
     </ul>
