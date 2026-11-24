@@ -660,6 +660,10 @@ function SitePreviewSession({
                       backgroundColor:
                         preview.snapshot.effectiveTheme.pageBackground,
                       color: preview.snapshot.effectiveTheme.bodyText,
+                      "--preview-page":
+                        preview.snapshot.effectiveTheme.pageBackground,
+                      "--preview-text":
+                        preview.snapshot.effectiveTheme.bodyText,
                       "--preview-link":
                         preview.snapshot.effectiveTheme.bodyLink,
                       "--preview-sidebar":

@@ -16,6 +16,7 @@ import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
 
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
+import { themePresetLabel } from "./siteTheme.ts";
 import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
@@ -82,7 +83,7 @@ const SITE_TABS = [
   { id: "overview", label: "概览", icon: "space_dashboard" },
   { id: "sources", label: "内容来源", icon: "layers" },
   { id: "navigation", label: "导航", icon: "hub" },
-  { id: "theme", label: "主题", icon: "tune" },
+  { id: "theme", label: "主题与模板", icon: "tune" },
   { id: "preview", label: "预览与解析", icon: "menu_book" },
   { id: "publications", label: "发布", icon: "public" },
   { id: "access", label: "访问与鉴权", icon: "shield" },
@@ -302,6 +303,7 @@ export function SiteManagementView({
       return {
         ...prevDraft,
         accessMode: updated.value.draft.accessMode,
+        themePreset: updated.value.draft.themePreset,
       };
     });
     if (selected?.value.siteId === updated.value.siteId) {
@@ -980,7 +982,7 @@ export function SiteManagementView({
                 ? "公开访问"
                 : "受限访问",
             ],
-            ["主题预设", selected.value.draft.themePreset],
+            ["模板与预设", themePresetLabel(selected.value.draft.themePreset)],
             ["生命周期", selected.value.lifecycle],
           ].map(([k, v]) => (
             <div key={String(k)}>
@@ -1197,19 +1199,32 @@ export function SiteManagementView({
                   公开与受限模式切换、以及公开站点的受众风险确认统一在「访问与鉴权」配置。
                 </FieldDescription>
               </Field>
-              <FormField id="site-theme-preset" label="主题初始预设" required>
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    required
-                    value={draft.themePreset}
-                    onChange={(e) => patch("themePreset", e.target.value)}
-                  />
-                )}
-              </FormField>
+              <Field>
+                <FieldLabel>当前模板预设</FieldLabel>
+                <div
+                  className="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5"
+                  data-testid="settings-readonly-template"
+                >
+                  <StatusBadge tone="neutral">
+                    {themePresetLabel(selected.value.draft.themePreset)}
+                  </StatusBadge>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0"
+                    onClick={() => setTab("theme")}
+                  >
+                    前往「主题与模板」调整 →
+                  </Button>
+                </div>
+                <FieldDescription>
+                  模板切换、明暗模式、品牌标识与颜色令牌统一在「主题与模板」配置。
+                </FieldDescription>
+              </Field>
             </div>
             <p className="text-xs text-muted-foreground">
-              访问模式与公开风险确认统一在「访问与鉴权」管理（也可在「发布」或「预览与解析」弹窗中就地确认）；语言解析在「预览与解析」核对；主题令牌在「主题」页签编辑。
+              访问模式与公开风险确认统一在「访问与鉴权」管理（也可在「发布」或「预览与解析」弹窗中就地确认）；语言解析在「预览与解析」核对；模板、外观与主题令牌在「主题与模板」页签编辑。
             </p>
           </fieldset>
           <FormActions
@@ -1570,7 +1585,12 @@ export function SiteManagementView({
         ) : tab === "navigation" ? (
           <SiteNavigationTab projectId={currentProject.id} site={selected} />
         ) : tab === "theme" ? (
-          <SiteThemeTab site={selected} />
+          <SiteThemeTab
+            site={selected}
+            frozen={frozen}
+            service={client}
+            onSiteUpdated={(updated) => syncSiteUpdate(updated)}
+          />
         ) : tab === "preview" ? (
           <SitePreviewTab
             site={selected}

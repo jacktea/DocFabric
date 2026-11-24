@@ -276,12 +276,20 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "Semantic underline tab navigation button.",
   ],
   [
+    "apps/admin-web/src/components/sites/PreviewReader.tsx",
+    "Collapsible preview navigation tree folder and parent-document disclosure toggles inside --preview-* canvas.",
+  ],
+  [
     "apps/admin-web/src/components/sites/PublicationBuildPanel.tsx",
     "Build warning diagnostics collapsible toggle.",
   ],
   [
     "apps/admin-web/src/components/sites/SitePublicationTab.tsx",
     "Publication diagnostics collapsible toggle.",
+  ],
+  [
+    "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
+    "Visual template selection card buttons.",
   ],
   [
     "apps/admin-web/src/components/teams/TeamsHub.tsx",

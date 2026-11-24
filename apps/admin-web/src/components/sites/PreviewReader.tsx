@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   attachExcerptPopovers,
@@ -12,8 +12,12 @@ import type {
   PreviewBindings,
   PreviewDocument,
   PreviewManifest,
-  PreviewNavigation,
 } from "./sitePreview.ts";
+import {
+  buildPreviewNavTree,
+  collectPreviewAncestorKeys,
+  type PreviewNavTreeItem,
+} from "./previewNavTree.ts";
 
 /** Copy one code block from the shared markup (same affordance as the reader). */
 function copyCode(button: HTMLElement) {
@@ -54,36 +58,90 @@ export function PreviewReader({
 }) {
   const article = useRef<HTMLElement>(null);
   const contentHeading = useRef<HTMLHeadingElement>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  const navigate = (items: PreviewNavigation[]): ReactNode => (
-    <ul className="space-y-2">
-      {items.map((item, i) => {
-        const target = item.target;
-        const doc =
-          target?.kind === "document"
-            ? manifest.documents.find(
-                (d) =>
-                  d.documentId === target.documentId &&
-                  d.locale.target === locale,
-              )
-            : undefined;
+  const navTree = useMemo(
+    () =>
+      buildPreviewNavTree(
+        manifest.navigation.find((n) => n.targetLocale === locale)?.items ?? [],
+        manifest.documents,
+        locale,
+      ),
+    [manifest.navigation, manifest.documents, locale],
+  );
+
+  useEffect(() => {
+    const ancestors = collectPreviewAncestorKeys(navTree, document?.route);
+    if (ancestors.length === 0) return;
+    setCollapsed((prev) => {
+      if (!ancestors.some((key) => prev[key])) return prev;
+      const next = { ...prev };
+      for (const key of ancestors) delete next[key];
+      return next;
+    });
+  }, [navTree, document?.route]);
+
+  const toggleFold = (key: string) => {
+    setCollapsed((prev) => {
+      const next = { ...prev };
+      if (next[key]) delete next[key];
+      else next[key] = true;
+      return next;
+    });
+  };
+
+  const navigate = (items: PreviewNavTreeItem[]): ReactNode => (
+    <ul className="space-y-1.5">
+      {items.map((item) => {
+        const hasChildren = item.children.length > 0;
+        const isExpanded = !collapsed[item.key];
+        const childrenId = `${item.key}-children`;
         return (
-          <li key={i}>
-            {doc ? (
-              <a
-                className="text-left text-sm underline-offset-4 hover:underline"
-                href={hrefFor(doc.route)}
-                aria-current={
-                  document?.route === doc.route ? "page" : undefined
-                }
+          <li key={item.key}>
+            {item.doc ? (
+              <div className="flex items-center justify-between gap-1">
+                <a
+                  className="min-w-0 flex-1 truncate text-left text-sm underline-offset-4 hover:underline"
+                  href={hrefFor(item.doc.route)}
+                  aria-current={
+                    document?.route === item.doc.route ? "page" : undefined
+                  }
+                >
+                  {item.label}
+                </a>
+                {hasChildren && (
+                  <button
+                    type="button"
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded text-xs hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
+                    aria-expanded={isExpanded}
+                    aria-controls={childrenId}
+                    aria-label={`展开或折叠 ${item.label} 的子文档`}
+                    onClick={() => toggleFold(item.key)}
+                  >
+                    <span aria-hidden="true">{isExpanded ? "▾" : "▸"}</span>
+                  </button>
+                )}
+              </div>
+            ) : item.kind === "group" && hasChildren ? (
+              <button
+                type="button"
+                className="flex w-full items-center justify-between gap-1.5 rounded py-0.5 text-left text-sm font-medium hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
+                aria-expanded={isExpanded}
+                aria-controls={childrenId}
+                onClick={() => toggleFold(item.key)}
               >
-                {item.label}
-              </a>
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span aria-hidden="true" className="shrink-0 text-xs">
+                  {isExpanded ? "▾" : "▸"}
+                </span>
+              </button>
             ) : (
               <span className="text-sm font-medium">{item.label}</span>
             )}
-            {item.children?.length ? (
-              <div className="mt-2 pl-3">{navigate(item.children)}</div>
+            {hasChildren && isExpanded ? (
+              <div id={childrenId} className="mt-1.5 pl-3">
+                {navigate(item.children)}
+              </div>
             ) : null}
           </li>
         );
@@ -244,10 +302,7 @@ export function PreviewReader({
           borderColor: "var(--preview-border)",
         }}
       >
-        {navigate(
-          manifest.navigation.find((n) => n.targetLocale === locale)?.items ??
-            [],
-        )}
+        {navigate(navTree)}
         {faqs.length > 0 && (
           <ul className="mt-4 space-y-2 border-t pt-4">
             {faqs.map((faq) => (

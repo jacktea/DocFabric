@@ -29,8 +29,21 @@ export type SiteNavigation = Schemas["SiteNavigation"];
 export type SiteNavigationNode = Schemas["SiteNavigationNode"];
 export type SiteNavigationResolution = Schemas["SiteNavigationResolution"];
 export type SiteTheme = Schemas["SiteTheme"];
+export type ReplaceSiteTheme = Schemas["ReplaceSiteTheme"];
+export type ThemePreset = Schemas["ThemePreset"];
 export type ThemeTokenOverrides = Schemas["ThemeTokenOverrides"];
+export type ThemeTokenSet = Schemas["ThemeTokenSet"];
 export type SiteThemeResolution = Schemas["SiteThemeResolution"];
+export type SiteThemeResolutionV2 = Schemas["SiteThemeResolutionV2"];
+export type SiteAppearance = Schemas["SiteAppearance"];
+export type SiteColorMode = Schemas["SiteColorMode"];
+export type SiteHomeMode = Schemas["SiteHomeMode"];
+export type SiteContentWidth = Schemas["SiteContentWidth"];
+export type SiteAppearanceLink = Schemas["SiteAppearanceLink"];
+export type SiteAppearanceAnnouncement = Schemas["SiteAppearanceAnnouncement"];
+export type SiteAppearanceHero = Schemas["SiteAppearanceHero"];
+export type SiteAppearanceFooter = Schemas["SiteAppearanceFooter"];
+export type SiteAppearanceFooterColumn = Schemas["SiteAppearanceFooterColumn"];
 export type PublicationHistory = Schemas["PublicationHistory"];
 export type RollbackComparison = Schemas["RollbackComparison"];
 export type PublicationRollback = Schemas["PublicationRollback"];
@@ -114,10 +127,10 @@ export interface SiteService {
   theme(siteId: string): Promise<Tagged<SiteTheme>>;
   replaceTheme(
     siteId: string,
-    overrides: ThemeTokenOverrides,
+    input: ReplaceSiteTheme | ThemeTokenOverrides,
     etag: string,
   ): Promise<Tagged<SiteTheme>>;
-  themeResolution(siteId: string): Promise<Tagged<SiteThemeResolution>>;
+  themeResolution(siteId: string): Promise<Tagged<SiteThemeResolutionV2>>;
   publications(siteId: string): Promise<PublicationSnapshot[]>;
   createPublication(
     siteId: string,
@@ -375,16 +388,24 @@ export class HttpSiteService implements SiteService {
   theme(id: string) {
     return this.request<SiteTheme>(`/sites/${encodeURIComponent(id)}/theme`);
   }
-  replaceTheme(id: string, overrides: ThemeTokenOverrides, etag: string) {
+  replaceTheme(
+    id: string,
+    input: ReplaceSiteTheme | ThemeTokenOverrides,
+    etag: string,
+  ) {
+    const body: ReplaceSiteTheme =
+      "presetKey" in input || "overrides" in input || "appearance" in input
+        ? (input as ReplaceSiteTheme)
+        : { overrides: input as ThemeTokenOverrides };
     return this.request<SiteTheme>(
       `/sites/${encodeURIComponent(id)}/theme`,
       "PUT",
-      { overrides },
+      body,
       { "If-Match": etag },
     );
   }
   themeResolution(id: string) {
-    return this.request<SiteThemeResolution>(
+    return this.request<SiteThemeResolutionV2>(
       `/sites/${encodeURIComponent(id)}/theme/resolution-v2`,
     );
   }
