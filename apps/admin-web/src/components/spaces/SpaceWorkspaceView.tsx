@@ -96,6 +96,12 @@ export interface SpaceWorkspaceViewProps {
       locale?: string;
       reviewMode?: boolean;
       replace?: boolean;
+      blockId?: string;
+      referenceType?: string;
+      targetId?: string;
+      anchor?: string | null;
+      revision?: number;
+      view?: string;
     },
   ) => void;
   onSelectFolder: (folderId: string, options?: { replace?: boolean }) => void;
@@ -650,11 +656,17 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             spaceService={spaceService}
             writableSpaces={writableSpaces}
             dirtyBridgeRef={dirtyBridgeRef}
-            onSelectLocale={(nextLoc) =>
+            onSelectLocale={(nextLoc, locate) =>
               requestWithDirtyGuard(`切换到语言 ${nextLoc}`, () =>
                 onSelectDocument(selectedDocumentId, {
                   locale: nextLoc,
-                  reviewMode,
+                  reviewMode: locate?.reviewMode ?? reviewMode,
+                  blockId: locate?.blockId,
+                  referenceType: locate?.referenceType,
+                  targetId: locate?.targetId,
+                  anchor: locate?.anchor,
+                  revision: locate?.revision,
+                  view: locate?.view,
                 }),
               )
             }
@@ -987,11 +999,17 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 writableSpaces={writableSpaces}
                 dirtyBridgeRef={dirtyBridgeRef}
                 leftToolbarSlot={treeToggleControl}
-                onSelectLocale={(nextLocale) =>
+                onSelectLocale={(nextLocale, locate) =>
                   requestWithDirtyGuard(`切换到语言 ${nextLocale}`, () =>
                     onSelectDocument(selectedDocumentId, {
                       locale: nextLocale,
-                      reviewMode,
+                      reviewMode: locate?.reviewMode ?? reviewMode,
+                      blockId: locate?.blockId,
+                      referenceType: locate?.referenceType,
+                      targetId: locate?.targetId,
+                      anchor: locate?.anchor,
+                      revision: locate?.revision,
+                      view: locate?.view,
                     }),
                   )
                 }

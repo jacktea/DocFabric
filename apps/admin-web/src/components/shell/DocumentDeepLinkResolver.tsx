@@ -205,9 +205,22 @@ export const DocumentDeepLinkResolver: React.FC<
           initialReviewMode={query.get("mode") === "review"}
           spaceService={spaceService}
           writableSpaces={writableSpaces}
-          onSelectLocale={(nextLoc) => {
+          onSelectLocale={(nextLoc, locate) => {
             const nextQuery = new URLSearchParams(query);
             nextQuery.set("locale", nextLoc);
+            if (locate?.blockId) nextQuery.set("blockId", locate.blockId);
+            else nextQuery.delete("blockId");
+            if (locate?.referenceType)
+              nextQuery.set("referenceType", locate.referenceType);
+            else nextQuery.delete("referenceType");
+            if (locate?.targetId) nextQuery.set("targetId", locate.targetId);
+            else nextQuery.delete("targetId");
+            if (locate?.anchor) nextQuery.set("anchor", locate.anchor);
+            else nextQuery.delete("anchor");
+            if (locate?.reviewMode) nextQuery.set("mode", "review");
+            if (locate?.revision !== undefined)
+              nextQuery.set("revision", String(locate.revision));
+            if (locate?.view) nextQuery.set("view", locate.view);
             const nextHash = `/projects/${encodeURIComponent(currentProject.id)}/documents/${encodeURIComponent(documentId)}?${nextQuery.toString()}`;
             window.location.hash = nextHash;
           }}

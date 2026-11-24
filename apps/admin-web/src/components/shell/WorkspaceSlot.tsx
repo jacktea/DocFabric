@@ -282,6 +282,12 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
               documentId,
               locale: opts?.locale,
               review: opts?.reviewMode,
+              blockId: opts?.blockId,
+              referenceType: opts?.referenceType,
+              targetId: opts?.targetId,
+              anchor: opts?.anchor,
+              revision: opts?.revision,
+              view: opts?.view,
               demo: spacesDemo,
             });
             if (opts?.replace) {
