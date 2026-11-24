@@ -1,14 +1,20 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
 import type { ReaderHeading } from "../lib/site";
-import { navSections, themeStyle } from "../lib/site";
+import {
+  isExternalAppearanceUrl,
+  navSections,
+  readerThemeStyle,
+  resolveAppearanceHref,
+  resolveSiteAppearance,
+} from "../lib/site";
 import { withMountPrefix } from "../lib/routes";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
-import { remoteReaderConfig } from "../lib/loader";
+import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
 import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 import "@docfabric/kdoc-renderer/styles.css";
@@ -28,8 +34,10 @@ interface Props {
   contentLocale?: string;
   /** FAQ pages own their category navigation, not the document tree. */
   hideNav?: boolean;
-  /** API pages need a wider canvas than the 820px document column. */
+  /** API pages need a wider canvas than the 760px document column. */
   wide?: boolean;
+  /** Portal home mode omits the desktop left sidebar while keeping the drawer. */
+  isHome?: boolean;
   /** Explicit reader breadcrumb trail for surfaces without a document. */
   breadcrumbTrail?: Array<{ label: string; href?: string }>;
   /** API pages replace the article feedback prompt with contract notes. */
@@ -51,6 +59,7 @@ const {
   contentLocale,
   hideNav = false,
   wide = false,
+  isHome = false,
   breadcrumbTrail = null,
   hideFeedback = false,
   disableAnalytics = false,
@@ -58,13 +67,16 @@ const {
 
 const siteName = manifest.site.name;
 const mountPrefix = source.mountPrefix ?? "";
+const appearance = resolveSiteAppearance(manifest);
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
-  : `${siteName} 帮助中心`;
-// A FAQ-only or empty Publication has no document tree; an empty column with
-// just its title is worse than no column, and the mobile drawer has nothing to
-// open either.
-const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
+  : `${siteName} · ${appearance.brandSubtitle}`;
+const hasDocTree = !hideNav && navSections(manifest, currentLocale).length > 0;
+const showDesktopNav = hasDocTree && !isHome;
+const faviconUrl = appearance.faviconPath
+  ? readerAssetUrl(source, appearance.faviconPath)
+  : null;
+const initialResolvedMode = appearance.colorMode === "dark" ? "dark" : "light";
 
 // P8-T004 analytics (ADR-047) / P3-T022 same-origin gateway: the managed
 // multi-site and restricted runtimes only serialize a mount-prefixed relative
@@ -95,27 +107,101 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   lang={
     currentDocument?.locale.actual ?? contentLocale ?? manifest.locales.default
   }
+  data-template={appearance.templateKey}
+  data-mode={initialResolvedMode}
+  data-color-pref={appearance.colorMode}
+  data-default-mode={appearance.colorMode}
+  data-width={appearance.contentWidth}
+  data-storage-scope={mountPrefix || "/"}
+  style={readerThemeStyle(manifest, source.effectiveTheme)}
 >
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    {faviconUrl && <link rel="icon" href={faviconUrl} />}
     <title>{pageTitle}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var def = root.getAttribute("data-default-mode") || "light";
+          var scope = root.getAttribute("data-storage-scope") || "/";
+          var key = "docfabric:reader:color-mode:" + scope;
+          var stored = window.localStorage.getItem(key);
+          var pref =
+            stored === "light" || stored === "dark" || stored === "system"
+              ? stored
+              : def;
+          var resolved =
+            pref === "system"
+              ? window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : pref === "dark"
+                ? "dark"
+                : "light";
+          root.setAttribute("data-mode", resolved);
+          root.setAttribute("data-color-pref", pref);
+        } catch (_err) {}
+      })();
+    </script>
   </head>
-  <body style={themeStyle(source.effectiveTheme)}>
+  <body>
     <a class="skip-link" href="#reader-main">
       跳转到正文
     </a>
+
+    {appearance.announcement && (
+      <aside
+        class="site-announcement"
+        aria-label="站点公告"
+        data-test="site-announcement"
+      >
+        <div class="site-announcement-inner">
+          <span class="site-announcement-text">
+            <span class="site-announcement-dot" aria-hidden="true"></span>
+            <span>{appearance.announcement.text}</span>
+          </span>
+          {appearance.announcement.linkUrl &&
+            appearance.announcement.linkLabel && (
+              <a
+                href={resolveAppearanceHref(
+                  mountPrefix,
+                  appearance.announcement.linkUrl,
+                )}
+                class="site-announcement-link"
+                target={
+                  isExternalAppearanceUrl(appearance.announcement.linkUrl)
+                    ? "_blank"
+                    : undefined
+                }
+                rel={
+                  isExternalAppearanceUrl(appearance.announcement.linkUrl)
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+              >
+                {appearance.announcement.linkLabel} →
+              </a>
+            )}
+        </div>
+      </aside>
+    )}
+
     <Header
       manifest={manifest}
       source={source}
       currentLocale={currentLocale}
       currentRoute={currentRoute}
       currentDocument={currentDocument}
-      hideNav={!showNav}
+      hideNav={!hasDocTree}
+      isHome={isHome}
     />
 
-    <div class="layout-container">
-      {showNav && (
+    <div class:list={["layout-container", isHome && "layout-container-portal"]}>
+      {showDesktopNav && (
         <NavTree
           manifest={manifest}
           currentLocale={currentLocale}
@@ -125,10 +211,10 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         />
       )}
 
-      {showNav && (
+      {hasDocTree && (
         <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
       )}
-      {showNav && (
+      {hasDocTree && (
         <div
           class="nav-drawer"
           id="nav-drawer"
@@ -165,9 +251,17 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         </div>
       )}
 
-      <main class="main-content" id="reader-main" tabindex="-1">
+      <main
+        class:list={["main-content", isHome && "main-content-portal"]}
+        id="reader-main"
+        tabindex="-1"
+      >
         <div
-          class:list={["article-container", wide && "article-container-wide"]}
+          class:list={[
+            "article-container",
+            wide && "article-container-wide",
+            isHome && "home-container",
+          ]}
         >
           {currentRoute && breadcrumbTrail ? (
             <nav aria-label="面包屑" class="breadcrumbs">
@@ -185,7 +279,9 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           ) : (
             currentRoute && (
               <nav aria-label="面包屑" class="breadcrumbs">
-                <a href={withMountPrefix(mountPrefix, "/")}>帮助中心</a>
+                <a href={withMountPrefix(mountPrefix, "/")}>
+                  {appearance.brandSubtitle}
+                </a>
                 {breadcrumbGroup && (
                   <>
                     <span class="separator">/</span>
@@ -267,7 +363,11 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       </div>
     </div>
 
-    <Footer manifest={manifest} />
+    <Footer
+      manifest={manifest}
+      mountPrefix={mountPrefix}
+      currentLocale={currentLocale}
+    />
     {analyticsConfig && (
       <script
         type="application/json"
@@ -295,6 +395,47 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         type ReaderAnalyticsConfig,
       } from "../lib/readerAnalytics";
 
+      // Color mode 3-state toggle (light -> dark -> system)
+      const rootEl = document.documentElement;
+      const scope = rootEl.getAttribute("data-storage-scope") || "/";
+      const colorStorageKey = `docfabric:reader:color-mode:${scope}`;
+      const MODE_LABELS: Record<string, string> = {
+        light: "浅色模式（点击切换深色）",
+        dark: "深色模式（点击切换跟随系统）",
+        system: "跟随系统（点击切换浅色）",
+      };
+      const resolveSystemMode = (): "light" | "dark" =>
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      const applyColorPref = (pref: "light" | "dark" | "system"): void => {
+        const resolved = pref === "system" ? resolveSystemMode() : pref;
+        rootEl.setAttribute("data-color-pref", pref);
+        rootEl.setAttribute("data-mode", resolved);
+        const toggle = document.querySelector<HTMLElement>(
+          "[data-color-mode-toggle]",
+        );
+        if (toggle) {
+          const label = MODE_LABELS[pref] ?? MODE_LABELS.light;
+          toggle.setAttribute("title", label);
+          toggle.setAttribute("aria-label", label);
+        }
+      };
+      const initialPref =
+        (rootEl.getAttribute("data-color-pref") as
+          "light" | "dark" | "system" | null) ?? "light";
+      applyColorPref(initialPref);
+      if (window.matchMedia) {
+        window
+          .matchMedia("(prefers-color-scheme: dark)")
+          .addEventListener("change", () => {
+            if (rootEl.getAttribute("data-color-pref") === "system") {
+              applyColorPref("system");
+            }
+          });
+      }
+
       // ADR-055: one delegated interaction layer for every frozen excerpt
       // marker on the page (hover, focus, click/tap; Escape/outside close).
       attachExcerptPopovers(document.body);
@@ -312,8 +453,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       });
 
       // First-party reader interactions: nav/TOC drawers with focus return,
-      // Escape handling and code copy. No arbitrary content is ever
-      // interpreted; published text stays server-rendered HTML.
+      // Escape handling, color mode toggle, and code copy.
       function closeLayer(layer: Element | null, opener: HTMLElement | null) {
         if (!layer || layer.getAttribute("hidden") !== null) return;
         layer.setAttribute("hidden", "");
@@ -334,6 +474,55 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       }
       document.addEventListener("click", (event) => {
         const target = event.target as HTMLElement;
+        const modeToggle = target.closest("[data-color-mode-toggle]");
+        if (modeToggle) {
+          const cur = rootEl.getAttribute("data-color-pref") || "light";
+          const next =
+            cur === "light" ? "dark" : cur === "dark" ? "system" : "light";
+          try {
+            window.localStorage.setItem(colorStorageKey, next);
+          } catch {
+            // Storage may be disabled in sandboxed contexts; DOM still updates.
+          }
+          applyColorPref(next);
+          return;
+        }
+        const heroTab = target.closest<HTMLElement>("[data-hero-tab]");
+        if (heroTab) {
+          const group = heroTab.closest("[data-hero-tabs-root]");
+          const tabId = heroTab.getAttribute("data-hero-tab");
+          if (group && tabId) {
+            group
+              .querySelectorAll<HTMLElement>("[data-hero-tab]")
+              .forEach((btn) => {
+                btn.setAttribute(
+                  "aria-selected",
+                  btn.getAttribute("data-hero-tab") === tabId
+                    ? "true"
+                    : "false",
+                );
+              });
+            group
+              .querySelectorAll<HTMLElement>("[data-hero-panel]")
+              .forEach((panel) => {
+                panel.hidden = panel.getAttribute("data-hero-panel") !== tabId;
+              });
+          }
+          return;
+        }
+        const copyTextBtn = target.closest<HTMLElement>("[data-copy-text]");
+        if (copyTextBtn) {
+          const value = copyTextBtn.getAttribute("data-copy-text") ?? "";
+          navigator.clipboard?.writeText(value).catch(() => {});
+          const prevLabel = copyTextBtn.textContent ?? "复制";
+          copyTextBtn.classList.add("copied");
+          copyTextBtn.textContent = "已复制";
+          window.setTimeout(() => {
+            copyTextBtn.classList.remove("copied");
+            copyTextBtn.textContent = prevLabel;
+          }, 1500);
+          return;
+        }
         const drawerOpen = target.closest("[data-drawer-open]");
         if (drawerOpen) {
           openLayer(
@@ -368,8 +557,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         if (copy) {
           const code = copy.closest(".kdoc-code")?.querySelector("code");
           if (code) {
-            // Headless/permission-denied environments reject the write; the
-            // button feedback is the visible contract and must stay calm.
             navigator.clipboard
               ?.writeText(code.textContent ?? "")
               .catch(() => {});
@@ -425,13 +612,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
             )),
           sessionStore,
         });
-        // PV counts one successful page load. The request is fire-and-forget
-        // and never blocks or alters the reader page on failure. The route is
-        // the Site-internal manifest route, so a mount-prefixed deployment
-        // still reports the same reader route as a root deployment. The
-        // embedded payload is JSON, so the string must be parsed before it is
-        // reported (raw text would carry the JSON quotes and fail Core's
-        // route validation with 400).
         const routeElement = document.querySelector<HTMLScriptElement>(
           "[data-reader-route]",
         );

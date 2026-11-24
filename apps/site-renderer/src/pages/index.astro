@@ -1,160 +1,1056 @@
 ---
-import type { PublicationManifest } from "../types";
-import { loadFaqPayload, loadReaderSource } from "../lib/loader";
+import { highlightCode } from "@docfabric/kdoc-renderer";
+import type {
+  ApiPayload,
+  FaqPayload,
+  KDocNode,
+  PublicationManifest,
+} from "../types";
+import {
+  apiEntriesForLocale,
+  apiIndexRoute,
+  codeSamples,
+  operationAnchor,
+} from "../lib/api";
+import {
+  loadApiPayload,
+  loadFaqPayload,
+  loadReaderSource,
+} from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
 import { isStaticRendererMode } from "../lib/runtime";
 import {
-  faqCategoryCounts,
+  documentBreadcrumb,
+  faqChips,
   faqEntriesForLocale,
   faqIndexRoute,
+  firstVisibleDocument,
   homeGroups,
+  isExternalAppearanceUrl,
+  navSections,
   orderedPages,
+  prevNext,
+  resolveAppearanceHref,
+  resolveSiteAppearance,
+  tocOf,
 } from "../lib/site";
+import DocumentArticle from "../components/DocumentArticle.astro";
+import KDocRenderer from "../components/KDocRenderer.astro";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
 export const prerender = isStaticRendererMode();
-// Static exports resolve one build-time head; request-scoped SSR reuses the
-// source set by middleware.
+
 const source = Astro.locals.source ?? loadReaderSource();
 const mountPrefix = source.mountPrefix ?? "";
 const manifest: PublicationManifest = source.manifest;
 const targetLocale = manifest.locales.default;
-const sections = homeGroups(manifest, targetLocale);
-const pages = orderedPages(manifest, targetLocale);
+const appearance = resolveSiteAppearance(manifest);
+const templateKey = appearance.templateKey;
 const siteName = manifest.site.name;
+const searchHref = withMountPrefix(mountPrefix, "/search");
+
+const pages = orderedPages(manifest, targetLocale);
+const firstDoc =
+  appearance.homeMode === "first-doc"
+    ? firstVisibleDocument(manifest, targetLocale)
+    : null;
+
+// Portal data derivation (used when rendering portal mode or when first-doc has no documents)
+const sections = homeGroups(manifest, targetLocale);
+const allNavSections = navSections(manifest, targetLocale);
+const portalSections = sections.length > 0 ? sections : allNavSections;
+
 const faqEntries = faqEntriesForLocale(manifest, targetLocale);
 const faqIndex = faqIndexRoute(manifest, targetLocale);
 const faqHref = faqIndex ? withMountPrefix(mountPrefix, faqIndex) : null;
-const searchHref = withMountPrefix(mountPrefix, "/search");
-const faqPayloads = faqEntries.map((entry) => loadFaqPayload(source, entry));
-const faqCategories = faqCategoryCounts(faqPayloads);
+const faqPayloads: FaqPayload[] = faqEntries
+  .slice(0, 4)
+  .map((entry) => loadFaqPayload(source, entry));
+
+const apiEntries = apiEntriesForLocale(manifest, targetLocale);
+const effectiveApis = apiEntries.length > 0 ? apiEntries : manifest.apis;
+const apiIndex = apiIndexRoute(manifest, targetLocale);
+const apiHref =
+  manifest.apis.length > 0
+    ? withMountPrefix(
+        mountPrefix,
+        apiIndex ?? effectiveApis[0]?.route ?? manifest.apis[0].route,
+      )
+    : null;
+
+const primaryApiEntry = effectiveApis[0] ?? null;
+let primaryApiPayload: ApiPayload | null = null;
+if (templateKey === "developer-portal" && primaryApiEntry) {
+  try {
+    primaryApiPayload = loadApiPayload(source, primaryApiEntry);
+  } catch {
+    primaryApiPayload = null;
+  }
+}
+
+const heroOperations = primaryApiPayload
+  ? primaryApiPayload.contract.operations.slice(0, 3).map((op, index) => {
+      const samples = codeSamples(primaryApiPayload!.contract, op);
+      const firstSample = samples[0];
+      return {
+        id: `op-${index}`,
+        label: `${op.method} ${op.summary ?? op.operationId ?? op.path}`,
+        method: op.method,
+        path: op.path,
+        code: firstSample?.code ?? "",
+        highlighted: highlightCode(
+          firstSample?.code ?? "",
+          firstSample?.id === "curl" ? "bash" : (firstSample?.id ?? "text"),
+        ),
+        href: withMountPrefix(
+          mountPrefix,
+          `${primaryApiEntry!.route}#${operationAnchor(op, index)}`,
+        ),
+      };
+    })
+  : [];
+
+const registryOperations = primaryApiPayload
+  ? primaryApiPayload.contract.operations.slice(0, 8).map((op, index) => ({
+      method: op.method,
+      path: op.path,
+      summary: op.summary ?? op.operationId ?? op.path,
+      href: withMountPrefix(
+        mountPrefix,
+        `${primaryApiEntry!.route}#${operationAnchor(op, index)}`,
+      ),
+    }))
+  : [];
+
+// Graceful fallback code snippet for developer-portal when no API is published
+interface FallbackSnippet {
+  language: string;
+  title: string;
+  code: string;
+  highlighted: string;
+}
+function findFirstCodeBlock(
+  nodes: KDocNode[] | undefined,
+): { language: string; code: string } | null {
+  for (const node of nodes ?? []) {
+    if (node.type === "codeBlock") {
+      const code = (node.content ?? []).map((c) => c.text ?? "").join("\n");
+      const language =
+        typeof node.attrs?.language === "string" && node.attrs.language
+          ? node.attrs.language
+          : "text";
+      if (code.trim()) return { language, code };
+    }
+    if (node.content?.length) {
+      const nested = findFirstCodeBlock(node.content);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+let fallbackCodeCard: FallbackSnippet | null = null;
+if (templateKey === "developer-portal" && heroOperations.length === 0) {
+  for (const doc of manifest.documents) {
+    const found = findFirstCodeBlock(doc.body.content);
+    if (found) {
+      fallbackCodeCard = {
+        language: found.language,
+        title: doc.title,
+        code: found.code,
+        highlighted: highlightCode(found.code, found.language),
+      };
+      break;
+    }
+  }
+}
+
+const firstPageHref = pages[0]
+  ? withMountPrefix(mountPrefix, pages[0].route)
+  : null;
+
+const derivedQuickTopics =
+  appearance.hero.quickTopics.length > 0
+    ? appearance.hero.quickTopics.map((topic) => ({
+        label: topic.label,
+        href: resolveAppearanceHref(mountPrefix, topic.url),
+        external: isExternalAppearanceUrl(topic.url),
+      }))
+    : [
+        ...pages.slice(0, 3).map((page) => ({
+          label: page.label,
+          href: withMountPrefix(mountPrefix, page.route),
+          external: false,
+        })),
+        ...(apiHref
+          ? [{ label: "API 参考", href: apiHref, external: false }]
+          : []),
+        ...(faqHref
+          ? [{ label: "常见问题", href: faqHref, external: false }]
+          : []),
+      ].slice(0, 5);
+
+const localeDocs = manifest.documents.filter(
+  (doc) => doc.locale.target === targetLocale,
+);
+const recentDocs = [
+  ...(localeDocs.length > 0 ? localeDocs : manifest.documents),
+]
+  .sort((a, b) => b.revision - a.revision)
+  .slice(0, 6);
+
+const pinnedCards = [
+  ...pages.slice(0, 3).map((page) => {
+    const matchedDoc = manifest.documents.find(
+      (doc) => doc.documentId === page.documentId,
+    );
+    return {
+      title: page.label,
+      meta: appearance.brandSubtitle,
+      pill: matchedDoc ? `r${matchedDoc.revision}` : "文档",
+      href: withMountPrefix(mountPrefix, page.route),
+    };
+  }),
+  ...(apiHref
+    ? [
+        {
+          title: "API 契约参考",
+          meta: "OpenAPI 快照",
+          pill: `${manifest.apis.length} 项`,
+          href: apiHref,
+        },
+      ]
+    : faqHref
+      ? [
+          {
+            title: "常见问题 FAQ",
+            meta: "固定问答",
+            pill: `${faqEntries.length} 条`,
+            href: faqHref,
+          },
+        ]
+      : pages[3]
+        ? [
+            {
+              title: pages[3].label,
+              meta: appearance.brandSubtitle,
+              pill: "文档",
+              href: withMountPrefix(mountPrefix, pages[3].route),
+            },
+          ]
+        : []),
+];
+
+const firstDocHeadings = firstDoc ? tocOf(firstDoc.body.content) : [];
+const firstDocTrail = firstDoc
+  ? [
+      {
+        label: appearance.brandSubtitle,
+        href: withMountPrefix(mountPrefix, "/"),
+      },
+      ...documentBreadcrumb(
+        manifest,
+        firstDoc.locale.target,
+        firstDoc.documentId,
+      ).map((crumb) => ({
+        label: crumb.label,
+        href: crumb.route
+          ? withMountPrefix(mountPrefix, crumb.route)
+          : undefined,
+      })),
+      { label: firstDoc.title },
+    ]
+  : null;
+const firstDocNeighbors = firstDoc
+  ? prevNext(pages, firstDoc.route)
+  : { prev: null, next: null };
 ---
 
-<ReaderLayout
-  title={`${siteName} 帮助中心`}
-  manifest={manifest}
-  source={source}
-  currentLocale={targetLocale}
-  currentRoute={null}
-  wide
->
-  <section class="reader-hero">
-    <h1 class="hero-title">需要了解什么内容？</h1>
-    <p class="hero-sub">浏览 {siteName} 的产品文档、常见问题与 API 参考。</p>
-    <form
-      class="hero-search"
-      action={searchHref}
-      method="get"
-      role="search"
-      data-test="search-entry"
-    >
-      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <circle
-          cx="8.5"
-          cy="8.5"
-          r="5.5"
-          stroke="currentColor"
-          stroke-width="1.6"
-        ></circle>
-        <path
-          d="m13 13 3.5 3.5"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        ></path>
-      </svg>
-      <label class="sr-only" for="home-search">
-        在 {siteName} 当前发布内容中搜索
-      </label>
-      <input
-        id="home-search"
-        type="search"
-        name="q"
-        placeholder="搜索文档、FAQ 与 API 参考…"
-        autocomplete="off"
-        maxlength="200"
-      />
-      <button type="submit">搜索</button>
-    </form>
-  </section>
-
-  {pages.length === 0 ? (
-    <section class="reader-empty-state">
-      <h2>当前发布暂无可读文档</h2>
-      <p>本次发布未包含任何可呈现的文档内容。</p>
-    </section>
-  ) : (
-    <section class="home-section" aria-labelledby="home-doc-title">
-      <div class="home-section-head">
-        <h2 id="home-doc-title">文档分类导航</h2>
-        <span class="home-section-count">共 {pages.length} 篇文档</span>
-      </div>
-      <div class="home-cards">
-        {sections.map((section) => (
-          <article class="home-card">
-            <h3 class="home-card-title">{section.label}</h3>
-            <ul class="home-card-list">
-              {section.entries.slice(0, 4).map((entry) => (
-                <li>
-                  {entry.kind === "document" && entry.route ? (
-                    <a href={withMountPrefix(mountPrefix, entry.route)}>
-                      {entry.label}
-                    </a>
-                  ) : (
-                    <span
-                      class="home-card-unavailable"
-                      title="内容未包含在当前发布中"
-                    >
-                      {entry.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {section.entries.length > 4 && (
-              <p class="home-card-more">
-                还有 {section.entries.length - 4} 篇，见左侧目录
-              </p>
+{firstDoc ? (
+  <ReaderLayout
+    title={firstDoc.title}
+    manifest={manifest}
+    source={source}
+    currentLocale={firstDoc.locale.target}
+    currentRoute={firstDoc.route}
+    headings={firstDocHeadings}
+    isFallback={firstDoc.locale.fallback}
+    currentDocument={firstDoc}
+    contentLocale={firstDoc.locale.actual}
+    breadcrumbTrail={firstDocTrail ?? undefined}
+  >
+    <DocumentArticle
+      document={firstDoc}
+      manifest={manifest}
+      source={source}
+      mountPrefix={mountPrefix}
+      prev={firstDocNeighbors.prev}
+      next={firstDocNeighbors.next}
+      templateKey={templateKey}
+    />
+  </ReaderLayout>
+) : (
+  <ReaderLayout
+    title={`${siteName} · ${appearance.brandSubtitle}`}
+    manifest={manifest}
+    source={source}
+    currentLocale={targetLocale}
+    currentRoute={null}
+    wide
+    isHome
+  >
+    {templateKey === "developer-portal" ? (
+      <div
+        class="template-home template-developer-portal"
+        data-test="template-home-developer-portal"
+      >
+        <section class="dev-hero">
+          <div class="dev-hero-copy">
+            <span class="dev-kicker tabular">
+              {manifest.apis.length > 0
+                ? `API 参考 · Publication V${manifest.version}`
+                : `开发者文档 · Publication V${manifest.version}`}
+            </span>
+            <h1 class="dev-hero-title">{appearance.hero.title}</h1>
+            <p class="dev-hero-sub">{appearance.hero.subtitle}</p>
+            <div class="dev-hero-actions">
+              {firstPageHref && (
+                <a href={firstPageHref} class="btn btn-primary">
+                  阅读开发指南 →
+                </a>
+              )}
+              {apiHref ? (
+                <a href={apiHref} class="btn btn-secondary">
+                  打开 API 参考
+                </a>
+              ) : faqHref ? (
+                <a href={faqHref} class="btn btn-secondary">
+                  浏览常见问题
+                </a>
+              ) : (
+                <a
+                  href={searchHref}
+                  class="btn btn-secondary"
+                  data-test="search-entry"
+                >
+                  站内搜索
+                </a>
+              )}
+            </div>
+            {appearance.hero.cliCommand && (
+              <div class="dev-cli-bar" data-test="dev-cli-bar">
+                <code>{appearance.hero.cliCommand}</code>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  data-copy-text={appearance.hero.cliCommand}
+                >
+                  复制
+                </button>
+              </div>
             )}
-          </article>
-        ))}
-      </div>
-    </section>
-  )}
+          </div>
 
-  {faqEntries.length > 0 && faqHref ? (
-    <section class="home-section" aria-labelledby="home-faq-title">
-      <div class="home-section-head">
-        <h2 id="home-faq-title">常见问题 FAQ</h2>
-        <span class="home-section-count">共 {faqEntries.length} 条解答</span>
+          <div class="dev-inspect-card" data-hero-tabs-root>
+            {heroOperations.length > 0 ? (
+              <>
+                <div class="dev-inspect-head">
+                  <div
+                    class="dev-inspect-tabs"
+                    role="tablist"
+                    aria-label="API 速查切换"
+                  >
+                    {heroOperations.map((op, index) => (
+                      <button
+                        type="button"
+                        class="dev-inspect-tab"
+                        role="tab"
+                        aria-selected={index === 0 ? "true" : "false"}
+                        data-hero-tab={op.id}
+                      >
+                        {op.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {heroOperations.map((op, index) => (
+                  <div data-hero-panel={op.id} hidden={index !== 0}>
+                    <div class="dev-inspect-route">
+                      <span
+                        class:list={[
+                          "method-badge",
+                          op.method === "GET" ? "method-get" : "method-post",
+                        ]}
+                      >
+                        {op.method}
+                      </span>
+                      <span class="mono-path">{op.path}</span>
+                      <a href={op.href} class="dev-inspect-open">
+                        详情 →
+                      </a>
+                    </div>
+                    <pre class="dev-inspect-pre"><code set:html={op.highlighted} /></pre>
+                  </div>
+                ))}
+              </>
+            ) : fallbackCodeCard ? (
+              <>
+                <div class="dev-inspect-head">
+                  <span class="dev-inspect-fallback-title">
+                    快速上手示例 · {fallbackCodeCard.title}
+                  </span>
+                  <button
+                    type="button"
+                    class="copy-code-btn"
+                    data-copy-text={fallbackCodeCard.code}
+                  >
+                    复制
+                  </button>
+                </div>
+                <div class="dev-inspect-route">
+                  <span class="kdoc-code-lang">
+                    {fallbackCodeCard.language.toUpperCase()}
+                  </span>
+                  <span>来自已发布文档快照</span>
+                </div>
+                <pre class="dev-inspect-pre"><code set:html={fallbackCodeCard.highlighted} /></pre>
+              </>
+            ) : (
+              <div class="dev-inspect-empty">
+                <div class="dev-inspect-head">
+                  <span class="dev-inspect-fallback-title">快速接入概览</span>
+                </div>
+                <div class="dev-inspect-empty-body">
+                  <p>
+                    当前快照包含 <strong class="tabular">{pages.length}</strong>{" "}
+                    篇文档、
+                    <strong class="tabular">
+                      {manifest.locales.targets.length}
+                    </strong>{" "}
+                    种语言。
+                  </p>
+                  {firstPageHref && (
+                    <a href={firstPageHref} class="btn btn-sm btn-primary">
+                      进入首篇文档 →
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {pages.length === 0 ? (
+          <section class="reader-empty-state">
+            <h2>当前发布暂无可读文档</h2>
+            <p>本次发布未包含任何可呈现的文档内容。</p>
+          </section>
+        ) : (
+          <section class="home-section" aria-labelledby="dev-guides-heading">
+            <div class="home-section-head">
+              <h2 id="dev-guides-heading">核心工程指南</h2>
+              <span class="home-section-count tabular">
+                共 {pages.length} 篇文档
+              </span>
+            </div>
+            <div class="dev-guide-grid">
+              {pages.slice(0, 6).map((page, index) => (
+                <a
+                  href={withMountPrefix(mountPrefix, page.route)}
+                  class="dev-guide-card"
+                >
+                  <span class="dev-guide-index tabular">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 class="dev-guide-title">{page.label}</h3>
+                  <p class="dev-guide-desc">阅读 {page.label} 完整工程说明 →</p>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {registryOperations.length > 0 && apiHref && (
+          <section class="home-section" aria-labelledby="dev-api-heading">
+            <div class="home-section-head">
+              <h2 id="dev-api-heading">API 契约清单</h2>
+              <a href={apiHref} class="home-section-link">
+                进入完整双栏 API 参考 →
+              </a>
+            </div>
+            <div class="api-registry-table-wrap">
+              <table class="api-registry-table">
+                <thead>
+                  <tr>
+                    <th>方法</th>
+                    <th>接口路径</th>
+                    <th>功能说明</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {registryOperations.map((op) => (
+                    <tr>
+                      <td>
+                        <span
+                          class:list={[
+                            "method-badge",
+                            op.method === "GET" ? "method-get" : "method-post",
+                          ]}
+                        >
+                          {op.method}
+                        </span>
+                      </td>
+                      <td class="mono-path">{op.path}</td>
+                      <td>{op.summary}</td>
+                      <td class="api-registry-action">
+                        <a href={op.href} class="btn btn-sm btn-secondary">
+                          查看契约
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
-      <div class="home-faq">
-        <p class="home-faq-desc">
-          这些解答来自当前发布固定的已批准 FAQ 修订；分类与计数属于同一
-          Publication。
-        </p>
-        <ul class="home-faq-categories">
-          {faqCategories.map((category) => (
-            <li>
-              <a href={faqHref}>{category.name}</a>
-              <span class="home-faq-count">{category.count}</span>
-            </li>
-          ))}
-        </ul>
-        <a class="home-faq-link" href={faqHref} data-test="faq-entry">
-          浏览全部常见问题 →
-        </a>
+    ) : templateKey === "internal-knowledge" ? (
+      <div
+        class="template-home template-internal-knowledge"
+        data-test="template-home-internal-knowledge"
+      >
+        <section class="ik-workspace-bar">
+          <div class="ik-workspace-top">
+            <div>
+              <h1 class="ik-title">{appearance.hero.title}</h1>
+              <p class="ik-sub">{appearance.hero.subtitle}</p>
+            </div>
+            <span class="ik-rev-pill">
+              {manifest.site.access.mode === "restricted"
+                ? "组织内部 Wiki · 受限访问"
+                : "组织知识工作台"}
+            </span>
+          </div>
+          <form
+            class="ik-search-wide-form"
+            action={searchHref}
+            method="get"
+            role="search"
+            data-test="search-entry"
+          >
+            <label class="sr-only" for="home-search">
+              在 {siteName} 当前发布内容中搜索
+            </label>
+            <input
+              id="home-search"
+              type="search"
+              name="q"
+              placeholder="按文档标题、空间或关键词检索内部知识…"
+              autocomplete="off"
+              maxlength="200"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">
+              检索
+            </button>
+          </form>
+        </section>
+
+        {pinnedCards.length > 0 && (
+          <section class="home-section" aria-labelledby="ik-pinned-heading">
+            <h2 id="ik-pinned-heading" class="sr-only">
+              常用知识入口
+            </h2>
+            <div class="ik-pinned-row">
+              {pinnedCards.map((card) => (
+                <a href={card.href} class="ik-pinned-card">
+                  <div class="ik-pinned-meta">
+                    <span>{card.meta}</span>
+                    <span class="ik-rev-pill tabular">{card.pill}</span>
+                  </div>
+                  <div class="ik-pinned-title">{card.title}</div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {pages.length === 0 ? (
+          <section class="reader-empty-state">
+            <h2>当前发布暂无可读文档</h2>
+            <p>本次发布未包含任何可呈现的文档内容。</p>
+          </section>
+        ) : (
+          <section class="ik-split" aria-labelledby="ik-tree-heading">
+            <div class="ik-panel">
+              <div class="ik-panel-head">
+                <h2 id="ik-tree-heading">空间目录树总览</h2>
+                <span class="tabular ik-panel-count">
+                  {portalSections.length} 个分组
+                </span>
+              </div>
+              <div class="ik-tree-list">
+                {portalSections.map((section) => (
+                  <div class="ik-tree-group">
+                    {section.id !== "root" && (
+                      <div class="ik-tree-group-title">{section.label}</div>
+                    )}
+                    {section.entries.map((entry) =>
+                      entry.kind === "document" && entry.route ? (
+                        <a
+                          href={withMountPrefix(mountPrefix, entry.route)}
+                          class:list={[
+                            "ik-tree-row",
+                            entry.depth > 0 && "ik-tree-child",
+                          ]}
+                        >
+                          <span>{entry.label}</span>
+                          <span class="ik-rev-pill tabular">文档</span>
+                        </a>
+                      ) : entry.kind === "group" ? (
+                        <div class="ik-tree-sub">{entry.label}</div>
+                      ) : null,
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="ik-panel">
+              <div class="ik-panel-head">
+                <h2>近期批准修订</h2>
+                <span class="ik-panel-count">已发布快照</span>
+              </div>
+              <div class="ik-updates-list">
+                {recentDocs.map((doc) => (
+                  <a
+                    href={withMountPrefix(mountPrefix, doc.route)}
+                    class="ik-update-row"
+                  >
+                    <div>
+                      <div class="ik-update-title">{doc.title}</div>
+                      <div class="ik-update-sub">
+                        受众：{doc.audience} · 语言：{doc.locale.actual}
+                      </div>
+                    </div>
+                    <span class="ik-rev-pill tabular">r{doc.revision}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
-    </section>
-  ) : (
-    <section class="home-section" aria-labelledby="home-faq-empty-title">
-      <div class="home-section-head">
-        <h2 id="home-faq-empty-title">常见问题 FAQ</h2>
+    ) : templateKey === "partner-portal" ? (
+      <div
+        class="template-home template-partner-portal"
+        data-test="template-home-partner-portal"
+      >
+        <section class="pp-hero">
+          <div>
+            <h1 class="pp-hero-title">{appearance.hero.title}</h1>
+            <p class="pp-hero-sub">{appearance.hero.subtitle}</p>
+            <div class="pp-hero-actions">
+              {firstPageHref && (
+                <a href={firstPageHref} class="btn btn-primary">
+                  开始交付指南 →
+                </a>
+              )}
+              {apiHref ? (
+                <a href={apiHref} class="btn btn-secondary">
+                  查阅开放接口
+                </a>
+              ) : faqHref ? (
+                <a href={faqHref} class="btn btn-secondary">
+                  查看常见问题
+                </a>
+              ) : (
+                <a
+                  href={searchHref}
+                  class="btn btn-secondary"
+                  data-test="search-entry"
+                >
+                  检索文档
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div class="pp-summary-card">
+            <div class="pp-summary-title">当前快照交付资源概览</div>
+            <div class="pp-summary-row">
+              <span>已发布产品文档</span>
+              <strong class="tabular">{pages.length} 篇</strong>
+            </div>
+            {manifest.apis.length > 0 && (
+              <div class="pp-summary-row">
+                <span>开放集成接口</span>
+                <strong class="tabular">{manifest.apis.length} 个规范</strong>
+              </div>
+            )}
+            {faqEntries.length > 0 && (
+              <div class="pp-summary-row">
+                <span>常见问题解答</span>
+                <strong class="tabular">{faqEntries.length} 条问答</strong>
+              </div>
+            )}
+            <div class="pp-summary-row">
+              <span>支持语言列表</span>
+              <span class="tabular">
+                {manifest.locales.targets.join(" / ")}
+              </span>
+            </div>
+            <div class="pp-summary-row">
+              <span>快照协议版本</span>
+              <span class="ik-rev-pill tabular">
+                Publication V{manifest.version}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {pages.length === 0 ? (
+          <section class="reader-empty-state">
+            <h2>当前发布暂无可读文档</h2>
+            <p>本次发布未包含任何可呈现的文档内容。</p>
+          </section>
+        ) : (
+          <section class="home-section" aria-labelledby="pp-scenarios-heading">
+            <div class="home-section-head">
+              <h2 id="pp-scenarios-heading">按合作场景浏览</h2>
+              <span class="home-section-count tabular">
+                共 {portalSections.length} 个主题分组
+              </span>
+            </div>
+            <div class="pp-scenario-grid">
+              {portalSections.map((section, index) => (
+                <article class="pp-scenario-card">
+                  <span class="pp-scenario-tag tabular">
+                    场景 {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 class="pp-scenario-title">
+                    {section.id === "root" ? "核心指南" : section.label}
+                  </h3>
+                  <div class="pp-scenario-links">
+                    {section.entries
+                      .filter(
+                        (entry) => entry.kind === "document" && entry.route,
+                      )
+                      .slice(0, 5)
+                      .map((entry) => (
+                        <a
+                          href={withMountPrefix(mountPrefix, entry.route!)}
+                          class="hc-card-link"
+                        >
+                          <span>{entry.label}</span>
+                          <span aria-hidden="true">→</span>
+                        </a>
+                      ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-      <p class="home-faq-empty-note">
-        当前发布未包含 FAQ。FAQ 由站点管理员通过独立 FAQ 分类来源选择后进入
-        Publication，不随文档自动发布。
-      </p>
-    </section>
-  )}
-</ReaderLayout>
+    ) : templateKey === "blank" ? (
+      <div class="template-home template-blank" data-test="template-home-blank">
+        <div class="blank-home">
+          <h1 class="blank-home-title">{appearance.hero.title}</h1>
+          <p class="blank-home-sub">{appearance.hero.subtitle}</p>
+          <form
+            class="blank-search-form"
+            action={searchHref}
+            method="get"
+            role="search"
+            data-test="search-entry"
+          >
+            <label class="sr-only" for="home-search">
+              在 {siteName} 当前发布内容中搜索
+            </label>
+            <input
+              id="home-search"
+              type="search"
+              name="q"
+              placeholder="搜索文档…"
+              autocomplete="off"
+              maxlength="200"
+            />
+            <button type="submit" class="btn btn-secondary btn-sm">
+              搜索
+            </button>
+          </form>
+
+          {pages.length === 0 ? (
+            <section class="reader-empty-state">
+              <h2>当前发布暂无可读文档</h2>
+              <p>本次发布未包含任何可呈现的文档内容。</p>
+            </section>
+          ) : (
+            portalSections.map((section) => (
+              <section class="blank-section">
+                {section.id !== "root" && (
+                  <h2 class="blank-section-title">{section.label}</h2>
+                )}
+                <ul class="blank-link-list">
+                  {section.entries
+                    .filter((entry) => entry.kind === "document" && entry.route)
+                    .map((entry) => (
+                      <li>
+                        <a
+                          href={withMountPrefix(mountPrefix, entry.route!)}
+                          class="blank-link-item"
+                          style={
+                            entry.depth > 0
+                              ? `padding-left: ${entry.depth * 16}px`
+                              : undefined
+                          }
+                        >
+                          <span>{entry.label}</span>
+                          <span aria-hidden="true">→</span>
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ))
+          )}
+
+          {(apiHref || faqHref) && (
+            <section class="blank-section">
+              <h2 class="blank-section-title">参考资料</h2>
+              <ul class="blank-link-list">
+                {apiHref && (
+                  <li>
+                    <a href={apiHref} class="blank-link-item">
+                      <span>API 参考</span>
+                      <span class="tabular">{manifest.apis.length} 项</span>
+                    </a>
+                  </li>
+                )}
+                {faqHref && (
+                  <li>
+                    <a
+                      href={faqHref}
+                      class="blank-link-item"
+                      data-test="faq-entry"
+                    >
+                      <span>常见问题 FAQ</span>
+                      <span class="tabular">{faqEntries.length} 条</span>
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+    ) : (
+      <div
+        class="template-home template-help-center"
+        data-test="template-home-help-center"
+      >
+        <section class="reader-hero hc-hero">
+          <h1 class="hero-title">{appearance.hero.title}</h1>
+          <p class="hero-sub">{appearance.hero.subtitle}</p>
+          <form
+            class="hero-search"
+            action={searchHref}
+            method="get"
+            role="search"
+            data-test="search-entry"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle
+                cx="8.5"
+                cy="8.5"
+                r="5.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+              ></circle>
+              <path
+                d="m13 13 3.5 3.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              ></path>
+            </svg>
+            <label class="sr-only" for="home-search">
+              在 {siteName} 当前发布内容中搜索
+            </label>
+            <input
+              id="home-search"
+              type="search"
+              name="q"
+              placeholder="搜索文档、FAQ 与参考内容…"
+              autocomplete="off"
+              maxlength="200"
+            />
+            <button type="submit">搜索</button>
+          </form>
+          {derivedQuickTopics.length > 0 && (
+            <div class="hc-quick-chips" aria-label="快捷入口">
+              {derivedQuickTopics.map((topic) => (
+                <a
+                  href={topic.href}
+                  class="hc-chip"
+                  target={topic.external ? "_blank" : undefined}
+                  rel={topic.external ? "noopener noreferrer" : undefined}
+                >
+                  {topic.label}
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {pages.length === 0 ? (
+          <section class="reader-empty-state">
+            <h2>当前发布暂无可读文档</h2>
+            <p>本次发布未包含任何可呈现的文档内容。</p>
+          </section>
+        ) : (
+          <section class="home-section" aria-labelledby="home-doc-title">
+            <div class="home-section-head">
+              <h2 id="home-doc-title">文档分类导航</h2>
+              <span class="home-section-count tabular">
+                共 {pages.length} 篇文档
+              </span>
+            </div>
+            <div class="home-cards">
+              {portalSections.map((section) => (
+                <article class="home-card">
+                  <div class="hc-card-head">
+                    <h3 class="home-card-title">
+                      {section.id === "root" ? "文档目录" : section.label}
+                    </h3>
+                    <span class="hc-card-count tabular">
+                      {
+                        section.entries.filter((e) => e.kind === "document")
+                          .length
+                      }{" "}
+                      篇
+                    </span>
+                  </div>
+                  <ul class="home-card-list">
+                    {section.entries.slice(0, 4).map((entry) => (
+                      <li>
+                        {entry.kind === "document" && entry.route ? (
+                          <a href={withMountPrefix(mountPrefix, entry.route)}>
+                            <span>{entry.label}</span>
+                            <span aria-hidden="true">→</span>
+                          </a>
+                        ) : (
+                          <span
+                            class="home-card-unavailable"
+                            title="内容未包含在当前发布中"
+                          >
+                            {entry.label}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {section.entries.length > 4 && (
+                    <p class="home-card-more">
+                      还有 {section.entries.length - 4} 篇，可在产品文档查看
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {faqEntries.length > 0 && faqHref && (
+          <section
+            class="home-section"
+            aria-labelledby="home-faq-title"
+            data-test="home-faq-section"
+          >
+            <div class="home-section-head">
+              <h2 id="home-faq-title">精选常见问题 FAQ</h2>
+              <a
+                class="home-faq-link tabular"
+                href={faqHref}
+                data-test="faq-entry"
+              >
+                浏览全部常见问题（共 {faqEntries.length} 条）→
+              </a>
+            </div>
+            <div class="hc-faq-accordion">
+              {faqEntries.slice(0, 4).map((entry, idx) => {
+                const payload = faqPayloads[idx];
+                const chips = payload ? faqChips(payload) : [];
+                return (
+                  <details class="hc-faq-item" open={idx === 0}>
+                    <summary class="hc-faq-summary">
+                      <span class="hc-faq-q">
+                        {chips[0] && (
+                          <span class="faq-chip">{chips[0].name}</span>
+                        )}
+                        <span>{entry.title}</span>
+                      </span>
+                      <span class="hc-faq-chevron" aria-hidden="true">
+                        ▾
+                      </span>
+                    </summary>
+                    {payload && (
+                      <div class="hc-faq-panel">
+                        <KDocRenderer
+                          nodes={payload.answer.content}
+                          manifest={manifest}
+                          bindings={payload.bindings}
+                          source={source}
+                          sourceLocale={payload.locale.target}
+                          pointerPrefix="/answer"
+                        />
+                        <p class="hc-faq-more">
+                          <a href={withMountPrefix(mountPrefix, entry.route)}>
+                            查看完整解答 →
+                          </a>
+                        </p>
+                      </div>
+                    )}
+                  </details>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section class="hc-support-strip" aria-labelledby="hc-support-title">
+          <div>
+            <h2 id="hc-support-title">需要进一步协助？</h2>
+            <p>
+              您可以阅读产品文档
+              {apiHref
+                ? "，或浏览开放 API 参考契约"
+                : faqHref
+                  ? "，或查阅完整常见问题解答"
+                  : "，或使用站内搜索定位目标内容"}
+              。
+            </p>
+          </div>
+          <div class="hc-support-actions">
+            {firstPageHref && (
+              <a href={firstPageHref} class="btn btn-primary btn-sm">
+                浏览产品文档
+              </a>
+            )}
+            {apiHref ? (
+              <a href={apiHref} class="btn btn-secondary btn-sm">
+                API 参考
+              </a>
+            ) : faqHref ? (
+              <a href={faqHref} class="btn btn-secondary btn-sm">
+                全部 FAQ
+              </a>
+            ) : null}
+          </div>
+        </section>
+      </div>
+    )}
+  </ReaderLayout>
+)}
