@@ -1,7 +1,7 @@
 # 站点模板体系、受控外观与读者端阅读体验升级 — 实施计划
 
 - 日期：2026-11-24
-- 状态：**Planned（已正式立项，待逐项授权执行）**
+- 状态：**Done（`P3-E10` 六项已全部交付并联合验收收口，2026-11-25；联合验收证据见 [P3-T043](../issues/evidence/P3-T043.md)）**
 - 关联文档：[ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md) · [功能规格](../design/site-templates-spec.md) · [离线视觉样板](../design/site-templates-prototype/)
 - 拟定批次：`P3-E10`（`P3-T038`～`P3-T043`，共 6 项，不重开已关闭的 `P3-EXIT` 等历史门禁，不改写 V1 发布就绪独立评估口径）
 

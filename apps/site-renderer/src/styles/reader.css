@@ -569,7 +569,8 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #ffffff;
+  /* P3-T043: on-solid ink instead of hardcoded white (dark-mode AA). */
+  color: var(--reader-brand-on-solid);
   background: var(--reader-brand);
   border: 1px solid var(--reader-brand);
   border-radius: var(--reader-radius-sm);
@@ -945,7 +946,8 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 }
 
 .search-pagination-link.active {
-  color: #ffffff;
+  /* P3-T043: on-solid ink instead of hardcoded white (dark-mode AA). */
+  color: var(--reader-brand-on-solid);
   background: var(--reader-brand);
   border-color: var(--reader-brand);
   font-weight: 600;
@@ -1534,7 +1536,9 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #fff;
+  /* P3-T043: the foreground was hardcoded to white, which failed AA on the
+   * lifted dark-mode brand; use the resolved on-solid ink instead. */
+  color: var(--reader-brand-on-solid);
   background: var(--reader-brand);
   border: none;
   border-radius: 7px;
@@ -2203,7 +2207,10 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   align-items: center;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--reader-brand);
+  /* P3-T043: brand on the selected tint sat at ~4.4:1 (same shape as the
+   * header aria-current link fixed in P3-T041); the strengthened variant
+   * keeps AA on the tint in both modes. */
+  color: var(--reader-brand-strong);
   border: 1px solid var(--reader-selection-line);
   border-radius: 999px;
   padding: 0.12rem 0.7rem;
@@ -2261,7 +2268,8 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   border: 1px solid var(--reader-brand);
   border-radius: var(--reader-radius-sm);
   background: var(--reader-brand);
-  color: #ffffff;
+  /* P3-T043: on-solid ink instead of hardcoded white (dark-mode AA). */
+  color: var(--reader-brand-on-solid);
   font-size: 0.8125rem;
   font-weight: 600;
   font-family: inherit;
@@ -2326,7 +2334,9 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 
 .faq-filter-button.active {
   background: var(--reader-page);
-  color: var(--reader-brand);
+  /* P3-T043: the active label inherits the brand pair on tinted page
+   * backgrounds; the strengthened variant keeps AA in both modes. */
+  color: var(--reader-brand-strong);
   font-weight: 600;
   box-shadow: inset 2px 0 var(--reader-brand);
 }
