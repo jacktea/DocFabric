@@ -1,14 +1,20 @@
 ---
-import type { PublicationManifest, NavNode } from "../types";
-import { navSections, type NavSection } from "../lib/site";
-import { withMountPrefix } from "../lib/routes";
+import type { PublicationManifest } from "../types";
+import { readerNavTree, renderNavTreeHtml } from "../lib/navTree";
 
 interface Props {
   manifest: PublicationManifest;
   currentLocale: string;
   currentRoute: string | null;
   mountPrefix?: string;
+  /** Landmark id of the desktop sidebar. */
   navId?: string;
+  /**
+   * Panel id prefix of this tree instance. The desktop sidebar and the mobile
+   * drawer render the same tree twice, so each needs its own prefix or their
+   * `aria-controls` targets would collide.
+   */
+  idPrefix: string;
 }
 
 const {
@@ -17,57 +23,20 @@ const {
   currentRoute,
   mountPrefix = "",
   navId,
+  idPrefix,
 } = Astro.props;
-const sections = navSections(manifest, currentLocale);
-const UNAVAILABLE_TITLE: Record<string, string> = {
-  faq: "请通过站点 FAQ 导航进入",
-  api: "请通过站点 API 参考导航进入",
-};
+const treeHtml = renderNavTreeHtml(readerNavTree(manifest, currentLocale), {
+  idPrefix,
+  mountPrefix,
+  currentRoute,
+});
 ---
 
-<aside class="sidebar-left" id={navId} aria-label="文档目录">
+<aside
+  class:list={["sidebar-left", "nav-tree"]}
+  id={navId}
+  aria-label="文档目录"
+>
   <div class="sidebar-title">文档目录</div>
-  {sections.map((section: NavSection) => (
-    <div class="nav-group">
-      {section.id !== "root" && (
-        <div class="nav-group-label">{section.label}</div>
-      )}
-      <ul class="nav-page-list">
-        {section.entries.map((entry) => (
-          <li
-            class:list={["nav-page-item", entry.depth > 0 && "nav-page-nested"]}
-            data-depth={entry.depth}
-            style={
-              entry.depth > 0
-                ? `padding-inline-start: ${entry.depth * 0.8}rem; --nav-depth-indent: ${entry.depth * 0.8}rem`
-                : undefined
-            }
-          >
-            {entry.kind === "group" ? (
-              <span class="nav-subgroup-label">{entry.label}</span>
-            ) : entry.kind === "document" && entry.route ? (
-              <a
-                href={withMountPrefix(mountPrefix, entry.route)}
-                class={entry.route === currentRoute ? "active" : ""}
-                aria-current={entry.route === currentRoute ? "page" : undefined}
-              >
-                {entry.label}
-              </a>
-            ) : (
-              <span
-                class="nav-page-unavailable"
-                title={
-                  entry.targetKind
-                    ? UNAVAILABLE_TITLE[entry.targetKind]
-                    : "内容未包含在当前发布中"
-                }
-              >
-                {entry.label}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  ))}
+  <Fragment set:html={treeHtml} />
 </aside>

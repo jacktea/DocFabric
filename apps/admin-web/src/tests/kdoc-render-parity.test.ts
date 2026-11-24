@@ -70,7 +70,9 @@ const staticHtml = (kdoc: KDocNode): string =>
 const classesOf = (html: string): string[] =>
   [...html.matchAll(/class="([^"]+)"/g)]
     .flatMap((match) => match[1].split(/\s+/))
-    .filter(Boolean);
+    // P3-T040: `tok-*` are inline lexical syntax-highlight spans emitted inside
+    // `.kdoc-code-text` during rendering rather than ProseMirror block/mark classes.
+    .filter((name) => Boolean(name) && !name.startsWith("tok-"));
 
 const editorClassesOf = (node: ProseMirrorNode): Set<string> => {
   const classes = new Set<string>();

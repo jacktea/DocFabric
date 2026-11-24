@@ -160,19 +160,122 @@ test("blockquote, lists, task list, steps, tabs and details", () => {
   );
 });
 
-test("code block keeps the language bar and escaped code", () => {
+test("code block keeps the language bar, highlights known languages, and escapes XSS", () => {
+  const plain = renderKdocHtml([
+    {
+      type: "codeBlock",
+      id: "c-0",
+      attrs: { language: "unknownlang" },
+      content: [text("const a = 1 < 2;")],
+    },
+  ]);
+  assert.match(plain, /class="kdoc-code" data-language="unknownlang"/);
+  assert.match(plain, /class="kdoc-code-lang">unknownlang</);
+  assert.match(plain, /data-copy-code/);
+  assert.ok(plain.includes("const a = 1 &lt; 2;"));
+  assert.doesNotMatch(plain, /class="tok-/);
+
   const html = renderKdocHtml([
     {
       type: "codeBlock",
       id: "c-1",
       attrs: { language: "ts" },
-      content: [text("const a = 1 < 2;")],
+      content: [text('const a = 1 < 2; // <script>alert("x")</script>')],
     },
   ]);
   assert.match(html, /class="kdoc-code" data-language="ts"/);
   assert.match(html, /class="kdoc-code-lang">ts</);
   assert.match(html, /data-copy-code/);
-  assert.ok(html.includes("const a = 1 &lt; 2;"));
+  assert.ok(html.includes('<span class="tok-kw">const</span>'));
+  assert.ok(html.includes('<span class="tok-num">1</span>'));
+  assert.ok(html.includes('<span class="tok-pun">&lt;</span>'));
+  assert.ok(
+    html.includes(
+      '<span class="tok-com">// &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;</span>',
+    ),
+  );
+  assert.ok(!html.includes("<script>"));
+});
+
+test("code block highlights go, json, yaml, bash, sql, html, css and tsx safely", () => {
+  const samples: Array<{ language: string; code: string; expected: RegExp[] }> =
+    [
+      {
+        language: "go",
+        code: "package main\nfunc run() int { return 42 }",
+        expected: [
+          /tok-kw">package</,
+          /tok-kw">func</,
+          /tok-fn">run</,
+          /tok-num">42</,
+        ],
+      },
+      {
+        language: "json",
+        code: '{"enabled": true, "count": 3}',
+        expected: [
+          /tok-key">&quot;enabled&quot;</,
+          /tok-kw">true</,
+          /tok-num">3</,
+        ],
+      },
+      {
+        language: "yaml",
+        code: "colorMode: system # default\nretries: 2",
+        expected: [/tok-key">colorMode</, /tok-com"># default</, /tok-num">2</],
+      },
+      {
+        language: "bash",
+        code: 'curl --silent "https://example.com" # fetch',
+        expected: [
+          /tok-kw">curl</,
+          /tok-key">--silent</,
+          /tok-str">&quot;https:\/\/example\.com&quot;</,
+          /tok-com"># fetch</,
+        ],
+      },
+      {
+        language: "sql",
+        code: "SELECT id FROM users WHERE active = true; -- note",
+        expected: [/tok-kw">SELECT</, /tok-kw">FROM</, /tok-com">-- note</],
+      },
+      {
+        language: "html",
+        code: '<div class="x" onclick="alert(1)"><script>bad</script></div>',
+        expected: [
+          /tok-kw">div</,
+          /tok-key">class</,
+          /tok-str">&quot;x&quot;</,
+        ],
+      },
+      {
+        language: "css",
+        code: ".card { color: #2563EB; padding: 16px; }",
+        expected: [/tok-key">color</, /tok-num">#2563EB</, /tok-num">16px</],
+      },
+      {
+        language: "tsx",
+        code: "export const App = () => renderApp(1);",
+        expected: [/tok-kw">export</, /tok-fn">renderApp</, /tok-num">1</],
+      },
+    ];
+  for (const sample of samples) {
+    const html = renderKdocHtml([
+      {
+        type: "codeBlock",
+        id: `code-${sample.language}`,
+        attrs: { language: sample.language },
+        content: [text(sample.code)],
+      },
+    ]);
+    for (const pattern of sample.expected) {
+      assert.match(html, pattern, `${sample.language} should match ${pattern}`);
+    }
+    assert.ok(
+      !html.includes("<script>"),
+      `${sample.language} must escape <script>`,
+    );
+  }
 });
 
 test("image uses KDoc display attrs and the asset default alt text", () => {

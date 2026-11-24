@@ -1,16 +1,25 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
-import { faqIndexRoute, localeAlternatives } from "../lib/site";
+import {
+  faqIndexRoute,
+  isExternalAppearanceUrl,
+  localeAlternatives,
+  orderedPages,
+  resolveAppearanceHref,
+  resolveSiteAppearance,
+} from "../lib/site";
 import { apiAlternative, apiEntriesForLocale, apiIndexRoute } from "../lib/api";
+import { readerAssetUrl } from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
 
 interface Props {
   manifest: PublicationManifest;
-  source: import("../types").never | import("../lib/loader").ReaderSource;
+  source: import("../lib/loader").ReaderSource;
   currentLocale: string;
   currentRoute: string | null;
   currentDocument?: PublicationDocument;
   hideNav?: boolean;
+  isHome?: boolean;
 }
 
 const {
@@ -20,14 +29,30 @@ const {
   currentRoute,
   currentDocument,
   hideNav = false,
+  isHome = false,
 } = Astro.props;
+
 const siteName = manifest.site.name;
 const mountPrefix = source.mountPrefix ?? "";
+const appearance = resolveSiteAppearance(manifest);
 const alternatives = currentDocument
   ? localeAlternatives(manifest, currentDocument)
   : [];
-const homeHref = manifest.documents[0]?.route ?? "/";
-const faqHref = faqIndexRoute(manifest, currentLocale);
+
+const localePages = orderedPages(manifest, currentLocale);
+const docsHref =
+  localePages[0]?.route ??
+  manifest.documents.find((doc) => doc.locale.target === currentLocale)
+    ?.route ??
+  manifest.documents[0]?.route ??
+  null;
+
+const firstFaqIndex =
+  faqIndexRoute(manifest, currentLocale) ??
+  (manifest.faqs.length > 0
+    ? manifest.faqs[0].route.replace(/\/[^/]+$/, "")
+    : null);
+const faqHref = manifest.faqs.length > 0 ? firstFaqIndex : null;
 const onFaq =
   faqHref !== null &&
   currentRoute !== null &&
@@ -35,9 +60,13 @@ const onFaq =
 const currentFaq = currentRoute
   ? manifest.faqs.find((entry) => entry.route === currentRoute)
   : undefined;
+
 const apiIndex = apiIndexRoute(manifest, currentLocale);
 const apiEntries = apiEntriesForLocale(manifest, currentLocale);
-const apiHref = apiIndex ?? apiEntries[0]?.route ?? null;
+const apiHref =
+  manifest.apis.length > 0
+    ? (apiIndex ?? apiEntries[0]?.route ?? manifest.apis[0]?.route ?? null)
+    : null;
 const currentApi = currentRoute
   ? manifest.apis.find((entry) => entry.route === currentRoute)
   : undefined;
@@ -46,6 +75,14 @@ const onApi =
   (currentRoute === apiIndex ||
     manifest.apis.some((entry) => entry.route === currentRoute));
 const onApiIndex = apiIndex !== null && currentRoute === apiIndex;
+
+const logoUrl = appearance.logoPath
+  ? readerAssetUrl(source, appearance.logoPath)
+  : null;
+const darkLogoUrl = appearance.darkLogoPath
+  ? readerAssetUrl(source, appearance.darkLogoPath)
+  : null;
+
 // FAQ pages have no PublicationDocument; the locale switcher must still
 // resolve the same FAQ identity (or the FAQ index) in the other targets.
 const faqAlternative = (
@@ -67,6 +104,7 @@ const faqAlternative = (
   }
   return null;
 };
+
 // API Definitions have no per-locale variants: the same definition is pinned
 // in every enabled target locale, so switching keeps that identity.
 const apiLocaleAlternative = (
@@ -84,24 +122,74 @@ const apiLocaleAlternative = (
 };
 ---
 
-<header class="site-header">
+<header class="site-header" data-test="site-header">
   <div class="header-inner">
     <a href={withMountPrefix(mountPrefix, "/")} class="header-brand">
-      <span class="brand-icon" aria-hidden="true">
-        {siteName.slice(0, 1)}
-      </span>
+      {logoUrl && darkLogoUrl ? (
+        <>
+          <img
+            src={logoUrl}
+            alt=""
+            class="brand-logo-img brand-logo-light"
+            width="28"
+            height="28"
+          />
+          <img
+            src={darkLogoUrl}
+            alt=""
+            class="brand-logo-img brand-logo-dark"
+            width="28"
+            height="28"
+          />
+        </>
+      ) : logoUrl ? (
+        <img
+          src={logoUrl}
+          alt=""
+          class="brand-logo-img"
+          width="28"
+          height="28"
+        />
+      ) : darkLogoUrl ? (
+        <>
+          <span class="brand-icon brand-logo-light" aria-hidden="true">
+            {siteName.slice(0, 1)}
+          </span>
+          <img
+            src={darkLogoUrl}
+            alt=""
+            class="brand-logo-img brand-logo-dark"
+            width="28"
+            height="28"
+          />
+        </>
+      ) : (
+        <span class="brand-icon" aria-hidden="true">
+          {siteName.slice(0, 1)}
+        </span>
+      )}
       <span class="brand-name">{siteName}</span>
-      <span class="brand-sub">帮助中心</span>
+      <span class="brand-sub">{appearance.brandSubtitle}</span>
     </a>
+
     <nav class="header-nav" aria-label="站点导航">
       <a
-        href={withMountPrefix(mountPrefix, homeHref ?? "/")}
+        href={withMountPrefix(mountPrefix, "/")}
         class="nav-link"
-        aria-current={currentDocument ? "page" : undefined}
+        aria-current={isHome ? "page" : undefined}
       >
-        产品文档
+        概览
       </a>
-      {apiHref ? (
+      {docsHref && (
+        <a
+          href={withMountPrefix(mountPrefix, docsHref)}
+          class="nav-link"
+          aria-current={currentDocument ? "page" : undefined}
+        >
+          产品文档
+        </a>
+      )}
+      {apiHref && (
         <a
           href={withMountPrefix(mountPrefix, apiHref)}
           class="nav-link"
@@ -109,12 +197,8 @@ const apiLocaleAlternative = (
         >
           API 参考
         </a>
-      ) : (
-        <span class="nav-link nav-disabled" title="当前发布未包含 API 契约">
-          API 参考
-        </span>
       )}
-      {faqHref ? (
+      {faqHref && (
         <a
           href={withMountPrefix(mountPrefix, faqHref)}
           class="nav-link"
@@ -122,18 +206,53 @@ const apiLocaleAlternative = (
         >
           FAQ
         </a>
-      ) : (
-        <span class="nav-link nav-disabled" title="当前发布未包含 FAQ">
-          FAQ
-        </span>
       )}
     </nav>
+
     <div class="header-actions">
+      {appearance.headerLinks.length > 0 && (
+        <div class="header-ext-links">
+          {appearance.headerLinks.map((link) => {
+            const external = isExternalAppearanceUrl(link.url);
+            return (
+              <a
+                href={resolveAppearanceHref(mountPrefix, link.url)}
+                class="header-ext-link"
+                target={external ? "_blank" : undefined}
+                rel={external ? "noopener noreferrer" : undefined}
+              >
+                <span>{link.label}</span>
+                {external && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6m4-3h6v6m-11 5L21 3" />
+                  </svg>
+                )}
+              </a>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Stays a plain link to the full search page; the interaction script
+          turns it into the Cmd/Ctrl+K palette trigger (P3-T041). It has no
+          aria-label on purpose: the accessible name is its visible text
+          ("搜索文档… ⌘K"), and below 520px, where that text is hidden, the
+          visually hidden .search-name keeps it named. */}
       <a
         class="search-box"
         href={withMountPrefix(mountPrefix, "/search")}
-        aria-label="搜索文档"
         data-test="search-entry"
+        data-quick-search-open
       >
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <circle
@@ -151,7 +270,61 @@ const apiLocaleAlternative = (
           ></path>
         </svg>
         <span class="search-label">搜索文档…</span>
+        <span class="search-kbd">
+          <span class="search-kbd-mac">⌘K</span>
+          <span class="search-kbd-other">Ctrl K</span>
+        </span>
+        <span class="search-name">搜索文档</span>
       </a>
+
+      <button
+        type="button"
+        class="color-mode-toggle"
+        data-color-mode-toggle
+        data-test="color-mode-toggle"
+        title="切换显示模式（浅色 / 深色 / 跟随系统）"
+        aria-label="切换显示模式"
+      >
+        <svg
+          class="mode-icon mode-icon-light"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
+        </svg>
+        <svg
+          class="mode-icon mode-icon-dark"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg
+          class="mode-icon mode-icon-system"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <path d="M8 21h8m-4-4v4"></path>
+        </svg>
+      </button>
+
       {manifest.locales.targets.length > 1 && (
         <nav class="locale-switcher" aria-label="语言切换">
           {manifest.locales.targets.map((locale) => {

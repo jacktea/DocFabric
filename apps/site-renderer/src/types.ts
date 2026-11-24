@@ -375,6 +375,66 @@ export interface ThemeTokens {
   fontFamily?: string;
 }
 
+export type SiteTemplateKey =
+  | "help-center"
+  | "developer-portal"
+  | "internal-knowledge"
+  | "partner-portal"
+  | "blank";
+
+export type SiteColorMode = "light" | "dark" | "system";
+export type SiteHomeMode = "portal" | "first-doc";
+export type SiteContentWidth = "standard" | "wide";
+
+export interface ThemeAppearanceAsset {
+  assetId: string;
+  version: number;
+  resourcePath: string;
+}
+
+export interface ThemeAppearanceLink {
+  label: string;
+  url: string;
+}
+
+export interface ThemeAppearanceAnnouncement {
+  enabled: boolean;
+  text: string;
+  linkLabel?: string | null;
+  linkUrl?: string | null;
+}
+
+export interface ThemeAppearanceHero {
+  title?: string | null;
+  subtitle?: string | null;
+  cliCommand?: string | null;
+  quickTopics?: ThemeAppearanceLink[];
+}
+
+export interface ThemeAppearanceFooterColumn {
+  title: string;
+  links: ThemeAppearanceLink[];
+}
+
+export interface ThemeAppearanceFooter {
+  copyright?: string | null;
+  columns?: ThemeAppearanceFooterColumn[];
+}
+
+export interface ThemeAppearance {
+  colorMode: SiteColorMode;
+  homeMode: SiteHomeMode;
+  contentWidth: SiteContentWidth;
+  brandSubtitle?: string | null;
+  logo?: ThemeAppearanceAsset | null;
+  darkLogo?: ThemeAppearanceAsset | null;
+  favicon?: ThemeAppearanceAsset | null;
+  announcement?: ThemeAppearanceAnnouncement | null;
+  hero?: ThemeAppearanceHero | null;
+  headerLinks?: ThemeAppearanceLink[];
+  footer?: ThemeAppearanceFooter | null;
+}
+
 /** One frozen documentRef excerpt target (Publication V2, ADR-055 §4/§7). */
 export interface PublicationExcerptTarget {
   documentId: string;
@@ -416,7 +476,10 @@ export interface PublicationManifestV1 {
   };
   theme: {
     name: string;
+    presetKey?: string;
     tokens: Record<string, string>;
+    darkTokens?: Partial<ThemeTokens>;
+    appearance?: ThemeAppearance;
   };
   fontFamily?: string;
   locales: {

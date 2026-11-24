@@ -1,17 +1,91 @@
 ---
 import type { PublicationManifest } from "../types";
+import { apiEntriesForLocale, apiIndexRoute } from "../lib/api";
+import { withMountPrefix } from "../lib/routes";
+import {
+  faqIndexRoute,
+  isExternalAppearanceUrl,
+  orderedPages,
+  resolveAppearanceHref,
+  resolveSiteAppearance,
+} from "../lib/site";
 
 interface Props {
   manifest: PublicationManifest;
+  mountPrefix?: string;
+  currentLocale?: string;
 }
 
-const { manifest } = Astro.props;
+const {
+  manifest,
+  mountPrefix = "",
+  currentLocale = manifest.locales.default,
+} = Astro.props;
+
 const siteName = manifest.site.name;
+const appearance = resolveSiteAppearance(manifest);
+
+const docsHref = orderedPages(manifest, currentLocale)[0]?.route ?? null;
+const apiHref =
+  manifest.apis.length > 0
+    ? (apiIndexRoute(manifest, currentLocale) ??
+      apiEntriesForLocale(manifest, currentLocale)[0]?.route ??
+      manifest.apis[0]?.route ??
+      null)
+    : null;
+const faqHref =
+  manifest.faqs.length > 0
+    ? (faqIndexRoute(manifest, currentLocale) ??
+      manifest.faqs[0]?.route.replace(/\/[^/]+$/, "") ??
+      null)
+    : null;
+
+const defaultColumnLinks = [
+  { label: "概览", url: "/" },
+  ...(docsHref ? [{ label: "产品文档", url: docsHref }] : []),
+  ...(apiHref ? [{ label: "API 参考", url: apiHref }] : []),
+  ...(faqHref ? [{ label: "FAQ", url: faqHref }] : []),
+  { label: "站内搜索", url: "/search" },
+];
+
+const columns =
+  appearance.footer.columns.length > 0
+    ? appearance.footer.columns
+    : [{ title: "站点导航", links: defaultColumnLinks }];
 ---
 
-<footer class="site-footer">
+<footer class="site-footer" data-test="site-footer">
   <div class="footer-inner">
-    <span class="footer-brand">{siteName}</span>
-    <span class="footer-note">内容来自当前激活发布的不可变快照</span>
+    <div class="footer-brand-col">
+      <div class="footer-brand-row">
+        <span class="footer-brand">{siteName}</span>
+        <span class="footer-brand-sub">{appearance.brandSubtitle}</span>
+      </div>
+      <p class="footer-note">{appearance.footer.copyright}</p>
+    </div>
+    <div class="footer-cols">
+      {columns.map((col) => (
+        <div class="footer-col">
+          <h2 class="footer-col-title">{col.title}</h2>
+          <ul class="footer-col-list">
+            {col.links.map((link) => {
+              const external = isExternalAppearanceUrl(link.url);
+              return (
+                <li>
+                  <a
+                    href={resolveAppearanceHref(mountPrefix, link.url)}
+                    class="footer-col-link"
+                    target={external ? "_blank" : undefined}
+                    rel={external ? "noopener noreferrer" : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   </div>
 </footer>

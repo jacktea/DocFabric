@@ -1,0 +1,87 @@
+---
+import type {
+  PublicationDocument,
+  PublicationManifest,
+  SiteTemplateKey,
+} from "../types";
+import type { ReaderPage } from "../lib/site";
+import { withMountPrefix } from "../lib/routes";
+import KDocRenderer from "./KDocRenderer.astro";
+
+interface Props {
+  document: PublicationDocument;
+  manifest: PublicationManifest;
+  source: import("../lib/loader").ReaderSource;
+  mountPrefix: string;
+  prev: ReaderPage | null;
+  next: ReaderPage | null;
+  templateKey: SiteTemplateKey;
+}
+
+const { document, manifest, source, mountPrefix, prev, next, templateKey } =
+  Astro.props;
+---
+
+<article class="article-view" lang={document.locale.actual}>
+  <header class="article-header">
+    <h1 class="article-title">{document.title}</h1>
+    <div class="article-meta">
+      {document.locale.fallback && (
+        <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
+      )}
+    </div>
+    {templateKey === "internal-knowledge" && (
+      <div class="doc-meta-strip tabular" data-test="ik-doc-meta">
+        <span class="doc-meta-item">修订 r{document.revision}</span>
+        <span class="doc-meta-item">受众：{document.audience}</span>
+        <span class="doc-meta-item">语言：{document.locale.actual}</span>
+      </div>
+    )}
+  </header>
+
+  <div class="kdoc-body">
+    <KDocRenderer
+      nodes={document.body.content}
+      manifest={manifest}
+      bindings={document.bindings}
+      source={source}
+      sourceLocale={document.locale.target}
+      pointerPrefix={`/documents/${manifest.documents.indexOf(document)}/body`}
+    />
+  </div>
+
+  <nav class="reader-prevnext" aria-label="上一篇与下一篇">
+    <div class="prevnext-slot">
+      {prev ? (
+        <a
+          class="prevnext-link"
+          href={withMountPrefix(mountPrefix, prev.route)}
+          data-test="prev-link"
+        >
+          <span class="prevnext-label">上一篇</span>
+          <span class="prevnext-title">{prev.label}</span>
+        </a>
+      ) : (
+        <span class="prevnext-empty" aria-hidden="true">
+          已是第一篇
+        </span>
+      )}
+    </div>
+    <div class="prevnext-slot prevnext-right">
+      {next ? (
+        <a
+          class="prevnext-link"
+          href={withMountPrefix(mountPrefix, next.route)}
+          data-test="next-link"
+        >
+          <span class="prevnext-label">下一篇</span>
+          <span class="prevnext-title">{next.label}</span>
+        </a>
+      ) : (
+        <span class="prevnext-empty" aria-hidden="true">
+          已是最后一篇
+        </span>
+      )}
+    </div>
+  </nav>
+</article>

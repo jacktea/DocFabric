@@ -1,0 +1,528 @@
+/* P3-T041 reader interactions (ADR-058 §D6.2–D6.4, spec §4.3): quick-search
+ * palette, `#` heading anchors, the image lightbox and the status toast.
+ * Every surface reads the reader tokens, so each template's light and dark
+ * palette applies as is; only the two backdrops stay dark in both modes. */
+
+/* Keyboard hints. The header hint only shows once scripts can honour it. */
+.kbd,
+.search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.2rem;
+  padding: 0 0.28rem;
+  border: 1px solid var(--reader-control-line);
+  border-radius: 5px;
+  background: var(--reader-container);
+  color: var(--reader-muted);
+  font-family: var(--reader-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.search-kbd {
+  display: none;
+}
+
+html.reader-js .search-kbd {
+  display: inline-flex;
+}
+
+html[data-os="mac"] .search-kbd-other,
+html:not([data-os="mac"]) .search-kbd-mac {
+  display: none;
+}
+
+/* The entry is named by its visible text. Below 520px that text (label and
+ * hint) is hidden, so this visually hidden copy names it there; above that
+ * width it is not rendered at all. */
+.search-name {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .search-name {
+    display: inline;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* `#` heading anchor copy */
+.kdoc-body .kdoc-heading.has-anchor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kdoc-heading-text {
+  min-width: 0;
+}
+
+.anchor-copy-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--reader-muted);
+  font-family: var(--reader-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease),
+    background-color 0.15s var(--reader-ease);
+}
+
+.kdoc-heading:hover .anchor-copy-btn,
+.anchor-copy-btn:focus-visible,
+.anchor-copy-btn.copied {
+  opacity: 1;
+  color: var(--reader-brand);
+  background: var(--reader-selected);
+}
+
+/* Image zoom trigger: the published image keeps its size, a hint appears on
+ * hover/focus and stays visible on touch screens. */
+.reader-figure-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: zoom-in;
+}
+
+.reader-figure-zoom-hint {
+  position: absolute;
+  top: 0.6rem;
+  inset-inline-end: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--reader-border);
+  border-radius: 6px;
+  background: var(--reader-page);
+  color: var(--reader-secondary);
+  font-family: var(--reader-font);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s var(--reader-ease);
+}
+
+.reader-figure-zoom-hint svg {
+  width: 13px;
+  height: 13px;
+}
+
+.reader-figure-trigger:hover .reader-figure-zoom-hint,
+.reader-figure-trigger:focus-visible .reader-figure-zoom-hint {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .reader-figure-zoom-hint {
+    opacity: 1;
+  }
+}
+
+/* Image lightbox. The dialog fills the viewport so a click anywhere outside
+ * the card lands on the dialog element itself; ::backdrop is the dark veil. */
+.reader-lightbox,
+.quick-search {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--reader-text);
+  display: none;
+}
+
+.reader-lightbox {
+  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow: auto;
+}
+
+.reader-lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reader-lightbox::backdrop {
+  background: rgb(9 13 17 / 0.84);
+}
+
+.reader-lightbox-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: 100%;
+  border: 1px solid var(--reader-control-line);
+  border-radius: var(--reader-radius);
+  background: var(--reader-page);
+  box-shadow: var(--reader-shadow);
+  overflow: hidden;
+}
+
+.reader-lightbox-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--reader-border);
+}
+
+.reader-lightbox-title {
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.reader-lightbox-bar .btn {
+  flex-shrink: 0;
+}
+
+.reader-lightbox-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 1rem;
+  background: var(--reader-container);
+  overflow: auto;
+}
+
+.reader-lightbox-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(68vh, 60rem);
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.reader-lightbox-caption {
+  flex-shrink: 0;
+  padding: 0.6rem 0.9rem 0.75rem;
+  border-top: 1px solid var(--reader-border);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--reader-secondary);
+}
+
+.reader-lightbox-caption[hidden] {
+  display: none;
+}
+
+/* Cmd/Ctrl+K quick-search palette */
+.quick-search {
+  padding: clamp(3.25rem, 12vh, 5rem) 1rem 1rem;
+  overflow: auto;
+}
+
+.quick-search[open] {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.quick-search::backdrop {
+  background: rgb(15 23 42 / 0.52);
+}
+
+.quick-search-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: 100%;
+  border: 1px solid var(--reader-control-line);
+  border-radius: var(--reader-radius);
+  background: var(--reader-page);
+  box-shadow: var(--reader-shadow);
+  overflow: hidden;
+}
+
+.quick-search-input-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--reader-border);
+}
+
+.quick-search-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--reader-muted);
+}
+
+.quick-search-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.quick-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--reader-text);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.quick-search-input::placeholder {
+  color: var(--reader-muted);
+  opacity: 1;
+}
+
+.quick-search-kbd {
+  flex-shrink: 0;
+  height: 1.5rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease);
+}
+
+.quick-search-kbd:hover {
+  border-color: var(--reader-brand);
+  color: var(--reader-text);
+}
+
+.quick-search-results {
+  max-height: min(360px, 54vh);
+  padding: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.quick-search-group-label {
+  padding: 0.5rem 0.65rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--reader-muted);
+}
+
+.quick-search-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--reader-radius-sm);
+  cursor: pointer;
+}
+
+.quick-search-option:hover,
+.quick-search-option[aria-selected="true"] {
+  background: var(--reader-selected);
+  box-shadow: inset 2px 0 var(--reader-brand);
+}
+
+.quick-search-option-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--reader-text);
+  overflow-wrap: anywhere;
+}
+
+.quick-search-option-title mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: var(--reader-selection-line);
+  color: inherit;
+  font-weight: 700;
+}
+
+.quick-search-option-sub {
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--reader-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-search-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+}
+
+.quick-search-message-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--reader-text);
+}
+
+.quick-search-message-desc {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--reader-muted);
+  overflow-wrap: anywhere;
+}
+
+.quick-search-action {
+  margin-top: 0.6rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--reader-control-line);
+  border-radius: var(--reader-radius-sm);
+  background: var(--reader-page);
+  color: var(--reader-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quick-search-action:hover {
+  border-color: var(--reader-brand);
+  color: var(--reader-brand);
+  text-decoration: none;
+}
+
+.quick-search-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid var(--reader-border);
+  background: var(--reader-container);
+  font-size: 0.75rem;
+  color: var(--reader-muted);
+}
+
+.quick-search-hints .kbd {
+  min-width: 1.2rem;
+  height: 1.05rem;
+  margin: 0 0.1rem;
+}
+
+.quick-search-full {
+  white-space: nowrap;
+  color: var(--reader-link);
+}
+
+@media (max-width: 520px) {
+  html.reader-js .search-kbd {
+    display: none;
+  }
+
+  .quick-search-hints {
+    display: none;
+  }
+
+  .quick-search-results {
+    max-height: 58vh;
+  }
+
+  .reader-lightbox-bar .btn {
+    padding: 0.3rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  .reader-lightbox-image {
+    max-height: 64vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-chevron,
+  .nav-group-toggle,
+  .nav-branch-toggle,
+  .nav-tree .nav-link,
+  .anchor-copy-btn,
+  .reader-figure-zoom-hint,
+  .toc-item a,
+  .quick-search-kbd,
+  .reader-toast {
+    transition: none;
+  }
+}
+
+/* `role="status"` feedback, above the drawers and below modal dialogs. It is
+ * faded instead of hidden so the live region is always present to assistive
+ * technology. */
+.reader-toast {
+  position: fixed;
+  inset-inline-end: 1rem;
+  bottom: 1rem;
+  z-index: 140;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s var(--reader-ease);
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--reader-control-line);
+  border-radius: var(--reader-radius-sm);
+  background: var(--reader-page);
+  color: var(--reader-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  box-shadow: var(--reader-shadow);
+}
+
+.reader-toast.is-visible {
+  opacity: 1;
+}
+
+/* Off-screen textarea used by the legacy clipboard fallback. */
+.reader-copy-fallback {
+  position: fixed;
+  top: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
