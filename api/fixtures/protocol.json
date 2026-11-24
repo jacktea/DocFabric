@@ -48140,6 +48140,487 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getSiteTheme-appearance-200",
+      "operationId": "getSiteTheme",
+      "request": {
+        "path": { "siteId": "site-1" }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json",
+            "etag": "\"theme-081\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "presetKey": "developer-portal",
+            "overrides": {
+              "brandPrimary": "#0F766E",
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "appearance": {
+              "colorMode": "system",
+              "homeMode": "portal",
+              "contentWidth": "wide",
+              "brandSubtitle": "开发者文档",
+              "logoAssetId": "asset-logo-1",
+              "darkLogoAssetId": null,
+              "faviconAssetId": "asset-favicon-1",
+              "announcement": {
+                "enabled": true,
+                "text": "OpenAPI 0.81.0",
+                "linkLabel": "详情",
+                "linkUrl": "/en/changelog"
+              },
+              "hero": {
+                "title": "构建知识平台",
+                "subtitle": "工程指南与 API 契约",
+                "cliCommand": "npx @airplm/site-cli init",
+                "quickTopics": [
+                  { "label": "快速开始", "url": "/en/quickstart" }
+                ]
+              },
+              "headerLinks": [
+                { "label": "GitHub", "url": "https://github.com/example/repo" }
+              ],
+              "footer": {
+                "copyright": "© 2026 AirPLM",
+                "columns": [
+                  {
+                    "title": "资源",
+                    "links": [{ "label": "FAQ", "url": "/en/faq" }]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-appearance-200",
+      "operationId": "replaceSiteTheme",
+      "request": {
+        "path": { "siteId": "site-1" },
+        "headers": { "if-match": "\"theme-old\"" },
+        "body": {
+          "presetKey": "blank",
+          "appearance": {
+            "colorMode": "light",
+            "homeMode": "first-doc",
+            "contentWidth": "standard",
+            "headerLinks": []
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json",
+            "etag": "\"theme-blank\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "presetKey": "blank",
+            "overrides": {
+              "brandPrimary": null,
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "appearance": {
+              "colorMode": "light",
+              "homeMode": "first-doc",
+              "contentWidth": "standard",
+              "headerLinks": []
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteTheme-full-200",
+      "operationId": "replaceSiteTheme",
+      "request": {
+        "path": { "siteId": "site-1" },
+        "headers": { "if-match": "\"theme-blank\"" },
+        "body": {
+          "presetKey": "developer-portal",
+          "overrides": {
+            "brandPrimary": "#0F766E",
+            "pageBackground": null,
+            "bodyText": null,
+            "bodyLink": null,
+            "sidebarBackground": null,
+            "mutedText": null,
+            "borderDivider": null,
+            "containerBackground": null
+          },
+          "appearance": {
+            "colorMode": "dark",
+            "homeMode": "portal",
+            "contentWidth": "wide",
+            "headerLinks": [{ "label": "API", "url": "/en/api" }]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json",
+            "etag": "\"theme-dev\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "presetKey": "developer-portal",
+            "overrides": {
+              "brandPrimary": "#0F766E",
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "appearance": {
+              "colorMode": "dark",
+              "homeMode": "portal",
+              "contentWidth": "wide",
+              "headerLinks": [{ "label": "API", "url": "/en/api" }]
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteTheme-appearance-200",
+      "operationId": "resolveSiteTheme",
+      "request": {
+        "path": { "siteId": "site-1" }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json"
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "preset": {
+              "key": "developer-portal",
+              "label": "Developer Portal",
+              "description": "Engineering guides and API reference",
+              "recognized": true,
+              "tokens": {
+                "brandPrimary": "#0F766E",
+                "pageBackground": "#FFFFFF",
+                "bodyText": "#0F172A",
+                "bodyLink": "#0F766E",
+                "sidebarBackground": "#F7F9FA",
+                "mutedText": "#5A697D",
+                "borderDivider": "#DCE3E8",
+                "containerBackground": "#F7F9FA"
+              },
+              "lightTokens": {
+                "brandPrimary": "#0F766E",
+                "pageBackground": "#FFFFFF",
+                "bodyText": "#0F172A",
+                "bodyLink": "#0F766E",
+                "sidebarBackground": "#F7F9FA",
+                "mutedText": "#5A697D",
+                "borderDivider": "#DCE3E8",
+                "containerBackground": "#F7F9FA"
+              },
+              "darkTokens": {
+                "brandPrimary": "#2DD4BF",
+                "pageBackground": "#090D11",
+                "bodyText": "#EDF2F7",
+                "bodyLink": "#2DD4BF",
+                "sidebarBackground": "#0F141B",
+                "mutedText": "#93A3B8",
+                "borderDivider": "#25303F",
+                "containerBackground": "#0F141B"
+              },
+              "recommendedHomeMode": "portal",
+              "recommendedWidth": "wide"
+            },
+            "overrides": {
+              "brandPrimary": null,
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "effectiveTokens": {
+              "brandPrimary": "#0F766E",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#0F172A",
+              "bodyLink": "#0F766E",
+              "sidebarBackground": "#F7F9FA",
+              "mutedText": "#5A697D",
+              "borderDivider": "#DCE3E8",
+              "containerBackground": "#F7F9FA"
+            },
+            "darkTokens": {
+              "brandPrimary": "#2DD4BF",
+              "pageBackground": "#090D11",
+              "bodyText": "#EDF2F7",
+              "bodyLink": "#2DD4BF",
+              "sidebarBackground": "#0F141B",
+              "mutedText": "#93A3B8",
+              "borderDivider": "#25303F",
+              "containerBackground": "#0F141B"
+            },
+            "appearance": {
+              "colorMode": "system",
+              "homeMode": "portal",
+              "contentWidth": "wide",
+              "headerLinks": []
+            },
+            "contrast": [
+              {
+                "foreground": "bodyText",
+                "background": "pageBackground",
+                "ratio": 17.85,
+                "level": "ok"
+              }
+            ],
+            "activePublicationId": null,
+            "activeTokens": null,
+            "activeAppearance": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteThemeV2-appearance-200",
+      "operationId": "resolveSiteThemeV2",
+      "request": {
+        "path": { "siteId": "site-1" }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json"
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "preset": {
+              "key": "help-center",
+              "label": "Help Center",
+              "description": "Help portal",
+              "recognized": true,
+              "tokens": {
+                "brandPrimary": "#2563EB",
+                "pageBackground": "#FFFFFF",
+                "bodyText": "#0F172A",
+                "bodyLink": "#2563EB",
+                "sidebarBackground": "#F8FAFC",
+                "mutedText": "#5B6B82",
+                "borderDivider": "#E2E8F0",
+                "containerBackground": "#F8FAFC"
+              },
+              "lightTokens": {
+                "brandPrimary": "#2563EB",
+                "pageBackground": "#FFFFFF",
+                "bodyText": "#0F172A",
+                "bodyLink": "#2563EB",
+                "sidebarBackground": "#F8FAFC",
+                "mutedText": "#5B6B82",
+                "borderDivider": "#E2E8F0",
+                "containerBackground": "#F8FAFC"
+              },
+              "darkTokens": {
+                "brandPrimary": "#60A5FA",
+                "pageBackground": "#0B0F17",
+                "bodyText": "#F1F5F9",
+                "bodyLink": "#60A5FA",
+                "sidebarBackground": "#111827",
+                "mutedText": "#94A3B8",
+                "borderDivider": "#263246",
+                "containerBackground": "#111827"
+              },
+              "recommendedHomeMode": "portal",
+              "recommendedWidth": "standard"
+            },
+            "overrides": {
+              "brandPrimary": null,
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "effectiveTokens": {
+              "brandPrimary": "#2563EB",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#0F172A",
+              "bodyLink": "#2563EB",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#5B6B82",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F8FAFC"
+            },
+            "darkTokens": {
+              "brandPrimary": "#60A5FA",
+              "pageBackground": "#0B0F17",
+              "bodyText": "#F1F5F9",
+              "bodyLink": "#60A5FA",
+              "sidebarBackground": "#111827",
+              "mutedText": "#94A3B8",
+              "borderDivider": "#263246",
+              "containerBackground": "#111827"
+            },
+            "appearance": {
+              "colorMode": "light",
+              "homeMode": "portal",
+              "contentWidth": "standard",
+              "headerLinks": []
+            },
+            "contrast": [
+              {
+                "foreground": "bodyText",
+                "background": "pageBackground",
+                "ratio": 17.85,
+                "level": "ok"
+              }
+            ],
+            "activePublicationId": "pub-1",
+            "activeSnapshotNo": 1,
+            "activeTokens": {
+              "brandPrimary": "#2563EB",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#0F172A",
+              "bodyLink": "#2563EB",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#5B6B82",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F8FAFC"
+            },
+            "activeAppearance": {
+              "colorMode": "light",
+              "homeMode": "portal",
+              "contentWidth": "standard",
+              "headerLinks": []
+            },
+            "version": 2,
+            "activeBuildId": "build-1",
+            "activeBuildNo": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveSiteThemeV2-orphan-active-appearance",
+      "operationId": "resolveSiteThemeV2",
+      "request": {
+        "path": { "siteId": "site-1" }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/json"
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "preset": {
+              "key": "help-center",
+              "label": "Help Center",
+              "recognized": true,
+              "tokens": {
+                "brandPrimary": "#2563EB",
+                "pageBackground": "#FFFFFF",
+                "bodyText": "#0F172A",
+                "bodyLink": "#2563EB",
+                "sidebarBackground": "#F8FAFC",
+                "mutedText": "#5B6B82",
+                "borderDivider": "#E2E8F0",
+                "containerBackground": "#F8FAFC"
+              }
+            },
+            "overrides": {
+              "brandPrimary": null,
+              "pageBackground": null,
+              "bodyText": null,
+              "bodyLink": null,
+              "sidebarBackground": null,
+              "mutedText": null,
+              "borderDivider": null,
+              "containerBackground": null
+            },
+            "effectiveTokens": {
+              "brandPrimary": "#2563EB",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#0F172A",
+              "bodyLink": "#2563EB",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#5B6B82",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F8FAFC"
+            },
+            "contrast": [
+              {
+                "foreground": "bodyText",
+                "background": "pageBackground",
+                "ratio": 17.85,
+                "level": "ok"
+              }
+            ],
+            "activePublicationId": null,
+            "activeSnapshotNo": null,
+            "activeTokens": null,
+            "activeAppearance": {
+              "colorMode": "light",
+              "homeMode": "portal",
+              "contentWidth": "standard"
+            },
+            "version": 2,
+            "activeBuildId": null,
+            "activeBuildNo": null
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [

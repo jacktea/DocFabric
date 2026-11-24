@@ -3964,13 +3964,20 @@
       "phase": 3,
       "epic": "P3-E10",
       "title": "站点模板与外观契约收口（OpenAPI 0.81.0 / Publication V3 外观扩展 / 迁移 0061）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T025",
         "P2-T085"
       ],
-      "owner": null,
+      "owner": "Antigravity",
+      "baseline": "codex/site-templates-and-ux@b0831e83",
+      "started_at": "2026-11-24",
+      "completed_at": "2026-11-24",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P3-T038.md"
+      ],
       "path": "phase-3/P3-T038.md",
       "handoff": "handoffs/P3-T038-next-session.md"
     },

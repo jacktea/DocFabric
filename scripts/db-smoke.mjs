@@ -380,7 +380,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "60",
+    String(migrations.length),
   );
   assert.equal(
     upgradeQuery(
@@ -510,7 +510,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   const auditBefore59 = u59Query("SELECT count(*) FROM core_change_audit");
   apply59Upgrade(migrations);
   apply59Upgrade(migrations);
-  assert.equal(u59Query("SELECT max(version) FROM schema_migrations"), "60");
+  assert.equal(
+    u59Query("SELECT max(version) FROM schema_migrations"),
+    String(migrations.length),
+  );
   assert.equal(u59Query("SELECT count(*) FROM outbox_events"), outboxBefore59);
   assert.equal(
     u59Query("SELECT count(*) FROM core_change_audit"),
@@ -645,8 +648,10 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   const auditBefore60 = u60Query("SELECT count(*) FROM core_change_audit;");
   assert.equal(outboxBefore60, "2");
   assert.equal(auditBefore60, "2");
-  apply60Upgrade(migrations);
-  apply60Upgrade(migrations);
+  const upTo60 = migrations.filter((m) => m.version <= 60);
+  assert.equal(upTo60.at(-1)?.version, 60);
+  apply60Upgrade(upTo60);
+  apply60Upgrade(upTo60);
   assert.equal(u60Query("SELECT max(version) FROM schema_migrations;"), "60");
   assert.equal(u60Query("SELECT count(*) FROM outbox_events;"), outboxBefore60);
   assert.equal(
@@ -708,6 +713,140 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   console.log(
     "PASS: 0059 -> 0060 upgrade cleans sites.draft, drops 3 version tables, 1 enum and 7 columns, rebuilds search_query_metrics_reader_filters, preserves historical revisions/V2 manifests/audit rows, emits zero synthetic events, and supports idempotent replay.",
   );
+
+  // Explicit 0060 -> 0061 lossless site appearance upgrade verification.
+  const upgrade61DB = "docfabric_0060_to_0061_upgrade";
+  docker(["exec", container, "createdb", "-U", "postgres", upgrade61DB]);
+  const u61Query = (/** @type {string} */ sql, success = true) => {
+    const r = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade61DB,
+      ],
+      { input: sql, encoding: "utf8" },
+    );
+    assert.equal(r.status === 0, success, r.stderr || r.stdout);
+    return (success ? r.stdout : r.stderr).trim();
+  };
+  const apply61Upgrade = (/** @type {typeof migrations} */ set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade61DB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  apply61Upgrade(upTo60);
+  u61Query(`
+    INSERT INTO organizations(id,name) VALUES ('org61','Org 61');
+    INSERT INTO users(id,display_name) VALUES ('u61','Owner 61');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('proj61','org61','Project 61','en','pm61');
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('site61','proj61','org61','site-61','u61','{"name":"Help 61","themePreset":"help-center"}'::jsonb,'sm61');
+    BEGIN;
+    SELECT set_config('docfabric.actor_id','u61',true),
+           set_config('docfabric.operation','site-theme-replace',true),
+           set_config('docfabric.mutation_id','mut61_0123456789012345678901234567890123456',true);
+    INSERT INTO site_theme(site_id,overrides,metadata_version) VALUES (
+      'site61',
+      '{"brandPrimary":"#2563EB","pageBackground":null,"bodyText":null,"bodyLink":null,"sidebarBackground":null,"mutedText":null,"borderDivider":null,"containerBackground":null}'::jsonb,
+      'thm61_1'
+    );
+    COMMIT;
+    INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+      VALUES ('pub61_v3','site61','proj61','{"schema":"publication","version":3}'::jsonb,'{"brandPrimary":"#2563EB"}'::jsonb,'{}'::jsonb,'u61','pubm61');
+  `);
+  const outboxBefore61 = u61Query("SELECT count(*) FROM outbox_events;");
+  const auditBefore61 = u61Query("SELECT count(*) FROM core_change_audit;");
+  assert.equal(outboxBefore61, "1");
+  assert.equal(auditBefore61, "1");
+  apply61Upgrade(migrations);
+  apply61Upgrade(migrations);
+  assert.equal(u61Query("SELECT max(version) FROM schema_migrations;"), "61");
+  assert.equal(u61Query("SELECT count(*) FROM outbox_events;"), outboxBefore61);
+  assert.equal(
+    u61Query("SELECT count(*) FROM core_change_audit;"),
+    auditBefore61,
+  );
+  assert.equal(
+    u61Query(
+      `SELECT (appearance = '{}'::jsonb)
+          AND (overrides->>'brandPrimary' = '#2563EB')
+          AND (metadata_version = 'thm61_1')
+       FROM site_theme WHERE site_id='site61';`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u61Query(
+      `SELECT manifest = '{"schema":"publication","version":3}'::jsonb FROM publications WHERE id='pub61_v3';`,
+    ),
+    "t",
+  );
+  u61Query(`
+    UPDATE site_theme SET appearance = '{
+      "colorMode":"system",
+      "homeMode":"portal",
+      "contentWidth":"wide",
+      "brandSubtitle":"帮助中心",
+      "logoAssetId":"ast_logo_1",
+      "announcement":{"enabled":true,"text":"上线通知","linkLabel":"详情","linkUrl":"/en/changelog"},
+      "hero":{"title":"Welcome","quickTopics":[{"label":"Guide","url":"https://docs.example.test/guide"}]},
+      "headerLinks":[{"label":"Docs","url":"/en/docs"}],
+      "footer":{"copyright":"© 2026","columns":[{"title":"Resources","links":[{"label":"FAQ","url":"/en/faq"}]}]}
+    }'::jsonb WHERE site_id='site61';
+  `);
+  for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+    [
+      `UPDATE site_theme SET appearance = '{"customCss":"body{}"}'::jsonb WHERE site_id='site61';`,
+      /closed set/,
+    ],
+    [
+      `UPDATE site_theme SET appearance = '{"colorMode":"neon"}'::jsonb WHERE site_id='site61';`,
+      /Invalid Site appearance colorMode/,
+    ],
+    [
+      `UPDATE site_theme SET appearance = '{"headerLinks":[{"label":"XSS","url":"javascript:alert(1)"}]}'::jsonb WHERE site_id='site61';`,
+      /safe relative or http\(s\) URL/,
+    ],
+    [
+      `UPDATE site_theme SET overrides = '{"brandPrimary":"bad"}'::jsonb WHERE site_id='site61';`,
+      /null or a hex color/,
+    ],
+    [
+      `UPDATE site_theme SET overrides = '{"brandPrimary":null}'::jsonb WHERE site_id='site61';`,
+      /is required/,
+    ],
+  ])) {
+    assert.match(u61Query(sql, false), err);
+  }
+  console.log(
+    "PASS: 0060 -> 0061 upgrade adds site_theme.appearance='{}'::jsonb, preserves existing rows/overrides/publications with zero synthetic events, enforces closed appearance/8-token triggers, and supports idempotent replay.",
+  );
+
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retired product version schema, retained Asset/Snippet history with rotated Asset basis.`,
   );

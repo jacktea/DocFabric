@@ -626,6 +626,23 @@ export function createPublicationValidator() {
               ref.locale,
           );
     }
+    if (version >= 3 && manifest.theme?.appearance) {
+      for (const field of ["logo", "darkLogo", "favicon"]) {
+        const ref = manifest.theme.appearance[field];
+        if (!ref) continue;
+        const asset = assets.get(key(ref.assetId, ref.version));
+        if (!asset)
+          issue(
+            "/theme/appearance/" + field,
+            "theme appearance asset does not resolve an exact snapshot version",
+          );
+        else if (asset.resource.path !== ref.resourcePath)
+          issue(
+            "/theme/appearance/" + field + "/resourcePath",
+            "theme appearance asset resourcePath does not match snapshot asset",
+          );
+      }
+    }
     const complete = new Set(),
       visiting = new Set();
     /** @param {string} id */
@@ -799,6 +816,12 @@ export const v3FixtureFiles = [
   "packages/publication-schema/fixtures/v3/valid.json",
   "packages/publication-schema/fixtures/v3/invalid-product-version.json",
   "packages/publication-schema/fixtures/v3/invalid-product-version-object.json",
+  "packages/publication-schema/fixtures/v3/valid-appearance.json",
+  "packages/publication-schema/fixtures/v3/invalid-appearance-javascript-url.json",
+  "packages/publication-schema/fixtures/v3/invalid-appearance-header-links-limit.json",
+  "packages/publication-schema/fixtures/v3/invalid-appearance-missing-dark-token.json",
+  "packages/publication-schema/fixtures/v3/invalid-appearance-unknown-field.json",
+  "packages/publication-schema/fixtures/v3/invalid-appearance-dangling-asset.json",
 ];
 
 export function checkV3Fixtures() {
@@ -850,8 +873,38 @@ export function checkV3Fixtures() {
     "documentRef must have exactly one excerpt: related-hidden@en",
   );
 
+  const validAppearance = read(v3FixtureFiles[3]);
+  const validAppearanceBefore = structuredClone(validAppearance);
+  const validAppearanceResult = validator.validate(validAppearance);
+  assert.equal(
+    validAppearanceResult.verdict,
+    "valid",
+    JSON.stringify(validAppearanceResult.issues),
+  );
+  assert.deepEqual(validAppearance, validAppearanceBefore);
+
+  const appearanceRejections = /** @type {const} */ ([
+    [v3FixtureFiles[4], "/theme/appearance/headerLinks/0/url", "schema"],
+    [v3FixtureFiles[5], "/theme/appearance/headerLinks", "schema"],
+    [v3FixtureFiles[6], "/theme/darkTokens", "schema"],
+    [v3FixtureFiles[7], "/theme/appearance/customCss", "schema"],
+    [v3FixtureFiles[8], "/theme/appearance/logo", "snapshot"],
+  ]);
+  for (const [file, expectedPath, expectedCode] of appearanceRejections) {
+    const invalid = read(file);
+    const result = validator.validate(invalid);
+    assert.equal(result.verdict, "invalid", file);
+    assert(
+      result.issues.some(
+        (/** @type {any} */ issue) =>
+          issue.path === expectedPath && issue.code === expectedCode,
+      ),
+      `${file}: ${JSON.stringify(result.issues)}`,
+    );
+  }
+
   console.log(
-    "Publication V3: productVersion retired (null/object rejected), V3 excerpts closure enforced, V1/V2/V3 mixed read valid",
+    "Publication V3: productVersion retired (null/object rejected), V3 excerpts closure enforced, optional theme appearance/darkTokens positive/negative validated, V1/V2/V3 mixed read valid",
   );
 }
 

@@ -3059,10 +3059,13 @@ export interface components {
       preset: components["schemas"]["ThemePreset"];
       overrides: components["schemas"]["ThemeTokenOverrides"];
       effectiveTokens: components["schemas"]["ThemeTokenSet"];
+      darkTokens?: components["schemas"]["ThemeTokenSet"];
+      appearance?: components["schemas"]["SiteAppearance"];
       contrast: components["schemas"]["ThemeContrastCheck"][];
       activePublicationId: components["schemas"]["NullableId"];
       activeSnapshotNo?: number | null;
       activeTokens: components["schemas"]["ThemeTokenSet"] | null;
+      activeAppearance?: components["schemas"]["SiteAppearance"] | null;
       /** @constant */
       version: 2;
       activeBuildId: components["schemas"]["NullableId"];
@@ -5119,19 +5122,71 @@ export interface components {
       borderDivider: components["schemas"]["ThemeColor"];
       containerBackground: components["schemas"]["ThemeColor"];
     };
+    /** @enum {string} */
+    SiteColorMode: "light" | "dark" | "system";
+    /** @enum {string} */
+    SiteHomeMode: "portal" | "first-doc";
+    /** @enum {string} */
+    SiteContentWidth: "standard" | "wide";
+    SiteAppearanceLink: {
+      label: string;
+      url: string;
+    };
+    SiteAppearanceAnnouncement: {
+      enabled: boolean;
+      text: string;
+      linkLabel?: string | null;
+      linkUrl?: string | null;
+    };
+    SiteAppearanceHero: {
+      title?: string | null;
+      subtitle?: string | null;
+      cliCommand?: string | null;
+      quickTopics?: components["schemas"]["SiteAppearanceLink"][];
+    };
+    SiteAppearanceFooterColumn: {
+      title: string;
+      links: components["schemas"]["SiteAppearanceLink"][];
+    };
+    SiteAppearanceFooter: {
+      copyright?: string | null;
+      columns?: components["schemas"]["SiteAppearanceFooterColumn"][];
+    };
+    SiteAppearance: {
+      colorMode: components["schemas"]["SiteColorMode"];
+      homeMode: components["schemas"]["SiteHomeMode"];
+      contentWidth: components["schemas"]["SiteContentWidth"];
+      brandSubtitle?: string | null;
+      logoAssetId?: components["schemas"]["NullableId"];
+      darkLogoAssetId?: components["schemas"]["NullableId"];
+      faviconAssetId?: components["schemas"]["NullableId"];
+      announcement?: components["schemas"]["SiteAppearanceAnnouncement"] | null;
+      hero?: components["schemas"]["SiteAppearanceHero"] | null;
+      headerLinks?: components["schemas"]["SiteAppearanceLink"][];
+      footer?: components["schemas"]["SiteAppearanceFooter"] | null;
+    };
     ReplaceSiteTheme: {
-      overrides: components["schemas"]["ThemeTokenOverrides"];
+      presetKey?: string;
+      overrides?: components["schemas"]["ThemeTokenOverrides"];
+      appearance?: components["schemas"]["SiteAppearance"];
     };
     SiteTheme: {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
+      presetKey?: string;
       overrides: components["schemas"]["ThemeTokenOverrides"];
+      appearance?: components["schemas"]["SiteAppearance"];
     };
     ThemePreset: {
       key: string;
       label: string;
+      description?: string;
       recognized: boolean;
       tokens: components["schemas"]["ThemeTokenSet"];
+      lightTokens?: components["schemas"]["ThemeTokenSet"];
+      darkTokens?: components["schemas"]["ThemeTokenSet"];
+      recommendedHomeMode?: components["schemas"]["SiteHomeMode"];
+      recommendedWidth?: components["schemas"]["SiteContentWidth"];
     };
     /** @enum {string} */
     ThemeContrastLevel: "ok" | "warn" | "fail";
@@ -5147,10 +5202,13 @@ export interface components {
       preset: components["schemas"]["ThemePreset"];
       overrides: components["schemas"]["ThemeTokenOverrides"];
       effectiveTokens: components["schemas"]["ThemeTokenSet"];
+      darkTokens?: components["schemas"]["ThemeTokenSet"];
+      appearance?: components["schemas"]["SiteAppearance"];
       contrast: components["schemas"]["ThemeContrastCheck"][];
       activePublicationId: components["schemas"]["NullableId"];
       activeSnapshotNo?: number | null;
       activeTokens: components["schemas"]["ThemeTokenSet"] | null;
+      activeAppearance?: components["schemas"]["SiteAppearance"] | null;
     };
     SearchUnavailableProblem: {
       /** @constant */

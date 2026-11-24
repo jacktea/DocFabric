@@ -264,7 +264,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-24 P3-E10 站点模板体系、受控外观与读者端阅读体验升级
 
-`P3-T038`～`P3-T043` 于 2026-11-24 立项登记，`P3-T038` 为 `Ready`（待认领开工），`P3-T039`～`P3-T043` 为 `Planned`。按 [ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md) 落实 5 套双模式预设模板、受控外观 `SiteAppearance`、可折叠文档树（Folder 仅折叠 / 父文档可打开可折叠）与 4 项阅读交互；[Spec](../design/site-templates-spec.md) · [实施计划](../plans/site-templates-plan.md) · [首项交接](handoffs/P3-T038-next-session.md)
+`P3-T038`～`P3-T043` 于 2026-11-24 立项登记，`P3-T038` 已 Done / `self_review_passed`（OpenAPI `0.81.0` / Publication V3 外观扩展 / 迁移 `0061`，证据 [P3-T038](evidence/P3-T038.md)），开放 `P3-T039`、`P3-T040`（`P3-T039`～`P3-T043` 仍为 `Planned` 待授权开工）。按 [ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md) 落实 5 套双模式预设模板、受控外观 `SiteAppearance`、可折叠文档树（Folder 仅折叠 / 父文档可打开可折叠）与 4 项阅读交互；[Spec](../design/site-templates-spec.md) · [实施计划](../plans/site-templates-plan.md) · [首项交接](handoffs/P3-T038-next-session.md)
 
 | Issue | Depends on |
 | --- | --- |

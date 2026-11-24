@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.80.0
+  version: 0.81.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -86,8 +86,12 @@ info:
     and navigation nodes. P2-T080 (ADR-057) retires project-level product versions, product
     version metadata across Project/Document/FAQ/API/Site/Search/Publication
     summaries, and upgrades Publication manifests to V3 (historical V1/V2
-    remain readable). See
-    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057
+    remains readable). P3-T038 (ADR-058) additively extends ThemePreset with
+    lightTokens, darkTokens, recommendedHomeMode, recommendedWidth and
+    description while keeping tokens, and extends SiteTheme, ReplaceSiteTheme,
+    SiteThemeResolution and SiteThemeResolutionV2 with controlled SiteAppearance
+    and darkTokens without breaking overrides-only callers. See
+    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -8846,6 +8850,8 @@ components:
             "preset": { "$ref": "#/components/schemas/ThemePreset" },
             "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
             "effectiveTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "darkTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "appearance": { "$ref": "#/components/schemas/SiteAppearance" },
             "contrast":
               {
                 "type": "array",
@@ -8859,6 +8865,14 @@ components:
                 "anyOf":
                   [
                     { "$ref": "#/components/schemas/ThemeTokenSet" },
+                    { "type": "null" },
+                  ],
+              },
+            "activeAppearance":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteAppearance" },
                     { "type": "null" },
                   ],
               },
@@ -13910,14 +13924,188 @@ components:
               { "$ref": "#/components/schemas/ThemeColor" },
           },
       }
+    SiteColorMode: { "type": "string", "enum": ["light", "dark", "system"] }
+    SiteHomeMode: { "type": "string", "enum": ["portal", "first-doc"] }
+    SiteContentWidth: { "type": "string", "enum": ["standard", "wide"] }
+    SiteAppearanceLink:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "url"],
+        "properties":
+          {
+            "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+            "url":
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "^(?:/$|/[^/\\s\\u0000-\\u001f\\u007f<>\"\\\\][^\\s\\u0000-\\u001f\\u007f<>\"\\\\]*|https?://[^\\s\\u0000-\\u001f\\u007f<>\"\\\\]+)$",
+              },
+          },
+      }
+    SiteAppearanceAnnouncement:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "text"],
+        "properties":
+          {
+            "enabled": { "type": "boolean" },
+            "text": { "type": "string", "maxLength": 160 },
+            "linkLabel":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 40 }, { "type": "null" }],
+              },
+            "linkUrl":
+              {
+                "anyOf":
+                  [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2048,
+                      "pattern": "^(?:/$|/[^/\\s\\u0000-\\u001f\\u007f<>\"\\\\][^\\s\\u0000-\\u001f\\u007f<>\"\\\\]*|https?://[^\\s\\u0000-\\u001f\\u007f<>\"\\\\]+)$",
+                    },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
+    SiteAppearanceHero:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties":
+          {
+            "title":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 100 }, { "type": "null" }],
+              },
+            "subtitle":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 240 }, { "type": "null" }],
+              },
+            "cliCommand":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 160 }, { "type": "null" }],
+              },
+            "quickTopics":
+              {
+                "type": "array",
+                "maxItems": 6,
+                "items": { "$ref": "#/components/schemas/SiteAppearanceLink" },
+              },
+          },
+      }
+    SiteAppearanceFooterColumn:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "links"],
+        "properties":
+          {
+            "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+            "links":
+              {
+                "type": "array",
+                "maxItems": 6,
+                "items": { "$ref": "#/components/schemas/SiteAppearanceLink" },
+              },
+          },
+      }
+    SiteAppearanceFooter:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties":
+          {
+            "copyright":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 160 }, { "type": "null" }],
+              },
+            "columns":
+              {
+                "type": "array",
+                "maxItems": 2,
+                "items":
+                  { "$ref": "#/components/schemas/SiteAppearanceFooterColumn" },
+              },
+          },
+      }
+    SiteAppearance:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["colorMode", "homeMode", "contentWidth"],
+        "properties":
+          {
+            "colorMode": { "$ref": "#/components/schemas/SiteColorMode" },
+            "homeMode": { "$ref": "#/components/schemas/SiteHomeMode" },
+            "contentWidth": { "$ref": "#/components/schemas/SiteContentWidth" },
+            "brandSubtitle":
+              {
+                "anyOf":
+                  [{ "type": "string", "maxLength": 60 }, { "type": "null" }],
+              },
+            "logoAssetId": { "$ref": "#/components/schemas/NullableId" },
+            "darkLogoAssetId": { "$ref": "#/components/schemas/NullableId" },
+            "faviconAssetId": { "$ref": "#/components/schemas/NullableId" },
+            "announcement":
+              {
+                "anyOf":
+                  [
+                    {
+                      "$ref": "#/components/schemas/SiteAppearanceAnnouncement",
+                    },
+                    { "type": "null" },
+                  ],
+              },
+            "hero":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteAppearanceHero" },
+                    { "type": "null" },
+                  ],
+              },
+            "headerLinks":
+              {
+                "type": "array",
+                "maxItems": 5,
+                "items": { "$ref": "#/components/schemas/SiteAppearanceLink" },
+              },
+            "footer":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteAppearanceFooter" },
+                    { "type": "null" },
+                  ],
+              },
+          },
+      }
     ReplaceSiteTheme:
       {
         "type": "object",
         "additionalProperties": false,
-        "required": ["overrides"],
+        "minProperties": 1,
         "properties":
           {
+            "presetKey":
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+              },
             "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+            "appearance": { "$ref": "#/components/schemas/SiteAppearance" },
           },
       }
     SiteTheme:
@@ -13929,7 +14117,15 @@ components:
           {
             "siteId": { "$ref": "#/components/schemas/Id" },
             "projectId": { "$ref": "#/components/schemas/Id" },
+            "presetKey":
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+              },
             "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
+            "appearance": { "$ref": "#/components/schemas/SiteAppearance" },
           },
       }
     ThemePreset:
@@ -13941,8 +14137,15 @@ components:
           {
             "key": { "type": "string", "minLength": 1, "maxLength": 64 },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "description": { "type": "string", "maxLength": 500 },
             "recognized": { "type": "boolean" },
             "tokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "lightTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "darkTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "recommendedHomeMode":
+              { "$ref": "#/components/schemas/SiteHomeMode" },
+            "recommendedWidth":
+              { "$ref": "#/components/schemas/SiteContentWidth" },
           },
       }
     ThemeContrastLevel: { "enum": ["ok", "warn", "fail"], "type": "string" }
@@ -13981,6 +14184,8 @@ components:
             "preset": { "$ref": "#/components/schemas/ThemePreset" },
             "overrides": { "$ref": "#/components/schemas/ThemeTokenOverrides" },
             "effectiveTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "darkTokens": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "appearance": { "$ref": "#/components/schemas/SiteAppearance" },
             "contrast":
               {
                 "type": "array",
@@ -13994,6 +14199,14 @@ components:
                 "anyOf":
                   [
                     { "$ref": "#/components/schemas/ThemeTokenSet" },
+                    { "type": "null" },
+                  ],
+              },
+            "activeAppearance":
+              {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteAppearance" },
                     { "type": "null" },
                   ],
               },

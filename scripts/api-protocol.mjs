@@ -236,6 +236,15 @@ export function checkResponseSemantics(operation, status, input) {
           "active theme buildNo must pair with build pointer",
         );
       }
+      if (
+        body.activeAppearance !== undefined &&
+        body.activePublicationId === null
+      ) {
+        fail(
+          body.activeAppearance === null,
+          "active appearance requires an active publication",
+        );
+      }
     }
     if (operation === "getSpaceTree") {
       fail(
@@ -666,7 +675,14 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       errors.push("Site navigation mismatch");
     if (
       operationId === "replaceSiteTheme" &&
-      canonical(body.overrides) !== canonical(request.body?.overrides)
+      ((request.body?.overrides !== undefined &&
+        canonical(body.overrides) !== canonical(request.body.overrides)) ||
+        (request.body?.presetKey !== undefined &&
+          body.presetKey !== undefined &&
+          body.presetKey !== request.body.presetKey) ||
+        (request.body?.appearance !== undefined &&
+          body.appearance !== undefined &&
+          canonical(body.appearance) !== canonical(request.body.appearance)))
     )
       errors.push("Site theme mismatch");
     if (
