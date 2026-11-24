@@ -10,6 +10,8 @@ import (
 	"reflect"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
 )
 
 // Activation compares exact immutable candidates. It does not run source resolution
@@ -457,6 +459,83 @@ recordOutcome:
 	_, err = tx.Exec(ctx, `UPDATE publication_build_intents SET status=$2 WHERE id=$1`, build, outcome)
 	return err
 }
+func activeAppearanceFromManifest(raw []byte) coreapi.SiteAppearance {
+	var envelope struct {
+		Theme struct {
+			Name       string `json:"name"`
+			PresetKey  string `json:"presetKey"`
+			Appearance *struct {
+				ColorMode     coreapi.SiteColorMode     `json:"colorMode"`
+				HomeMode      coreapi.SiteHomeMode      `json:"homeMode"`
+				ContentWidth  coreapi.SiteContentWidth  `json:"contentWidth"`
+				BrandSubtitle nullable.Nullable[string] `json:"brandSubtitle"`
+				Logo          *struct {
+					AssetId string `json:"assetId"`
+				} `json:"logo"`
+				DarkLogo *struct {
+					AssetId string `json:"assetId"`
+				} `json:"darkLogo"`
+				Favicon *struct {
+					AssetId string `json:"assetId"`
+				} `json:"favicon"`
+				Announcement nullable.Nullable[coreapi.SiteAppearanceAnnouncement] `json:"announcement"`
+				Hero         nullable.Nullable[coreapi.SiteAppearanceHero]         `json:"hero"`
+				HeaderLinks  *[]coreapi.SiteAppearanceLink                         `json:"headerLinks"`
+				Footer       nullable.Nullable[coreapi.SiteAppearanceFooter]       `json:"footer"`
+			} `json:"appearance"`
+		} `json:"theme"`
+	}
+	if json.Unmarshal(raw, &envelope) != nil {
+		return defaultSiteAppearance("help-center")
+	}
+	presetKey := envelope.Theme.PresetKey
+	if presetKey == "" {
+		presetKey = envelope.Theme.Name
+	}
+	if presetKey == "" {
+		presetKey = "help-center"
+	}
+	out := defaultSiteAppearance(presetKey)
+	if envelope.Theme.Appearance == nil {
+		return out
+	}
+	a := envelope.Theme.Appearance
+	if a.ColorMode != "" {
+		out.ColorMode = a.ColorMode
+	}
+	if a.HomeMode != "" {
+		out.HomeMode = a.HomeMode
+	}
+	if a.ContentWidth != "" {
+		out.ContentWidth = a.ContentWidth
+	}
+	if a.BrandSubtitle.IsSpecified() {
+		out.BrandSubtitle = a.BrandSubtitle
+	}
+	if a.Logo != nil && a.Logo.AssetId != "" {
+		out.LogoAssetId = nullable.NewNullableWithValue(a.Logo.AssetId)
+	}
+	if a.DarkLogo != nil && a.DarkLogo.AssetId != "" {
+		out.DarkLogoAssetId = nullable.NewNullableWithValue(a.DarkLogo.AssetId)
+	}
+	if a.Favicon != nil && a.Favicon.AssetId != "" {
+		out.FaviconAssetId = nullable.NewNullableWithValue(a.Favicon.AssetId)
+	}
+	if a.Announcement.IsSpecified() {
+		out.Announcement = a.Announcement
+	}
+	if a.Hero.IsSpecified() {
+		out.Hero = a.Hero
+	}
+	if a.HeaderLinks != nil {
+		out.HeaderLinks = a.HeaderLinks
+	}
+	if a.Footer.IsSpecified() {
+		out.Footer = a.Footer
+	}
+	return out
+}
+
 func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, error) {
 	response, err := s.siteThemeResolution(site)
 	if err != nil || response.status >= 400 {
@@ -475,6 +554,7 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 	v["activeBuildId"] = nil
 	v["activeSnapshotNo"] = nil
 	v["activeBuildNo"] = nil
+	v["activeAppearance"] = nil
 	if h.publication != "" {
 		if h.build == "" {
 			return problem("STORAGE_UNAVAILABLE"), nil
@@ -488,6 +568,7 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 			return nil, err
 		}
 		v["activeTokens"] = json.RawMessage(row.theme)
+		v["activeAppearance"] = activeAppearanceFromManifest(row.manifest)
 		v["activeBuildId"] = h.build
 		v["activeSnapshotNo"] = row.snapshotNo
 		v["activeBuildNo"] = buildNo

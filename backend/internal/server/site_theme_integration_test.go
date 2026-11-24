@@ -219,15 +219,22 @@ func TestSiteThemeIntegration(t *testing.T) {
 			t.Fatal("template-initialized preset must resolve from the catalog", preset)
 		}
 		presetTokens := preset["tokens"].(map[string]any)
-		if presetTokens["brandPrimary"] != "#4338CA" || presetTokens["bodyLink"] != "#4338CA" || presetTokens["pageBackground"] != "#FFFFFF" {
-			t.Fatal("preset defaults are the frozen baseline", presetTokens)
+		if presetTokens["brandPrimary"] != "#2563EB" || presetTokens["bodyLink"] != "#2563EB" || presetTokens["pageBackground"] != "#FFFFFF" {
+			t.Fatal("help-center preset defaults must match WCAG AA lightTokens", presetTokens)
+		}
+		if preset["lightTokens"] == nil || preset["darkTokens"] == nil || preset["recommendedHomeMode"] != "portal" || preset["recommendedWidth"] != "standard" {
+			t.Fatal("preset must expose dual-mode tokens and recommendations", preset)
 		}
 		effective := r.body["effectiveTokens"].(map[string]any)
 		if effective["brandPrimary"] != "#7C3AED" || effective["bodyLink"] != "#7C3AED" {
 			t.Fatal("unset bodyLink must follow the effective brand primary", effective)
 		}
-		if effective["mutedText"] != "#CBD5E1" || effective["bodyText"] != "#1E293B" || effective["sidebarBackground"] != "#F8FAFC" {
+		if effective["mutedText"] != "#CBD5E1" || effective["bodyText"] != "#0F172A" || effective["sidebarBackground"] != "#F8FAFC" {
 			t.Fatal("effective tokens merge overrides over preset defaults", effective)
+		}
+		dark := r.body["darkTokens"].(map[string]any)
+		if dark["pageBackground"] != "#0B0F17" || dark["brandPrimary"] == nil {
+			t.Fatal("darkTokens must resolve from template dark palette", dark)
 		}
 		checks := map[string]map[string]any{}
 		for _, raw := range r.body["contrast"].([]any) {
@@ -238,11 +245,11 @@ func TestSiteThemeIntegration(t *testing.T) {
 			t.Fatal("fixed six contrast pairs", r.body["contrast"])
 		}
 		expect := map[string][2]any{
-			"bodyText/pageBackground":     {14.63, "ok"},
+			"bodyText/pageBackground":     {17.85, "ok"},
 			"bodyLink/pageBackground":     {5.7, "ok"},
 			"mutedText/pageBackground":    {1.48, "fail"},
 			"brandPrimary/pageBackground": {5.7, "ok"},
-			"bodyText/sidebarBackground":  {13.98, "ok"},
+			"bodyText/sidebarBackground":  {17.06, "ok"},
 			"mutedText/sidebarBackground": {1.42, "fail"},
 		}
 		for pair, values := range expect {
@@ -251,7 +258,7 @@ func TestSiteThemeIntegration(t *testing.T) {
 				t.Fatalf("%s: want %v got %v", pair, values, c)
 			}
 		}
-		if r.body["activePublicationId"] != nil || r.body["activeTokens"] != nil {
+		if r.body["activePublicationId"] != nil || r.body["activeTokens"] != nil || r.body["activeAppearance"] != nil {
 			t.Fatal("no activation baseline exists before publication snapshots", r.body)
 		}
 		// Contrast is advisory: a failing pair never blocks the draft save.
@@ -261,7 +268,7 @@ func TestSiteThemeIntegration(t *testing.T) {
 		r = request("GET", path+"/theme/resolution", "thown", nil, nil)
 		want(r, 200, "")
 		effective = r.body["effectiveTokens"].(map[string]any)
-		if effective["bodyLink"] != "#4338CA" || effective["brandPrimary"] != "#4338CA" {
+		if effective["bodyLink"] != "#2563EB" || effective["brandPrimary"] != "#2563EB" {
 			t.Fatal("clearing the brand override restores the preset default and the follow rule", effective)
 		}
 		// An unrecognized preset key (the draft field is pattern-validated only)

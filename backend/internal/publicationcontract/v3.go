@@ -5,8 +5,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
@@ -81,8 +83,16 @@ func ValidateV3(raw []byte, files map[string][]byte) error {
 		snippetKeys[snippetKey(text(entry["snippetId"]), number(entry["revision"]), text(entry["locale"]))] = true
 	}
 	assetKeys := map[string]bool{}
+	assetPaths := map[string]string{}
 	for _, entry := range assets {
-		assetKeys[text(entry["assetId"])+"/"+strconv.FormatInt(number(entry["version"]), 10)] = true
+		key := text(entry["assetId"]) + "/" + strconv.FormatInt(number(entry["version"]), 10)
+		assetKeys[key] = true
+		if res := object(entry["resource"]); res != nil {
+			assetPaths[key] = text(res["path"])
+		}
+	}
+	if err := validateV3Theme(object(manifest["theme"]), assetPaths); err != nil {
+		return err
 	}
 	apiKeys := map[string]bool{}
 	for _, entry := range apis {
@@ -438,4 +448,281 @@ func isSHA256Hex(value string) bool {
 		}
 	}
 	return true
+}
+
+var (
+	v3HexColorPattern      = regexp.MustCompile(`^#[A-Fa-f0-9]{6}$`)
+	v3IDPattern            = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
+	v3PresetKeyPattern     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
+	v3ResourcePathPattern  = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$`)
+	v3AppearanceURLPattern = regexp.MustCompile(`^(?:/$|/[^/\s\x00-\x1f\x7f<>"\\][^\s\x00-\x1f\x7f<>"\\]*|https?://[^\s\x00-\x1f\x7f<>"\\]+)$`)
+)
+
+var v3ThemeKeys = map[string]bool{
+	"name": true, "presetKey": true, "tokens": true, "darkTokens": true, "appearance": true,
+}
+
+var v3ThemeTokenKeys = []string{
+	"brandPrimary", "pageBackground", "bodyText", "bodyLink",
+	"sidebarBackground", "mutedText", "borderDivider", "containerBackground",
+}
+
+var v3AppearanceKeys = map[string]bool{
+	"colorMode": true, "homeMode": true, "contentWidth": true, "brandSubtitle": true,
+	"logo": true, "darkLogo": true, "favicon": true,
+	"announcement": true, "hero": true, "headerLinks": true, "footer": true,
+}
+
+func validateV3ClosedKeys(obj map[string]any, allowed map[string]bool, label string) error {
+	for k := range obj {
+		if !allowed[k] {
+			return fmt.Errorf("%s contains unexpected field %q", label, k)
+		}
+	}
+	return nil
+}
+
+func validateV3SafeURL(raw string, label string) error {
+	if n := utf8.RuneCountInString(raw); n < 1 || n > 2048 || !v3AppearanceURLPattern.MatchString(raw) {
+		return fmt.Errorf("%s has unsafe or malformed URL", label)
+	}
+	return nil
+}
+
+func validateV3AppearanceLinks(raw any, maxCount int, label string) error {
+	items, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s must be an array", label)
+	}
+	if len(items) > maxCount {
+		return fmt.Errorf("%s exceeds maximum length of %d", label, maxCount)
+	}
+	allowed := map[string]bool{"label": true, "url": true}
+	for i, item := range items {
+		obj, ok := item.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s[%d] must be an object", label, i)
+		}
+		if err := validateV3ClosedKeys(obj, allowed, fmt.Sprintf("%s[%d]", label, i)); err != nil {
+			return err
+		}
+		lbl, ok := obj["label"].(string)
+		if !ok || utf8.RuneCountInString(lbl) < 1 || utf8.RuneCountInString(lbl) > 40 {
+			return fmt.Errorf("%s[%d].label must be 1..40 characters", label, i)
+		}
+		u, ok := obj["url"].(string)
+		if !ok {
+			return fmt.Errorf("%s[%d].url must be a string", label, i)
+		}
+		if err := validateV3SafeURL(u, fmt.Sprintf("%s[%d].url", label, i)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateV3OptionalString(obj map[string]any, key string, maxRunes int, label string) error {
+	val, present := obj[key]
+	if !present || val == nil {
+		return nil
+	}
+	s, ok := val.(string)
+	if !ok || utf8.RuneCountInString(s) > maxRunes {
+		return fmt.Errorf("%s must be null or <= %d characters", label, maxRunes)
+	}
+	return nil
+}
+
+func validateV3Theme(theme map[string]any, assetPaths map[string]string) error {
+	if theme == nil {
+		return fmt.Errorf("publication V3 manifest has invalid theme")
+	}
+	if err := validateV3ClosedKeys(theme, v3ThemeKeys, "theme"); err != nil {
+		return err
+	}
+	if text(theme["name"]) == "" {
+		return fmt.Errorf("theme.name must be a non-empty string")
+	}
+	if rawPK, hasPK := theme["presetKey"]; hasPK {
+		pk, ok := rawPK.(string)
+		if !ok || !v3PresetKeyPattern.MatchString(pk) {
+			return fmt.Errorf("theme.presetKey is invalid")
+		}
+	}
+	tokens := object(theme["tokens"])
+	if tokens == nil {
+		return fmt.Errorf("theme.tokens must be an object")
+	}
+	if err := validateV3ClosedKeys(tokens, map[string]bool{
+		"primaryColor": true, "backgroundColor": true, "textColor": true, "fontFamily": true,
+	}, "theme.tokens"); err != nil {
+		return err
+	}
+	for _, ck := range []string{"primaryColor", "backgroundColor", "textColor"} {
+		if !v3HexColorPattern.MatchString(text(tokens[ck])) {
+			return fmt.Errorf("theme.tokens.%s must be a 6-digit hex color", ck)
+		}
+	}
+	ff := text(tokens["fontFamily"])
+	if ff != "system-sans" && ff != "system-serif" && ff != "monospace" {
+		return fmt.Errorf("theme.tokens.fontFamily is invalid")
+	}
+	if rawDark, hasDark := theme["darkTokens"]; hasDark {
+		dark := object(rawDark)
+		if dark == nil {
+			return fmt.Errorf("theme.darkTokens must be an object")
+		}
+		allowedDark := make(map[string]bool, len(v3ThemeTokenKeys))
+		for _, k := range v3ThemeTokenKeys {
+			allowedDark[k] = true
+		}
+		if err := validateV3ClosedKeys(dark, allowedDark, "theme.darkTokens"); err != nil {
+			return err
+		}
+		for _, k := range v3ThemeTokenKeys {
+			if !v3HexColorPattern.MatchString(text(dark[k])) {
+				return fmt.Errorf("theme.darkTokens.%s must be a 6-digit hex color", k)
+			}
+		}
+	}
+	rawApp, hasApp := theme["appearance"]
+	if !hasApp {
+		return nil
+	}
+	app := object(rawApp)
+	if app == nil {
+		return fmt.Errorf("theme.appearance must be an object")
+	}
+	if err := validateV3ClosedKeys(app, v3AppearanceKeys, "theme.appearance"); err != nil {
+		return err
+	}
+	cm := text(app["colorMode"])
+	if cm != "light" && cm != "dark" && cm != "system" {
+		return fmt.Errorf("theme.appearance.colorMode is invalid")
+	}
+	hm := text(app["homeMode"])
+	if hm != "portal" && hm != "first-doc" {
+		return fmt.Errorf("theme.appearance.homeMode is invalid")
+	}
+	cw := text(app["contentWidth"])
+	if cw != "standard" && cw != "wide" {
+		return fmt.Errorf("theme.appearance.contentWidth is invalid")
+	}
+	if err := validateV3OptionalString(app, "brandSubtitle", 60, "theme.appearance.brandSubtitle"); err != nil {
+		return err
+	}
+	for _, slot := range []string{"logo", "darkLogo", "favicon"} {
+		rawRef, present := app[slot]
+		if !present || rawRef == nil {
+			continue
+		}
+		ref := object(rawRef)
+		if ref == nil {
+			return fmt.Errorf("theme.appearance.%s must be an object or null", slot)
+		}
+		if err := validateV3ClosedKeys(ref, map[string]bool{"assetId": true, "version": true, "resourcePath": true}, "theme.appearance."+slot); err != nil {
+			return err
+		}
+		aid := text(ref["assetId"])
+		ver := number(ref["version"])
+		rp := text(ref["resourcePath"])
+		if !v3IDPattern.MatchString(aid) || ver < 1 || !v3ResourcePathPattern.MatchString(rp) {
+			return fmt.Errorf("theme.appearance.%s has invalid asset reference", slot)
+		}
+		expectedPath, ok := assetPaths[aid+"/"+strconv.FormatInt(ver, 10)]
+		if !ok || expectedPath != rp {
+			return fmt.Errorf("theme.appearance.%s does not resolve an exact snapshot asset version", slot)
+		}
+	}
+	if rawAnn, present := app["announcement"]; present && rawAnn != nil {
+		ann := object(rawAnn)
+		if ann == nil {
+			return fmt.Errorf("theme.appearance.announcement must be an object or null")
+		}
+		if err := validateV3ClosedKeys(ann, map[string]bool{"enabled": true, "text": true, "linkLabel": true, "linkUrl": true}, "theme.appearance.announcement"); err != nil {
+			return err
+		}
+		if _, ok := ann["enabled"].(bool); !ok {
+			return fmt.Errorf("theme.appearance.announcement.enabled must be a boolean")
+		}
+		txt, ok := ann["text"].(string)
+		if !ok || utf8.RuneCountInString(txt) > 160 {
+			return fmt.Errorf("theme.appearance.announcement.text must be <= 160 characters")
+		}
+		if err := validateV3OptionalString(ann, "linkLabel", 40, "theme.appearance.announcement.linkLabel"); err != nil {
+			return err
+		}
+		if rawURL, hasURL := ann["linkUrl"]; hasURL && rawURL != nil {
+			u, ok := rawURL.(string)
+			if !ok {
+				return fmt.Errorf("theme.appearance.announcement.linkUrl must be a string or null")
+			}
+			if err := validateV3SafeURL(u, "theme.appearance.announcement.linkUrl"); err != nil {
+				return err
+			}
+		}
+	}
+	if rawHero, present := app["hero"]; present && rawHero != nil {
+		hero := object(rawHero)
+		if hero == nil {
+			return fmt.Errorf("theme.appearance.hero must be an object or null")
+		}
+		if err := validateV3ClosedKeys(hero, map[string]bool{"title": true, "subtitle": true, "cliCommand": true, "quickTopics": true}, "theme.appearance.hero"); err != nil {
+			return err
+		}
+		if err := validateV3OptionalString(hero, "title", 100, "theme.appearance.hero.title"); err != nil {
+			return err
+		}
+		if err := validateV3OptionalString(hero, "subtitle", 240, "theme.appearance.hero.subtitle"); err != nil {
+			return err
+		}
+		if err := validateV3OptionalString(hero, "cliCommand", 160, "theme.appearance.hero.cliCommand"); err != nil {
+			return err
+		}
+		if rawQT, hasQT := hero["quickTopics"]; hasQT {
+			if err := validateV3AppearanceLinks(rawQT, 6, "theme.appearance.hero.quickTopics"); err != nil {
+				return err
+			}
+		}
+	}
+	if rawHL, present := app["headerLinks"]; present {
+		if err := validateV3AppearanceLinks(rawHL, 5, "theme.appearance.headerLinks"); err != nil {
+			return err
+		}
+	}
+	if rawFooter, present := app["footer"]; present && rawFooter != nil {
+		footer := object(rawFooter)
+		if footer == nil {
+			return fmt.Errorf("theme.appearance.footer must be an object or null")
+		}
+		if err := validateV3ClosedKeys(footer, map[string]bool{"copyright": true, "columns": true}, "theme.appearance.footer"); err != nil {
+			return err
+		}
+		if err := validateV3OptionalString(footer, "copyright", 160, "theme.appearance.footer.copyright"); err != nil {
+			return err
+		}
+		if rawCols, hasCols := footer["columns"]; hasCols {
+			cols, ok := rawCols.([]any)
+			if !ok || len(cols) > 2 {
+				return fmt.Errorf("theme.appearance.footer.columns must be an array of at most 2 items")
+			}
+			for i, colItem := range cols {
+				col, ok := colItem.(map[string]any)
+				if !ok {
+					return fmt.Errorf("theme.appearance.footer.columns[%d] must be an object", i)
+				}
+				if err := validateV3ClosedKeys(col, map[string]bool{"title": true, "links": true}, fmt.Sprintf("theme.appearance.footer.columns[%d]", i)); err != nil {
+					return err
+				}
+				title, ok := col["title"].(string)
+				if !ok || utf8.RuneCountInString(title) < 1 || utf8.RuneCountInString(title) > 40 {
+					return fmt.Errorf("theme.appearance.footer.columns[%d].title must be 1..40 characters", i)
+				}
+				if err := validateV3AppearanceLinks(col["links"], 6, fmt.Sprintf("theme.appearance.footer.columns[%d].links", i)); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }

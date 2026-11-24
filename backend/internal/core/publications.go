@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"sort"
 	"strconv"
@@ -459,6 +460,7 @@ var assetResourceExt = map[string]string{
 	"image/gif":       "gif",
 	"image/svg+xml":   "svg",
 	"image/webp":      "webp",
+	"image/x-icon":    "ico",
 	"application/pdf": "pdf",
 }
 
@@ -1277,6 +1279,11 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 
+	manifestTheme, themeRow, err := s.publicationTheme(id, project, draft, assets)
+	if err != nil {
+		return nil, err
+	}
+
 	manifestAssets := []map[string]any{}
 	assetNames := make([]string, 0, len(assets))
 	for assetId := range assets {
@@ -1290,11 +1297,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			"resource":       map[string]any{"path": assetResourcePath(assetId, pin.version, pin.mediaType), "sha256": pin.sha256, "mediaType": pin.mediaType},
 			"defaultAltText": pin.altDefault,
 		})
-	}
-
-	manifestTheme, themeRow, err := s.publicationTheme(id, draft)
-	if err != nil {
-		return nil, err
 	}
 	hiddenList := []map[string]any{}
 	for _, target := range targets {
@@ -1412,29 +1414,192 @@ func targetKeys(targets []string) []string {
 	return keys
 }
 
-// publicationTheme lowers the stored eight-token draft overrides into the V1
-// manifest subset (with the fixed sans baseline) and returns the frozen full
-// effective set for the activation baseline column.
-func (s *projectSession) publicationTheme(site string, draft coreapi.SiteDraft) (map[string]any, []byte, error) {
+func (s *projectSession) freezeAppearanceAsset(site, project, field string, ref nullable.Nullable[string], assets map[string]*assetPin) (map[string]any, error) {
+	if ref.IsNull() {
+		return nil, nil
+	}
+	assetID, err := ref.Get()
+	if err != nil || assetID == "" {
+		return nil, nil
+	}
+	var retired bool
+	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM asset_cleanup_candidates WHERE asset_id=$1 AND retired_at IS NOT NULL)`, assetID).Scan(&retired)
+	if err != nil {
+		return nil, err
+	}
+	if retired {
+		slog.Default().Warn("omitting retired appearance asset from publication snapshot", "site_id", site, "field", field)
+		return nil, nil
+	}
+	pin := assets[assetID]
+	if pin == nil {
+		var alt string
+		var version int64
+		var mediaType, sha string
+		err := s.tx.QueryRow(s.ctx, `SELECT a.default_alt_text,v.version,v.media_type,v.sha256 FROM assets a
+			JOIN asset_versions v ON v.asset_id=a.id
+			WHERE a.id=$1 AND a.project_id=$2
+			ORDER BY v.version DESC LIMIT 1`, assetID, project).Scan(&alt, &version, &mediaType, &sha)
+		if errors.Is(err, pgx.ErrNoRows) {
+			slog.Default().Warn("omitting unavailable appearance asset from publication snapshot", "site_id", site, "field", field)
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !safeAppearanceImageMediaTypes[mediaType] {
+			slog.Default().Warn("omitting non-image appearance asset from publication snapshot", "site_id", site, "field", field)
+			return nil, nil
+		}
+		pin = &assetPin{version: version, mediaType: mediaType, sha256: sha, altDefault: alt}
+		assets[assetID] = pin
+	} else if !safeAppearanceImageMediaTypes[pin.mediaType] {
+		slog.Default().Warn("omitting non-image appearance asset from publication snapshot", "site_id", site, "field", field)
+		return nil, nil
+	}
+	return map[string]any{
+		"assetId":      assetID,
+		"version":      pin.version,
+		"resourcePath": assetResourcePath(assetID, pin.version, pin.mediaType),
+	}, nil
+}
+
+func manifestAppearanceLinks(links []coreapi.SiteAppearanceLink) []map[string]any {
+	out := make([]map[string]any, 0, len(links))
+	for _, item := range links {
+		out = append(out, map[string]any{"label": item.Label, "url": item.Url})
+	}
+	return out
+}
+
+// publicationTheme resolves draft overrides, dual-mode template tokens, and
+// controlled appearance (including exact-version branding asset freezing) into
+// the V3 manifest theme node, while keeping effective_theme as the exact
+// eight-token set for the activation baseline.
+func (s *projectSession) publicationTheme(site, project string, draft coreapi.SiteDraft, assets map[string]*assetPin) (map[string]any, []byte, error) {
 	row, err := s.loadSiteTheme(site, true)
 	if err != nil {
 		return nil, nil, err
 	}
 	overrides := emptyThemeOverrides()
-	if len(row.body) > 2 {
-		if e := json.Unmarshal(row.body, &overrides); e != nil {
+	if len(row.overrides) > 2 {
+		if e := json.Unmarshal(row.overrides, &overrides); e != nil {
 			return nil, nil, e
 		}
 	}
-	effective := effectiveThemeTokens(overrides, themeBaseline)
+	spec, _ := resolvePresetSpec(draft.ThemePreset)
+	effective := effectiveThemeTokens(overrides, spec.light)
+	darkEffective := effectiveDarkThemeTokens(overrides, spec.dark)
+	appearance, err := resolveStoredAppearance(draft.ThemePreset, row.appearance)
+	if err != nil {
+		return nil, nil, err
+	}
+	frozenAppearance := map[string]any{
+		"colorMode":    string(appearance.ColorMode),
+		"homeMode":     string(appearance.HomeMode),
+		"contentWidth": string(appearance.ContentWidth),
+	}
+	if !appearance.BrandSubtitle.IsNull() {
+		if val, e := appearance.BrandSubtitle.Get(); e == nil {
+			frozenAppearance["brandSubtitle"] = val
+		}
+	}
+	for _, slot := range []struct {
+		key string
+		id  nullable.Nullable[string]
+	}{
+		{"logo", appearance.LogoAssetId},
+		{"darkLogo", appearance.DarkLogoAssetId},
+		{"favicon", appearance.FaviconAssetId},
+	} {
+		frozenRef, e := s.freezeAppearanceAsset(site, project, slot.key, slot.id, assets)
+		if e != nil {
+			return nil, nil, e
+		}
+		if frozenRef != nil {
+			frozenAppearance[slot.key] = frozenRef
+		}
+	}
+	if !appearance.Announcement.IsNull() {
+		if ann, e := appearance.Announcement.Get(); e == nil {
+			annMap := map[string]any{
+				"enabled": ann.Enabled,
+				"text":    ann.Text,
+			}
+			if !ann.LinkLabel.IsNull() {
+				if v, ok := ann.LinkLabel.Get(); ok == nil {
+					annMap["linkLabel"] = v
+				}
+			}
+			if !ann.LinkUrl.IsNull() {
+				if v, ok := ann.LinkUrl.Get(); ok == nil {
+					annMap["linkUrl"] = v
+				}
+			}
+			frozenAppearance["announcement"] = annMap
+		}
+	}
+	if !appearance.Hero.IsNull() {
+		if hero, e := appearance.Hero.Get(); e == nil {
+			heroMap := map[string]any{}
+			if !hero.Title.IsNull() {
+				if v, ok := hero.Title.Get(); ok == nil {
+					heroMap["title"] = v
+				}
+			}
+			if !hero.Subtitle.IsNull() {
+				if v, ok := hero.Subtitle.Get(); ok == nil {
+					heroMap["subtitle"] = v
+				}
+			}
+			if !hero.CliCommand.IsNull() {
+				if v, ok := hero.CliCommand.Get(); ok == nil {
+					heroMap["cliCommand"] = v
+				}
+			}
+			if hero.QuickTopics != nil {
+				heroMap["quickTopics"] = manifestAppearanceLinks(*hero.QuickTopics)
+			}
+			frozenAppearance["hero"] = heroMap
+		}
+	}
+	if appearance.HeaderLinks != nil {
+		frozenAppearance["headerLinks"] = manifestAppearanceLinks(*appearance.HeaderLinks)
+	} else {
+		frozenAppearance["headerLinks"] = []map[string]any{}
+	}
+	if !appearance.Footer.IsNull() {
+		if footer, e := appearance.Footer.Get(); e == nil {
+			footerMap := map[string]any{}
+			if !footer.Copyright.IsNull() {
+				if v, ok := footer.Copyright.Get(); ok == nil {
+					footerMap["copyright"] = v
+				}
+			}
+			if footer.Columns != nil {
+				cols := make([]map[string]any, 0, len(*footer.Columns))
+				for _, col := range *footer.Columns {
+					cols = append(cols, map[string]any{
+						"title": col.Title,
+						"links": manifestAppearanceLinks(col.Links),
+					})
+				}
+				footerMap["columns"] = cols
+			}
+			frozenAppearance["footer"] = footerMap
+		}
+	}
 	manifest := map[string]any{
-		"name": draft.ThemePreset,
+		"name":      draft.ThemePreset,
+		"presetKey": draft.ThemePreset,
 		"tokens": map[string]any{
 			"primaryColor":    string(effective.BrandPrimary),
 			"backgroundColor": string(effective.PageBackground),
 			"textColor":       string(effective.BodyText),
 			"fontFamily":      "system-sans",
 		},
+		"darkTokens": darkEffective,
+		"appearance": frozenAppearance,
 	}
 	encoded, err := json.Marshal(effective)
 	if err != nil {
