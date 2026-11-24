@@ -3992,7 +3992,8 @@
         "P3-T038"
       ],
       "owner": null,
-      "path": "phase-3/P3-T039.md"
+      "path": "phase-3/P3-T039.md",
+      "handoff": "handoffs/P3-T039-next-session.md"
     },
     {
       "id": "P3-T040",

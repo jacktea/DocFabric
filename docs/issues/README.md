@@ -53,7 +53,7 @@ Created: 2026-10-17
 2. 将 outline 补齐为 execution，记录正式契约、验证命令和适用设计状态。若发生拆分，保留原 ID 作为父任务并添加明确子项，不重用编号。
 3. 依赖满足、规格复核完成后标 Ready；认领时登记 Owner 与工作基线，标 In Progress。
 4. 完成范围内实现、适当测试、文档和 fixture；将实际结果写入 Execution Record，再标 Review。
-5. 审查差异和证据后标 Done；更新当前状态与后续候选任务，但不自动启动全部依赖任务。
+5. 审查差异和证据后标 Done；更新当前状态与后续候选任务，为下一条优先候选任务生成 `docs/issues/handoffs/<NEXT-ID>-next-session.md` 与可复制启动提示词，但不自动启动依赖任务。
 6. Gate 只有在其任务完成且联合退出标准通过后才可 Done。
 
 ## 预期根命令

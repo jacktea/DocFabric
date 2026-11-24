@@ -43,3 +43,4 @@
 - Phase 0 的根命令以 P0-T002 实际落地为准。Issue 中的预期命令在落地前是执行要求，不是现成测试证据。
 - 完成实现后先标记 Review；复核范围、差异、验证证据与依赖后才可标记 Done。无第二执行者时可由同一模型单独复核，但要注明“自审”，不得声称独立审查。
 - 同步目标 Issue 的 Execution Record 与 `registry.json` 状态；`STATUS.md` 只更新快照章节（Current Stage / Phase Status / Immediate Next Steps / Risks），过程记录不写入 STATUS（归 evidence）。涉及契约/架构时同步 ADR/fixture。依赖门禁由相应 Gate 的证据判定，不因文档生成或测试目录存在而自动放行。
+- **每项任务完成收尾（标记 Done）时，必须为下一条优先可执行/候选任务生成交接文件 `docs/issues/handoffs/<NEXT-ID>-next-session.md`（含当前进度摘要、代码与契约锚点、非目标边界与可直接复制使用的下一会话启动提示词），同时更新对应 Issue 的 `Next candidate` 与 `registry.json` 中的 `handoff` 字段，并在交付回复中附上可直接复制的启动提示词；保持下一任务仍处于 `Planned` / `Ready` 待授权状态，不得未经用户明确调度自动开始执行下一任务。**
