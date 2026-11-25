@@ -325,3 +325,7 @@ Phase 2 增补 P2-E17（P2-T068～T073）：共享 `CopyableId` 原语与列表�
 ### 2026-11-19 统一站点渲染运行时与受管访问入口
 
 Phase 3 增补规划 Epic **`P3-E05`（`P3-T020`～`P3-T025`）**：[统一站点运行时 Spec](docs/design/site-runtime-and-entrypoints-spec.md)、[ADR-053](docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md)、[实施计划](docs/plans/site-runtime-delivery-plan.md)。引入组织级渲染运行时注册表（`SiteRuntime`）、无状态多站点 `site-renderer`（按 `buildId` 不可变缓存 + 受限实时鉴权）、扶正 `SiteEntrypoint` 与站点 `slug`、全链路同源网关（同时消除公开 HTML 内部 `siteId` 泄露）、受限站本地账号登录及后台「访问真实站点」直达闭环。**当前为进行中：`P3-T020`（合同/Core/迁移）、`P3-T021`（多站点 Renderer）、`P3-T022`（同源网关/受限登录）、`P3-T023`（管理端站点渲染器）Done / self_review_passed；`P3-T024`（站点域名入口与直达）与 `P3-T025`（全栈联合验收/文档收口）Planned，待逐项授权。** 不修改既有代码与契约，不重开历史 Gate。
+
+### 2026-11-25 Phase 9 AI 能力立项规划（写作/变体翻译与知识问答体系）
+
+Phase 9 增补立项规划 Epic **`P9-E02`～`P9-E04`（`P9-T001`～`P9-T010`）**：[ADR-059](docs/adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md)、[AI 功能规格](docs/design/ai-capabilities-spec.md)、[实施计划](docs/plans/ai-capabilities-plan.md)。保留 `P9-E01` 实时协同（Yjs）为 `Deferred`；AI 能力严格按 **「先底座与 AI 写作/整篇 `DocumentVariant` 结构化翻译（`P9-E02` + `P9-E03`，含 `P9-T006` 零 Embedding 作者侧真实栈里程碑），后复用 Meilisearch v1.55 双隔离 Chunk 向量投影与双端 Grounded RAG 知识问答（`P9-E04`，含 `P9-T010` 全栈联合验收）」** 两阶段推进，并预留通用 `ai_jobs` 与 `vision_config` 供二期跨实体知识生成复用。当前仅立项规划（`P9-T001` 为 `Ready`，其余 `Planned`，待逐项授权），不修改业务代码与契约，不重开 Phase 0～8 历史 Gate。
