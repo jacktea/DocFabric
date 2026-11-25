@@ -1,5 +1,16 @@
 # Core HTTP protocol — P0-T010
 
+## P9-T003 — AI 写作 SSE 引擎与翻译预检契约（0.83.0）
+
+OpenAPI `0.83.0`（201 操作）additively introduces the author-side AI authoring SSE stream and declares the variant translation & draft application routes completed in `P9-T004`:
+
+- **流式行内写作与选区翻译**：`POST /projects/{projectId}/ai/authoring/stream`（`streamProjectAiAuthoring`）要求目标 Document（含所属 Space 非归档）或 FAQ 具备 `Editor+` 写权限、组织 AI 总开关 `enabled=true` 且项目 `authoringEnabled=true`（关闭开关统一返回 `403 AI_FEATURE_DISABLED`；归档 Project/Space/Locale 返回 `409 ARCHIVED`；限流返回 `429 AI_RATE_LIMITED` + `Retry-After`/`X-RateLimit-*`；未配置或上游不可用返回 `503 AI_UNAVAILABLE`）。
+  - 请求体 `AiAuthoringStreamRequest` 固定 `targetType`（`document|faq`）、`entityId`、`locale`、`action`（`draft|continue|rewrite|polish|expand|shorten|tone|fix_grammar|translate_selection|structurize`）及上下文载荷；`translate_selection` 必须携带 `targetLocale`，`tone` 必须携带 `tone`（`formal|plain|technical`）。
+  - 成功响应复用 P9-T001 冻结 SSE 帧：`delta` 可附带经服务端受控转换器校验合法的 `kdocPreview`（保留单一兼容源块 `blockId`、屏蔽 HTML/脚本与伪造引用节点）；`done` 固定携带 `finishReason` / `usage` 并可附带只读 `contextMeta`（如 `useProjectKnowledge=true` 在阶段 A 安全降级时返回 `{ knowledgeRequested: true, knowledgeAvailable: false, degradedReason: "project_knowledge_not_enabled" }`）；`error` 返回封闭 Problem 载荷；客户端断开连接立即取消上游 HTTP 请求，不写入正文到 `ai_usage_events`。
+- **整篇变体翻译与乐观锁应用契约（业务执行归 `P9-T004`）**：
+  - `POST /documents/{documentId}/ai/translate-variant`（`translateDocumentVariant`）：携带必填 `Idempotency-Key` 触发整篇结构化异步翻译 `202 AiJob`，冻结 `401/403/404/409/422/429` 拒绝语义与 `AiVariantTranslationPreview` 暂存预览结构；
+  - `POST /ai/jobs/{jobId}/apply`（`applyAiJob`）：携带目标 `WorkingCopy` 强 `If-Match` 将已成功翻译任务应用到草稿，仅更新 `WorkingCopy`（`200 WorkingCopy` + `ETag`），不产生 `Revision`、不提审、不发布。
+
 ## P9-T001 — AI 底座契约与 SSE / 429 协议约定（0.82.0）
 
 See [ADR-059](../docs/adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md), [AI 功能规格](../docs/design/ai-capabilities-spec.md) and [AI 实施计划](../docs/plans/ai-capabilities-plan.md). OpenAPI `0.82.0`（198 操作 / 646 contract cases / 1402 protocol entries / 48 protocol sequences）additively defines the Phase 9 AI foundation configuration, job control, and zero-content usage contracts (runtime handlers and Admin UI follow in `P9-T002`):

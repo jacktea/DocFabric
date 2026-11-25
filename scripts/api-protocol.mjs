@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { compileAPI, routes } from "./openapi-contract.mjs";
+import { createKDocValidator } from "./kdoc-validator.mjs";
+
+const sseKDocValidator = createKDocValidator();
 
 /** List identity for ordering/duplicate checks: Revision and Asset version
  * numbers, then the entity identifiers. Assets carry assetId before projectId.
@@ -44,6 +47,109 @@ export function checkResponseSemantics(operation, status, input) {
   ) => {
     if (!condition) errors.push(message);
   };
+  if (status === 200 && operation === "streamProjectAiAuthoring") {
+    if (typeof input.body !== "string" || input.body.trim().length === 0) {
+      errors.push("SSE authoring response must be non-empty text/event-stream");
+      return errors;
+    }
+    /** @type {string} */
+    const rawText = input.body;
+    const rawFrames = rawText
+      .replaceAll("\r\n", "\n")
+      .split("\n\n")
+      .map((chunk) => chunk.trim())
+      .filter((chunk) => chunk.length > 0 && !chunk.startsWith(":"));
+    fail(rawFrames.length > 0, "SSE authoring stream missing event frames");
+    let lastEvent = "";
+    for (const rawFrame of rawFrames) {
+      let eventName = "";
+      /** @type {string[]} */
+      const dataLines = [];
+      for (const line of rawFrame.split("\n")) {
+        if (line.startsWith("event:")) {
+          eventName = line.slice("event:".length).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice("data:".length).trimStart());
+        }
+      }
+      fail(
+        ["delta", "citations", "done", "error"].includes(eventName),
+        `unexpected SSE event name: ${eventName || "(missing)"}`,
+      );
+      if (dataLines.length === 0) {
+        errors.push(`SSE frame ${eventName} missing data payload`);
+        continue;
+      }
+      /** @type {any} */
+      let payload;
+      try {
+        payload = JSON.parse(dataLines.join("\n"));
+      } catch {
+        errors.push(`SSE frame ${eventName} data is not valid JSON`);
+        continue;
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        errors.push(`SSE frame ${eventName} payload must be a JSON object`);
+        continue;
+      }
+      if (eventName === "delta") {
+        fail(typeof payload.text === "string", "SSE delta missing text string");
+        if (payload.kdocPreview !== undefined && payload.kdocPreview !== null) {
+          const verdict = sseKDocValidator.validate(payload.kdocPreview);
+          for (const issue of verdict.issues) {
+            errors.push(
+              `SSE delta kdocPreview ${issue.path}: ${issue.message}`,
+            );
+          }
+        }
+      } else if (eventName === "citations") {
+        fail(
+          Array.isArray(payload.citations),
+          "SSE citations frame must carry citations array",
+        );
+      } else if (eventName === "done") {
+        fail(
+          ["stop", "grounded_refusal", "cancelled"].includes(
+            payload.finishReason,
+          ),
+          "SSE done invalid finishReason",
+        );
+        fail(
+          payload.usage &&
+            Number.isInteger(payload.usage.promptTokens) &&
+            payload.usage.promptTokens >= 0 &&
+            Number.isInteger(payload.usage.completionTokens) &&
+            payload.usage.completionTokens >= 0,
+          "SSE done missing valid integer token usage",
+        );
+        if (payload.contextMeta !== undefined && payload.contextMeta !== null) {
+          fail(
+            typeof payload.contextMeta.knowledgeRequested === "boolean" &&
+              typeof payload.contextMeta.knowledgeAvailable === "boolean" &&
+              (payload.contextMeta.degradedReason === null ||
+                typeof payload.contextMeta.degradedReason === "string"),
+            "SSE done contextMeta invalid",
+          );
+        }
+      } else if (eventName === "error") {
+        fail(
+          typeof payload.code === "string" &&
+            payload.code.length > 0 &&
+            typeof payload.message === "string" &&
+            payload.message.length > 0 &&
+            Number.isInteger(payload.status) &&
+            payload.status >= 400,
+          "SSE error frame must carry code, message and status >= 400",
+        );
+      }
+      lastEvent = eventName;
+    }
+    fail(
+      lastEvent === "done" || lastEvent === "error",
+      "SSE stream must terminate with done or error frame",
+    );
+    return errors;
+  }
   if (status < 400) {
     if (body.workingCopyVersion)
       fail(
@@ -303,6 +409,7 @@ export function checkResponseSemantics(operation, status, input) {
         operation.startsWith("archive") ||
         operation === "importApiDefinitionRevision" ||
         operation === "duplicateDocument" ||
+        operation === "translateDocumentVariant" ||
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
@@ -389,6 +496,7 @@ export function checkResponseSemantics(operation, status, input) {
         "createRevision",
         "saveFaqWorkingCopy",
         "createFaqRevision",
+        "applyAiJob",
       ].includes(operation),
       "document conflict on wrong operation",
     );
@@ -517,16 +625,23 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   const c = body.conflict;
   if (c) {
     if (
-      (request.path?.documentId ?? request.path?.faqId) !==
+      operationId !== "applyAiJob" &&
+      ((request.path?.documentId ?? request.path?.faqId) !==
         (c.documentId ?? c.faqId) ||
-      request.query?.locale !== c.locale
+        request.query?.locale !== c.locale)
     )
       errors.push("conflict differs from requested identity/Locale");
-    if (request.body?.expectedApprovedRevision !== c.expectedApprovedRevision)
-      errors.push("conflict does not echo request approval basis");
-    const versionMatches = ["saveWorkingCopy", "saveFaqWorkingCopy"].includes(
-      operationId,
+    if (
+      (operationId !== "applyAiJob" ||
+        request.body?.expectedApprovedRevision !== undefined) &&
+      request.body?.expectedApprovedRevision !== c.expectedApprovedRevision
     )
+      errors.push("conflict does not echo request approval basis");
+    const versionMatches = [
+      "saveWorkingCopy",
+      "saveFaqWorkingCopy",
+      "applyAiJob",
+    ].includes(operationId)
       ? request.headers?.["if-match"] === c.latestETag
       : request.body?.expectedWorkingCopyVersion ===
         c.latestWorkingCopy.workingCopyVersion;
@@ -1207,6 +1322,7 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           first.operationId.startsWith("create") ||
           first.operationId.startsWith("archive") ||
           first.operationId === "duplicateDocument" ||
+          first.operationId === "translateDocumentVariant" ||
           first.operationId === "replaceAsset" ||
           first.operationId === "approveSnippetRevision" ||
           first.operationId === "rollbackSitePublication" ||

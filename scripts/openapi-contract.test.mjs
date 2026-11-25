@@ -56,18 +56,62 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P3-T038 (0.81.0) additively extends ThemePreset, SiteTheme, ReplaceSiteTheme,
   // SiteThemeResolution, and SiteThemeResolutionV2 with SiteAppearance & darkTokens.
   // P9-T001 (0.82.0) additively introduces Phase 9 AI foundation operations and schemas.
-  assert.equal(report.operations, 198);
-  assert.equal(report.cases, 646);
+  // P9-T003 (0.83.0) adds AI authoring SSE stream and variant translation/apply contracts.
+  assert.equal(report.operations, 201);
+  assert.equal(report.cases, 661);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    183,
+    192,
   );
+});
+
+test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.83.0");
+  for (const name of [
+    "AiAuthoringTargetType",
+    "AiAuthoringAction",
+    "AiAuthoringTone",
+    "AiAuthoringStreamRequest",
+    "AiVariantTranslationBasis",
+    "TranslateDocumentVariantRequest",
+    "AiVariantTranslationPreview",
+    "ApplyAiJobRequest",
+    "AiRateLimitedProblem",
+    "AiUnavailableProblem",
+    "AiJobNotApplicableProblem",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.deepEqual(api.components.schemas.AiAuthoringTargetType.enum, [
+    "document",
+    "faq",
+  ]);
+  assert.deepEqual(api.components.schemas.AiAuthoringAction.enum, [
+    "draft",
+    "continue",
+    "rewrite",
+    "polish",
+    "expand",
+    "shorten",
+    "tone",
+    "fix_grammar",
+    "translate_selection",
+    "structurize",
+  ]);
+  assert.ok(api.paths["/projects/{projectId}/ai/authoring/stream"]?.post);
+  assert.ok(
+    api.paths["/projects/{projectId}/ai/authoring/stream"].post.responses["200"]
+      ?.content?.["text/event-stream"],
+  );
+  assert.ok(api.paths["/documents/{documentId}/ai/translate-variant"]?.post);
+  assert.ok(api.paths["/ai/jobs/{jobId}/apply"]?.post);
 });
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.82.0");
+  assert.equal(api.info.version, "0.83.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -127,7 +171,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.82.0");
+  assert.equal(api.info.version, "0.83.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -208,7 +252,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.82.0");
+  assert.equal(api.info.version, "0.83.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -232,7 +276,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.82.0");
+  assert.equal(api.info.version, "0.83.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

@@ -238,7 +238,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteAiSettings := len(segment) == 4 && segment[0] == "sites" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
 		aiJobSingle := len(segment) == 3 && segment[0] == "ai" && segment[1] == "jobs" && r.Method == "GET"
 		aiJobCancel := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "cancel" && r.Method == "POST"
-		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel
+		projAiAuthoringStream := len(segment) == 5 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "authoring" && segment[4] == "stream" && r.Method == "POST"
+		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || projAiAuthoringStream
 		if !(aiRoute || apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDuplicate || documentVariants || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
@@ -297,6 +298,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		var err error
 		switch {
 		case aiRoute:
+			if projAiAuthoringStream {
+				a.streamProjectAiAuthoringHTTP(ctx, w, segment[1], wire)
+				return
+			}
 			if orgAiTest {
 				result, e := a.TestOrganizationAiConnection(ctx, coreapi.TestOrganizationAiConnectionRequestObject{OrganizationId: segment[1]})
 				err = e
@@ -1074,6 +1079,7 @@ type projectResponse struct {
 	// and logout responses (P7-T003/P7-T008).
 	location          string
 	setCookie         []string
+	headers           map[string]string
 	retryAfter        int
 	noWWWAuthenticate bool
 }
@@ -1161,6 +1167,9 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 	}
 	if p.retryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(p.retryAfter))
+	}
+	for k, v := range p.headers {
+		w.Header().Set(k, v)
 	}
 	if p.location != "" {
 		w.Header().Set("Location", p.location)
@@ -1418,8 +1427,12 @@ func problem(code string) *projectResponse {
 		"FOLDER_NOT_EMPTY":       {409, "Folder is not empty", "folder-not-empty"},
 		"NODE_IN_USE":            {409, "Node is referenced by a Site configuration", "node-in-use"},
 		"VARIANT_ALREADY_EXISTS": {409, "Locale variant already exists", "variant-already-exists"},
-		// P9-T002 AI jobs (ADR-059).
+		// P9-T002/T003 AI foundation & authoring errors (ADR-059).
 		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
+		"AI_JOB_NOT_APPLICABLE":  {409, "AI job result cannot be applied in its current state", "ai-job-not-applicable"},
+		"AI_FEATURE_DISABLED":    {403, "AI feature disabled", "ai-feature-disabled"},
+		"AI_RATE_LIMITED":        {429, "AI request rate limit exceeded", "ai-rate-limited"},
+		"AI_UNAVAILABLE":         {503, "AI provider unavailable", "ai-unavailable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}

@@ -5796,3 +5796,108 @@ func (s *Server) CancelAiJob(ctx context.Context, request coreapi.CancelAiJobReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) StreamProjectAiAuthoring(ctx context.Context, request coreapi.StreamProjectAiAuthoringRequestObject) (coreapi.StreamProjectAiAuthoringResponseObject, error) {
+	e, err := prepare(ctx, "streamProjectAiAuthoring", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.StreamProjectAiAuthoring200TexteventStreamResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.StreamProjectAiAuthoring400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.StreamProjectAiAuthoring401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.StreamProjectAiAuthoring403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.StreamProjectAiAuthoring404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.StreamProjectAiAuthoring409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.StreamProjectAiAuthoring422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.StreamProjectAiAuthoring429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.StreamProjectAiAuthoring503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) TranslateDocumentVariant(ctx context.Context, request coreapi.TranslateDocumentVariantRequestObject) (coreapi.TranslateDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "translateDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.TranslateDocumentVariant202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.TranslateDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.TranslateDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.TranslateDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.TranslateDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.TranslateDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.TranslateDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.TranslateDocumentVariant429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ApplyAiJob(ctx context.Context, request coreapi.ApplyAiJobRequestObject) (coreapi.ApplyAiJobResponseObject, error) {
+	e, err := prepare(ctx, "applyAiJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ApplyAiJob200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ApplyAiJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ApplyAiJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ApplyAiJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ApplyAiJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ApplyAiJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ApplyAiJob412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ApplyAiJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ApplyAiJob428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

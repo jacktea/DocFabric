@@ -121,7 +121,13 @@ func populate(response interface{}, e Exchange) error {
 	body := v.FieldByName("Body")
 	headers := v.FieldByName("Headers")
 	if body.IsValid() {
-		if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
+		if body.Type() == reflect.TypeOf((*io.Reader)(nil)).Elem() {
+			var text string
+			if err := json.Unmarshal(e.Response.Input.Body, &text); err != nil {
+				return err
+			}
+			body.Set(reflect.ValueOf(strings.NewReader(text)))
+		} else if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
 			return err
 		}
 	} else if !headers.IsValid() {

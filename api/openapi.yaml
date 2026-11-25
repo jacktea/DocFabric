@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.82.0
+  version: 0.83.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -93,7 +93,11 @@ info:
     and darkTokens without breaking overrides-only callers. P9-T001 (ADR-059)
     additively introduces Phase 9 AI foundation settings (Organization/Project/Site
     with strong ETag If-Match, write-only API keys, and SSRF-safe connection
-    probes), generic async AI jobs, and zero-content AI usage summaries. See
+    probes), generic async AI jobs, and zero-content AI usage summaries. P9-T003
+    additively adds the streaming SSE AI authoring engine endpoint
+    (POST /projects/{projectId}/ai/authoring/stream) and declares
+    POST /documents/{documentId}/ai/translate-variant and
+    POST /ai/jobs/{jobId}/apply for P9-T004 asynchronous variant translation. See
     api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059
     for implemented scope and credential semantics.
 servers:
@@ -8374,6 +8378,113 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/AiJobConflict" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/ai/authoring/stream:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [AI]
+      operationId: streamProjectAiAuthoring
+      summary: Stream inline AI authoring, rewriting, or selection translation as SSE
+      description: >-
+        Requires Editor or higher permission on the target Document or FAQ, an
+        active Organization AI toggle (`enabled=true`), Project
+        `authoringEnabled=true`, and an unarchived Project/Space/locale (`403`
+        or `409` otherwise). Streams controlled `text/event-stream` frames
+        (`delta`, `citations`, `done`, `error`) and validates converted output
+        into safe KDoc V1 blocks (`kdocPreview`) without persisting prompt or
+        generated body text in `ai_usage_events`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiAuthoringStreamRequest" }
+      responses:
+        "200":
+          description: Controlled Server-Sent Events AI authoring stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/AiTooManyRequests" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
+  /documents/{documentId}/ai/translate-variant:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [AI]
+      operationId: translateDocumentVariant
+      summary: Enqueue asynchronous structured translation for a Document Locale variant
+      description: >-
+        Requires Editor or higher permission on the Document, active AI
+        authoring toggles, unarchived Project/Space/variant, and an
+        `Idempotency-Key`. Asynchronous Worker execution is delivered in P9-T004.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/TranslateDocumentVariantRequest" }
+      responses:
+        "202":
+          description: Queued asynchronous variant translation AI job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          { $ref: "#/components/responses/TranslateDocumentVariantConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/AiTooManyRequests" }
+  /ai/jobs/{jobId}/apply:
+    parameters:
+      - { $ref: "#/components/parameters/JobId" }
+    post:
+      tags: [AI]
+      operationId: applyAiJob
+      summary: Apply a succeeded staged AI job result into the target draft under If-Match
+      description: >-
+        Requires Editor or higher permission on the target entity, unarchived
+        Project/Space/variant, and a matching target WorkingCopy strong `If-Match`
+        validator. Writes only to the mutable draft without creating a Revision
+        or publishing. Execution completes in P9-T004.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyAiJobRequest" }
+      responses:
+        "200":
+          description: Updated WorkingCopy draft containing the applied AI translation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkingCopy" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ApplyAiJobConflict" }
+        "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
 components:
   securitySchemes:
     bearerAuth:
@@ -8552,7 +8663,19 @@ components:
       required: true
       schema: { type: string, minLength: 1 }
     RetryAfter:
-      description: Seconds the client should wait before retrying a throttled login
+      description: Seconds the client should wait before retrying a throttled login or AI request
+      required: true
+      schema: { type: string, pattern: "^[1-9][0-9]*$" }
+    XRateLimitLimit:
+      description: Maximum requests permitted within the active AI sliding-window budget
+      required: true
+      schema: { type: string, pattern: "^[1-9][0-9]*$" }
+    XRateLimitRemaining:
+      description: Remaining AI requests in the active sliding-window budget
+      required: true
+      schema: { type: string, pattern: "^(0|[1-9][0-9]*)$" }
+    XRateLimitReset:
+      description: Unix epoch seconds when the active AI sliding-window budget resets
       required: true
       schema: { type: string, pattern: "^[1-9][0-9]*$" }
   responses:
@@ -8819,6 +8942,42 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/AiJobConflictProblem" }
+    AiTooManyRequests:
+      description: AI rate limit exceeded; retry after Retry-After seconds.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-RateLimit-Limit: { $ref: "#/components/headers/XRateLimitLimit" }
+        X-RateLimit-Remaining:
+          { $ref: "#/components/headers/XRateLimitRemaining" }
+        X-RateLimit-Reset: { $ref: "#/components/headers/XRateLimitReset" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiRateLimitedProblem" }
+    AiUnavailable:
+      description: AI capability unconfigured, SSRF-blocked, or upstream provider unavailable.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiUnavailableProblem" }
+    TranslateDocumentVariantConflict:
+      description: Archived scope or idempotency replay conflict; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/TranslateDocumentVariantConflictProblem",
+            }
+    ApplyAiJobConflict:
+      description: Archived scope or job cannot be applied; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ApplyAiJobConflictProblem" }
   schemas:
     PublicationRollback:
       {
@@ -17910,3 +18069,162 @@ components:
         byModel:
           type: array
           items: { $ref: "#/components/schemas/AiUsageByModel" }
+    AiAuthoringTargetType:
+      type: string
+      enum: [document, faq]
+    AiAuthoringAction:
+      type: string
+      enum:
+        [
+          draft,
+          continue,
+          rewrite,
+          polish,
+          expand,
+          shorten,
+          tone,
+          fix_grammar,
+          translate_selection,
+          structurize,
+        ]
+    AiAuthoringTone:
+      type: string
+      enum: [formal, plain, technical]
+    AiAuthoringStreamRequest:
+      type: object
+      additionalProperties: false
+      required: [targetType, entityId, locale, action]
+      properties:
+        targetType: { $ref: "#/components/schemas/AiAuthoringTargetType" }
+        entityId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        action: { $ref: "#/components/schemas/AiAuthoringAction" }
+        instruction:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 2000 }
+            - { type: "null" }
+        selectedText:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 8000 }
+            - { type: "null" }
+        selectedKdoc:
+          description: Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites.
+          anyOf:
+            - { $ref: "#/components/schemas/EditorialKDoc" }
+            - { type: "null" }
+        surroundingContext:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 4000 }
+            - { type: "null" }
+        targetLocale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        tone:
+          anyOf:
+            - { $ref: "#/components/schemas/AiAuthoringTone" }
+            - { type: "null" }
+        useProjectKnowledge: { type: boolean }
+      allOf:
+        - if:
+            required: [action]
+            properties:
+              action: { const: translate_selection }
+          then:
+            required: [targetLocale]
+            properties:
+              targetLocale: { $ref: "#/components/schemas/Locale" }
+        - if:
+            required: [action]
+            properties:
+              action: { const: tone }
+          then:
+            required: [tone]
+            properties:
+              tone: { $ref: "#/components/schemas/AiAuthoringTone" }
+    AiVariantTranslationBasis:
+      type: string
+      enum: [working_copy, approved_revision]
+    TranslateDocumentVariantRequest:
+      type: object
+      additionalProperties: false
+      required: [sourceLocale, targetLocale]
+      properties:
+        sourceLocale: { $ref: "#/components/schemas/Locale" }
+        targetLocale: { $ref: "#/components/schemas/Locale" }
+        basis: { $ref: "#/components/schemas/AiVariantTranslationBasis" }
+    AiVariantTranslationPreview:
+      type: object
+      additionalProperties: false
+      required: [sourceLocale, targetLocale, sourceBasis, title, body]
+      properties:
+        sourceLocale: { $ref: "#/components/schemas/Locale" }
+        targetLocale: { $ref: "#/components/schemas/Locale" }
+        sourceBasis: { $ref: "#/components/schemas/AiVariantTranslationBasis" }
+        sourceBaseVersion:
+          anyOf:
+            - { $ref: "#/components/schemas/VersionToken" }
+            - { type: "null" }
+        sourceRevision: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        title: { $ref: "#/components/schemas/Name" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+    ApplyAiJobRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Applies a succeeded AI job's staged result into the target mutable draft
+        without changing Editorial approval or Publication state.
+      properties:
+        expectedApprovedRevision:
+          { $ref: "#/components/schemas/NullableRevisionNumber" }
+    AiRateLimitedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-rate-limited"
+        title:
+          type: string
+          const: "AI request rate limit exceeded"
+        status: { type: integer, const: 429 }
+        code: { type: string, const: AI_RATE_LIMITED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AiUnavailableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-unavailable"
+        title:
+          type: string
+          const: "AI provider unavailable"
+        status: { type: integer, const: 503 }
+        code: { type: string, const: AI_UNAVAILABLE }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AiJobNotApplicableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-job-not-applicable"
+        title:
+          type: string
+          const: "AI job result cannot be applied in its current state"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: AI_JOB_NOT_APPLICABLE }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TranslateDocumentVariantConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+    ApplyAiJobConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/AiJobNotApplicableProblem" }

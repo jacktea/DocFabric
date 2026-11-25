@@ -183,6 +183,12 @@ test(
     const api = await loadOpenAPI();
     const validator = compileAPI(api);
     for (const e of exchanges) {
+      const contentType =
+        e.response.input.headers?.["content-type"] ??
+        e.response.input.headers?.["Content-Type"];
+      const isStream =
+        typeof contentType === "string" &&
+        contentType.startsWith("text/event-stream");
       const result = await /** @type {any} */ (client).request(
         e.method,
         e.route,
@@ -197,6 +203,7 @@ test(
             "X-Spike-Case": e.id,
             Authorization: "Bearer fixture-only",
           },
+          ...(isStream ? { parseAs: "text" } : {}),
           // Login endpoints answer with a 303 to an external IdP/return URL;
           // the API client must surface it, never follow it.
           redirect: "manual",

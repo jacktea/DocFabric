@@ -183,7 +183,9 @@ export async function generate(action, repository = root) {
           const suffix =
             media[0] === "application/json"
               ? "JSONResponse"
-              : "ApplicationProblemPlusJSONResponse";
+              : media[0] === "text/event-stream"
+                ? "TexteventStreamResponse"
+                : "ApplicationProblemPlusJSONResponse";
           replay += `case ${status}: var response coreapi.${name}${status}${suffix}; return response, populate(&response, e)\n`;
         }
         replay += `}; return nil, fmt.Errorf("unhandled fixture status %d for ${method}", e.Response.Status)\n}\n`;

@@ -51132,6 +51132,1118 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-200-doc",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "rewrite",
+          "instruction": "Clarify the prerequisite",
+          "selectedText": "Before installing, prepare keys.",
+          "selectedKdoc": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "blk-src-1",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Before installing, prepare keys."
+                  }
+                ]
+              }
+            ]
+          },
+          "useProjectKnowledge": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"Prepare your API credentials before installation.\"}\n\nevent: delta\ndata: {\"text\":\"\",\"kdocPreview\":{\"schema\":\"kdoc\",\"version\":1,\"type\":\"document\",\"content\":[{\"type\":\"paragraph\",\"id\":\"blk-src-1\",\"content\":[{\"type\":\"text\",\"text\":\"Prepare your API credentials before installation.\"}]}]}}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":32,\"completionTokens\":12},\"contextMeta\":{\"knowledgeRequested\":false,\"knowledgeAvailable\":false,\"degradedReason\":null}}\n\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-200-faq-degraded",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "faq",
+          "entityId": "faq-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Summarize password reset steps",
+          "useProjectKnowledge": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"Open Account Settings to reset your password.\"}\n\nevent: delta\ndata: {\"text\":\"\",\"kdocPreview\":{\"schema\":\"kdoc\",\"version\":1,\"type\":\"document\",\"content\":[{\"type\":\"paragraph\",\"id\":\"ai-faq-1\",\"content\":[{\"type\":\"text\",\"text\":\"Open Account Settings to reset your password.\"}]}]}}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":40,\"completionTokens\":14},\"contextMeta\":{\"knowledgeRequested\":true,\"knowledgeAvailable\":false,\"degradedReason\":\"project_knowledge_not_enabled\"}}\n\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-200-error-frame",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "tone",
+          "tone": "technical",
+          "selectedText": "Let us try this."
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"Try \"}\n\nevent: error\ndata: {\"code\":\"AI_UNAVAILABLE\",\"message\":\"Upstream stream interrupted\",\"status\":503}\n\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-400",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft intro"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-401",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft intro"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-403-disabled",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft intro"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-feature-disabled",
+            "title": "AI feature disabled",
+            "status": 403,
+            "code": "AI_FEATURE_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-404-masked",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-missing"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft intro"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-409-archived",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-archived"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft intro"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-422-invalid",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "translate_selection",
+          "selectedText": "Hello"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/targetLocale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-429-ratelimited",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "polish",
+          "selectedText": "Text"
+        }
+      },
+      "response": {
+        "status": 429,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "retry-after": "15",
+            "x-ratelimit-limit": "20",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1764065400"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-rate-limited",
+            "title": "AI request rate limit exceeded",
+            "status": 429,
+            "code": "AI_RATE_LIMITED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-503-unavailable",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "polish",
+          "selectedText": "Text"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-unavailable",
+            "title": "AI provider unavailable",
+            "status": 503,
+            "code": "AI_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-202",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-01"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "ja",
+          "basis": "approved_revision"
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "aij_job10",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "jobType": "translate_variant",
+            "status": "queued",
+            "targetKind": "document_variant",
+            "targetId": "doc-1",
+            "progressCurrent": 0,
+            "progressTotal": 4,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "inputPayload": {
+              "sourceLocale": "en",
+              "targetLocale": "ja",
+              "basis": "approved_revision"
+            },
+            "resultPayload": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "appliedAt": null,
+            "createdAt": "2026-11-25T10:15:00Z",
+            "updatedAt": "2026-11-25T10:15:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-400",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-400"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-401",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-401"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-403-disabled",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-02"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-feature-disabled",
+            "title": "AI feature disabled",
+            "status": 403,
+            "code": "AI_FEATURE_DISABLED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-404",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-missing"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-404"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-422",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-422"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "en"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/targetLocale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-409-archived",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-03"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-429-ratelimited",
+      "operationId": "translateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-protocol-04"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 429,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "retry-after": "20",
+            "x-ratelimit-limit": "20",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1764065420"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-rate-limited",
+            "title": "AI request rate limit exceeded",
+            "status": 429,
+            "code": "AI_RATE_LIMITED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-200",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {
+          "expectedApprovedRevision": 3
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-8\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "locale": "zh-CN",
+            "workingCopyVersion": "wc-8",
+            "approvedRevision": 3,
+            "title": "用户指南",
+            "audience": "Customer",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "id": "intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "AirPLM 指南"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-400",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-401",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-403",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-404",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_missing"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-422",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/expectedApprovedRevision",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-409-not-applicable",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-job-not-applicable",
+            "title": "AI job result cannot be applied in its current state",
+            "status": 409,
+            "code": "AI_JOB_NOT_APPLICABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-412-conflict",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-stale\""
+        },
+        "body": {
+          "expectedApprovedRevision": 17
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:document-conflict",
+            "title": "Document changed",
+            "status": 412,
+            "code": "DOCUMENT_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "documentId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": 17,
+              "latestWorkingCopy": {
+                "documentId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": 17,
+                "title": "User guide",
+                "audience": "Customer",
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": {
+                "documentId": "doc-1",
+                "locale": "en",
+                "revision": 17,
+                "sourceWorkingCopyVersion": "wc-8",
+                "title": "User guide",
+                "audience": "Customer",
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "AirPLM guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "comparable": true
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-428-missing-if-match",
+      "operationId": "applyAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-bad-kdoc-sse",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft overview"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"\",\"kdocPreview\":{\"schema\":\"kdoc\",\"version\":1,\"type\":\"document\",\"content\":[{\"type\":\"html\",\"id\":\"bad-1\"}]}}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":5,\"completionTokens\":5}}\n\n"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-unterminated-sse",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft overview"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"Partial text only\"}\n\n"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-429-missing-ratelimit-headers",
+      "operationId": "streamProjectAiAuthoring",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "polish",
+          "selectedText": "Text"
+        }
+      },
+      "response": {
+        "status": 429,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-rate-limited",
+            "title": "AI request rate limit exceeded",
+            "status": 429,
+            "code": "AI_RATE_LIMITED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [
@@ -55920,6 +57032,145 @@
                   }
                 ],
                 "nextCursor": null
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-idempotent",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "operationId": "translateDocumentVariant",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "translate-variant-seq-01"
+            },
+            "body": {
+              "sourceLocale": "en",
+              "targetLocale": "fr",
+              "basis": "working_copy"
+            }
+          },
+          "response": {
+            "status": 202,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "jobId": "aij_seq1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "createdByUserId": "user-1",
+                "jobType": "translate_variant",
+                "status": "queued",
+                "targetKind": "document_variant",
+                "targetId": "doc-1",
+                "progressCurrent": 0,
+                "progressTotal": 2,
+                "attempts": 0,
+                "maxAttempts": 3,
+                "inputPayload": {
+                  "sourceLocale": "en",
+                  "targetLocale": "fr",
+                  "basis": "working_copy"
+                },
+                "resultPayload": null,
+                "errorCode": null,
+                "errorMessage": null,
+                "appliedAt": null,
+                "createdAt": "2026-11-25T10:20:00Z",
+                "updatedAt": "2026-11-25T10:20:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "translateDocumentVariant",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "translate-variant-seq-01"
+            },
+            "body": {
+              "sourceLocale": "en",
+              "targetLocale": "fr",
+              "basis": "working_copy"
+            }
+          },
+          "response": {
+            "status": 202,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "jobId": "aij_seq1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "createdByUserId": "user-1",
+                "jobType": "translate_variant",
+                "status": "queued",
+                "targetKind": "document_variant",
+                "targetId": "doc-1",
+                "progressCurrent": 0,
+                "progressTotal": 2,
+                "attempts": 0,
+                "maxAttempts": 3,
+                "inputPayload": {
+                  "sourceLocale": "en",
+                  "targetLocale": "fr",
+                  "basis": "working_copy"
+                },
+                "resultPayload": null,
+                "errorCode": null,
+                "errorMessage": null,
+                "appliedAt": null,
+                "createdAt": "2026-11-25T10:20:00Z",
+                "updatedAt": "2026-11-25T10:20:00Z"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "translateDocumentVariant",
+          "request": {
+            "path": {
+              "documentId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "translate-variant-seq-01"
+            },
+            "body": {
+              "sourceLocale": "en",
+              "targetLocale": "de",
+              "basis": "working_copy"
+            }
+          },
+          "response": {
+            "status": 409,
+            "input": {
+              "headers": {
+                "content-type": "application/problem+json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "type": "urn:docfabric:problem:idempotency-key-reused",
+                "title": "Key already used for another request",
+                "status": 409,
+                "code": "IDEMPOTENCY_KEY_REUSED",
+                "traceId": "trace-1"
               }
             }
           }

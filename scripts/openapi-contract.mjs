@@ -376,6 +376,16 @@ export const routes = {
   replaceSiteAiSettings: ["/sites/{siteId}/ai/settings", "put"],
   getAiJob: ["/ai/jobs/{jobId}", "get"],
   cancelAiJob: ["/ai/jobs/{jobId}/cancel", "post"],
+  // P9-T003 Phase 9 AI authoring SSE stream and variant translation/apply contracts.
+  streamProjectAiAuthoring: [
+    "/projects/{projectId}/ai/authoring/stream",
+    "post",
+  ],
+  translateDocumentVariant: [
+    "/documents/{documentId}/ai/translate-variant",
+    "post",
+  ],
+  applyAiJob: ["/ai/jobs/{jobId}/apply", "post"],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -560,7 +570,10 @@ export async function loadOpenAPI(
         op.operationId === "createDocumentVariant" ||
         op.operationId === "createRevision" ||
         op.operationId === "createAsset" ||
-        op.operationId === "replaceAsset"
+        op.operationId === "replaceAsset" ||
+        op.operationId === "streamProjectAiAuthoring" ||
+        op.operationId === "translateDocumentVariant" ||
+        op.operationId === "applyAiJob"
           ? ["409"]
           : []),
       ]) {
@@ -713,12 +726,28 @@ export function compileAPI(api) {
     if (direction === "response") {
       const response = deref(op.responses[String(status)]);
       assert(response, `Unspecified response status ${status}`);
-      const media =
-        Number(status) >= 400 ? "application/problem+json" : "application/json";
       const hasContent = response.content !== undefined;
+      const media = !hasContent
+        ? null
+        : Number(status) >= 400
+          ? "application/problem+json"
+          : response.content["text/event-stream"]
+            ? "text/event-stream"
+            : "application/json";
       const properties = {
         ...(hasContent
-          ? { "content-type": { type: "string", const: media } }
+          ? {
+              "content-type":
+                media === "text/event-stream"
+                  ? {
+                      type: "string",
+                      enum: [
+                        "text/event-stream",
+                        "text/event-stream; charset=utf-8",
+                      ],
+                    }
+                  : { type: "string", const: media },
+            }
           : {}),
         "cache-control": { type: "string", const: "no-store" },
         ...Object.fromEntries(
@@ -751,9 +780,7 @@ export function compileAPI(api) {
               ),
               properties,
             },
-            body: hasContent
-              ? response.content[media].schema
-              : { type: "null" },
+            body: media ? response.content[media].schema : { type: "null" },
           },
         },
         input,

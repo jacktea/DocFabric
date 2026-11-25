@@ -116,4 +116,50 @@ export function protocolTypes(
     apiKey: "sk-secret",
   };
   void leakedChatConfig;
+  void client.POST("/projects/{projectId}/ai/authoring/stream", {
+    params: { path: { projectId: "project-1" } },
+    body: {
+      targetType: "document",
+      entityId: "doc-1",
+      locale: "en",
+      action: "rewrite",
+      instruction: "Make this more concise",
+      selectedText: "Original text",
+      useProjectKnowledge: false,
+    },
+    parseAs: "text",
+  });
+  void client.POST("/documents/{documentId}/ai/translate-variant", {
+    params: {
+      path: { documentId: "doc-1" },
+      header: { "Idempotency-Key": "translate-variant-intent-01" },
+    },
+    body: {
+      sourceLocale: "en",
+      targetLocale: "zh-CN",
+      basis: "working_copy",
+    },
+  });
+  void client.POST("/ai/jobs/{jobId}/apply", {
+    params: {
+      path: { jobId: "aij_1" },
+      header: { "If-Match": '"wc-1"' },
+    },
+    body: { expectedApprovedRevision: null },
+  });
+  const badAuthoringAction: components["schemas"]["AiAuthoringStreamRequest"] =
+    {
+      targetType: "document",
+      entityId: "doc-1",
+      locale: "en",
+      // @ts-expect-error Unsupported AI authoring action must be rejected at compile time.
+      action: "delete_document",
+    };
+  void badAuthoringAction;
+  const applyMissingIfMatch: operations["applyAiJob"]["parameters"] = {
+    path: { jobId: "aij_1" },
+    // @ts-expect-error applyAiJob requires strong If-Match on the target WorkingCopy.
+    header: {},
+  };
+  void applyMissingIfMatch;
 }

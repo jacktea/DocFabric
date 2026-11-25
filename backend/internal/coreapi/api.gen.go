@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -172,6 +173,87 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AiAuthoringAction.
+const (
+	AiAuthoringActionContinue           AiAuthoringAction = "continue"
+	AiAuthoringActionDraft              AiAuthoringAction = "draft"
+	AiAuthoringActionExpand             AiAuthoringAction = "expand"
+	AiAuthoringActionFixGrammar         AiAuthoringAction = "fix_grammar"
+	AiAuthoringActionPolish             AiAuthoringAction = "polish"
+	AiAuthoringActionRewrite            AiAuthoringAction = "rewrite"
+	AiAuthoringActionShorten            AiAuthoringAction = "shorten"
+	AiAuthoringActionStructurize        AiAuthoringAction = "structurize"
+	AiAuthoringActionTone               AiAuthoringAction = "tone"
+	AiAuthoringActionTranslateSelection AiAuthoringAction = "translate_selection"
+)
+
+// Valid indicates whether the value is a known member of the AiAuthoringAction enum.
+func (e AiAuthoringAction) Valid() bool {
+	switch e {
+	case AiAuthoringActionContinue:
+		return true
+	case AiAuthoringActionDraft:
+		return true
+	case AiAuthoringActionExpand:
+		return true
+	case AiAuthoringActionFixGrammar:
+		return true
+	case AiAuthoringActionPolish:
+		return true
+	case AiAuthoringActionRewrite:
+		return true
+	case AiAuthoringActionShorten:
+		return true
+	case AiAuthoringActionStructurize:
+		return true
+	case AiAuthoringActionTone:
+		return true
+	case AiAuthoringActionTranslateSelection:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiAuthoringTargetType.
+const (
+	AiAuthoringTargetTypeDocument AiAuthoringTargetType = "document"
+	AiAuthoringTargetTypeFaq      AiAuthoringTargetType = "faq"
+)
+
+// Valid indicates whether the value is a known member of the AiAuthoringTargetType enum.
+func (e AiAuthoringTargetType) Valid() bool {
+	switch e {
+	case AiAuthoringTargetTypeDocument:
+		return true
+	case AiAuthoringTargetTypeFaq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiAuthoringTone.
+const (
+	Formal    AiAuthoringTone = "formal"
+	Plain     AiAuthoringTone = "plain"
+	Technical AiAuthoringTone = "technical"
+)
+
+// Valid indicates whether the value is a known member of the AiAuthoringTone enum.
+func (e AiAuthoringTone) Valid() bool {
+	switch e {
+	case Formal:
+		return true
+	case Plain:
+		return true
+	case Technical:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiConnectionTestRequestCapability.
 const (
 	AiConnectionTestRequestCapabilityChat      AiConnectionTestRequestCapability = "chat"
@@ -229,6 +311,66 @@ func (e AiConnectionTestResultSource) Valid() bool {
 	case AiConnectionTestResultSourceOrganization:
 		return true
 	case AiConnectionTestResultSourceUnconfigured:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobNotApplicableProblemCode.
+const (
+	AIJOBNOTAPPLICABLE AiJobNotApplicableProblemCode = "AI_JOB_NOT_APPLICABLE"
+)
+
+// Valid indicates whether the value is a known member of the AiJobNotApplicableProblemCode enum.
+func (e AiJobNotApplicableProblemCode) Valid() bool {
+	switch e {
+	case AIJOBNOTAPPLICABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobNotApplicableProblemStatus.
+const (
+	AiJobNotApplicableProblemStatusN409 AiJobNotApplicableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AiJobNotApplicableProblemStatus enum.
+func (e AiJobNotApplicableProblemStatus) Valid() bool {
+	switch e {
+	case AiJobNotApplicableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobNotApplicableProblemTitle.
+const (
+	AIJobResultCannotBeAppliedInItsCurrentState AiJobNotApplicableProblemTitle = "AI job result cannot be applied in its current state"
+)
+
+// Valid indicates whether the value is a known member of the AiJobNotApplicableProblemTitle enum.
+func (e AiJobNotApplicableProblemTitle) Valid() bool {
+	switch e {
+	case AIJobResultCannotBeAppliedInItsCurrentState:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobNotApplicableProblemType.
+const (
+	UrnDocfabricProblemAiJobNotApplicable AiJobNotApplicableProblemType = "urn:docfabric:problem:ai-job-not-applicable"
+)
+
+// Valid indicates whether the value is a known member of the AiJobNotApplicableProblemType enum.
+func (e AiJobNotApplicableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAiJobNotApplicable:
 		return true
 	default:
 		return false
@@ -361,6 +503,126 @@ func (e AiProviderType) Valid() bool {
 	}
 }
 
+// Defines values for AiRateLimitedProblemCode.
+const (
+	AIRATELIMITED AiRateLimitedProblemCode = "AI_RATE_LIMITED"
+)
+
+// Valid indicates whether the value is a known member of the AiRateLimitedProblemCode enum.
+func (e AiRateLimitedProblemCode) Valid() bool {
+	switch e {
+	case AIRATELIMITED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiRateLimitedProblemStatus.
+const (
+	AiRateLimitedProblemStatusN429 AiRateLimitedProblemStatus = 429
+)
+
+// Valid indicates whether the value is a known member of the AiRateLimitedProblemStatus enum.
+func (e AiRateLimitedProblemStatus) Valid() bool {
+	switch e {
+	case AiRateLimitedProblemStatusN429:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiRateLimitedProblemTitle.
+const (
+	AIRequestRateLimitExceeded AiRateLimitedProblemTitle = "AI request rate limit exceeded"
+)
+
+// Valid indicates whether the value is a known member of the AiRateLimitedProblemTitle enum.
+func (e AiRateLimitedProblemTitle) Valid() bool {
+	switch e {
+	case AIRequestRateLimitExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiRateLimitedProblemType.
+const (
+	UrnDocfabricProblemAiRateLimited AiRateLimitedProblemType = "urn:docfabric:problem:ai-rate-limited"
+)
+
+// Valid indicates whether the value is a known member of the AiRateLimitedProblemType enum.
+func (e AiRateLimitedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAiRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiUnavailableProblemCode.
+const (
+	AIUNAVAILABLE AiUnavailableProblemCode = "AI_UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the AiUnavailableProblemCode enum.
+func (e AiUnavailableProblemCode) Valid() bool {
+	switch e {
+	case AIUNAVAILABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiUnavailableProblemStatus.
+const (
+	AiUnavailableProblemStatusN503 AiUnavailableProblemStatus = 503
+)
+
+// Valid indicates whether the value is a known member of the AiUnavailableProblemStatus enum.
+func (e AiUnavailableProblemStatus) Valid() bool {
+	switch e {
+	case AiUnavailableProblemStatusN503:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiUnavailableProblemTitle.
+const (
+	AIProviderUnavailable AiUnavailableProblemTitle = "AI provider unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AiUnavailableProblemTitle enum.
+func (e AiUnavailableProblemTitle) Valid() bool {
+	switch e {
+	case AIProviderUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiUnavailableProblemType.
+const (
+	UrnDocfabricProblemAiUnavailable AiUnavailableProblemType = "urn:docfabric:problem:ai-unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AiUnavailableProblemType enum.
+func (e AiUnavailableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAiUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiUsageSummaryRetentionDays.
 const (
 	N90 AiUsageSummaryRetentionDays = 90
@@ -385,6 +647,24 @@ const (
 func (e AiUsageSummaryTimeZone) Valid() bool {
 	switch e {
 	case AiUsageSummaryTimeZoneUTC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiVariantTranslationBasis.
+const (
+	AiVariantTranslationBasisApprovedRevision AiVariantTranslationBasis = "approved_revision"
+	AiVariantTranslationBasisWorkingCopy      AiVariantTranslationBasis = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the AiVariantTranslationBasis enum.
+func (e AiVariantTranslationBasis) Valid() bool {
+	switch e {
+	case AiVariantTranslationBasisApprovedRevision:
+		return true
+	case AiVariantTranslationBasisWorkingCopy:
 		return true
 	default:
 		return false
@@ -5841,13 +6121,13 @@ func (e TooManyAttemptsProblemCode) Valid() bool {
 
 // Defines values for TooManyAttemptsProblemStatus.
 const (
-	N429 TooManyAttemptsProblemStatus = 429
+	TooManyAttemptsProblemStatusN429 TooManyAttemptsProblemStatus = 429
 )
 
 // Valid indicates whether the value is a known member of the TooManyAttemptsProblemStatus enum.
 func (e TooManyAttemptsProblemStatus) Valid() bool {
 	switch e {
-	case N429:
+	case TooManyAttemptsProblemStatusN429:
 		return true
 	default:
 		return false
@@ -6320,6 +6600,34 @@ type ActivationConflictProblemTitle string
 // ActivationConflictProblemType defines model for ActivationConflictProblem.Type.
 type ActivationConflictProblemType string
 
+// AiAuthoringAction defines model for AiAuthoringAction.
+type AiAuthoringAction string
+
+// AiAuthoringStreamRequest defines model for AiAuthoringStreamRequest.
+type AiAuthoringStreamRequest struct {
+	Action      AiAuthoringAction         `json:"action"`
+	EntityId    Id                        `json:"entityId"`
+	Instruction nullable.Nullable[string] `json:"instruction,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// SelectedKdoc Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites.
+	SelectedKdoc        nullable.Nullable[EditorialKDoc]   `json:"selectedKdoc,omitempty"`
+	SelectedText        nullable.Nullable[string]          `json:"selectedText,omitempty"`
+	SurroundingContext  nullable.Nullable[string]          `json:"surroundingContext,omitempty"`
+	TargetLocale        nullable.Nullable[Locale]          `json:"targetLocale,omitempty"`
+	TargetType          AiAuthoringTargetType              `json:"targetType"`
+	Tone                nullable.Nullable[AiAuthoringTone] `json:"tone,omitempty"`
+	UseProjectKnowledge *bool                              `json:"useProjectKnowledge,omitempty"`
+}
+
+// AiAuthoringTargetType defines model for AiAuthoringTargetType.
+type AiAuthoringTargetType string
+
+// AiAuthoringTone defines model for AiAuthoringTone.
+type AiAuthoringTone string
+
 // AiChatConfig defines model for AiChatConfig.
 type AiChatConfig struct {
 	BaseUrl         AbsoluteUrl                `json:"baseUrl"`
@@ -6425,6 +6733,27 @@ type AiJobList struct {
 	ProjectId  Id                             `json:"projectId"`
 }
 
+// AiJobNotApplicableProblem defines model for AiJobNotApplicableProblem.
+type AiJobNotApplicableProblem struct {
+	Code    AiJobNotApplicableProblemCode   `json:"code"`
+	Status  AiJobNotApplicableProblemStatus `json:"status"`
+	Title   AiJobNotApplicableProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    AiJobNotApplicableProblemType   `json:"type"`
+}
+
+// AiJobNotApplicableProblemCode defines model for AiJobNotApplicableProblem.Code.
+type AiJobNotApplicableProblemCode string
+
+// AiJobNotApplicableProblemStatus defines model for AiJobNotApplicableProblem.Status.
+type AiJobNotApplicableProblemStatus int
+
+// AiJobNotApplicableProblemTitle defines model for AiJobNotApplicableProblem.Title.
+type AiJobNotApplicableProblemTitle string
+
+// AiJobNotApplicableProblemType defines model for AiJobNotApplicableProblem.Type.
+type AiJobNotApplicableProblemType string
+
 // AiJobNotCancellableProblem defines model for AiJobNotCancellableProblem.
 type AiJobNotCancellableProblem struct {
 	Code    AiJobNotCancellableProblemCode   `json:"code"`
@@ -6454,6 +6783,48 @@ type AiJobType string
 
 // AiProviderType defines model for AiProviderType.
 type AiProviderType string
+
+// AiRateLimitedProblem defines model for AiRateLimitedProblem.
+type AiRateLimitedProblem struct {
+	Code    AiRateLimitedProblemCode   `json:"code"`
+	Status  AiRateLimitedProblemStatus `json:"status"`
+	Title   AiRateLimitedProblemTitle  `json:"title"`
+	TraceId Id                         `json:"traceId"`
+	Type    AiRateLimitedProblemType   `json:"type"`
+}
+
+// AiRateLimitedProblemCode defines model for AiRateLimitedProblem.Code.
+type AiRateLimitedProblemCode string
+
+// AiRateLimitedProblemStatus defines model for AiRateLimitedProblem.Status.
+type AiRateLimitedProblemStatus int
+
+// AiRateLimitedProblemTitle defines model for AiRateLimitedProblem.Title.
+type AiRateLimitedProblemTitle string
+
+// AiRateLimitedProblemType defines model for AiRateLimitedProblem.Type.
+type AiRateLimitedProblemType string
+
+// AiUnavailableProblem defines model for AiUnavailableProblem.
+type AiUnavailableProblem struct {
+	Code    AiUnavailableProblemCode   `json:"code"`
+	Status  AiUnavailableProblemStatus `json:"status"`
+	Title   AiUnavailableProblemTitle  `json:"title"`
+	TraceId Id                         `json:"traceId"`
+	Type    AiUnavailableProblemType   `json:"type"`
+}
+
+// AiUnavailableProblemCode defines model for AiUnavailableProblem.Code.
+type AiUnavailableProblemCode string
+
+// AiUnavailableProblemStatus defines model for AiUnavailableProblem.Status.
+type AiUnavailableProblemStatus int
+
+// AiUnavailableProblemTitle defines model for AiUnavailableProblem.Title.
+type AiUnavailableProblemTitle string
+
+// AiUnavailableProblemType defines model for AiUnavailableProblem.Type.
+type AiUnavailableProblemType string
 
 // AiUsageByFeature defines model for AiUsageByFeature.
 type AiUsageByFeature struct {
@@ -6504,6 +6875,9 @@ type AiUsageTotals struct {
 	SucceededRequests int64                  `json:"succeededRequests"`
 	TotalTokens       int64                  `json:"totalTokens"`
 }
+
+// AiVariantTranslationBasis defines model for AiVariantTranslationBasis.
+type AiVariantTranslationBasis string
 
 // AiVisionConfig Phase 2 reserved multimodal vision provider slot.
 type AiVisionConfig struct {
@@ -7046,6 +7420,17 @@ type ApiDefinitionValidationDiagnostic struct {
 
 // ApiDefinitionValidationDiagnosticSeverity defines model for ApiDefinitionValidationDiagnostic.Severity.
 type ApiDefinitionValidationDiagnosticSeverity string
+
+// ApplyAiJobConflictProblem defines model for ApplyAiJobConflictProblem.
+type ApplyAiJobConflictProblem struct {
+	union json.RawMessage
+}
+
+// ApplyAiJobRequest Applies a succeeded AI job's staged result into the target mutable draft without changing Editorial approval or Publication state.
+type ApplyAiJobRequest struct {
+	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
+	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision,omitempty"`
+}
 
 // ApproveSnippetRevision defines model for ApproveSnippetRevision.
 type ApproveSnippetRevision struct {
@@ -11769,6 +12154,22 @@ type TooManyAttemptsProblemTitle string
 // TooManyAttemptsProblemType defines model for TooManyAttemptsProblem.Type.
 type TooManyAttemptsProblemType string
 
+// TranslateDocumentVariantConflictProblem defines model for TranslateDocumentVariantConflictProblem.
+type TranslateDocumentVariantConflictProblem struct {
+	union json.RawMessage
+}
+
+// TranslateDocumentVariantRequest defines model for TranslateDocumentVariantRequest.
+type TranslateDocumentVariantRequest struct {
+	Basis *AiVariantTranslationBasis `json:"basis,omitempty"`
+
+	// SourceLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	SourceLocale Locale `json:"sourceLocale"`
+
+	// TargetLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	TargetLocale Locale `json:"targetLocale"`
+}
+
 // UnauthenticatedProblem defines model for UnauthenticatedProblem.
 type UnauthenticatedProblem struct {
 	Code    UnauthenticatedProblemCode   `json:"code"`
@@ -12040,8 +12441,17 @@ type UserId = Id
 // AiJobConflict defines model for AiJobConflict.
 type AiJobConflict = AiJobConflictProblem
 
+// AiTooManyRequests defines model for AiTooManyRequests.
+type AiTooManyRequests = AiRateLimitedProblem
+
+// AiUnavailable defines model for AiUnavailable.
+type AiUnavailable = AiUnavailableProblem
+
 // AnalyticsUnavailable defines model for AnalyticsUnavailable.
 type AnalyticsUnavailable = AnalyticsUnavailableProblem
+
+// ApplyAiJobConflict defines model for ApplyAiJobConflict.
+type ApplyAiJobConflict = ApplyAiJobConflictProblem
 
 // ArchiveRejected defines model for ArchiveRejected.
 type ArchiveRejected = ArchivedProblem
@@ -12139,8 +12549,17 @@ type StorageUnavailable = StorageUnavailableProblem
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = TooManyAttemptsProblem
 
+// TranslateDocumentVariantConflict defines model for TranslateDocumentVariantConflict.
+type TranslateDocumentVariantConflict = TranslateDocumentVariantConflictProblem
+
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = UnauthenticatedProblem
+
+// ApplyAiJobParams defines parameters for ApplyAiJob.
+type ApplyAiJobParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
 
 // DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteApiDefinition.
 type DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
@@ -12229,6 +12648,12 @@ type StartOidcLoginParams struct {
 type GetDocumentParams struct {
 	// ProjectId Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target.
 	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// TranslateDocumentVariantParams defines parameters for TranslateDocumentVariant.
+type TranslateDocumentVariantParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // GetWorkingCopyParams defines parameters for GetWorkingCopy.
@@ -13229,6 +13654,9 @@ type ReplaceTeamMembersParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// ApplyAiJobJSONRequestBody defines body for ApplyAiJob for application/json ContentType.
+type ApplyAiJobJSONRequestBody = ApplyAiJobRequest
+
 // UpdateApiDefinitionJSONRequestBody defines body for UpdateApiDefinition for application/json ContentType.
 type UpdateApiDefinitionJSONRequestBody = UpdateApiDefinition
 
@@ -13258,6 +13686,9 @@ type ChangeAuthPasswordJSONRequestBody = ChangePasswordRequest
 
 // SwitchAuthOrganizationJSONRequestBody defines body for SwitchAuthOrganization for application/json ContentType.
 type SwitchAuthOrganizationJSONRequestBody = SwitchAuthOrganizationRequest
+
+// TranslateDocumentVariantJSONRequestBody defines body for TranslateDocumentVariant for application/json ContentType.
+type TranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
 
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
@@ -13336,6 +13767,9 @@ type CreateProjectJSONRequestBody = CreateProject
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = UpdateProject
+
+// StreamProjectAiAuthoringJSONRequestBody defines body for StreamProjectAiAuthoring for application/json ContentType.
+type StreamProjectAiAuthoringJSONRequestBody = AiAuthoringStreamRequest
 
 // ReplaceProjectAiSettingsJSONRequestBody defines body for ReplaceProjectAiSettings for application/json ContentType.
 type ReplaceProjectAiSettingsJSONRequestBody = ReplaceProjectAiSettings
@@ -13533,6 +13967,68 @@ func (t AiJobConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AiJobConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the ApplyAiJobConflictProblem as a ArchivedProblem
+func (t ApplyAiJobConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ApplyAiJobConflictProblem as the provided ArchivedProblem
+func (t *ApplyAiJobConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ApplyAiJobConflictProblem, using the provided ArchivedProblem
+func (t *ApplyAiJobConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAiJobNotApplicableProblem returns the union data inside the ApplyAiJobConflictProblem as a AiJobNotApplicableProblem
+func (t ApplyAiJobConflictProblem) AsAiJobNotApplicableProblem() (AiJobNotApplicableProblem, error) {
+	var body AiJobNotApplicableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAiJobNotApplicableProblem overwrites any union data inside the ApplyAiJobConflictProblem as the provided AiJobNotApplicableProblem
+func (t *ApplyAiJobConflictProblem) FromAiJobNotApplicableProblem(v AiJobNotApplicableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAiJobNotApplicableProblem performs a merge with any union data inside the ApplyAiJobConflictProblem, using the provided AiJobNotApplicableProblem
+func (t *ApplyAiJobConflictProblem) MergeAiJobNotApplicableProblem(v AiJobNotApplicableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ApplyAiJobConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ApplyAiJobConflictProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -16970,6 +17466,94 @@ func (t *SpaceFolderDeleteProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the TranslateDocumentVariantConflictProblem as a ArchivedProblem
+func (t TranslateDocumentVariantConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the TranslateDocumentVariantConflictProblem as the provided ArchivedProblem
+func (t *TranslateDocumentVariantConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the TranslateDocumentVariantConflictProblem, using the provided ArchivedProblem
+func (t *TranslateDocumentVariantConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the TranslateDocumentVariantConflictProblem as a KeyReusedProblem
+func (t TranslateDocumentVariantConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the TranslateDocumentVariantConflictProblem as the provided KeyReusedProblem
+func (t *TranslateDocumentVariantConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the TranslateDocumentVariantConflictProblem, using the provided KeyReusedProblem
+func (t *TranslateDocumentVariantConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the TranslateDocumentVariantConflictProblem as a KeyPendingProblem
+func (t TranslateDocumentVariantConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the TranslateDocumentVariantConflictProblem as the provided KeyPendingProblem
+func (t *TranslateDocumentVariantConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the TranslateDocumentVariantConflictProblem, using the provided KeyPendingProblem
+func (t *TranslateDocumentVariantConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t TranslateDocumentVariantConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *TranslateDocumentVariantConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -19315,6 +19899,9 @@ type ServerInterface interface {
 	// GetAiJob Read an asynchronous AI job status and staged result
 	// (GET /ai/jobs/{jobId})
 	GetAiJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// ApplyAiJob Apply a succeeded staged AI job result into the target draft under If-Match
+	// (POST /ai/jobs/{jobId}/apply)
+	ApplyAiJob(w http.ResponseWriter, r *http.Request, jobId JobId, params ApplyAiJobParams)
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(w http.ResponseWriter, r *http.Request, jobId JobId)
@@ -19405,6 +19992,9 @@ type ServerInterface interface {
 	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams)
+	// TranslateDocumentVariant Enqueue asynchronous structured translation for a Document Locale variant
+	// (POST /documents/{documentId}/ai/translate-variant)
+	TranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params TranslateDocumentVariantParams)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetWorkingCopyParams)
@@ -19576,6 +20166,9 @@ type ServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectParams)
+	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
+	// (POST /projects/{projectId}/ai/authoring/stream)
+	StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListProjectAiJobs List asynchronous AI jobs for a Project
 	// (GET /projects/{projectId}/ai/jobs)
 	ListProjectAiJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAiJobsParams)
@@ -19934,6 +20527,60 @@ func (siw *ServerInterfaceWrapper) GetAiJob(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAiJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyAiJob operation middleware
+func (siw *ServerInterfaceWrapper) ApplyAiJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyAiJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyAiJob(w, r, jobId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20962,6 +21609,60 @@ func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDocument(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TranslateDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) TranslateDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TranslateDocumentVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TranslateDocumentVariant(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23779,6 +24480,32 @@ func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProject(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StreamProjectAiAuthoring operation middleware
+func (siw *ServerInterfaceWrapper) StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StreamProjectAiAuthoring(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29662,6 +30389,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ai/jobs/{jobId}", wrapper.GetAiJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/apply", wrapper.ApplyAiJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/cancel", wrapper.CancelAiJob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.DeleteApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.GetApiDefinition)
@@ -29692,6 +30420,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant", wrapper.TranslateDocumentVariant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
@@ -29749,6 +30478,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/authoring/stream", wrapper.StreamProjectAiAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/jobs", wrapper.ListProjectAiJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.GetProjectAiSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.ReplaceProjectAiSettings)
@@ -29872,6 +30602,28 @@ type AiJobConflictApplicationProblemPlusJSONResponse struct {
 	Headers AiJobConflictResponseHeaders
 }
 
+type AiTooManyRequestsResponseHeaders struct {
+	CacheControl        string
+	RetryAfter          string
+	XRateLimitLimit     string
+	XRateLimitRemaining string
+	XRateLimitReset     string
+}
+type AiTooManyRequestsApplicationProblemPlusJSONResponse struct {
+	Body AiRateLimitedProblem
+
+	Headers AiTooManyRequestsResponseHeaders
+}
+
+type AiUnavailableResponseHeaders struct {
+	CacheControl string
+}
+type AiUnavailableApplicationProblemPlusJSONResponse struct {
+	Body AiUnavailableProblem
+
+	Headers AiUnavailableResponseHeaders
+}
+
 type AnalyticsUnavailableResponseHeaders struct {
 	CacheControl string
 }
@@ -29879,6 +30631,15 @@ type AnalyticsUnavailableApplicationProblemPlusJSONResponse struct {
 	Body AnalyticsUnavailableProblem
 
 	Headers AnalyticsUnavailableResponseHeaders
+}
+
+type ApplyAiJobConflictResponseHeaders struct {
+	CacheControl string
+}
+type ApplyAiJobConflictApplicationProblemPlusJSONResponse struct {
+	Body ApplyAiJobConflictProblem
+
+	Headers ApplyAiJobConflictResponseHeaders
 }
 
 type ArchiveRejectedResponseHeaders struct {
@@ -30171,6 +30932,15 @@ type TooManyRequestsApplicationProblemPlusJSONResponse struct {
 	Headers TooManyRequestsResponseHeaders
 }
 
+type TranslateDocumentVariantConflictResponseHeaders struct {
+	CacheControl string
+}
+type TranslateDocumentVariantConflictApplicationProblemPlusJSONResponse struct {
+	Body TranslateDocumentVariantConflictProblem
+
+	Headers TranslateDocumentVariantConflictResponseHeaders
+}
+
 type UnauthenticatedResponseHeaders struct {
 	CacheControl    string
 	WWWAuthenticate string
@@ -30293,6 +31063,177 @@ func (response GetAiJob422ApplicationProblemPlusJSONResponse) VisitGetAiJobRespo
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJobRequestObject struct {
+	JobId  JobId `json:"jobId"`
+	Params ApplyAiJobParams
+	Body   *ApplyAiJobJSONRequestBody
+}
+
+type ApplyAiJobResponseObject interface {
+	VisitApplyAiJobResponse(w http.ResponseWriter) error
+}
+
+type ApplyAiJob200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ApplyAiJob200JSONResponse struct {
+	Body    WorkingCopy
+	Headers ApplyAiJob200ResponseHeaders
+}
+
+func (response ApplyAiJob200JSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob400ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob401ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob403ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob404ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob409ApplicationProblemPlusJSONResponse struct {
+	ApplyAiJobConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob409ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob412ApplicationProblemPlusJSONResponse struct {
+	DraftPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob412ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob422ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyAiJob428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyAiJob428ApplicationProblemPlusJSONResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33822,6 +34763,162 @@ func (response GetDocument422ApplicationProblemPlusJSONResponse) VisitGetDocumen
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     TranslateDocumentVariantParams
+	Body       *TranslateDocumentVariantJSONRequestBody
+}
+
+type TranslateDocumentVariantResponseObject interface {
+	VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type TranslateDocumentVariant202ResponseHeaders struct {
+	CacheControl string
+}
+
+type TranslateDocumentVariant202JSONResponse struct {
+	Body    AiJob
+	Headers TranslateDocumentVariant202ResponseHeaders
+}
+
+func (response TranslateDocumentVariant202JSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant400ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant401ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant403ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant404ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	TranslateDocumentVariantConflictApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant409ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant422ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TranslateDocumentVariant429ApplicationProblemPlusJSONResponse struct {
+	AiTooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response TranslateDocumentVariant429ApplicationProblemPlusJSONResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41449,6 +42546,205 @@ func (response UpdateProject428ApplicationProblemPlusJSONResponse) VisitUpdatePr
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoringRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *StreamProjectAiAuthoringJSONRequestBody
+}
+
+type StreamProjectAiAuthoringResponseObject interface {
+	VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error
+}
+
+type StreamProjectAiAuthoring200ResponseHeaders struct {
+	CacheControl string
+}
+
+type StreamProjectAiAuthoring200TexteventStreamResponse struct {
+	Body          io.Reader
+	Headers       StreamProjectAiAuthoring200ResponseHeaders
+	ContentLength int64
+}
+
+func (response StreamProjectAiAuthoring200TexteventStreamResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type StreamProjectAiAuthoring400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring400ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring401ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring403ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring404ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring409ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring422ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring429ApplicationProblemPlusJSONResponse struct {
+	AiTooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring429ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamProjectAiAuthoring503ApplicationProblemPlusJSONResponse struct {
+	AiUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response StreamProjectAiAuthoring503ApplicationProblemPlusJSONResponse) VisitStreamProjectAiAuthoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56208,6 +57504,9 @@ type StrictServerInterface interface {
 	// GetAiJob Read an asynchronous AI job status and staged result
 	// (GET /ai/jobs/{jobId})
 	GetAiJob(ctx context.Context, request GetAiJobRequestObject) (GetAiJobResponseObject, error)
+	// ApplyAiJob Apply a succeeded staged AI job result into the target draft under If-Match
+	// (POST /ai/jobs/{jobId}/apply)
+	ApplyAiJob(ctx context.Context, request ApplyAiJobRequestObject) (ApplyAiJobResponseObject, error)
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(ctx context.Context, request CancelAiJobRequestObject) (CancelAiJobResponseObject, error)
@@ -56298,6 +57597,9 @@ type StrictServerInterface interface {
 	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
+	// TranslateDocumentVariant Enqueue asynchronous structured translation for a Document Locale variant
+	// (POST /documents/{documentId}/ai/translate-variant)
+	TranslateDocumentVariant(ctx context.Context, request TranslateDocumentVariantRequestObject) (TranslateDocumentVariantResponseObject, error)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(ctx context.Context, request GetWorkingCopyRequestObject) (GetWorkingCopyResponseObject, error)
@@ -56469,6 +57771,9 @@ type StrictServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
+	// (POST /projects/{projectId}/ai/authoring/stream)
+	StreamProjectAiAuthoring(ctx context.Context, request StreamProjectAiAuthoringRequestObject) (StreamProjectAiAuthoringResponseObject, error)
 	// ListProjectAiJobs List asynchronous AI jobs for a Project
 	// (GET /projects/{projectId}/ai/jobs)
 	ListProjectAiJobs(ctx context.Context, request ListProjectAiJobsRequestObject) (ListProjectAiJobsResponseObject, error)
@@ -56859,6 +58164,40 @@ func (sh *strictHandler) GetAiJob(w http.ResponseWriter, r *http.Request, jobId 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAiJobResponseObject); ok {
 		if err := validResponse.VisitGetAiJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyAiJob operation middleware
+func (sh *strictHandler) ApplyAiJob(w http.ResponseWriter, r *http.Request, jobId JobId, params ApplyAiJobParams) {
+	var request ApplyAiJobRequestObject
+
+	request.JobId = jobId
+	request.Params = params
+
+	var body ApplyAiJobJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApplyAiJob(ctx, request.(ApplyAiJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyAiJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyAiJobResponseObject); ok {
+		if err := validResponse.VisitApplyAiJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -57711,6 +59050,40 @@ func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, doc
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDocumentResponseObject); ok {
 		if err := validResponse.VisitGetDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TranslateDocumentVariant operation middleware
+func (sh *strictHandler) TranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params TranslateDocumentVariantParams) {
+	var request TranslateDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body TranslateDocumentVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.TranslateDocumentVariant(ctx, request.(TranslateDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TranslateDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TranslateDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitTranslateDocumentVariantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -59420,6 +60793,39 @@ func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProjectResponseObject); ok {
 		if err := validResponse.VisitUpdateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StreamProjectAiAuthoring operation middleware
+func (sh *strictHandler) StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request StreamProjectAiAuthoringRequestObject
+
+	request.ProjectId = projectId
+
+	var body StreamProjectAiAuthoringJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StreamProjectAiAuthoring(ctx, request.(StreamProjectAiAuthoringRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StreamProjectAiAuthoring")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StreamProjectAiAuthoringResponseObject); ok {
+		if err := validResponse.VisitStreamProjectAiAuthoringResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

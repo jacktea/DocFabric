@@ -17854,6 +17854,320 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-request",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Write an introduction paragraph",
+          "surroundingContext": "Title: User Guide",
+          "useProjectKnowledge": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-response",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/event-stream",
+          "cache-control": "no-store"
+        },
+        "body": "event: delta\ndata: {\"text\":\"Draft overview\"}\n\nevent: delta\ndata: {\"text\":\"\",\"kdocPreview\":{\"schema\":\"kdoc\",\"version\":1,\"type\":\"document\",\"content\":[{\"type\":\"paragraph\",\"id\":\"ai-blk-1\",\"content\":[{\"type\":\"text\",\"text\":\"Draft overview\"}]}]}}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":24,\"completionTokens\":8},\"contextMeta\":{\"knowledgeRequested\":false,\"knowledgeAvailable\":false,\"degradedReason\":null}}\n\n"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-request",
+      "operationId": "translateDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-fixture-01"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "translateDocumentVariant-response",
+      "operationId": "translateDocumentVariant",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_job2",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "translate_variant",
+          "status": "queued",
+          "targetKind": "document_variant",
+          "targetId": "doc-1",
+          "progressCurrent": 0,
+          "progressTotal": 3,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceLocale": "en",
+            "targetLocale": "zh-CN",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-11-25T10:10:00Z",
+          "updatedAt": "2026-11-25T10:10:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-request",
+      "operationId": "applyAiJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {
+          "expectedApprovedRevision": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyAiJob-response",
+      "operationId": "applyAiJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-8\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "locale": "zh-CN",
+          "workingCopyVersion": "wc-8",
+          "approvedRevision": 3,
+          "title": "用户指南",
+          "audience": "Customer",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "AirPLM 指南"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-action",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "delete_document"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-targetType",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "site",
+          "entityId": "site-1",
+          "locale": "en",
+          "action": "draft",
+          "instruction": "Draft text"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-translate-no-locale",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "translate_selection",
+          "selectedText": "Hello"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-tone-no-tone",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "faq",
+          "entityId": "faq-1",
+          "locale": "en",
+          "action": "tone",
+          "selectedText": "Hello"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-extra-field",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "rewrite",
+          "selectedText": "Hello",
+          "unexpectedField": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "streamProjectAiAuthoring-invalid-selectedKdoc-html",
+      "operationId": "streamProjectAiAuthoring",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "targetType": "document",
+          "entityId": "doc-1",
+          "locale": "en",
+          "action": "rewrite",
+          "selectedKdoc": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "html",
+                "id": "bad-html"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "translateDocumentVariant-invalid-basis",
+      "operationId": "translateDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "translate-variant-fixture-01"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "active_publication"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyAiJob-invalid-missing-if-match",
+      "operationId": "applyAiJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyAiJob-invalid-extra-field",
+      "operationId": "applyAiJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_job1"
+        },
+        "headers": {
+          "if-match": "\"wc-7\""
+        },
+        "body": {
+          "expectedApprovedRevision": null,
+          "forceOverwrite": true
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

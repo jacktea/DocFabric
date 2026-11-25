@@ -3120,6 +3120,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/ai/authoring/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stream inline AI authoring, rewriting, or selection translation as SSE
+     * @description Requires Editor or higher permission on the target Document or FAQ, an active Organization AI toggle (`enabled=true`), Project `authoringEnabled=true`, and an unarchived Project/Space/locale (`403` or `409` otherwise). Streams controlled `text/event-stream` frames (`delta`, `citations`, `done`, `error`) and validates converted output into safe KDoc V1 blocks (`kdocPreview`) without persisting prompt or generated body text in `ai_usage_events`.
+     */
+    post: operations["streamProjectAiAuthoring"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/ai/translate-variant": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue asynchronous structured translation for a Document Locale variant
+     * @description Requires Editor or higher permission on the Document, active AI authoring toggles, unarchived Project/Space/variant, and an `Idempotency-Key`. Asynchronous Worker execution is delivered in P9-T004.
+     */
+    post: operations["translateDocumentVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ai/jobs/{jobId}/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply a succeeded staged AI job result into the target draft under If-Match
+     * @description Requires Editor or higher permission on the target entity, unarchived Project/Space/variant, and a matching target WorkingCopy strong `If-Match` validator. Writes only to the mutable draft without creating a Revision or publishing. Execution completes in P9-T004.
+     */
+    post: operations["applyAiJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6899,6 +6965,96 @@ export interface components {
       byFeature: components["schemas"]["AiUsageByFeature"][];
       byModel: components["schemas"]["AiUsageByModel"][];
     };
+    /** @enum {string} */
+    AiAuthoringTargetType: "document" | "faq";
+    /** @enum {string} */
+    AiAuthoringAction:
+      | "draft"
+      | "continue"
+      | "rewrite"
+      | "polish"
+      | "expand"
+      | "shorten"
+      | "tone"
+      | "fix_grammar"
+      | "translate_selection"
+      | "structurize";
+    /** @enum {string} */
+    AiAuthoringTone: "formal" | "plain" | "technical";
+    AiAuthoringStreamRequest: {
+      targetType: components["schemas"]["AiAuthoringTargetType"];
+      entityId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      action: components["schemas"]["AiAuthoringAction"];
+      instruction?: string | null;
+      selectedText?: string | null;
+      /** @description Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites. */
+      selectedKdoc?: components["schemas"]["EditorialKDoc"] | null;
+      surroundingContext?: string | null;
+      targetLocale?: components["schemas"]["Locale"] | null;
+      tone?: components["schemas"]["AiAuthoringTone"] | null;
+      useProjectKnowledge?: boolean;
+    } & (unknown & unknown);
+    /** @enum {string} */
+    AiVariantTranslationBasis: "working_copy" | "approved_revision";
+    TranslateDocumentVariantRequest: {
+      sourceLocale: components["schemas"]["Locale"];
+      targetLocale: components["schemas"]["Locale"];
+      basis?: components["schemas"]["AiVariantTranslationBasis"];
+    };
+    AiVariantTranslationPreview: {
+      sourceLocale: components["schemas"]["Locale"];
+      targetLocale: components["schemas"]["Locale"];
+      sourceBasis: components["schemas"]["AiVariantTranslationBasis"];
+      sourceBaseVersion?: components["schemas"]["VersionToken"] | null;
+      sourceRevision?: components["schemas"]["NullableRevisionNumber"];
+      title: components["schemas"]["Name"];
+      body: components["schemas"]["EditorialKDoc"];
+    };
+    /** @description Applies a succeeded AI job's staged result into the target mutable draft without changing Editorial approval or Publication state. */
+    ApplyAiJobRequest: {
+      expectedApprovedRevision?: components["schemas"]["NullableRevisionNumber"];
+    };
+    AiRateLimitedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-rate-limited";
+      /** @constant */
+      title: "AI request rate limit exceeded";
+      /** @constant */
+      status: 429;
+      /** @constant */
+      code: "AI_RATE_LIMITED";
+      traceId: components["schemas"]["Id"];
+    };
+    AiUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-unavailable";
+      /** @constant */
+      title: "AI provider unavailable";
+      /** @constant */
+      status: 503;
+      /** @constant */
+      code: "AI_UNAVAILABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    AiJobNotApplicableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-job-not-applicable";
+      /** @constant */
+      title: "AI job result cannot be applied in its current state";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "AI_JOB_NOT_APPLICABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    TranslateDocumentVariantConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    ApplyAiJobConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["AiJobNotApplicableProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -7647,6 +7803,50 @@ export interface components {
         "application/problem+json": components["schemas"]["AiJobConflictProblem"];
       };
     };
+    /** @description AI rate limit exceeded; retry after Retry-After seconds. */
+    AiTooManyRequests: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "Retry-After": components["headers"]["RetryAfter"];
+        "X-RateLimit-Limit": components["headers"]["XRateLimitLimit"];
+        "X-RateLimit-Remaining": components["headers"]["XRateLimitRemaining"];
+        "X-RateLimit-Reset": components["headers"]["XRateLimitReset"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiRateLimitedProblem"];
+      };
+    };
+    /** @description AI capability unconfigured, SSRF-blocked, or upstream provider unavailable. */
+    AiUnavailable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiUnavailableProblem"];
+      };
+    };
+    /** @description Archived scope or idempotency replay conflict; no mutation. */
+    TranslateDocumentVariantConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["TranslateDocumentVariantConflictProblem"];
+      };
+    };
+    /** @description Archived scope or job cannot be applied; no mutation. */
+    ApplyAiJobConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ApplyAiJobConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -7691,8 +7891,14 @@ export interface components {
     Location: string;
     /** @description Session cookie set on callback or cleared on logout; HttpOnly, SameSite=Lax */
     SetCookie: string;
-    /** @description Seconds the client should wait before retrying a throttled login */
+    /** @description Seconds the client should wait before retrying a throttled login or AI request */
     RetryAfter: string;
+    /** @description Maximum requests permitted within the active AI sliding-window budget */
+    XRateLimitLimit: string;
+    /** @description Remaining AI requests in the active sliding-window budget */
+    XRateLimitRemaining: string;
+    /** @description Unix epoch seconds when the active AI sliding-window budget resets */
+    XRateLimitReset: string;
   };
   pathItems: never;
 }
@@ -14828,6 +15034,117 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["AiJobConflict"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  streamProjectAiAuthoring: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiAuthoringStreamRequest"];
+      };
+    };
+    responses: {
+      /** @description Controlled Server-Sent Events AI authoring stream */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["AiTooManyRequests"];
+      503: components["responses"]["AiUnavailable"];
+    };
+  };
+  translateDocumentVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TranslateDocumentVariantRequest"];
+      };
+    };
+    responses: {
+      /** @description Queued asynchronous variant translation AI job */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["TranslateDocumentVariantConflict"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["AiTooManyRequests"];
+    };
+  };
+  applyAiJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApplyAiJobRequest"];
+      };
+    };
+    responses: {
+      /** @description Updated WorkingCopy draft containing the applied AI translation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkingCopy"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ApplyAiJobConflict"];
+      412: components["responses"]["DraftPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

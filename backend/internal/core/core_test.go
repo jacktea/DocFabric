@@ -37,6 +37,18 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.SearchProject(context.Background(), coreapi.SearchProjectRequestObject{ProjectId: "p"})
 			return err
 		}},
+		{"StreamProjectAiAuthoring", func() error {
+			_, err := api.StreamProjectAiAuthoring(context.Background(), coreapi.StreamProjectAiAuthoringRequestObject{ProjectId: "p"})
+			return err
+		}},
+		{"TranslateDocumentVariant", func() error {
+			_, err := api.TranslateDocumentVariant(context.Background(), coreapi.TranslateDocumentVariantRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"ApplyAiJob", func() error {
+			_, err := api.ApplyAiJob(context.Background(), coreapi.ApplyAiJobRequestObject{JobId: "j"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

@@ -15,6 +15,7 @@ package core
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -63,12 +64,14 @@ type API struct {
 	// resolution/invalidation authentication (P3-T020/ADR-053).
 	renderer           RendererConfig
 	rendererHTTPClient *http.Client
-	// aiConfig, aiClient, aiUsage, and aiLimiter provide the Phase 9 AI
-	// foundation runtime (P9-T002/ADR-059).
-	aiConfig  ai.EnvConfig
-	aiClient  *ai.Client
-	aiUsage   ai.UsageWriter
-	aiLimiter *ai.SlidingWindowLimiter
+	// aiConfig, aiClient, aiUsage, aiLimiter, and authoringCtx provide the
+	// Phase 9 AI foundation and authoring runtime (P9-T002/P9-T003/ADR-059).
+	aiConfig     ai.EnvConfig
+	aiClient     *ai.Client
+	aiUsage      ai.UsageWriter
+	aiLimiter    *ai.SlidingWindowLimiter
+	authoringCtx ai.AuthoringContextProvider
+	aiLogger     *slog.Logger
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the
@@ -138,9 +141,10 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 func New(pools ...*pgxpool.Pool) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	api := &API{
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		aiConfig:     defaultAI,
+		aiClient:     ai.NewClient(defaultAI),
+		aiLimiter:    ai.NewSlidingWindowLimiter(),
+		authoringCtx: ai.DefaultAuthoringContextProvider{},
 	}
 	if len(pools) > 0 {
 		api.db = pools[0]
@@ -156,14 +160,15 @@ func New(pools ...*pgxpool.Pool) *API {
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	return &API{
-		db:        pool,
-		storage:   store,
-		metrics:   search.NewPostgresMetricWriter(pool),
-		events:    analytics.NewPostgresWriter(pool),
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiUsage:   ai.NewPostgresUsageWriter(pool),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		db:           pool,
+		storage:      store,
+		metrics:      search.NewPostgresMetricWriter(pool),
+		events:       analytics.NewPostgresWriter(pool),
+		aiConfig:     defaultAI,
+		aiClient:     ai.NewClient(defaultAI),
+		aiUsage:      ai.NewPostgresUsageWriter(pool),
+		aiLimiter:    ai.NewSlidingWindowLimiter(),
+		authoringCtx: ai.DefaultAuthoringContextProvider{},
 	}
 }
 
@@ -171,15 +176,16 @@ func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	return &API{
-		db:        pool,
-		storage:   store,
-		search:    searchClient,
-		metrics:   search.NewPostgresMetricWriter(pool),
-		events:    analytics.NewPostgresWriter(pool),
-		aiConfig:  defaultAI,
-		aiClient:  ai.NewClient(defaultAI),
-		aiUsage:   ai.NewPostgresUsageWriter(pool),
-		aiLimiter: ai.NewSlidingWindowLimiter(),
+		db:           pool,
+		storage:      store,
+		search:       searchClient,
+		metrics:      search.NewPostgresMetricWriter(pool),
+		events:       analytics.NewPostgresWriter(pool),
+		aiConfig:     defaultAI,
+		aiClient:     ai.NewClient(defaultAI),
+		aiUsage:      ai.NewPostgresUsageWriter(pool),
+		aiLimiter:    ai.NewSlidingWindowLimiter(),
+		authoringCtx: ai.DefaultAuthoringContextProvider{},
 	}
 }
 
