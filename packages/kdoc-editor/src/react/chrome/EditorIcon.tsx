@@ -82,6 +82,10 @@ const ICONS = {
   plus: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="12" y1="5" x2="12" y2="19"/>\n  <line x1="5" y1="12" x2="19" y2="12"/>\n</svg>',
   "plus-square":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="3"/>\n  <line x1="12" y1="8" x2="12" y2="16"/>\n  <line x1="8" y1="12" x2="16" y2="12"/>\n</svg>',
+  refresh:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>\n  <path d="M21 3v5h-5"/>\n  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>\n  <path d="M8 16H3v5"/>\n</svg>',
+  sparkles:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>\n  <path d="M5 3v4"/>\n  <path d="M19 17v4"/>\n  <path d="M3 5h4"/>\n  <path d="M17 19h4"/>\n</svg>',
   quote:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none">\n  <path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n  <path d="M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n</svg>',
   replace:

@@ -123,6 +123,16 @@ import { AddLocaleVariantModal } from "./AddLocaleVariantModal.tsx";
 import { DuplicateDocumentModal } from "./DuplicateDocumentModal.tsx";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  isAiVariantTranslationPreview,
+  type AiJob,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
+import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
+import { VariantTranslationModal } from "./VariantTranslationModal.tsx";
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
@@ -217,6 +227,7 @@ export function DocumentEditor({
   suspendAutoSave = false,
   spaceService: injectedSpaceService,
   writableSpaces,
+  aiService: injectedAiService,
   dirtyBridgeRef,
   leftToolbarSlot,
   onSelectLocale,
@@ -241,6 +252,7 @@ export function DocumentEditor({
   suspendAutoSave?: boolean;
   spaceService?: SpaceService;
   writableSpaces?: SpaceItem[];
+  aiService?: AiService;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
   onSelectLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
@@ -251,6 +263,12 @@ export function DocumentEditor({
   // The URL demo journey only applies until a real Core connection exists;
   // connecting is app-wide, so the editor follows the shared credential.
   const demoMode = demo;
+  const effectiveAiService = useMemo<AiService>(
+    () =>
+      injectedAiService ??
+      (demoMode ? new FixtureAiService() : defaultAiService),
+    [injectedAiService, demoMode],
+  );
   const service = useMemo<EditorService>(
     () =>
       demoMode
@@ -310,6 +328,28 @@ export function DocumentEditor({
   } | null>(null);
   const [standaloneLocate, setStandaloneLocate] =
     useState<LocaleSwitchLocate | null>(null);
+  const [projectAiSettings, setProjectAiSettings] =
+    useState<ProjectAiSettings | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    effectiveAiService
+      .getProjectAiSettings(projectId)
+      .then((settings) => {
+        if (live) setProjectAiSettings(settings.value);
+      })
+      .catch(() => {
+        if (live) setProjectAiSettings(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [effectiveAiService, projectId, attempt]);
+
+  const aiAuthoringEnabled = Boolean(
+    projectAiSettings?.organizationAiEnabled &&
+    projectAiSettings?.authoringEnabled,
+  );
 
   useEffect(() => {
     setCurrentLocale(locale);
@@ -457,6 +497,16 @@ export function DocumentEditor({
               currentLocale={missingLocale.defaultLocale}
               initialTargetLocale={missingLocale.requestedLocale}
               editorService={service}
+              aiAuthoringEnabled={aiAuthoringEnabled}
+              frozen={missingLocale.frozen}
+              aiService={effectiveAiService}
+              onAiStagedJob={(_job, newLocale) => {
+                setAddMissingVariantOpen(false);
+                setMissingLocale(null);
+                onDocumentMutated?.();
+                commitLocaleSwitch(newLocale);
+                setAttempt((x) => x + 1);
+              }}
               onClose={() => setAddMissingVariantOpen(false)}
               onCreated={(newLocale) => {
                 setAddMissingVariantOpen(false);
@@ -497,6 +547,8 @@ export function DocumentEditor({
             session={session}
             spaceService={spaceService}
             writableSpaces={writableSpaces}
+            aiService={effectiveAiService}
+            projectAiSettings={projectAiSettings}
             snippetService={snippetService}
             assetService={assetService}
             teamService={teamService}
@@ -546,6 +598,8 @@ function EditorWorkspace({
   session: s,
   spaceService,
   writableSpaces,
+  aiService,
+  projectAiSettings,
   snippetService,
   assetService,
   teamService,
@@ -567,6 +621,8 @@ function EditorWorkspace({
   session: EditorSession;
   spaceService: SpaceService;
   writableSpaces?: SpaceItem[];
+  aiService: AiService;
+  projectAiSettings: ProjectAiSettings | null;
   snippetService: SnippetService;
   assetService: AssetService;
   teamService: TeamService;
@@ -744,10 +800,12 @@ function EditorWorkspace({
     | "history"
     | "compare"
     | "add_variant"
+    | "translate_variant"
     | "duplicate"
     | "edit_reference"
     | null
   >(null);
+  const [translationJob, setTranslationJob] = useState<AiJob | null>(null);
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
@@ -1184,6 +1242,117 @@ function EditorWorkspace({
     s.recoveryPending;
   const d = s.snapshot.draft.value;
   const projectId = s.snapshot.document.projectId;
+  const aiAuthoringEnabled = Boolean(
+    projectAiSettings?.organizationAiEnabled &&
+    projectAiSettings?.authoringEnabled,
+  );
+  const canTranslateVariant =
+    aiAuthoringEnabled &&
+    s.writable &&
+    !s.snapshot.frozen &&
+    !previewMode &&
+    s.snapshot.document.variants.some((v) => v.locale !== d.locale);
+  const kdocAiAssistant = useMemo(
+    () =>
+      buildKdocAiAssistant({
+        projectId,
+        targetType: "document",
+        entityId: d.documentId,
+        locale: d.locale,
+        aiService,
+        projectAiSettings,
+        writable: s.writable && !disabled,
+        previewMode,
+        disabled: s.offline || s.blocked,
+        disabledReason: s.offline
+          ? "离线状态下不可使用 AI 写作"
+          : s.blocked
+            ? "当前草稿处于冲突或阻塞状态，暂不可使用 AI 写作"
+            : undefined,
+      }),
+    [
+      projectId,
+      d.documentId,
+      d.locale,
+      aiService,
+      projectAiSettings,
+      s.writable,
+      disabled,
+      previewMode,
+      s.offline,
+      s.blocked,
+    ],
+  );
+  useEffect(() => {
+    setTranslationJob(null);
+    if (!aiAuthoringEnabled || !s.writable || s.snapshot.frozen) return;
+    let live = true;
+    const controller = new AbortController();
+    aiService
+      .listProjectAiJobs(projectId, {
+        jobType: "translate_variant",
+        limit: 30,
+      })
+      .then((list) => {
+        if (!live) return;
+        const matched =
+          list.items.find((job) => {
+            if (job.targetId !== d.documentId || job.appliedAt) return false;
+            if (
+              job.status === "succeeded" &&
+              isAiVariantTranslationPreview(job.resultPayload)
+            ) {
+              return job.resultPayload.targetLocale === d.locale;
+            }
+            if (job.status === "queued" || job.status === "running") {
+              const target = job.inputPayload?.targetLocale;
+              return typeof target === "string" ? target === d.locale : true;
+            }
+            return false;
+          }) ?? null;
+        setTranslationJob(matched);
+      })
+      .catch(() => {
+        /* 后台翻译任务列表读取失败不阻断文档编辑 */
+      });
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  }, [
+    aiAuthoringEnabled,
+    aiService,
+    d.documentId,
+    d.locale,
+    projectId,
+    s.snapshot.frozen,
+    s.writable,
+  ]);
+  const activeTranslationJobId =
+    translationJob &&
+    (translationJob.status === "queued" || translationJob.status === "running")
+      ? translationJob.jobId
+      : null;
+  useEffect(() => {
+    if (!activeTranslationJobId) return;
+    let live = true;
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      void aiService
+        .getAiJob(activeTranslationJobId, controller.signal)
+        .then((latest) => {
+          if (live) setTranslationJob(latest);
+        })
+        .catch(() => {
+          /* 瞬态轮询错误等待下次周期 */
+        });
+    }, 1200);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [activeTranslationJobId, aiService]);
   const inlineLinks = useInlineDocumentLinks(
     s.service,
     projectId,
@@ -2160,6 +2329,69 @@ function EditorWorkspace({
           </AlertDescription>
         </Alert>
       )}
+      {aiAuthoringEnabled &&
+        s.writable &&
+        !s.snapshot.frozen &&
+        !previewMode &&
+        translationJob &&
+        (translationJob.status === "queued" ||
+          translationJob.status === "running") && (
+          <Alert
+            role="status"
+            data-testid="variant-translation-running-banner"
+            className="rounded-none border-x-0 border-t-0 bg-info-surface text-info-surface-foreground"
+          >
+            <ConsoleIcon name="translate" size={16} />
+            <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+              <span>
+                正在后台生成「{d.locale}」AI 结构化翻译（进度{" "}
+                {translationJob.progressCurrent}/
+                {translationJob.progressTotal || 1}
+                ），可点击查看进度或取消任务。
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => setModal("translate_variant")}
+                data-testid="open-translation-progress-btn"
+              >
+                查看进度 / 取消
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+      {aiAuthoringEnabled &&
+        s.writable &&
+        !s.snapshot.frozen &&
+        !previewMode &&
+        translationJob &&
+        translationJob.status === "succeeded" &&
+        !translationJob.appliedAt &&
+        isAiVariantTranslationPreview(translationJob.resultPayload) && (
+          <Alert
+            role="status"
+            data-testid="variant-translation-ready-banner"
+            className="rounded-none border-x-0 border-t-0 bg-success-surface text-success-surface-foreground"
+          >
+            <ConsoleIcon name="snippet" size={16} />
+            <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+              <span>
+                AI 结构化翻译已完成（{translationJob.resultPayload.sourceLocale}{" "}
+                → {d.locale}），不会自动覆盖草稿或提审。请预览差异后确认应用。
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => setModal("translate_variant")}
+                data-testid="review-staged-translation-btn"
+              >
+                预览差异并确认应用
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
       <div className="editor-columns flex-1 flex min-h-0 overflow-hidden">
         <section
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
@@ -2210,6 +2442,19 @@ function EditorWorkspace({
                   >
                     <ConsoleIcon name="add" size={13} />
                     添加语言
+                  </Button>
+                )}
+                {canTranslateVariant && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="border border-border text-primary hover:bg-accent"
+                    onClick={() => setModal("translate_variant")}
+                    data-testid="ai-translate-variant-btn"
+                  >
+                    <ConsoleIcon name="snippet" size={13} />
+                    AI 翻译当前语言
                   </Button>
                 )}
               </div>
@@ -2321,6 +2566,7 @@ function EditorWorkspace({
               previewHost={previewHost}
               insertKinds={documentInsertKinds}
               snippetApproved={snippetApproved}
+              aiAssistant={kdocAiAssistant}
               ariaLabel="文档正文"
               locale={s.snapshot.draft.value.locale}
               uploadImage={(file) =>
@@ -2414,15 +2660,30 @@ function EditorWorkspace({
                 ))}
               </div>
               {s.writable && (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  type="button"
-                  className="w-full mt-2 border-dashed text-primary hover:bg-accent"
-                  onClick={() => setModal("add_variant")}
-                >
-                  + 添加语言变体
-                </Button>
+                <div className="mt-2 space-y-1.5">
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    className="w-full border-dashed text-primary hover:bg-accent"
+                    onClick={() => setModal("add_variant")}
+                  >
+                    + 添加语言变体
+                  </Button>
+                  {canTranslateVariant && (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      type="button"
+                      className="w-full text-primary hover:bg-accent"
+                      onClick={() => setModal("translate_variant")}
+                      data-testid="properties-ai-translate-btn"
+                    >
+                      <ConsoleIcon name="snippet" size={13} />
+                      从源语言 AI 翻译
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -3753,11 +4014,70 @@ function EditorWorkspace({
           document={s.snapshot.document}
           currentLocale={d.locale}
           editorService={s.service}
+          aiAuthoringEnabled={aiAuthoringEnabled}
+          frozen={s.snapshot.frozen}
+          aiService={aiService}
+          onAiStagedJob={(nextJob, newLocale) => {
+            setModal(null);
+            onDocumentMutated?.();
+            if (newLocale === d.locale) {
+              setTranslationJob(nextJob);
+              setModal("translate_variant");
+            } else {
+              onSwitchLocale?.(newLocale);
+            }
+          }}
           onClose={() => setModal(null)}
           onCreated={(newLocale) => {
             setModal(null);
             onDocumentMutated?.();
             onSwitchLocale?.(newLocale);
+          }}
+        />
+      )}
+      {modal === "translate_variant" && (
+        <VariantTranslationModal
+          document={s.snapshot.document}
+          currentLocale={d.locale}
+          currentDraft={{
+            title: s.draft.title,
+            audience: s.draft.audience,
+            body: s.draft.body,
+            expectedApprovedRevision: s.draft.expectedApprovedRevision ?? null,
+          }}
+          currentDraftEtag={s.snapshot.draft.etag}
+          dirty={s.dirty}
+          frozen={s.snapshot.frozen}
+          aiService={aiService}
+          assetService={assetService}
+          previewHost={previewHost}
+          initialJob={translationJob}
+          onClose={() => setModal(null)}
+          onJobUpdated={(nextJob) => setTranslationJob(nextJob)}
+          onRefreshDraftBasis={async () => {
+            const fresh = await s.service.load(
+              d.documentId,
+              d.locale,
+              projectId,
+            );
+            return {
+              draft: {
+                title: fresh.draft.value.title,
+                audience: fresh.draft.value.audience,
+                body: fresh.draft.value.body,
+                expectedApprovedRevision:
+                  fresh.draft.value.approvedRevision ?? null,
+              },
+              etag: fresh.draft.etag,
+              frozen: fresh.frozen,
+            };
+          }}
+          onApplied={() => {
+            setModal(null);
+            setTranslationJob(null);
+            s.discardLocalCache();
+            onDocumentMutated?.();
+            onReload();
           }}
         />
       )}

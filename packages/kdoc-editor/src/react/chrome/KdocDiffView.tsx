@@ -35,6 +35,7 @@ export function KdocDiffView({
       {changes.length === 0 && <p>{emptyCopy}</p>}
       <div
         className="comparison-changes"
+        role="region"
         tabIndex={0}
         aria-label="块级差异明细"
       >

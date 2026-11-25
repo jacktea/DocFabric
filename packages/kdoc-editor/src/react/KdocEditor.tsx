@@ -28,6 +28,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import { shortId } from "../core/shortId.ts";
 import {
+  applyAiPreviewToEditor,
   blockAlignOf,
   blockContent,
   blockHighlightKey,
@@ -36,6 +37,7 @@ import {
   blockTypeTone,
   beginBlockDrag,
   bubbleView,
+  captureAiAnchor,
   changeIndent,
   contentForEditor,
   copyBlockToClipboard,
@@ -83,19 +85,25 @@ import {
   tocItemsEqual,
   UNSET_BORDER,
   validateUploadFile,
+  type AiApplyMode,
+  type AiTriggerMode,
   type AttachmentActions,
   type AttachmentDisplayRef,
   type BlockAlign,
   type BlockBox,
   type BlockConvertTarget,
+  type CapturedAiAnchor,
   type DocumentTocItem,
   type EditorBlockRestriction,
   type ImageAlign,
   type ImageAssetSizeHint,
   type ImageDisplayRef,
   type InlineHighlightTarget,
+  type KdocAiAction,
+  type KdocEditorAiAssistant,
   type KdocPreviewHostRef,
 } from "../core/index.ts";
+import { AiAuthoringPanel } from "./chrome/AiAuthoringPanel.tsx";
 import {
   BlockHandleMenu,
   type TableMenuControls,
@@ -123,6 +131,14 @@ import {
   type DocumentLinkRequest,
 } from "../core/documentLinks.ts";
 export type { DocumentLinkRequest } from "../core/documentLinks.ts";
+export type {
+  KdocAiAction,
+  KdocAiAuthoringRequest,
+  KdocAiContextMeta,
+  KdocAiStreamHandlers,
+  KdocAiTone,
+  KdocEditorAiAssistant,
+} from "../core/aiAuthoring.ts";
 import { useKdocEditor } from "./useKdocEditor.ts";
 
 export type KdocEditorMode = "edit" | "preview";
@@ -202,6 +218,8 @@ export interface KdocEditorProps {
    * （如按 hash useMemo），否则闪烁 effect 会在每次重渲染时重启。
    */
   highlightInlineTarget?: InlineHighlightTarget | null;
+  /** 可选行内 AI 写作/改写配置；未传入或 enabled=false 时保持零 UI 变化。 */
+  aiAssistant?: KdocEditorAiAssistant;
 }
 
 export interface KdocEditorHandle {
@@ -278,6 +296,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       emptyHint,
       highlightBlockId,
       highlightInlineTarget,
+      aiAssistant,
     },
     ref,
   ) {
@@ -295,6 +314,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
     const preview = mode === "preview";
     const disabled = preview || !editable;
+    const aiEnabled = Boolean(aiAssistant?.enabled && !disabled);
 
     const callbacksRef = useRef({
       onChange,
@@ -327,6 +347,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [selection, setSelection] = useState(false);
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
     const [blockLinkCopied, setBlockLinkCopied] = useState(false);
+    const [aiSession, setAiSession] = useState<{
+      anchor: CapturedAiAnchor;
+      styleAnchor: { top: number; left: number };
+      initialAction?: KdocAiAction;
+    } | null>(null);
+    const aiRestoreFocusRef = useRef<HTMLElement | null>(null);
     const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
       null,
     );
@@ -381,10 +407,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ),
       [insertKinds, uploadImage],
     );
-    const slashItems = useMemo(
-      () => menuItems.map(([kind, label]) => ({ kind, label })),
-      [menuItems],
-    );
+    const slashItems = useMemo(() => {
+      const base = menuItems.map(([kind, label]) => ({ kind, label }));
+      return aiEnabled
+        ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
+        : base;
+    }, [menuItems, aiEnabled]);
 
     const initialContent = useMemo(() => contentForEditor(value), [resetKey]);
     const [tocItems, setTocItems] = useState<DocumentTocItem[]>(() =>
@@ -675,6 +703,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       editor?.setEditable(editable && !preview);
     }, [editor, editable, preview]);
+
+    useEffect(() => {
+      if (!aiEnabled) setAiSession(null);
+    }, [aiEnabled]);
 
     useEffect(() => {
       if (!editor) return;
@@ -1281,6 +1313,82 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.view.focus();
     };
 
+    const openAiSession = (
+      triggerMode: AiTriggerMode,
+      opts?: {
+        blockPos?: number | null;
+        coords?: { top: number; left: number };
+        initialAction?: KdocAiAction;
+      },
+    ) => {
+      if (!editor || !aiEnabled) return;
+      aiRestoreFocusRef.current =
+        typeof document !== "undefined" &&
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      const anchor = captureAiAnchor(editor.state, triggerMode, opts?.blockPos);
+      const fallbackBlock = selectionBlock ?? hoverBlock;
+      const pageWidth = stageOf(rootRef.current)?.clientWidth ?? 720;
+      const rawLeft =
+        opts?.coords?.left ??
+        (triggerMode === "selection" && bubbleAnchor
+          ? bubbleAnchor.left - 220
+          : (fallbackBlock?.left ?? 16));
+      const clampedLeft = Math.max(
+        8,
+        Math.min(rawLeft, Math.max(8, pageWidth - 472)),
+      );
+      const rawTop =
+        opts?.coords?.top ??
+        (triggerMode === "selection" && bubbleAnchor
+          ? bubbleAnchor.bottom + 8
+          : (fallbackBlock?.top ?? 16) + 28);
+      setMenu(null);
+      setTablePicker(null);
+      setHoverBlock(null);
+      setSlash(null);
+      setSlashAnchor(null);
+      setAiSession({
+        anchor,
+        styleAnchor: { top: Math.max(8, rawTop), left: clampedLeft },
+        initialAction: opts?.initialAction,
+      });
+    };
+
+    const closeAiSession = (applied = false) => {
+      setAiSession(null);
+      if (applied) {
+        aiRestoreFocusRef.current = null;
+        editor?.view.focus();
+        requestAnimationFrame(() => {
+          editor?.view.focus();
+        });
+        return;
+      }
+      const restore = aiRestoreFocusRef.current;
+      aiRestoreFocusRef.current = null;
+      const restoreExternal =
+        restore &&
+        restore.isConnected &&
+        !restore.closest(".editor-menu") &&
+        !restore.closest("[data-kdoc-editor] .tiptap")
+          ? restore
+          : null;
+      if (restoreExternal) {
+        restoreExternal.focus({ preventScroll: true });
+      } else {
+        editor?.view.focus();
+      }
+      requestAnimationFrame(() => {
+        if (restoreExternal && restoreExternal.isConnected) {
+          restoreExternal.focus({ preventScroll: true });
+          return;
+        }
+        editor?.view.focus();
+      });
+    };
+
     const blockIdAt = (pos: number): string | null => {
       const id = safeNodeAt(editor.state.doc, pos)?.attrs?.id;
       return typeof id === "string" ? id : null;
@@ -1406,6 +1514,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
 
     slashInsertRef.current = (kind: string) => {
+      const currentSlashAnchor = slashAnchor;
       setSlash(null);
       setSlashAnchor(null);
       const target = slashInsertTarget(
@@ -1416,6 +1525,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         editor.view.dispatch(
           editor.state.tr.delete(target.textRange.from, target.textRange.to),
         );
+      if (kind === "ai") {
+        if (aiEnabled) {
+          openAiSession("insert", {
+            blockPos: target.anchor.pos,
+            coords: currentSlashAnchor ?? undefined,
+          });
+        }
+        return;
+      }
       insert(kind, target.anchor.pos);
     };
 
@@ -1834,7 +1952,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       !dragging &&
       !menu &&
       !disabled;
-    const bubbleIdle = !(editorFocused || linkOpen || colorPickerOpen);
+    const bubbleIdle = !(
+      editorFocused ||
+      linkOpen ||
+      colorPickerOpen ||
+      Boolean(aiSession)
+    );
     const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
     const handleVisible =
       !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
@@ -2142,6 +2265,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             tableControls={tableMenuControls()}
             canMoveUp={canMoveUp}
             canMoveDown={canMoveDown}
+            aiEnabled={aiEnabled}
+            onOpenAi={() => {
+              const targetMode: AiTriggerMode =
+                menu === "insert" ? "insert" : "block";
+              openAiSession(targetMode, {
+                blockPos: selectionBlockPos(editor),
+                coords: menuAnchor
+                  ? { top: menuAnchor.top, left: menuAnchor.left }
+                  : undefined,
+              });
+            }}
             onClose={closeMenu}
             onInsert={(kind, forceAfter) => insert(kind, null, forceAfter)}
             onInsertTable={(rows, cols, forceAfter) => {
@@ -2524,6 +2658,20 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     />
                   </>
                 )}
+                {aiEnabled && (
+                  <>
+                    <span className="editor-bubble-sep" />
+                    <IconButton
+                      icon="sparkles"
+                      label="AI 写作与改写"
+                      title="AI 改写 / 润色 / 扩写 / 精简 / 翻译"
+                      data-testid="bubble-ai-btn"
+                      pressed={Boolean(aiSession)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => openAiSession("selection")}
+                    />
+                  </>
+                )}
               </>
             );
             return (
@@ -2763,6 +2911,27 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               </div>
             );
           })()}
+        {aiSession && aiEnabled && aiAssistant && (
+          <AiAuthoringPanel
+            assistant={aiAssistant}
+            anchor={aiSession.anchor}
+            restriction={restriction}
+            initialAction={aiSession.initialAction}
+            styleAnchor={aiSession.styleAnchor}
+            onApply={(kdocPreview, applyMode: AiApplyMode) => {
+              const applied = applyAiPreviewToEditor(
+                editor,
+                aiSession.anchor,
+                kdocPreview,
+                applyMode,
+              );
+              if (applied) {
+                closeAiSession(true);
+              }
+            }}
+            onClose={() => closeAiSession(false)}
+          />
+        )}
         <div
           className="editor-body"
           data-empty={editor.isEmpty ? "true" : undefined}

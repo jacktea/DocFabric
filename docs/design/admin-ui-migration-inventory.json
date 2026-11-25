@@ -313,6 +313,14 @@
       "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
     },
     {
+      "path": "apps/admin-web/src/components/editor/VariantTranslationModal.tsx",
+      "issue": "P9-T005",
+      "status": "Done",
+      "baseline_sha256": "pending",
+      "evidence": "docs/issues/evidence/P9-T005.md",
+      "p9_t005_note": "Document multi-language variant AI structured translation modal built on @docfabric/ui ModalDialog/Section/AsyncState/StatusBadge with KdocDiffView diff comparison, read-only KdocEditor preview, ETag If-Match applyAiJob, and 412 conflict reload flow."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/useInlineDocumentLinks.tsx",
       "issue": "P2-T064",
       "status": "Done",
@@ -921,6 +929,14 @@
       "baseline_sha256": "e2e489ff625d32ba0a8302e104af18f139d20ecc05893ec780772fc77e597441",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Verified entry styling import order (tokens/styles before App/ThemeProvider) across all 4 console themes and system preference; no markup changes required."
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/AiAuthoringPanel.tsx",
+      "issue": "P9-T005",
+      "status": "Done",
+      "baseline_sha256": "p9-t005-new",
+      "evidence": "docs/issues/evidence/P9-T005.md",
+      "p9_t005_note": "Shared inline AI authoring/rewrite streaming preview panel built on @docfabric/ui primitives and KdocDiffView."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",

@@ -1396,3 +1396,30 @@
   outline: 2px solid var(--console-accent, #1a5e48);
   outline-offset: 2px;
 }
+
+/* P9-T005: 行内 AI 写作与改写流式预览浮层 */
+[data-kdoc-editor] {
+  position: relative;
+}
+.kdoc-ai-panel {
+  position: absolute;
+  z-index: 28;
+  width: min(460px, calc(100vw - 24px));
+  max-width: calc(100% - 8px);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--card, #ffffff);
+  color: var(--foreground, #1a2821);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+@media (max-width: 640px) {
+  .kdoc-ai-panel {
+    left: 4px !important;
+    right: 4px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+  }
+}

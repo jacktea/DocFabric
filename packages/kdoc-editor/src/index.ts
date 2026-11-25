@@ -3,7 +3,13 @@
 // subpath so the package boundary keeps workflow UI in the host.
 export { KdocEditor } from "./react/KdocEditor.tsx";
 export type {
+  KdocAiAction,
+  KdocAiAuthoringRequest,
+  KdocAiContextMeta,
+  KdocAiStreamHandlers,
+  KdocAiTone,
   KdocAssetRequest,
+  KdocEditorAiAssistant,
   KdocEditorChrome,
   KdocEditorHandle,
   KdocEditorMode,

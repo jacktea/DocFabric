@@ -35,3 +35,4 @@ export * from "./kdocPreview.ts";
 export * from "./kdocRefNodeViews.ts";
 export * from "./imageNodeView.ts";
 export * from "./attachmentNodeView.ts";
+export * from "./aiAuthoring.ts";

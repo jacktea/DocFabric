@@ -86,6 +86,14 @@ import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import { sortCategoriesForDisplay } from "./faqList.ts";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
+import type { Project } from "../../types.ts";
+import { buildKdocAiAssistant } from "../editor/createKdocAiAssistant.ts";
 import "@docfabric/kdoc-editor/styles.css";
 
 const AUDIENCES = [
@@ -168,6 +176,9 @@ interface FaqEditorViewProps {
   faqId: string;
   initialLocale?: string;
   faqService?: FaqService;
+  aiService?: AiService;
+  projectRole?: Project["role"];
+  projectArchived?: boolean;
   demo?: boolean;
   onBack: () => void;
   onOpenDocument?: (documentId: string) => void;
@@ -187,11 +198,36 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   faqId,
   initialLocale = "zh-CN",
   faqService,
+  aiService: injectedAiService,
+  projectRole,
+  projectArchived = false,
   demo = false,
   onBack,
   onOpenDocument,
 }) => {
   const demoMode = demo;
+  const effectiveAiService = useMemo<AiService>(
+    () =>
+      injectedAiService ??
+      (demoMode ? new FixtureAiService() : defaultAiService),
+    [injectedAiService, demoMode],
+  );
+  const [projectAiSettings, setProjectAiSettings] =
+    useState<ProjectAiSettings | null>(null);
+  useEffect(() => {
+    let live = true;
+    effectiveAiService
+      .getProjectAiSettings(projectId)
+      .then((settings) => {
+        if (live) setProjectAiSettings(settings.value);
+      })
+      .catch(() => {
+        if (live) setProjectAiSettings(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [effectiveAiService, projectId]);
   const baseService = useMemo(
     () =>
       faqService ??
@@ -301,7 +337,34 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const savedSignatureRef = useRef("");
   const [reloadToken, setReloadToken] = useState(0);
 
-  const writable = editorial?.value.editorialState !== "archived" && !busy;
+  const writable =
+    editorial?.value.editorialState !== "archived" &&
+    !projectArchived &&
+    projectRole !== "viewer" &&
+    projectRole !== "reviewer" &&
+    !busy;
+  const kdocAiAssistant = useMemo(
+    () =>
+      buildKdocAiAssistant({
+        projectId,
+        targetType: "faq",
+        entityId: faqId,
+        locale,
+        aiService: effectiveAiService,
+        projectAiSettings,
+        writable,
+        previewMode,
+      }),
+    [
+      projectId,
+      faqId,
+      locale,
+      effectiveAiService,
+      projectAiSettings,
+      writable,
+      previewMode,
+    ],
+  );
   /** 语言切换（与文档编辑器一致）：有未保存修改时先确认再切。 */
   const requestLocaleSwitch = (next: string) => {
     if (next === locale) return;
@@ -1028,6 +1091,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   chrome={{ toc: false }}
                   restriction={FAQ_ANSWER_RESTRICTION}
                   insertKinds={FAQ_INSERT_KINDS}
+                  aiAssistant={kdocAiAssistant}
                   ariaLabel="FAQ 答案"
                   locale={locale}
                   resetKey={reloadToken}

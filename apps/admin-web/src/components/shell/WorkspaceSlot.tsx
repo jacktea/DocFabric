@@ -473,6 +473,8 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             projectId={currentProject.id}
             faqId={faqId}
             initialLocale={editorParams.get("locale") ?? undefined}
+            projectRole={currentProject.role}
+            projectArchived={currentProject.status === "archived"}
             demo={faqDemo}
             onBack={() => {
               window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq${faqDemo ? "?demo=fixture" : ""}`;

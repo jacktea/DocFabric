@@ -1,4 +1,8 @@
 import { createCoreClient, type components } from "@docfabric/core-client";
+import type {
+  KdocAiContextMeta,
+  KdocAiStreamHandlers,
+} from "@docfabric/kdoc-editor/core";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
 
 type Schemas = components["schemas"];
@@ -20,6 +24,22 @@ export type ReplaceProjectAiSettings = Schemas["ReplaceProjectAiSettings"];
 export type SiteAiSettings = Schemas["SiteAiSettings"];
 export type ReplaceSiteAiSettings = Schemas["ReplaceSiteAiSettings"];
 export type AiUsageSummary = Schemas["AiUsageSummary"];
+export type AiJob = Schemas["AiJob"];
+export type AiJobList = Schemas["AiJobList"];
+export type AiJobStatus = Schemas["AiJobStatus"];
+export type AiJobType = Schemas["AiJobType"];
+export type AiAuthoringTargetType = Schemas["AiAuthoringTargetType"];
+export type AiAuthoringAction = Schemas["AiAuthoringAction"];
+export type AiAuthoringTone = Schemas["AiAuthoringTone"];
+export type AiAuthoringStreamRequest = Schemas["AiAuthoringStreamRequest"];
+export type AiVariantTranslationBasis = Schemas["AiVariantTranslationBasis"];
+export type TranslateDocumentVariantRequest =
+  Schemas["TranslateDocumentVariantRequest"];
+export type AiVariantTranslationPreview =
+  Schemas["AiVariantTranslationPreview"];
+export type ApplyAiJobRequest = Schemas["ApplyAiJobRequest"];
+export type AiWorkingCopy = Schemas["WorkingCopy"];
+export type AiDraftConflictContext = Schemas["ConflictContext"];
 
 export interface TaggedAi<T> {
   value: T;
@@ -32,13 +52,18 @@ export interface AiUsageDateRange {
 }
 
 type AiProblemBody = Schemas["Problem"] &
-  Partial<Pick<Schemas["InvalidProblem"], "errors">>;
+  Partial<Pick<Schemas["InvalidProblem"], "errors">> & {
+    conflict?: AiDraftConflictContext;
+    message?: string;
+    detail?: string;
+  };
 
 export class AiServiceError extends Error {
   public readonly status: number;
   public readonly problem: AiProblemBody | undefined;
   public readonly code?: string;
   public readonly errors?: { pointer?: string; code?: string }[];
+  public readonly conflict?: AiDraftConflictContext;
 
   constructor(status: number, problem: AiProblemBody | undefined) {
     super(describeAiProblem(status, problem));
@@ -46,6 +71,7 @@ export class AiServiceError extends Error {
     this.problem = problem;
     this.code = problem?.code;
     this.errors = problem?.errors;
+    this.conflict = problem?.conflict;
   }
 }
 
@@ -54,19 +80,36 @@ export function describeAiProblem(
   problem: AiProblemBody | undefined,
 ): string {
   const pointer = problem?.errors?.[0]?.pointer ?? "";
+  if (status === 429 || problem?.code === "AI_RATE_LIMITED") {
+    return "AI 请求过于频繁（429 限流），请稍后再试。";
+  }
+  if (status === 503 || problem?.code === "AI_UNAVAILABLE") {
+    return "AI 模型服务当前不可用（503），请检查组织 AI 模型配置或稍后重试。";
+  }
   switch (problem?.code) {
     case "UNAUTHENTICATED":
       return "登录已失效，请重新登录。";
     case "FORBIDDEN":
-      return "当前账号没有此 AI 配置操作权限。";
+      return "当前账号没有此 AI 操作权限。";
+    case "AI_FEATURE_DISABLED":
+      return "当前组织或项目未开启 AI 写作/翻译功能开关。";
     case "NOT_FOUND":
-      return "目标 AI 配置或资源不可用。";
+      return "目标 AI 资源或任务不可用。";
     case "ARCHIVED":
-      return "项目或站点已归档，AI 配置修改已冻结。";
+      return "项目、空间或语言变体已归档，AI 写入操作已冻结。";
+    case "DOCUMENT_CONFLICT":
+      return "目标草稿已被其他会话修改（412 并发冲突），翻译预览结果已保留。";
     case "RESOURCE_CONFLICT":
       return "AI 配置已被其他人修改（ETag 冲突），本地输入已保留。";
     case "PRECONDITION_REQUIRED":
       return "缺少 If-Match 前置条件，请重新加载后再保存。";
+    case "AI_JOB_NOT_CANCELLABLE":
+      return "该 AI 任务已进入终态，无法取消。";
+    case "AI_JOB_NOT_APPLICABLE":
+      return "该翻译结果暂不可应用（任务未完成、已应用或目标状态已变更）。";
+    case "IDEMPOTENCY_KEY_REUSED":
+    case "IDEMPOTENCY_KEY_PENDING":
+      return "幂等键冲突或任务正在排队处理中，请稍候或重试。";
     case "VALIDATION_FAILED":
       if (pointer.includes("baseUrl"))
         return "端点 Base URL 无效或被平台 SSRF 安全策略拦截。";
@@ -80,7 +123,163 @@ export function describeAiProblem(
         return "最大输出 Token 须在 1 到 128000 之间。";
       return "输入参数未通过服务端校验，请检查标出字段。";
     default:
+      if (status === 412) {
+        return "目标草稿已被其他会话修改（412 并发冲突），翻译预览结果已保留。";
+      }
       return `AI 请求失败（HTTP ${status}）。`;
+  }
+}
+
+export interface ListAiJobsQuery {
+  cursor?: string;
+  limit?: number;
+  status?: AiJobStatus;
+  jobType?: AiJobType;
+}
+
+export function isAiVariantTranslationPreview(
+  payload: unknown,
+): payload is AiVariantTranslationPreview {
+  if (!payload || typeof payload !== "object") return false;
+  const obj = payload as Record<string, unknown>;
+  return (
+    typeof obj.sourceLocale === "string" &&
+    typeof obj.targetLocale === "string" &&
+    typeof obj.sourceBasis === "string" &&
+    typeof obj.title === "string" &&
+    Boolean(obj.body && typeof obj.body === "object")
+  );
+}
+
+/**
+ * 解析 POST /projects/{projectId}/ai/authoring/stream 的 text/event-stream 响应。
+ * 严格按 SSE 帧分隔，消费 delta / kdocPreview / citations / done / error。
+ */
+export async function parseAiAuthoringSseStream(
+  body: ReadableStream<Uint8Array>,
+  handlers: KdocAiStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let doneReceived = false;
+  let errorReceived = false;
+
+  const dispatchChunk = (rawChunk: string) => {
+    const trimmed = rawChunk.trim();
+    if (!trimmed) return;
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of trimmed.split("\n")) {
+      if (line.startsWith(":")) continue;
+      if (line.startsWith("event:")) {
+        eventName = line.slice("event:".length).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice("data:".length).trimStart());
+      }
+    }
+    if (dataLines.length === 0) return;
+    const rawJson = dataLines.join("\n");
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(rawJson) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (eventName === "delta") {
+      if (typeof payload.text === "string" && payload.text.length > 0) {
+        handlers.onDelta(payload.text);
+      }
+      if (
+        payload.kdocPreview &&
+        typeof payload.kdocPreview === "object" &&
+        !Array.isArray(payload.kdocPreview)
+      ) {
+        handlers.onKdocPreview(payload.kdocPreview as Record<string, unknown>);
+      }
+      return;
+    }
+
+    if (eventName === "citations") {
+      if (Array.isArray(payload.citations)) {
+        handlers.onCitations?.(
+          payload.citations as Array<Record<string, unknown>>,
+        );
+      }
+      return;
+    }
+
+    if (eventName === "done") {
+      doneReceived = true;
+      handlers.onDone({
+        finishReason:
+          typeof payload.finishReason === "string"
+            ? payload.finishReason
+            : undefined,
+        contextMeta:
+          payload.contextMeta && typeof payload.contextMeta === "object"
+            ? (payload.contextMeta as KdocAiContextMeta)
+            : null,
+      });
+      return;
+    }
+
+    if (eventName === "error") {
+      errorReceived = true;
+      const status = typeof payload.status === "number" ? payload.status : 503;
+      const code =
+        typeof payload.code === "string" ? payload.code : "AI_UNAVAILABLE";
+      const message =
+        code === "AI_RATE_LIMITED" || status === 429
+          ? "AI 请求过于频繁（429 限流），请稍后再试。"
+          : code === "AI_UNAVAILABLE" || status === 503
+            ? "AI 模型服务当前不可用（503），请检查组织 AI 模型配置或稍后重试。"
+            : typeof payload.message === "string" && payload.message
+              ? payload.message
+              : describeAiProblem(status, {
+                  type: "urn:docfabric:problem:ai",
+                  title: code,
+                  status,
+                  code,
+                  traceId: "sse",
+                });
+      handlers.onError({ status, code, message });
+    }
+  };
+
+  try {
+    while (true) {
+      if (signal?.aborted) break;
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let sep = buffer.indexOf("\n\n");
+      while (sep !== -1) {
+        const chunk = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        dispatchChunk(chunk);
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode().replace(/\r\n/g, "\n");
+    if (!signal?.aborted && buffer.trim()) {
+      dispatchChunk(buffer);
+    }
+  } catch (err) {
+    if (signal?.aborted) return;
+    throw err;
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!signal?.aborted && !doneReceived && !errorReceived) {
+    handlers.onDone();
   }
 }
 
@@ -131,6 +330,31 @@ export interface AiService {
     etag: string,
     signal?: AbortSignal,
   ): Promise<TaggedAi<SiteAiSettings>>;
+  streamProjectAiAuthoring(
+    projectId: string,
+    body: AiAuthoringStreamRequest,
+    handlers: KdocAiStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  translateDocumentVariant(
+    documentId: string,
+    body: TranslateDocumentVariantRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<AiJob>;
+  getAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob>;
+  listProjectAiJobs(
+    projectId: string,
+    query?: ListAiJobsQuery,
+    signal?: AbortSignal,
+  ): Promise<AiJobList>;
+  cancelAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob>;
+  applyAiJob(
+    jobId: string,
+    body: ApplyAiJobRequest,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<TaggedAi<AiWorkingCopy>>;
 }
 
 function requireTagged<T>(
@@ -335,6 +559,128 @@ export class HttpAiService implements AiService {
     );
     return requireTagged(data, error as AiProblemBody | undefined, response);
   }
+
+  async streamProjectAiAuthoring(
+    projectId: string,
+    body: AiAuthoringStreamRequest,
+    handlers: KdocAiStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const { error, response } = await this.client.POST(
+      "/projects/{projectId}/ai/authoring/stream",
+      {
+        params: { path: { projectId } },
+        body,
+        parseAs: "stream",
+        signal,
+      },
+    );
+    if (!response.ok) {
+      let problem: AiProblemBody | undefined =
+        error && typeof error === "object"
+          ? (error as AiProblemBody)
+          : undefined;
+      if (!problem && !response.bodyUsed) {
+        try {
+          problem = (await response.json()) as AiProblemBody;
+        } catch {
+          problem = undefined;
+        }
+      }
+      handlers.onError({
+        status: response.status,
+        code: problem?.code,
+        message: describeAiProblem(response.status, problem),
+      });
+      return;
+    }
+    if (!response.body) {
+      handlers.onError({
+        status: 503,
+        code: "AI_UNAVAILABLE",
+        message: "AI 流式响应体为空，请重试。",
+      });
+      return;
+    }
+    await parseAiAuthoringSseStream(response.body, handlers, signal);
+  }
+
+  async translateDocumentVariant(
+    documentId: string,
+    body: TranslateDocumentVariantRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<AiJob> {
+    const { data, error, response } = await this.client.POST(
+      "/documents/{documentId}/ai/translate-variant",
+      {
+        params: {
+          path: { documentId },
+          header: { "Idempotency-Key": idempotencyKey },
+        },
+        body,
+        signal,
+      },
+    );
+    return requireJson(data, error as AiProblemBody | undefined, response);
+  }
+
+  async getAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob> {
+    const { data, error, response } = await this.client.GET(
+      "/ai/jobs/{jobId}",
+      {
+        params: { path: { jobId } },
+        signal,
+      },
+    );
+    return requireJson(data, error as AiProblemBody | undefined, response);
+  }
+
+  async listProjectAiJobs(
+    projectId: string,
+    query?: ListAiJobsQuery,
+    signal?: AbortSignal,
+  ): Promise<AiJobList> {
+    const { data, error, response } = await this.client.GET(
+      "/projects/{projectId}/ai/jobs",
+      {
+        params: { path: { projectId }, query },
+        signal,
+      },
+    );
+    return requireJson(data, error as AiProblemBody | undefined, response);
+  }
+
+  async cancelAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob> {
+    const { data, error, response } = await this.client.POST(
+      "/ai/jobs/{jobId}/cancel",
+      {
+        params: { path: { jobId } },
+        signal,
+      },
+    );
+    return requireJson(data, error as AiProblemBody | undefined, response);
+  }
+
+  async applyAiJob(
+    jobId: string,
+    body: ApplyAiJobRequest,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<TaggedAi<AiWorkingCopy>> {
+    const { data, error, response } = await this.client.POST(
+      "/ai/jobs/{jobId}/apply",
+      {
+        params: {
+          path: { jobId },
+          header: { "If-Match": etag },
+        },
+        body,
+        signal,
+      },
+    );
+    return requireTagged(data, error as AiProblemBody | undefined, response);
+  }
 }
 
 export const aiService = new HttpAiService();
@@ -371,6 +717,8 @@ export class FixtureAiService implements AiService {
   };
   private projSettings: Map<string, ProjectAiSettings> = new Map();
   private siteSettings: Map<string, SiteAiSettings> = new Map();
+  private jobs: Map<string, AiJob> = new Map();
+  private jobSeq = 1;
 
   setRole(role: "administrator" | "viewer") {
     this.role = role;
@@ -714,5 +1062,199 @@ export class FixtureAiService implements AiService {
     };
     this.siteSettings.set(siteId, next);
     return { value: structuredClone(next), etag: `"site-ai-${this.siteSeq}"` };
+  }
+
+  async streamProjectAiAuthoring(
+    projectId: string,
+    body: AiAuthoringStreamRequest,
+    handlers: KdocAiStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const settings = (await this.getProjectAiSettings(projectId)).value;
+    if (!this.orgSettings.enabled || !settings.authoringEnabled) {
+      handlers.onError({
+        status: 403,
+        code: "AI_FEATURE_DISABLED",
+        message: describeAiProblem(403, {
+          type: "urn:docfabric:problem:ai-feature-disabled",
+          title: "AI_FEATURE_DISABLED",
+          status: 403,
+          code: "AI_FEATURE_DISABLED",
+          traceId: "fixture",
+        }),
+      });
+      return;
+    }
+    if (this.archived) {
+      handlers.onError({
+        status: 409,
+        code: "ARCHIVED",
+        message: describeAiProblem(409, {
+          type: "urn:docfabric:problem:archived",
+          title: "ARCHIVED",
+          status: 409,
+          code: "ARCHIVED",
+          traceId: "fixture",
+        }),
+      });
+      return;
+    }
+    if (signal?.aborted) return;
+    const baseText =
+      body.selectedText?.trim() ||
+      body.instruction?.trim() ||
+      "这是基于当前上下文生成的结构化示例内容。";
+    const resultText =
+      body.action === "translate_selection"
+        ? `[${body.targetLocale ?? "en-US"}] ${baseText}`
+        : `${baseText}（AI 演示润色）`;
+    handlers.onDelta(resultText);
+    handlers.onKdocPreview({
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "paragraph",
+          id: "ai_fixture_1",
+          content: [{ type: "text", text: resultText }],
+        },
+      ],
+    });
+    handlers.onDone({
+      finishReason: "stop",
+      contextMeta: {
+        knowledgeRequested: Boolean(body.useProjectKnowledge),
+        knowledgeAvailable: false,
+        degradedReason: body.useProjectKnowledge
+          ? "project_knowledge_unavailable"
+          : null,
+      },
+    });
+  }
+
+  async translateDocumentVariant(
+    documentId: string,
+    body: TranslateDocumentVariantRequest,
+  ): Promise<AiJob> {
+    if (this.archived) this.problem(409, "ARCHIVED");
+    const jobId = `aij-fixture-${this.jobSeq++}`;
+    const now = new Date().toISOString();
+    const job: AiJob = {
+      jobId,
+      organizationId: this.orgSettings.organizationId,
+      projectId: "project-airplm",
+      createdByUserId: "user-fixture",
+      jobType: "translate_variant",
+      status: "succeeded",
+      targetKind: "document_variant",
+      targetId: documentId,
+      progressCurrent: 1,
+      progressTotal: 1,
+      attempts: 1,
+      maxAttempts: 3,
+      inputPayload: {
+        sourceLocale: body.sourceLocale,
+        targetLocale: body.targetLocale,
+        basis: body.basis ?? "working_copy",
+      },
+      resultPayload: {
+        sourceLocale: body.sourceLocale,
+        targetLocale: body.targetLocale,
+        sourceBasis: body.basis ?? "working_copy",
+        sourceBaseVersion: "wc-fixture-1",
+        sourceRevision: null,
+        title: `[${body.targetLocale}] 翻译示例标题`,
+        body: {
+          schema: "kdoc",
+          version: 1,
+          type: "document",
+          content: [
+            {
+              type: "paragraph",
+              id: "ai_tr_1",
+              content: [
+                {
+                  type: "text",
+                  text: `由 ${body.sourceLocale} 翻译至 ${body.targetLocale} 的示例段落。`,
+                },
+              ],
+            },
+          ],
+        },
+      },
+      errorCode: null,
+      errorMessage: null,
+      appliedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.jobs.set(jobId, job);
+    return structuredClone(job);
+  }
+
+  async getAiJob(jobId: string): Promise<AiJob> {
+    const job = this.jobs.get(jobId);
+    if (!job) this.problem(404, "NOT_FOUND");
+    return structuredClone(job);
+  }
+
+  async listProjectAiJobs(
+    projectId: string,
+    query?: ListAiJobsQuery,
+  ): Promise<AiJobList> {
+    let items = [...this.jobs.values()];
+    if (query?.status) items = items.filter((j) => j.status === query.status);
+    if (query?.jobType)
+      items = items.filter((j) => j.jobType === query.jobType);
+    return {
+      projectId,
+      items: structuredClone(items),
+      nextCursor: null,
+    };
+  }
+
+  async cancelAiJob(jobId: string): Promise<AiJob> {
+    const job = this.jobs.get(jobId);
+    if (!job) this.problem(404, "NOT_FOUND");
+    if (job.status !== "queued" && job.status !== "running") {
+      this.problem(409, "AI_JOB_NOT_CANCELLABLE");
+    }
+    const updated: AiJob = {
+      ...job,
+      status: "cancelled",
+      updatedAt: new Date().toISOString(),
+    };
+    this.jobs.set(jobId, updated);
+    return structuredClone(updated);
+  }
+
+  async applyAiJob(
+    jobId: string,
+    _body: ApplyAiJobRequest,
+    etag: string,
+  ): Promise<TaggedAi<AiWorkingCopy>> {
+    if (this.archived) this.problem(409, "ARCHIVED");
+    if (!etag) this.problem(428, "PRECONDITION_REQUIRED");
+    const job = this.jobs.get(jobId);
+    if (!job || job.status !== "succeeded" || job.appliedAt !== null) {
+      this.problem(409, "AI_JOB_NOT_APPLICABLE");
+    }
+    const preview = job.resultPayload as unknown as AiVariantTranslationPreview;
+    const now = new Date().toISOString();
+    this.jobs.set(jobId, { ...job, appliedAt: now, updatedAt: now });
+    const nextVersion = `wc-ai-${this.jobSeq++}`;
+    return {
+      etag: `"${nextVersion}"`,
+      value: {
+        documentId: job.targetId,
+        locale: preview.targetLocale,
+        workingCopyVersion: nextVersion,
+        approvedRevision: null,
+        title: preview.title,
+        audience: "Customer",
+        body: preview.body,
+      },
+    };
   }
 }

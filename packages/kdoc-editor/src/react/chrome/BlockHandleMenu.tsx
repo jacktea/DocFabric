@@ -51,6 +51,8 @@ export interface BlockHandleMenuProps {
   tableControls?: TableMenuControls | null;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  aiEnabled?: boolean;
+  onOpenAi?: () => void;
   onClose: () => void;
   onInsert: (kind: string, forceAfter: boolean) => void;
   onInsertTable: (rows: number, cols: number, forceAfter: boolean) => void;
@@ -237,6 +239,8 @@ export function BlockHandleMenu({
   tableControls = null,
   canMoveUp,
   canMoveDown,
+  aiEnabled = false,
+  onOpenAi,
   onClose,
   onInsert,
   onInsertTable,
@@ -451,6 +455,32 @@ export function BlockHandleMenu({
       onKeyDown={handleRootKeyDown}
     >
       <div className="editor-menu-scroll">
+        {aiEnabled && onOpenAi && (
+          <>
+            <div className="editor-menu-list">
+              <Button
+                variant="ghost"
+                type="button"
+                role="menuitem"
+                data-testid="block-menu-ai-btn"
+                className="editor-menu-list-btn"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onOpenAi}
+              >
+                <span className="editor-menu-item-icon tone-indigo">
+                  <EditorIcon name="sparkles" size={16} />
+                </span>
+                <span className="editor-menu-item-label">
+                  {mode === "insert"
+                    ? "AI 起草 / 续写 / 结构化"
+                    : "AI 改写 / 润色 / 结构化"}
+                </span>
+              </Button>
+            </div>
+            <div className="editor-menu-divider" role="separator" />
+          </>
+        )}
         {mode === "insert" ? (
           <InsertMenuContent
             basic={basic}

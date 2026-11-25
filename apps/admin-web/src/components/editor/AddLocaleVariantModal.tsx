@@ -1,11 +1,13 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   ConsoleIcon,
   DialogFooter,
   Input,
+  Progress,
   RadioGroup,
   RadioGroupItem,
   Select,
@@ -18,6 +20,12 @@ import { FormField, ModalDialog } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiJob,
+  type AiService,
+} from "../../services/aiService.ts";
 import type {
   CreateDocumentVariantInput,
   EditorService,
@@ -34,6 +42,10 @@ interface AddLocaleVariantModalProps {
   currentLocale: string;
   initialTargetLocale?: string;
   editorService: EditorService;
+  aiAuthoringEnabled?: boolean;
+  frozen?: boolean;
+  aiService?: AiService;
+  onAiStagedJob?: (job: AiJob, targetLocale: string) => void;
   onClose: () => void;
   onCreated: (newLocale: string, updatedDocument: ReferenceDocument) => void;
 }
@@ -43,9 +55,21 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
   currentLocale,
   initialTargetLocale,
   editorService,
+  aiAuthoringEnabled = false,
+  frozen = false,
+  aiService,
+  onAiStagedJob,
   onClose,
   onCreated,
 }) => {
+  const effectiveAiService = useMemo(
+    () =>
+      aiService ??
+      (editorService.demo ? new FixtureAiService() : defaultAiService),
+    [aiService, editorService.demo],
+  );
+  const canAiTranslate =
+    aiAuthoringEnabled && !frozen && document.variants.length > 0;
   const existingSet = useMemo(
     () => new Set(document.variants.map((v) => v.locale.toLowerCase())),
     [document.variants],
@@ -73,7 +97,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
   }, [existingSet, initialTargetLocale, requestedExtra]);
 
   const [selectedPreset, setSelectedPreset] = useState<string>(defaultPreset);
-  const [initMode, setInitMode] = useState<"copy" | "blank">(
+  const [initMode, setInitMode] = useState<"copy" | "blank" | "ai_translate">(
     document.variants.length > 0 ? "copy" : "blank",
   );
   const defaultSourceLocale =
@@ -102,9 +126,16 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     >) ?? "Customer",
   );
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingJob, setCancellingJob] = useState(false);
+  const [translationJob, setTranslationJob] = useState<AiJob | null>(null);
   const [error, setError] = useState("");
   const titleInput = useRef<HTMLInputElement>(null);
   const lastRequest = useRef<{ body: string; key: string } | null>(null);
+  const lastAiRequest = useRef<{ body: string; key: string } | null>(null);
+  const onCreatedRef = useRef(onCreated);
+  onCreatedRef.current = onCreated;
+  const onAiStagedJobRef = useRef(onAiStagedJob);
+  onAiStagedJobRef.current = onAiStagedJob;
   useDialogFocus(titleInput);
 
   const targetLocale = selectedPreset;
@@ -113,6 +144,68 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     copyBasis === "approved_revision" && !sourceHasApproved
       ? "working_copy"
       : copyBasis;
+
+  const activeAiJobId =
+    translationJob &&
+    (translationJob.status === "queued" || translationJob.status === "running")
+      ? translationJob.jobId
+      : null;
+
+  useEffect(() => {
+    if (!activeAiJobId) return;
+    let live = true;
+    const controller = new AbortController();
+    const poll = () => {
+      void effectiveAiService
+        .getAiJob(activeAiJobId, controller.signal)
+        .then(async (latest) => {
+          if (!live) return;
+          if (latest.status === "succeeded") {
+            let nextDoc = document;
+            try {
+              const docRes = await editorService.getDocument(
+                document.documentId,
+                { projectId: document.projectId },
+              );
+              nextDoc = docRes.value;
+            } catch {
+              /* 即使即时读取文档目录失败，仍继续切换并重新加载目标语种草稿 */
+            }
+            if (!live) return;
+            setTranslationJob(latest);
+            if (latest.appliedAt) {
+              onCreatedRef.current(targetLocale, nextDoc);
+            } else {
+              onAiStagedJobRef.current?.(latest, targetLocale);
+              onCreatedRef.current(targetLocale, nextDoc);
+            }
+            return;
+          }
+          setTranslationJob(latest);
+          if (latest.status === "failed") {
+            setError(
+              latest.errorMessage ||
+                "AI 结构化翻译失败，请检查模型配置后重试。",
+            );
+          }
+        })
+        .catch(() => {
+          /* transient poll error */
+        });
+    };
+    const timer = window.setInterval(poll, 500);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [
+    activeAiJobId,
+    document,
+    editorService,
+    effectiveAiService,
+    targetLocale,
+  ]);
 
   const handleSourceLocaleChange = (nextLocale: string) => {
     setCopyFromLocale(nextLocale);
@@ -136,6 +229,53 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
       setError(`语言变体 ${targetLocale} 已存在，请直接切换到该语言编辑`);
       return;
     }
+
+    if (initMode === "ai_translate") {
+      if (!canAiTranslate || !copyFromLocale) {
+        setError("当前不可使用 AI 翻译初始化");
+        return;
+      }
+      const aiPayload = {
+        sourceLocale: copyFromLocale,
+        targetLocale,
+        basis: effectiveBasis,
+      };
+      const aiBodyKey = JSON.stringify(aiPayload);
+      if (!lastAiRequest.current || lastAiRequest.current.body !== aiBodyKey) {
+        lastAiRequest.current = {
+          body: aiBodyKey,
+          key: crypto.randomUUID(),
+        };
+      }
+      setSubmitting(true);
+      setError("");
+      try {
+        const job = await effectiveAiService.translateDocumentVariant(
+          document.documentId,
+          aiPayload,
+          lastAiRequest.current.key,
+        );
+        lastAiRequest.current = null;
+        setTranslationJob(job);
+        if (job.status === "succeeded") {
+          const docRes = await editorService.getDocument(document.documentId, {
+            projectId: document.projectId,
+          });
+          if (job.appliedAt === null) {
+            onAiStagedJob?.(job, targetLocale);
+          }
+          onCreated(targetLocale, docRes.value);
+        } else if (job.status === "failed") {
+          setError(job.errorMessage || "AI 翻译失败");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "发起 AI 翻译失败");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const trimmedTitle = title.trim();
     if (initMode === "blank" && !trimmedTitle) {
       setError("空白创建语言变体时，标题不能为空");
@@ -190,6 +330,26 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     }
   };
 
+  const jobRunning =
+    translationJob !== null &&
+    (translationJob.status === "queued" || translationJob.status === "running");
+  const busy = submitting || jobRunning;
+
+  const handleCancelAiJob = async () => {
+    if (!translationJob || cancellingJob) return;
+    setCancellingJob(true);
+    try {
+      const cancelled = await effectiveAiService.cancelAiJob(
+        translationJob.jobId,
+      );
+      setTranslationJob(cancelled);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "取消 AI 翻译任务失败");
+    } finally {
+      setCancellingJob(false);
+    }
+  };
+
   return (
     <ModalDialog
       label="添加语言变体"
@@ -216,7 +376,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             <Select
               value={selectedPreset}
               onValueChange={setSelectedPreset}
-              disabled={submitting}
+              disabled={busy}
             >
               <SelectTrigger id="add-variant-locale">
                 <SelectValue />
@@ -248,14 +408,16 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             <RadioGroup
               id="add-variant-init-mode"
               value={initMode}
-              onValueChange={(value) => setInitMode(value as "copy" | "blank")}
+              onValueChange={(value) =>
+                setInitMode(value as "copy" | "blank" | "ai_translate")
+              }
               className="space-y-2 pt-1"
             >
               <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card p-3">
                 <RadioGroupItem
                   value="copy"
                   id="variant-mode-copy"
-                  disabled={document.variants.length === 0 || submitting}
+                  disabled={document.variants.length === 0 || busy}
                 />
                 <div className="space-y-0.5 text-xs">
                   <div className="font-medium text-foreground">
@@ -266,11 +428,34 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                   </div>
                 </div>
               </label>
+              {canAiTranslate && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card p-3">
+                  <RadioGroupItem
+                    value="ai_translate"
+                    id="variant-mode-ai-translate"
+                    disabled={busy}
+                  />
+                  <div className="space-y-0.5 text-xs">
+                    <div className="font-medium text-foreground flex items-center gap-1.5">
+                      <span>从源语言变体 AI 结构化翻译初始化</span>
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] px-1.5 py-0"
+                      >
+                        仅生成草稿
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground">
+                      异步翻译标题与可译文本，严格保护代码块、图片/附件、文档与片段引用，绝不自动提审或发布。
+                    </div>
+                  </div>
+                </label>
+              )}
               <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card p-3">
                 <RadioGroupItem
                   value="blank"
                   id="variant-mode-blank"
-                  disabled={submitting}
+                  disabled={busy}
                 />
                 <div className="space-y-0.5 text-xs">
                   <div className="font-medium text-foreground">空白草稿</div>
@@ -282,76 +467,130 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             </RadioGroup>
           </FormField>
 
-          {initMode === "copy" && document.variants.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <FormField id="add-variant-source-locale" label="源语言">
-                <Select
-                  value={copyFromLocale}
-                  onValueChange={handleSourceLocaleChange}
-                  disabled={submitting}
-                >
-                  <SelectTrigger id="add-variant-source-locale">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {document.variants.map((v) => (
-                      <SelectItem key={v.locale} value={v.locale}>
-                        {v.locale} · {v.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
+          {(initMode === "copy" || initMode === "ai_translate") &&
+            document.variants.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField id="add-variant-source-locale" label="源语言">
+                  <Select
+                    value={copyFromLocale}
+                    onValueChange={handleSourceLocaleChange}
+                    disabled={busy}
+                  >
+                    <SelectTrigger id="add-variant-source-locale">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {document.variants.map((v) => (
+                        <SelectItem key={v.locale} value={v.locale}>
+                          {v.locale} · {v.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
 
-              <FormField id="add-variant-copy-basis" label="复制基准">
-                <Select
-                  value={effectiveBasis}
-                  onValueChange={(val) =>
-                    setCopyBasis(val as "working_copy" | "approved_revision")
+                <FormField
+                  id="add-variant-copy-basis"
+                  label={
+                    initMode === "ai_translate" ? "翻译来源基准" : "复制基准"
                   }
-                  disabled={submitting}
                 >
-                  <SelectTrigger id="add-variant-copy-basis">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="working_copy">
-                      当前工作副本草稿
-                    </SelectItem>
-                    <SelectItem
-                      value="approved_revision"
-                      disabled={!sourceHasApproved}
-                    >
-                      已批准修订
-                      {sourceHasApproved
-                        ? ` (#${sourceVariant?.approvedRevision})`
-                        : "（暂无）"}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
+                  <Select
+                    value={effectiveBasis}
+                    onValueChange={(val) =>
+                      setCopyBasis(val as "working_copy" | "approved_revision")
+                    }
+                    disabled={busy}
+                  >
+                    <SelectTrigger id="add-variant-copy-basis">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="working_copy">
+                        当前工作副本草稿
+                      </SelectItem>
+                      <SelectItem
+                        value="approved_revision"
+                        disabled={!sourceHasApproved}
+                      >
+                        已批准修订
+                        {sourceHasApproved
+                          ? ` (#${sourceVariant?.approvedRevision})`
+                          : "（暂无）"}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </div>
+            )}
+
+          {initMode !== "ai_translate" && (
+            <FormField
+              id="add-variant-title"
+              label="新语言文档标题"
+              required={initMode === "blank"}
+              description={
+                initMode === "copy"
+                  ? "可先保留源语言标题或直接填入译文标题"
+                  : undefined
+              }
+            >
+              <Input
+                ref={titleInput}
+                id="add-variant-title"
+                placeholder="输入文档标题"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                disabled={busy}
+              />
+            </FormField>
+          )}
+
+          {initMode === "ai_translate" && jobRunning && translationJob && (
+            <div
+              className="rounded-lg border border-border bg-muted/30 p-3 space-y-2"
+              role="status"
+              aria-live="polite"
+              data-testid="add-variant-ai-progress"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-foreground">
+                  {translationJob.status === "queued"
+                    ? "正在排队等待 AI 翻译…"
+                    : "正在分批结构化翻译…"}
+                </span>
+                <Badge variant="outline">
+                  {translationJob.progressCurrent} /{" "}
+                  {Math.max(1, translationJob.progressTotal)}
+                </Badge>
+              </div>
+              <Progress
+                value={
+                  translationJob.progressTotal > 0
+                    ? Math.min(
+                        100,
+                        Math.round(
+                          (translationJob.progressCurrent /
+                            translationJob.progressTotal) *
+                            100,
+                        ),
+                      )
+                    : 0
+                }
+                aria-label="新增语言 AI 翻译进度"
+              />
             </div>
           )}
 
-          <FormField
-            id="add-variant-title"
-            label="新语言文档标题"
-            required={initMode === "blank"}
-            description={
-              initMode === "copy"
-                ? "可先保留源语言标题或直接填入译文标题"
-                : undefined
-            }
-          >
-            <Input
-              ref={titleInput}
-              id="add-variant-title"
-              placeholder="输入文档标题"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              disabled={submitting}
-            />
-          </FormField>
+          {initMode === "ai_translate" &&
+            translationJob?.status === "cancelled" && (
+              <Alert variant="info" role="status">
+                <ConsoleIcon name="info" size={16} />
+                <AlertDescription className="text-xs">
+                  AI 翻译任务已取消，未创建新语言草稿。
+                </AlertDescription>
+              </Alert>
+            )}
 
           {initMode === "blank" && (
             <FormField id="add-variant-audience" label="受众分类">
@@ -362,7 +601,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                     v as NonNullable<CreateDocumentVariantInput["audience"]>,
                   )
                 }
-                disabled={submitting}
+                disabled={busy}
               >
                 <SelectTrigger id="add-variant-audience">
                   <SelectValue />
@@ -386,11 +625,27 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             onClick={onClose}
             disabled={submitting}
           >
-            取消
+            {jobRunning ? "后台运行并关闭" : "取消"}
           </Button>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? "创建中…" : "创建语言变体"}
-          </Button>
+          {jobRunning ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="add-variant-cancel-ai-job"
+              disabled={cancellingJob}
+              onClick={() => void handleCancelAiJob()}
+            >
+              {cancellingJob ? "正在取消…" : "取消 AI 翻译"}
+            </Button>
+          ) : (
+            <Button type="submit" disabled={busy}>
+              {submitting
+                ? "处理中…"
+                : initMode === "ai_translate"
+                  ? "开始 AI 翻译并创建草稿"
+                  : "创建语言变体"}
+            </Button>
+          )}
         </DialogFooter>
       </form>
     </ModalDialog>
