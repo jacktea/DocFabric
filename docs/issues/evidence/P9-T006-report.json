@@ -1,0 +1,93 @@
+{
+  "task": "P9-T006",
+  "stage": "A (P9-E02 + P9-E03)",
+  "startedAt": "2026-11-25T10:22:45.685Z",
+  "finishedAt": "2026-11-25T10:23:14.427Z",
+  "canaries": {
+    "prompt": "PRM3b5f8daad4",
+    "doc": "DXQ6215945bd5",
+    "generated": "GENe21c59cdff"
+  },
+  "aiCounters": {
+    "streamSuccesses": 5,
+    "streamAborts": 1,
+    "streamFailures": 1,
+    "translateResponses": 5,
+    "probes": 1,
+    "embeddingRequests": 0
+  },
+  "usage": [
+    {
+      "feature": "authoring",
+      "status": "failed",
+      "error_code": "UPSTREAM_ERROR",
+      "n": 1,
+      "pt": 0,
+      "ct": 0
+    },
+    {
+      "feature": "translate_variant",
+      "status": "succeeded",
+      "error_code": "",
+      "n": 2,
+      "pt": 72,
+      "ct": 56
+    },
+    {
+      "feature": "authoring",
+      "status": "cancelled",
+      "error_code": "CLIENT_CANCELLED",
+      "n": 1,
+      "pt": 0,
+      "ct": 0
+    },
+    {
+      "feature": "authoring",
+      "status": "succeeded",
+      "error_code": "",
+      "n": 5,
+      "pt": 120,
+      "ct": 80
+    },
+    {
+      "feature": "translate_variant",
+      "status": "cancelled",
+      "error_code": "JOB_CANCELLED",
+      "n": 1,
+      "pt": 18,
+      "ct": 14
+    }
+  ],
+  "passed": [
+    "PASS: seeded real PostgreSQL(0001..0062/130 tables) + RustFS + Meilisearch + asset + approved snippet + documentRef target + rich Document + archived Space + FAQ",
+    "PASS: zero-AI baseline — editorial freeze/submit/approve + site snapshot/build/activate/serving + admin Meili search all healthy with org AI disabled",
+    "PASS: zero-AI baseline UI — document editor fully editable with zero AI entries and clean autosave",
+    "PASS: test-connection probe rejects private-network baseUrl with SSRF_BLOCKED diagnostic",
+    "PASS: settings save rejects private-network baseUrl (422) and persists nothing",
+    "PASS: org AI settings closed loop — chat-only config saved, probe hits real mock, key write-only (no echo, hasApiKey=true)",
+    "PASS: project AI settings UI — authoringEnabled + knowledgeAssistantEnabled persisted via If-Match save",
+    "PASS: Document bubble AI rewrite + Phase A knowledge degradation + blockId stability + single-step undo + autosave",
+    "PASS: structured generation (bubble structurize + block-handle entry) persists legal steps(2) + warning callout via controlled KDoc converter",
+    "PASS: malicious HTML/XSS output safely degraded to plain text in editor DOM and persisted KDoc (0 executable elements)",
+    "PASS: slow-stream stop button aborts real upstream request and leaves document untouched",
+    "PASS: upstream 503 fault surfaces honest AI_UNAVAILABLE error in panel",
+    "PASS: FAQ inline AI authoring + 390px responsive & axe",
+    "PASS: whole-doc structured translation — codeBlock/image/snippetRef/documentRef/table/link preserved byte-exact, translatable text localized, zero Revision",
+    "PASS: running translate job cancelled mid-flight via Worker (ai_jobs cancelled) and modal closes cleanly",
+    "PASS: staged diff preview + 412 DOCUMENT_CONFLICT retention + refresh basis + If-Match apply; editorial state untouched (never auto-submitted)",
+    "PASS: permission & archive matrix — viewer 403 direct API + zero UI entries; archived 409 ARCHIVED on stream & translate",
+    "PASS: responsive 1440/390 zero horizontal overflow + axe zero critical/serious on org AI settings, editor + AI panel, variant modal, FAQ",
+    "PASS: ai_usage_events exact metering — authoring 7 rows (success 5x24/16, cancelled 1 CLIENT_CANCELLED, failed 1 UPSTREAM_ERROR), translate 5x18/14; zero /v1/embeddings calls",
+    "PASS: zero-leak audit — prompt canary 0 hits in pg_dump, plaintext key 0 hits (ciphertext only), ai_usage_events and server/worker logs free of prompt/body/generated canaries"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 412 (Precondition Failed)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

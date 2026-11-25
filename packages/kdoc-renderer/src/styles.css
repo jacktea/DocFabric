@@ -52,11 +52,14 @@
   --kdoc-quote-bg: var(--reader-quote-bg, #f5f3ff);
   --kdoc-callout-info-accent: #2563eb;
   --kdoc-callout-info-bg: #eff6ff;
-  --kdoc-callout-tip-accent: #059669;
+  /* P9-T006：callout 标题文本直接取 accent 色，13px 加粗需 ≥4.5:1（WCAG AA）。
+     amber-600/emerald-600/red-600 在各自浅底仅 3.07/3.58/4.41:1，统一下沉一级
+     到 -700（4.84/5.21/5.91:1），边框与图标同步沿用同色保持视觉身份。 */
+  --kdoc-callout-tip-accent: #047857;
   --kdoc-callout-tip-bg: #ecfdf5;
-  --kdoc-callout-warning-accent: var(--reader-warn-border, #d97706);
+  --kdoc-callout-warning-accent: var(--reader-warn-border, #b45309);
   --kdoc-callout-warning-bg: var(--reader-warn-bg, #fffbeb);
-  --kdoc-callout-danger-accent: #dc2626;
+  --kdoc-callout-danger-accent: #b91c1c;
   --kdoc-callout-danger-bg: #fef2f2;
   --kdoc-mark-bg: #fef08a;
   --kdoc-mark-text: #111827;

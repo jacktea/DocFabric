@@ -1356,13 +1356,20 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       });
     };
 
+    // P9-T006：浮层关闭后的焦点回落在 rAF 里执行，locale 切换可能已销毁当前
+    // 编辑器实例；对已销毁实例取 view/focus 会抛未捕获异常并使页面报错。
+    const focusEditorIfMounted = () => {
+      if (editor && !editor.isDestroyed) {
+        editor.view?.focus();
+      }
+    };
     const closeAiSession = (applied = false) => {
       setAiSession(null);
       if (applied) {
         aiRestoreFocusRef.current = null;
-        editor?.view.focus();
+        focusEditorIfMounted();
         requestAnimationFrame(() => {
-          editor?.view.focus();
+          focusEditorIfMounted();
         });
         return;
       }
@@ -1378,14 +1385,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (restoreExternal) {
         restoreExternal.focus({ preventScroll: true });
       } else {
-        editor?.view.focus();
+        focusEditorIfMounted();
       }
       requestAnimationFrame(() => {
         if (restoreExternal && restoreExternal.isConnected) {
           restoreExternal.focus({ preventScroll: true });
           return;
         }
-        editor?.view.focus();
+        focusEditorIfMounted();
       });
     };
 
@@ -1921,7 +1928,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           return true;
         },
         focus() {
-          editor?.chain().focus().run();
+          if (editor && !editor.isDestroyed) editor.chain().focus().run();
         },
         undo() {
           if (editor) undo(editor.state, editor.view.dispatch);

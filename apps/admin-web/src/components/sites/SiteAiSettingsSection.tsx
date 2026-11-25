@@ -275,6 +275,9 @@ export function SiteAiSettingsSection({
             hideActions={!writable}
             cancelLabel="取消"
             submitLabel="保存站点 AI 设置"
+            // 该区块未包裹 <form>，默认 type="submit" 的按钮点击不会触发任何提交；
+            // 必须显式声明 button 模式让 onClick 直连 handleSave（P9-T006 真实栈缺陷修复）。
+            submitType="button"
             cancelDisabled={!dirty || saving || conflict}
             submitDisabled={!dirty || saving || conflict}
             onCancel={() => {

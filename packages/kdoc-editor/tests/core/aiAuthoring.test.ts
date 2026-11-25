@@ -4,6 +4,7 @@ import { getSchema } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { undo } from "@tiptap/pm/history";
 import {
+  applyAiPreviewToEditor,
   captureAiAnchor,
   createFaqEditorExtensions,
   editorExtensions,
@@ -298,4 +299,31 @@ test("invalid kdocPreview fails closed without mutating editor state", () => {
     ),
     null,
   );
+});
+
+test("P9-T006: applyAiPreviewToEditor never writes or focuses a destroyed editor", () => {
+  // 回归背景：locale 切换/保存回填会在采纳瞬间销毁旧 Editor 实例；对已销毁
+  // 实例调用 `commands.focus()` 会抛出 tiptap "editor view is not available"
+  // 未捕获异常（真实栈 pageerror）。销毁态必须安全返回 false、零写入零 focus。
+  const state = makeDocState();
+  let focusCalls = 0;
+  const destroyedEditor = {
+    isDestroyed: true,
+    view: null,
+    state,
+    commands: {
+      focus() {
+        focusCalls += 1;
+        throw new Error("destroyed editor must not be focused");
+      },
+    },
+  };
+  const applied = applyAiPreviewToEditor(
+    destroyedEditor as never,
+    { mode: "insert" } as never,
+    { schema: "kdoc", version: 1, type: "document", content: [] },
+    "insert_below",
+  );
+  assert.equal(applied, false);
+  assert.equal(focusCalls, 0);
 });

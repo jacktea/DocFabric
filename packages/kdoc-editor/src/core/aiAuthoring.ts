@@ -536,6 +536,10 @@ export function applyAiPreviewToEditor(
   kdocPreview: unknown,
   applyMode: AiApplyMode,
 ): boolean {
+  // P9-T006：locale 切换/保存回填会在采纳瞬间重挂载编辑器，销毁后的
+  // `commands.focus()` 会抛出 "The editor view is not available" 未捕获异常。
+  // 未挂载/已销毁时视为未采纳，绝不写入半挂载视图。
+  if (editor.isDestroyed || !editor.view) return false;
   const tr = planAiApplyTransaction(
     editor.state,
     anchor,
@@ -544,6 +548,6 @@ export function applyAiPreviewToEditor(
   );
   if (!tr) return false;
   editor.view.dispatch(tr.scrollIntoView());
-  editor.commands.focus();
+  if (!editor.isDestroyed) editor.commands.focus();
   return true;
 }

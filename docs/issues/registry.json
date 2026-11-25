@@ -3412,10 +3412,16 @@
       "phase": 9,
       "epic": "P9-E03",
       "title": "作者侧 AI 写作与整篇变体翻译真实栈里程碑验收（零 Embedding 闭环）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P9-T005"],
-      "owner": null,
+      "owner": "ZCode (GLM)",
+      "baseline": "codex/phase-9-ai@9006870a",
+      "started_at": "2026-11-25",
+      "completed_at": "2026-11-25",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P9-T006.md"],
+      "handoff": "handoffs/P9-T007-next-session.md",
       "path": "phase-9/P9-T006.md"
     },
     {
