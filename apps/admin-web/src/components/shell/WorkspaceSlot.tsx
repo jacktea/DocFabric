@@ -174,11 +174,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   }
 
   if (activeRoute === "sites") {
+    const sitesDemo = demo || editorParams.get("demo") === "fixture";
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载发布站点…")}>
         <SiteManagementView
           key={currentProject.id}
           currentProject={currentProject}
+          demo={sitesDemo}
           initialSiteId={editorParams.get("siteId")}
           // P3-T013 引导串联深链：?create=open 直开新建对话，?siteTab= 一步到达目标 tab。
           initialCreateOpen={editorParams.get("create") === "open"}

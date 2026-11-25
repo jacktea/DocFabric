@@ -13,6 +13,12 @@ import {
   siteEntryAddress,
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type CoreProjectMember,
+  type TeamService,
+} from "../../services/teamService.ts";
 
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
@@ -173,11 +179,27 @@ function CopySiteAddressButton({
   );
 }
 
+/**
+ * 成员下拉选项兜底：当前值（当前账号 / 既有负责人）不在成员名单时补一项，
+ * 避免负责人是已移除成员或名单加载失败时下拉框显示为空。
+ */
+function ensureOption(
+  options: { value: string; label: string }[],
+  value: string,
+  label: string,
+): { value: string; label: string }[] {
+  if (!value || options.some((option) => option.value === value)) {
+    return options;
+  }
+  return [...options, { value, label }];
+}
+
 export function SiteManagementView({
   currentProject,
   service,
   entrypointService,
   runtimeService,
+  demo = false,
   initialSiteId,
   initialCreateOpen = false,
   initialSiteTab = null,
@@ -187,6 +209,8 @@ export function SiteManagementView({
   /** P3-T024 test/demo injection; the default path always uses real Core. */
   entrypointService?: SiteEntrypointService;
   runtimeService?: SiteRuntimeService;
+  /** fixture 演示模式：负责人下拉改用离线成员名单。 */
+  demo?: boolean;
   initialSiteId?: string | null;
   /** P3-T013 引导串联深链：首开新建对话；仅首次站点打开消费一次。 */
   initialCreateOpen?: boolean;
@@ -195,6 +219,13 @@ export function SiteManagementView({
   const initial = useMemo(
     () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [service],
+  );
+  const teamService = useMemo<TeamService>(
+    () =>
+      demo
+        ? new FixtureTeamService()
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
   );
   const [client, setClient] = useState<SiteService>(initial);
   const [context, setContext] = useState<SiteContext | null>(null);
@@ -210,6 +241,7 @@ export function SiteManagementView({
     [draft, setDraft] = useState<SiteDraft | null>(null);
   const [owner, setOwner] = useState(""),
     [tab, setTab] = useState<SiteTabId>("overview");
+  const [members, setMembers] = useState<CoreProjectMember[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false),
     [deactivateAck, setDeactivateAck] = useState(false),
     [deactivateReason, setDeactivateReason] = useState(""),
@@ -247,7 +279,16 @@ export function SiteManagementView({
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [client, currentProject.id]);
+    // 负责人下拉的成员名单：非阻塞加载，失败时仅退化为“当前账号/既有负责人”兜底项。
+    void teamService
+      .listProjectMembers(currentProject.id, { limit: 100 })
+      .then((result) => {
+        if (n === seq.current) setMembers(result.items);
+      })
+      .catch(() => {
+        // 名单不可用时保持空列表，选项由 ensureOption 兜底。
+      });
+  }, [client, currentProject.id, teamService]);
   useEffect(() => {
     openedInitial.current = null;
     setContext(null);
@@ -365,6 +406,31 @@ export function SiteManagementView({
   };
   const patch = <K extends keyof SiteDraft>(key: K, value: SiteDraft[K]) =>
     setDraft((d) => (d ? { ...d, [key]: value } : d));
+  const memberOptions = useMemo(
+    () =>
+      members.map((m) => ({
+        value: m.userId,
+        label: m.displayName || m.userId,
+      })),
+    [members],
+  );
+  const createOwnerOptions = useMemo(
+    () =>
+      ensureOption(
+        memberOptions,
+        context?.project.authorization.principalId ?? "",
+        "当前账号",
+      ),
+    [memberOptions, context],
+  );
+  const ownerOptions = useMemo(() => {
+    if (!selected) return memberOptions;
+    return ensureOption(
+      memberOptions,
+      owner,
+      selected.value.ownerDisplayName ?? owner,
+    );
+  }, [memberOptions, selected, owner]);
   const administrator = context?.project.authorization.role === "administrator";
   const frozen = context?.project.lifecycle === "archived";
   const canEdit = Boolean(
@@ -869,22 +935,20 @@ export function SiteManagementView({
                       }))}
                     />
                   </Field>
-                  <FormField
-                    id="create-site-owner"
-                    label="负责人 User ID"
-                    required
-                    description="默认为当前账号；负责人须为同项目成员。"
-                  >
-                    {(controlProps) => (
-                      <Input
-                        {...controlProps}
-                        required
-                        disabled={busy}
-                        value={createOwner}
-                        onChange={(e) => setCreateOwner(e.target.value)}
-                      />
-                    )}
-                  </FormField>
+                  <Field>
+                    <FieldLabel htmlFor="create-site-owner">负责人</FieldLabel>
+                    <SelectControl
+                      id="create-site-owner"
+                      value={createOwner}
+                      onChange={setCreateOwner}
+                      disabled={busy}
+                      required
+                      options={createOwnerOptions}
+                    />
+                    <FieldDescription>
+                      默认为当前账号；负责人须为同项目成员。
+                    </FieldDescription>
+                  </Field>
                 </DialogBody>
                 <DialogFooter>
                   <Button
@@ -1170,62 +1234,6 @@ export function SiteManagementView({
                 )}
               </FormField>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel>访问模式</FieldLabel>
-                <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5">
-                  <StatusBadge
-                    tone={
-                      selected.value.draft.accessMode === "public"
-                        ? "info"
-                        : "warning"
-                    }
-                  >
-                    {selected.value.draft.accessMode === "public"
-                      ? "公开访问"
-                      : "受限访问"}
-                  </StatusBadge>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="xs"
-                    className="h-auto p-0"
-                    onClick={() => setTab("access")}
-                  >
-                    前往「访问与鉴权」修改 →
-                  </Button>
-                </div>
-                <FieldDescription>
-                  公开与受限模式切换、以及公开站点的受众风险确认统一在「访问与鉴权」配置。
-                </FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel>当前模板预设</FieldLabel>
-                <div
-                  className="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5"
-                  data-testid="settings-readonly-template"
-                >
-                  <StatusBadge tone="neutral">
-                    {themePresetLabel(selected.value.draft.themePreset)}
-                  </StatusBadge>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="xs"
-                    className="h-auto p-0"
-                    onClick={() => setTab("theme")}
-                  >
-                    前往「主题与模板」调整 →
-                  </Button>
-                </div>
-                <FieldDescription>
-                  模板切换、明暗模式、品牌标识与颜色令牌统一在「主题与模板」配置。
-                </FieldDescription>
-              </Field>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              访问模式与公开风险确认统一在「访问与鉴权」管理（也可在「发布」或「预览与解析」弹窗中就地确认）；语言解析在「预览与解析」核对；模板、外观与主题令牌在「主题与模板」页签编辑。
-            </p>
           </fieldset>
           <FormActions
             status={message || undefined}
@@ -1361,22 +1369,18 @@ export function SiteManagementView({
               );
             }}
           >
-            <FormField
-              id="site-owner"
-              label="负责人 User ID"
-              required
-              description="由项目管理员指定同项目成员。"
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  required
-                  value={owner}
-                  disabled={!administrator || frozen || busy}
-                  onChange={(e) => setOwner(e.target.value)}
-                />
-              )}
-            </FormField>
+            <Field>
+              <FieldLabel htmlFor="site-owner">负责人</FieldLabel>
+              <SelectControl
+                id="site-owner"
+                value={owner}
+                onChange={setOwner}
+                disabled={!administrator || frozen || busy}
+                required
+                options={ownerOptions}
+              />
+              <FieldDescription>由项目管理员指定同项目成员。</FieldDescription>
+            </Field>
             <Button
               type="submit"
               variant="outline"

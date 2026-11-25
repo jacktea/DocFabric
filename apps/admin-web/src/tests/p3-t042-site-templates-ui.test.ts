@@ -364,8 +364,14 @@ test("P3-T042: admin UI invariants for Theme & Templates tab, Settings cleanup a
   const mgmt = readAdminSrc("components/sites/SiteManagementView.tsx");
   assert.match(mgmt, /id:\s*"theme",\s*label:\s*"主题与模板"/);
   assert.doesNotMatch(mgmt, /id="site-theme-preset"/);
-  assert.match(mgmt, /data-testid="settings-readonly-template"/);
-  assert.match(mgmt, /前往「主题与模板」调整/);
+  // 用户直报 2026-11-25：设置页只保留草稿表单，模板/访问模式的只读卡片和跳转链接
+  // 已由「主题与模板」「访问与鉴权」页签承接，不再在设置页重复展示。
+  assert.doesNotMatch(mgmt, /data-testid="settings-readonly-template"/);
+  assert.doesNotMatch(mgmt, /前往「主题与模板」调整/);
+  assert.doesNotMatch(mgmt, /前往「访问与鉴权」修改/);
+  // 负责人在新建站点与站点设置两处均为项目成员下拉框，不再是手填 User ID 输入框。
+  assert.match(mgmt, /listProjectMembers/);
+  assert.doesNotMatch(mgmt, /负责人 User ID/);
   assert.match(
     mgmt,
     /onSiteUpdated=\{\(updated\) => syncSiteUpdate\(updated\)\}/,
