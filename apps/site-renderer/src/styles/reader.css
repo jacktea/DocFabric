@@ -172,6 +172,44 @@ html[data-width="wide"] {
   padding: 0;
 }
 
+/* 站点模板滚动条：对齐管理后台的窄轨道 + 圆角滑块观感，避免系统默认滚动条
+   压住侧栏与正文。作用域钉在 reader 文档（html[data-template]，五种模板共用
+   ReaderLayout），不影响管理后台与编辑器的全局滚动条规则。 */
+html[data-template],
+html[data-template] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--reader-control-line) transparent;
+}
+
+html[data-template]::-webkit-scrollbar,
+html[data-template] *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html[data-template]::-webkit-scrollbar-track,
+html[data-template] *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-template]::-webkit-scrollbar-thumb,
+html[data-template] *::-webkit-scrollbar-thumb {
+  background-color: var(--reader-control-line);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+html[data-template]::-webkit-scrollbar-thumb:hover,
+html[data-template] *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--reader-muted);
+}
+
+html[data-template]::-webkit-scrollbar-corner,
+html[data-template] *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 body {
   font-family: var(--reader-font);
   background: var(--reader-container);
