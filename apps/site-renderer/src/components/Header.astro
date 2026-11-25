@@ -327,39 +327,51 @@ const apiLocaleAlternative = (
 
       {manifest.locales.targets.length > 1 && (
         <nav class="locale-switcher" aria-label="语言切换">
-          {manifest.locales.targets.map((locale) => {
-            const active = locale === currentLocale;
-            const alternative = currentDocument
-              ? alternatives.find((a) => a.locale === locale)
-              : (faqAlternative(locale) ?? apiLocaleAlternative(locale));
-            const href = active
-              ? "#"
-              : alternative?.route
-                ? withMountPrefix(mountPrefix, alternative.route)
-                : alternative
-                  ? withMountPrefix(mountPrefix, "/")
-                  : "#";
-            const unavailable = !active && !alternative?.route;
-            return (
-              <a
-                href={href}
-                class={`locale-link${active ? " active" : ""}`}
-                aria-current={active ? "true" : undefined}
-                title={
-                  unavailable
-                    ? `该语言暂无此文档的已批准翻译（策略：${manifest.locales.missingTranslation === "hide" ? "隐藏" : "回退默认语言"}）`
-                    : undefined
-                }
-              >
-                {locale}
-                {alternative?.fallback && !active && (
-                  <span class="locale-fallback-chip">未翻译</span>
-                )}
-              </a>
-            );
-          })}
+          <select
+            class="locale-select"
+            data-locale-select
+            aria-label="切换语言"
+          >
+            {manifest.locales.targets.map((locale) => {
+              const active = locale === currentLocale;
+              const alternative = currentDocument
+                ? alternatives.find((a) => a.locale === locale)
+                : (faqAlternative(locale) ?? apiLocaleAlternative(locale));
+              const unavailable = !active && !alternative?.route;
+              const suffix =
+                alternative?.fallback && !active
+                  ? "（未翻译）"
+                  : unavailable
+                    ? "（暂无翻译）"
+                    : "";
+              const route =
+                active || unavailable || !alternative?.route
+                  ? ""
+                  : alternative
+                    ? withMountPrefix(mountPrefix, alternative.route)
+                    : withMountPrefix(mountPrefix, "/");
+              return (
+                <option
+                  value={route}
+                  selected={active}
+                  disabled={unavailable}
+                  set:text={locale + suffix}
+                />
+              );
+            })}
+          </select>
         </nav>
       )}
+      <script is:inline>
+        (function () {
+          var selects = document.querySelectorAll("[data-locale-select]");
+          for (var i = 0; i < selects.length; i++) {
+            selects[i].addEventListener("change", function () {
+              if (this.value) window.location.assign(this.value);
+            });
+          }
+        })();
+      </script>
       {!hideNav && (
         <button
           type="button"

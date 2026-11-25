@@ -416,7 +416,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         editorial: updated,
       });
       setActionSuccess(
-        `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上 Publication 继续使用其原快照。`,
+        `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上发布版本继续使用其原快照。`,
       );
     } catch (err: unknown) {
       if (
@@ -797,7 +797,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             <span className="font-semibold">隔离保护提示：</span>
             当前正在查看不可变修订 #
             {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
-            当前线上已激活的 Publication 继续固定其自身快照中的已批准修订
+            当前线上已激活的发布版本继续固定其自身快照中的已批准修订
             {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}；修订 #
             {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}{" "}
             获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。

@@ -345,7 +345,7 @@ export function ApiDefinitionRevisionsTab({
         ) : null}
         {writable && (
           <p className="text-[10px] text-muted-foreground">
-            提示：修订是不可变快照；导入不会改变既有修订或当前激活 Publication。
+            提示：修订是不可变快照；导入不会改变既有修订或当前激活的发布版本。
           </p>
         )}
       </section>

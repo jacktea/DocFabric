@@ -129,7 +129,7 @@ function SiteSlotCard({
               />
             </>
           ) : (
-            <span>尚无当前 Publication</span>
+            <span>尚无当前发布版本</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">

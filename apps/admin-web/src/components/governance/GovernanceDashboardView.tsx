@@ -501,7 +501,7 @@ function GovernanceRow(props: {
           </div>
           <p className="text-muted-foreground mt-3 border-t border-border pt-2 text-[11px]">
             治理标记只用于筛选与展示，不改变编校状态、Revision 或当前线上
-            Publication；线上站点继续使用其固定快照。
+            发布版本；线上站点继续使用其固定快照。
           </p>
         </div>
       )}

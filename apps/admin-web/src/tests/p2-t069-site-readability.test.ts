@@ -19,7 +19,7 @@ test("P2-T069: publication panels invert visual hierarchy to sequence/time/statu
   assert.doesNotMatch(pubTab, /shortId\(snapshot\.publicationId/);
   assert.doesNotMatch(
     pubTab,
-    /\{activePublication \?\? "尚无激活的 Publication"\}/,
+    /\{activePublication \?\? "尚无激活的发布版本"\}/,
   );
 
   const buildPanel = readAdminSrc("components/sites/PublicationBuildPanel.tsx");
@@ -66,7 +66,7 @@ test("P2-T069: site preview, management, theme, sources and overview remove raw 
   assert.match(themeTab, /<CopyableId\b/);
   assert.doesNotMatch(
     themeTab,
-    /与线上 Publication \$\{resolution\.activePublicationId\}/,
+    /与线上发布版本 \$\{resolution\.activePublicationId\}/,
   );
 
   const sourcesTab = readAdminSrc("components/sites/SiteSourcesTab.tsx");
@@ -78,7 +78,7 @@ test("P2-T069: site preview, management, theme, sources and overview remove raw 
   assert.doesNotMatch(overview, /Publication #/);
   assert.doesNotMatch(
     overview,
-    /\{slot\.site\.currentPublicationId \?\? "尚无当前 Publication"\}/,
+    /\{slot\.site\.currentPublicationId \?\? "尚无当前发布版本"\}/,
   );
 });
 

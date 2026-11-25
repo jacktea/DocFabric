@@ -182,7 +182,7 @@ export function PublicationHistoryPanel({
     <Section
       ariaLabel="发布历史与回滚"
       title="发布历史与回滚"
-      description="复用保留的完整历史制品，切换当前激活 Publication；草稿、编校状态与历史记录保持独立。"
+      description="复用保留的完整历史制品，切换当前激活的发布版本；草稿、编校状态与历史记录保持独立。"
       actions={
         <Button
           type="button"

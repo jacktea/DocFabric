@@ -1213,6 +1213,14 @@
       "baseline_sha256": "d45ec25682241b994c81f2d8e601714303e6aeabf24dbc01a4ce738b311c5af4",
       "evidence": "docs/issues/phase-3/P3-T024.md",
       "p3_t024_note": "New Site entrypoints/slug tab built on Section/AsyncState/StatusBadge/OverlayFocusRestorer/ConfirmAction plus @docfabric/ui Dialog/Field/Input/Checkbox; strong-If-Match slug editor with 412 draft preservation, runtime switch, verify/set-primary/irreversible revoke, revoked history and external_static export guidance."
+    },
+    {
+      "path": "apps/admin-web/src/components/common/localeControls.tsx",
+      "issue": "user-report-2026-11-25",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/user-report-2026-11-25.md",
+      "user_report_note": "站点设置语言字段组件化（用户直报）：LocaleSelect 预设词表+自定义输入、LocaleChips 启用语言多选 chips；词表与文档/FAQ 添加语言变体共用 localeCatalog。"
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

@@ -340,7 +340,7 @@ export function SiteAccessTab({
       onSiteUpdated?.(updated);
       setPendingMode(updated.value.draft.accessMode);
       setMessage(
-        `访问模式已保存为「${pendingMode === "public" ? "公开访问" : "受限访问"}」（草稿）；当前线上 Publication 保持不变。`,
+        `访问模式已保存为「${pendingMode === "public" ? "公开访问" : "受限访问"}」（草稿）；当前线上发布版本保持不变。`,
       );
       await load();
     } catch (e) {

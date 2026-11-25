@@ -118,7 +118,7 @@ function ConflictReloadActions({
               </Button>
             }
             title="载入服务器最新站点版本？"
-            description="将以服务器最新表示替换当前站点视图，并丢弃本地 slug / 运行时选择；平台地址与历史 Publication 不受影响。"
+            description="将以服务器最新表示替换当前站点视图，并丢弃本地 slug / 运行时选择；平台地址与历史发布版本不受影响。"
             confirmLabel="确认重载"
             onConfirm={onInstall}
             onCloseAutoFocus={(event) => {
@@ -572,7 +572,7 @@ export function SiteEntrypointsTab({
       setSlugDraft(updated.value.slug ?? "");
       onSiteUpdated?.(updated);
       setMessage(
-        "slug 已更新：平台地址已原地迁移，旧地址立即失效；历史 Publication 快照不受影响。",
+        "slug 已更新：平台地址已原地迁移，旧地址立即失效；历史发布版本快照不受影响。",
       );
       await load();
     } catch (failure) {
@@ -750,7 +750,7 @@ export function SiteEntrypointsTab({
                     <FieldDescription>
                       保存 slug 即迁移平台地址，旧地址立即失效；slug
                       在组织内唯一，地址空间全局唯一（跨组织共享同一渲染器 host
-                      时同名 slug 会冲突）。历史不可变 Publication 快照不改写。
+                      时同名 slug 会冲突）。历史不可变发布版本快照不改写。
                     </FieldDescription>
                   </Field>
                   <div className="min-w-0 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs">
@@ -1603,7 +1603,7 @@ export function SiteEntrypointsTab({
             if (!open) setRevokeTarget(null);
           }}
           title="撤销此访问入口？"
-          description="撤销后该入口立即失效并保留占位：其他站点不能绑定该域名与路径；本站点可在「已撤销历史」中还原。自定义域名/外部地址还原后需重新验证才出流量。历史不可变 Publication 不受影响。"
+          description="撤销后该入口立即失效并保留占位：其他站点不能绑定该域名与路径；本站点可在「已撤销历史」中还原。自定义域名/外部地址还原后需重新验证才出流量。历史不可变发布版本不受影响。"
           details={
             <div className="min-w-0 space-y-1">
               <p className="min-w-0 break-all font-mono">{revokeTarget.url}</p>

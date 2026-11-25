@@ -2329,7 +2329,9 @@ try {
     .getByText("这是简体中文正文的正式发布内容。")
     .first()
     .waitFor({ timeout: 20000 });
-  await readerPage.locator(".locale-switcher a", { hasText: "en-US" }).click();
+  await readerPage
+    .locator(".locale-switcher [data-locale-select]")
+    .selectOption({ label: "en-US" });
   await readerPage
     .getByText("Official published English translation body.")
     .first()

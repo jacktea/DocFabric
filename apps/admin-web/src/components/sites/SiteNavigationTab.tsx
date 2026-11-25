@@ -254,7 +254,7 @@ export function SiteNavigationTab({
         setNodes(result.value.nodes);
         setSaved(result.value.nodes);
         setResolution(preview.value);
-        setMessage("导航已保存到站点草稿；当前 Publication 保持不变。");
+        setMessage("导航已保存到站点草稿；当前发布版本保持不变。");
       } catch (e) {
         setError(e instanceof Error ? e : new Error("保存失败"));
       } finally {
@@ -405,7 +405,7 @@ export function SiteNavigationTab({
             </span>
           </>
         }
-        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间树或文档本身，保存不改变当前 Publication。子树引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
+        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间树或文档本身，保存不改变当前发布版本。子树引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
         actions={
           <>
             <Button

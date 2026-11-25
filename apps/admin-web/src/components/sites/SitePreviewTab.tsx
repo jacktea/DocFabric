@@ -478,7 +478,7 @@ function SitePreviewSession({
               />
             </span>
           ) : (
-            "仅限授权账号查看 · 尚无当前 Publication"
+            "仅限授权账号查看 · 尚无当前发布版本"
           )
         }
         actions={

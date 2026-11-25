@@ -401,7 +401,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           </div>
           <div className="p-3 bg-[var(--console-canvas)] border border-border rounded-lg text-[11px] text-muted-foreground leading-relaxed">
             更改默认语言仅作为<strong>后续新建文档</strong>
-            的默认选项，绝不修改已有文档变体；已批准修订与历史 Publication
+            的默认选项，绝不修改已有文档变体；已批准修订与历史发布版本
             保持不变。
           </div>
         </section>
@@ -416,7 +416,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
               </h2>
               <p className="text-xs text-secondary-foreground mt-1.5 leading-relaxed max-w-3xl">
                 归档将单向冻结 {project.name}
-                的一切新建、编辑与新发布构建；既有不可变 Revision、Publication
+                的一切新建、编辑与新发布构建；既有不可变 Revision、发布版本
                 与历史线上站点完整保留、继续可读，站点停用是单独的显式操作。归档不可恢复（restore
                 不在产品范围内）。
               </p>

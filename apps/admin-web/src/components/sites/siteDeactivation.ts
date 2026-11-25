@@ -11,7 +11,7 @@ export function servingBadge(site: Pick<Site, "servingState">): ServingBadge {
   // Callers render StatusBadge with `dot`; the label must not repeat the dot.
   return site.servingState === "deactivated"
     ? { label: "已停用 (Deactivated)", tone: "paused" }
-    : { label: "已启用 (Serving)", tone: "serving" };
+    : { label: "已启用", tone: "serving" };
 }
 
 export function deactivationRequestEnabled(

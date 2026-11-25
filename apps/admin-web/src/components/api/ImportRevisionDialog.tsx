@@ -173,7 +173,7 @@ export function ImportRevisionDialog({
             <DialogDescription>
               为 {definition.name}（{definition.slug}
               ）产生一个不可变快照。预解析不写入；
-              导入不会改变既有修订，也不会改变当前激活 Publication。
+              导入不会改变既有修订，也不会改变当前激活的发布版本。
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -375,7 +375,7 @@ export function ImportRevisionDialog({
               ) : (
                 <div className="rounded-lg border border-info-border bg-info-surface px-3 py-2 text-[11px] text-info-surface-foreground">
                   导入将创建定义修订 #{preflight.nextRevision}
-                  ；既有修订与当前激活 Publication 保持不变。
+                  ；既有修订与当前激活的发布版本保持不变。
                   {validationLabel(preflight.validation.state)}文档
                   {preflight.canImport ? "可导入" : "不可导入"}
                   {preflight.validation.state === "invalid"

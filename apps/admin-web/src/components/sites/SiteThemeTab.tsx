@@ -124,7 +124,7 @@ function collectPreviewNavLabels(nodes: SiteNavigationNode[]): string[] {
  * - 受控外观配置（明暗模式 / 首页模式 / 阅读宽度 / Logo 与 Favicon 素材库选图 / 公告条 / Hero / 顶栏外链 / 页脚）；
  * - 8 色令牌覆写、浅色对比度表与深色自适应预览；
  * - 随模板/明暗/视口动态切换的实时预览窗；
- * - 保存只更新站点草稿，绝不直接变更线上已激活 Publication。
+ * - 保存只更新站点草稿，绝不直接变更线上已激活发布版本。
  */
 export function SiteThemeTab({
   site,
@@ -500,7 +500,7 @@ export function SiteThemeTab({
             .catch(() => null);
           if (latestSite) onSiteUpdated(latestSite);
         }
-        setMessage("主题与模板草稿已保存；当前线上 Publication 保持不变。");
+        setMessage("主题与模板草稿已保存；当前线上发布版本保持不变。");
       } catch (e) {
         setError(e instanceof Error ? e : new Error("保存失败"));
       } finally {
@@ -1924,7 +1924,7 @@ export function SiteThemeTab({
               <span>相比，有 {totalUnpublishedCount} 项主题与外观差异。</span>
             </span>
           ) : (
-            "尚无已激活 Publication，主题与模板暂无已发布基线可比对。"
+            "尚无已激活发布版本，主题与模板暂无已发布基线可比对。"
           )
         }
         actions={
@@ -1937,8 +1937,8 @@ export function SiteThemeTab({
             }
             title={
               activeTokens
-                ? "将线上主题与外观填入本地表单，仍需保存草稿；不会切换 Publication"
-                : "需要已激活 Publication 的主题快照"
+                ? "将线上主题与外观填入本地表单，仍需保存草稿；不会切换发布版本"
+                : "需要已激活发布版本的主题快照"
             }
             onClick={() => {
               if (activeTokens) {
@@ -1953,7 +1953,7 @@ export function SiteThemeTab({
                   );
                 }
                 setMessage(
-                  "已将线上主题与外观填入表单，保存草稿后用于后续快照；当前线上 Publication 保持不变。",
+                  "已将线上主题与外观填入表单，保存草稿后用于后续快照；当前线上发布版本保持不变。",
                 );
               }
             }}
