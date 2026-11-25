@@ -16306,20 +16306,37 @@
               "subtitle": "工程指南与开放 API 契约",
               "cliCommand": "npx @airplm/site-cli init",
               "quickTopics": [
-                { "label": "快速入门", "url": "/en/quickstart" },
-                { "label": "API 参考", "url": "https://docs.example.test/api" }
+                {
+                  "label": "快速入门",
+                  "url": "/en/quickstart"
+                },
+                {
+                  "label": "API 参考",
+                  "url": "https://docs.example.test/api"
+                }
               ]
             },
             "headerLinks": [
-              { "label": "SDK", "url": "https://github.com/example/sdk" },
-              { "label": "状态", "url": "/status" }
+              {
+                "label": "SDK",
+                "url": "https://github.com/example/sdk"
+              },
+              {
+                "label": "状态",
+                "url": "/status"
+              }
             ],
             "footer": {
               "copyright": "© 2026 AirPLM",
               "columns": [
                 {
                   "title": "文档",
-                  "links": [{ "label": "快速开始", "url": "/en/quickstart" }]
+                  "links": [
+                    {
+                      "label": "快速开始",
+                      "url": "/en/quickstart"
+                    }
+                  ]
                 },
                 {
                   "title": "支持",
@@ -16342,8 +16359,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "presetKey": "blank",
           "appearance": {
@@ -16368,8 +16389,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "presetKey": "developer-portal",
           "overrides": {
@@ -16387,7 +16412,10 @@
             "homeMode": "portal",
             "contentWidth": "wide",
             "headerLinks": [
-              { "label": "GitHub", "url": "https://github.com/example/repo" }
+              {
+                "label": "GitHub",
+                "url": "https://github.com/example/repo"
+              }
             ]
           }
         }
@@ -16430,7 +16458,10 @@
             "announcement": null,
             "hero": null,
             "headerLinks": [
-              { "label": "GitHub", "url": "https://github.com/example/repo" }
+              {
+                "label": "GitHub",
+                "url": "https://github.com/example/repo"
+              }
             ],
             "footer": null
           }
@@ -16665,8 +16696,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {}
       },
       "expect": "invalid"
@@ -16676,8 +16711,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "neon",
@@ -16693,8 +16732,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16710,8 +16753,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16727,14 +16774,23 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
             "homeMode": "portal",
             "contentWidth": "standard",
-            "headerLinks": [{ "label": "XSS", "url": "javascript:alert(1)" }]
+            "headerLinks": [
+              {
+                "label": "XSS",
+                "url": "javascript:alert(1)"
+              }
+            ]
           }
         }
       },
@@ -16745,8 +16801,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16768,20 +16828,42 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
             "homeMode": "portal",
             "contentWidth": "standard",
             "headerLinks": [
-              { "label": "L1", "url": "/1" },
-              { "label": "L2", "url": "/2" },
-              { "label": "L3", "url": "/3" },
-              { "label": "L4", "url": "/4" },
-              { "label": "L5", "url": "/5" },
-              { "label": "L6", "url": "/6" }
+              {
+                "label": "L1",
+                "url": "/1"
+              },
+              {
+                "label": "L2",
+                "url": "/2"
+              },
+              {
+                "label": "L3",
+                "url": "/3"
+              },
+              {
+                "label": "L4",
+                "url": "/4"
+              },
+              {
+                "label": "L5",
+                "url": "/5"
+              },
+              {
+                "label": "L6",
+                "url": "/6"
+              }
             ]
           }
         }
@@ -16793,8 +16875,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16802,13 +16888,34 @@
             "contentWidth": "standard",
             "hero": {
               "quickTopics": [
-                { "label": "T1", "url": "/1" },
-                { "label": "T2", "url": "/2" },
-                { "label": "T3", "url": "/3" },
-                { "label": "T4", "url": "/4" },
-                { "label": "T5", "url": "/5" },
-                { "label": "T6", "url": "/6" },
-                { "label": "T7", "url": "/7" }
+                {
+                  "label": "T1",
+                  "url": "/1"
+                },
+                {
+                  "label": "T2",
+                  "url": "/2"
+                },
+                {
+                  "label": "T3",
+                  "url": "/3"
+                },
+                {
+                  "label": "T4",
+                  "url": "/4"
+                },
+                {
+                  "label": "T5",
+                  "url": "/5"
+                },
+                {
+                  "label": "T6",
+                  "url": "/6"
+                },
+                {
+                  "label": "T7",
+                  "url": "/7"
+                }
               ]
             }
           }
@@ -16821,8 +16928,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16830,9 +16941,18 @@
             "contentWidth": "standard",
             "footer": {
               "columns": [
-                { "title": "C1", "links": [] },
-                { "title": "C2", "links": [] },
-                { "title": "C3", "links": [] }
+                {
+                  "title": "C1",
+                  "links": []
+                },
+                {
+                  "title": "C2",
+                  "links": []
+                },
+                {
+                  "title": "C3",
+                  "links": []
+                }
               ]
             }
           }
@@ -16845,8 +16965,12 @@
       "operationId": "replaceSiteTheme",
       "direction": "request",
       "input": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "appearance": {
             "colorMode": "light",
@@ -16854,6 +16978,879 @@
             "contentWidth": "standard",
             "customCss": "body { color: red; }"
           }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getOrganizationAiSettings-request",
+      "operationId": "getOrganizationAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-response",
+      "operationId": "getOrganizationAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"org-ai-1\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "hasApiKey": true,
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "hasApiKey": true
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "hasApiKey": false
+          },
+          "envChatConfigured": true,
+          "envEmbeddingConfigured": false,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-request",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-response",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"org-ai-2\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "hasApiKey": true,
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "hasApiKey": true
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "hasApiKey": false
+          },
+          "envChatConfigured": true,
+          "envEmbeddingConfigured": false,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-request",
+      "operationId": "testOrganizationAiConnection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-response",
+      "operationId": "testOrganizationAiConnection",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "organizationId": "org-1",
+          "capability": "chat",
+          "ok": true,
+          "source": "organization",
+          "model": "gpt-4o-mini",
+          "latencyMs": 145,
+          "diagnosticCode": null,
+          "errorMessage": null,
+          "checkedAt": "2026-11-25T10:03:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-request",
+      "operationId": "getOrganizationAiUsage",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-response",
+      "operationId": "getOrganizationAiUsage",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "organizationId": "org-1",
+          "projectId": null,
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25",
+          "timeZone": "UTC",
+          "retentionDays": 90,
+          "totals": {
+            "requests": 12,
+            "succeededRequests": 11,
+            "failedRequests": 1,
+            "promptTokens": 3200,
+            "completionTokens": 1400,
+            "totalTokens": 4600,
+            "avgLatencyMs": 640
+          },
+          "byFeature": [
+            {
+              "feature": "authoring_rewrite",
+              "requests": 8,
+              "failedRequests": 0,
+              "promptTokens": 2000,
+              "completionTokens": 900,
+              "totalTokens": 2900
+            },
+            {
+              "feature": "translate_variant",
+              "requests": 4,
+              "failedRequests": 1,
+              "promptTokens": 1200,
+              "completionTokens": 500,
+              "totalTokens": 1700
+            }
+          ],
+          "byModel": [
+            {
+              "model": "gpt-4o-mini",
+              "requests": 12,
+              "failedRequests": 1,
+              "promptTokens": 3200,
+              "completionTokens": 1400,
+              "totalTokens": 4600
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-request",
+      "operationId": "getProjectAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-response",
+      "operationId": "getProjectAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"proj-ai-1\""
+        },
+        "body": {
+          "projectId": "project-1",
+          "organizationId": "org-1",
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false,
+          "organizationAiEnabled": true,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-request",
+      "operationId": "replaceProjectAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-response",
+      "operationId": "replaceProjectAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"proj-ai-2\""
+        },
+        "body": {
+          "projectId": "project-1",
+          "organizationId": "org-1",
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false,
+          "organizationAiEnabled": true,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-request",
+      "operationId": "listProjectAiJobs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20,
+          "status": "queued",
+          "jobType": "translate_variant"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-response",
+      "operationId": "listProjectAiJobs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "items": [
+            {
+              "jobId": "aij_job2",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "createdByUserId": "user-1",
+              "jobType": "translate_variant",
+              "status": "queued",
+              "targetKind": "document_variant",
+              "targetId": "doc-1",
+              "progressCurrent": 0,
+              "progressTotal": 5,
+              "attempts": 0,
+              "maxAttempts": 3,
+              "inputPayload": {
+                "sourceLocale": "en",
+                "targetLocale": "zh-CN",
+                "basis": "working_copy"
+              },
+              "resultPayload": null,
+              "errorCode": null,
+              "errorMessage": null,
+              "appliedAt": null,
+              "createdAt": "2026-11-25T10:02:00Z",
+              "updatedAt": "2026-11-25T10:02:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-request",
+      "operationId": "getProjectAiUsage",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-response",
+      "operationId": "getProjectAiUsage",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25",
+          "timeZone": "UTC",
+          "retentionDays": 90,
+          "totals": {
+            "requests": 12,
+            "succeededRequests": 11,
+            "failedRequests": 1,
+            "promptTokens": 3200,
+            "completionTokens": 1400,
+            "totalTokens": 4600,
+            "avgLatencyMs": 640
+          },
+          "byFeature": [
+            {
+              "feature": "authoring_rewrite",
+              "requests": 8,
+              "failedRequests": 0,
+              "promptTokens": 2000,
+              "completionTokens": 900,
+              "totalTokens": 2900
+            },
+            {
+              "feature": "translate_variant",
+              "requests": 4,
+              "failedRequests": 1,
+              "promptTokens": 1200,
+              "completionTokens": 500,
+              "totalTokens": 1700
+            }
+          ],
+          "byModel": [
+            {
+              "model": "gpt-4o-mini",
+              "requests": 12,
+              "failedRequests": 1,
+              "promptTokens": 3200,
+              "completionTokens": 1400,
+              "totalTokens": 4600
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-request",
+      "operationId": "getSiteAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-response",
+      "operationId": "getSiteAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"site-ai-1\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30,
+          "maxRateLimitRpm": 120,
+          "organizationAiEnabled": true,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-request",
+      "operationId": "replaceSiteAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-response",
+      "operationId": "replaceSiteAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"site-ai-2\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30,
+          "maxRateLimitRpm": 120,
+          "organizationAiEnabled": true,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-request",
+      "operationId": "getAiJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-response",
+      "operationId": "getAiJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_job2",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "translate_variant",
+          "status": "queued",
+          "targetKind": "document_variant",
+          "targetId": "doc-1",
+          "progressCurrent": 0,
+          "progressTotal": 5,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceLocale": "en",
+            "targetLocale": "zh-CN",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-11-25T10:02:00Z",
+          "updatedAt": "2026-11-25T10:02:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-request",
+      "operationId": "cancelAiJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-response",
+      "operationId": "cancelAiJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_job2",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "translate_variant",
+          "status": "cancelled",
+          "targetKind": "document_variant",
+          "targetId": "doc-1",
+          "progressCurrent": 0,
+          "progressTotal": 5,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceLocale": "en",
+            "targetLocale": "zh-CN",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-11-25T10:02:00Z",
+          "updatedAt": "2026-11-25T10:02:10Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-apiKey-in-response",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"org-ai-2\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "hasApiKey": true,
+            "temperature": 0.2,
+            "maxOutputTokens": 2048,
+            "apiKey": "sk-leaked"
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "hasApiKey": true
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "hasApiKey": false
+          },
+          "envChatConfigured": true,
+          "envEmbeddingConfigured": false,
+          "updatedAt": "2026-11-25T10:00:00Z"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-unknown-provider",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "anthropic",
+            "baseUrl": "https://api.anthropic.com",
+            "model": "claude"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-bad-temperature",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "temperature": 2.5
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-bad-dimensions",
+      "operationId": "replaceOrganizationAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 0
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteAiSettings-rate-limit-zero",
+      "operationId": "replaceSiteAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteAiSettings-rate-limit-over-max",
+      "operationId": "replaceSiteAiSettings",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 121
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "testOrganizationAiConnection-unknown-capability",
+      "operationId": "testOrganizationAiConnection",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "audio"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAiJob-invalid-status-in-response",
+      "operationId": "getAiJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_job2",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "translate_variant",
+          "status": "paused",
+          "targetKind": "document_variant",
+          "targetId": "doc-1",
+          "progressCurrent": 0,
+          "progressTotal": 5,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceLocale": "en",
+            "targetLocale": "zh-CN",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-11-25T10:02:00Z",
+          "updatedAt": "2026-11-25T10:02:00Z"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAiJob-invalid-job-type-in-response",
+      "operationId": "getAiJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_job2",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "unknown_task",
+          "status": "queued",
+          "targetKind": "document_variant",
+          "targetId": "doc-1",
+          "progressCurrent": 0,
+          "progressTotal": 5,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceLocale": "en",
+            "targetLocale": "zh-CN",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-11-25T10:02:00Z",
+          "updatedAt": "2026-11-25T10:02:00Z"
         }
       },
       "expect": "invalid"

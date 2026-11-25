@@ -5445,3 +5445,354 @@ func (s *Server) ResolveRuntimeEntrypoint(ctx context.Context, request coreapi.R
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetOrganizationAiSettings(ctx context.Context, request coreapi.GetOrganizationAiSettingsRequestObject) (coreapi.GetOrganizationAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetOrganizationAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetOrganizationAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceOrganizationAiSettings(ctx context.Context, request coreapi.ReplaceOrganizationAiSettingsRequestObject) (coreapi.ReplaceOrganizationAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "replaceOrganizationAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceOrganizationAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceOrganizationAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceOrganizationAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceOrganizationAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceOrganizationAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceOrganizationAiSettings412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceOrganizationAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceOrganizationAiSettings428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) TestOrganizationAiConnection(ctx context.Context, request coreapi.TestOrganizationAiConnectionRequestObject) (coreapi.TestOrganizationAiConnectionResponseObject, error) {
+	e, err := prepare(ctx, "testOrganizationAiConnection", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.TestOrganizationAiConnection200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.TestOrganizationAiConnection400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.TestOrganizationAiConnection401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.TestOrganizationAiConnection403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.TestOrganizationAiConnection404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.TestOrganizationAiConnection422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetOrganizationAiUsage(ctx context.Context, request coreapi.GetOrganizationAiUsageRequestObject) (coreapi.GetOrganizationAiUsageResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationAiUsage", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationAiUsage200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetOrganizationAiUsage400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationAiUsage401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationAiUsage403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationAiUsage404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetOrganizationAiUsage422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetProjectAiSettings(ctx context.Context, request coreapi.GetProjectAiSettingsRequestObject) (coreapi.GetProjectAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "getProjectAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetProjectAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetProjectAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceProjectAiSettings(ctx context.Context, request coreapi.ReplaceProjectAiSettingsRequestObject) (coreapi.ReplaceProjectAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "replaceProjectAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceProjectAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceProjectAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceProjectAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceProjectAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceProjectAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplaceProjectAiSettings409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceProjectAiSettings412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceProjectAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceProjectAiSettings428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) ListProjectAiJobs(ctx context.Context, request coreapi.ListProjectAiJobsRequestObject) (coreapi.ListProjectAiJobsResponseObject, error) {
+	e, err := prepare(ctx, "listProjectAiJobs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectAiJobs200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectAiJobs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectAiJobs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectAiJobs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectAiJobs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectAiJobs422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetProjectAiUsage(ctx context.Context, request coreapi.GetProjectAiUsageRequestObject) (coreapi.GetProjectAiUsageResponseObject, error) {
+	e, err := prepare(ctx, "getProjectAiUsage", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectAiUsage200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetProjectAiUsage400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectAiUsage401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectAiUsage403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectAiUsage404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetProjectAiUsage422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetSiteAiSettings(ctx context.Context, request coreapi.GetSiteAiSettingsRequestObject) (coreapi.GetSiteAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "getSiteAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetSiteAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ReplaceSiteAiSettings(ctx context.Context, request coreapi.ReplaceSiteAiSettingsRequestObject) (coreapi.ReplaceSiteAiSettingsResponseObject, error) {
+	e, err := prepare(ctx, "replaceSiteAiSettings", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReplaceSiteAiSettings200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReplaceSiteAiSettings400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReplaceSiteAiSettings401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReplaceSiteAiSettings403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReplaceSiteAiSettings404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReplaceSiteAiSettings409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReplaceSiteAiSettings412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReplaceSiteAiSettings422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ReplaceSiteAiSettings428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) GetAiJob(ctx context.Context, request coreapi.GetAiJobRequestObject) (coreapi.GetAiJobResponseObject, error) {
+	e, err := prepare(ctx, "getAiJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetAiJob200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetAiJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetAiJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetAiJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetAiJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetAiJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CancelAiJob(ctx context.Context, request coreapi.CancelAiJobRequestObject) (coreapi.CancelAiJobResponseObject, error) {
+	e, err := prepare(ctx, "cancelAiJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.CancelAiJob200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CancelAiJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CancelAiJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CancelAiJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CancelAiJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CancelAiJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CancelAiJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

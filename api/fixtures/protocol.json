@@ -48145,7 +48145,9 @@
       "id": "getSiteTheme-appearance-200",
       "operationId": "getSiteTheme",
       "request": {
-        "path": { "siteId": "site-1" }
+        "path": {
+          "siteId": "site-1"
+        }
       },
       "response": {
         "status": 200,
@@ -48188,18 +48190,29 @@
                 "subtitle": "工程指南与 API 契约",
                 "cliCommand": "npx @airplm/site-cli init",
                 "quickTopics": [
-                  { "label": "快速开始", "url": "/en/quickstart" }
+                  {
+                    "label": "快速开始",
+                    "url": "/en/quickstart"
+                  }
                 ]
               },
               "headerLinks": [
-                { "label": "GitHub", "url": "https://github.com/example/repo" }
+                {
+                  "label": "GitHub",
+                  "url": "https://github.com/example/repo"
+                }
               ],
               "footer": {
                 "copyright": "© 2026 AirPLM",
                 "columns": [
                   {
                     "title": "资源",
-                    "links": [{ "label": "FAQ", "url": "/en/faq" }]
+                    "links": [
+                      {
+                        "label": "FAQ",
+                        "url": "/en/faq"
+                      }
+                    ]
                   }
                 ]
               }
@@ -48213,8 +48226,12 @@
       "id": "replaceSiteTheme-appearance-200",
       "operationId": "replaceSiteTheme",
       "request": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-old\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-old\""
+        },
         "body": {
           "presetKey": "blank",
           "appearance": {
@@ -48262,8 +48279,12 @@
       "id": "replaceSiteTheme-full-200",
       "operationId": "replaceSiteTheme",
       "request": {
-        "path": { "siteId": "site-1" },
-        "headers": { "if-match": "\"theme-blank\"" },
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"theme-blank\""
+        },
         "body": {
           "presetKey": "developer-portal",
           "overrides": {
@@ -48280,7 +48301,12 @@
             "colorMode": "dark",
             "homeMode": "portal",
             "contentWidth": "wide",
-            "headerLinks": [{ "label": "API", "url": "/en/api" }]
+            "headerLinks": [
+              {
+                "label": "API",
+                "url": "/en/api"
+              }
+            ]
           }
         }
       },
@@ -48310,7 +48336,12 @@
               "colorMode": "dark",
               "homeMode": "portal",
               "contentWidth": "wide",
-              "headerLinks": [{ "label": "API", "url": "/en/api" }]
+              "headerLinks": [
+                {
+                  "label": "API",
+                  "url": "/en/api"
+                }
+              ]
             }
           }
         }
@@ -48321,7 +48352,9 @@
       "id": "resolveSiteTheme-appearance-200",
       "operationId": "resolveSiteTheme",
       "request": {
-        "path": { "siteId": "site-1" }
+        "path": {
+          "siteId": "site-1"
+        }
       },
       "response": {
         "status": 200,
@@ -48427,7 +48460,9 @@
       "id": "resolveSiteThemeV2-appearance-200",
       "operationId": "resolveSiteThemeV2",
       "request": {
-        "path": { "siteId": "site-1" }
+        "path": {
+          "siteId": "site-1"
+        }
       },
       "response": {
         "status": 200,
@@ -48551,7 +48586,9 @@
       "id": "resolveSiteThemeV2-orphan-active-appearance",
       "operationId": "resolveSiteThemeV2",
       "request": {
-        "path": { "siteId": "site-1" }
+        "path": {
+          "siteId": "site-1"
+        }
       },
       "response": {
         "status": 200,
@@ -48617,6 +48654,2480 @@
             "version": 2,
             "activeBuildId": null,
             "activeBuildNo": null
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getOrganizationAiSettings-400",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-401",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-403",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-404",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiSettings-422",
+      "operationId": "getOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/organizationId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-400",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-401",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-403",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-404",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-412",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-422",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "if-match": "\"org-ai-1\""
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/chat/baseUrl",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceOrganizationAiSettings-428",
+      "operationId": "replaceOrganizationAiSettings",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "enabled": true,
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          },
+          "embedding": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "text-embedding-3-small",
+            "dimensions": 1536,
+            "apiKey": "sk-embed-secret"
+          },
+          "vision": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o",
+            "apiKey": null
+          }
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-400",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-401",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-403",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-404",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-422",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "chat",
+          "chat": {
+            "providerType": "openai_compatible",
+            "baseUrl": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "apiKey": "sk-test-secret",
+            "temperature": 0.2,
+            "maxOutputTokens": 2048
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/capability",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-400",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-401",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-403",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-404",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationAiUsage-422",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/startDate",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-400",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-401",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-403",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-404",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiSettings-422",
+      "operationId": "getProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/projectId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-400",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-401",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-403",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-404",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-409",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-412",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-422",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "if-match": "\"proj-ai-1\""
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/authoringEnabled",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceProjectAiSettings-428",
+      "operationId": "replaceProjectAiSettings",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "authoringEnabled": true,
+          "knowledgeAssistantEnabled": false
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-400",
+      "operationId": "listProjectAiJobs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-401",
+      "operationId": "listProjectAiJobs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-403",
+      "operationId": "listProjectAiJobs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-404",
+      "operationId": "listProjectAiJobs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-422",
+      "operationId": "listProjectAiJobs",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/limit",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-400",
+      "operationId": "getProjectAiUsage",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-401",
+      "operationId": "getProjectAiUsage",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-403",
+      "operationId": "getProjectAiUsage",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-404",
+      "operationId": "getProjectAiUsage",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getProjectAiUsage-422",
+      "operationId": "getProjectAiUsage",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/startDate",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-400",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-401",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-403",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-404",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteAiSettings-422",
+      "operationId": "getSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/siteId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-400",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-401",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-403",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-404",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-409",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-412",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-422",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/rateLimitRpm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceSiteAiSettings-428",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-400",
+      "operationId": "getAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-401",
+      "operationId": "getAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-403",
+      "operationId": "getAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-404",
+      "operationId": "getAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAiJob-422",
+      "operationId": "getAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/jobId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-400",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-401",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-403",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-404",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-409",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-job-not-cancellable",
+            "title": "AI job cannot be cancelled in its current state",
+            "status": 409,
+            "code": "AI_JOB_NOT_CANCELLABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-422",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "cache-control": "no-store",
+            "content-type": "application/problem+json"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/jobId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "testOrganizationAiConnection-unconfigured-200",
+      "operationId": "testOrganizationAiConnection",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "capability": "embedding"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "organizationId": "org-1",
+            "capability": "embedding",
+            "ok": false,
+            "source": "unconfigured",
+            "model": null,
+            "latencyMs": null,
+            "diagnosticCode": "AI_PROVIDER_NOT_CONFIGURED",
+            "errorMessage": "No embedding provider configured",
+            "checkedAt": "2026-11-25T10:03:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelAiJob-not-cancelled-status",
+      "operationId": "cancelAiJob",
+      "request": {
+        "path": {
+          "jobId": "aij_job2"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "aij_job2",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "jobType": "translate_variant",
+            "status": "succeeded",
+            "targetKind": "document_variant",
+            "targetId": "doc-1",
+            "progressCurrent": 5,
+            "progressTotal": 5,
+            "attempts": 1,
+            "maxAttempts": 3,
+            "inputPayload": {
+              "sourceLocale": "en",
+              "targetLocale": "zh-CN",
+              "basis": "approved_revision"
+            },
+            "resultPayload": {
+              "title": "用户指南",
+              "sourceLocale": "en"
+            },
+            "errorCode": null,
+            "errorMessage": null,
+            "appliedAt": null,
+            "createdAt": "2026-11-25T10:01:00Z",
+            "updatedAt": "2026-11-25T10:01:30Z"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getOrganizationAiUsage-token-mismatch",
+      "operationId": "getOrganizationAiUsage",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "startDate": "2026-10-27",
+          "endDate": "2026-11-25"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "organizationId": "org-1",
+            "projectId": null,
+            "startDate": "2026-10-27",
+            "endDate": "2026-11-25",
+            "timeZone": "UTC",
+            "retentionDays": 90,
+            "totals": {
+              "requests": 12,
+              "succeededRequests": 11,
+              "failedRequests": 1,
+              "promptTokens": 3200,
+              "completionTokens": 1400,
+              "totalTokens": 9999,
+              "avgLatencyMs": 640
+            },
+            "byFeature": [
+              {
+                "feature": "authoring_rewrite",
+                "requests": 8,
+                "failedRequests": 0,
+                "promptTokens": 2000,
+                "completionTokens": 900,
+                "totalTokens": 2900
+              },
+              {
+                "feature": "translate_variant",
+                "requests": 4,
+                "failedRequests": 1,
+                "promptTokens": 1200,
+                "completionTokens": 500,
+                "totalTokens": 1700
+              }
+            ],
+            "byModel": [
+              {
+                "model": "gpt-4o-mini",
+                "requests": 12,
+                "failedRequests": 1,
+                "promptTokens": 3200,
+                "completionTokens": 1400,
+                "totalTokens": 4600
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "replaceSiteAiSettings-rpm-mismatch",
+      "operationId": "replaceSiteAiSettings",
+      "request": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ai-1\""
+        },
+        "body": {
+          "hybridSearchEnabled": true,
+          "readerQaEnabled": false,
+          "rateLimitRpm": 30
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"site-ai-2\""
+          },
+          "body": {
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "hybridSearchEnabled": true,
+            "readerQaEnabled": false,
+            "rateLimitRpm": 20,
+            "maxRateLimitRpm": 120,
+            "organizationAiEnabled": true,
+            "updatedAt": "2026-11-25T10:00:00Z"
           }
         }
       },
@@ -53296,6 +55807,119 @@
                   "spaceId": "space-1",
                   "role": "administrator"
                 }
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAiJobs-cursor-complete",
+      "kind": "cursor",
+      "exchanges": [
+        {
+          "operationId": "listProjectAiJobs",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "projectId": "project-1",
+                "items": [
+                  {
+                    "jobId": "aij_job2",
+                    "organizationId": "org-1",
+                    "projectId": "project-1",
+                    "createdByUserId": "user-1",
+                    "jobType": "translate_variant",
+                    "status": "queued",
+                    "targetKind": "document_variant",
+                    "targetId": "doc-1",
+                    "progressCurrent": 0,
+                    "progressTotal": 5,
+                    "attempts": 0,
+                    "maxAttempts": 3,
+                    "inputPayload": {
+                      "sourceLocale": "en",
+                      "targetLocale": "zh-CN",
+                      "basis": "working_copy"
+                    },
+                    "resultPayload": null,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "appliedAt": null,
+                    "createdAt": "2026-11-25T10:02:00Z",
+                    "updatedAt": "2026-11-25T10:02:00Z"
+                  }
+                ],
+                "nextCursor": "ai-jobs-page-2"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listProjectAiJobs",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "limit": 1,
+              "cursor": "ai-jobs-page-2"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "projectId": "project-1",
+                "items": [
+                  {
+                    "jobId": "aij_job1",
+                    "organizationId": "org-1",
+                    "projectId": "project-1",
+                    "createdByUserId": "user-1",
+                    "jobType": "translate_variant",
+                    "status": "succeeded",
+                    "targetKind": "document_variant",
+                    "targetId": "doc-1",
+                    "progressCurrent": 5,
+                    "progressTotal": 5,
+                    "attempts": 1,
+                    "maxAttempts": 3,
+                    "inputPayload": {
+                      "sourceLocale": "en",
+                      "targetLocale": "zh-CN",
+                      "basis": "approved_revision"
+                    },
+                    "resultPayload": {
+                      "title": "用户指南",
+                      "sourceLocale": "en"
+                    },
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "appliedAt": null,
+                    "createdAt": "2026-11-25T10:01:00Z",
+                    "updatedAt": "2026-11-25T10:01:30Z"
+                  }
+                ],
+                "nextCursor": null
               }
             }
           }

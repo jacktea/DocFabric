@@ -55,18 +55,79 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // version_excluded/version_mismatch diagnostics.
   // P3-T038 (0.81.0) additively extends ThemePreset, SiteTheme, ReplaceSiteTheme,
   // SiteThemeResolution, and SiteThemeResolutionV2 with SiteAppearance & darkTokens.
-  assert.equal(report.operations, 186);
-  assert.equal(report.cases, 613);
+  // P9-T001 (0.82.0) additively introduces Phase 9 AI foundation operations and schemas.
+  assert.equal(report.operations, 198);
+  assert.equal(report.cases, 646);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    174,
+    183,
   );
+});
+
+test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.82.0");
+  for (const name of [
+    "AiProviderType",
+    "AiChatConfig",
+    "AiChatConfigWrite",
+    "AiEmbeddingConfig",
+    "AiEmbeddingConfigWrite",
+    "AiVisionConfig",
+    "AiVisionConfigWrite",
+    "OrganizationAiSettings",
+    "ReplaceOrganizationAiSettings",
+    "AiConnectionTestRequest",
+    "AiConnectionTestResult",
+    "ProjectAiSettings",
+    "ReplaceProjectAiSettings",
+    "SiteAiSettings",
+    "ReplaceSiteAiSettings",
+    "AiJob",
+    "AiJobList",
+    "AiJobType",
+    "AiJobStatus",
+    "AiUsageSummary",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.deepEqual(api.components.schemas.AiProviderType.enum, [
+    "openai_compatible",
+  ]);
+  assert.deepEqual(api.components.schemas.AiJobType.enum, [
+    "translate_variant",
+    "generate_faq_drafts",
+    "generate_api_guide",
+    "generate_asset_alt_text",
+  ]);
+  assert.deepEqual(api.components.schemas.AiJobStatus.enum, [
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+  ]);
+  for (const readSchema of [
+    "AiChatConfig",
+    "AiEmbeddingConfig",
+    "AiVisionConfig",
+  ]) {
+    assert.equal(
+      api.components.schemas[readSchema].properties.apiKey,
+      undefined,
+      `${readSchema} must never expose apiKey`,
+    );
+    assert.ok(
+      api.components.schemas[readSchema].properties.hasApiKey,
+      `${readSchema} must expose hasApiKey`,
+    );
+  }
 });
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.81.0");
+  assert.equal(api.info.version, "0.82.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -147,7 +208,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.81.0");
+  assert.equal(api.info.version, "0.82.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -171,7 +232,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.81.0");
+  assert.equal(api.info.version, "0.82.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

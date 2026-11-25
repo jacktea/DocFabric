@@ -74,8 +74,13 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "125");
+  assert.equal(tableCount, "130");
   const expectedTables = [
+    "organization_ai_settings",
+    "project_ai_settings",
+    "site_ai_settings",
+    "ai_jobs",
+    "ai_usage_events",
     "site_runtimes",
     "site_runtime_create_requests",
     "site_entrypoint_create_requests",
@@ -783,8 +788,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   const auditBefore61 = u61Query("SELECT count(*) FROM core_change_audit;");
   assert.equal(outboxBefore61, "1");
   assert.equal(auditBefore61, "1");
-  apply61Upgrade(migrations);
-  apply61Upgrade(migrations);
+  apply61Upgrade(migrations.slice(0, 61));
+  apply61Upgrade(migrations.slice(0, 61));
   assert.equal(u61Query("SELECT max(version) FROM schema_migrations;"), "61");
   assert.equal(u61Query("SELECT count(*) FROM outbox_events;"), outboxBefore61);
   assert.equal(
@@ -845,6 +850,136 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   }
   console.log(
     "PASS: 0060 -> 0061 upgrade adds site_theme.appearance='{}'::jsonb, preserves existing rows/overrides/publications with zero synthetic events, enforces closed appearance/8-token triggers, and supports idempotent replay.",
+  );
+
+  // P9-T001: 0061 -> 0062 upgrade preserves all existing rows/events and adds
+  // AI foundation tables (all switches default false) with closed config triggers.
+  const upgrade62DB = "docfabric_upgrade_0062_probe";
+  docker([
+    "exec",
+    container,
+    "psql",
+    "-U",
+    "postgres",
+    "-XAt",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    `CREATE DATABASE ${upgrade62DB};`,
+  ]);
+  const upTo61 = migrations.slice(0, 61);
+  assert.equal(upTo61.at(-1)?.name, "0061_site_appearance.sql");
+  /** @param {string} sql @param {boolean} [success] */
+  const u62Query = (sql, success = true) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade62DB,
+      ],
+      { input: sql, encoding: "utf8" },
+    );
+    assert.equal(result.status === 0, success, result.stderr || result.stdout);
+    return (success ? result.stdout : result.stderr).trim();
+  };
+  /** @param {ReturnType<typeof loadMigrations>} set */
+  const apply62Upgrade = (set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade62DB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  apply62Upgrade(upTo61);
+  u62Query(`
+    INSERT INTO organizations(id,name) VALUES ('org62','Org 62');
+    INSERT INTO users(id,display_name) VALUES ('u62','Owner 62');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('proj62','org62','Project 62','en','pm62');
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('site62','proj62','org62','site-62','u62','{"name":"Help 62"}'::jsonb,'sm62');
+  `);
+  const outboxBefore62 = u62Query("SELECT count(*) FROM outbox_events;");
+  const auditBefore62 = u62Query("SELECT count(*) FROM core_change_audit;");
+  apply62Upgrade(migrations);
+  apply62Upgrade(migrations);
+  assert.equal(u62Query("SELECT max(version) FROM schema_migrations;"), "62");
+  assert.equal(
+    u62Query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    "130",
+  );
+  assert.equal(u62Query("SELECT count(*) FROM outbox_events;"), outboxBefore62);
+  assert.equal(
+    u62Query("SELECT count(*) FROM core_change_audit;"),
+    auditBefore62,
+  );
+  u62Query(`
+    INSERT INTO organization_ai_settings(organization_id,metadata_version) VALUES ('org62','org_ai_1');
+    INSERT INTO project_ai_settings(project_id,metadata_version) VALUES ('proj62','proj_ai_1');
+    INSERT INTO site_ai_settings(site_id,metadata_version) VALUES ('site62','site_ai_1');
+    INSERT INTO ai_jobs(id,organization_id,project_id,created_by_user_id,job_type,target_kind,target_id)
+      VALUES ('aij62_1','org62','proj62','u62','translate_variant','document_variant','doc_62');
+    INSERT INTO ai_usage_events(organization_id,project_id,site_id,actor_user_id,feature,model,prompt_tokens,completion_tokens,latency_ms,status)
+      VALUES ('org62','proj62','site62','u62','authoring_rewrite','gpt-4o-mini',120,40,320,'succeeded');
+  `);
+  assert.equal(
+    u62Query(
+      `SELECT (NOT enabled) AND (chat_config = '{}'::jsonb) AND (embedding_config = '{}'::jsonb) AND (vision_config = '{}'::jsonb) FROM organization_ai_settings WHERE organization_id='org62';`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u62Query(
+      `SELECT (NOT authoring_enabled) AND (NOT knowledge_assistant_enabled) FROM project_ai_settings WHERE project_id='proj62';`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u62Query(
+      `SELECT (NOT hybrid_search_enabled) AND (NOT reader_qa_enabled) AND (rate_limit_rpm = 20) FROM site_ai_settings WHERE site_id='site62';`,
+    ),
+    "t",
+  );
+  for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+    [
+      `UPDATE organization_ai_settings SET chat_config='{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"gpt-4o","extra":1}'::jsonb WHERE organization_id='org62';`,
+      /closed set/,
+    ],
+    [
+      `UPDATE site_ai_settings SET rate_limit_rpm=121 WHERE site_id='site62';`,
+      /site_ai_settings_rate_limit_rpm_check/,
+    ],
+    [
+      `INSERT INTO ai_jobs(id,organization_id,project_id,job_type,target_kind,target_id) VALUES ('aij62_bad','org62','proj62','bad_job','document','doc_62');`,
+      /ai_jobs_job_type_check/,
+    ],
+  ])) {
+    assert.match(u62Query(sql, false), err);
+  }
+  console.log(
+    "PASS: 0061 -> 0062 upgrade adds 5 AI foundation tables (130 total), defaults all AI switches to false, preserves existing rows/events, enforces triggers/checks, and supports idempotent replay.",
   );
 
   console.log(

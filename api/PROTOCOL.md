@@ -1,5 +1,25 @@
 # Core HTTP protocol — P0-T010
 
+## P9-T001 — AI 底座契约与 SSE / 429 协议约定（0.82.0）
+
+See [ADR-059](../docs/adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md), [AI 功能规格](../docs/design/ai-capabilities-spec.md) and [AI 实施计划](../docs/plans/ai-capabilities-plan.md). OpenAPI `0.82.0`（198 操作 / 646 contract cases / 1402 protocol entries / 48 protocol sequences）additively defines the Phase 9 AI foundation configuration, job control, and zero-content usage contracts (runtime handlers and Admin UI follow in `P9-T002`):
+
+- **分层配置与强 ETag 乐观并发**：
+  - `GET/PUT /organizations/{organizationId}/ai/settings`（`getOrganizationAiSettings` / `replaceOrganizationAiSettings`）：组织管理员维护总开关 `enabled` 与 `chat` / `embedding` / `vision`（二期预留）配置；`PUT` 必须携带强 `If-Match`（缺失 `428`、过期 `412 RESOURCE_CONFLICT`）；`apiKey` 只写不回显，所有读响应仅返回 `hasApiKey: true|false`；自定义 `baseUrl` 须为合法 `http(s)` URL 且在运行时经 SSRF 校验；`POST /organizations/{organizationId}/ai/test-connection`（`testOrganizationAiConnection`）仅组织管理员可触发非持久化探活。
+  - `GET/PUT /projects/{projectId}/ai/settings`（`getProjectAiSettings` / `replaceProjectAiSettings`）：项目管理员维护 `authoringEnabled` 与 `knowledgeAssistantEnabled`（默认均为 `false`），`PUT` 须携带强 `If-Match` 且受 Project 归档冻结（`409 ARCHIVED`）。
+  - `GET/PUT /sites/{siteId}/ai/settings`（`getSiteAiSettings` / `replaceSiteAiSettings`）：项目管理员或站点负责人维护 `hybridSearchEnabled`、`readerQaEnabled` 与 `rateLimitRpm`（`1..120`，默认 `20` 且受平台上限封顶），`PUT` 须携带强 `If-Match` 且受 Project 归档冻结（`409 ARCHIVED`）。
+- **通用异步任务与零正文计量**：
+  - `GET /projects/{projectId}/ai/jobs`（`listProjectAiJobs`，游标分页，按 `createdAt DESC` 排序并支持 `status`/`jobType` 过滤）、`GET /ai/jobs/{jobId}`（`getAiJob`）、`POST /ai/jobs/{jobId}/cancel`（`cancelAiJob`，终态不可取消返回 `409 AI_JOB_NOT_CANCELLABLE`，归档返回 `409 ARCHIVED`）；`AiJobType` 包含 `translate_variant` 与二期预留值 `generate_faq_drafts`、`generate_api_guide`、`generate_asset_alt_text`。
+  - `GET /organizations/{organizationId}/ai/usage`（`getOrganizationAiUsage`）与 `GET /projects/{projectId}/ai/usage`（`getProjectAiUsage`）：基于 `ai_usage_events`（90 天保留期、零正文/零提问内容持久化）按 UTC 日期范围聚合请求数、Token 与平均延迟（按功能与模型拆分）。
+- **后续流式端点通用 SSE 事件帧（供 `P9-T003` / `P9-T008` 复用）**：
+  - 全部 AI SSE 流式响应固定 `Content-Type: text/event-stream; charset=utf-8` 与 `Cache-Control: no-store`，每帧均为封闭 JSON 载荷：
+    - `event: delta` → `{ "text": "...", "kdocPreview"?: { ... } }`
+    - `event: citations` → `{ "citations": [{ "index": 1, "kind": "document|faq|api_contract", "id": "...", "title": "...", "headingPath": [...], "blockId"?: "...", "route"?: "...", "snippet": "..." }] }`
+    - `event: done` → `{ "finishReason": "stop|grounded_refusal|cancelled", "usage": { "promptTokens": 0, "completionTokens": 0 } }`
+    - `event: error` → 标准 Problem 结构 `{ "code": "...", "message": "...", "status": 503 }`（用于 SSE 建流后上游中断或超限提示）。
+- **AI 网关 `429` 限流头规范**：
+  - 公开站点或管理端 AI 请求触发滑动窗口限流时，统一返回 HTTP `429 Too Many Requests`（`application/problem+json`）、`Cache-Control: no-store` 与必选整数秒响应头 `Retry-After: <seconds >= 1>`；同时可附带标准观测头 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset`（Unix epoch seconds）。
+
 ## P3-T038 — 站点模板与受控外观契约（0.81.0）
 
 See [ADR-058](../docs/adr/ADR-058-site-templates-appearance-and-reader-ux.md), [功能规格](../docs/design/site-templates-spec.md) and [实施计划](../docs/plans/site-templates-plan.md). OpenAPI `0.81.0`（186 操作 / 613 contract cases / 1329 protocol entries / 47 protocol sequences）additively extends Site presentation theme and appearance contracts without breaking existing `overrides`-only callers:

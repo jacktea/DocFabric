@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.81.0
+  version: 0.82.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -90,8 +90,11 @@ info:
     lightTokens, darkTokens, recommendedHomeMode, recommendedWidth and
     description while keeping tokens, and extends SiteTheme, ReplaceSiteTheme,
     SiteThemeResolution and SiteThemeResolutionV2 with controlled SiteAppearance
-    and darkTokens without breaking overrides-only callers. See
-    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058
+    and darkTokens without breaking overrides-only callers. P9-T001 (ADR-059)
+    additively introduces Phase 9 AI foundation settings (Organization/Project/Site
+    with strong ETag If-Match, write-only API keys, and SSRF-safe connection
+    probes), generic async AI jobs, and zero-content AI usage summaries. See
+    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -109,6 +112,7 @@ tags:
   - name: Identity
   - name: Organizations
   - name: Analytics
+  - name: AI
 paths:
   /sites/{siteId}/history:
     {
@@ -8021,6 +8025,355 @@ paths:
         "401": { $ref: "#/components/responses/RendererUnauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/ai/settings:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [AI]
+      operationId: getOrganizationAiSettings
+      summary: Read Organization AI provider settings
+      description: >-
+        Organization members may read redacted AI status; only Organization
+        administrators may replace settings. Plaintext API keys are never
+        returned in any response; only `hasApiKey` is reported.
+      responses:
+        "200":
+          description: Organization AI settings and current strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizationAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [AI]
+      operationId: replaceOrganizationAiSettings
+      summary: Replace Organization AI provider settings
+      description: >-
+        Organization administrator only; requires strong ETag `If-Match`. API
+        keys are write-only and encrypted at rest; omitted `apiKey` preserves an
+        existing secret while `null` clears it. Custom `baseUrl` values are
+        SSRF-validated at runtime before storage or outbound probes.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/ReplaceOrganizationAiSettings" }
+      responses:
+        "200":
+          description: Updated Organization AI settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizationAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /organizations/{organizationId}/ai/test-connection:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    post:
+      tags: [AI]
+      operationId: testOrganizationAiConnection
+      summary: Probe an Organization AI provider capability
+      description: >-
+        Organization administrator only. Executes a minimal, non-persisted
+        SSRF-validated probe against either the supplied candidate config or the
+        resolved saved/environment fallback provider for `chat`, `embedding`, or
+        reserved `vision`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiConnectionTestRequest" }
+      responses:
+        "200":
+          description: Non-persisted connection probe result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiConnectionTestResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/ai/usage:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [AI]
+      operationId: getOrganizationAiUsage
+      summary: Read aggregated Organization AI token and request usage
+      description: >-
+        Organization administrator only. Aggregates metadata-only
+        `ai_usage_events` (90-day retention, zero prompt/content retention) over
+        the requested UTC date range.
+      parameters:
+        - name: startDate
+          in: query
+          description: Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days.
+          schema: { type: string, format: date }
+        - name: endDate
+          in: query
+          description: Inclusive UTC end date. No future dates; inclusive span is at most 90 days.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Organization AI usage summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiUsageSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/ai/settings:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [AI]
+      operationId: getProjectAiSettings
+      summary: Read Project AI capability flags
+      description: >-
+        Project members may read effective Project AI feature flags
+        (`authoringEnabled`, `knowledgeAssistantEnabled`, both default false).
+      responses:
+        "200":
+          description: Project AI settings and current strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [AI]
+      operationId: replaceProjectAiSettings
+      summary: Replace Project AI capability flags
+      description: >-
+        Project administrator only; requires strong ETag `If-Match` and is
+        frozen when the Project is archived (`409 ARCHIVED`).
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceProjectAiSettings" }
+      responses:
+        "200":
+          description: Updated Project AI settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /projects/{projectId}/ai/jobs:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [AI]
+      operationId: listProjectAiJobs
+      summary: List asynchronous AI jobs for a Project
+      description: >-
+        Project members may list AI jobs in the Project ordered by
+        `createdAt DESC`, optionally filtered by `status` or `jobType`.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/AiJobStatus" }
+        - name: jobType
+          in: query
+          schema: { $ref: "#/components/schemas/AiJobType" }
+      responses:
+        "200":
+          description: Cursor page of Project AI jobs
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJobList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/ai/usage:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [AI]
+      operationId: getProjectAiUsage
+      summary: Read aggregated Project AI token and request usage
+      description: >-
+        Project administrator only. Aggregates metadata-only `ai_usage_events`
+        for this Project (including Site reader Q&A events owned by the Project)
+        over the requested UTC date range.
+      parameters:
+        - name: startDate
+          in: query
+          description: Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days.
+          schema: { type: string, format: date }
+        - name: endDate
+          in: query
+          description: Inclusive UTC end date. No future dates; inclusive span is at most 90 days.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Project AI usage summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiUsageSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/ai/settings:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [AI]
+      operationId: getSiteAiSettings
+      summary: Read Site AI search and reader Q&A settings
+      description: >-
+        Project members with Site read visibility may read Site AI settings
+        (`hybridSearchEnabled`, `readerQaEnabled`, both default false, and
+        `rateLimitRpm`).
+      responses:
+        "200":
+          description: Site AI settings and current strong ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    put:
+      tags: [AI]
+      operationId: replaceSiteAiSettings
+      summary: Replace Site AI search and reader Q&A settings
+      description: >-
+        Project administrator or admitted Site owner only; requires strong ETag
+        `If-Match` and is frozen when the owning Project is archived
+        (`409 ARCHIVED`).
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceSiteAiSettings" }
+      responses:
+        "200":
+          description: Updated Site AI settings
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteAiSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /ai/jobs/{jobId}:
+    parameters:
+      - { $ref: "#/components/parameters/JobId" }
+    get:
+      tags: [AI]
+      operationId: getAiJob
+      summary: Read an asynchronous AI job status and staged result
+      description: >-
+        Requires access to the owning Project (or Organization administration for
+        organization-scoped jobs). Returns masked 404 otherwise.
+      responses:
+        "200":
+          description: AI job state and optional staged result payload
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /ai/jobs/{jobId}/cancel:
+    parameters:
+      - { $ref: "#/components/parameters/JobId" }
+    post:
+      tags: [AI]
+      operationId: cancelAiJob
+      summary: Cancel a queued or running AI job
+      description: >-
+        Requests cancellation of a `queued` or `running` AI job. Terminal jobs
+        (`succeeded`, `failed`, `cancelled`) return `409 AI_JOB_NOT_CANCELLABLE`.
+        Frozen on Project archive (`409 ARCHIVED`).
+      responses:
+        "200":
+          description: Cancelled AI job representation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AiJobConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -8112,6 +8465,11 @@ components:
       schema: { $ref: "#/components/schemas/Id" }
     OrganizationId:
       name: organizationId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    JobId:
+      name: jobId
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
@@ -8454,6 +8812,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/SiteSlugConflictProblem" }
+    AiJobConflict:
+      description: Project archived or AI job already in terminal state; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiJobConflictProblem" }
   schemas:
     PublicationRollback:
       {
@@ -17089,3 +17454,459 @@ components:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/SiteSlugExistsProblem" }
         - { $ref: "#/components/schemas/EntrypointConflictProblem" }
+    AiProviderType:
+      type: string
+      enum: [openai_compatible]
+    AiChatConfig:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model, hasApiKey]
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        hasApiKey: { type: boolean }
+        temperature:
+          anyOf:
+            - { type: number, minimum: 0, maximum: 2 }
+            - { type: "null" }
+        maxOutputTokens:
+          anyOf:
+            - { type: integer, minimum: 1, maximum: 128000 }
+            - { type: "null" }
+    AiChatConfigWrite:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model]
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        apiKey:
+          description: >-
+            Write-only secret; omitted on update keeps the stored key, null
+            clears it, and responses never return plaintext.
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 4096 }
+            - { type: "null" }
+        temperature:
+          anyOf:
+            - { type: number, minimum: 0, maximum: 2 }
+            - { type: "null" }
+        maxOutputTokens:
+          anyOf:
+            - { type: integer, minimum: 1, maximum: 128000 }
+            - { type: "null" }
+    AiEmbeddingConfig:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model, dimensions, hasApiKey]
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        dimensions: { type: integer, minimum: 1, maximum: 32768 }
+        hasApiKey: { type: boolean }
+    AiEmbeddingConfigWrite:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model, dimensions]
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        dimensions: { type: integer, minimum: 1, maximum: 32768 }
+        apiKey:
+          description: >-
+            Write-only secret; omitted on update keeps the stored key, null
+            clears it, and responses never return plaintext.
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 4096 }
+            - { type: "null" }
+    AiVisionConfig:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model, hasApiKey]
+      description: Phase 2 reserved multimodal vision provider slot.
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        hasApiKey: { type: boolean }
+    AiVisionConfigWrite:
+      type: object
+      additionalProperties: false
+      required: [providerType, baseUrl, model]
+      description: Phase 2 reserved multimodal vision provider write slot.
+      properties:
+        providerType: { $ref: "#/components/schemas/AiProviderType" }
+        baseUrl: { $ref: "#/components/schemas/AbsoluteUrl" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        apiKey:
+          description: >-
+            Write-only secret; omitted on update keeps the stored key, null
+            clears it, and responses never return plaintext.
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 4096 }
+            - { type: "null" }
+    OrganizationAiSettings:
+      type: object
+      additionalProperties: false
+      required: [organizationId, enabled, chat, embedding, vision, updatedAt]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        enabled: { type: boolean }
+        chat:
+          anyOf:
+            - { $ref: "#/components/schemas/AiChatConfig" }
+            - { type: "null" }
+        embedding:
+          anyOf:
+            - { $ref: "#/components/schemas/AiEmbeddingConfig" }
+            - { type: "null" }
+        vision:
+          anyOf:
+            - { $ref: "#/components/schemas/AiVisionConfig" }
+            - { type: "null" }
+        envChatConfigured: { type: boolean }
+        envEmbeddingConfigured: { type: boolean }
+        updatedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    ReplaceOrganizationAiSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        chat:
+          anyOf:
+            - { $ref: "#/components/schemas/AiChatConfigWrite" }
+            - { type: "null" }
+        embedding:
+          anyOf:
+            - { $ref: "#/components/schemas/AiEmbeddingConfigWrite" }
+            - { type: "null" }
+        vision:
+          anyOf:
+            - { $ref: "#/components/schemas/AiVisionConfigWrite" }
+            - { type: "null" }
+    AiConnectionTestRequest:
+      type: object
+      additionalProperties: false
+      required: [capability]
+      properties:
+        capability:
+          type: string
+          enum: [chat, embedding, vision]
+        chat:
+          anyOf:
+            - { $ref: "#/components/schemas/AiChatConfigWrite" }
+            - { type: "null" }
+        embedding:
+          anyOf:
+            - { $ref: "#/components/schemas/AiEmbeddingConfigWrite" }
+            - { type: "null" }
+        vision:
+          anyOf:
+            - { $ref: "#/components/schemas/AiVisionConfigWrite" }
+            - { type: "null" }
+    AiConnectionTestResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationId,
+          capability,
+          ok,
+          source,
+          model,
+          latencyMs,
+          diagnosticCode,
+          errorMessage,
+          checkedAt,
+        ]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        capability:
+          type: string
+          enum: [chat, embedding, vision]
+        ok: { type: boolean }
+        source:
+          type: string
+          enum: [organization, environment, unconfigured]
+        model:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 200 }
+            - { type: "null" }
+        latencyMs:
+          anyOf:
+            - { type: integer, minimum: 0 }
+            - { type: "null" }
+        diagnosticCode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+        errorMessage:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 500 }
+            - { type: "null" }
+        checkedAt: { type: string, format: date-time }
+    ProjectAiSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          projectId,
+          organizationId,
+          authoringEnabled,
+          knowledgeAssistantEnabled,
+          organizationAiEnabled,
+          updatedAt,
+        ]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        authoringEnabled: { type: boolean }
+        knowledgeAssistantEnabled: { type: boolean }
+        organizationAiEnabled: { type: boolean }
+        updatedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    ReplaceProjectAiSettings:
+      type: object
+      additionalProperties: false
+      required: [authoringEnabled, knowledgeAssistantEnabled]
+      properties:
+        authoringEnabled: { type: boolean }
+        knowledgeAssistantEnabled: { type: boolean }
+    SiteAiSettings:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          siteId,
+          projectId,
+          hybridSearchEnabled,
+          readerQaEnabled,
+          rateLimitRpm,
+          maxRateLimitRpm,
+          organizationAiEnabled,
+          updatedAt,
+        ]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        hybridSearchEnabled: { type: boolean }
+        readerQaEnabled: { type: boolean }
+        rateLimitRpm: { type: integer, minimum: 1, maximum: 120 }
+        maxRateLimitRpm: { type: integer, minimum: 1, maximum: 120 }
+        organizationAiEnabled: { type: boolean }
+        updatedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    ReplaceSiteAiSettings:
+      type: object
+      additionalProperties: false
+      required: [hybridSearchEnabled, readerQaEnabled, rateLimitRpm]
+      properties:
+        hybridSearchEnabled: { type: boolean }
+        readerQaEnabled: { type: boolean }
+        rateLimitRpm: { type: integer, minimum: 1, maximum: 120 }
+    AiJobType:
+      type: string
+      enum:
+        [
+          translate_variant,
+          generate_faq_drafts,
+          generate_api_guide,
+          generate_asset_alt_text,
+        ]
+    AiJobStatus:
+      type: string
+      enum: [queued, running, succeeded, failed, cancelled]
+    AiJob:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          jobId,
+          organizationId,
+          projectId,
+          createdByUserId,
+          jobType,
+          status,
+          targetKind,
+          targetId,
+          progressCurrent,
+          progressTotal,
+          attempts,
+          maxAttempts,
+          errorCode,
+          errorMessage,
+          appliedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        jobId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/NullableId" }
+        createdByUserId: { $ref: "#/components/schemas/NullableId" }
+        jobType: { $ref: "#/components/schemas/AiJobType" }
+        status: { $ref: "#/components/schemas/AiJobStatus" }
+        targetKind: { type: string, minLength: 1, maxLength: 64 }
+        targetId: { $ref: "#/components/schemas/Id" }
+        progressCurrent: { type: integer, minimum: 0 }
+        progressTotal: { type: integer, minimum: 0 }
+        attempts: { type: integer, minimum: 0 }
+        maxAttempts: { type: integer, minimum: 1 }
+        inputPayload:
+          anyOf:
+            - { type: object, additionalProperties: true }
+            - { type: "null" }
+        resultPayload:
+          anyOf:
+            - { type: object, additionalProperties: true }
+            - { type: "null" }
+        errorCode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+        errorMessage:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 1000 }
+            - { type: "null" }
+        appliedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AiJobList:
+      type: object
+      additionalProperties: false
+      required: [projectId, items, nextCursor]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AiJob" }
+        nextCursor:
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/CursorToken" }
+    AiJobNotCancellableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-job-not-cancellable"
+        title:
+          {
+            type: string,
+            const: "AI job cannot be cancelled in its current state",
+          }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: AI_JOB_NOT_CANCELLABLE }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AiJobConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/AiJobNotCancellableProblem" }
+    AiUsageTotals:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          requests,
+          succeededRequests,
+          failedRequests,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          avgLatencyMs,
+        ]
+      properties:
+        requests: { type: integer, format: int64, minimum: 0 }
+        succeededRequests: { type: integer, format: int64, minimum: 0 }
+        failedRequests: { type: integer, format: int64, minimum: 0 }
+        promptTokens: { type: integer, format: int64, minimum: 0 }
+        completionTokens: { type: integer, format: int64, minimum: 0 }
+        totalTokens: { type: integer, format: int64, minimum: 0 }
+        avgLatencyMs:
+          anyOf:
+            - { type: integer, minimum: 0 }
+            - { type: "null" }
+    AiUsageByFeature:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          feature,
+          requests,
+          failedRequests,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+        ]
+      properties:
+        feature: { type: string, minLength: 1, maxLength: 64 }
+        requests: { type: integer, format: int64, minimum: 0 }
+        failedRequests: { type: integer, format: int64, minimum: 0 }
+        promptTokens: { type: integer, format: int64, minimum: 0 }
+        completionTokens: { type: integer, format: int64, minimum: 0 }
+        totalTokens: { type: integer, format: int64, minimum: 0 }
+    AiUsageByModel:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          model,
+          requests,
+          failedRequests,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+        ]
+      properties:
+        model: { type: string, minLength: 1, maxLength: 200 }
+        requests: { type: integer, format: int64, minimum: 0 }
+        failedRequests: { type: integer, format: int64, minimum: 0 }
+        promptTokens: { type: integer, format: int64, minimum: 0 }
+        completionTokens: { type: integer, format: int64, minimum: 0 }
+        totalTokens: { type: integer, format: int64, minimum: 0 }
+    AiUsageSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationId,
+          projectId,
+          startDate,
+          endDate,
+          timeZone,
+          retentionDays,
+          totals,
+          byFeature,
+          byModel,
+        ]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/NullableId" }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        timeZone: { type: string, enum: [UTC] }
+        retentionDays: { type: integer, const: 90 }
+        totals: { $ref: "#/components/schemas/AiUsageTotals" }
+        byFeature:
+          type: array
+          items: { $ref: "#/components/schemas/AiUsageByFeature" }
+        byModel:
+          type: array
+          items: { $ref: "#/components/schemas/AiUsageByModel" }

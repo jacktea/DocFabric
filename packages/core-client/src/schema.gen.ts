@@ -2910,6 +2910,216 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/ai/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Organization AI provider settings
+     * @description Organization members may read redacted AI status; only Organization administrators may replace settings. Plaintext API keys are never returned in any response; only `hasApiKey` is reported.
+     */
+    get: operations["getOrganizationAiSettings"];
+    /**
+     * Replace Organization AI provider settings
+     * @description Organization administrator only; requires strong ETag `If-Match`. API keys are write-only and encrypted at rest; omitted `apiKey` preserves an existing secret while `null` clears it. Custom `baseUrl` values are SSRF-validated at runtime before storage or outbound probes.
+     */
+    put: operations["replaceOrganizationAiSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/ai/test-connection": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Probe an Organization AI provider capability
+     * @description Organization administrator only. Executes a minimal, non-persisted SSRF-validated probe against either the supplied candidate config or the resolved saved/environment fallback provider for `chat`, `embedding`, or reserved `vision`.
+     */
+    post: operations["testOrganizationAiConnection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/ai/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read aggregated Organization AI token and request usage
+     * @description Organization administrator only. Aggregates metadata-only `ai_usage_events` (90-day retention, zero prompt/content retention) over the requested UTC date range.
+     */
+    get: operations["getOrganizationAiUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/ai/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Project AI capability flags
+     * @description Project members may read effective Project AI feature flags (`authoringEnabled`, `knowledgeAssistantEnabled`, both default false).
+     */
+    get: operations["getProjectAiSettings"];
+    /**
+     * Replace Project AI capability flags
+     * @description Project administrator only; requires strong ETag `If-Match` and is frozen when the Project is archived (`409 ARCHIVED`).
+     */
+    put: operations["replaceProjectAiSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/ai/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List asynchronous AI jobs for a Project
+     * @description Project members may list AI jobs in the Project ordered by `createdAt DESC`, optionally filtered by `status` or `jobType`.
+     */
+    get: operations["listProjectAiJobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/ai/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read aggregated Project AI token and request usage
+     * @description Project administrator only. Aggregates metadata-only `ai_usage_events` for this Project (including Site reader Q&A events owned by the Project) over the requested UTC date range.
+     */
+    get: operations["getProjectAiUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/ai/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Site AI search and reader Q&A settings
+     * @description Project members with Site read visibility may read Site AI settings (`hybridSearchEnabled`, `readerQaEnabled`, both default false, and `rateLimitRpm`).
+     */
+    get: operations["getSiteAiSettings"];
+    /**
+     * Replace Site AI search and reader Q&A settings
+     * @description Project administrator or admitted Site owner only; requires strong ETag `If-Match` and is frozen when the owning Project is archived (`409 ARCHIVED`).
+     */
+    put: operations["replaceSiteAiSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ai/jobs/{jobId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read an asynchronous AI job status and staged result
+     * @description Requires access to the owning Project (or Organization administration for organization-scoped jobs). Returns masked 404 otherwise.
+     */
+    get: operations["getAiJob"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ai/jobs/{jobId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a queued or running AI job
+     * @description Requests cancellation of a `queued` or `running` AI job. Terminal jobs (`succeeded`, `failed`, `cancelled`) return `409 AI_JOB_NOT_CANCELLABLE`. Frozen on Project archive (`409 ARCHIVED`).
+     */
+    post: operations["cancelAiJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6466,6 +6676,229 @@ export interface components {
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["SiteSlugExistsProblem"]
       | components["schemas"]["EntrypointConflictProblem"];
+    /** @enum {string} */
+    AiProviderType: "openai_compatible";
+    AiChatConfig: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      hasApiKey: boolean;
+      temperature?: number | null;
+      maxOutputTokens?: number | null;
+    };
+    AiChatConfigWrite: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      /** @description Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext. */
+      apiKey?: string | null;
+      temperature?: number | null;
+      maxOutputTokens?: number | null;
+    };
+    AiEmbeddingConfig: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      dimensions: number;
+      hasApiKey: boolean;
+    };
+    AiEmbeddingConfigWrite: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      dimensions: number;
+      /** @description Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext. */
+      apiKey?: string | null;
+    };
+    /** @description Phase 2 reserved multimodal vision provider slot. */
+    AiVisionConfig: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      hasApiKey: boolean;
+    };
+    /** @description Phase 2 reserved multimodal vision provider write slot. */
+    AiVisionConfigWrite: {
+      providerType: components["schemas"]["AiProviderType"];
+      baseUrl: components["schemas"]["AbsoluteUrl"];
+      model: string;
+      /** @description Write-only secret; omitted on update keeps the stored key, null clears it, and responses never return plaintext. */
+      apiKey?: string | null;
+    };
+    OrganizationAiSettings: {
+      organizationId: components["schemas"]["Id"];
+      enabled: boolean;
+      chat: components["schemas"]["AiChatConfig"] | null;
+      embedding: components["schemas"]["AiEmbeddingConfig"] | null;
+      vision: components["schemas"]["AiVisionConfig"] | null;
+      envChatConfigured?: boolean;
+      envEmbeddingConfigured?: boolean;
+      updatedAt: string | null;
+    };
+    ReplaceOrganizationAiSettings: {
+      enabled: boolean;
+      chat?: components["schemas"]["AiChatConfigWrite"] | null;
+      embedding?: components["schemas"]["AiEmbeddingConfigWrite"] | null;
+      vision?: components["schemas"]["AiVisionConfigWrite"] | null;
+    };
+    AiConnectionTestRequest: {
+      /** @enum {string} */
+      capability: "chat" | "embedding" | "vision";
+      chat?: components["schemas"]["AiChatConfigWrite"] | null;
+      embedding?: components["schemas"]["AiEmbeddingConfigWrite"] | null;
+      vision?: components["schemas"]["AiVisionConfigWrite"] | null;
+    };
+    AiConnectionTestResult: {
+      organizationId: components["schemas"]["Id"];
+      /** @enum {string} */
+      capability: "chat" | "embedding" | "vision";
+      ok: boolean;
+      /** @enum {string} */
+      source: "organization" | "environment" | "unconfigured";
+      model: string | null;
+      latencyMs: number | null;
+      diagnosticCode: string | null;
+      errorMessage: string | null;
+      /** Format: date-time */
+      checkedAt: string;
+    };
+    ProjectAiSettings: {
+      projectId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      authoringEnabled: boolean;
+      knowledgeAssistantEnabled: boolean;
+      organizationAiEnabled: boolean;
+      updatedAt: string | null;
+    };
+    ReplaceProjectAiSettings: {
+      authoringEnabled: boolean;
+      knowledgeAssistantEnabled: boolean;
+    };
+    SiteAiSettings: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      hybridSearchEnabled: boolean;
+      readerQaEnabled: boolean;
+      rateLimitRpm: number;
+      maxRateLimitRpm: number;
+      organizationAiEnabled: boolean;
+      updatedAt: string | null;
+    };
+    ReplaceSiteAiSettings: {
+      hybridSearchEnabled: boolean;
+      readerQaEnabled: boolean;
+      rateLimitRpm: number;
+    };
+    /** @enum {string} */
+    AiJobType:
+      | "translate_variant"
+      | "generate_faq_drafts"
+      | "generate_api_guide"
+      | "generate_asset_alt_text";
+    /** @enum {string} */
+    AiJobStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+    AiJob: {
+      jobId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["NullableId"];
+      createdByUserId: components["schemas"]["NullableId"];
+      jobType: components["schemas"]["AiJobType"];
+      status: components["schemas"]["AiJobStatus"];
+      targetKind: string;
+      targetId: components["schemas"]["Id"];
+      progressCurrent: number;
+      progressTotal: number;
+      attempts: number;
+      maxAttempts: number;
+      inputPayload?: {
+        [key: string]: unknown;
+      } | null;
+      resultPayload?: {
+        [key: string]: unknown;
+      } | null;
+      errorCode: string | null;
+      errorMessage: string | null;
+      appliedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    AiJobList: {
+      projectId: components["schemas"]["Id"];
+      items: components["schemas"]["AiJob"][];
+      nextCursor: null | components["schemas"]["CursorToken"];
+    };
+    AiJobNotCancellableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-job-not-cancellable";
+      /** @constant */
+      title: "AI job cannot be cancelled in its current state";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "AI_JOB_NOT_CANCELLABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    AiJobConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["AiJobNotCancellableProblem"];
+    AiUsageTotals: {
+      /** Format: int64 */
+      requests: number;
+      /** Format: int64 */
+      succeededRequests: number;
+      /** Format: int64 */
+      failedRequests: number;
+      /** Format: int64 */
+      promptTokens: number;
+      /** Format: int64 */
+      completionTokens: number;
+      /** Format: int64 */
+      totalTokens: number;
+      avgLatencyMs: number | null;
+    };
+    AiUsageByFeature: {
+      feature: string;
+      /** Format: int64 */
+      requests: number;
+      /** Format: int64 */
+      failedRequests: number;
+      /** Format: int64 */
+      promptTokens: number;
+      /** Format: int64 */
+      completionTokens: number;
+      /** Format: int64 */
+      totalTokens: number;
+    };
+    AiUsageByModel: {
+      model: string;
+      /** Format: int64 */
+      requests: number;
+      /** Format: int64 */
+      failedRequests: number;
+      /** Format: int64 */
+      promptTokens: number;
+      /** Format: int64 */
+      completionTokens: number;
+      /** Format: int64 */
+      totalTokens: number;
+    };
+    AiUsageSummary: {
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["NullableId"];
+      /** Format: date */
+      startDate: string;
+      /** Format: date */
+      endDate: string;
+      /** @enum {string} */
+      timeZone: "UTC";
+      /** @constant */
+      retentionDays: 90;
+      totals: components["schemas"]["AiUsageTotals"];
+      byFeature: components["schemas"]["AiUsageByFeature"][];
+      byModel: components["schemas"]["AiUsageByModel"][];
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -7204,6 +7637,16 @@ export interface components {
         "application/problem+json": components["schemas"]["SiteSlugConflictProblem"];
       };
     };
+    /** @description Project archived or AI job already in terminal state; no mutation. */
+    AiJobConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiJobConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -7221,6 +7664,7 @@ export interface components {
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
+    JobId: components["schemas"]["Id"];
     RuntimeId: components["schemas"]["Id"];
     EntrypointId: components["schemas"]["Id"];
     UserId: components["schemas"]["Id"];
@@ -13991,6 +14435,398 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["RendererUnauthenticated"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationAiSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization AI settings and current strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceOrganizationAiSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceOrganizationAiSettings"];
+      };
+    };
+    responses: {
+      /** @description Updated Organization AI settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  testOrganizationAiConnection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiConnectionTestRequest"];
+      };
+    };
+    responses: {
+      /** @description Non-persisted connection probe result */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiConnectionTestResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationAiUsage: {
+    parameters: {
+      query?: {
+        /** @description Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days. */
+        startDate?: string;
+        /** @description Inclusive UTC end date. No future dates; inclusive span is at most 90 days. */
+        endDate?: string;
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization AI usage summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiUsageSummary"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getProjectAiSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project AI settings and current strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceProjectAiSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceProjectAiSettings"];
+      };
+    };
+    responses: {
+      /** @description Updated Project AI settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listProjectAiJobs: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        status?: components["schemas"]["AiJobStatus"];
+        jobType?: components["schemas"]["AiJobType"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of Project AI jobs */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJobList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getProjectAiUsage: {
+    parameters: {
+      query?: {
+        /** @description Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days. */
+        startDate?: string;
+        /** @description Inclusive UTC end date. No future dates; inclusive span is at most 90 days. */
+        endDate?: string;
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project AI usage summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiUsageSummary"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getSiteAiSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site AI settings and current strong ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  replaceSiteAiSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceSiteAiSettings"];
+      };
+    };
+    responses: {
+      /** @description Updated Site AI settings */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteAiSettings"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getAiJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description AI job state and optional staged result payload */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  cancelAiJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cancelled AI job representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AiJobConflict"];
       422: components["responses"]["Invalid"];
     };
   };

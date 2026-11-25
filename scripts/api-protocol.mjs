@@ -12,6 +12,7 @@ function listIdentity(item) {
   return (
     item.build?.buildId ??
     item.buildId ??
+    item.jobId ??
     item.publicationId ??
     item.revision ??
     item.version ??
@@ -59,10 +60,13 @@ export function checkResponseSemantics(operation, status, input) {
         new Set(identities).size === identities.length,
         "duplicate list identity",
       );
-      // Asset query and project governance ordering depend on the request's
-      // explicit sort (recent/name/size; urgency/date), so documentId ascending
-      // is not the contract for these list responses.
-      if (operation !== "queryAssets" && operation !== "listProjectGovernance")
+      // Asset query, project governance and AI job lists use explicit or
+      // descending creation sorting rather than strictly ascending identity.
+      if (
+        operation !== "queryAssets" &&
+        operation !== "listProjectGovernance" &&
+        operation !== "listProjectAiJobs"
+      )
         fail(
           identities.every(
             (/** @type {string|number} */ id, /** @type {number} */ index) =>
@@ -372,6 +376,9 @@ export function checkResponseSemantics(operation, status, input) {
         "updateOrganizationSiteRuntime",
         "updateSiteSlug",
         "setSiteDefaultRuntime",
+        "replaceOrganizationAiSettings",
+        "replaceProjectAiSettings",
+        "replaceSiteAiSettings",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -597,6 +604,75 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
       body.organizationId !== request.path?.organizationId
     )
       errors.push("Organization identity mismatch");
+    if (
+      [
+        "getOrganizationAiSettings",
+        "replaceOrganizationAiSettings",
+        "testOrganizationAiConnection",
+        "getOrganizationAiUsage",
+      ].includes(operationId) &&
+      body.organizationId !== request.path?.organizationId
+    )
+      errors.push("AI Organization identity mismatch");
+    if (
+      [
+        "getProjectAiSettings",
+        "replaceProjectAiSettings",
+        "listProjectAiJobs",
+        "getProjectAiUsage",
+      ].includes(operationId) &&
+      body.projectId !== request.path?.projectId
+    )
+      errors.push("AI Project identity mismatch");
+    if (
+      ["getSiteAiSettings", "replaceSiteAiSettings"].includes(operationId) &&
+      body.siteId !== request.path?.siteId
+    )
+      errors.push("AI Site identity mismatch");
+    if (
+      ["getAiJob", "cancelAiJob"].includes(operationId) &&
+      body.jobId !== request.path?.jobId
+    )
+      errors.push("AI job identity mismatch");
+    if (operationId === "cancelAiJob" && body.status !== "cancelled")
+      errors.push("cancelled AI job must report status cancelled");
+    if (
+      ["getOrganizationAiSettings", "replaceOrganizationAiSettings"].includes(
+        operationId,
+      )
+    ) {
+      for (const slot of ["chat", "embedding", "vision"]) {
+        if (body[slot] && Object.hasOwn(body[slot], "apiKey"))
+          errors.push("AI settings response must never expose apiKey");
+      }
+      if (
+        operationId === "replaceOrganizationAiSettings" &&
+        body.enabled !== request.body?.enabled
+      )
+        errors.push("Organization AI enabled mismatch");
+    }
+    if (
+      operationId === "replaceProjectAiSettings" &&
+      (body.authoringEnabled !== request.body?.authoringEnabled ||
+        body.knowledgeAssistantEnabled !==
+          request.body?.knowledgeAssistantEnabled)
+    )
+      errors.push("Project AI settings mismatch");
+    if (
+      operationId === "replaceSiteAiSettings" &&
+      (body.hybridSearchEnabled !== request.body?.hybridSearchEnabled ||
+        body.readerQaEnabled !== request.body?.readerQaEnabled ||
+        body.rateLimitRpm !== request.body?.rateLimitRpm)
+    )
+      errors.push("Site AI settings mismatch");
+    if (
+      ["getOrganizationAiUsage", "getProjectAiUsage"].includes(operationId) &&
+      (body.totals.totalTokens !==
+        body.totals.promptTokens + body.totals.completionTokens ||
+        body.totals.requests <
+          body.totals.succeededRequests + body.totals.failedRequests)
+    )
+      errors.push("AI usage totals invariant violated");
     if (
       operationId === "updateOrganizationProfile" &&
       body.authorization.role !== "administrator"
@@ -1001,6 +1077,14 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           item.projectId !== request.path?.projectId
         )
           errors.push("list Project scope mismatch");
+        if (operationId === "listProjectAiJobs") {
+          if (item.projectId !== request.path?.projectId)
+            errors.push("AI job list Project scope mismatch");
+          if (request.query?.status && item.status !== request.query.status)
+            errors.push("AI job list status filter mismatch");
+          if (request.query?.jobType && item.jobType !== request.query.jobType)
+            errors.push("AI job list jobType filter mismatch");
+        }
         if (
           operationId === "listAssetVersions" &&
           item.assetId !== request.path?.assetId
@@ -1106,7 +1190,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
         if (
           previousId !== undefined &&
           id <= previousId &&
-          current.operationId !== "listProjectGovernance"
+          current.operationId !== "listProjectGovernance" &&
+          current.operationId !== "listProjectAiJobs"
         )
           errors.push("list order is not strictly ascending");
         previousId = id;

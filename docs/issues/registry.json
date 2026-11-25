@@ -4129,28 +4129,36 @@
       "phase": 9,
       "epic": "P9-E02",
       "title": "AI 底座契约与前向迁移收口（OpenAPI 0.82.0 / 迁移 0062）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T043",
         "P8-EXIT"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/phase-9-ai@dce66763",
+      "started_at": "2026-11-25",
+      "completed_at": "2026-11-25",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P9-T001.md"
+      ],
       "path": "phase-9/P9-T001.md",
-      "handoff": "handoffs/P9-T001-next-session.md"
+      "handoff": "handoffs/P9-T002-next-session.md"
     },
     {
       "id": "P9-T002",
       "phase": 9,
       "epic": "P9-E02",
       "title": "AI 统一底座服务层与管理端配置 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P9-T001"
       ],
       "owner": null,
-      "path": "phase-9/P9-T002.md"
+      "path": "phase-9/P9-T002.md",
+      "handoff": "handoffs/P9-T002-next-session.md"
     },
     {
       "id": "P9-T003",

@@ -74,4 +74,46 @@ export function protocolTypes(
   // @ts-expect-error KDoc is the domain format, not arbitrary HTML.
   const html: components["schemas"]["KDoc"] = "<p>html</p>";
   void html;
+  void client.PUT("/organizations/{organizationId}/ai/settings", {
+    params: {
+      path: { organizationId: "org-1" },
+      header: { "If-Match": '"org-ai-1"' },
+    },
+    body: {
+      enabled: true,
+      chat: {
+        providerType: "openai_compatible",
+        baseUrl: "https://api.openai.com/v1",
+        model: "gpt-4o-mini",
+        apiKey: "sk-secret",
+      },
+    },
+  });
+  void client.PUT("/sites/{siteId}/ai/settings", {
+    params: {
+      path: { siteId: "site-1" },
+      header: { "If-Match": '"site-ai-1"' },
+    },
+    body: {
+      hybridSearchEnabled: true,
+      readerQaEnabled: false,
+      rateLimitRpm: 20,
+    },
+  });
+  const readChatConfig: components["schemas"]["AiChatConfig"] = {
+    providerType: "openai_compatible",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    hasApiKey: true,
+  };
+  void readChatConfig;
+  const leakedChatConfig: components["schemas"]["AiChatConfig"] = {
+    providerType: "openai_compatible",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    hasApiKey: true,
+    // @ts-expect-error Read config never exposes plaintext apiKey.
+    apiKey: "sk-secret",
+  };
+  void leakedChatConfig;
 }

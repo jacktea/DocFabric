@@ -71,6 +71,7 @@ const guards = [
   "sites_org_slug_guard",
   "site_entrypoints_scope_guard",
   "space_node_hierarchy",
+  "organization_ai_settings_shape",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1879,7 +1880,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b125\b/, // Retires 3 product-version tables in 0060 from 128.
+      /\b130\b/, // 0060 retires 3 tables to 125; 0062 adds 5 AI foundation tables to 130.
     );
     assert.equal(
       query(
@@ -2599,6 +2600,96 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       ),
       /site_entrypoints_host_base_path_unreleased/,
     );
+
+    // P9-T001: Phase 9 AI foundation constraints & triggers (organization_ai_settings,
+    // project_ai_settings, site_ai_settings, ai_jobs, ai_usage_events).
+    query(
+      db,
+      `INSERT INTO organization_ai_settings(
+         organization_id, enabled, chat_config, chat_api_key_encrypted,
+         embedding_config, embedding_api_key_encrypted, vision_config, metadata_version
+       ) VALUES (
+         'org', true,
+         '{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"gpt-4o-mini","temperature":0.2,"maxOutputTokens":2048}'::jsonb,
+         decode('76312e6162632e646566','hex'),
+         '{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"text-embedding-3-small","dimensions":1536}'::jsonb,
+         decode('76312e6162632e313233','hex'),
+         '{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"gpt-4o"}'::jsonb,
+         'org_ai_v1'
+       );
+       INSERT INTO project_ai_settings(project_id, metadata_version) VALUES ('project', 'proj_ai_v1');
+       INSERT INTO site_ai_settings(site_id, metadata_version) VALUES ('site_a', 'site_ai_v1');
+       INSERT INTO ai_jobs(id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload)
+         VALUES ('aij_valid_1', 'org', 'project', 'user', 'translate_variant', 'queued', 'document_variant', 'doc', '{"sourceLocale":"en","targetLocale":"zh-CN"}'::jsonb);
+       INSERT INTO ai_usage_events(organization_id, project_id, site_id, actor_user_id, session_hash, feature, model, prompt_tokens, completion_tokens, latency_ms, status)
+         VALUES ('org', 'project', 'site_a', 'user', repeat('a', 32), 'authoring_rewrite', 'gpt-4o-mini', 100, 50, 220, 'succeeded');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (NOT authoring_enabled) AND (NOT knowledge_assistant_enabled) FROM project_ai_settings WHERE project_id='project';`,
+      ),
+      "t",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (NOT hybrid_search_enabled) AND (NOT reader_qa_enabled) AND (rate_limit_rpm = 20) FROM site_ai_settings WHERE site_id='site_a';`,
+      ),
+      "t",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE organization_ai_settings SET chat_config='[]'::jsonb WHERE organization_id='org'`,
+        /must be a JSON object/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET chat_config='{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"gpt-4o","unknown":true}'::jsonb WHERE organization_id='org'`,
+        /closed set/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET chat_config='{"providerType":"anthropic","baseUrl":"https://api.anthropic.com","model":"claude"}'::jsonb WHERE organization_id='org'`,
+        /providerType must be openai_compatible/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET chat_config='{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"gpt-4o","temperature":2.1}'::jsonb WHERE organization_id='org'`,
+        /temperature must be between 0 and 2/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET embedding_config='[]'::jsonb WHERE organization_id='org'`,
+        /must be a JSON object/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET embedding_config='{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"embed","dimensions":1536,"extraKey":1}'::jsonb WHERE organization_id='org'`,
+        /closed set/,
+      ],
+      [
+        `UPDATE organization_ai_settings SET embedding_config='{"providerType":"openai_compatible","baseUrl":"https://api.openai.com/v1","model":"embed","dimensions":0}'::jsonb WHERE organization_id='org'`,
+        /dimensions must be between 1 and 32768/,
+      ],
+      [
+        `UPDATE site_ai_settings SET rate_limit_rpm=0 WHERE site_id='site_a'`,
+        /site_ai_settings_rate_limit_rpm_check/,
+      ],
+      [
+        `UPDATE site_ai_settings SET rate_limit_rpm=121 WHERE site_id='site_a'`,
+        /site_ai_settings_rate_limit_rpm_check/,
+      ],
+      [
+        `INSERT INTO ai_jobs(id, organization_id, project_id, job_type, target_kind, target_id) VALUES ('aij_bad_type', 'org', 'project', 'invalid_job', 'document', 'doc')`,
+        /ai_jobs_job_type_check/,
+      ],
+      [
+        `INSERT INTO ai_jobs(id, organization_id, project_id, job_type, status, target_kind, target_id) VALUES ('aij_bad_status', 'org', 'project', 'translate_variant', 'paused', 'document', 'doc')`,
+        /ai_jobs_status_check/,
+      ],
+      [
+        `INSERT INTO ai_usage_events(organization_id, feature, model, status) VALUES ('org', 'ask', 'gpt-4o', 'unknown_status')`,
+        /check constraint/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
 
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.`,

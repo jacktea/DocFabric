@@ -277,7 +277,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-25 P9-E02～P9-E04 Phase 9 AI 能力（先写作翻译、后知识问答）
 
-`P9-T001`～`P9-T010` 于 2026-11-25 立项登记（保留 `P9-E01` 实时协同 Yjs 为 `Deferred`）。按「先交付底座与 AI 写作/整篇变体翻译（`P9-E02` + `P9-E03`，`P9-T006` 为作者侧零 Embedding 独立里程碑验收），后交付双端 Chunk 向量投影与 RAG 知识问答（`P9-E04`，`P9-T010` 全栈联合验收）」顺序推进；当前仅 `P9-T001` 为 `Ready`（未认领），`P9-T002`～`P9-T010` 为 `Planned`，均待逐项授权开工。[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [Spec](../design/ai-capabilities-spec.md) · [实施计划](../plans/ai-capabilities-plan.md) · [首项交接](handoffs/P9-T001-next-session.md)
+`P9-T001`～`P9-T010` 于 2026-11-25 立项登记（保留 `P9-E01` 实时协同 Yjs 为 `Deferred`）。按「先交付底座与 AI 写作/整篇变体翻译（`P9-E02` + `P9-E03`，`P9-T006` 为作者侧零 Embedding 独立里程碑验收），后交付双端 Chunk 向量投影与 RAG 知识问答（`P9-E04`，`P9-T010` 全栈联合验收）」顺序推进；当前 `P9-T001` 已 `Done`，`P9-T002` 为 `Ready`（[交接](handoffs/P9-T002-next-session.md)），`P9-T003`～`P9-T010` 为 `Planned`，待逐项授权开工。[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [Spec](../design/ai-capabilities-spec.md) · [实施计划](../plans/ai-capabilities-plan.md) · [首项交接](handoffs/P9-T001-next-session.md)
 
 | Issue | Depends on |
 | --- | --- |

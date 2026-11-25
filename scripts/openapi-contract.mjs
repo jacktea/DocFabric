@@ -354,6 +354,28 @@ export const routes = {
   completeOidcLogin: ["/auth/oidc/callback", "get"],
   getAuthSession: ["/auth/session", "get"],
   logoutAuthSession: ["/auth/logout", "post"],
+  // P9-T001 Phase 9 AI foundation settings, jobs and usage contracts.
+  getOrganizationAiSettings: [
+    "/organizations/{organizationId}/ai/settings",
+    "get",
+  ],
+  replaceOrganizationAiSettings: [
+    "/organizations/{organizationId}/ai/settings",
+    "put",
+  ],
+  testOrganizationAiConnection: [
+    "/organizations/{organizationId}/ai/test-connection",
+    "post",
+  ],
+  getOrganizationAiUsage: ["/organizations/{organizationId}/ai/usage", "get"],
+  getProjectAiSettings: ["/projects/{projectId}/ai/settings", "get"],
+  replaceProjectAiSettings: ["/projects/{projectId}/ai/settings", "put"],
+  listProjectAiJobs: ["/projects/{projectId}/ai/jobs", "get"],
+  getProjectAiUsage: ["/projects/{projectId}/ai/usage", "get"],
+  getSiteAiSettings: ["/sites/{siteId}/ai/settings", "get"],
+  replaceSiteAiSettings: ["/sites/{siteId}/ai/settings", "put"],
+  getAiJob: ["/ai/jobs/{jobId}", "get"],
+  cancelAiJob: ["/ai/jobs/{jobId}/cancel", "post"],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -525,9 +547,11 @@ export async function loadOpenAPI(
         ...((["put", "patch"].includes(method) &&
           // Team and Organization settings have no archived state. Their
           // conditional writes report a false If-Match as 412.
-          !["updateTeam", "updateOrganizationProfile"].includes(
-            op.operationId,
-          )) ||
+          ![
+            "updateTeam",
+            "updateOrganizationProfile",
+            "replaceOrganizationAiSettings",
+          ].includes(op.operationId)) ||
         op.operationId === "createSpace" ||
         op.operationId === "createSpaceFolder" ||
         op.operationId === "deleteSpaceFolder" ||
