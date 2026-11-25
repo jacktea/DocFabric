@@ -469,12 +469,8 @@ function SitePreviewSession({
               <span>仅限授权账号查看 · 当前线上发布</span>
               <CopyableId
                 value={site.value.currentPublicationId}
-                label="当前线上快照 ID"
-                prefix={
-                  site.value.currentSnapshotNo
-                    ? formatSnapshotPrefix(site.value.currentSnapshotNo)
-                    : undefined
-                }
+                label="发布版本 ID"
+                display={formatSnapshotPrefix(site.value.currentSnapshotNo)}
               />
             </span>
           ) : (

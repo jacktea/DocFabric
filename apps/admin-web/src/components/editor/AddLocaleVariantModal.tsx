@@ -17,10 +17,7 @@ import {
 import { FormField, ModalDialog } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
-import {
-  CUSTOM_LOCALE_OPTION,
-  LOCALE_PRESETS,
-} from "../common/localeCatalog.ts";
+import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
 import type {
   CreateDocumentVariantInput,
   EditorService,
@@ -54,27 +51,28 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     [document.variants],
   );
 
+  // 2026-11-25 用户直报：不再提供「自定义语言」新增入口；预设之外的存量语言
+  // 只在深链指定（如缺失语言跳转）时作为单个候选项出现。
+  const requestedExtra =
+    initialTargetLocale &&
+    !PRESET_LOCALES.some((p) => p.value === initialTargetLocale)
+      ? initialTargetLocale
+      : null;
+
   const defaultPreset = useMemo(() => {
     if (
       initialTargetLocale &&
       !existingSet.has(initialTargetLocale.toLowerCase())
     ) {
-      return PRESET_LOCALES.some((p) => p.value === initialTargetLocale)
-        ? initialTargetLocale
-        : CUSTOM_LOCALE_OPTION;
+      return initialTargetLocale;
     }
     const firstAvailable = PRESET_LOCALES.find(
       (p) => !existingSet.has(p.value.toLowerCase()),
     );
-    return firstAvailable?.value ?? CUSTOM_LOCALE_OPTION;
-  }, [existingSet, initialTargetLocale]);
+    return firstAvailable?.value ?? requestedExtra ?? PRESET_LOCALES[0].value;
+  }, [existingSet, initialTargetLocale, requestedExtra]);
 
   const [selectedPreset, setSelectedPreset] = useState<string>(defaultPreset);
-  const [customLocale, setCustomLocale] = useState<string>(
-    defaultPreset === CUSTOM_LOCALE_OPTION && initialTargetLocale
-      ? initialTargetLocale
-      : "",
-  );
   const [initMode, setInitMode] = useState<"copy" | "blank">(
     document.variants.length > 0 ? "copy" : "blank",
   );
@@ -109,10 +107,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
   const lastRequest = useRef<{ body: string; key: string } | null>(null);
   useDialogFocus(titleInput);
 
-  const targetLocale =
-    selectedPreset === CUSTOM_LOCALE_OPTION
-      ? customLocale.trim()
-      : selectedPreset;
+  const targetLocale = selectedPreset;
   const sourceHasApproved = sourceVariant?.approvedRevision != null;
   const effectiveBasis =
     copyBasis === "approved_revision" && !sourceHasApproved
@@ -240,29 +235,14 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                     </SelectItem>
                   );
                 })}
-                <SelectItem value={CUSTOM_LOCALE_OPTION}>
-                  其他自定义语言标识…
-                </SelectItem>
+                {requestedExtra && (
+                  <SelectItem value={requestedExtra}>
+                    {requestedExtra}（自定义）
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </FormField>
-
-          {selectedPreset === CUSTOM_LOCALE_OPTION && (
-            <FormField
-              id="add-variant-custom-locale"
-              label="自定义 BCP-47 语言代码"
-              required
-              description="例如：zh-TW、pt-BR、vi-VN"
-            >
-              <Input
-                id="add-variant-custom-locale"
-                placeholder="例如：zh-TW"
-                value={customLocale}
-                onChange={(e) => setCustomLocale(e.target.value)}
-                disabled={submitting}
-              />
-            </FormField>
-          )}
 
           <FormField id="add-variant-init-mode" label="初始化方式">
             <RadioGroup

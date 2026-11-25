@@ -22,6 +22,12 @@ export interface CopyableIdProps {
   label?: string;
   /** Optional short inline prefix rendered before the truncated value (e.g. "sha256:"). */
   prefix?: string;
+  /**
+   * Friendly display text rendered instead of the truncated id (e.g. "快照 #4").
+   * The full value stays available through the Tooltip and the copy button;
+   * 用于概览类卡片：无效的截断 ID 无需占据布局（2026-11-25 用户直报）。
+   */
+  display?: string;
   /** Optional DOM id forwarded to the interactive copy button (e.g. from FormField). */
   id?: string;
   /** Truncation strategy; defaults to `{ head: 10, tail: 6 }` when `true`. */
@@ -67,13 +73,17 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * Shared technical identifier display primitive: truncated inline code badge,
- * full-value Tooltip, one-click clipboard copy, and screen-reader status live region.
+ * Shared technical identifier display primitive: truncated inline code badge
+ * (or a friendly `display` text), full-value Tooltip, one-click clipboard copy,
+ * and screen-reader status live region.
+ * 2026-11-25 用户直报：点击后只切换图标为对勾并保持绿色，不再渲染行内
+ * 「已复制」文案——图标变化已足够传达，且不挤占/改变布局。
  */
 export function CopyableId({
   value,
   label,
   prefix,
+  display,
   id,
   truncate = true,
   "aria-describedby": ariaDescribedBy,
@@ -94,7 +104,7 @@ export function CopyableId({
     };
   }, []);
 
-  const displayValue = formatTruncatedId(value, truncate);
+  const displayValue = display ?? formatTruncatedId(value, truncate);
   const subject = label || value;
   const buttonLabel =
     ariaLabel ?? (copied ? `已复制 ${subject}` : `复制 ${subject}`);
@@ -165,15 +175,6 @@ export function CopyableId({
         >
           <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
         </Button>
-
-        {copied ? (
-          <span
-            aria-hidden="true"
-            className="shrink-0 text-[11px] font-medium text-success-surface-foreground"
-          >
-            已复制
-          </span>
-        ) : null}
 
         <span role="status" aria-live="polite" className="sr-only">
           {announcement}

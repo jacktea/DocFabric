@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, ConsoleIcon, Input } from "@docfabric/ui";
+import { useMemo, useState } from "react";
+import { Button, ConsoleIcon } from "@docfabric/ui";
 import { SelectControl } from "../patterns/SelectControl.tsx";
-import { CUSTOM_LOCALE_OPTION, LOCALE_PRESETS } from "./localeCatalog.ts";
+import { LOCALE_PRESETS } from "./localeCatalog.ts";
 
 /** 预设目录之外的当前值展示后缀，提示这是站点已有的自定义语言。 */
 const customLabel = (value: string) => `${value}（自定义）`;
@@ -24,9 +24,9 @@ interface LocaleSelectProps {
 }
 
 /**
- * 单选语言控件（2026-11-25 用户直报）：预设目录 + 「其他自定义语言标识…」，
- * 与文档/FAQ「添加语言变体」弹窗同一份词表（localeCatalog）。选择自定义后
- * 出现输入框，实时回传规范化前的原始输入。
+ * 单选语言控件（2026-11-25 用户直报）：预设目录供选择；预设之外的存量值
+ * （历史自定义语言）仅作展示可选，不再提供自由新增入口——语种词表将收敛到
+ * 全局/组织级维护。与文档/FAQ「添加语言变体」弹窗同一份词表（localeCatalog）。
  */
 export function LocaleSelect({
   id,
@@ -36,15 +36,6 @@ export function LocaleSelect({
   required,
   ariaLabel,
 }: LocaleSelectProps) {
-  const isPreset = LOCALE_PRESETS.some((preset) => preset.value === value);
-  const isCustomMode = Boolean(value) && !isPreset;
-  const [customMode, setCustomMode] = useState(isCustomMode);
-  const [customValue, setCustomValue] = useState(isCustomMode ? value : "");
-  useEffect(() => {
-    const nextIsCustom = Boolean(value) && !isPreset;
-    setCustomMode(nextIsCustom);
-    setCustomValue(nextIsCustom ? value : "");
-  }, [value, isPreset]);
   const options = useMemo(() => {
     const base: { value: string; label: string }[] = LOCALE_PRESETS.map(
       (preset) => ({
@@ -52,45 +43,22 @@ export function LocaleSelect({
         label: preset.label,
       }),
     );
-    if (isCustomMode && value) base.push({ value, label: customLabel(value) });
-    base.push({ value: CUSTOM_LOCALE_OPTION, label: "其他自定义语言标识…" });
+    if (value && !LOCALE_PRESETS.some((preset) => preset.value === value)) {
+      base.push({ value, label: customLabel(value) });
+    }
     return base;
-  }, [isCustomMode, value]);
+  }, [value]);
   return (
-    <div className="space-y-2">
-      <SelectControl
-        id={id}
-        aria-label={ariaLabel}
-        value={customMode ? CUSTOM_LOCALE_OPTION : value}
-        onChange={(next) => {
-          if (next === CUSTOM_LOCALE_OPTION) {
-            setCustomMode(true);
-            setCustomValue("");
-            onChange("");
-          } else {
-            setCustomMode(false);
-            onChange(next);
-          }
-        }}
-        disabled={disabled}
-        required={required}
-        options={options}
-        placeholder="选择语言"
-      />
-      {customMode && (
-        <Input
-          id={`${id}-custom`}
-          aria-label="自定义 BCP-47 语言标识"
-          placeholder="例如：zh-TW、pt-BR"
-          value={customValue}
-          disabled={disabled}
-          onChange={(e) => {
-            setCustomValue(e.target.value);
-            onChange(e.target.value.trim());
-          }}
-        />
-      )}
-    </div>
+    <SelectControl
+      id={id}
+      aria-label={ariaLabel}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      required={required}
+      options={options}
+      placeholder="选择语言"
+    />
   );
 }
 
@@ -105,8 +73,9 @@ interface LocaleChipsProps {
 }
 
 /**
- * 启用语言多选控件（2026-11-25 用户直报）：预设语言以可点选 chips 呈现，
- * 站点已有的自定义语言同样渲染为 chips；底部输入可追加自定义 BCP-47 语言。
+ * 启用语言多选控件（2026-11-25 用户直报）：预设语言以可点选 chips 呈现；
+ * 站点存量自定义语言仍渲染为 chips 可切换/移除，但不再提供新增自定义入口——
+ * 语种词表将收敛到全局/组织级维护。
  * 默认语言 chip 不可移除（合同要求启用语言必须包含默认语言）。
  */
 export function LocaleChips({
@@ -116,7 +85,6 @@ export function LocaleChips({
   disabled,
   error,
 }: LocaleChipsProps) {
-  const [customInput, setCustomInput] = useState("");
   const [localError, setLocalError] = useState("");
   const extraLocales = useMemo(
     () =>
@@ -161,26 +129,6 @@ export function LocaleChips({
       onChange([...values, value]);
     }
   };
-  const addCustom = () => {
-    const candidate = customInput.trim();
-    if (!candidate) return;
-    if (
-      values.some((v) => v.toLowerCase() === candidate.toLowerCase()) ||
-      LOCALE_PRESETS.some(
-        (p) => p.value.toLowerCase() === candidate.toLowerCase(),
-      )
-    ) {
-      setLocalError(`语言 ${candidate} 已在启用列表中。`);
-      return;
-    }
-    if (values.length >= 30) {
-      setLocalError("启用语言最多 30 种。");
-      return;
-    }
-    setLocalError("");
-    onChange([...values, candidate]);
-    setCustomInput("");
-  };
   return (
     <div className="space-y-2">
       <div
@@ -215,33 +163,6 @@ export function LocaleChips({
             </Button>
           );
         })}
-      </div>
-      <div className="flex max-w-xs items-center gap-2">
-        <Input
-          aria-label="自定义 BCP-47 语言标识"
-          placeholder="添加自定义语言，如 zh-TW"
-          className="h-8 text-xs"
-          value={customInput}
-          disabled={disabled}
-          onChange={(e) => setCustomInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addCustom();
-            }
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={disabled || !customInput.trim()}
-          onClick={addCustom}
-        >
-          <ConsoleIcon name="add" size={12} />
-          添加
-        </Button>
       </div>
       {(localError || error) && (
         <p className="text-xs text-destructive-surface-foreground" role="alert">

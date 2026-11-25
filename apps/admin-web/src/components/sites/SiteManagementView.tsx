@@ -107,6 +107,7 @@ type SiteTabId = (typeof SITE_TABS)[number]["id"];
 /**
  * 行内快速复制站点地址：只渲染一个图标按钮，Tooltip 展示完整地址，点击即复制，
  * 避免在列表里渲染整条 URL 挤占「站点 / 地址」列宽度。
+ * 2026-11-25 用户直报：复制成功只切换图标为对勾，不再渲染行内「已复制」文案。
  */
 function CopySiteAddressButton({
   address,
@@ -168,14 +169,6 @@ function CopySiteAddressButton({
             {address}
           </TooltipContent>
         </Tooltip>
-        {copied && (
-          <span
-            aria-hidden="true"
-            className="text-[11px] font-medium text-success-surface-foreground"
-          >
-            已复制
-          </span>
-        )}
         <span role="status" aria-live="polite" className="sr-only">
           {announcement}
         </span>
@@ -1019,12 +1012,10 @@ export function SiteManagementView({
                 </StatusBadge>
                 <CopyableId
                   value={selected.value.currentPublicationId}
-                  label="当前快照 ID"
-                  prefix={
-                    selected.value.currentSnapshotNo
-                      ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                      : undefined
-                  }
+                  label="发布版本 ID"
+                  display={formatSnapshotPrefix(
+                    selected.value.currentSnapshotNo,
+                  )}
                 />
               </div>
             ) : (
@@ -1315,12 +1306,10 @@ export function SiteManagementView({
                 {selected.value.currentPublicationId ? (
                   <CopyableId
                     value={selected.value.currentPublicationId}
-                    label="归属快照 ID"
-                    prefix={
-                      selected.value.currentSnapshotNo
-                        ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                        : undefined
-                    }
+                    label="发布版本 ID"
+                    display={formatSnapshotPrefix(
+                      selected.value.currentSnapshotNo,
+                    )}
                   />
                 ) : (
                   "尚无当前发布版本"
