@@ -28,6 +28,7 @@ import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import { SiteAccessTab } from "./SiteAccessTab.tsx";
 import { SiteEntrypointsTab } from "./SiteEntrypointsTab.tsx";
+import { SiteAiSettingsSection } from "./SiteAiSettingsSection.tsx";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
@@ -1079,199 +1080,211 @@ export function SiteManagementView({
 
   const settingsPanel = (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-      <Section
-        title="站点草稿设置"
-        description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
-      >
-        <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
-          保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
-          发布版本。模板不限制后续配置。
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void mutate(async () =>
-              applySaved(
-                await client.save(selected.value.siteId, draft, selected.etag),
-              ),
-            );
-          }}
+      <div className="min-w-0 space-y-5">
+        <Section
+          title="站点草稿设置"
+          description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
         >
-          <fieldset disabled={!canEdit || busy} className="space-y-5">
-            <FormField id="site-name" label="站点名称" required>
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  required
-                  maxLength={200}
-                  value={draft.name}
-                  onChange={(e) => patch("name", e.target.value)}
-                />
-              )}
-            </FormField>
-            <FormField id="site-description" label="站点说明">
-              {(controlProps) => (
-                <Textarea
-                  {...controlProps}
-                  rows={3}
-                  maxLength={2000}
-                  value={draft.description}
-                  onChange={(e) => patch("description", e.target.value)}
-                />
-              )}
-            </FormField>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="site-base-path" label="基础路径" required>
+          <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
+            保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
+            发布版本。模板不限制后续配置。
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void mutate(async () =>
+                applySaved(
+                  await client.save(
+                    selected.value.siteId,
+                    draft,
+                    selected.etag,
+                  ),
+                ),
+              );
+            }}
+          >
+            <fieldset disabled={!canEdit || busy} className="space-y-5">
+              <FormField id="site-name" label="站点名称" required>
                 {(controlProps) => (
                   <Input
                     {...controlProps}
                     required
-                    value={draft.basePath}
-                    onChange={(e) => patch("basePath", e.target.value)}
+                    maxLength={200}
+                    value={draft.name}
+                    onChange={(e) => patch("name", e.target.value)}
                   />
                 )}
               </FormField>
-              <FormField
-                id="site-canonical-url"
-                label="SEO 规范链接覆写（可选）"
-                description="留空则自动使用主访问入口地址；此字段不用于路由或打开站点。"
-              >
+              <FormField id="site-description" label="站点说明">
                 {(controlProps) => (
-                  <Input
+                  <Textarea
                     {...controlProps}
-                    placeholder="https://help.example.com"
-                    value={draft.canonicalUrl}
-                    onChange={(e) => patch("canonicalUrl", e.target.value)}
+                    rows={3}
+                    maxLength={2000}
+                    value={draft.description}
+                    onChange={(e) => patch("description", e.target.value)}
                   />
                 )}
               </FormField>
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-              <span className="min-w-0 break-words">
-                站点对外地址由主访问入口决定；基础路径仅作草稿配置说明，不参与入口路由。
-              </span>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto shrink-0 p-0"
-                onClick={() => setTab("entrypoints")}
-              >
-                前往「域名与入口」→
-              </Button>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="site-default-locale">
-                  默认语言 <span aria-hidden="true">*</span>
-                </FieldLabel>
-                <LocaleSelect
-                  id="site-default-locale"
-                  value={draft.defaultLocale}
-                  onChange={(next) => {
-                    const normalized = next.trim();
-                    if (!normalized) return;
-                    // 合同要求启用语言必须包含默认语言：切换默认语言时自动并入。
-                    const exists = draft.enabledLocales.some(
-                      (l) => l.toLowerCase() === normalized.toLowerCase(),
-                    );
-                    patch(
-                      "defaultLocale",
-                      normalized as SiteDraft["defaultLocale"],
-                    );
-                    if (!exists) {
-                      patch("enabledLocales", [
-                        ...draft.enabledLocales,
-                        normalized,
-                      ]);
-                    }
-                    if (draft.missingLocalePolicy === "fallback") {
-                      patch("fallbackLocale", normalized);
-                    }
-                  }}
-                  disabled={!canEdit || busy}
-                />
-                <FieldDescription>
-                  站点根地址与「显式回退」都使用默认语言。
-                </FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel>启用语言</FieldLabel>
-                <LocaleChips
-                  values={draft.enabledLocales}
-                  defaultLocale={draft.defaultLocale}
-                  disabled={!canEdit || busy}
-                  onChange={(next) => patch("enabledLocales", next)}
-                />
-                <FieldDescription>
-                  每种语言独立解析已批准修订；默认语言必须保留。
-                </FieldDescription>
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="site-missing-locale">
-                  缺失语言策略
-                </FieldLabel>
-                <SelectControl
-                  id="site-missing-locale"
-                  aria-label="缺失语言策略"
-                  value={draft.missingLocalePolicy}
-                  onChange={(val) => {
-                    patch(
-                      "missingLocalePolicy",
-                      val as SiteDraft["missingLocalePolicy"],
-                    );
-                    if (val === "hide") patch("fallbackLocale", null);
-                    else patch("fallbackLocale", draft.defaultLocale);
-                  }}
-                  disabled={!canEdit || busy}
-                  options={[
-                    { value: "hide", label: "告警并隐藏" },
-                    { value: "fallback", label: "显式回退" },
-                  ]}
-                />
-                <FieldDescription>
-                  默认缺失目标语言时告警并隐藏；显式回退始终标注未翻译。
-                </FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel>回退语言</FieldLabel>
-                <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
-                  {draft.missingLocalePolicy === "fallback" ? (
-                    <span className="font-medium text-foreground">
-                      {localeDisplayName(draft.defaultLocale)}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      未启用（缺失语言告警并隐藏）
-                    </span>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField id="site-base-path" label="基础路径" required>
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      required
+                      value={draft.basePath}
+                      onChange={(e) => patch("basePath", e.target.value)}
+                    />
                   )}
-                </div>
-                <FieldDescription>
-                  显式回退固定使用默认语言内容；发布时会在快照诊断中校验一致性。
-                </FieldDescription>
-              </Field>
-            </div>
-          </fieldset>
-          <FormActions
-            status={message || undefined}
-            dirty={currentDirty}
-            dirtyHint="站点草稿有未保存更改。"
-            saving={busy}
-            hideActions={!canEdit}
-            submitLabel="保存站点草稿"
-            cancelLabel="取消更改"
-            submitDisabled={busy || !currentDirty || conflict}
-            cancelDisabled={busy || !currentDirty}
-            onCancel={() => {
-              setDraft(structuredClone(selected.value.draft));
-              setError(null);
-              setMessage("");
-            }}
-          />
-        </form>
-      </Section>
+                </FormField>
+                <FormField
+                  id="site-canonical-url"
+                  label="SEO 规范链接覆写（可选）"
+                  description="留空则自动使用主访问入口地址；此字段不用于路由或打开站点。"
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      placeholder="https://help.example.com"
+                      value={draft.canonicalUrl}
+                      onChange={(e) => patch("canonicalUrl", e.target.value)}
+                    />
+                  )}
+                </FormField>
+              </div>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                <span className="min-w-0 break-words">
+                  站点对外地址由主访问入口决定；基础路径仅作草稿配置说明，不参与入口路由。
+                </span>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto shrink-0 p-0"
+                  onClick={() => setTab("entrypoints")}
+                >
+                  前往「域名与入口」→
+                </Button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="site-default-locale">
+                    默认语言 <span aria-hidden="true">*</span>
+                  </FieldLabel>
+                  <LocaleSelect
+                    id="site-default-locale"
+                    value={draft.defaultLocale}
+                    onChange={(next) => {
+                      const normalized = next.trim();
+                      if (!normalized) return;
+                      // 合同要求启用语言必须包含默认语言：切换默认语言时自动并入。
+                      const exists = draft.enabledLocales.some(
+                        (l) => l.toLowerCase() === normalized.toLowerCase(),
+                      );
+                      patch(
+                        "defaultLocale",
+                        normalized as SiteDraft["defaultLocale"],
+                      );
+                      if (!exists) {
+                        patch("enabledLocales", [
+                          ...draft.enabledLocales,
+                          normalized,
+                        ]);
+                      }
+                      if (draft.missingLocalePolicy === "fallback") {
+                        patch("fallbackLocale", normalized);
+                      }
+                    }}
+                    disabled={!canEdit || busy}
+                  />
+                  <FieldDescription>
+                    站点根地址与「显式回退」都使用默认语言。
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel>启用语言</FieldLabel>
+                  <LocaleChips
+                    values={draft.enabledLocales}
+                    defaultLocale={draft.defaultLocale}
+                    disabled={!canEdit || busy}
+                    onChange={(next) => patch("enabledLocales", next)}
+                  />
+                  <FieldDescription>
+                    每种语言独立解析已批准修订；默认语言必须保留。
+                  </FieldDescription>
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="site-missing-locale">
+                    缺失语言策略
+                  </FieldLabel>
+                  <SelectControl
+                    id="site-missing-locale"
+                    aria-label="缺失语言策略"
+                    value={draft.missingLocalePolicy}
+                    onChange={(val) => {
+                      patch(
+                        "missingLocalePolicy",
+                        val as SiteDraft["missingLocalePolicy"],
+                      );
+                      if (val === "hide") patch("fallbackLocale", null);
+                      else patch("fallbackLocale", draft.defaultLocale);
+                    }}
+                    disabled={!canEdit || busy}
+                    options={[
+                      { value: "hide", label: "告警并隐藏" },
+                      { value: "fallback", label: "显式回退" },
+                    ]}
+                  />
+                  <FieldDescription>
+                    默认缺失目标语言时告警并隐藏；显式回退始终标注未翻译。
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel>回退语言</FieldLabel>
+                  <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
+                    {draft.missingLocalePolicy === "fallback" ? (
+                      <span className="font-medium text-foreground">
+                        {localeDisplayName(draft.defaultLocale)}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        未启用（缺失语言告警并隐藏）
+                      </span>
+                    )}
+                  </div>
+                  <FieldDescription>
+                    显式回退固定使用默认语言内容；发布时会在快照诊断中校验一致性。
+                  </FieldDescription>
+                </Field>
+              </div>
+            </fieldset>
+            <FormActions
+              status={message || undefined}
+              dirty={currentDirty}
+              dirtyHint="站点草稿有未保存更改。"
+              saving={busy}
+              hideActions={!canEdit}
+              submitLabel="保存站点草稿"
+              cancelLabel="取消更改"
+              submitDisabled={busy || !currentDirty || conflict}
+              cancelDisabled={busy || !currentDirty}
+              onCancel={() => {
+                setDraft(structuredClone(selected.value.draft));
+                setError(null);
+                setMessage("");
+              }}
+            />
+          </form>
+        </Section>
+        <SiteAiSettingsSection
+          siteId={selected.value.siteId}
+          canEdit={Boolean(canEdit)}
+          frozen={frozen}
+          demo={demo}
+        />
+      </div>
       <aside className="space-y-5">
         <Section
           title="站点生命周期与在线状态"

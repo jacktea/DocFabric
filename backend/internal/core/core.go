@@ -20,6 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/search"
@@ -62,6 +63,12 @@ type API struct {
 	// resolution/invalidation authentication (P3-T020/ADR-053).
 	renderer           RendererConfig
 	rendererHTTPClient *http.Client
+	// aiConfig, aiClient, aiUsage, and aiLimiter provide the Phase 9 AI
+	// foundation runtime (P9-T002/ADR-059).
+	aiConfig  ai.EnvConfig
+	aiClient  *ai.Client
+	aiUsage   ai.UsageWriter
+	aiLimiter *ai.SlidingWindowLimiter
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the
@@ -129,11 +136,17 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 // behavior for compatibility probes; the running server always supplies a pool.
 // Without an object store, Asset byte operations answer 503.
 func New(pools ...*pgxpool.Pool) *API {
-	api := &API{}
+	defaultAI := ai.DefaultEnvConfig()
+	api := &API{
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
+	}
 	if len(pools) > 0 {
 		api.db = pools[0]
 		api.metrics = search.NewPostgresMetricWriter(pools[0])
 		api.events = analytics.NewPostgresWriter(pools[0])
+		api.aiUsage = ai.NewPostgresUsageWriter(pools[0])
 	}
 	return api
 }
@@ -141,23 +154,52 @@ func New(pools ...*pgxpool.Pool) *API {
 // NewWithStorage is the running server's constructor: real pool plus the
 // configured S3-compatible object store.
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
+	defaultAI := ai.DefaultEnvConfig()
 	return &API{
-		db:      pool,
-		storage: store,
-		metrics: search.NewPostgresMetricWriter(pool),
-		events:  analytics.NewPostgresWriter(pool),
+		db:        pool,
+		storage:   store,
+		metrics:   search.NewPostgresMetricWriter(pool),
+		events:    analytics.NewPostgresWriter(pool),
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiUsage:   ai.NewPostgresUsageWriter(pool),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
 	}
 }
 
 // NewWithStorageAndSearch constructs the API with both storage and search engine clients.
 func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
+	defaultAI := ai.DefaultEnvConfig()
 	return &API{
-		db:      pool,
-		storage: store,
-		search:  searchClient,
-		metrics: search.NewPostgresMetricWriter(pool),
-		events:  analytics.NewPostgresWriter(pool),
+		db:        pool,
+		storage:   store,
+		search:    searchClient,
+		metrics:   search.NewPostgresMetricWriter(pool),
+		events:    analytics.NewPostgresWriter(pool),
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiUsage:   ai.NewPostgresUsageWriter(pool),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
 	}
+}
+
+// WithAI configures the deployment-level AI fallback, SSRF policy, and HTTP client.
+func (a *API) WithAI(cfg ai.EnvConfig) *API {
+	if cfg.MaxRateLimitRPM <= 0 || cfg.MaxRateLimitRPM > ai.DefaultMaxRateLimitRPM {
+		cfg.MaxRateLimitRPM = ai.DefaultMaxRateLimitRPM
+	}
+	if cfg.RequestTimeout <= 0 {
+		cfg.RequestTimeout = ai.DefaultRequestTimeout
+	}
+	if cfg.ProbeTimeout <= 0 {
+		cfg.ProbeTimeout = ai.DefaultProbeTimeout
+	}
+	a.aiConfig = cfg
+	a.aiClient = ai.NewClient(cfg)
+	if a.aiLimiter == nil {
+		a.aiLimiter = ai.NewSlidingWindowLimiter()
+	}
+	return a
 }
 
 // WithInlineDocumentLinks configures write admission before the API serves requests.

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
@@ -78,6 +79,9 @@ type Config struct {
 	RendererRoutingMode   string
 	RendererSecret        string
 	RendererAllowLoopback bool
+	// AI holds deployment-level OpenAI-Compatible fallback configuration,
+	// SSRF private/loopback overrides, and public rate limit ceiling (P9-T002).
+	AI ai.EnvConfig
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -279,6 +283,10 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_RENDERER_ALLOW_LOOPBACK must be a boolean: %w", err)
 		}
 		cfg.RendererAllowLoopback = allow
+	}
+
+	if cfg.AI, err = ai.LoadEnvConfig(getenv); err != nil {
+		return cfg, err
 	}
 
 	return cfg, nil

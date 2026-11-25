@@ -6,8 +6,13 @@ import {
   Button,
   ConsoleIcon,
   Input,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from "@docfabric/ui";
+import { OrganizationAiSettingsTab } from "./OrganizationAiSettingsTab.tsx";
 import { cn } from "@docfabric/ui/lib/utils";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import {
@@ -82,6 +87,8 @@ export interface OrganizationSettingsProps {
   onRefreshNames?: () => Promise<void>;
   /** Embedded showcase mode prevents duplicate `<main>` landmarks and initial focus stealing. */
   embedded?: boolean;
+  /** Offline fixture demo mode for AI settings tab. */
+  demo?: boolean;
 }
 
 /**
@@ -98,6 +105,7 @@ export function OrganizationSettings({
   service = organizationProfileService,
   onRefreshNames,
   embedded = false,
+  demo = false,
 }: OrganizationSettingsProps) {
   const organizationId = scope?.organizationId;
   const principalId = scope?.principalId;
@@ -407,216 +415,235 @@ export function OrganizationSettings({
         </Section>
       }
     >
-      <Section id="org-profile-heading" title="基本资料">
-        {!scope ? (
-          <AsyncState
-            state="empty"
-            variant="compact"
-            icon="business"
-            title="未登录组织作用域"
-            description="登录组织后可查看基本资料。"
-          />
-        ) : loading ? (
-          <AsyncState
-            state="loading"
-            variant="compact"
-            loadingLabel="正在加载组织资料…"
-          />
-        ) : !basis ? (
-          <AsyncState
-            state="error"
-            variant="compact"
-            error={
-              errorCause ?? {
-                message: error || "无法完成请求，请检查连接后重试。",
-                err: null,
-              }
-            }
-            title="无法加载组织资料"
-            description={error || "无法完成请求，请检查连接后重试。"}
-            primaryAction={{
-              label: "重试",
-              onClick: () => {
-                const signal = requestScope.current?.signal;
-                if (signal) void load(scope, signal);
-              },
-            }}
-          />
-        ) : (
-          <form
-            noValidate
-            onSubmit={(event) => void save(event)}
-            className="space-y-4"
-          >
-            {error && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+      <Tabs defaultValue="profile" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="profile">基本资料</TabsTrigger>
+          <TabsTrigger value="ai">AI 与模型</TabsTrigger>
+        </TabsList>
 
-            {!canWrite && (
-              <Alert variant="info" role="status">
-                <ConsoleIcon name="lock" size={16} />
-                <AlertDescription>
-                  仅组织管理员可以编辑基本资料。
-                </AlertDescription>
-              </Alert>
-            )}
+        <TabsContent value="profile">
+          <Section id="org-profile-heading" title="基本资料">
+            {!scope ? (
+              <AsyncState
+                state="empty"
+                variant="compact"
+                icon="business"
+                title="未登录组织作用域"
+                description="登录组织后可查看基本资料。"
+              />
+            ) : loading ? (
+              <AsyncState
+                state="loading"
+                variant="compact"
+                loadingLabel="正在加载组织资料…"
+              />
+            ) : !basis ? (
+              <AsyncState
+                state="error"
+                variant="compact"
+                error={
+                  errorCause ?? {
+                    message: error || "无法完成请求，请检查连接后重试。",
+                    err: null,
+                  }
+                }
+                title="无法加载组织资料"
+                description={error || "无法完成请求，请检查连接后重试。"}
+                primaryAction={{
+                  label: "重试",
+                  onClick: () => {
+                    const signal = requestScope.current?.signal;
+                    if (signal) void load(scope, signal);
+                  },
+                }}
+              />
+            ) : (
+              <form
+                noValidate
+                onSubmit={(event) => void save(event)}
+                className="space-y-4"
+              >
+                {error && (
+                  <Alert variant="destructive">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
 
-            <FormField
-              id="org-profile-name"
-              label={fieldLabels.name}
-              required
-              error={fields.name}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={nameInputRef}
-                  value={draft.name}
-                  readOnly={!canWrite || saving}
+                {!canWrite && (
+                  <Alert variant="info" role="status">
+                    <ConsoleIcon name="lock" size={16} />
+                    <AlertDescription>
+                      仅组织管理员可以编辑基本资料。
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <FormField
+                  id="org-profile-name"
+                  label={fieldLabels.name}
                   required
-                  onChange={(event) => edit("name", event.target.value)}
-                />
-              )}
-            </FormField>
+                  error={fields.name}
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      ref={nameInputRef}
+                      value={draft.name}
+                      readOnly={!canWrite || saving}
+                      required
+                      onChange={(event) => edit("name", event.target.value)}
+                    />
+                  )}
+                </FormField>
 
-            <FormField
-              id="org-profile-description"
-              label={fieldLabels.description}
-              error={fields.description}
-            >
-              {(controlProps) => (
-                <Textarea
-                  {...controlProps}
-                  ref={descriptionInputRef}
-                  rows={4}
-                  value={draft.description}
-                  readOnly={!canWrite || saving}
-                  placeholder="未填写描述"
-                  onChange={(event) => edit("description", event.target.value)}
-                />
-              )}
-            </FormField>
+                <FormField
+                  id="org-profile-description"
+                  label={fieldLabels.description}
+                  error={fields.description}
+                >
+                  {(controlProps) => (
+                    <Textarea
+                      {...controlProps}
+                      ref={descriptionInputRef}
+                      rows={4}
+                      value={draft.description}
+                      readOnly={!canWrite || saving}
+                      placeholder="未填写描述"
+                      onChange={(event) =>
+                        edit("description", event.target.value)
+                      }
+                    />
+                  )}
+                </FormField>
 
-            <FormField id="org-profile-id" label="组织 ID">
-              {(controlProps) => (
-                <CopyableId
-                  id={controlProps.id}
-                  aria-describedby={controlProps["aria-describedby"]}
-                  value={basis.profile.organizationId}
-                  label="组织 ID"
-                  className="min-h-9 w-full justify-between rounded-lg border border-border bg-muted/40 px-3 py-1.5"
-                />
-              )}
-            </FormField>
+                <FormField id="org-profile-id" label="组织 ID">
+                  {(controlProps) => (
+                    <CopyableId
+                      id={controlProps.id}
+                      aria-describedby={controlProps["aria-describedby"]}
+                      value={basis.profile.organizationId}
+                      label="组织 ID"
+                      className="min-h-9 w-full justify-between rounded-lg border border-border bg-muted/40 px-3 py-1.5"
+                    />
+                  )}
+                </FormField>
 
-            {conflict && (
-              <div className="space-y-3 border-t border-border pt-4">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      void copy(`${draft.name}\n${draft.description}`)
-                    }
-                  >
-                    复制本地值
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    loading={readingLatest}
-                    loadingText="正在读取…"
-                    onClick={() => void readLatest()}
-                  >
-                    查看最新资料
-                  </Button>
-                </div>
-                {latest && (
-                  <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3.5">
-                    <dl
-                      aria-label="最新组织资料"
-                      className="space-y-2 text-[13px]"
-                    >
-                      <div>
-                        <dt className="text-xs font-medium text-muted-foreground">
-                          最新名称
-                        </dt>
-                        <dd className="mt-0.5 break-words text-foreground">
-                          {latest.profile.name}
-                        </dd>
+                {conflict && (
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          void copy(`${draft.name}\n${draft.description}`)
+                        }
+                      >
+                        复制本地值
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        loading={readingLatest}
+                        loadingText="正在读取…"
+                        onClick={() => void readLatest()}
+                      >
+                        查看最新资料
+                      </Button>
+                    </div>
+                    {latest && (
+                      <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3.5">
+                        <dl
+                          aria-label="最新组织资料"
+                          className="space-y-2 text-[13px]"
+                        >
+                          <div>
+                            <dt className="text-xs font-medium text-muted-foreground">
+                              最新名称
+                            </dt>
+                            <dd className="mt-0.5 break-words text-foreground">
+                              {latest.profile.name}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs font-medium text-muted-foreground">
+                              最新描述
+                            </dt>
+                            <dd className="mt-0.5 whitespace-pre-wrap break-words text-foreground">
+                              {latest.profile.description || "未填写"}
+                            </dd>
+                          </div>
+                        </dl>
+                        <Button
+                          ref={reloadButtonRef}
+                          type="button"
+                          variant="outline"
+                          onClick={() => setReloadConfirm(true)}
+                        >
+                          重新载入最新资料
+                        </Button>
                       </div>
-                      <div>
-                        <dt className="text-xs font-medium text-muted-foreground">
-                          最新描述
-                        </dt>
-                        <dd className="mt-0.5 whitespace-pre-wrap break-words text-foreground">
-                          {latest.profile.description || "未填写"}
-                        </dd>
-                      </div>
-                    </dl>
-                    <Button
-                      ref={reloadButtonRef}
-                      type="button"
-                      variant="outline"
-                      onClick={() => setReloadConfirm(true)}
-                    >
-                      重新载入最新资料
-                    </Button>
+                    )}
                   </div>
                 )}
-              </div>
-            )}
 
-            {syncFailed && (
-              <Alert variant="warning">
-                <ConsoleIcon name="warning" size={16} />
-                <AlertDescription>暂时无法刷新组织名称。</AlertDescription>
-                <AlertAction>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const signal = requestScope.current?.signal;
-                      if (signal) void syncNames(signal);
-                    }}
-                  >
-                    重试刷新名称
-                  </Button>
-                </AlertAction>
-              </Alert>
-            )}
+                {syncFailed && (
+                  <Alert variant="warning">
+                    <ConsoleIcon name="warning" size={16} />
+                    <AlertDescription>暂时无法刷新组织名称。</AlertDescription>
+                    <AlertAction>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const signal = requestScope.current?.signal;
+                          if (signal) void syncNames(signal);
+                        }}
+                      >
+                        重试刷新名称
+                      </Button>
+                    </AlertAction>
+                  </Alert>
+                )}
 
-            <FormActions
-              dirty={dirty}
-              saving={saving}
-              hideActions={!canWrite}
-              cancelLabel="取消修改"
-              submitLabel="保存修改"
-              cancelDisabled={!dirty || saving || conflict}
-              submitDisabled={!dirty || saving || conflict}
-              onCancel={() => install(basis)}
-              status={
-                saving || saved || clipboardMessage ? (
-                  <>
-                    {saving
-                      ? "正在保存组织资料…"
-                      : saved
-                        ? "组织资料已保存。"
-                        : null}
-                    {clipboardMessage && (
-                      <span className="block">{clipboardMessage}</span>
-                    )}
-                  </>
-                ) : undefined
-              }
-            />
-          </form>
-        )}
-      </Section>
+                <FormActions
+                  dirty={dirty}
+                  saving={saving}
+                  hideActions={!canWrite}
+                  cancelLabel="取消修改"
+                  submitLabel="保存修改"
+                  cancelDisabled={!dirty || saving || conflict}
+                  submitDisabled={!dirty || saving || conflict}
+                  onCancel={() => install(basis)}
+                  status={
+                    saving || saved || clipboardMessage ? (
+                      <>
+                        {saving
+                          ? "正在保存组织资料…"
+                          : saved
+                            ? "组织资料已保存。"
+                            : null}
+                        {clipboardMessage && (
+                          <span className="block">{clipboardMessage}</span>
+                        )}
+                      </>
+                    ) : undefined
+                  }
+                />
+              </form>
+            )}
+          </Section>
+        </TabsContent>
+
+        <TabsContent value="ai">
+          <OrganizationAiSettingsTab
+            scope={scope}
+            canWrite={Boolean(demo || canWrite || !basis)}
+            demo={demo}
+          />
+        </TabsContent>
+      </Tabs>
 
       <ConfirmAction
         open={Boolean(latest && reloadConfirm)}

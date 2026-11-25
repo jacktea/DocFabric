@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/oapi-codegen/nullable"
 
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
@@ -31,8 +31,8 @@ const (
 var (
 	runtimeHostPattern        = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$`)
 	entrypointBasePathPattern = regexp.MustCompile(`^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$`)
-	errSSRFBlocked            = errors.New("outbound target blocked by SSRF policy")
-	errRedirectRejected       = errors.New("outbound HTTP redirect rejected")
+	errSSRFBlocked            = ai.ErrSSRFBlocked
+	errRedirectRejected       = ai.ErrRedirectRejected
 )
 
 type siteRuntimeRow struct {
@@ -41,53 +41,8 @@ type siteRuntimeRow struct {
 	version     string
 }
 
-// normalizeRuntimeURL validates and canonicalizes an HTTP(S) runtime URL.
-// It rejects whitespace, control characters, userinfo, query strings and
-// fragments, lowercases scheme and host, and strips any trailing slash.
 func normalizeRuntimeURL(raw string) (string, *url.URL, error) {
-	if raw == "" || !utf8.ValidString(raw) || len(raw) > 2048 {
-		return "", nil, errors.New("runtime URL length out of range")
-	}
-	if strings.ContainsAny(raw, "?#") {
-		return "", nil, errors.New("runtime URL cannot include query or fragment")
-	}
-	for _, r := range raw {
-		if r <= 0x20 || r == 0x7f {
-			return "", nil, errors.New("runtime URL contains whitespace or control character")
-		}
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return "", nil, err
-	}
-	scheme := strings.ToLower(parsed.Scheme)
-	if scheme != "http" && scheme != "https" {
-		return "", nil, errors.New("runtime URL scheme must be http or https")
-	}
-	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return "", nil, errors.New("runtime URL cannot include userinfo, query or fragment")
-	}
-	hostname := parsed.Hostname()
-	if hostname == "" {
-		return "", nil, errors.New("runtime URL host is required")
-	}
-	if portStr := parsed.Port(); portStr != "" {
-		port, err := strconv.Atoi(portStr)
-		if err != nil || port < 1 || port > 65535 {
-			return "", nil, errors.New("runtime URL port out of range")
-		}
-	}
-	parsed.Scheme = scheme
-	parsed.Host = strings.ToLower(parsed.Host)
-	normalized := strings.TrimRight(parsed.String(), "/")
-	if len(normalized) > 2048 {
-		return "", nil, errors.New("normalized runtime URL exceeds 2048 bytes")
-	}
-	reParsed, err := url.Parse(normalized)
-	if err != nil {
-		return "", nil, err
-	}
-	return normalized, reParsed, nil
+	return ai.NormalizeEndpointURL(raw)
 }
 
 func validatePublicBaseURLForMode(raw, routingMode string) (string, *url.URL, error) {
@@ -108,151 +63,23 @@ func validatePublicBaseURLForMode(raw, routingMode string) (string, *url.URL, er
 	return normalized, parsed, nil
 }
 
-func isForbiddenMetadataHost(hostname string) bool {
-	h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(hostname), "."))
-	return h == "" ||
-		h == "metadata" ||
-		h == "metadata.google.internal" ||
-		strings.HasSuffix(h, ".metadata.google.internal") ||
-		h == "169.254.169.254" ||
-		h == "fd00:ec2::254"
-}
-
-func isLoopbackHostname(hostname string) bool {
-	h := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(hostname), "."))
-	return h == "localhost" || strings.HasSuffix(h, ".localhost")
-}
-
-// validateResolvedIP enforces destination IP restrictions to prevent SSRF to
-// link-local/IMDS, multicast, unspecified, and (unless allowed) loopback or
-// private address space.
 func validateResolvedIP(addr netip.Addr, allowLoopback, allowPrivate bool) error {
-	ip := addr.Unmap()
-	if !ip.IsValid() || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() {
-		return errSSRFBlocked
-	}
-	// AWS/ECS IPv6 IMDS lives at fd00:ec2::254 even when ULA/private space is allowed.
-	if ip == netip.MustParseAddr("fd00:ec2::254") {
-		return errSSRFBlocked
-	}
-	if ip.IsLoopback() {
-		if !allowLoopback {
-			return errSSRFBlocked
-		}
-		return nil
-	}
-	if !allowPrivate {
-		if ip.IsPrivate() {
-			return errSSRFBlocked
-		}
-		// Carrier-grade NAT 100.64.0.0/10 is internal/non-public space.
-		if ip.Is4() {
-			v4 := ip.As4()
-			if v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
-				return errSSRFBlocked
-			}
-		}
-	}
-	return nil
+	return ai.ValidateResolvedIP(addr, allowLoopback, allowPrivate)
 }
 
-// validateRuntimeURLSSRF validates a configured URL at write time (or pre-dial)
-// against forbidden hosts and IP literals without failing on unresolved internal
-// Kubernetes/Docker service DNS names during offline config writes.
 func validateRuntimeURLSSRF(rawURL string, allowLoopback bool) (*url.URL, error) {
-	_, parsed, err := normalizeRuntimeURL(rawURL)
-	if err != nil {
-		return nil, err
-	}
-	hostname := parsed.Hostname()
-	if isForbiddenMetadataHost(hostname) {
-		return nil, errSSRFBlocked
-	}
-	if isLoopbackHostname(hostname) && !allowLoopback {
-		return nil, errSSRFBlocked
-	}
-	if addr, err := netip.ParseAddr(hostname); err == nil {
-		if err := validateResolvedIP(addr, allowLoopback, true); err != nil {
-			return nil, err
-		}
-	}
-	return parsed, nil
+	return ai.ValidateEndpointURLSSRF(rawURL, allowLoopback, true)
 }
 
-// validateChallengeURLTarget performs static host/IP validation on an external
-// custom-domain verification URL before dialing.
 func validateChallengeURLTarget(rawURL string, allowLoopback bool) (*url.URL, error) {
-	parsed, err := validateRuntimeURLSSRF(rawURL, allowLoopback)
-	if err != nil {
-		return nil, err
-	}
-	if addr, err := netip.ParseAddr(parsed.Hostname()); err == nil {
-		if err := validateResolvedIP(addr, allowLoopback, false); err != nil {
-			return nil, err
-		}
-	}
-	return parsed, nil
+	return ai.ValidateEndpointURLSSRF(rawURL, allowLoopback, false)
 }
 
-// newSSRFSafeHTTPClient builds an HTTP client that resolves DNS right before
-// dialing, validates every resolved IP against the SSRF policy, dials the
-// pinned IP directly (mitigating DNS rebinding), and refuses all HTTP redirects.
 func newSSRFSafeHTTPClient(allowLoopback, allowPrivate bool, timeout time.Duration) *http.Client {
 	if timeout <= 0 {
 		timeout = defaultRendererHTTPTimeout
 	}
-	dialer := &net.Dialer{Timeout: timeout}
-	transport := &http.Transport{
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, errSSRFBlocked
-			}
-			if isForbiddenMetadataHost(host) {
-				return nil, errSSRFBlocked
-			}
-			if isLoopbackHostname(host) && !allowLoopback {
-				return nil, errSSRFBlocked
-			}
-			var targets []netip.Addr
-			if ip, err := netip.ParseAddr(host); err == nil {
-				if err := validateResolvedIP(ip, allowLoopback, allowPrivate); err != nil {
-					return nil, err
-				}
-				targets = []netip.Addr{ip.Unmap()}
-			} else {
-				resolved, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
-				if err != nil {
-					return nil, err
-				}
-				for _, ip := range resolved {
-					if err := validateResolvedIP(ip, allowLoopback, allowPrivate); err != nil {
-						return nil, errSSRFBlocked
-					}
-					targets = append(targets, ip.Unmap())
-				}
-				if len(targets) == 0 {
-					return nil, errSSRFBlocked
-				}
-			}
-			var lastErr error
-			for _, ip := range targets {
-				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-				lastErr = err
-			}
-			return nil, lastErr
-		},
-	}
-	return &http.Client{
-		Timeout:   timeout,
-		Transport: transport,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return errRedirectRejected
-		},
-	}
+	return ai.NewSSRFSafeHTTPClient(allowLoopback, allowPrivate, timeout)
 }
 
 func (a *API) rendererClient(allowPrivate bool) *http.Client {

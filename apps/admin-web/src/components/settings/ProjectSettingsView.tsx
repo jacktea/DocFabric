@@ -16,6 +16,7 @@ import React, {
 } from "react";
 import type { Project } from "../../types.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { ProjectAiSettingsSection } from "./ProjectAiSettingsSection.tsx";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
@@ -405,6 +406,14 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
             保持不变。
           </div>
         </section>
+
+        {/* AI 能力开关与用量统计 */}
+        <ProjectAiSettingsSection
+          projectId={project.projectId}
+          isAdmin={isAdmin}
+          isArchived={isArchivedProject}
+          demo={demoMode}
+        />
 
         {/* 危险区：项目归档 */}
         <section className="console-panel border-destructive-border p-6">

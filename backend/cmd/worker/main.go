@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer"
 	"github.com/jacktea/DocFabric/backend/internal/search"
@@ -106,6 +107,11 @@ func main() {
 		defer close(retentionDone)
 		analytics.RunRetention(cleanupCtx, pool, logger, cfg.AnalyticsRetentionInterval)
 	}()
+	aiRetentionDone := make(chan struct{})
+	go func() {
+		defer close(aiRetentionDone)
+		ai.RunUsageRetention(cleanupCtx, pool, logger, cfg.AnalyticsRetentionInterval)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -147,6 +153,7 @@ func main() {
 	<-cleanupDone
 	<-previewDone
 	<-retentionDone
+	<-aiRetentionDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

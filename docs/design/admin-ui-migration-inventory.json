@@ -20,6 +20,14 @@
       "p2_t057_note": "Verified auth/session lifecycle, multi-org selection, must_change transition, switchOrganization, logout cleanup, and 401/password-change event handling with real Core/PostgreSQL regression; no markup changes required."
     },
     {
+      "path": "apps/admin-web/src/components/ai/AiUsageSummaryCard.tsx",
+      "issue": "P9-T002",
+      "status": "Done",
+      "baseline_sha256": "6618c960bc695a5afc1c224ef5f2cdbc31cd3a4730a858125f03ca7183a99381",
+      "evidence": "docs/issues/evidence/P9-T002.md",
+      "p9_t002_note": "Zero-content Organization/Project AI usage summary cards and feature/model breakdown tables built on @docfabric/ui Card/Table/ConsoleIcon and patterns Section/AsyncState/StatusBadge."
+    },
+    {
       "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
       "issue": "P2-T060",
       "status": "Done",
@@ -505,6 +513,14 @@
       "p3_t023_note": "New Organization SiteRuntimes view built on ListPage/Section/AsyncState/StatusBadge/CopyableId/OverlayFocusRestorer/ConfirmAction and @docfabric/ui Dialog/Field/Input/Switch; admin-only writes, defensive internalUrl mask, strong-If-Match editor with 412 draft preservation, Core-only health probes and the deployment env guide."
     },
     {
+      "path": "apps/admin-web/src/components/organizations/OrganizationAiSettingsTab.tsx",
+      "issue": "P9-T002",
+      "status": "Done",
+      "baseline_sha256": "63670b92ead110a5a530bef4120d3bf0b8e8b8c275f5ff81316ff837a3085ae3",
+      "evidence": "docs/issues/evidence/P9-T002.md",
+      "p9_t002_note": "Organization AI provider & model configuration tab built on @docfabric/ui Switch/Input/Button/Alert and patterns Section/FormField/FormActions/AsyncState/ConfirmAction/StatusBadge; write-only apiKey, test-connection probe, read-only member masking, and 412 conflict preservation."
+    },
+    {
       "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
       "issue": "P2-T060",
       "status": "Done",
@@ -648,6 +664,14 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
+      "path": "apps/admin-web/src/components/settings/ProjectAiSettingsSection.tsx",
+      "issue": "P9-T002",
+      "status": "Done",
+      "baseline_sha256": "dd32d4ff7a6a1fe9ea0a5563002df0df689e8492ba1e0c3c97a772cbb0da78c8",
+      "evidence": "docs/issues/evidence/P9-T002.md",
+      "p9_t002_note": "Project AI capability switches (authoringEnabled, knowledgeAssistantEnabled) and Project AI usage card built on @docfabric/ui and patterns with archive freeze and 412 preservation."
+    },
+    {
       "path": "apps/admin-web/src/components/shell/DocumentDeepLinkResolver.tsx",
       "issue": "P2-T078",
       "status": "Done",
@@ -717,6 +741,14 @@
       "baseline_sha256": "9612dc20dc4fed6630154d714653e731dc7e637d50607e6dad68280ad5c1dfe2",
       "evidence": "docs/issues/evidence/P2-T063.md",
       "p2_t063_note": "Section/StatusBadge/Alert surfaces + confirmation Dialog; exact Audience coverage equality and administrator-only confirmation preserved; exposure tables are focusable regions."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteAiSettingsSection.tsx",
+      "issue": "P9-T002",
+      "status": "Done",
+      "baseline_sha256": "ac72304bc5c755e2c2660be1f73a1457ba6f3ad0e4e85d4a8fd9b279e1e14d0c",
+      "evidence": "docs/issues/evidence/P9-T002.md",
+      "p9_t002_note": "Site AI search & reader Q&A settings section (hybridSearchEnabled, readerQaEnabled, rateLimitRpm) built on @docfabric/ui and patterns with archive freeze and 412 preservation."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteManagementView.tsx",

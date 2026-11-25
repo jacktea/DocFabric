@@ -228,7 +228,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		// P9-T002 AI foundation routes (ADR-059 / OpenAPI 0.82.0).
+		orgAiSettings := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
+		orgAiTest := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "ai" && segment[3] == "test-connection" && r.Method == "POST"
+		orgAiUsage := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "ai" && segment[3] == "usage" && r.Method == "GET"
+		projAiSettings := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
+		projAiJobs := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "jobs" && r.Method == "GET"
+		projAiUsage := len(segment) == 4 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "usage" && r.Method == "GET"
+		siteAiSettings := len(segment) == 4 && segment[0] == "sites" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
+		aiJobSingle := len(segment) == 3 && segment[0] == "ai" && segment[1] == "jobs" && r.Method == "GET"
+		aiJobCancel := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "cancel" && r.Method == "POST"
+		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel
+		if !(aiRoute || apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDuplicate || documentVariants || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -261,7 +272,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -285,6 +296,45 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
 		var err error
 		switch {
+		case aiRoute:
+			if orgAiTest {
+				result, e := a.TestOrganizationAiConnection(ctx, coreapi.TestOrganizationAiConnectionRequestObject{OrganizationId: segment[1]})
+				err = e
+				if err == nil {
+					err = result.VisitTestOrganizationAiConnectionResponse(w)
+				}
+			} else {
+				var op, targetID string
+				switch {
+				case orgAiSettings && r.Method == "GET":
+					op, targetID = opOrgAiSettingsGet, segment[1]
+				case orgAiSettings && r.Method == "PUT":
+					op, targetID = opOrgAiSettingsReplace, segment[1]
+				case orgAiUsage:
+					op, targetID = opOrgAiUsage, segment[1]
+				case projAiSettings && r.Method == "GET":
+					op, targetID = opProjectAiSettingsGet, segment[1]
+				case projAiSettings && r.Method == "PUT":
+					op, targetID = opProjectAiSettingsPut, segment[1]
+				case projAiJobs:
+					op, targetID = opProjectAiJobsList, segment[1]
+				case projAiUsage:
+					op, targetID = opProjectAiUsage, segment[1]
+				case siteAiSettings && r.Method == "GET":
+					op, targetID = opSiteAiSettingsGet, segment[1]
+				case siteAiSettings && r.Method == "PUT":
+					op, targetID = opSiteAiSettingsReplace, segment[1]
+				case aiJobSingle:
+					op, targetID = opAiJobGet, segment[2]
+				case aiJobCancel:
+					op, targetID = opAiJobCancel, segment[2]
+				}
+				var response *projectResponse
+				response, err = a.projectOperation(ctx, op, targetID, nil)
+				if err == nil {
+					err = response.write(w)
+				}
+			}
 		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle || sitePublicationHealth:
@@ -1368,6 +1418,8 @@ func problem(code string) *projectResponse {
 		"FOLDER_NOT_EMPTY":       {409, "Folder is not empty", "folder-not-empty"},
 		"NODE_IN_USE":            {409, "Node is referenced by a Site configuration", "node-in-use"},
 		"VARIANT_ALREADY_EXISTS": {409, "Locale variant already exists", "variant-already-exists"},
+		// P9-T002 AI jobs (ADR-059).
+		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}

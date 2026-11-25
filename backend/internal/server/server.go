@@ -220,7 +220,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		RoutingMode:   cfg.RendererRoutingMode,
 		Secret:        cfg.RendererSecret,
 		AllowLoopback: cfg.RendererAllowLoopback,
-	})
+	}).WithAI(cfg.AI)
 	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		_ = listener.Close()
 		pool.Close()

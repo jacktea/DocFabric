@@ -89,7 +89,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	// before the credential lock, matching membership removal and token revocation.
 	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate ||
 		operation == "site-runtime-list" || operation == "site-runtime-create" ||
-		operation == "site-runtime-get" || operation == "site-runtime-update"
+		operation == "site-runtime-get" || operation == "site-runtime-update" ||
+		operation == opOrgAiSettingsGet || operation == opOrgAiSettingsReplace || operation == opOrgAiUsage
 	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, !profileOperation)
 	if reject != nil || err != nil {
 		return reject, err
@@ -191,6 +192,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	if operation == projectAnalyticsOperation {
 		allowed = map[string]bool{"siteId": true, "startDate": true, "endDate": true}
+	}
+	if operation == opOrgAiUsage || operation == opProjectAiUsage {
+		allowed = map[string]bool{"startDate": true, "endDate": true}
+	}
+	if operation == opProjectAiJobsList {
+		allowed = map[string]bool{"cursor": true, "limit": true, "status": true, "jobType": true}
 	}
 	if operation == "project-governance-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "spaceId": true, "issueType": true, "ownerUserId": true, "editorialState": true, "sort": true}
@@ -531,6 +538,20 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.updateSiteSlug(id)
 	case "site-default-runtime-set":
 		response, err = s.setSiteDefaultRuntime(id)
+	case opOrgAiSettingsGet, opOrgAiSettingsReplace:
+		response, err = s.organizationAiSettings(id, operation == opOrgAiSettingsReplace)
+	case opOrgAiUsage:
+		response, err = s.orgAiUsage(id, query)
+	case opProjectAiSettingsGet, opProjectAiSettingsPut:
+		response, err = s.projectAiSettings(id, operation == opProjectAiSettingsPut)
+	case opProjectAiJobsList:
+		response, err = s.listProjectAiJobs(id, query)
+	case opProjectAiUsage:
+		response, err = s.projectAiUsage(id, query)
+	case opSiteAiSettingsGet, opSiteAiSettingsReplace:
+		response, err = s.siteAiSettings(id, operation == opSiteAiSettingsReplace)
+	case opAiJobGet, opAiJobCancel:
+		response, err = s.aiJob(id, operation == opAiJobCancel)
 	default:
 		response, err = s.project(id, operation == "update")
 	}

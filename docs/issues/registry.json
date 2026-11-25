@@ -4151,12 +4151,19 @@
       "phase": 9,
       "epic": "P9-E02",
       "title": "AI 统一底座服务层与管理端配置 UI",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P9-T001"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/phase-9-ai@5e319788",
+      "started_at": "2026-11-25",
+      "completed_at": "2026-11-25",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P9-T002.md"
+      ],
       "path": "phase-9/P9-T002.md",
       "handoff": "handoffs/P9-T002-next-session.md"
     },
@@ -4165,20 +4172,21 @@
       "phase": 9,
       "epic": "P9-E03",
       "title": "AI 写作 SSE 引擎、受控 KDoc 转换器与上下文插槽",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P9-T002"
       ],
       "owner": null,
-      "path": "phase-9/P9-T003.md"
+      "path": "phase-9/P9-T003.md",
+      "handoff": "handoffs/P9-T003-next-session.md"
     },
     {
       "id": "P9-T004",
       "phase": 9,
       "epic": "P9-E03",
       "title": "Worker 异步整篇 DocumentVariant 结构化翻译与乐观锁预览应用",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P9-T002"

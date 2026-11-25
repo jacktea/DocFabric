@@ -261,3 +261,33 @@ func TestLoadConfigRendererSettings(t *testing.T) {
 		t.Fatalf("subdomain root URL rejected: %v", err)
 	}
 }
+
+func TestLoadConfigAISettings(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.AI.MaxRateLimitRPM != 120 || cfg.AI.AllowLoopback || cfg.AI.AllowPrivate {
+		t.Fatalf("unexpected AI defaults: %+v", cfg.AI)
+	}
+
+	e["DOCFABRIC_AI_ALLOW_LOOPBACK"] = "true"
+	e["DOCFABRIC_AI_ALLOW_PRIVATE"] = "false"
+	e["DOCFABRIC_AI_MAX_RATE_LIMIT_RPM"] = "45"
+	e["DOCFABRIC_AI_CHAT_BASE_URL"] = "http://127.0.0.1:11434/v1/"
+	e["DOCFABRIC_AI_CHAT_MODEL"] = "qwen2.5"
+	e["DOCFABRIC_AI_CHAT_API_KEY"] = "env-secret"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with AI vars failed: %v", err)
+	}
+	if !cfg.AI.AllowLoopback || cfg.AI.AllowPrivate || cfg.AI.MaxRateLimitRPM != 45 || !cfg.AI.Chat.Configured() {
+		t.Fatalf("unexpected AI config: %+v", cfg.AI)
+	}
+
+	e["DOCFABRIC_AI_MAX_RATE_LIMIT_RPM"] = "121"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_AI_MAX_RATE_LIMIT_RPM") {
+		t.Fatalf("expected rate limit cap error, got %v", err)
+	}
+}

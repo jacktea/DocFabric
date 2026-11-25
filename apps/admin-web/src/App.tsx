@@ -646,6 +646,7 @@ const AppRoot: React.FC = () => {
               href={organizationHref}
               navigate={navigateOrganization}
               registerLeave={registerOrganizationSettingsLeave}
+              demo={demo}
             />
           ) : activeOrgNav === "integrations" ? (
             <IdentityIntegration currentOrg={shellOrg} demo={demo} />
