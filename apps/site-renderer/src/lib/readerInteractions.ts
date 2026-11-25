@@ -249,6 +249,9 @@ export interface ScrollspyController {
  */
 export function mountScrollspy(doc: Document): ScrollspyController | null {
   const view = doc.defaultView;
+  // ReaderLayout scrolls inside a shell below the fixed header; pages without
+  // the shell (standalone embeds, old fixtures) keep window scrolling.
+  const scroller = doc.querySelector<HTMLElement>("[data-reader-scroll]");
   const links = Array.from(
     doc.querySelectorAll<HTMLAnchorElement>("[data-toc-id]"),
   );
@@ -269,6 +272,22 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
     return Math.max(0, bottom) + SCROLLSPY_OFFSET;
   };
 
+  /** True when the page cannot scroll any further, so the last section counts
+   * even if its heading never reached the activation line. */
+  const atEnd = (): boolean => {
+    if (scroller) {
+      return (
+        scroller.scrollHeight - scroller.clientHeight > 4 &&
+        scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+      );
+    }
+    const root = doc.documentElement;
+    return (
+      root.scrollHeight - view.innerHeight > 4 &&
+      view.innerHeight + view.scrollY >= root.scrollHeight - 2
+    );
+  };
+
   /** The last heading whose top passed the line; at the very end of a
    * scrollable page the last section counts even if it never reached it. */
   const currentId = (): string | null => {
@@ -280,12 +299,7 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
       if (heading.getBoundingClientRect().top > line) break;
       current = id;
     }
-    const root = doc.documentElement;
-    if (
-      current !== ids[ids.length - 1] &&
-      root.scrollHeight - view.innerHeight > 4 &&
-      view.innerHeight + view.scrollY >= root.scrollHeight - 2
-    ) {
+    if (current !== ids[ids.length - 1] && atEnd()) {
       return ids[ids.length - 1];
     }
     return current;
@@ -344,7 +358,10 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
 
   observe();
   // Without IntersectionObserver the scroll position itself drives the update.
-  if (!observer) view.addEventListener("scroll", schedule, { passive: true });
+  if (!observer) {
+    view.addEventListener("scroll", schedule, { passive: true });
+    scroller?.addEventListener("scroll", schedule, { passive: true });
+  }
   view.addEventListener("resize", onResize);
   view.addEventListener("hashchange", schedule);
   view.addEventListener("load", schedule);
@@ -354,6 +371,7 @@ export function mountScrollspy(doc: Document): ScrollspyController | null {
     dispose() {
       observer?.disconnect();
       view.removeEventListener("scroll", schedule);
+      scroller?.removeEventListener("scroll", schedule);
       view.removeEventListener("resize", onResize);
       view.removeEventListener("hashchange", schedule);
       view.removeEventListener("load", schedule);

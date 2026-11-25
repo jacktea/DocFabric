@@ -81,7 +81,9 @@
 /* Sidebar ---------------------------------------------------------------- */
 .api-sidebar {
   position: sticky;
-  top: 69px;
+  /* sticky 以滚动外壳可视上沿（= 57px 头部下沿）为基准；
+     原视口偏移 69px = 57px 头部 + 12px 间距。 */
+  top: 12px;
   align-self: start;
   max-height: calc(100vh - 90px);
   overflow-y: auto;
@@ -734,7 +736,8 @@ html[data-mode="dark"] .api-status {
 .api-code-panel {
   align-self: start;
   position: sticky;
-  top: 80px;
+  /* 原视口偏移 80px = 57px 头部 + 23px 间距（外壳基准）。 */
+  top: 23px;
   border: 1px solid #1e293b;
   border-radius: 10px;
   background: #0f172a;

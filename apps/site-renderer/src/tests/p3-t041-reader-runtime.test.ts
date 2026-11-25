@@ -45,6 +45,7 @@ const PAGE = `
 <header class="site-header">Tree Docs</header>
 <aside id="reader-nav" class="sidebar-left nav-tree">${treeHtml("reader-nav")}</aside>
 <div id="nav-drawer">${treeHtml("nav-drawer")}</div>
+<div class="reader-shell" data-reader-scroll>
 <main id="reader-main">
   <article class="article-view">
     <div class="kdoc-body">
@@ -75,6 +76,7 @@ const PAGE = `
   </article>
 </main>
 <aside class="sidebar-right toc-aside">${TOC("aside")}</aside>
+</div>
 <div id="toc-drawer" class="toc-drawer"><aside class="sidebar-right toc-drawer">${TOC("drawer")}</aside></div>
 <dialog id="reader-lightbox" class="reader-lightbox" aria-labelledby="reader-lightbox-title">
   <div class="reader-lightbox-panel">
@@ -313,6 +315,25 @@ const setGeometry = (page: Page, geometry: Geometry): void => {
     configurable: true,
     value: geometry.scrollHeight,
   });
+  // The scrollspy reads the shell (data-reader-scroll) as the page scroller;
+  // the same numbers drive both surfaces so the window fallback stays honest.
+  const scroller = page.document.querySelector<HTMLElement>(
+    "[data-reader-scroll]",
+  );
+  if (scroller) {
+    Object.defineProperty(scroller, "scrollTop", {
+      configurable: true,
+      value: geometry.scrollY,
+    });
+    Object.defineProperty(scroller, "clientHeight", {
+      configurable: true,
+      value: geometry.innerHeight,
+    });
+    Object.defineProperty(scroller, "scrollHeight", {
+      configurable: true,
+      value: geometry.scrollHeight,
+    });
+  }
 };
 
 const activeIds = (page: Page, scope: string): string[] =>

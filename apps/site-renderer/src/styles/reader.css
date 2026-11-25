@@ -210,15 +210,22 @@ html[data-template] *::-webkit-scrollbar-corner {
   background: transparent;
 }
 
+/* 固定顶部 + 内部滚动外壳（.reader-shell）：html/body 不再滚动，
+   页面滚动条只出现在头部以下的正文区。 */
+html,
+body {
+  height: 100%;
+}
+
 body {
   font-family: var(--reader-font);
   background: var(--reader-container);
   color: var(--reader-text);
   line-height: 1.65;
-  min-height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  overflow-x: clip;
+  overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -297,13 +304,30 @@ a:hover {
   white-space: nowrap;
 }
 
-/* Header */
+/* Header：位于固定顶部区（body 不滚动，无需 sticky）。 */
 .site-header {
-  position: sticky;
-  top: 0;
   z-index: 40;
   background: var(--reader-page);
   border-bottom: 1px solid var(--reader-border);
+}
+
+/* 滚动外壳：固定顶部以下的整体滚动区。滚动条只覆盖正文，不再穿过头部；
+   sticky 侧栏/目录的 top 以外壳可视上沿（= 头部下沿）为基准。 */
+.reader-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: clip;
+}
+
+/* 滚动外壳内的锚点贴外壳可视上沿（= 头部下沿），不再为旧的 sticky 头部预留
+   scroll-margin（kdoc-renderer 的 4.5rem / api 的 80px 仍供窗口滚动场景使用）。
+   保留 12px 呼吸空间，使 scrollIntoView 落点位于 scrollspy 激活线
+   （头部下沿 + 24px）之内，TOC 才能立即跟上落点章节。 */
+html[data-template] .reader-shell :is([id], :target) {
+  scroll-margin-top: 0.75rem;
 }
 
 .header-inner {
@@ -1082,7 +1106,7 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   background: var(--reader-sidebar);
   padding: 1.35rem 0.85rem;
   position: sticky;
-  top: 57px;
+  top: 0;
   height: calc(100vh - 57px);
   overflow-y: auto;
 }
@@ -1915,7 +1939,7 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   flex-shrink: 0;
   padding: 1.5rem 1.1rem;
   position: sticky;
-  top: 57px;
+  top: 0;
   height: calc(100vh - 57px);
   overflow-y: auto;
   border-left: 1px solid var(--reader-border);

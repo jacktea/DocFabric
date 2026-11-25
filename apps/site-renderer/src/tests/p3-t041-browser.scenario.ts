@@ -248,6 +248,19 @@ const focused = (page: Page, selector: string): Promise<boolean> =>
     selector,
   );
 
+/** The reader scrolls inside the shell below the fixed header; fall back to
+ * the window for surfaces without the shell. */
+const scrollReader = (page: Page, to: "top" | "end"): Promise<void> =>
+  page.evaluate((mode) => {
+    const shell = document.querySelector<HTMLElement>("[data-reader-scroll]");
+    if (shell) shell.scrollTo(0, mode === "top" ? 0 : shell.scrollHeight);
+    else
+      window.scrollTo(
+        0,
+        mode === "top" ? 0 : document.documentElement.scrollHeight,
+      );
+  }, to);
+
 const boxOf = (
   page: Page,
   selector: string,
@@ -861,16 +874,14 @@ async function main(): Promise<void> {
           "the indicator bar is painted",
         );
         await shot(page, "desktop-light-scrollspy");
-        await page.evaluate(() =>
-          window.scrollTo(0, document.documentElement.scrollHeight),
-        );
+        await scrollReader(page, "end");
         await sleep(350);
         assert.deepEqual(
           await active(),
           ["g-troubleshoot"],
           "the last section counts at the end of the page",
         );
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await scrollReader(page, "top");
         await sleep(350);
         assert.deepEqual(
           await active(),
@@ -1432,7 +1443,7 @@ async function main(): Promise<void> {
       "M07",
       "axe at 390px (light): page, palette open, lightbox open",
       async () => {
-        await mpage.evaluate(() => window.scrollTo(0, 0));
+        await scrollReader(mpage, "top");
         const scan = await scanSurfaces(mpage);
         assert.deepEqual(mobile.errors, []);
         return scan;
