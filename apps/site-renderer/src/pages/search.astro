@@ -16,13 +16,18 @@ import {
 } from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
 import { gatewaySearchEndpoint } from "../lib/sameOriginGateway";
-import { faqCategoryCounts, faqCategoryFilterKey } from "../lib/site";
+import {
+  faqCategoryCounts,
+  faqCategoryFilterKey,
+  resolveSiteAppearance,
+} from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
 const source = Astro.locals.source ?? loadReaderSource();
 const mountPrefix = source.mountPrefix ?? "";
 const homeHref = withMountPrefix(mountPrefix, "/");
 const manifest: PublicationManifest = source.manifest;
+const appearance = resolveSiteAppearance(manifest);
 const targetLocale = manifest.locales.default;
 const siteName = manifest.site.name;
 const remote = remoteReaderConfig();
@@ -90,7 +95,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 >
   <div class="search-page" data-test="search-page">
     <nav aria-label="面包屑" class="breadcrumbs">
-      <a href={homeHref}>帮助中心</a>
+      <a href={homeHref}>{appearance.brandSubtitle}</a>
       <span class="separator">/</span>
       <span class="current">站内搜索</span>
     </nav>

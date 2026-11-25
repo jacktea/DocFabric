@@ -1,18 +1,27 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
 import type { ReaderHeading } from "../lib/site";
-import { navSections, themeStyle } from "../lib/site";
+import {
+  isExternalAppearanceUrl,
+  navSections,
+  readerThemeStyle,
+  resolveAppearanceHref,
+  resolveSiteAppearance,
+} from "../lib/site";
 import { withMountPrefix } from "../lib/routes";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
-import { remoteReaderConfig } from "../lib/loader";
+import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
 import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
+import { navCollapseStorageKey, restoreNavCollapse } from "../lib/navTree";
+import { readerQuickSearchConfig } from "../lib/quickSearchServer";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
+import "../styles/interactions.css";
 
 interface Props {
   title: string;
@@ -28,8 +37,10 @@ interface Props {
   contentLocale?: string;
   /** FAQ pages own their category navigation, not the document tree. */
   hideNav?: boolean;
-  /** API pages need a wider canvas than the 820px document column. */
+  /** API pages need a wider canvas than the 760px document column. */
   wide?: boolean;
+  /** Portal home mode omits the desktop left sidebar while keeping the drawer. */
+  isHome?: boolean;
   /** Explicit reader breadcrumb trail for surfaces without a document. */
   breadcrumbTrail?: Array<{ label: string; href?: string }>;
   /** API pages replace the article feedback prompt with contract notes. */
@@ -51,6 +62,7 @@ const {
   contentLocale,
   hideNav = false,
   wide = false,
+  isHome = false,
   breadcrumbTrail = null,
   hideFeedback = false,
   disableAnalytics = false,
@@ -58,13 +70,16 @@ const {
 
 const siteName = manifest.site.name;
 const mountPrefix = source.mountPrefix ?? "";
+const appearance = resolveSiteAppearance(manifest);
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
-  : `${siteName} 帮助中心`;
-// A FAQ-only or empty Publication has no document tree; an empty column with
-// just its title is worse than no column, and the mobile drawer has nothing to
-// open either.
-const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
+  : `${siteName} · ${appearance.brandSubtitle}`;
+const hasDocTree = !hideNav && navSections(manifest, currentLocale).length > 0;
+const showDesktopNav = hasDocTree && !isHome;
+const faviconUrl = appearance.faviconPath
+  ? readerAssetUrl(source, appearance.faviconPath)
+  : null;
+const initialResolvedMode = appearance.colorMode === "dark" ? "dark" : "light";
 
 // P8-T004 analytics (ADR-047) / P3-T022 same-origin gateway: the managed
 // multi-site and restricted runtimes only serialize a mount-prefixed relative
@@ -88,6 +103,16 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   /</g,
   "\\u003c",
 );
+
+// P3-T041 reader interactions. The folded document tree is remembered per Site
+// (sessionStorage keyed by the mount prefix scope) and restored by a blocking
+// inline script right after the tree markup, so it never flashes expanded.
+// The quick-search palette config follows the same rule as the analytics
+// endpoint: a managed page serializes mount-prefixed same-origin paths only.
+const navStorageKey = navCollapseStorageKey(mountPrefix || "/");
+const restoreNavScript = `(${restoreNavCollapse.toString()})(document, ${JSON.stringify(navStorageKey)});`;
+const quickSearch = readerQuickSearchConfig(source, currentLocale);
+const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
 ---
 
 <!doctype html>
@@ -95,51 +120,262 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   lang={
     currentDocument?.locale.actual ?? contentLocale ?? manifest.locales.default
   }
+  data-template={appearance.templateKey}
+  data-mode={initialResolvedMode}
+  data-color-pref={appearance.colorMode}
+  data-default-mode={appearance.colorMode}
+  data-width={appearance.contentWidth}
+  data-storage-scope={mountPrefix || "/"}
+  style={readerThemeStyle(manifest, source.effectiveTheme)}
 >
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    {faviconUrl && <link rel="icon" href={faviconUrl} />}
     <title>{pageTitle}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var def = root.getAttribute("data-default-mode") || "light";
+          var scope = root.getAttribute("data-storage-scope") || "/";
+          var key = "docfabric:reader:color-mode:" + scope;
+          var stored = window.localStorage.getItem(key);
+          var pref =
+            stored === "light" || stored === "dark" || stored === "system"
+              ? stored
+              : def;
+          var resolved =
+            pref === "system"
+              ? window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : pref === "dark"
+                ? "dark"
+                : "light";
+          root.setAttribute("data-mode", resolved);
+          root.setAttribute("data-color-pref", pref);
+          // P3-T041: the ⌘K / Ctrl K hint names the shortcut of this platform
+          // and is only shown once scripts can honour it.
+          var platform =
+            (navigator.userAgentData && navigator.userAgentData.platform) ||
+            navigator.platform ||
+            "";
+          root.setAttribute(
+            "data-os",
+            /mac|iphone|ipad|ipod/i.test(platform) ? "mac" : "other",
+          );
+          root.classList.add("reader-js");
+        } catch (_err) {}
+      })();
+    </script>
   </head>
-  <body style={themeStyle(source.effectiveTheme)}>
+  <body>
     <a class="skip-link" href="#reader-main">
       跳转到正文
     </a>
+
+    {appearance.announcement && (
+      <aside
+        class="site-announcement"
+        aria-label="站点公告"
+        data-test="site-announcement"
+      >
+        <div class="site-announcement-inner">
+          <span class="site-announcement-text">
+            <span class="site-announcement-dot" aria-hidden="true"></span>
+            <span>{appearance.announcement.text}</span>
+          </span>
+          {appearance.announcement.linkUrl &&
+            appearance.announcement.linkLabel && (
+              <a
+                href={resolveAppearanceHref(
+                  mountPrefix,
+                  appearance.announcement.linkUrl,
+                )}
+                class="site-announcement-link"
+                target={
+                  isExternalAppearanceUrl(appearance.announcement.linkUrl)
+                    ? "_blank"
+                    : undefined
+                }
+                rel={
+                  isExternalAppearanceUrl(appearance.announcement.linkUrl)
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+              >
+                {appearance.announcement.linkLabel} →
+              </a>
+            )}
+        </div>
+      </aside>
+    )}
+
     <Header
       manifest={manifest}
       source={source}
       currentLocale={currentLocale}
       currentRoute={currentRoute}
       currentDocument={currentDocument}
-      hideNav={!showNav}
+      hideNav={!hasDocTree}
+      isHome={isHome}
     />
 
-    <div class="layout-container">
-      {showNav && (
-        <NavTree
-          manifest={manifest}
-          currentLocale={currentLocale}
-          currentRoute={currentRoute}
-          mountPrefix={mountPrefix}
-          navId="reader-nav"
-        />
-      )}
+    {/* 滚动外壳：公告与头部固定在顶部，滚动条只出现在下面的正文区，
+        不再穿过固定头部（与管理后台的 app-shell 滚动模型一致）。
+        data-reader-scroll 供 scrollspy 与测试定位真实滚动容器。 */}
+    <div class="reader-shell" data-reader-scroll>
+      <div
+        class:list={["layout-container", isHome && "layout-container-portal"]}
+      >
+        {showDesktopNav && (
+          <NavTree
+            manifest={manifest}
+            currentLocale={currentLocale}
+            currentRoute={currentRoute}
+            mountPrefix={mountPrefix}
+            navId="reader-nav"
+            idPrefix="reader-nav"
+          />
+        )}
 
-      {showNav && (
-        <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
-      )}
-      {showNav && (
+        {hasDocTree && (
+          <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
+        )}
+        {hasDocTree && (
+          <div
+            class="nav-drawer"
+            id="nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="文档目录抽屉"
+            hidden
+          >
+            <div class="nav-drawer-bar">
+              <span>文档目录</span>
+              <button type="button" data-drawer-close aria-label="关闭文档目录">
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                >
+                  <path
+                    d="m5 5 10 10M15 5 5 15"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+            <NavTree
+              manifest={manifest}
+              currentLocale={currentLocale}
+              currentRoute={currentRoute}
+              mountPrefix={mountPrefix}
+              idPrefix="nav-drawer"
+            />
+          </div>
+        )}
+        {hasDocTree && <script is:inline set:html={restoreNavScript} />}
+
+        <main
+          class:list={["main-content", isHome && "main-content-portal"]}
+          id="reader-main"
+          tabindex="-1"
+        >
+          <div
+            class:list={[
+              "article-container",
+              wide && "article-container-wide",
+              isHome && "home-container",
+            ]}
+          >
+            {currentRoute && breadcrumbTrail ? (
+              <nav aria-label="面包屑" class="breadcrumbs">
+                {breadcrumbTrail.map((crumb, index) => (
+                  <>
+                    {index > 0 && <span class="separator">/</span>}
+                    {crumb.href && index < breadcrumbTrail.length - 1 ? (
+                      <a href={crumb.href}>{crumb.label}</a>
+                    ) : (
+                      <span class="current">{crumb.label}</span>
+                    )}
+                  </>
+                ))}
+              </nav>
+            ) : (
+              currentRoute && (
+                <nav aria-label="面包屑" class="breadcrumbs">
+                  <a href={withMountPrefix(mountPrefix, "/")}>
+                    {appearance.brandSubtitle}
+                  </a>
+                  {breadcrumbGroup && (
+                    <>
+                      <span class="separator">/</span>
+                      <span class="current">{breadcrumbGroup}</span>
+                    </>
+                  )}
+                  <span class="separator">/</span>
+                  <span class="current">{title}</span>
+                </nav>
+              )
+            )}
+
+            {isFallback && (
+              <div class="fallback-alert" data-test="fallback-alert">
+                <div class="fallback-alert-title">
+                  <span aria-hidden="true">⚠️</span>
+                  <span>未翻译内容（显式回退）</span>
+                </div>
+                <div class="fallback-alert-desc">
+                  当前文档在目标语言下暂无已批准修订，已按站点语言策略显式回退至默认语言呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
+                </div>
+              </div>
+            )}
+
+            <slot />
+
+            {currentDocument && !hideFeedback && (
+              <ReaderFeedback
+                config={analyticsConfig}
+                route={currentRoute}
+                demoMode={source.mode === "fixture"}
+              />
+            )}
+          </div>
+        </main>
+
+        {headings.length > 0 && <TOC headings={headings} />}
+        {headings.length > 0 && (
+          <button
+            type="button"
+            class="toc-drawer-toggle"
+            data-toc-open
+            aria-haspopup="dialog"
+            aria-controls="toc-drawer"
+            aria-label="打开本页目录"
+          >
+            目录
+          </button>
+        )}
+        <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
         <div
-          class="nav-drawer"
-          id="nav-drawer"
+          class="toc-drawer"
+          id="toc-drawer"
           role="dialog"
           aria-modal="true"
-          aria-label="文档目录抽屉"
+          aria-label="本页目录抽屉"
           hidden
         >
           <div class="nav-drawer-bar">
-            <span>文档目录</span>
-            <button type="button" data-drawer-close aria-label="关闭文档目录">
+            <span>本页内容</span>
+            <button type="button" data-toc-close aria-label="关闭本页目录">
               <svg
                 viewBox="0 0 20 20"
                 fill="none"
@@ -156,118 +392,128 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
               </svg>
             </button>
           </div>
-          <NavTree
-            manifest={manifest}
-            currentLocale={currentLocale}
-            currentRoute={currentRoute}
-            mountPrefix={mountPrefix}
-          />
+          <TOC headings={headings} variant="drawer" />
         </div>
-      )}
+      </div>
 
-      <main class="main-content" id="reader-main" tabindex="-1">
-        <div
-          class:list={["article-container", wide && "article-container-wide"]}
-        >
-          {currentRoute && breadcrumbTrail ? (
-            <nav aria-label="面包屑" class="breadcrumbs">
-              {breadcrumbTrail.map((crumb, index) => (
-                <>
-                  {index > 0 && <span class="separator">/</span>}
-                  {crumb.href && index < breadcrumbTrail.length - 1 ? (
-                    <a href={crumb.href}>{crumb.label}</a>
-                  ) : (
-                    <span class="current">{crumb.label}</span>
-                  )}
-                </>
-              ))}
-            </nav>
-          ) : (
-            currentRoute && (
-              <nav aria-label="面包屑" class="breadcrumbs">
-                <a href={withMountPrefix(mountPrefix, "/")}>帮助中心</a>
-                {breadcrumbGroup && (
-                  <>
-                    <span class="separator">/</span>
-                    <span class="current">{breadcrumbGroup}</span>
-                  </>
-                )}
-                <span class="separator">/</span>
-                <span class="current">{title}</span>
-              </nav>
-            )
-          )}
+      <Footer
+        manifest={manifest}
+        mountPrefix={mountPrefix}
+        currentLocale={currentLocale}
+      />
+    </div>
 
-          {isFallback && (
-            <div class="fallback-alert" data-test="fallback-alert">
-              <div class="fallback-alert-title">
-                <span aria-hidden="true">⚠️</span>
-                <span>未翻译内容（显式回退）</span>
-              </div>
-              <div class="fallback-alert-desc">
-                当前文档在目标语言下暂无已批准修订，已按站点语言策略显式回退至默认语言呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
-              </div>
-            </div>
-          )}
-
-          <slot />
-
-          {currentDocument && !hideFeedback && (
-            <ReaderFeedback
-              config={analyticsConfig}
-              route={currentRoute}
-              demoMode={source.mode === "fixture"}
-            />
-          )}
-        </div>
-      </main>
-
-      {headings.length > 0 && <TOC headings={headings} />}
-      {headings.length > 0 && (
-        <button
-          type="button"
-          class="toc-drawer-toggle"
-          data-toc-open
-          aria-haspopup="dialog"
-          aria-controls="toc-drawer"
-          aria-label="打开本页目录"
-        >
-          目录
-        </button>
-      )}
-      <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
-      <div
-        class="toc-drawer"
-        id="toc-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="本页目录抽屉"
-        hidden
-      >
-        <div class="nav-drawer-bar">
-          <span>本页内容</span>
-          <button type="button" data-toc-close aria-label="关闭本页目录">
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
-              width="14"
-              height="14"
-            >
+    {/* P3-T041: the Cmd/Ctrl+K quick-search palette and the image lightbox are
+        native modal <dialog> elements (top layer, focus kept inside, Escape
+        via the cancel event). Both are inert markup until the script runs. */}
+    <dialog
+      id="quick-search"
+      class="quick-search"
+      aria-labelledby="quick-search-title"
+    >
+      <div class="quick-search-panel">
+        <h2 id="quick-search-title" class="sr-only">
+          快速搜索
+        </h2>
+        <div class="quick-search-input-row">
+          <span class="quick-search-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle
+                cx="8.5"
+                cy="8.5"
+                r="5.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+              ></circle>
               <path
-                d="m5 5 10 10M15 5 5 15"
+                d="m13 13 3.5 3.5"
                 stroke="currentColor"
                 stroke-width="1.6"
                 stroke-linecap="round"
               ></path>
             </svg>
+          </span>
+          <input
+            id="quick-search-input"
+            class="quick-search-input"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="quick-search-results"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="200"
+            placeholder="搜索文档、章节、FAQ 或 API 接口…"
+            aria-label="搜索全站内容"
+            data-quick-search-input
+          />
+          <!-- Named by its content (2.5.3 Label in Name): the visible "Esc"
+              is part of the accessible name. -->
+          <button
+            type="button"
+            class="kbd quick-search-kbd"
+            data-quick-search-close
+            title="关闭（Esc）"
+          >
+            <span class="sr-only">关闭快速搜索（</span>Esc
+            <span class="sr-only">）</span>
           </button>
         </div>
-        <TOC headings={headings} variant="drawer" />
+        <div
+          class="quick-search-results"
+          id="quick-search-results"
+          data-quick-search-results
+        />
+        <p class="sr-only" role="status" data-quick-search-status />
+        <div class="quick-search-footer">
+          <span class="quick-search-hints">
+            <kbd class="kbd">↑</kbd>
+            <kbd class="kbd">↓</kbd> 选择 · <kbd class="kbd">Enter</kbd> 打开 ·{" "}
+            <kbd class="kbd">Esc</kbd> 关闭
+          </span>
+          {quickSearch.searchUrl && (
+            <a
+              href={quickSearch.searchUrl}
+              class="quick-search-full"
+              data-quick-search-full
+            >
+              完整检索页 →
+            </a>
+          )}
+        </div>
       </div>
-    </div>
+    </dialog>
 
-    <Footer manifest={manifest} />
+    <dialog
+      id="reader-lightbox"
+      class="reader-lightbox"
+      aria-labelledby="reader-lightbox-title"
+    >
+      <div class="reader-lightbox-panel">
+        <div class="reader-lightbox-bar">
+          <span id="reader-lightbox-title" class="reader-lightbox-title">
+            图片预览
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary"
+            data-lightbox-close
+          >
+            关闭（Esc）
+          </button>
+        </div>
+        <div class="reader-lightbox-stage" data-lightbox-stage />
+        <p class="reader-lightbox-caption" data-lightbox-caption hidden />
+      </div>
+    </dialog>
+    <p id="reader-toast" class="reader-toast" role="status" />
+    <script
+      type="application/json"
+      data-quick-search-config
+      set:html={quickSearchJson}
+    />
     {analyticsConfig && (
       <script
         type="application/json"
@@ -294,6 +540,56 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         visitorCookie,
         type ReaderAnalyticsConfig,
       } from "../lib/readerAnalytics";
+      import { navCollapseStorageKey } from "../lib/navTree";
+      import type { QuickSearchConfig } from "../lib/quickSearch";
+      import {
+        mountHeadingAnchors,
+        mountLightbox,
+        mountNavToggles,
+        mountQuickSearch,
+        mountScrollspy,
+      } from "../lib/readerInteractions";
+
+      // Color mode 3-state toggle (light -> dark -> system)
+      const rootEl = document.documentElement;
+      const scope = rootEl.getAttribute("data-storage-scope") || "/";
+      const colorStorageKey = `docfabric:reader:color-mode:${scope}`;
+      const MODE_LABELS: Record<string, string> = {
+        light: "浅色模式（点击切换深色）",
+        dark: "深色模式（点击切换跟随系统）",
+        system: "跟随系统（点击切换浅色）",
+      };
+      const resolveSystemMode = (): "light" | "dark" =>
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      const applyColorPref = (pref: "light" | "dark" | "system"): void => {
+        const resolved = pref === "system" ? resolveSystemMode() : pref;
+        rootEl.setAttribute("data-color-pref", pref);
+        rootEl.setAttribute("data-mode", resolved);
+        const toggle = document.querySelector<HTMLElement>(
+          "[data-color-mode-toggle]",
+        );
+        if (toggle) {
+          const label = MODE_LABELS[pref] ?? MODE_LABELS.light;
+          toggle.setAttribute("title", label);
+          toggle.setAttribute("aria-label", label);
+        }
+      };
+      const initialPref =
+        (rootEl.getAttribute("data-color-pref") as
+          "light" | "dark" | "system" | null) ?? "light";
+      applyColorPref(initialPref);
+      if (window.matchMedia) {
+        window
+          .matchMedia("(prefers-color-scheme: dark)")
+          .addEventListener("change", () => {
+            if (rootEl.getAttribute("data-color-pref") === "system") {
+              applyColorPref("system");
+            }
+          });
+      }
 
       // ADR-055: one delegated interaction layer for every frozen excerpt
       // marker on the page (hover, focus, click/tap; Escape/outside close).
@@ -312,13 +608,16 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       });
 
       // First-party reader interactions: nav/TOC drawers with focus return,
-      // Escape handling and code copy. No arbitrary content is ever
-      // interpreted; published text stays server-rendered HTML.
+      // Escape handling, color mode toggle, and code copy.
       function closeLayer(layer: Element | null, opener: HTMLElement | null) {
         if (!layer || layer.getAttribute("hidden") !== null) return;
         layer.setAttribute("hidden", "");
+        // Each drawer owns its own backdrop; a combined selector would match
+        // the nav backdrop first and leave the TOC one intercepting clicks.
         const backdrop = layer.parentElement?.querySelector(
-          "[data-drawer-backdrop],[data-toc-backdrop]",
+          layer.id === "toc-drawer"
+            ? "[data-toc-backdrop]"
+            : "[data-drawer-backdrop]",
         );
         if (backdrop) backdrop.setAttribute("hidden", "");
         opener?.focus();
@@ -334,6 +633,55 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
       }
       document.addEventListener("click", (event) => {
         const target = event.target as HTMLElement;
+        const modeToggle = target.closest("[data-color-mode-toggle]");
+        if (modeToggle) {
+          const cur = rootEl.getAttribute("data-color-pref") || "light";
+          const next =
+            cur === "light" ? "dark" : cur === "dark" ? "system" : "light";
+          try {
+            window.localStorage.setItem(colorStorageKey, next);
+          } catch {
+            // Storage may be disabled in sandboxed contexts; DOM still updates.
+          }
+          applyColorPref(next);
+          return;
+        }
+        const heroTab = target.closest<HTMLElement>("[data-hero-tab]");
+        if (heroTab) {
+          const group = heroTab.closest("[data-hero-tabs-root]");
+          const tabId = heroTab.getAttribute("data-hero-tab");
+          if (group && tabId) {
+            group
+              .querySelectorAll<HTMLElement>("[data-hero-tab]")
+              .forEach((btn) => {
+                btn.setAttribute(
+                  "aria-selected",
+                  btn.getAttribute("data-hero-tab") === tabId
+                    ? "true"
+                    : "false",
+                );
+              });
+            group
+              .querySelectorAll<HTMLElement>("[data-hero-panel]")
+              .forEach((panel) => {
+                panel.hidden = panel.getAttribute("data-hero-panel") !== tabId;
+              });
+          }
+          return;
+        }
+        const copyTextBtn = target.closest<HTMLElement>("[data-copy-text]");
+        if (copyTextBtn) {
+          const value = copyTextBtn.getAttribute("data-copy-text") ?? "";
+          navigator.clipboard?.writeText(value).catch(() => {});
+          const prevLabel = copyTextBtn.textContent ?? "复制";
+          copyTextBtn.classList.add("copied");
+          copyTextBtn.textContent = "已复制";
+          window.setTimeout(() => {
+            copyTextBtn.classList.remove("copied");
+            copyTextBtn.textContent = prevLabel;
+          }, 1500);
+          return;
+        }
         const drawerOpen = target.closest("[data-drawer-open]");
         if (drawerOpen) {
           openLayer(
@@ -368,8 +716,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         if (copy) {
           const code = copy.closest(".kdoc-code")?.querySelector("code");
           if (code) {
-            // Headless/permission-denied environments reject the write; the
-            // button feedback is the visible contract and must stay calm.
             navigator.clipboard
               ?.writeText(code.textContent ?? "")
               .catch(() => {});
@@ -399,6 +745,30 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         }
       });
 
+      // P3-T041 reading interactions (ADR-058 §D6.2–D6.4). Each one is a
+      // progressive enhancement of markup that is already on the page.
+      const quickSearchConfigElement =
+        document.querySelector<HTMLScriptElement>("[data-quick-search-config]");
+      let quickSearchConfig: QuickSearchConfig | null = null;
+      try {
+        quickSearchConfig = JSON.parse(
+          quickSearchConfigElement?.textContent ?? "null",
+        );
+      } catch {
+        quickSearchConfig = null;
+      }
+      if (quickSearchConfig) {
+        // A same-document anchor chosen in the palette is revealed exactly like
+        // a followed `#blockId` link.
+        mountQuickSearch(document, quickSearchConfig, {
+          reveal: revealKdocAnchor,
+        });
+      }
+      mountNavToggles(document, navCollapseStorageKey(scope));
+      mountScrollspy(document);
+      mountHeadingAnchors(document);
+      mountLightbox(document);
+
       const configElement = document.querySelector<HTMLScriptElement>(
         "[data-reader-analytics-config]",
       );
@@ -425,13 +795,6 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
             )),
           sessionStore,
         });
-        // PV counts one successful page load. The request is fire-and-forget
-        // and never blocks or alters the reader page on failure. The route is
-        // the Site-internal manifest route, so a mount-prefixed deployment
-        // still reports the same reader route as a root deployment. The
-        // embedded payload is JSON, so the string must be parsed before it is
-        // reported (raw text would carry the JSON quotes and fail Core's
-        // route validation with 400).
         const routeElement = document.querySelector<HTMLScriptElement>(
           "[data-reader-route]",
         );

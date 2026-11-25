@@ -272,6 +272,12 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 	entries := make([]navEntry, 0, 16)
 	var walk func(list []coreapi.SiteNavigationNode, depth int) bool
 	walk = func(list []coreapi.SiteNavigationNode, depth int) bool {
+		if len(list) == 0 {
+			// An absent or empty child list carries no node, so the depth
+			// bound only applies to real entries; without this guard a leaf
+			// at maxNavigationDepth would fail through its empty walk.
+			return true
+		}
 		if depth > maxNavigationDepth || len(entries)+len(list) > maxNavigationNodes {
 			return false
 		}

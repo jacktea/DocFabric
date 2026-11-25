@@ -363,7 +363,7 @@ export function SitePublicationTab({
     <div className="space-y-5">
       <Section
         title="发布记录"
-        description="从当前草稿配置与精确已批准修订生成不可变 Publication 快照。生成不激活；选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。"
+        description="从当前草稿配置与精确已批准修订生成不可变的发布版本快照。生成不激活；选择快照后可构建候选制品，核对结果后显式激活，或在排队前选择无告警自动激活。"
         actions={
           <>
             <Button
@@ -441,7 +441,7 @@ export function SitePublicationTab({
                 </div>
               ) : (
                 <p className="text-sm font-semibold text-foreground">
-                  尚无激活的 Publication
+                  尚无激活的发布版本
                 </p>
               )}
               {activeSnapshot && (
@@ -768,7 +768,7 @@ export function SitePublicationTab({
                     <DialogTitle>确认生成发布快照</DialogTitle>
                     <DialogDescription>
                       将按当前来源、导航、主题与语言策略冻结一份不可变
-                      Publication，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
+                      发布版本，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
                       {activePublication ? (
                         <CopyableId
                           value={activePublication}

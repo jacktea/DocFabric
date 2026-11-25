@@ -107,6 +107,35 @@ func TestValidateV3ValidAndFixtures(t *testing.T) {
 			t.Fatalf("fixture %s with productVersion was accepted by ValidateV3", name)
 		}
 	}
+
+	var validAppearance map[string]any
+	if err := json.Unmarshal(readFixture("fixtures", "v3", "valid-appearance.json"), &validAppearance); err != nil {
+		t.Fatal(err)
+	}
+	appearanceFiles := map[string][]byte{
+		"faq/faq-1-r7.json": fixtureFaq,
+	}
+	validAppearance["faqs"].([]any)[0].(map[string]any)["payload"].(map[string]any)["sha256"] = sha256Hex(fixtureFaq)
+	if err := ValidateV3(encodeManifest(t, validAppearance), appearanceFiles); err != nil {
+		t.Fatalf("schema-v3 fixture valid-appearance.json rejected: %v", err)
+	}
+
+	for _, name := range []string{
+		"invalid-appearance-javascript-url.json",
+		"invalid-appearance-header-links-limit.json",
+		"invalid-appearance-missing-dark-token.json",
+		"invalid-appearance-unknown-field.json",
+		"invalid-appearance-dangling-asset.json",
+	} {
+		var bad map[string]any
+		if err := json.Unmarshal(readFixture("fixtures", "v3", name), &bad); err != nil {
+			t.Fatal(err)
+		}
+		bad["faqs"].([]any)[0].(map[string]any)["payload"].(map[string]any)["sha256"] = sha256Hex(fixtureFaq)
+		if err := ValidateV3(encodeManifest(t, bad), appearanceFiles); err == nil {
+			t.Fatalf("fixture %s was accepted by ValidateV3", name)
+		}
+	}
 }
 
 func TestValidateV3RejectsInvalidCases(t *testing.T) {

@@ -1,0 +1,27 @@
+{
+  "passes": [
+    "opened Site Theme & Templates tab via siteTab=theme deep link",
+    "developer-portal card switches live preview and reveals CLI command input",
+    "AssetPickerModal binds project PNG image to Logo slot",
+    "dark-mode brandPrimary WCAG AA adaptation hint visible",
+    "saved template, appearance, logo and overrides via PUT /theme",
+    "persisted template, subtitle, overrides and Logo survive reload",
+    "template switch with overrides > 0 supports Retain and Reset choices",
+    "412 conflict preserves local draft inputs and reloads after confirmation",
+    "axe 0 critical/serious — 1440x900 Theme & Templates (light preview) (total=0)",
+    "no horizontal overflow — 1440x900 Theme & Templates (light preview)",
+    "axe 0 critical/serious — 1440x900 Theme & Templates (dark preview) (total=0)",
+    "axe 0 critical/serious — 390x844 Theme & Templates (total=0)",
+    "no horizontal overflow — 390x844 Theme & Templates",
+    "axe 0 critical/serious — 1440x900 Settings (no naked themePreset input) (total=0)",
+    "Settings tab removes naked themePreset input and links to Theme & Templates",
+    "axe 0 critical/serious — 1440x900 PreviewReader collapsible tree + highlight (total=0)",
+    "PreviewReader renders syntax highlight tokens and collapsible folder/parent-doc tree",
+    "archived project/site disables all Theme & Templates controls"
+  ],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P3-T042/01-theme-tab-desktop-light.png",
+    "docs/issues/evidence/screenshots/P3-T042/02-theme-tab-desktop-dark.png",
+    "docs/issues/evidence/screenshots/P3-T042/03-theme-tab-mobile-390.png"
+  ]
+}

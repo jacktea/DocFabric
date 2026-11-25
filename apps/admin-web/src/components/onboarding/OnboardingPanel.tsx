@@ -347,7 +347,7 @@ export function OnboardingPanel({
           footer={
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               创建站点不会自动发布。配置来源、导航与主题后，先预览校验，再构建
-              Publication 并显式激活；激活结果在站点管理中明确可见。
+              发布版本并显式激活；激活结果在站点管理中明确可见。
             </p>
           }
         >

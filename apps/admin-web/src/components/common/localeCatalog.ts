@@ -1,6 +1,9 @@
 /**
- * 控制台统一的 BCP-47 语言预设目录（2026-11-23）：文档「添加语言变体」与
- * FAQ「添加语言变体」共用同一份来源，避免两个弹窗各自维护一套语言列表。
+ * 控制台统一的 BCP-47 语言预设目录：文档/FAQ「添加语言变体」弹窗与站点
+ * 「默认语言 / 启用语言」共用同一份来源，避免各入口各自维护一套语言列表。
+ * 2026-11-25 用户直报：语种词表属于全局/组织级维护，站点与编校入口不再提供
+ * 「自定义语言」自由新增；预设之外的存量值仍按原样展示与管理，组织级词表维护
+ * 待单独规划。
  */
 export const LOCALE_PRESETS = [
   { value: "zh-CN", label: "简体中文 (zh-CN)" },
@@ -11,6 +14,3 @@ export const LOCALE_PRESETS = [
   { value: "de-DE", label: "Deutsch (de-DE)" },
   { value: "es-ES", label: "Español (es-ES)" },
 ] as const;
-
-/** 预设之外的“自定义语言标识”选项值（不是合法 Locale 本身）。 */
-export const CUSTOM_LOCALE_OPTION = "__custom__";

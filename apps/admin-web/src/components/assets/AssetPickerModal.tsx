@@ -52,6 +52,13 @@ interface AssetPickerModalProps {
   assetService?: AssetService;
   /** 图片（canInsertImage=true）或附件（PDF）筛选模式。 */
   mode: AssetPickerMode;
+  /** 允许同时筛选并选取 `image/x-icon`（用于站点 Favicon）。 */
+  allowIco?: boolean;
+  /** 可选自定义对话框标题与确认按钮文案（例如「选择站点 Logo」）。 */
+  title?: string;
+  confirmLabel?: string;
+  /** 用于 Logo / Favicon 等不保存引用级 AltText 覆写的场景。 */
+  hideAltText?: boolean;
   initialAssetId?: string;
   initialAltText?: string;
   /** ?demo=fixture keeps the T009 offline picker; default is real Core. */
@@ -60,10 +67,16 @@ interface AssetPickerModalProps {
   onClose: () => void;
 }
 
-function isEligible(mode: AssetPickerMode, version: CoreAssetVersionDetails) {
-  return mode === "image"
-    ? version.image.inspection.canInsertImage
-    : version.mediaType === "application/pdf";
+function isEligible(
+  mode: AssetPickerMode,
+  version: CoreAssetVersionDetails,
+  allowIco = false,
+) {
+  if (mode !== "image") return version.mediaType === "application/pdf";
+  return (
+    version.image.inspection.canInsertImage ||
+    (allowIco && version.mediaType === "image/x-icon")
+  );
 }
 
 export const AssetPickerModal: React.FC<AssetPickerModalProps> = (props) => (
@@ -77,6 +90,10 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   projectId,
   assetService,
   mode,
+  allowIco = false,
+  title,
+  confirmLabel,
+  hideAltText = false,
   initialAssetId,
   initialAltText,
   demo = false,
@@ -195,9 +212,11 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
+  const [icoOnly, setIcoOnly] = useState(false);
+
   // Project / 模式 / 搜索变化：回到第一页（第一渲染即不带旧游标）。
   const scopeKey = scope.kind === "folder" ? `folder:${scope.id}` : scope.kind;
-  const queryKey = `${projectId}|${mode}|${search}|${scopeKey}`;
+  const queryKey = `${projectId}|${mode}|${allowIco && icoOnly ? "ico" : "std"}|${search}|${scopeKey}`;
   const [cursorScope, setCursorScope] = useState(queryKey);
   useEffect(() => {
     if (cursorScope === queryKey) return;
@@ -210,7 +229,9 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     () => ({
       q: search.trim() || undefined,
       ...(mode === "image"
-        ? { canInsertImage: true as const }
+        ? allowIco && icoOnly
+          ? { mediaType: "image/x-icon" }
+          : { canInsertImage: true as const }
         : { mediaType: "application/pdf" }),
       folderId: scope.kind === "folder" ? scope.id : undefined,
       scope: scope.kind === "ungrouped" ? ("ungrouped" as const) : undefined,
@@ -219,7 +240,17 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       cursor: cursorScope === queryKey ? cursorStack[pageIndex] : undefined,
       limit: PICKER_PAGE_SIZE,
     }),
-    [mode, search, scope, cursorStack, pageIndex, cursorScope, queryKey],
+    [
+      mode,
+      allowIco,
+      icoOnly,
+      search,
+      scope,
+      cursorStack,
+      pageIndex,
+      cursorScope,
+      queryKey,
+    ],
   );
   const paramsRef = useRef(queryParams);
   paramsRef.current = queryParams;
@@ -273,7 +304,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         if (
           signal.aborted ||
           selectionTouched.current ||
-          !isEligible(mode, version)
+          !isEligible(mode, version, allowIco)
         )
           return;
         setSelected({
@@ -297,7 +328,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       }
     })();
     return () => controller.abort();
-  }, [initialAssetId, projectId, mode, service]);
+  }, [initialAssetId, projectId, mode, allowIco, service]);
 
   const handleSelectAsset = (asset: AssetQueryItem) => {
     selectionTouched.current = true;
@@ -344,11 +375,11 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
       }
       const details = await service.getAssetVersion(assetId, version, signal);
       if (signal.aborted) return;
-      if (!isEligible(mode, details)) {
+      if (!isEligible(mode, details, allowIco)) {
         setSelectionGone(true);
         setConfirmError(
           mode === "image"
-            ? "选中的版本已不可插入图片，请重新选择。"
+            ? "选中的版本已不可用于图片外观，请重新选择。"
             : "选中的版本不是 PDF 附件，请重新选择。",
         );
         return;
@@ -409,13 +440,15 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
               size={18}
               className="text-primary"
             />
-            <span className="truncate">从项目素材库插入{modeLabel}</span>
+            <span className="truncate">
+              {title ?? `从项目素材库插入${modeLabel}`}
+            </span>
           </DialogTitle>
         </DialogHeader>
 
         {/* 文件夹定位与搜索：选择器只浏览与搜索，整理动作留在素材库。 */}
         <div className="px-6 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2 text-xs bg-secondary/30 shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground shrink-0">范围</span>
             <div className="w-52">
               <SelectControl
@@ -446,6 +479,17 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                 ]}
               />
             </div>
+            {allowIco && mode === "image" && (
+              <Button
+                type="button"
+                size="xs"
+                variant={icoOnly ? "secondary" : "outline"}
+                aria-pressed={icoOnly}
+                onClick={() => setIcoOnly((prev) => !prev)}
+              >
+                仅 .ico 图标
+              </Button>
+            )}
             <span className="text-muted-foreground truncate">
               {scope.kind === "all"
                 ? `当前目录 ${items.length} 项`
@@ -660,36 +704,38 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
 
         {/* AltText override & selected asset summary */}
         <div className="px-6 py-3 bg-secondary/20 border-t border-border space-y-2.5 shrink-0">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground font-medium shrink-0">
-              已配 Alt:
-            </span>
-            <input
-              type="text"
-              aria-label="已配 Alt"
-              className="flex-1 h-8 px-2.5 text-xs bg-surface border border-input rounded-lg outline-none focus:border-ring"
-              placeholder={
-                selected
-                  ? `默认: “${selected.defaultAltText || "无"}”`
-                  : "留空为默认"
-              }
-              value={altText ?? selected?.defaultAltText ?? ""}
-              disabled={confirming}
-              onChange={(e) => setAltText(e.target.value)}
-            />
-            {altText !== undefined && (
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto shrink-0 p-0"
+          {!hideAltText && (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-muted-foreground font-medium shrink-0">
+                已配 Alt:
+              </span>
+              <input
+                type="text"
+                aria-label="已配 Alt"
+                className="flex-1 h-8 px-2.5 text-xs bg-surface border border-input rounded-lg outline-none focus:border-ring"
+                placeholder={
+                  selected
+                    ? `默认: “${selected.defaultAltText || "无"}”`
+                    : "留空为默认"
+                }
+                value={altText ?? selected?.defaultAltText ?? ""}
                 disabled={confirming}
-                onClick={() => setAltText(undefined)}
-              >
-                恢复默认
-              </Button>
-            )}
-          </div>
+                onChange={(e) => setAltText(e.target.value)}
+              />
+              {altText !== undefined && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto shrink-0 p-0"
+                  disabled={confirming}
+                  onClick={() => setAltText(undefined)}
+                >
+                  恢复默认
+                </Button>
+              )}
+            </div>
+          )}
 
           {confirmError && (
             <p className="text-xs text-destructive" role="alert">
@@ -762,9 +808,11 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
 
         <DialogFooter className="sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            {altText !== undefined
-              ? "当前为节点独立覆写，不会修改素材库元数据"
-              : "继承素材库默认 AltText，节点不保存独立副本"}
+            {hideAltText
+              ? "选择项目素材库中的安全图片，构建快照时将冻结当前精确版本"
+              : altText !== undefined
+                ? "当前为节点独立覆写，不会修改素材库元数据"
+                : "继承素材库默认 AltText，节点不保存独立副本"}
           </p>
           <div className="flex items-center justify-end gap-2">
             <Button
@@ -782,7 +830,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             >
               <ConsoleIcon name="add" size={16} />
               <span>
-                {mode === "image" ? "插入图片" : "插入附件"}
+                {confirmLabel ?? (mode === "image" ? "插入图片" : "插入附件")}
                 {confirming ? "…" : ""}
               </span>
             </Button>

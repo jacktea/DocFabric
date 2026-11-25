@@ -1216,7 +1216,9 @@ try {
     const reference = page.locator(".kdoc-ref-card");
     await reference.waitFor();
     assert.ok(
-      (await page.locator(".locale-switcher .locale-link").count()) >= 2,
+      (await page
+        .locator(".locale-switcher [data-locale-select] option")
+        .count()) >= 2,
       "locale switcher lists enabled locales",
     );
     const toc = page.locator(".sidebar-right.toc-aside .toc-list a");

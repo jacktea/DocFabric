@@ -200,6 +200,306 @@
         }
       }
     },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[A-Fa-f0-9]{6}$"
+    },
+    "themeTokenSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brandPrimary",
+        "pageBackground",
+        "bodyText",
+        "bodyLink",
+        "sidebarBackground",
+        "mutedText",
+        "borderDivider",
+        "containerBackground"
+      ],
+      "properties": {
+        "brandPrimary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "pageBackground": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bodyText": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bodyLink": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "sidebarBackground": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "mutedText": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "borderDivider": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "containerBackground": {
+          "$ref": "#/$defs/hexColor"
+        }
+      }
+    },
+    "themeAppearanceUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^(?:/$|/[^/\\s\u0000-\u001f\u007f<>\"\\\\][^\\s\u0000-\u001f\u007f<>\"\\\\]*|https?://[^\\s\u0000-\u001f\u007f<>\"\\\\]+)$"
+    },
+    "themeAppearanceLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "url"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "url": {
+          "$ref": "#/$defs/themeAppearanceUrl"
+        }
+      }
+    },
+    "themeAppearanceAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId", "version", "resourcePath"],
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/revision"
+        },
+        "resourcePath": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.[A-Za-z0-9]+$"
+        }
+      }
+    },
+    "themeAppearanceAnnouncement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "text"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "linkLabel": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linkUrl": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "themeAppearanceHero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subtitle": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 240
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cliCommand": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quickTopics": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/themeAppearanceLink"
+          }
+        }
+      }
+    },
+    "themeAppearanceFooterColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "links"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/themeAppearanceLink"
+          }
+        }
+      }
+    },
+    "themeAppearanceFooter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "copyright": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/themeAppearanceFooterColumn"
+          }
+        }
+      }
+    },
+    "themeAppearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colorMode", "homeMode", "contentWidth"],
+      "properties": {
+        "colorMode": {
+          "enum": ["light", "dark", "system"]
+        },
+        "homeMode": {
+          "enum": ["portal", "first-doc"]
+        },
+        "contentWidth": {
+          "enum": ["standard", "wide"]
+        },
+        "brandSubtitle": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "logo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceAsset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "darkLogo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceAsset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "favicon": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceAsset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "announcement": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceAnnouncement"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hero": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceHero"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headerLinks": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/themeAppearanceLink"
+          }
+        },
+        "footer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/themeAppearanceFooter"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "theme": {
       "type": "object",
       "additionalProperties": false,
@@ -208,6 +508,12 @@
         "name": {
           "type": "string",
           "minLength": 1
+        },
+        "presetKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
         },
         "tokens": {
           "type": "object",
@@ -235,6 +541,12 @@
               "enum": ["system-sans", "system-serif", "monospace"]
             }
           }
+        },
+        "darkTokens": {
+          "$ref": "#/$defs/themeTokenSet"
+        },
+        "appearance": {
+          "$ref": "#/$defs/themeAppearance"
         }
       }
     },

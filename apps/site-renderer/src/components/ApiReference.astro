@@ -1,4 +1,5 @@
 ---
+import { highlightCode } from "@docfabric/kdoc-renderer";
 import type {
   ApiContractOperation,
   ApiContractSchema,
@@ -90,6 +91,11 @@ const schemaSearchText = (schema: ApiContractSchema) =>
   ].join(" ");
 const siteName = manifest.site.name;
 const rootSecurity = contract.security;
+const sampleHighlightLang = (id: string): string => {
+  if (id === "curl") return "bash";
+  if (id === "javascript") return "js";
+  return id;
+};
 ---
 
 <section
@@ -665,7 +671,7 @@ const rootSecurity = contract.security;
                                   {example ? (
                                     <figure class="api-example">
                                       <figcaption>响应示例</figcaption>
-                                      <pre><code>{example}</code></pre>
+                                      <pre><code set:html={highlightCode(example, "json")} /></pre>
                                     </figure>
                                   ) : (
                                     <p class="api-note">
@@ -711,7 +717,7 @@ const rootSecurity = contract.security;
                         class="api-code"
                         data-api-code={sample.id}
                         hidden={index !== 0}
-                      ><code>{sample.code}</code></pre>)}
+                      ><code set:html={highlightCode(sample.code, sampleHighlightLang(sample.id))} /></pre>)}
                       <div class="api-code-notes">
                         {notes.map((note) => (
                           <p class="api-note">{note}</p>
@@ -726,7 +732,7 @@ const rootSecurity = contract.security;
                             <span class="api-primary-label">响应示例</span>
                           </div>
                           {example ? (
-                            <pre class="api-primary-code"><code>{example}</code></pre>
+                            <pre class="api-primary-code"><code set:html={highlightCode(example, "json")} /></pre>
                           ) : (
                             <p class="api-note">
                               该成功响应无 JSON 正文；示例只读取状态码。

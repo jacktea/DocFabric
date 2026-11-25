@@ -108,14 +108,13 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ## P3-E10
 
-### 站点模板体系、受控外观与读者端阅读体验升级（2026-11-24，已立项）
+### 站点模板体系、受控外观与读者端阅读体验升级（2026-11-24～2026-11-25，已收口）
 
 [ADR-058](../../adr/ADR-058-site-templates-appearance-and-reader-ux.md) · [功能规格](../../design/site-templates-spec.md) · [实施计划](../../plans/site-templates-plan.md) · [视觉样板](../../design/site-templates-prototype/) · [首项交接](../handoffs/P3-T038-next-session.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
 
-- [P3-T038](P3-T038.md)：站点模板与外观契约收口（OpenAPI `0.81.0` / Publication V3 可选 `theme.appearance` & `darkTokens` / 5 套双模式预设目录 / 前向迁移 `0061`），**Ready**（未认领）
-- [P3-T039](P3-T039.md)：Core 5 套模板色板、受控外观服务、素材冻结与 Publication V3 写入，**Planned**（依赖 `P3-T038`）
-- [P3-T040](P3-T040.md)：共享渲染器双模式代码高亮与 `site-renderer` 5 套模板布局重构（明暗三态、外观消费、动态导航与降级态、独立 FAQ 页），**Planned**（依赖 `P3-T038`）
-- [P3-T041](P3-T041.md)：读者端交互增强（可折叠文档树〔Folder 仅折叠 / 父文档可打开可折叠〕、`Cmd/Ctrl+K` 同源检索弹层、TOC Scrollspy + `#` 锚点复制、图片 Lightbox），**Planned**（依赖 `P3-T040`）
-- [P3-T042](P3-T042.md)：管理端「主题与模板」统一配置体验、动态模板预览与设置页清理，**Planned**（依赖 `P3-T039`、`P3-T040`）
-- [P3-T043](P3-T043.md)：站点模板与阅读体验真实栈全链路联合验收与 `0060→0061` 升级演练，**Planned**（依赖 `P3-T039`、`P3-T040`、`P3-T041`、`P3-T042`）
-
+- [P3-T038](P3-T038.md)：站点模板与外观契约收口（OpenAPI `0.81.0` / Publication V3 可选 `theme.appearance` & `darkTokens` / 5 套双模式预设目录 / 前向迁移 `0061`），**Done / `self_review_passed`**（自审；证据 [P3-T038](../evidence/P3-T038.md)）
+- [P3-T039](P3-T039.md)：Core 5 套模板色板、受控外观服务、素材冻结与 Publication V3 写入，**Done / `self_review_passed`**（自审；证据 [P3-T039](../evidence/P3-T039.md)）
+- [P3-T040](P3-T040.md)：共享渲染器双模式代码高亮与 `site-renderer` 5 套模板布局重构（明暗三态、外观消费、动态导航与降级态、独立 FAQ 页），**Done / `self_review_passed`**（自审；已并入 `codex/site-templates-and-ux`；证据 [P3-T040](../evidence/P3-T040.md)）
+- [P3-T041](P3-T041.md)：读者端交互增强（可折叠文档树〔Folder 仅折叠 / 父文档可打开可折叠〕、`Cmd/Ctrl+K` 同源检索弹层、TOC Scrollspy + `#` 锚点复制、图片 Lightbox），**Done / `self_review_passed`**（自审；已并入 `codex/site-templates-and-ux`；证据 [P3-T041](../evidence/P3-T041.md)）
+- [P3-T042](P3-T042.md)：管理端「主题与模板」统一配置体验、动态模板预览与设置页清理，**Done / `self_review_passed`**（自审；证据 [P3-T042](../evidence/P3-T042.md)）
+- [P3-T043](P3-T043.md)：站点模板与阅读体验真实栈全链路联合验收与 `0060→0061` 升级演练，**Done / `self_review_passed`**（自审；证据 [P3-T043](../evidence/P3-T043.md)）：隔离 PG 双库（空库 `0001..0061` + `0060→0061` 存量演练库含历史 V1/V2/旧 V3 已激活制品）+ 真实 Core/Worker + 单多站点 Renderer 不重启 + 生产 Admin + Chromium，**204 PASS / 0 fail / 0 unverified 连续两轮全绿**（报告 [P3-T043-e2e-report.json](../evidence/P3-T043-e2e-report.json)）；覆盖升级无损（manifest/site_theme/审计逐字节）、`V3→V2→V1→V3` 回滚复用制品、Logo v2 冻结不追写、Admin 端到端（保留/重置弹窗、412 保留输入、归档 409）、5 模板 × 明暗 × 1440/390 × 四页面 **80 组合零溢出 + axe 0**、四项阅读交互、受限站零泄露；联合验收暴露并修复站点导航 API 拒绝合法最大深度树的真实缺陷（`validateSiteNavigation` walk 空列表守卫 + 回归用例）与 4 处读者端 AA 对比度缺陷（`--reader-brand-strong` / `--reader-brand-on-solid`）。`P3-E10` 六项全部完成，批次收口。

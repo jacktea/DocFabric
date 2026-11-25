@@ -984,7 +984,9 @@ try {
   // Locale fallback: fr target has no approved FAQ translation, so the pinned
   // fallback entries must say "未翻译" and never look translated.
   await page.goto(siteUrl + faqIndex, { waitUntil: "domcontentloaded" });
-  await page.locator(".locale-switcher a", { hasText: "fr" }).click();
+  await page
+    .locator(".locale-switcher [data-locale-select]")
+    .selectOption({ label: "fr" });
   await page.waitForLoadState("domcontentloaded");
   assert.equal(new URL(page.url()).pathname, faqIndex.replace("/en/", "/fr/"));
   await page.locator("[data-test=faq-list]").waitFor();

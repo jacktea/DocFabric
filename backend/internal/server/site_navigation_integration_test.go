@@ -284,6 +284,33 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		if count("SELECT count(*) FROM outbox_events WHERE project_id='nvp' AND payload::text LIKE '%NavCenter%'") != 0 {
 			t.Fatal("event leaked site or navigation text")
 		}
+		// P3-T043 regression: a manual leaf at the maximum depth carrying an
+		// explicit empty children array must pass the same bound the SQL
+		// trigger enforces (the walk used to fail through its empty
+		// depth+1 recursion).
+		deep4 := request("PUT", path+"/navigation", "nvown", nav(
+			group("g4", "文档", "/docs4",
+				nestedPage("p4", "指南", "/docs4/guide", "nd4",
+					nestedPage("p5", "子指南", "/docs4/sub", "nd2",
+						page("p6", "孙页", "/docs4/leaf", "nd6"))),
+			),
+		), tag(replaced))
+		want(deep4, 200, "")
+		if count("SELECT count(*) FROM core_change_audit WHERE project_id='nvp'") != before+2 {
+			t.Fatal("the depth-4 replacement must be accepted and audited")
+		}
+		// Restore the replaced tree so the downstream resolution subtests
+		// observe the same navigation as before this regression case.
+		restore := request("PUT", path+"/navigation", "nvown", nav(
+			group("g1", "文档", "/docs",
+				nestedPage("p1", "指南", "/docs/guide", "nd4",
+					page("p2", "草稿", "/docs/draft", "nd2")),
+				subtreeNode("c1", "集合", "/docs/col", "nvsp1", "nvcA"),
+			),
+			subtreeNode("c2", "外部", "/col-c", "nvsp1", "nvcB"),
+			page("p3", "六", "/six", "nd6"),
+		), tag(deep4))
+		want(restore, 200, "")
 	})
 
 	t.Run("resolution_generated_children_funnel_and_conflicts", func(t *testing.T) {

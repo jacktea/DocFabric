@@ -42,6 +42,7 @@ const guards = [
   "site_source_scope",
   "site_navigation_shape",
   "site_theme_shape",
+  "site_appearance_shape",
   "publications_immutable",
   "publications_snapshot_no_monotonic_insert",
   "site_preview_scope",
@@ -439,6 +440,83 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
       false,
     ),
     /overrides are an object/,
+  );
+  // P3-T038: 0061 controlled site_theme.appearance shape guards while keeping
+  // core_site_theme_shape() 8-token checks intact.
+  assert.equal(
+    query(
+      db,
+      `SELECT appearance = '{}'::jsonb FROM site_theme WHERE site_id='site_a';`,
+    ),
+    "t",
+  );
+  query(
+    db,
+    `UPDATE site_theme SET appearance='{
+      "colorMode":"system",
+      "homeMode":"portal",
+      "contentWidth":"wide",
+      "brandSubtitle":"帮助中心",
+      "logoAssetId":"asset",
+      "darkLogoAssetId":null,
+      "faviconAssetId":"asset",
+      "announcement":{"enabled":true,"text":"Welcome","linkLabel":"Read","linkUrl":"/en/docs"},
+      "hero":{"title":"Docs","subtitle":"Guides","cliCommand":"npx docfabric","quickTopics":[{"label":"Start","url":"https://docs.example.test/start"}]},
+      "headerLinks":[{"label":"Home","url":"/"},{"label":"API","url":"/en/api"}],
+      "footer":{"copyright":"© 2026","columns":[{"title":"Docs","links":[{"label":"Guide","url":"/en/guide"}]}]}
+    }'::jsonb WHERE site_id='site_a';`,
+  );
+  for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+    [
+      `UPDATE site_theme SET appearance='[]'::jsonb WHERE site_id='site_a'`,
+      /appearance is an object/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"customCss":"body{}"}'::jsonb WHERE site_id='site_a'`,
+      /closed set/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"colorMode":"neon"}'::jsonb WHERE site_id='site_a'`,
+      /Invalid Site appearance colorMode/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"homeMode":"grid"}'::jsonb WHERE site_id='site_a'`,
+      /Invalid Site appearance homeMode/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"contentWidth":"full"}'::jsonb WHERE site_id='site_a'`,
+      /Invalid Site appearance contentWidth/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"headerLinks":[{"label":"A","url":"javascript:alert(1)"}]}'::jsonb WHERE site_id='site_a'`,
+      /safe relative or http\(s\) URL/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"announcement":{"enabled":true,"text":"Hi","linkUrl":"//evil.example/x"}}'::jsonb WHERE site_id='site_a'`,
+      /safe URL/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"headerLinks":[{"label":"1","url":"/1"},{"label":"2","url":"/2"},{"label":"3","url":"/3"},{"label":"4","url":"/4"},{"label":"5","url":"/5"},{"label":"6","url":"/6"}]}'::jsonb WHERE site_id='site_a'`,
+      /exceeds maximum length of 5/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"hero":{"quickTopics":[{"label":"1","url":"/1"},{"label":"2","url":"/2"},{"label":"3","url":"/3"},{"label":"4","url":"/4"},{"label":"5","url":"/5"},{"label":"6","url":"/6"},{"label":"7","url":"/7"}]}}'::jsonb WHERE site_id='site_a'`,
+      /exceeds maximum length of 6/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"footer":{"columns":[{"title":"C1","links":[]},{"title":"C2","links":[]},{"title":"C3","links":[]}]}}'::jsonb WHERE site_id='site_a'`,
+      /exceeds maximum length of 2/,
+    ],
+    [
+      `UPDATE site_theme SET appearance='{"headerLinks":null}'::jsonb WHERE site_id='site_a'`,
+      /must be an array/,
+    ],
+  ])) {
+    assert.match(query(db, sql, false), err);
+  }
+  query(
+    db,
+    `UPDATE site_theme SET appearance='{}'::jsonb WHERE site_id='site_a';`,
   );
   // P3-T005 publication snapshot guards: write-once rows — trusted direct SQL
   // included — with object-typed manifest/theme/summary payloads.

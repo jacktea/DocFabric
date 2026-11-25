@@ -114,9 +114,10 @@ test("Reader Layout, Branding & Navigation Invariants", () => {
     "Must render user guide link",
   );
 
-  // Active page indicator
+  // Active page indicator (P3-T041: the tree link is `nav-link` and also
+  // carries aria-current, ADR-058 §D6.1).
   assert.ok(
-    gsHtml.includes('class="active"'),
+    gsHtml.includes('class="nav-link active" aria-current="page"'),
     "Must mark active page in navigation",
   );
 

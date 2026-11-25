@@ -469,16 +469,12 @@ function SitePreviewSession({
               <span>仅限授权账号查看 · 当前线上发布</span>
               <CopyableId
                 value={site.value.currentPublicationId}
-                label="当前线上快照 ID"
-                prefix={
-                  site.value.currentSnapshotNo
-                    ? formatSnapshotPrefix(site.value.currentSnapshotNo)
-                    : undefined
-                }
+                label="发布版本 ID"
+                display={formatSnapshotPrefix(site.value.currentSnapshotNo)}
               />
             </span>
           ) : (
-            "仅限授权账号查看 · 尚无当前 Publication"
+            "仅限授权账号查看 · 尚无当前发布版本"
           )
         }
         actions={
@@ -660,6 +656,10 @@ function SitePreviewSession({
                       backgroundColor:
                         preview.snapshot.effectiveTheme.pageBackground,
                       color: preview.snapshot.effectiveTheme.bodyText,
+                      "--preview-page":
+                        preview.snapshot.effectiveTheme.pageBackground,
+                      "--preview-text":
+                        preview.snapshot.effectiveTheme.bodyText,
                       "--preview-link":
                         preview.snapshot.effectiveTheme.bodyLink,
                       "--preview-sidebar":

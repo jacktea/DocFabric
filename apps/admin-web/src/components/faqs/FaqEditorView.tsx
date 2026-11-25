@@ -84,10 +84,7 @@ import {
 import { CategoryManagerDialog, FaqStateChip } from "./FaqManagementView.tsx";
 import { AUDIENCE_LABELS } from "../sites/siteAccess.ts";
 import { sortCategoriesForDisplay } from "./faqList.ts";
-import {
-  CUSTOM_LOCALE_OPTION,
-  LOCALE_PRESETS,
-} from "../common/localeCatalog.ts";
+import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
 import "@docfabric/kdoc-editor/styles.css";
 
@@ -2049,27 +2046,27 @@ const AddLocaleDialog: React.FC<{
 }) => {
   const existing = new Set(existingLocales.map((l) => l.toLowerCase()));
   const presetAvailable = (value: string) => !existing.has(value.toLowerCase());
+  // 2026-11-25 用户直报：不再提供「自定义语言」新增入口；预设之外的存量语言
+  // 只在深链指定时作为单个候选项出现。
+  const requestedExtra =
+    initialTargetLocale &&
+    !LOCALE_PRESETS.some((p) => p.value === initialTargetLocale)
+      ? initialTargetLocale
+      : null;
   const defaultPreset = (() => {
     if (initialTargetLocale && presetAvailable(initialTargetLocale)) {
-      return LOCALE_PRESETS.some((p) => p.value === initialTargetLocale)
-        ? initialTargetLocale
-        : CUSTOM_LOCALE_OPTION;
+      return initialTargetLocale;
     }
     return (
       LOCALE_PRESETS.find((p) => presetAvailable(p.value))?.value ??
-      CUSTOM_LOCALE_OPTION
+      requestedExtra ??
+      LOCALE_PRESETS[0].value
     );
   })();
   const [preset, setPreset] = useState(defaultPreset);
-  const [customLocale, setCustomLocale] = useState(
-    defaultPreset === CUSTOM_LOCALE_OPTION && initialTargetLocale
-      ? initialTargetLocale
-      : "",
-  );
   const [question, setQuestion] = useState("");
   const [firstParagraph, setFirstParagraph] = useState("");
-  const targetLocale =
-    preset === CUSTOM_LOCALE_OPTION ? customLocale.trim() : preset;
+  const targetLocale = preset;
   const localeValid = new RegExp(`^${localePattern}$`).test(targetLocale);
   const localeExists = existing.has(targetLocale.toLowerCase());
   const valid =
@@ -2125,26 +2122,14 @@ const AddLocaleDialog: React.FC<{
                 </SelectItem>
               );
             })}
-            <SelectItem value={CUSTOM_LOCALE_OPTION}>
-              其他自定义语言标识…
-            </SelectItem>
+            {requestedExtra && (
+              <SelectItem value={requestedExtra}>
+                {requestedExtra}（自定义）
+              </SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
-      {preset === CUSTOM_LOCALE_OPTION && (
-        <div className="space-y-1.5">
-          <Label htmlFor="faq-add-locale-custom">自定义 BCP-47 语言代码</Label>
-          <Input
-            id="faq-add-locale-custom"
-            type="text"
-            aria-label="自定义语言代码"
-            placeholder="例如：zh-TW、pt-BR、vi-VN"
-            value={customLocale}
-            disabled={busy}
-            onChange={(e) => setCustomLocale(e.target.value)}
-          />
-        </div>
-      )}
       {targetLocale && !localeValid && (
         <p role="alert" className="text-xs text-destructive-surface-foreground">
           请输入合法的 BCP-47 语言标识（例如 en-US、ja-JP）。

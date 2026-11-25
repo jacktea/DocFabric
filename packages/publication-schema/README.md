@@ -129,3 +129,12 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 - **FAQ Payload V3**（[faq-payload-v3.schema.json](faq-payload-v3.schema.json)）：`schema: "faq-payload", version: 3`，完整继承 V1 FAQ payload 结构并**彻底移除 `applicableProductVersionIds`**；直接跳过 `version: 2` 以与 Publication V3 版本号对齐并规避历史上已退役的 ADR-049 跨站 `faq-payload v2` 外层封套。
 - **V1/V2/V3 读写矩阵**：新构建写入唯一使用 Publication V3 + FAQ Payload V3；只读消费与回滚路径接受 `Publication version ∈ {1, 2, 3}`（`version == 3` 绑定 `faq-payload v3`，`version ∈ {1, 2}` 绑定 `faq-payload v1`），对历史 V1/V2 残留的产品版本字段静默忽略。
 - **离线验证与 Fixtures**：[fixtures/v3/](fixtures/v3/) 覆盖 V3 合法 manifest 与携带 `productVersion`（`null` 及对象）反例；[fixtures/airplm/reader-v3.json](fixtures/airplm/reader-v3.json) 与 [fixtures/airplm/faq/airplm-faq-r1-en.json](fixtures/airplm/faq/airplm-faq-r1-en.json) 验证 V3 manifest + FAQ V3 payload + SHA-256 一致性。
+
+## Publication V3 站点模板与受控外观可选扩展（P3-T038 / ADR-058）
+
+按 [ADR-058](../../docs/adr/ADR-058-site-templates-appearance-and-reader-ux.md)，`schema: "publication", version: 3` 保持不变（不升级 V4），[schema.json](schema.json)（V1）、[schema-v2.json](schema-v2.json)（V2）与 FAQ Payload Schema 保持**逐字节不变**。仅在 [schema-v3.json](schema-v3.json) 的 `$defs.theme` 中新增三个**可选**属性：
+
+- `presetKey`：所选模板标识（与 `sites.draft.themePreset` 对齐）；
+- `darkTokens`：封闭 8 色深色有效令牌对象（`brandPrimary`、`pageBackground`、`bodyText`、`bodyLink`、`sidebarBackground`、`mutedText`、`borderDivider`、`containerBackground`，全部 8 键必填且为 6 位 hex 色值）；
+- `appearance`：封闭受控站点外观对象（`colorMode`、`homeMode`、`contentWidth`、`brandSubtitle`、已解析精确版本号的 `{ assetId, version, resourcePath }` 冻结 `logo`/`darkLogo`/`favicon` 引用、`announcement`、`hero`、`headerLinks`〔≤ 5〕、`footer`〔≤ 2 列 × ≤ 6 项〕），强制安全 URL 协议（仅允许 `/` 非 `//` 相对路径或 `http(s)://`）并由 [publication-contract.mjs](../../scripts/publication-contract.mjs) 校验外观资产引用必须在 `manifest.assets[]` 中解析到同一精确 `(assetId, version)` 与 `resourcePath`。
+- 不含上述可选字段的历史 V3 快照与历史 V1/V2 快照继续 100% 通过校验。[fixtures/v3/](fixtures/v3/) 新增 `valid-appearance.json` 与 5 条反例（`javascript:` URL、超限 `headerLinks`、`darkTokens` 缺键、未知额外字段、悬空资产版本引用）。

@@ -53,13 +53,66 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // and adds unified Space tree, duplicateDocument, and createDocumentVariant.
   // P2-T080 (0.80.0) retires ProjectVersion endpoints, schemas, fields, and
   // version_excluded/version_mismatch diagnostics.
+  // P3-T038 (0.81.0) additively extends ThemePreset, SiteTheme, ReplaceSiteTheme,
+  // SiteThemeResolution, and SiteThemeResolutionV2 with SiteAppearance & darkTokens.
   assert.equal(report.operations, 186);
-  assert.equal(report.cases, 597);
+  assert.equal(report.cases, 613);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    164,
+    174,
   );
+});
+
+test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.81.0");
+  for (const name of [
+    "SiteColorMode",
+    "SiteHomeMode",
+    "SiteContentWidth",
+    "SiteAppearance",
+    "SiteAppearanceAnnouncement",
+    "SiteAppearanceHero",
+    "SiteAppearanceLink",
+    "SiteAppearanceFooter",
+    "SiteAppearanceFooterColumn",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.deepEqual(api.components.schemas.SiteColorMode.enum, [
+    "light",
+    "dark",
+    "system",
+  ]);
+  assert.deepEqual(api.components.schemas.SiteHomeMode.enum, [
+    "portal",
+    "first-doc",
+  ]);
+  assert.deepEqual(api.components.schemas.SiteContentWidth.enum, [
+    "standard",
+    "wide",
+  ]);
+  const preset = api.components.schemas.ThemePreset;
+  assert.ok(preset.required.includes("tokens"));
+  for (const field of [
+    "lightTokens",
+    "darkTokens",
+    "recommendedHomeMode",
+    "recommendedWidth",
+    "description",
+  ]) {
+    assert.ok(preset.properties[field], `ThemePreset missing ${field}`);
+  }
+  const replaceReq = api.components.schemas.ReplaceSiteTheme;
+  assert.equal(replaceReq.minProperties, 1);
+  assert.equal(replaceReq.required, undefined);
+  for (const field of ["presetKey", "overrides", "appearance"]) {
+    assert.ok(
+      replaceReq.properties[field],
+      `ReplaceSiteTheme missing ${field}`,
+    );
+  }
 });
 
 test("0.80.0 retires all ProjectVersion operations, schemas, properties, and version_excluded", async () => {
@@ -94,7 +147,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.80.0");
+  assert.equal(api.info.version, "0.81.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -118,7 +171,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.80.0");
+  assert.equal(api.info.version, "0.81.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

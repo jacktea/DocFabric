@@ -13,9 +13,16 @@ import {
   siteEntryAddress,
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type CoreProjectMember,
+  type TeamService,
+} from "../../services/teamService.ts";
 
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
+import { themePresetLabel } from "./siteTheme.ts";
 import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
@@ -69,6 +76,11 @@ import {
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import {
+  LocaleChips,
+  LocaleSelect,
+  localeDisplayName,
+} from "../common/localeControls.tsx";
 
 const templates = [
   { id: "help-center", name: "Help Center" },
@@ -82,7 +94,7 @@ const SITE_TABS = [
   { id: "overview", label: "概览", icon: "space_dashboard" },
   { id: "sources", label: "内容来源", icon: "layers" },
   { id: "navigation", label: "导航", icon: "hub" },
-  { id: "theme", label: "主题", icon: "tune" },
+  { id: "theme", label: "主题与模板", icon: "tune" },
   { id: "preview", label: "预览与解析", icon: "menu_book" },
   { id: "publications", label: "发布", icon: "public" },
   { id: "access", label: "访问与鉴权", icon: "shield" },
@@ -95,6 +107,7 @@ type SiteTabId = (typeof SITE_TABS)[number]["id"];
 /**
  * 行内快速复制站点地址：只渲染一个图标按钮，Tooltip 展示完整地址，点击即复制，
  * 避免在列表里渲染整条 URL 挤占「站点 / 地址」列宽度。
+ * 2026-11-25 用户直报：复制成功只切换图标为对勾，不再渲染行内「已复制」文案。
  */
 function CopySiteAddressButton({
   address,
@@ -156,14 +169,6 @@ function CopySiteAddressButton({
             {address}
           </TooltipContent>
         </Tooltip>
-        {copied && (
-          <span
-            aria-hidden="true"
-            className="text-[11px] font-medium text-success-surface-foreground"
-          >
-            已复制
-          </span>
-        )}
         <span role="status" aria-live="polite" className="sr-only">
           {announcement}
         </span>
@@ -172,11 +177,27 @@ function CopySiteAddressButton({
   );
 }
 
+/**
+ * 成员下拉选项兜底：当前值（当前账号 / 既有负责人）不在成员名单时补一项，
+ * 避免负责人是已移除成员或名单加载失败时下拉框显示为空。
+ */
+function ensureOption(
+  options: { value: string; label: string }[],
+  value: string,
+  label: string,
+): { value: string; label: string }[] {
+  if (!value || options.some((option) => option.value === value)) {
+    return options;
+  }
+  return [...options, { value, label }];
+}
+
 export function SiteManagementView({
   currentProject,
   service,
   entrypointService,
   runtimeService,
+  demo = false,
   initialSiteId,
   initialCreateOpen = false,
   initialSiteTab = null,
@@ -186,6 +207,8 @@ export function SiteManagementView({
   /** P3-T024 test/demo injection; the default path always uses real Core. */
   entrypointService?: SiteEntrypointService;
   runtimeService?: SiteRuntimeService;
+  /** fixture 演示模式：负责人下拉改用离线成员名单。 */
+  demo?: boolean;
   initialSiteId?: string | null;
   /** P3-T013 引导串联深链：首开新建对话；仅首次站点打开消费一次。 */
   initialCreateOpen?: boolean;
@@ -194,6 +217,13 @@ export function SiteManagementView({
   const initial = useMemo(
     () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [service],
+  );
+  const teamService = useMemo<TeamService>(
+    () =>
+      demo
+        ? new FixtureTeamService()
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
   );
   const [client, setClient] = useState<SiteService>(initial);
   const [context, setContext] = useState<SiteContext | null>(null);
@@ -209,6 +239,7 @@ export function SiteManagementView({
     [draft, setDraft] = useState<SiteDraft | null>(null);
   const [owner, setOwner] = useState(""),
     [tab, setTab] = useState<SiteTabId>("overview");
+  const [members, setMembers] = useState<CoreProjectMember[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false),
     [deactivateAck, setDeactivateAck] = useState(false),
     [deactivateReason, setDeactivateReason] = useState(""),
@@ -246,7 +277,16 @@ export function SiteManagementView({
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [client, currentProject.id]);
+    // 负责人下拉的成员名单：非阻塞加载，失败时仅退化为“当前账号/既有负责人”兜底项。
+    void teamService
+      .listProjectMembers(currentProject.id, { limit: 100 })
+      .then((result) => {
+        if (n === seq.current) setMembers(result.items);
+      })
+      .catch(() => {
+        // 名单不可用时保持空列表，选项由 ensureOption 兜底。
+      });
+  }, [client, currentProject.id, teamService]);
   useEffect(() => {
     openedInitial.current = null;
     setContext(null);
@@ -302,6 +342,7 @@ export function SiteManagementView({
       return {
         ...prevDraft,
         accessMode: updated.value.draft.accessMode,
+        themePreset: updated.value.draft.themePreset,
       };
     });
     if (selected?.value.siteId === updated.value.siteId) {
@@ -333,7 +374,7 @@ export function SiteManagementView({
           }
         : c,
     );
-    setMessage("已保存到站点草稿；当前 Publication 保持不变。");
+    setMessage("已保存到站点草稿；当前发布版本保持不变。");
   };
   const openedInitial = useRef<string | null>(null);
   useEffect(() => {
@@ -363,6 +404,31 @@ export function SiteManagementView({
   };
   const patch = <K extends keyof SiteDraft>(key: K, value: SiteDraft[K]) =>
     setDraft((d) => (d ? { ...d, [key]: value } : d));
+  const memberOptions = useMemo(
+    () =>
+      members.map((m) => ({
+        value: m.userId,
+        label: m.displayName || m.userId,
+      })),
+    [members],
+  );
+  const createOwnerOptions = useMemo(
+    () =>
+      ensureOption(
+        memberOptions,
+        context?.project.authorization.principalId ?? "",
+        "当前账号",
+      ),
+    [memberOptions, context],
+  );
+  const ownerOptions = useMemo(() => {
+    if (!selected) return memberOptions;
+    return ensureOption(
+      memberOptions,
+      owner,
+      selected.value.ownerDisplayName ?? owner,
+    );
+  }, [memberOptions, selected, owner]);
   const administrator = context?.project.authorization.role === "administrator";
   const frozen = context?.project.lifecycle === "archived";
   const canEdit = Boolean(
@@ -536,7 +602,7 @@ export function SiteManagementView({
       },
       {
         id: "publication",
-        header: "当前 Publication",
+        header: "当前发布版本",
         cell: (s) =>
           s.currentPublicationId ? (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -552,7 +618,7 @@ export function SiteManagementView({
             </div>
           ) : (
             <span className="text-xs text-muted-foreground">
-              尚无当前 Publication
+              尚无当前发布版本
             </span>
           ),
       },
@@ -676,7 +742,7 @@ export function SiteManagementView({
               {[
                 ["全部站点", String(context.sites.length)],
                 [
-                  "当前 Publication",
+                  "当前发布版本",
                   String(
                     context.sites.filter((s) => s.currentPublicationId !== null)
                       .length,
@@ -867,22 +933,20 @@ export function SiteManagementView({
                       }))}
                     />
                   </Field>
-                  <FormField
-                    id="create-site-owner"
-                    label="负责人 User ID"
-                    required
-                    description="默认为当前账号；负责人须为同项目成员。"
-                  >
-                    {(controlProps) => (
-                      <Input
-                        {...controlProps}
-                        required
-                        disabled={busy}
-                        value={createOwner}
-                        onChange={(e) => setCreateOwner(e.target.value)}
-                      />
-                    )}
-                  </FormField>
+                  <Field>
+                    <FieldLabel htmlFor="create-site-owner">负责人</FieldLabel>
+                    <SelectControl
+                      id="create-site-owner"
+                      value={createOwner}
+                      onChange={setCreateOwner}
+                      disabled={busy}
+                      required
+                      options={createOwnerOptions}
+                    />
+                    <FieldDescription>
+                      默认为当前账号；负责人须为同项目成员。
+                    </FieldDescription>
+                  </Field>
                 </DialogBody>
                 <DialogFooter>
                   <Button
@@ -913,7 +977,7 @@ export function SiteManagementView({
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Section
         title="已保存的站点草稿"
-        description="草稿修改与新的批准不会改变当前 Publication。"
+        description="草稿修改与新的批准不会改变当前发布版本。"
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -938,7 +1002,7 @@ export function SiteManagementView({
         <div className="rounded-xl border border-primary/25 bg-accent p-4">
           <h3 className="flex items-center gap-1.5 font-semibold text-foreground">
             <ConsoleIcon name="cloud_done" size={16} className="text-primary" />
-            当前 Publication
+            当前发布版本
           </h3>
           <div className="mt-2">
             {selected.value.currentPublicationId ? (
@@ -948,16 +1012,14 @@ export function SiteManagementView({
                 </StatusBadge>
                 <CopyableId
                   value={selected.value.currentPublicationId}
-                  label="当前快照 ID"
-                  prefix={
-                    selected.value.currentSnapshotNo
-                      ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                      : undefined
-                  }
+                  label="发布版本 ID"
+                  display={formatSnapshotPrefix(
+                    selected.value.currentSnapshotNo,
+                  )}
                 />
               </div>
             ) : (
-              <p className="text-sm text-foreground">尚无当前 Publication</p>
+              <p className="text-sm text-foreground">尚无当前发布版本</p>
             )}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -980,7 +1042,7 @@ export function SiteManagementView({
                 ? "公开访问"
                 : "受限访问",
             ],
-            ["主题预设", selected.value.draft.themePreset],
+            ["模板与预设", themePresetLabel(selected.value.draft.themePreset)],
             ["生命周期", selected.value.lifecycle],
           ].map(([k, v]) => (
             <div key={String(k)}>
@@ -1019,11 +1081,11 @@ export function SiteManagementView({
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Section
         title="站点草稿设置"
-        description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的 Publication。模板不限制后续配置。"
+        description="保存仅写入站点草稿配置，生效需要后续构建并显式激活新的发布版本。模板不限制后续配置。"
       >
         <div className="mb-4 rounded-xl border border-info-border bg-info-surface px-3 py-2 text-xs leading-relaxed text-info-surface-foreground">
           保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
-          Publication。模板不限制后续配置。
+          发布版本。模板不限制后续配置。
         </div>
         <form
           onSubmit={(e) => {
@@ -1099,36 +1161,52 @@ export function SiteManagementView({
               </Button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="site-default-locale" label="默认语言" required>
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    required
-                    value={draft.defaultLocale}
-                    onChange={(e) => patch("defaultLocale", e.target.value)}
-                  />
-                )}
-              </FormField>
-              <FormField
-                id="site-enabled-locales"
-                label="启用语言（逗号分隔）"
-                required
-                description="每种语言独立解析已批准修订。"
-              >
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    required
-                    value={draft.enabledLocales.join(",")}
-                    onChange={(e) =>
-                      patch(
-                        "enabledLocales",
-                        e.target.value.split(",").map((s) => s.trim()),
-                      )
+              <Field>
+                <FieldLabel htmlFor="site-default-locale">
+                  默认语言 <span aria-hidden="true">*</span>
+                </FieldLabel>
+                <LocaleSelect
+                  id="site-default-locale"
+                  value={draft.defaultLocale}
+                  onChange={(next) => {
+                    const normalized = next.trim();
+                    if (!normalized) return;
+                    // 合同要求启用语言必须包含默认语言：切换默认语言时自动并入。
+                    const exists = draft.enabledLocales.some(
+                      (l) => l.toLowerCase() === normalized.toLowerCase(),
+                    );
+                    patch(
+                      "defaultLocale",
+                      normalized as SiteDraft["defaultLocale"],
+                    );
+                    if (!exists) {
+                      patch("enabledLocales", [
+                        ...draft.enabledLocales,
+                        normalized,
+                      ]);
                     }
-                  />
-                )}
-              </FormField>
+                    if (draft.missingLocalePolicy === "fallback") {
+                      patch("fallbackLocale", normalized);
+                    }
+                  }}
+                  disabled={!canEdit || busy}
+                />
+                <FieldDescription>
+                  站点根地址与「显式回退」都使用默认语言。
+                </FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel>启用语言</FieldLabel>
+                <LocaleChips
+                  values={draft.enabledLocales}
+                  defaultLocale={draft.defaultLocale}
+                  disabled={!canEdit || busy}
+                  onChange={(next) => patch("enabledLocales", next)}
+                />
+                <FieldDescription>
+                  每种语言独立解析已批准修订；默认语言必须保留。
+                </FieldDescription>
+              </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
@@ -1145,7 +1223,9 @@ export function SiteManagementView({
                       val as SiteDraft["missingLocalePolicy"],
                     );
                     if (val === "hide") patch("fallbackLocale", null);
+                    else patch("fallbackLocale", draft.defaultLocale);
                   }}
+                  disabled={!canEdit || busy}
                   options={[
                     { value: "hide", label: "告警并隐藏" },
                     { value: "fallback", label: "显式回退" },
@@ -1155,62 +1235,24 @@ export function SiteManagementView({
                   默认缺失目标语言时告警并隐藏；显式回退始终标注未翻译。
                 </FieldDescription>
               </Field>
-              <FormField id="site-fallback-locale" label="回退语言">
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    disabled={draft.missingLocalePolicy === "hide"}
-                    value={draft.fallbackLocale ?? ""}
-                    onChange={(e) =>
-                      patch("fallbackLocale", e.target.value || null)
-                    }
-                  />
-                )}
-              </FormField>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel>访问模式</FieldLabel>
-                <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5">
-                  <StatusBadge
-                    tone={
-                      selected.value.draft.accessMode === "public"
-                        ? "info"
-                        : "warning"
-                    }
-                  >
-                    {selected.value.draft.accessMode === "public"
-                      ? "公开访问"
-                      : "受限访问"}
-                  </StatusBadge>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="xs"
-                    className="h-auto p-0"
-                    onClick={() => setTab("access")}
-                  >
-                    前往「访问与鉴权」修改 →
-                  </Button>
+                <FieldLabel>回退语言</FieldLabel>
+                <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
+                  {draft.missingLocalePolicy === "fallback" ? (
+                    <span className="font-medium text-foreground">
+                      {localeDisplayName(draft.defaultLocale)}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      未启用（缺失语言告警并隐藏）
+                    </span>
+                  )}
                 </div>
                 <FieldDescription>
-                  公开与受限模式切换、以及公开站点的受众风险确认统一在「访问与鉴权」配置。
+                  显式回退固定使用默认语言内容；发布时会在快照诊断中校验一致性。
                 </FieldDescription>
               </Field>
-              <FormField id="site-theme-preset" label="主题初始预设" required>
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    required
-                    value={draft.themePreset}
-                    onChange={(e) => patch("themePreset", e.target.value)}
-                  />
-                )}
-              </FormField>
             </div>
-            <p className="text-xs text-muted-foreground">
-              访问模式与公开风险确认统一在「访问与鉴权」管理（也可在「发布」或「预览与解析」弹窗中就地确认）；语言解析在「预览与解析」核对；主题令牌在「主题」页签编辑。
-            </p>
           </fieldset>
           <FormActions
             status={message || undefined}
@@ -1240,9 +1282,7 @@ export function SiteManagementView({
             <div className="flex items-center justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">站点生命周期</dt>
               <dd className="font-semibold text-foreground">
-                {selected.value.lifecycle === "active"
-                  ? "正常 (Active)"
-                  : "已归档 (Archived)"}
+                {selected.value.lifecycle === "active" ? "正常" : "已归档"}
               </dd>
             </div>
             <div className="flex items-center justify-between border-b border-border pb-2">
@@ -1261,26 +1301,24 @@ export function SiteManagementView({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">归属 Publication</dt>
+              <dt className="text-muted-foreground">归属发布版本</dt>
               <dd className="text-xs text-secondary-foreground">
                 {selected.value.currentPublicationId ? (
                   <CopyableId
                     value={selected.value.currentPublicationId}
-                    label="归属快照 ID"
-                    prefix={
-                      selected.value.currentSnapshotNo
-                        ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
-                        : undefined
-                    }
+                    label="发布版本 ID"
+                    display={formatSnapshotPrefix(
+                      selected.value.currentSnapshotNo,
+                    )}
                   />
                 ) : (
-                  "尚无当前 Publication"
+                  "尚无当前发布版本"
                 )}
               </dd>
             </div>
           </dl>
           <p className="mt-3 rounded-lg bg-muted px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
-            边界说明：停用线上服务仅暂停线上访问，不删除历史 Publication
+            边界说明：停用线上服务仅暂停线上访问，不删除历史发布版本
             记录；归档站点将冻结后续编辑与发布。
           </p>
           {deactivation && (
@@ -1346,22 +1384,18 @@ export function SiteManagementView({
               );
             }}
           >
-            <FormField
-              id="site-owner"
-              label="负责人 User ID"
-              required
-              description="由项目管理员指定同项目成员。"
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  required
-                  value={owner}
-                  disabled={!administrator || frozen || busy}
-                  onChange={(e) => setOwner(e.target.value)}
-                />
-              )}
-            </FormField>
+            <Field>
+              <FieldLabel htmlFor="site-owner">负责人</FieldLabel>
+              <SelectControl
+                id="site-owner"
+                value={owner}
+                onChange={setOwner}
+                disabled={!administrator || frozen || busy}
+                required
+                options={ownerOptions}
+              />
+              <FieldDescription>由项目管理员指定同项目成员。</FieldDescription>
+            </Field>
             <Button
               type="submit"
               variant="outline"
@@ -1442,7 +1476,7 @@ export function SiteManagementView({
           ),
           description:
             selected.value.draft.description ||
-            "独立发布渠道 · 草稿配置与当前 Publication 分离",
+            "独立发布渠道 · 草稿配置与当前发布版本分离",
           meta: (
             <>
               <span>
@@ -1459,7 +1493,7 @@ export function SiteManagementView({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                当前 Publication：
+                当前发布版本：
                 {selected.value.currentPublicationId ? (
                   <span className="tabular-nums text-secondary-foreground">
                     {selected.value.currentSnapshotNo
@@ -1570,7 +1604,12 @@ export function SiteManagementView({
         ) : tab === "navigation" ? (
           <SiteNavigationTab projectId={currentProject.id} site={selected} />
         ) : tab === "theme" ? (
-          <SiteThemeTab site={selected} />
+          <SiteThemeTab
+            site={selected}
+            frozen={frozen}
+            service={client}
+            onSiteUpdated={(updated) => syncSiteUpdate(updated)}
+          />
         ) : tab === "preview" ? (
           <SitePreviewTab
             site={selected}
@@ -1607,7 +1646,7 @@ export function SiteManagementView({
               <DialogTitle>停用线上服务</DialogTitle>
               <DialogDescription>
                 停用后公开读取立即返回不可用，匿名访客无法再访问本站；历史
-                Publication、候选制品与编校数据不会被删除，构建与激活能力不受影响。该操作不可撤销，恢复服务需后续合同扩展。
+                发布版本、候选制品与编校数据不会被删除，构建与激活能力不受影响。该操作不可撤销，恢复服务需后续合同扩展。
               </DialogDescription>
             </DialogHeader>
             <form
@@ -1639,7 +1678,7 @@ export function SiteManagementView({
                   setDeactivation(record.value);
                   setDeactivateOpen(false);
                   setMessage(
-                    "线上访问服务已停用；历史 Publication 记录与编校数据保持不变。",
+                    "线上访问服务已停用；历史发布版本记录与编校数据保持不变。",
                   );
                 });
               }}
@@ -1709,7 +1748,7 @@ export function SiteManagementView({
           open={discardOpen}
           onOpenChange={setDiscardOpen}
           title="放弃未保存的站点草稿输入？"
-          description="返回列表会丢弃本地未保存的改动；服务器草稿与当前 Publication 保持不变。"
+          description="返回列表会丢弃本地未保存的改动；服务器草稿与当前发布版本保持不变。"
           confirmLabel="放弃更改并返回"
           cancelLabel="继续编辑"
           onConfirm={goBackToList}

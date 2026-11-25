@@ -780,8 +780,8 @@ try {
     // Locale switch keeps the same API definition.
     await page.goto(siteUrl + detailRoute);
     await page
-      .locator('.locale-switcher a[href="/v1/zh-CN/api/airplm-users"]')
-      .click();
+      .locator(".locale-switcher [data-locale-select]")
+      .selectOption("/v1/zh-CN/api/airplm-users");
     await page.waitForURL("**/v1/zh-CN/api/airplm-users");
     await page.locator('[data-test="api-reference"]').waitFor();
     await page

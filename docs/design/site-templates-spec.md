@@ -1,6 +1,6 @@
 # 站点模板体系、受控外观与读者端阅读体验 — 功能规格（Spec）
 
-- 状态：**Approved（已立项，待逐项实施）**（2026-11-24 通过 `/grill-me` 锁定 7 项设计共识、完成离线样板评审并登记批次 `P3-E10`）
+- 状态：**Implemented（批次 `P3-E10` 已交付并联合验收收口，2026-11-25）**（2026-11-24 通过 `/grill-me` 锁定 7 项设计共识、完成离线样板评审并登记批次 `P3-E10`；`P3-T038`～`P3-T043` 六项全部 Done，真实栈联合验收证据 [P3-T043](../issues/evidence/P3-T043.md)）
 - 关联决策：[ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md)
 - 实施计划：[site-templates-plan.md](../plans/site-templates-plan.md)
 - 视觉样板基线：[docs/design/site-templates-prototype/](site-templates-prototype/)（[工作台](site-templates-prototype/index.html) · [纯净预览页](site-templates-prototype/preview.html)）

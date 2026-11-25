@@ -332,4 +332,83 @@ test("Publication V3 retires productVersion, keeps excerpts closure, and coexist
   const badVersion = structuredClone(v3);
   badVersion.version = 4;
   assert.equal(validator.validate(badVersion).verdict, "invalid");
+
+  // Optional appearance edge cases: protocol-relative, data URLs, array limits,
+  // and mismatched pinned asset resourcePath must all be rejected; null optionals
+  // remain valid while V1/V2/V3 without appearance remain untouched.
+  const v3Appearance = JSON.parse(
+    readFileSync(new URL("../" + v3FixtureFiles[3], import.meta.url), "utf8"),
+  );
+  const minimalAppearance = structuredClone(v3Appearance);
+  minimalAppearance.theme.appearance = {
+    colorMode: "dark",
+    homeMode: "first-doc",
+    contentWidth: "standard",
+    brandSubtitle: null,
+    logo: null,
+    darkLogo: null,
+    favicon: null,
+    announcement: null,
+    hero: null,
+    headerLinks: [],
+    footer: null,
+  };
+  assert.deepEqual(validator.validate(minimalAppearance), {
+    verdict: "valid",
+    issues: [],
+  });
+
+  const rejectAppearance = (
+    /** @type {(m:any)=>void} */ mutate,
+    /** @type {string} */ expectedPath,
+  ) => {
+    const candidate = structuredClone(v3Appearance);
+    mutate(candidate);
+    const res = validator.validate(candidate);
+    assert.equal(res.verdict, "invalid", expectedPath);
+    assert(
+      res.issues.some((i) => i.path === expectedPath),
+      `${expectedPath}: ${JSON.stringify(res.issues)}`,
+    );
+  };
+
+  rejectAppearance(
+    (m) => (m.theme.appearance.headerLinks[0].url = "//evil.example/hijack"),
+    "/theme/appearance/headerLinks/0/url",
+  );
+  rejectAppearance(
+    (m) =>
+      (m.theme.appearance.announcement.linkUrl = "data:text/html,<script>"),
+    "/theme/appearance/announcement/linkUrl",
+  );
+  rejectAppearance(
+    (m) =>
+      (m.theme.appearance.hero.quickTopics = Array.from(
+        { length: 7 },
+        (_, i) => ({ label: `T${i + 1}`, url: `/t${i + 1}` }),
+      )),
+    "/theme/appearance/hero/quickTopics",
+  );
+  rejectAppearance(
+    (m) =>
+      (m.theme.appearance.footer.columns = [
+        { title: "C1", links: [] },
+        { title: "C2", links: [] },
+        { title: "C3", links: [] },
+      ]),
+    "/theme/appearance/footer/columns",
+  );
+  rejectAppearance(
+    (m) =>
+      (m.theme.appearance.footer.columns[0].links = Array.from(
+        { length: 7 },
+        (_, i) => ({ label: `F${i + 1}`, url: `/f${i + 1}` }),
+      )),
+    "/theme/appearance/footer/columns/0/links",
+  );
+  rejectAppearance(
+    (m) =>
+      (m.theme.appearance.favicon.resourcePath = "assets/wrong-asset-path.png"),
+    "/theme/appearance/favicon/resourcePath",
+  );
 });

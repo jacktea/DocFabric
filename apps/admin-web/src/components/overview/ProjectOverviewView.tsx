@@ -120,16 +120,12 @@ function SiteSlotCard({
               </StatusBadge>
               <CopyableId
                 value={slot.site.currentPublicationId}
-                label={`${slot.site.draft.name} 当前快照 ID`}
-                prefix={
-                  slot.site.currentSnapshotNo
-                    ? formatSnapshotPrefix(slot.site.currentSnapshotNo)
-                    : undefined
-                }
+                label={`${slot.site.draft.name} 发布版本 ID`}
+                display={formatSnapshotPrefix(slot.site.currentSnapshotNo)}
               />
             </>
           ) : (
-            <span>尚无当前 Publication</span>
+            <span>尚无当前发布版本</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">

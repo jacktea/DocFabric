@@ -34,14 +34,22 @@
   --kdoc-page: var(--reader-page, var(--preview-page, #ffffff));
   --kdoc-brand: var(--reader-brand, var(--preview-link, #5540d9));
   --kdoc-link: var(--reader-link, var(--preview-link, #5945d4));
-  --kdoc-inline-bg: #eeecf8;
-  --kdoc-inline-border: #dcd7f0;
-  --kdoc-code-bg: #142033;
-  --kdoc-code-bar: #1c2a44;
-  --kdoc-code-text: #e2e8f0;
-  --kdoc-code-muted: #94a3b8;
-  --kdoc-quote-border: #bcb1ed;
-  --kdoc-quote-bg: #f5f3ff;
+  --kdoc-inline-bg: var(--reader-inline-bg, #eeecf8);
+  --kdoc-inline-border: var(--reader-inline-border, #dcd7f0);
+  --kdoc-code-bg: var(--reader-code-bg, #0f172a);
+  --kdoc-code-bar: var(--reader-code-bar, #162033);
+  --kdoc-code-border: var(--reader-code-border, #25334a);
+  --kdoc-code-text: var(--reader-code-text, #e2e8f0);
+  --kdoc-code-muted: var(--reader-code-muted, #94a3b8);
+  --kdoc-tok-kw: #93c5fd;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #94a3b8;
+  --kdoc-tok-fn: #c4b5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
+  --kdoc-quote-border: var(--reader-quote-border, #bcb1ed);
+  --kdoc-quote-bg: var(--reader-quote-bg, #f5f3ff);
   --kdoc-callout-info-accent: #2563eb;
   --kdoc-callout-info-bg: #eff6ff;
   --kdoc-callout-tip-accent: #059669;
@@ -50,6 +58,10 @@
   --kdoc-callout-warning-bg: var(--reader-warn-bg, #fffbeb);
   --kdoc-callout-danger-accent: #dc2626;
   --kdoc-callout-danger-bg: #fef2f2;
+  --kdoc-mark-bg: #fef08a;
+  --kdoc-mark-text: #111827;
+  --kdoc-popover-shadow: 0 10px 30px rgb(15 23 42 / 18%);
+  --kdoc-anchor-highlight-bg: rgba(85, 64, 217, 0.08);
 
   /* 统一垂直节奏令牌（见 docs/design/kdoc-editor/content-typography-and-block-spacing-standard.md） */
   --kdoc-gap-flow: 1rem;
@@ -127,9 +139,29 @@
 }
 
 .kdoc-body .kdoc-mark {
-  background: #fef08a;
+  background: var(--kdoc-mark-bg);
+  color: var(--kdoc-mark-text);
   border-radius: 2px;
   padding: 0 0.1em;
+}
+
+[data-mode="dark"] .kdoc-body {
+  --kdoc-inline-bg: rgba(148, 163, 184, 0.14);
+  --kdoc-inline-border: rgba(148, 163, 184, 0.28);
+  --kdoc-quote-border: var(--kdoc-brand);
+  --kdoc-quote-bg: rgba(148, 163, 184, 0.08);
+  --kdoc-callout-info-accent: #60a5fa;
+  --kdoc-callout-info-bg: rgba(59, 130, 246, 0.14);
+  --kdoc-callout-tip-accent: #34d399;
+  --kdoc-callout-tip-bg: rgba(16, 185, 129, 0.14);
+  --kdoc-callout-warning-accent: #fbbf24;
+  --kdoc-callout-warning-bg: rgba(245, 158, 11, 0.14);
+  --kdoc-callout-danger-accent: #f87171;
+  --kdoc-callout-danger-bg: rgba(239, 68, 68, 0.14);
+  --kdoc-mark-bg: rgba(250, 204, 21, 0.28);
+  --kdoc-mark-text: var(--kdoc-text);
+  --kdoc-popover-shadow: 0 14px 34px rgba(0, 0, 0, 0.58);
+  --kdoc-anchor-highlight-bg: rgba(96, 165, 250, 0.18);
 }
 
 .kdoc-body .kdoc-mention {
@@ -229,8 +261,8 @@
 
 .kdoc-body .kdoc-code {
   margin: var(--kdoc-gap-block) 0;
-  border: 1px solid var(--kdoc-border);
-  border-radius: 8px;
+  border: 1px solid var(--kdoc-code-border);
+  border-radius: 10px;
   overflow: hidden;
   background: var(--kdoc-code-bg);
   color: var(--kdoc-code-text);
@@ -240,32 +272,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.75rem;
-  border-bottom: 1px solid rgb(226 232 240 / 0.15);
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--kdoc-code-border);
   background: var(--kdoc-code-bar);
   font-size: 0.75rem;
 }
 
 .kdoc-body .kdoc-code-lang {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
   font-family: var(--kdoc-mono);
-  color: var(--kdoc-code-muted);
+  font-size: 0.6875rem;
+  color: var(--kdoc-code-text);
 }
 
 .kdoc-body .kdoc-copy {
   font-family: inherit;
-  line-height: 1.75;
-  background: transparent;
-  color: #cbd5e1;
-  border: 1px solid rgb(203 213 225 / 0.4);
-  border-radius: 4px;
-  padding: 0.1rem 0.55rem;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 5px;
+  padding: 0.15rem 0.6rem;
   font-size: 0.75rem;
   cursor: pointer;
 }
 
 .kdoc-body .kdoc-copy:hover {
-  color: #f8fafc;
-  border-color: rgb(203 213 225 / 0.7);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .kdoc-body .kdoc-copy.copied {
@@ -275,7 +314,7 @@
 
 .kdoc-body .kdoc-code-scroll {
   overflow-x: auto;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1rem;
   margin: 0;
   font-family: var(--kdoc-mono);
 }
@@ -283,8 +322,30 @@
 .kdoc-body .kdoc-code-text {
   font-family: var(--kdoc-mono);
   font-size: 0.8125rem;
-  line-height: 1.55;
+  line-height: 1.6;
   white-space: pre;
+}
+
+.kdoc-body .tok-kw {
+  color: var(--kdoc-tok-kw);
+}
+.kdoc-body .tok-str {
+  color: var(--kdoc-tok-str);
+}
+.kdoc-body .tok-num {
+  color: var(--kdoc-tok-num);
+}
+.kdoc-body .tok-com {
+  color: var(--kdoc-tok-com);
+}
+.kdoc-body .tok-fn {
+  color: var(--kdoc-tok-fn);
+}
+.kdoc-body .tok-key {
+  color: var(--kdoc-tok-key);
+}
+.kdoc-body .tok-pun {
+  color: var(--kdoc-tok-pun);
 }
 
 .kdoc-body .kdoc-divider {
@@ -580,6 +641,7 @@
   min-width: 480px;
   border: 1px solid var(--kdoc-border);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .kdoc-body .kdoc-th,
@@ -709,7 +771,7 @@
 .kdoc-body .kdoc-anchor-highlight {
   outline: 2px solid var(--kdoc-brand, #5540d9);
   outline-offset: 2px;
-  background-color: rgba(85, 64, 217, 0.08);
+  background-color: var(--kdoc-anchor-highlight-bg);
   transition:
     background-color 140ms ease,
     outline-color 140ms ease;
@@ -780,7 +842,8 @@
   border-radius: 8px;
   padding: 0.75rem 0.9rem;
   background: var(--kdoc-page);
-  box-shadow: 0 10px 30px rgb(15 23 42 / 18%);
+  color: var(--kdoc-text);
+  box-shadow: var(--kdoc-popover-shadow);
   overscroll-behavior: contain;
 }
 

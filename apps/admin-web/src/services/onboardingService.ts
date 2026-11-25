@@ -62,7 +62,7 @@ const STEP_LABELS: Record<OnboardingStepId, string> = {
   "sources-navigation": "配置内容来源与导航",
   theme: "设置站点主题",
   preview: "预览并校验内容",
-  activate: "构建 Publication 并显式激活",
+  activate: "构建发布版本并显式激活",
 };
 
 export type OnboardingStepStatus =
@@ -318,7 +318,7 @@ export function activationStep(
       id: "activate",
       label: STEP_LABELS.activate,
       status: "done",
-      detail: `已显式激活 Publication ${pointer}${note}。`,
+      detail: `已显式激活发布版本 ${pointer}${note}。`,
       siteName,
       servingState,
     };
@@ -338,7 +338,7 @@ export function activationStep(
       id: "activate",
       label: STEP_LABELS.activate,
       status: "pending",
-      detail: `「${siteName}」尚未生成 Publication 快照${note}。`,
+      detail: `「${siteName}」尚未生成发布版本快照${note}。`,
       siteName,
       servingState,
     };
@@ -349,8 +349,8 @@ export function activationStep(
     label: STEP_LABELS.activate,
     status: "partial",
     detail: built
-      ? `「${siteName}」已生成 ${publications.length} 份 Publication 且最新快照构建成功，等待显式激活${note}。`
-      : `「${siteName}」已生成 ${publications.length} 份 Publication，尚无成功构建${note}。`,
+      ? `「${siteName}」已生成 ${publications.length} 份发布版本且最新快照构建成功，等待显式激活${note}。`
+      : `「${siteName}」已生成 ${publications.length} 份发布版本，尚无成功构建${note}。`,
     siteName,
     servingState,
   };

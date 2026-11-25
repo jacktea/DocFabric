@@ -276,7 +276,7 @@ export function SiteSourcesTab({
         setSaved(result.value.sources);
         setRows(sourceRows(result.value.sources));
         setResolution(preview.value);
-        setMessage("内容来源已保存到站点草稿；当前 Publication 保持不变。");
+        setMessage("内容来源已保存到站点草稿；当前发布版本保持不变。");
       } catch (e) {
         setError(e instanceof Error ? e : new Error("保存失败"));
       } finally {

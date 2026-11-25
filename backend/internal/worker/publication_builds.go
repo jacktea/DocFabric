@@ -28,6 +28,12 @@ var faqResourcePath = regexp.MustCompile(`^faqs/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/
 var apiResourcePath = regexp.MustCompile(`^apis/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/r[1-9][0-9]*-[A-Za-z0-9-]+\.json$`)
 var resourceHash = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
+type buildThemeAsset struct {
+	AssetID      string `json:"assetId"`
+	Version      int    `json:"version"`
+	ResourcePath string `json:"resourcePath"`
+}
+
 type buildManifest struct {
 	Schema        string `json:"schema"`
 	Version       int    `json:"version"`
@@ -36,6 +42,13 @@ type buildManifest struct {
 		SiteID    string `json:"siteId"`
 		ProjectID string `json:"projectId"`
 	} `json:"site"`
+	Theme struct {
+		Appearance *struct {
+			Logo     *buildThemeAsset `json:"logo"`
+			DarkLogo *buildThemeAsset `json:"darkLogo"`
+			Favicon  *buildThemeAsset `json:"favicon"`
+		} `json:"appearance"`
+	} `json:"theme"`
 	Assets []struct {
 		AssetID  string `json:"assetId"`
 		Version  int    `json:"version"`
@@ -206,6 +219,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		files := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
+		stagedMedia := map[string]string{}
 		total := len(files["manifest.json"]) + len(theme)
 		if total > 128<<20 {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
@@ -238,6 +252,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 				return finish("RESOURCE_INTEGRITY", "", "", 0)
 			}
 			files[r.Path] = body
+			stagedMedia[r.Path] = media
 			total += len(body)
 		}
 		for _, f := range m.FAQs {
@@ -298,6 +313,16 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		// V3 additionally enforcing retired product-version fields and V3 FAQ payloads.
 		switch m.Version {
 		case 3:
+			if m.Theme.Appearance != nil {
+				for _, ref := range []*buildThemeAsset{m.Theme.Appearance.Logo, m.Theme.Appearance.DarkLogo, m.Theme.Appearance.Favicon} {
+					if ref == nil {
+						continue
+					}
+					if files[ref.ResourcePath] == nil || !core.IsSafeAppearanceImageMediaType(stagedMedia[ref.ResourcePath]) {
+						return finish("SNAPSHOT_INVALID", "", "", 0)
+					}
+				}
+			}
 			if err := publicationcontract.ValidateV3(manifest, files); err != nil {
 				return finish("SNAPSHOT_INVALID", "", "", 0)
 			}

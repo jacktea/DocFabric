@@ -4873,6 +4873,45 @@ func (e SiteAudienceRiskAccessMode) Valid() bool {
 	}
 }
 
+// Defines values for SiteColorMode.
+const (
+	Dark   SiteColorMode = "dark"
+	Light  SiteColorMode = "light"
+	System SiteColorMode = "system"
+)
+
+// Valid indicates whether the value is a known member of the SiteColorMode enum.
+func (e SiteColorMode) Valid() bool {
+	switch e {
+	case Dark:
+		return true
+	case Light:
+		return true
+	case System:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteContentWidth.
+const (
+	Standard SiteContentWidth = "standard"
+	Wide     SiteContentWidth = "wide"
+)
+
+// Valid indicates whether the value is a known member of the SiteContentWidth enum.
+func (e SiteContentWidth) Valid() bool {
+	switch e {
+	case Standard:
+		return true
+	case Wide:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteDraftAccessMode.
 const (
 	SiteDraftAccessModePublic     SiteDraftAccessMode = "public"
@@ -4963,6 +5002,24 @@ func (e SiteEntrypointState) Valid() bool {
 	case SiteEntrypointStateReleased:
 		return true
 	case SiteEntrypointStateRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteHomeMode.
+const (
+	FirstDoc SiteHomeMode = "first-doc"
+	Portal   SiteHomeMode = "portal"
+)
+
+// Valid indicates whether the value is a known member of the SiteHomeMode enum.
+func (e SiteHomeMode) Valid() bool {
+	switch e {
+	case FirstDoc:
+		return true
+	case Portal:
 		return true
 	default:
 		return false
@@ -9999,7 +10056,9 @@ type ReplaceSiteSources struct {
 
 // ReplaceSiteTheme defines model for ReplaceSiteTheme.
 type ReplaceSiteTheme struct {
-	Overrides ThemeTokenOverrides `json:"overrides"`
+	Appearance *SiteAppearance      `json:"appearance,omitempty"`
+	Overrides  *ThemeTokenOverrides `json:"overrides,omitempty"`
+	PresetKey  *string              `json:"presetKey,omitempty"`
 }
 
 // ReplaceTeamMembers defines model for ReplaceTeamMembers.
@@ -10245,6 +10304,55 @@ type Site struct {
 	Slug         *SiteSlug    `json:"slug,omitempty"`
 }
 
+// SiteAppearance defines model for SiteAppearance.
+type SiteAppearance struct {
+	Announcement    nullable.Nullable[SiteAppearanceAnnouncement] `json:"announcement,omitempty"`
+	BrandSubtitle   nullable.Nullable[string]                     `json:"brandSubtitle,omitempty"`
+	ColorMode       SiteColorMode                                 `json:"colorMode"`
+	ContentWidth    SiteContentWidth                              `json:"contentWidth"`
+	DarkLogoAssetId nullable.Nullable[NullableId]                 `json:"darkLogoAssetId,omitempty"`
+	FaviconAssetId  nullable.Nullable[NullableId]                 `json:"faviconAssetId,omitempty"`
+	Footer          nullable.Nullable[SiteAppearanceFooter]       `json:"footer,omitempty"`
+	HeaderLinks     *[]SiteAppearanceLink                         `json:"headerLinks,omitempty"`
+	Hero            nullable.Nullable[SiteAppearanceHero]         `json:"hero,omitempty"`
+	HomeMode        SiteHomeMode                                  `json:"homeMode"`
+	LogoAssetId     nullable.Nullable[NullableId]                 `json:"logoAssetId,omitempty"`
+}
+
+// SiteAppearanceAnnouncement defines model for SiteAppearanceAnnouncement.
+type SiteAppearanceAnnouncement struct {
+	Enabled   bool                      `json:"enabled"`
+	LinkLabel nullable.Nullable[string] `json:"linkLabel,omitempty"`
+	LinkUrl   nullable.Nullable[string] `json:"linkUrl,omitempty"`
+	Text      string                    `json:"text"`
+}
+
+// SiteAppearanceFooter defines model for SiteAppearanceFooter.
+type SiteAppearanceFooter struct {
+	Columns   *[]SiteAppearanceFooterColumn `json:"columns,omitempty"`
+	Copyright nullable.Nullable[string]     `json:"copyright,omitempty"`
+}
+
+// SiteAppearanceFooterColumn defines model for SiteAppearanceFooterColumn.
+type SiteAppearanceFooterColumn struct {
+	Links []SiteAppearanceLink `json:"links"`
+	Title string               `json:"title"`
+}
+
+// SiteAppearanceHero defines model for SiteAppearanceHero.
+type SiteAppearanceHero struct {
+	CliCommand  nullable.Nullable[string] `json:"cliCommand,omitempty"`
+	QuickTopics *[]SiteAppearanceLink     `json:"quickTopics,omitempty"`
+	Subtitle    nullable.Nullable[string] `json:"subtitle,omitempty"`
+	Title       nullable.Nullable[string] `json:"title,omitempty"`
+}
+
+// SiteAppearanceLink defines model for SiteAppearanceLink.
+type SiteAppearanceLink struct {
+	Label string `json:"label"`
+	Url   string `json:"url"`
+}
+
 // SiteAudienceConfirmation defines model for SiteAudienceConfirmation.
 type SiteAudienceConfirmation struct {
 	ConfirmedAt            time.Time                 `json:"confirmedAt"`
@@ -10317,6 +10425,12 @@ type SiteAudienceRisk struct {
 
 // SiteAudienceRiskAccessMode defines model for SiteAudienceRisk.AccessMode.
 type SiteAudienceRiskAccessMode string
+
+// SiteColorMode defines model for SiteColorMode.
+type SiteColorMode string
+
+// SiteContentWidth defines model for SiteContentWidth.
+type SiteContentWidth string
 
 // SiteDeactivation defines model for SiteDeactivation.
 type SiteDeactivation struct {
@@ -10438,6 +10552,9 @@ type SiteEntrypointSummary struct {
 type SiteEntrypointVerifyConflictProblem struct {
 	union json.RawMessage
 }
+
+// SiteHomeMode defines model for SiteHomeMode.
+type SiteHomeMode string
 
 // SiteList defines model for SiteList.
 type SiteList struct {
@@ -10765,38 +10882,46 @@ type SiteSources struct {
 
 // SiteTheme defines model for SiteTheme.
 type SiteTheme struct {
-	Overrides ThemeTokenOverrides `json:"overrides"`
-	ProjectId Id                  `json:"projectId"`
-	SiteId    Id                  `json:"siteId"`
+	Appearance *SiteAppearance     `json:"appearance,omitempty"`
+	Overrides  ThemeTokenOverrides `json:"overrides"`
+	PresetKey  *string             `json:"presetKey,omitempty"`
+	ProjectId  Id                  `json:"projectId"`
+	SiteId     Id                  `json:"siteId"`
 }
 
 // SiteThemeResolution defines model for SiteThemeResolution.
 type SiteThemeResolution struct {
-	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
-	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
-	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
-	Contrast            []ThemeContrastCheck             `json:"contrast"`
-	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
-	Overrides           ThemeTokenOverrides              `json:"overrides"`
-	Preset              ThemePreset                      `json:"preset"`
-	ProjectId           Id                               `json:"projectId"`
-	SiteId              Id                               `json:"siteId"`
+	ActiveAppearance    nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
+	ActivePublicationId nullable.Nullable[NullableId]     `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]            `json:"activeSnapshotNo,omitempty"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet]  `json:"activeTokens"`
+	Appearance          *SiteAppearance                   `json:"appearance,omitempty"`
+	Contrast            []ThemeContrastCheck              `json:"contrast"`
+	DarkTokens          *ThemeTokenSet                    `json:"darkTokens,omitempty"`
+	EffectiveTokens     ThemeTokenSet                     `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides               `json:"overrides"`
+	Preset              ThemePreset                       `json:"preset"`
+	ProjectId           Id                                `json:"projectId"`
+	SiteId              Id                                `json:"siteId"`
 }
 
 // SiteThemeResolutionV2 defines model for SiteThemeResolutionV2.
 type SiteThemeResolutionV2 struct {
-	ActiveBuildId       nullable.Nullable[NullableId]    `json:"activeBuildId"`
-	ActiveBuildNo       nullable.Nullable[int]           `json:"activeBuildNo,omitempty"`
-	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
-	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
-	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
-	Contrast            []ThemeContrastCheck             `json:"contrast"`
-	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
-	Overrides           ThemeTokenOverrides              `json:"overrides"`
-	Preset              ThemePreset                      `json:"preset"`
-	ProjectId           Id                               `json:"projectId"`
-	SiteId              Id                               `json:"siteId"`
-	Version             SiteThemeResolutionV2Version     `json:"version"`
+	ActiveAppearance    nullable.Nullable[SiteAppearance] `json:"activeAppearance,omitempty"`
+	ActiveBuildId       nullable.Nullable[NullableId]     `json:"activeBuildId"`
+	ActiveBuildNo       nullable.Nullable[int]            `json:"activeBuildNo,omitempty"`
+	ActivePublicationId nullable.Nullable[NullableId]     `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]            `json:"activeSnapshotNo,omitempty"`
+	ActiveTokens        nullable.Nullable[ThemeTokenSet]  `json:"activeTokens"`
+	Appearance          *SiteAppearance                   `json:"appearance,omitempty"`
+	Contrast            []ThemeContrastCheck              `json:"contrast"`
+	DarkTokens          *ThemeTokenSet                    `json:"darkTokens,omitempty"`
+	EffectiveTokens     ThemeTokenSet                     `json:"effectiveTokens"`
+	Overrides           ThemeTokenOverrides               `json:"overrides"`
+	Preset              ThemePreset                       `json:"preset"`
+	ProjectId           Id                                `json:"projectId"`
+	SiteId              Id                                `json:"siteId"`
+	Version             SiteThemeResolutionV2Version      `json:"version"`
 }
 
 // SiteThemeResolutionV2Version defines model for SiteThemeResolutionV2.Version.
@@ -11109,10 +11234,15 @@ type ThemeContrastLevel string
 
 // ThemePreset defines model for ThemePreset.
 type ThemePreset struct {
-	Key        string        `json:"key"`
-	Label      string        `json:"label"`
-	Recognized bool          `json:"recognized"`
-	Tokens     ThemeTokenSet `json:"tokens"`
+	DarkTokens          *ThemeTokenSet    `json:"darkTokens,omitempty"`
+	Description         *string           `json:"description,omitempty"`
+	Key                 string            `json:"key"`
+	Label               string            `json:"label"`
+	LightTokens         *ThemeTokenSet    `json:"lightTokens,omitempty"`
+	Recognized          bool              `json:"recognized"`
+	RecommendedHomeMode *SiteHomeMode     `json:"recommendedHomeMode,omitempty"`
+	RecommendedWidth    *SiteContentWidth `json:"recommendedWidth,omitempty"`
+	Tokens              ThemeTokenSet     `json:"tokens"`
 }
 
 // ThemeTokenKey defines model for ThemeTokenKey.

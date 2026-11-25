@@ -943,7 +943,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                   <PopoverHeader>
                     <PopoverTitle>发布快照说明</PopoverTitle>
                     <PopoverDescription>
-                      构建生成候选制品，激活切换当前线上 Publication。
+                      构建生成候选制品，激活切换当前线上发布版本。
                     </PopoverDescription>
                   </PopoverHeader>
                 </PopoverContent>
@@ -1328,7 +1328,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                     Site Theme Preview 隔离样本
                   </div>
                   <p className="mt-1">
-                    站点主题预览由 Publication
+                    站点主题预览由发布版本
                     令牌独立驱动，不随后台控制台主题漂移。
                   </p>
                 </div>

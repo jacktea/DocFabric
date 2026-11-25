@@ -61,6 +61,7 @@
     "0057_publication_reference_diagnostics.sql",
     "0058_navigation_nested_pages.sql",
     "0059_space_unified_tree.sql",
-    "0060_retire_product_versions.sql"
+    "0060_retire_product_versions.sql",
+    "0061_site_appearance.sql"
   ]
 }

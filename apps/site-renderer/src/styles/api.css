@@ -49,9 +49,9 @@
 }
 
 .api-state-warning {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  color: #92400e;
+  border-color: var(--reader-warn-border);
+  background: var(--reader-warn-bg);
+  color: var(--reader-warn-text);
 }
 
 .api-description {
@@ -64,9 +64,9 @@
 .api-alert {
   margin-top: 1rem;
   padding: 0.7rem 0.9rem;
-  border-left: 3px solid #f59e0b;
-  background: #fffbeb;
-  color: #92400e;
+  border-left: 3px solid var(--reader-warn-border);
+  background: var(--reader-warn-bg);
+  color: var(--reader-warn-text);
   border-radius: 0 6px 6px 0;
   font-size: 0.8125rem;
 }
@@ -81,7 +81,9 @@
 /* Sidebar ---------------------------------------------------------------- */
 .api-sidebar {
   position: sticky;
-  top: 69px;
+  /* sticky 以滚动外壳可视上沿（= 57px 头部下沿）为基准；
+     原视口偏移 69px = 57px 头部 + 12px 间距。 */
+  top: 12px;
   align-self: start;
   max-height: calc(100vh - 90px);
   overflow-y: auto;
@@ -154,7 +156,7 @@
 .api-tag.active {
   background: var(--reader-brand);
   border-color: var(--reader-brand);
-  color: #fff;
+  color: var(--reader-brand-on-solid, #ffffff);
   font-weight: 600;
 }
 
@@ -232,9 +234,9 @@
 .api-deprecated {
   display: inline-block;
   margin-left: 0.3rem;
-  border: 1px solid #f59e0b;
-  background: #fffbeb;
-  color: #92400e;
+  border: 1px solid var(--reader-warn-border);
+  background: var(--reader-warn-bg);
+  color: var(--reader-warn-text);
   border-radius: 4px;
   padding: 0 0.25rem;
   font-size: 0.625rem;
@@ -609,9 +611,19 @@
 }
 
 .api-required {
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  color: #92400e;
+  background: var(--reader-warn-bg);
+  border: 1px solid var(--reader-warn-border);
+  color: var(--reader-warn-text);
+}
+
+html[data-mode="dark"] .api-null {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+}
+
+html[data-mode="dark"] .api-status {
+  color: #34d399;
 }
 
 .api-chip {
@@ -724,7 +736,8 @@
 .api-code-panel {
   align-self: start;
   position: sticky;
-  top: 80px;
+  /* 原视口偏移 80px = 57px 头部 + 23px 间距（外壳基准）。 */
+  top: 23px;
   border: 1px solid #1e293b;
   border-radius: 10px;
   background: #0f172a;

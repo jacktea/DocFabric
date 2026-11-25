@@ -1,5 +1,13 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T038 — 站点模板与受控外观契约（0.81.0）
+
+See [ADR-058](../docs/adr/ADR-058-site-templates-appearance-and-reader-ux.md), [功能规格](../docs/design/site-templates-spec.md) and [实施计划](../docs/plans/site-templates-plan.md). OpenAPI `0.81.0`（186 操作 / 613 contract cases / 1329 protocol entries / 47 protocol sequences）additively extends Site presentation theme and appearance contracts without breaking existing `overrides`-only callers:
+
+- **受控外观封闭模型**：新增 `SiteColorMode`（`light | dark | system`）、`SiteHomeMode`（`portal | first-doc`）、`SiteContentWidth`（`standard | wide`）、`SiteAppearance`、`SiteAppearanceAnnouncement`、`SiteAppearanceHero`、`SiteAppearanceLink`、`SiteAppearanceFooter`、`SiteAppearanceFooterColumn`；所有外链限制安全协议（仅允许 `/` 非 `//` 相对路径或 `http(s)://`，拒绝 `javascript:`、`data:` 等协议），并限定 `headerLinks <= 5`、`hero.quickTopics <= 6`、`footer.columns <= 2`（每列 `links <= 6`），禁止任意 CSS/HTML/JS 注入。
+- **模板预设与解析扩展**：`ThemePreset` 增量新增 `lightTokens`、`darkTokens`、`recommendedHomeMode`、`recommendedWidth`、`description` 并保留既有 `tokens`；`SiteTheme`、`SiteThemeResolution` 与 `SiteThemeResolutionV2` 增量扩展可选 `presetKey`、`darkTokens`、`appearance`、`activeAppearance`（`activePublicationId === null` 时不得返回非空 `activeAppearance`）；`ReplaceSiteTheme` 支持可选 `presetKey`、`overrides`、`appearance`（`minProperties: 1`），仅传 `{ overrides }` 的历史调用方完全向后兼容。
+- **Publication V3 & PostgreSQL Migration `0061_site_appearance.sql`**：`packages/publication-schema/schema-v3.json` 在 `$defs.theme` 可选扩展 `presetKey`、`darkTokens` 与冻结资产引用的 `appearance`（V1/V2 与历史 V3 保持兼容）；迁移 `0061` 为 `site_theme` 新增 `appearance jsonb NOT NULL DEFAULT '{}'::jsonb` 与 `core_site_appearance_shape()` 闭合触发器（61 迁移 / 125 表 / 42 `z_core_change`），保留既有 `core_site_theme_shape()` 8 色校验与全部历史迁移 `0001`～`0060` 逐字节不变。
+
 ## P2-T080 — 产品版本退役契约收口（0.80.0）
 
 See [ADR-057](../docs/adr/ADR-057-retire-product-versions-and-publication-v3.md), [Spec](../docs/design/retire-product-versions-spec.md) and [实施计划](../docs/plans/retire-product-versions-plan.md). OpenAPI `0.80.0`（186 操作）retires project-level `ProjectVersion` and all product-version applicability/filtering semantics across Core, Search, Events, Publications, and PostgreSQL:

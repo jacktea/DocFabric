@@ -137,7 +137,7 @@ function snapshotCard({
         </>
       ) : (
         <p className="mt-3 rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
-          尚无线上 Publication；本次激活会成为第一个线上版本。
+          尚无线上发布版本；本次激活会成为第一个线上版本。
         </p>
       )}
     </article>
@@ -378,7 +378,7 @@ export function PublicationActivationPanel({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>确认激活 Publication</DialogTitle>
+              <DialogTitle>确认激活发布版本</DialogTitle>
               <DialogDescription>
                 此操作切换完整不可变制品；若权限或线上基线已变化，将拒绝本次确认。
               </DialogDescription>

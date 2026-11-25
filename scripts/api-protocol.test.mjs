@@ -78,7 +78,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P3-T027 adds seven releaseSiteEntrypoint exchanges.
   // P2-T074 updates collection/updateDocument protocol fixtures to space-nodes/duplicate/variants.
   // P2-T080 retires 28 ProjectVersion exchanges and 2 sequences.
-  assert.equal(report.cases, 1323);
+  // P3-T038 adds 6 SiteAppearance / ThemePreset 0.81.0 protocol exchanges.
+  assert.equal(report.cases, 1329);
   assert.equal(report.sequences, 47);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

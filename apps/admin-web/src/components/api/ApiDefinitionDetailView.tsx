@@ -313,7 +313,7 @@ export function ApiDefinitionDetailView({
     setFeedback(
       `已创建定义修订 #${revision.revision}（${validationLabel(
         revision.validation.state,
-      )}）。既有修订与当前激活 Publication 未改变。`,
+      )}）。既有修订与当前激活的发布版本未改变。`,
     );
     void load(true);
   };
@@ -524,7 +524,7 @@ function OverviewTab({
     <div className="space-y-3">
       <div className="rounded-lg border border-info-border bg-info-surface px-3 py-2 text-[11px] text-info-surface-foreground">
         当前选定修订是不可变契约快照。导入新文件会生成新的定义修订，绝不覆盖既有修订；
-        导入不等于发布，也不会改变当前激活 Publication。
+        导入不等于发布，也不会改变当前激活的发布版本。
       </div>
 
       {!latestSummary ? (
@@ -705,8 +705,8 @@ function OverviewTab({
             <Section title="站点发布与版本锁定">
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 该定义的最新修订不会自动进入任何站点。站点在内容来源中选择 API
-                定义后， Publication 构建会固定精确的 Definition
-                Revision；已激活的线上 Publication
+                定义后， 发布版本构建会固定精确的 Definition
+                Revision；已激活的线上发布版本
                 保持旧修订，导入新修订不会回溯改写。
               </p>
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -1082,7 +1082,7 @@ function SettingsTab({
 
       <Section
         title="归档定义"
-        description="归档后冻结编辑与导入；定义不可恢复。既有修订保留，且不改变任何站点 Publication。"
+        description="归档后冻结编辑与导入；定义不可恢复。既有修订保留，且不改变任何站点发布版本。"
         className="border-destructive-border"
         actions={
           definition.value.lifecycle === "active" ? (
@@ -1115,7 +1115,7 @@ function SettingsTab({
 
       <Section
         title="删除定义"
-        description="仅在没有任何修订时可物理删除；删除不可恢复，slug 会被释放。已有修订或已被站点 Publication 固定的定义只能归档。"
+        description="仅在没有任何修订时可物理删除；删除不可恢复，slug 会被释放。已有修订或已被站点发布版本固定的定义只能归档。"
         className="border-destructive-border"
         actions={
           <Button
@@ -1165,7 +1165,7 @@ function SettingsTab({
           open
           ariaLabel="归档 API 定义"
           title={`归档 ${definition.value.name}？`}
-          description="归档后不可编辑、不可导入新修订，且无法撤销。既有修订会保留；本操作不改变任何站点 Publication。"
+          description="归档后不可编辑、不可导入新修订，且无法撤销。既有修订会保留；本操作不改变任何站点发布版本。"
           details={
             archiveError ? (
               <span role="alert" className="text-destructive">

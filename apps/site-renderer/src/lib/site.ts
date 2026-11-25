@@ -10,8 +10,15 @@ import type {
   PublicationFaq,
   PublicationManifest,
   PublicationDocument,
+  SiteColorMode,
+  SiteContentWidth,
+  SiteHomeMode,
+  SiteTemplateKey,
+  ThemeAppearanceAsset,
+  ThemeAppearanceLink,
   ThemeTokens,
 } from "../types";
+import { withMountPrefix } from "./routes.ts";
 
 export interface NavEntry {
   kind: "document" | "unavailable" | "group";
@@ -374,6 +381,694 @@ export function themeStyle(theme: ThemeTokens | null): string {
   return Object.entries(themeVars(theme))
     .map(([key, value]) => `${key}:${value}`)
     .join(";");
+}
+
+export interface SiteTemplatePreset {
+  key: SiteTemplateKey;
+  label: string;
+  defaultSubtitle: string;
+  defaultHomeMode: SiteHomeMode;
+  defaultWidth: SiteContentWidth;
+  lightTokens: ThemeTokens;
+  darkTokens: ThemeTokens;
+}
+
+export const SITE_TEMPLATE_PRESETS: Record<
+  SiteTemplateKey,
+  SiteTemplatePreset
+> = {
+  "help-center": {
+    key: "help-center",
+    label: "帮助中心",
+    defaultSubtitle: "帮助中心",
+    defaultHomeMode: "portal",
+    defaultWidth: "standard",
+    lightTokens: {
+      brandPrimary: "#2563EB",
+      pageBackground: "#FFFFFF",
+      bodyText: "#0F172A",
+      bodyLink: "#1D4ED8",
+      sidebarBackground: "#F8FAFC",
+      mutedText: "#5B6B82",
+      borderDivider: "#E2E8F0",
+      containerBackground: "#F8FAFC",
+    },
+    darkTokens: {
+      brandPrimary: "#60A5FA",
+      pageBackground: "#0B0F17",
+      bodyText: "#F1F5F9",
+      bodyLink: "#93C5FD",
+      sidebarBackground: "#111827",
+      mutedText: "#94A3B8",
+      borderDivider: "#263246",
+      containerBackground: "#111827",
+    },
+  },
+  "developer-portal": {
+    key: "developer-portal",
+    label: "开发者门户",
+    defaultSubtitle: "开发者文档",
+    defaultHomeMode: "portal",
+    defaultWidth: "wide",
+    lightTokens: {
+      brandPrimary: "#0F766E",
+      pageBackground: "#FFFFFF",
+      bodyText: "#0F172A",
+      bodyLink: "#0F766E",
+      sidebarBackground: "#F7F9FA",
+      mutedText: "#5A697D",
+      borderDivider: "#DCE3E8",
+      containerBackground: "#F7F9FA",
+    },
+    darkTokens: {
+      brandPrimary: "#2DD4BF",
+      pageBackground: "#090D11",
+      bodyText: "#EDF2F7",
+      bodyLink: "#5EEAD4",
+      sidebarBackground: "#0F141B",
+      mutedText: "#93A3B8",
+      borderDivider: "#25303F",
+      containerBackground: "#0F141B",
+    },
+  },
+  "internal-knowledge": {
+    key: "internal-knowledge",
+    label: "内部知识库",
+    defaultSubtitle: "内部知识库",
+    defaultHomeMode: "portal",
+    defaultWidth: "standard",
+    lightTokens: {
+      brandPrimary: "#4338CA",
+      pageBackground: "#FFFFFF",
+      bodyText: "#18181B",
+      bodyLink: "#4338CA",
+      sidebarBackground: "#FAFAFA",
+      mutedText: "#5F5F69",
+      borderDivider: "#E4E4E7",
+      containerBackground: "#FAFAFA",
+    },
+    darkTokens: {
+      brandPrimary: "#818CF8",
+      pageBackground: "#0E0E11",
+      bodyText: "#F4F4F5",
+      bodyLink: "#A5B4FC",
+      sidebarBackground: "#15151A",
+      mutedText: "#A1A1AA",
+      borderDivider: "#2E2E38",
+      containerBackground: "#15151A",
+    },
+  },
+  "partner-portal": {
+    key: "partner-portal",
+    label: "合作伙伴门户",
+    defaultSubtitle: "合作伙伴门户",
+    defaultHomeMode: "portal",
+    defaultWidth: "standard",
+    lightTokens: {
+      brandPrimary: "#15614B",
+      pageBackground: "#FCFCFB",
+      bodyText: "#1A2421",
+      bodyLink: "#15614B",
+      sidebarBackground: "#F4F6F4",
+      mutedText: "#52645D",
+      borderDivider: "#DCE3DF",
+      containerBackground: "#F4F6F4",
+    },
+    darkTokens: {
+      brandPrimary: "#34D399",
+      pageBackground: "#0C1210",
+      bodyText: "#ECF3F0",
+      bodyLink: "#6EE7B7",
+      sidebarBackground: "#121B18",
+      mutedText: "#91AAA0",
+      borderDivider: "#293A34",
+      containerBackground: "#121B18",
+    },
+  },
+  blank: {
+    key: "blank",
+    label: "极简空白",
+    defaultSubtitle: "文档",
+    defaultHomeMode: "first-doc",
+    defaultWidth: "standard",
+    lightTokens: {
+      brandPrimary: "#111827",
+      pageBackground: "#FFFFFF",
+      bodyText: "#111827",
+      bodyLink: "#111827",
+      sidebarBackground: "#FFFFFF",
+      mutedText: "#59606D",
+      borderDivider: "#E5E7EB",
+      containerBackground: "#FFFFFF",
+    },
+    darkTokens: {
+      brandPrimary: "#F4F4F5",
+      pageBackground: "#0A0A0A",
+      bodyText: "#F4F4F5",
+      bodyLink: "#FFFFFF",
+      sidebarBackground: "#111111",
+      mutedText: "#9CA3AF",
+      borderDivider: "#262626",
+      containerBackground: "#111111",
+    },
+  },
+};
+
+const HEX_COLOR_PATTERN = /^#[A-Fa-f0-9]{6}$/;
+const SAFE_APPEARANCE_URL_PATTERN =
+  /^(?:\/$|\/[^/\s\u0000-\u001f\u007f<>"\\][^\s\u0000-\u001f\u007f<>"\\]*|https?:\/\/[^\s\u0000-\u001f\u007f<>"\\]+)$/;
+const SAFE_RESOURCE_PATH_PATTERN =
+  /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$/;
+const SAFE_IMAGE_MEDIA_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+  "image/avif",
+]);
+
+function isSiteTemplateKey(value: unknown): value is SiteTemplateKey {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(SITE_TEMPLATE_PRESETS, value)
+  );
+}
+
+/** Resolve one of the 5 SiteTemplateKeys; unknown/legacy presets fall back to help-center. */
+export function resolveTemplateKey(
+  manifest: PublicationManifest,
+): SiteTemplateKey {
+  const presetKey = manifest.theme?.presetKey;
+  if (isSiteTemplateKey(presetKey)) return presetKey;
+  const name = manifest.theme?.name;
+  if (isSiteTemplateKey(name)) return name;
+  return "help-center";
+}
+
+function parseHexColor(hex: string): [number, number, number] | null {
+  if (!HEX_COLOR_PATTERN.test(hex)) return null;
+  return [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function toHexColor(rgb: [number, number, number]): string {
+  return (
+    "#" +
+    rgb
+      .map((channel) => {
+        const clamped = Math.max(0, Math.min(255, Math.round(channel)));
+        return clamped.toString(16).padStart(2, "0").toUpperCase();
+      })
+      .join("")
+  );
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const channels = [r, g, b].map((value) => {
+    const s = value / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+export function hexContrastRatio(hexA: string, hexB: string): number {
+  const rgbA = parseHexColor(hexA);
+  const rgbB = parseHexColor(hexB);
+  if (!rgbA || !rgbB) return 1;
+  const lumA = relativeLuminance(rgbA);
+  const lumB = relativeLuminance(rgbB);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function ensureHexContrast(
+  hex: string,
+  backgroundHex: string,
+  towardHex: string,
+  minRatio: number,
+): string {
+  const rgb = parseHexColor(hex);
+  const target = parseHexColor(towardHex);
+  if (!rgb || !target) return hex;
+  if (hexContrastRatio(hex, backgroundHex) >= minRatio) return hex;
+  for (let step = 1; step <= 24; step += 1) {
+    const t = step / 24;
+    const mixed: [number, number, number] = [
+      rgb[0] + (target[0] - rgb[0]) * t,
+      rgb[1] + (target[1] - rgb[1]) * t,
+      rgb[2] + (target[2] - rgb[2]) * t,
+    ];
+    const candidate = toHexColor(mixed);
+    if (hexContrastRatio(candidate, backgroundHex) >= minRatio) {
+      return candidate;
+    }
+  }
+  return towardHex;
+}
+
+export function adaptBrandForDarkMode(
+  brandHex: string,
+  darkSurfaceHex = "#111827",
+): string {
+  return ensureHexContrast(brandHex, darkSurfaceHex, "#F1F5F9", 4.8);
+}
+
+function bestOnSolidColor(brandHex: string, darkFallback = "#090D11"): string {
+  return hexContrastRatio(brandHex, "#FFFFFF") >=
+    hexContrastRatio(brandHex, darkFallback)
+    ? "#FFFFFF"
+    : darkFallback;
+}
+
+/** Validate appearance URLs: only `/` relative routes or `http(s)://`. */
+export function safeAppearanceUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  if (!SAFE_APPEARANCE_URL_PATTERN.test(trimmed)) return null;
+  return trimmed;
+}
+
+function sanitizeLinks(
+  links: ThemeAppearanceLink[] | undefined,
+  maxItems: number,
+): Array<{ label: string; url: string }> {
+  if (!Array.isArray(links)) return [];
+  const valid: Array<{ label: string; url: string }> = [];
+  for (const item of links) {
+    if (!item || typeof item !== "object") continue;
+    const label = typeof item.label === "string" ? item.label.trim() : "";
+    const url = safeAppearanceUrl(item.url);
+    if (!label || !url) continue;
+    valid.push({ label: label.slice(0, 40), url });
+    if (valid.length >= maxItems) break;
+  }
+  return valid;
+}
+
+function resolveAppearanceAssetPath(
+  manifest: PublicationManifest,
+  ref: ThemeAppearanceAsset | null | undefined,
+): string | null {
+  if (!ref || typeof ref !== "object") return null;
+  if (
+    typeof ref.assetId !== "string" ||
+    !Number.isInteger(ref.version) ||
+    ref.version < 1 ||
+    typeof ref.resourcePath !== "string" ||
+    !SAFE_RESOURCE_PATH_PATTERN.test(ref.resourcePath)
+  ) {
+    return null;
+  }
+  const pinned = manifest.assets.find(
+    (asset) =>
+      asset.assetId === ref.assetId &&
+      asset.version === ref.version &&
+      asset.resource.path === ref.resourcePath &&
+      SAFE_IMAGE_MEDIA_TYPES.has(asset.resource.mediaType),
+  );
+  return pinned ? pinned.resource.path : null;
+}
+
+export interface ResolvedSiteAppearance {
+  templateKey: SiteTemplateKey;
+  templateLabel: string;
+  colorMode: SiteColorMode;
+  homeMode: SiteHomeMode;
+  contentWidth: SiteContentWidth;
+  brandSubtitle: string;
+  logoPath: string | null;
+  darkLogoPath: string | null;
+  faviconPath: string | null;
+  announcement: {
+    text: string;
+    linkLabel: string | null;
+    linkUrl: string | null;
+  } | null;
+  hero: {
+    title: string;
+    subtitle: string;
+    cliCommand: string | null;
+    quickTopics: Array<{ label: string; url: string }>;
+  };
+  headerLinks: Array<{ label: string; url: string }>;
+  footer: {
+    copyright: string;
+    columns: Array<{
+      title: string;
+      links: Array<{ label: string; url: string }>;
+    }>;
+  };
+}
+
+function defaultHeroCopy(
+  templateKey: SiteTemplateKey,
+  siteName: string,
+): { title: string; subtitle: string } {
+  switch (templateKey) {
+    case "developer-portal":
+      return {
+        title: `构建与集成 ${siteName}`,
+        subtitle: `浏览 ${siteName} 的工程指南、工具链说明与固定 API 契约参考。`,
+      };
+    case "internal-knowledge":
+      return {
+        title: `${siteName} 知识工作台`,
+        subtitle: "按空间目录、批准修订与受众范围快速定位团队文档。",
+      };
+    case "partner-portal":
+      return {
+        title: `${siteName} 解决方案与交付门户`,
+        subtitle: `获取面向系统集成与联合交付的产品手册、接口规范与常见问题。`,
+      };
+    case "blank":
+      return {
+        title: siteName,
+        subtitle: "产品文档与参考目录索引。",
+      };
+    case "help-center":
+    default:
+      return {
+        title: "需要了解什么内容？",
+        subtitle: `浏览 ${siteName} 的产品文档、常见问题与参考资料。`,
+      };
+  }
+}
+
+/** Resolve appearance settings deterministically for any V1/V2/V3 manifest. */
+export function resolveSiteAppearance(
+  manifest: PublicationManifest,
+): ResolvedSiteAppearance {
+  const templateKey = resolveTemplateKey(manifest);
+  const preset = SITE_TEMPLATE_PRESETS[templateKey];
+  const raw = manifest.theme?.appearance;
+  const siteName = manifest.site.name;
+
+  const colorMode: SiteColorMode =
+    raw?.colorMode === "dark" || raw?.colorMode === "system"
+      ? raw.colorMode
+      : "light";
+  const homeMode: SiteHomeMode =
+    raw?.homeMode === "portal" || raw?.homeMode === "first-doc"
+      ? raw.homeMode
+      : preset.defaultHomeMode;
+  const contentWidth: SiteContentWidth =
+    raw?.contentWidth === "standard" || raw?.contentWidth === "wide"
+      ? raw.contentWidth
+      : preset.defaultWidth;
+  const brandSubtitle =
+    typeof raw?.brandSubtitle === "string" && raw.brandSubtitle.trim()
+      ? raw.brandSubtitle.trim().slice(0, 60)
+      : preset.defaultSubtitle;
+
+  const announcementText =
+    raw?.announcement?.enabled === true &&
+    typeof raw.announcement.text === "string"
+      ? raw.announcement.text.trim().slice(0, 160)
+      : "";
+  const announcementUrl = safeAppearanceUrl(raw?.announcement?.linkUrl);
+  const announcementLabel =
+    typeof raw?.announcement?.linkLabel === "string"
+      ? raw.announcement.linkLabel.trim().slice(0, 40)
+      : "";
+
+  const fallbackHero = defaultHeroCopy(templateKey, siteName);
+  const heroTitle =
+    typeof raw?.hero?.title === "string" && raw.hero.title.trim()
+      ? raw.hero.title.trim().slice(0, 100)
+      : fallbackHero.title;
+  const heroSubtitle =
+    typeof raw?.hero?.subtitle === "string" && raw.hero.subtitle.trim()
+      ? raw.hero.subtitle.trim().slice(0, 240)
+      : fallbackHero.subtitle;
+  const cliCommand =
+    templateKey === "developer-portal" &&
+    typeof raw?.hero?.cliCommand === "string" &&
+    raw.hero.cliCommand.trim()
+      ? raw.hero.cliCommand.trim().slice(0, 160)
+      : null;
+
+  const footerColumns: Array<{
+    title: string;
+    links: Array<{ label: string; url: string }>;
+  }> = [];
+  if (Array.isArray(raw?.footer?.columns)) {
+    for (const col of raw.footer.columns) {
+      if (!col || typeof col !== "object") continue;
+      const title = typeof col.title === "string" ? col.title.trim() : "";
+      const links = sanitizeLinks(col.links, 6);
+      if (!title || links.length === 0) continue;
+      footerColumns.push({ title: title.slice(0, 40), links });
+      if (footerColumns.length >= 2) break;
+    }
+  }
+
+  return {
+    templateKey,
+    templateLabel: preset.label,
+    colorMode,
+    homeMode,
+    contentWidth,
+    brandSubtitle,
+    logoPath: resolveAppearanceAssetPath(manifest, raw?.logo),
+    darkLogoPath: resolveAppearanceAssetPath(manifest, raw?.darkLogo),
+    faviconPath: resolveAppearanceAssetPath(manifest, raw?.favicon),
+    announcement: announcementText
+      ? {
+          text: announcementText,
+          linkLabel: announcementUrl ? announcementLabel || "查看详情" : null,
+          linkUrl: announcementUrl,
+        }
+      : null,
+    hero: {
+      title: heroTitle,
+      subtitle: heroSubtitle,
+      cliCommand,
+      quickTopics: sanitizeLinks(raw?.hero?.quickTopics, 6),
+    },
+    headerLinks: sanitizeLinks(raw?.headerLinks, 5),
+    footer: {
+      copyright:
+        typeof raw?.footer?.copyright === "string" &&
+        raw.footer.copyright.trim()
+          ? raw.footer.copyright.trim().slice(0, 160)
+          : `${siteName} · 内容来自当前激活发布的不可变快照`,
+      columns: footerColumns,
+    },
+  };
+}
+
+function validHexOr(value: unknown, fallback: string): string {
+  return typeof value === "string" && HEX_COLOR_PATTERN.test(value)
+    ? value
+    : fallback;
+}
+
+/** Resolve light & dark ThemeTokens deterministically across V1/V2/old-V3/new-V3. */
+export function resolveDualModeTheme(
+  manifest: PublicationManifest,
+  effectiveTheme: ThemeTokens | null,
+): {
+  light: ThemeTokens;
+  dark: ThemeTokens;
+  font: string;
+  lightInk: string;
+  darkInk: string;
+  lightOnSolid: string;
+  darkOnSolid: string;
+} {
+  const templateKey = resolveTemplateKey(manifest);
+  const preset = SITE_TEMPLATE_PRESETS[templateKey];
+  const rawTokens = manifest.theme?.tokens ?? {};
+  const legacyPrimary = validHexOr(
+    rawTokens.primaryColor,
+    preset.lightTokens.brandPrimary,
+  );
+  const legacyPage = validHexOr(
+    rawTokens.backgroundColor,
+    preset.lightTokens.pageBackground,
+  );
+  const legacyText = validHexOr(
+    rawTokens.textColor,
+    preset.lightTokens.bodyText,
+  );
+
+  const light: ThemeTokens = {
+    brandPrimary: validHexOr(effectiveTheme?.brandPrimary, legacyPrimary),
+    pageBackground: validHexOr(effectiveTheme?.pageBackground, legacyPage),
+    bodyText: validHexOr(effectiveTheme?.bodyText, legacyText),
+    bodyLink: validHexOr(effectiveTheme?.bodyLink, legacyPrimary),
+    sidebarBackground: validHexOr(
+      effectiveTheme?.sidebarBackground,
+      preset.lightTokens.sidebarBackground,
+    ),
+    mutedText: validHexOr(
+      effectiveTheme?.mutedText,
+      preset.lightTokens.mutedText,
+    ),
+    borderDivider: validHexOr(
+      effectiveTheme?.borderDivider,
+      preset.lightTokens.borderDivider,
+    ),
+    containerBackground: validHexOr(
+      effectiveTheme?.containerBackground,
+      preset.lightTokens.containerBackground,
+    ),
+  };
+
+  const rawDark = manifest.theme?.darkTokens;
+  const hasExplicitDarkBrand = Boolean(
+    rawDark && HEX_COLOR_PATTERN.test(rawDark.brandPrimary ?? ""),
+  );
+  const customBrandActive =
+    light.brandPrimary.toUpperCase() !==
+    preset.lightTokens.brandPrimary.toUpperCase();
+  const darkContainer = validHexOr(
+    rawDark?.containerBackground,
+    preset.darkTokens.containerBackground,
+  );
+  const adaptedDarkBrand = hasExplicitDarkBrand
+    ? rawDark!.brandPrimary!
+    : customBrandActive
+      ? adaptBrandForDarkMode(light.brandPrimary, darkContainer)
+      : preset.darkTokens.brandPrimary;
+
+  const dark: ThemeTokens = {
+    brandPrimary: adaptedDarkBrand,
+    pageBackground: validHexOr(
+      rawDark?.pageBackground,
+      preset.darkTokens.pageBackground,
+    ),
+    bodyText: validHexOr(rawDark?.bodyText, preset.darkTokens.bodyText),
+    bodyLink: validHexOr(
+      rawDark?.bodyLink,
+      hasExplicitDarkBrand || customBrandActive
+        ? adaptedDarkBrand
+        : preset.darkTokens.bodyLink,
+    ),
+    sidebarBackground: validHexOr(
+      rawDark?.sidebarBackground,
+      preset.darkTokens.sidebarBackground,
+    ),
+    mutedText: validHexOr(rawDark?.mutedText, preset.darkTokens.mutedText),
+    borderDivider: validHexOr(
+      rawDark?.borderDivider,
+      preset.darkTokens.borderDivider,
+    ),
+    containerBackground: darkContainer,
+  };
+
+  const fontKey =
+    (effectiveTheme && typeof effectiveTheme.fontFamily === "string"
+      ? effectiveTheme.fontFamily
+      : undefined) ??
+    (typeof rawTokens.fontFamily === "string"
+      ? rawTokens.fontFamily
+      : undefined) ??
+    manifest.fontFamily;
+  const font =
+    (fontKey ? FONT_STACKS[fontKey] : undefined) ?? FONT_STACKS["system-sans"];
+
+  const lightInk = ensureHexContrast(
+    light.bodyLink,
+    light.pageBackground,
+    "#0F172A",
+    4.5,
+  );
+  const darkInk = ensureHexContrast(
+    dark.bodyLink,
+    dark.pageBackground,
+    "#F8FAFC",
+    4.5,
+  );
+
+  return {
+    light,
+    dark,
+    font,
+    lightInk,
+    darkInk,
+    lightOnSolid: bestOnSolidColor(light.brandPrimary, "#0F172A"),
+    darkOnSolid: bestOnSolidColor(dark.brandPrimary, "#090D11"),
+  };
+}
+
+export function readerThemeVars(
+  manifest: PublicationManifest,
+  effectiveTheme: ThemeTokens | null,
+): ReaderThemeVars {
+  const dual = resolveDualModeTheme(manifest, effectiveTheme);
+  return {
+    "--reader-brand-light": dual.light.brandPrimary,
+    "--reader-brand-dark": dual.dark.brandPrimary,
+    "--reader-brand-ink-light": dual.lightInk,
+    "--reader-brand-ink-dark": dual.darkInk,
+    "--reader-brand-on-solid-light": dual.lightOnSolid,
+    "--reader-brand-on-solid-dark": dual.darkOnSolid,
+    "--reader-page-light": dual.light.pageBackground,
+    "--reader-page-dark": dual.dark.pageBackground,
+    "--reader-text-light": dual.light.bodyText,
+    "--reader-text-dark": dual.dark.bodyText,
+    "--reader-link-light": dual.light.bodyLink,
+    "--reader-link-dark": dual.dark.bodyLink,
+    "--reader-sidebar-light": dual.light.sidebarBackground,
+    "--reader-sidebar-dark": dual.dark.sidebarBackground,
+    "--reader-muted-light": dual.light.mutedText,
+    "--reader-muted-dark": dual.dark.mutedText,
+    "--reader-border-light": dual.light.borderDivider,
+    "--reader-border-dark": dual.dark.borderDivider,
+    "--reader-container-light": dual.light.containerBackground,
+    "--reader-container-dark": dual.dark.containerBackground,
+    "--reader-font": dual.font,
+  };
+}
+
+export function readerThemeStyle(
+  manifest: PublicationManifest,
+  effectiveTheme: ThemeTokens | null,
+): string {
+  return Object.entries(readerThemeVars(manifest, effectiveTheme))
+    .map(([key, value]) => `${key}:${value}`)
+    .join(";");
+}
+
+export function isExternalAppearanceUrl(url: string): boolean {
+  return url.startsWith("http://") || url.startsWith("https://");
+}
+
+export function resolveAppearanceHref(
+  mountPrefix: string,
+  url: string,
+): string {
+  return url.startsWith("/") ? withMountPrefix(mountPrefix, url) : url;
+}
+
+/** First visible document in navigation order for a target locale (for homeMode = "first-doc"). */
+export function firstVisibleDocument(
+  manifest: PublicationManifest,
+  targetLocale: string,
+): PublicationDocument | null {
+  const pages = orderedPages(manifest, targetLocale);
+  for (const page of pages) {
+    const doc = manifest.documents.find(
+      (candidate) =>
+        candidate.documentId === page.documentId &&
+        candidate.locale.target === targetLocale,
+    );
+    if (doc) return doc;
+  }
+  return (
+    manifest.documents.find((doc) => doc.locale.target === targetLocale) ??
+    manifest.documents[0] ??
+    null
+  );
 }
 
 /** FAQs visible in one target Locale of the frozen manifest. */

@@ -224,7 +224,7 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
           {
             label: "可用摘录",
             value: summary.excerpts.available,
-            hint: "目标块已冻结进 Publication V2 excerpts",
+            hint: "目标块已冻结进发布摘录清单（Publication V2）",
           },
           {
             label: "不可用摘录",

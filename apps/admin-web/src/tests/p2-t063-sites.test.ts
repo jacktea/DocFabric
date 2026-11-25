@@ -98,7 +98,7 @@ test("P2-T063: risk confirmation, locale policy and stale candidate guards remai
   const management = readAdminSrc("components/sites/SiteManagementView.tsx");
   assert.match(management, /missingLocalePolicy/);
   assert.match(management, /hide|fallback/);
-  assert.match(management, /当前 Publication 保持不变/);
+  assert.match(management, /当前发布版本保持不变/);
   assert.match(management, /停用线上服务/);
   assert.match(management, /ConfirmAction/);
   assert.doesNotMatch(management, /id="site-access-mode"/);
