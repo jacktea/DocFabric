@@ -64,16 +64,16 @@ func (a *API) StreamProjectAiAuthoring(ctx context.Context, r coreapi.StreamProj
 	return nil, ErrNotImplemented
 }
 
-// TranslateDocumentVariant awaits P9-T004 asynchronous Worker translation after
-// P9-T003 transport/authorization preflight in ProjectHandler/pendingHandler.
+// TranslateDocumentVariant enqueues an asynchronous structured translation job
+// for a Document Locale variant via PostgreSQL ai_jobs and outbox_events.
 func (a *API) TranslateDocumentVariant(ctx context.Context, r coreapi.TranslateDocumentVariantRequestObject) (coreapi.TranslateDocumentVariantResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, opTranslateDocumentVariant, r.DocumentId, r)
 }
 
-// ApplyAiJob awaits P9-T004 conditional draft application after P9-T003
-// preflight checks in pendingHandler.
+// ApplyAiJob applies a succeeded staged translation job into the target
+// WorkingCopy under strong If-Match optimistic concurrency control.
 func (a *API) ApplyAiJob(ctx context.Context, r coreapi.ApplyAiJobRequestObject) (coreapi.ApplyAiJobResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, opAiJobApply, r.JobId, r)
 }
 
 type parsedAuthoringStreamRequest struct {
@@ -727,101 +727,4 @@ func (a *API) recordAuthoringUsage(prepared preparedAuthoringStream, latencyMs i
 		ErrorCode:        errorCode,
 		CreatedAt:        time.Now().UTC(),
 	})
-}
-
-func (s *projectSession) pendingApplyAiJob(jobID string) (*projectResponse, error) {
-	if len(s.wire.request.URL.Query()) > 0 {
-		return problem("MALFORMED_REQUEST"), nil
-	}
-	if !idPattern.MatchString(jobID) {
-		return invalid("/jobId"), nil
-	}
-	var orgID string
-	var projectID *string
-	err := s.tx.QueryRow(s.ctx, `SELECT organization_id, project_id FROM ai_jobs WHERE id = $1`, jobID).Scan(&orgID, &projectID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if projectID == nil {
-		return problem("NOT_FOUND"), nil
-	}
-	proj, _, reject, err := s.loadProject(*projectID, false)
-	if reject != nil || err != nil {
-		return reject, err
-	}
-	if !slices.Contains(actionsFor(string(proj.Authorization.Role)), coreapi.PermissionAction("edit")) {
-		return problem("FORBIDDEN"), nil
-	}
-	if proj.Lifecycle == "archived" {
-		return problem("ARCHIVED"), nil
-	}
-	orgRow, err := s.loadOrgAISettings(orgID, false)
-	if err != nil {
-		return nil, err
-	}
-	projRow, err := s.loadProjectAISettings(*projectID, orgID, false)
-	if err != nil {
-		return nil, err
-	}
-	if !orgRow.enabled || !projRow.authoringEnabled {
-		return problem("AI_FEATURE_DISABLED"), nil
-	}
-	vals := s.wire.request.Header.Values("If-Match")
-	if len(vals) == 0 {
-		return problem("PRECONDITION_REQUIRED"), nil
-	}
-	if len(vals) != 1 || !etagPattern.MatchString(vals[0]) {
-		return problem("MALFORMED_REQUEST"), nil
-	}
-	return &projectResponse{status: http.StatusOK}, nil
-}
-
-func (s *projectSession) pendingTranslateVariant(docID string) (*projectResponse, error) {
-	if len(s.wire.request.URL.Query()) > 0 {
-		return problem("MALFORMED_REQUEST"), nil
-	}
-	if !idPattern.MatchString(docID) {
-		return invalid("/documentId"), nil
-	}
-	var projectID string
-	err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id = $1`, docID).Scan(&projectID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	proj, _, reject, err := s.loadProject(projectID, false)
-	if reject != nil || err != nil {
-		return reject, err
-	}
-	docRow, reject, err := s.loadDocument(docID, false)
-	if reject != nil || err != nil {
-		return reject, err
-	}
-	if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
-		return problem("FORBIDDEN"), nil
-	}
-	if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
-		return problem("ARCHIVED"), nil
-	}
-	orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
-	if err != nil {
-		return nil, err
-	}
-	projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
-	if err != nil {
-		return nil, err
-	}
-	if !orgRow.enabled || !projRow.authoringEnabled {
-		return problem("AI_FEATURE_DISABLED"), nil
-	}
-	keys := s.wire.request.Header.Values("Idempotency-Key")
-	if len(keys) != 1 || !keyPattern.MatchString(keys[0]) {
-		return problem("MALFORMED_REQUEST"), nil
-	}
-	return &projectResponse{status: http.StatusOK}, nil
 }

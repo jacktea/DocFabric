@@ -23,17 +23,19 @@ import (
 )
 
 const (
-	opOrgAiSettingsGet      = "org-ai-settings-get"
-	opOrgAiSettingsReplace  = "org-ai-settings-replace"
-	opOrgAiUsage            = "org-ai-usage"
-	opProjectAiSettingsGet  = "project-ai-settings-get"
-	opProjectAiSettingsPut  = "project-ai-settings-replace"
-	opProjectAiJobsList     = "project-ai-jobs-list"
-	opProjectAiUsage        = "project-ai-usage"
-	opSiteAiSettingsGet     = "site-ai-settings-get"
-	opSiteAiSettingsReplace = "site-ai-settings-replace"
-	opAiJobGet              = "ai-job-get"
-	opAiJobCancel           = "ai-job-cancel"
+	opOrgAiSettingsGet         = "org-ai-settings-get"
+	opOrgAiSettingsReplace     = "org-ai-settings-replace"
+	opOrgAiUsage               = "org-ai-usage"
+	opProjectAiSettingsGet     = "project-ai-settings-get"
+	opProjectAiSettingsPut     = "project-ai-settings-replace"
+	opProjectAiJobsList        = "project-ai-jobs-list"
+	opProjectAiUsage           = "project-ai-usage"
+	opSiteAiSettingsGet        = "site-ai-settings-get"
+	opSiteAiSettingsReplace    = "site-ai-settings-replace"
+	opAiJobGet                 = "ai-job-get"
+	opAiJobCancel              = "ai-job-cancel"
+	opTranslateDocumentVariant = "doc-ai-translate-variant"
+	opAiJobApply               = "ai-job-apply"
 )
 
 func (a *API) GetOrganizationAiSettings(ctx context.Context, r coreapi.GetOrganizationAiSettingsRequestObject) (coreapi.GetOrganizationAiSettingsResponseObject, error) {
@@ -118,6 +120,12 @@ func (p *projectResponse) VisitGetAiJobResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitCancelAiJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitApplyAiJobResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 
@@ -1386,6 +1394,8 @@ func scanAIJob(row pgx.Row) (coreapi.AiJob, error) {
 	if len(inputRaw) > 0 && string(inputRaw) != "null" {
 		var m map[string]interface{}
 		if json.Unmarshal(inputRaw, &m) == nil {
+			delete(m, "_idempotencyKey")
+			delete(m, "_requestFingerprint")
 			job.InputPayload = nullable.NewNullableWithValue(m)
 		}
 	}

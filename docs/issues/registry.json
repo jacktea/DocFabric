@@ -4193,28 +4193,36 @@
       "phase": 9,
       "epic": "P9-E03",
       "title": "Worker 异步整篇 DocumentVariant 结构化翻译与乐观锁预览应用",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P9-T002"
       ],
-      "owner": null,
-      "path": "phase-9/P9-T004.md",
-      "handoff": "handoffs/P9-T004-next-session.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/phase-9-ai@97cd3612",
+      "started_at": "2026-11-25",
+      "completed_at": "2026-11-25",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P9-T004.md"
+      ],
+      "handoff": "handoffs/P9-T005-next-session.md",
+      "path": "phase-9/P9-T004.md"
     },
     {
       "id": "P9-T005",
       "phase": 9,
       "epic": "P9-E03",
       "title": "共享 kdoc-editor 行内 AI 写作浮层（Doc/FAQ）与变体翻译 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P9-T003",
         "P9-T004"
       ],
       "owner": null,
-      "path": "phase-9/P9-T005.md"
+      "path": "phase-9/P9-T005.md",
+      "handoff": "handoffs/P9-T005-next-session.md"
     },
     {
       "id": "P9-T006",

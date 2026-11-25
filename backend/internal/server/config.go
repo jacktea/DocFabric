@@ -5,8 +5,6 @@
 package server
 
 import (
-	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"net"
 	"net/url"
@@ -320,19 +318,7 @@ func hasWhitespaceOrControl(value string) bool {
 
 // parseIdentityKey accepts a 32-byte key as base64url/base64 or 64 hex digits.
 func parseIdentityKey(raw string) ([]byte, error) {
-	if len(raw) == 64 {
-		if key, err := hex.DecodeString(raw); err == nil && len(key) == 32 {
-			return key, nil
-		}
-	}
-	for _, encoding := range []*base64.Encoding{
-		base64.RawURLEncoding, base64.URLEncoding, base64.StdEncoding,
-	} {
-		if key, err := encoding.DecodeString(raw); err == nil && len(key) == 32 {
-			return key, nil
-		}
-	}
-	return nil, fmt.Errorf("want 32 bytes encoded as base64url/base64 or 64 hex characters")
+	return ai.ParseSecretKey(raw)
 }
 
 func mustEnv(getenv func(string) (string, bool), name string) string {

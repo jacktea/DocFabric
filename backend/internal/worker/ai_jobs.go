@@ -1,0 +1,793 @@
+package worker
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/jacktea/DocFabric/backend/internal/ai"
+)
+
+// AIJobEventType is the outbox event_type emitted when Core enqueues an
+// asynchronous AI job (such as DocumentVariant structured translation).
+const AIJobEventType = "ai.job.v1"
+
+// AIJobConfig configures the asynchronous ai_jobs outbox consumer.
+type AIJobConfig struct {
+	EnvAI        ai.EnvConfig
+	SecretKey    []byte
+	Client       *ai.Client
+	Usage        ai.UsageWriter
+	RetryBackoff time.Duration
+	BatchSize    int
+	Logger       *slog.Logger
+}
+
+type aiJobOutboxPayload struct {
+	JobID string `json:"jobId"`
+}
+
+type translateJobInput struct {
+	SourceLocale string `json:"sourceLocale"`
+	TargetLocale string `json:"targetLocale"`
+	Basis        string `json:"basis"`
+}
+
+type aiJobRecord struct {
+	id              string
+	organizationID  string
+	projectID       *string
+	createdByUserID *string
+	jobType         string
+	status          string
+	targetKind      string
+	targetID        string
+	inputRaw        []byte
+	attempts        int
+	maxAttempts     int
+}
+
+type storedOrgAISlot struct {
+	ProviderType    string   `json:"providerType"`
+	BaseURL         string   `json:"baseUrl"`
+	Model           string   `json:"model"`
+	Temperature     *float32 `json:"temperature,omitempty"`
+	MaxOutputTokens *int     `json:"maxOutputTokens,omitempty"`
+}
+
+// AIJobHandler processes asynchronous ai.job.v1 outbox notifications by
+// claiming the referenced ai_jobs row, executing batched KDoc-preserving
+// translation with cancellation and progress checks, and committing either
+// a new draft DocumentVariant or a staged result_payload preview.
+func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
+	client := cfg.Client
+	if client == nil {
+		client = ai.NewClient(cfg.EnvAI)
+	}
+	usageWriter := cfg.Usage
+	if usageWriter == nil && pool != nil {
+		usageWriter = ai.NewPostgresUsageWriter(pool)
+	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	batchSize := cfg.BatchSize
+	if batchSize <= 0 {
+		batchSize = ai.DefaultTranslateBatchSize
+	}
+	retryBase := cfg.RetryBackoff
+	if retryBase <= 0 {
+		retryBase = DefaultRetryBackoff
+	}
+
+	return func(ctx context.Context, event Event) error {
+		var payload aiJobOutboxPayload
+		_ = json.Unmarshal(event.Payload, &payload)
+		jobID := strings.TrimSpace(payload.JobID)
+		if jobID == "" {
+			jobID = strings.TrimSpace(event.AggregateID)
+		}
+		if jobID == "" {
+			return errors.New("ai.job.v1 missing jobId")
+		}
+
+		conn, err := pool.Acquire(ctx)
+		if err != nil {
+			return err
+		}
+		defer conn.Release()
+
+		if _, err = conn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended($1, 0))`, "ai_job:"+jobID); err != nil {
+			return err
+		}
+		defer func() {
+			unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if _, e := conn.Exec(unlockCtx, `SELECT pg_advisory_unlock(hashtextextended($1, 0))`, "ai_job:"+jobID); e != nil {
+				_ = conn.Conn().Close(unlockCtx)
+			}
+		}()
+
+		job, found, err := loadAIJobRecord(ctx, conn, jobID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return nil
+		}
+		if job.status == "succeeded" || job.status == "cancelled" || job.status == "failed" {
+			return nil
+		}
+		if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
+			return markAIJobFailed(ctx, conn, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+		}
+
+		var claimedAttempts, maxAttempts int
+		err = conn.QueryRow(ctx, `
+			UPDATE ai_jobs
+			SET status = 'running',
+			    attempts = attempts + 1,
+			    progress_current = 0,
+			    error_code = NULL,
+			    error_message = NULL,
+			    updated_at = clock_timestamp()
+			WHERE id = $1 AND status IN ('queued', 'running')
+			RETURNING attempts, max_attempts`, jobID,
+		).Scan(&claimedAttempts, &maxAttempts)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Concurrent cancellation transitioned status to 'cancelled'.
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		var input translateJobInput
+		if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
+			strings.TrimSpace(input.SourceLocale) == "" ||
+			strings.TrimSpace(input.TargetLocale) == "" {
+			return markAIJobFailed(ctx, conn, jobID, "INVALID_JOB_INPUT", "malformed translate_variant job input")
+		}
+		if input.Basis == "" {
+			input.Basis = "working_copy"
+		}
+
+		recordUsage := func(model string, usage ai.TokenUsage, latencyMs int, status ai.UsageStatus, errCode *string) {
+			if model == "" {
+				model = "unconfigured"
+			}
+			recCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			ai.RecordBestEffort(recCtx, usageWriter, ai.UsageEvent{
+				OrganizationID:   job.organizationID,
+				ProjectID:        job.projectID,
+				ActorUserID:      job.createdByUserID,
+				Feature:          "translate_variant",
+				Model:            model,
+				PromptTokens:     max(usage.PromptTokens, 0),
+				CompletionTokens: max(usage.CompletionTokens, 0),
+				LatencyMs:        max(latencyMs, 0),
+				Status:           status,
+				ErrorCode:        errCode,
+				CreatedAt:        time.Now().UTC(),
+			})
+		}
+
+		failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
+			if err := markAIJobFailed(ctx, conn, jobID, code, msg); err != nil {
+				return err
+			}
+			recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
+			return nil
+		}
+
+		ep, epCode, epMsg, err := resolveWorkerChatEndpoint(ctx, conn, job.organizationID, *job.projectID, cfg)
+		if err != nil {
+			return err
+		}
+		if epCode != "" {
+			return failPermanent(epCode, epMsg, ep.Model, ai.TokenUsage{}, 0)
+		}
+
+		src, srcCode, srcMsg, err := loadTranslationSource(ctx, conn, job.targetID, input)
+		if err != nil {
+			return err
+		}
+		if srcCode != "" {
+			return failPermanent(srcCode, srcMsg, ep.Model, ai.TokenUsage{}, 0)
+		}
+
+		plan, err := ai.ExtractKDocTranslationPlan(src.body)
+		if err != nil {
+			return failPermanent("INVALID_SOURCE_KDOC", err.Error(), ep.Model, ai.TokenUsage{}, 0)
+		}
+		batches := plan.BuildBatches(src.title, batchSize)
+		totalSteps := max(len(batches), 1)
+
+		tag, err := conn.Exec(ctx, `
+			UPDATE ai_jobs
+			SET progress_total = $2, progress_current = 0, updated_at = clock_timestamp()
+			WHERE id = $1 AND status = 'running'`, jobID, totalSteps)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			cancelCode := "JOB_CANCELLED"
+			recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
+			return nil
+		}
+
+		started := time.Now()
+		var totalUsage ai.TokenUsage
+		usedModel := ep.Model
+		allTranslations := make(map[string]string)
+
+		for idx, batch := range batches {
+			cancelled, checkErr := isAIJobCancelled(ctx, conn, jobID)
+			if checkErr != nil {
+				return checkErr
+			}
+			if cancelled {
+				cancelCode := "JOB_CANCELLED"
+				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				return nil
+			}
+
+			res, batchErr := ai.TranslateBatchWithChat(ctx, client, ep, src.locale, input.TargetLocale, batch)
+			totalUsage.PromptTokens += res.Usage.PromptTokens
+			totalUsage.CompletionTokens += res.Usage.CompletionTokens
+			totalUsage.TotalTokens += res.Usage.TotalTokens
+			if res.Model != "" {
+				usedModel = res.Model
+			}
+
+			if batchErr != nil {
+				if ctx.Err() != nil {
+					_, _ = conn.Exec(context.Background(), `
+						UPDATE ai_jobs SET status = 'queued', updated_at = clock_timestamp()
+						WHERE id = $1 AND status = 'running'`, jobID)
+					return batchErr
+				}
+				errCode, errMsg, retryable := classifyTranslationError(batchErr)
+				if retryable && claimedAttempts < maxAttempts {
+					retryAt := time.Now().Add(NextBackoff(retryBase, claimedAttempts))
+					_, updErr := conn.Exec(ctx, `
+						UPDATE ai_jobs
+						SET status = 'queued',
+						    error_code = $2,
+						    error_message = $3,
+						    available_at = $4,
+						    updated_at = clock_timestamp()
+						WHERE id = $1 AND status = 'running'`,
+						jobID, errCode, truncateErrorMessage(errMsg, 1000), retryAt)
+					if updErr != nil {
+						return updErr
+					}
+					return batchErr
+				}
+				return failPermanent(errCode, errMsg, usedModel, totalUsage, elapsedMs(started))
+			}
+
+			for k, v := range res.Translations {
+				allTranslations[k] = v
+			}
+
+			updTag, err := conn.Exec(ctx, `
+				UPDATE ai_jobs
+				SET progress_current = $2, updated_at = clock_timestamp()
+				WHERE id = $1 AND status = 'running'`, jobID, idx+1)
+			if err != nil {
+				return err
+			}
+			if updTag.RowsAffected() == 0 {
+				cancelCode := "JOB_CANCELLED"
+				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				return nil
+			}
+		}
+
+		translatedTitle, translatedBody, applyErr := plan.Apply(src.title, allTranslations)
+		if applyErr != nil {
+			return failPermanent("KDOC_VALIDATION_FAILED", applyErr.Error(), usedModel, totalUsage, elapsedMs(started))
+		}
+
+		outcomeCode, outcomeMsg, cancelledInTx, err := commitTranslationOutcome(
+			ctx, conn, job, src, input, totalSteps, translatedTitle, translatedBody,
+		)
+		if err != nil {
+			return err
+		}
+		if cancelledInTx {
+			cancelCode := "JOB_CANCELLED"
+			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+			return nil
+		}
+		if outcomeCode != "" {
+			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
+			logger.Warn("ai translate_variant failed in commit", "jobId", jobID, "code", outcomeCode, "message", outcomeMsg)
+			return nil
+		}
+
+		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
+		logger.Info("ai translate_variant completed",
+			"jobId", jobID,
+			"organizationId", job.organizationID,
+			"projectId", derefStr(job.projectID),
+			"documentId", job.targetID,
+			"sourceLocale", src.locale,
+			"targetLocale", input.TargetLocale,
+			"model", usedModel,
+			"promptTokens", totalUsage.PromptTokens,
+			"completionTokens", totalUsage.CompletionTokens,
+		)
+		return nil
+	}
+}
+
+type translationSource struct {
+	locale          string
+	title           string
+	audience        string
+	body            any
+	baseVersion     *string
+	approvedRev     *int
+	sourceBasisName string
+}
+
+func loadAIJobRecord(ctx context.Context, conn *pgxpool.Conn, jobID string) (aiJobRecord, bool, error) {
+	var rec aiJobRecord
+	err := conn.QueryRow(ctx, `
+		SELECT id, organization_id, project_id, created_by_user_id,
+		       job_type, status, target_kind, target_id, input_payload,
+		       attempts, max_attempts
+		FROM ai_jobs
+		WHERE id = $1`, jobID,
+	).Scan(
+		&rec.id, &rec.organizationID, &rec.projectID, &rec.createdByUserID,
+		&rec.jobType, &rec.status, &rec.targetKind, &rec.targetID, &rec.inputRaw,
+		&rec.attempts, &rec.maxAttempts,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return rec, false, nil
+	}
+	return rec, err == nil, err
+}
+
+func resolveWorkerChatEndpoint(ctx context.Context, conn *pgxpool.Conn, orgID, projectID string, cfg AIJobConfig) (ai.ResolvedEndpoint, string, string, error) {
+	var orgEnabled bool
+	var chatRaw, chatKeyEnc []byte
+	err := conn.QueryRow(ctx, `
+		SELECT enabled, chat_config, chat_api_key_encrypted
+		FROM organization_ai_settings
+		WHERE organization_id = $1`, orgID,
+	).Scan(&orgEnabled, &chatRaw, &chatKeyEnc)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ai.ResolvedEndpoint{}, "AI_FEATURE_DISABLED", "organization AI settings are disabled", nil
+	}
+	if err != nil {
+		return ai.ResolvedEndpoint{}, "", "", err
+	}
+	var authoringEnabled bool
+	err = conn.QueryRow(ctx, `
+		SELECT authoring_enabled
+		FROM project_ai_settings
+		WHERE project_id = $1`, projectID,
+	).Scan(&authoringEnabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ai.ResolvedEndpoint{}, "AI_FEATURE_DISABLED", "project AI authoring is disabled", nil
+	}
+	if err != nil {
+		return ai.ResolvedEndpoint{}, "", "", err
+	}
+	if !orgEnabled || !authoringEnabled {
+		return ai.ResolvedEndpoint{}, "AI_FEATURE_DISABLED", "AI authoring is disabled for this organization or project", nil
+	}
+
+	orgCfg := ai.OrganizationConfig{Enabled: orgEnabled}
+	if len(chatRaw) > 2 && string(chatRaw) != "{}" && string(chatRaw) != "null" {
+		var slot storedOrgAISlot
+		if json.Unmarshal(chatRaw, &slot) == nil && slot.BaseURL != "" && slot.Model != "" {
+			apiKey := ""
+			if len(chatKeyEnc) > 0 {
+				if len(cfg.SecretKey) != 32 {
+					return ai.ResolvedEndpoint{}, "AI_UNAVAILABLE", "worker missing secret key to decrypt organization AI API key", nil
+				}
+				decrypted, decErr := ai.OpenSecret(cfg.SecretKey, string(chatKeyEnc))
+				if decErr != nil {
+					return ai.ResolvedEndpoint{}, "AI_UNAVAILABLE", "failed to decrypt organization AI API key", nil
+				}
+				apiKey = decrypted
+			}
+			orgCfg.Chat = &ai.SlotConfig{
+				ProviderType:    slot.ProviderType,
+				BaseURL:         slot.BaseURL,
+				Model:           slot.Model,
+				APIKey:          apiKey,
+				Temperature:     slot.Temperature,
+				MaxOutputTokens: slot.MaxOutputTokens,
+			}
+		}
+	}
+
+	ep, epErr := ai.ResolveCapability(orgCfg, cfg.EnvAI, ai.CapabilityChat, false)
+	if epErr != nil || ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
+		return ep, "AI_UNAVAILABLE", "chat model endpoint is not configured", nil
+	}
+	if _, ssrfErr := ai.ValidateEndpointURLSSRF(ep.BaseURL, cfg.EnvAI.AllowLoopback, cfg.EnvAI.AllowPrivate); ssrfErr != nil {
+		return ep, "SSRF_BLOCKED", "chat endpoint rejected by SSRF policy", nil
+	}
+	return ep, "", "", nil
+}
+
+func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string, input translateJobInput) (translationSource, string, string, error) {
+	var out translationSource
+	out.sourceBasisName = input.Basis
+	var projLifecycle, spaceLifecycle string
+	err := conn.QueryRow(ctx, `
+		SELECT p.lifecycle::text, s.lifecycle::text
+		FROM documents d
+		JOIN projects p ON p.id = d.project_id
+		JOIN spaces s ON s.id = d.space_id
+		WHERE d.id = $1`, docID,
+	).Scan(&projLifecycle, &spaceLifecycle)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, "SOURCE_NOT_FOUND", "source document not found", nil
+	}
+	if err != nil {
+		return out, "", "", err
+	}
+	if projLifecycle == "archived" || spaceLifecycle == "archived" {
+		return out, "ARCHIVED", "project or space is archived", nil
+	}
+
+	var srcState string
+	var approvedRev *int
+	err = conn.QueryRow(ctx, `
+		SELECT locale, editorial_state::text, approved_revision
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1`, docID, input.SourceLocale,
+	).Scan(&out.locale, &srcState, &approvedRev)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, "SOURCE_NOT_FOUND", "source locale variant not found", nil
+	}
+	if err != nil {
+		return out, "", "", err
+	}
+	if srcState == "archived" {
+		return out, "ARCHIVED", "source locale variant is archived", nil
+	}
+
+	var rawBody []byte
+	if input.Basis == "approved_revision" {
+		if approvedRev == nil {
+			return out, "SOURCE_NOT_FOUND", "source locale has no approved revision", nil
+		}
+		var srcWCVersion string
+		err = conn.QueryRow(ctx, `
+			SELECT title, audience::text, body, source_working_copy_version
+			FROM document_revisions
+			WHERE document_id = $1 AND locale = $2 AND revision_no = $3`,
+			docID, out.locale, *approvedRev,
+		).Scan(&out.title, &out.audience, &rawBody, &srcWCVersion)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return out, "SOURCE_NOT_FOUND", "source approved revision not found", nil
+		}
+		if err != nil {
+			return out, "", "", err
+		}
+		out.approvedRev = approvedRev
+		if srcWCVersion != "" {
+			out.baseVersion = &srcWCVersion
+		}
+	} else {
+		var wcVersion string
+		err = conn.QueryRow(ctx, `
+			SELECT version, title, audience::text, body
+			FROM document_working_copies
+			WHERE document_id = $1 AND locale = $2`,
+			docID, out.locale,
+		).Scan(&wcVersion, &out.title, &out.audience, &rawBody)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return out, "SOURCE_NOT_FOUND", "source working copy not found", nil
+		}
+		if err != nil {
+			return out, "", "", err
+		}
+		out.baseVersion = &wcVersion
+	}
+	if err = json.Unmarshal(rawBody, &out.body); err != nil {
+		return out, "INVALID_SOURCE_KDOC", "failed to decode source KDoc body", nil
+	}
+	return out, "", "", nil
+}
+
+func commitTranslationOutcome(
+	ctx context.Context,
+	conn *pgxpool.Conn,
+	job aiJobRecord,
+	src translationSource,
+	input translateJobInput,
+	totalSteps int,
+	translatedTitle string,
+	translatedBody map[string]any,
+) (failCode, failMsg string, cancelled bool, err error) {
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return "", "", false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var status string
+	if err = tx.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1 FOR UPDATE`, job.id).Scan(&status); err != nil {
+		return "", "", false, err
+	}
+	if status != "running" {
+		return "", "", true, nil
+	}
+
+	var projLifecycle, spaceLifecycle string
+	err = tx.QueryRow(ctx, `
+		SELECT p.lifecycle::text, s.lifecycle::text
+		FROM documents d
+		JOIN projects p ON p.id = d.project_id
+		JOIN spaces s ON s.id = d.space_id
+		WHERE d.id = $1
+		FOR UPDATE OF d`, job.targetID,
+	).Scan(&projLifecycle, &spaceLifecycle)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if err = markAIJobFailedTx(ctx, tx, job.id, "SOURCE_NOT_FOUND", "document no longer exists"); err != nil {
+			return "", "", false, err
+		}
+		return "SOURCE_NOT_FOUND", "document no longer exists", false, tx.Commit(ctx)
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	if projLifecycle == "archived" || spaceLifecycle == "archived" {
+		if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "project or space was archived during translation"); err != nil {
+			return "", "", false, err
+		}
+		return "ARCHIVED", "project or space was archived during translation", false, tx.Commit(ctx)
+	}
+
+	var existingTargetLocale, existingState string
+	err = tx.QueryRow(ctx, `
+		SELECT locale, editorial_state::text
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1
+		FOR UPDATE`, job.targetID, input.TargetLocale,
+	).Scan(&existingTargetLocale, &existingState)
+
+	targetExists := err == nil
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, err
+	}
+
+	effectiveTargetLocale := input.TargetLocale
+	if targetExists {
+		if existingState == "archived" {
+			if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "target locale variant is archived"); err != nil {
+				return "", "", false, err
+			}
+			return "ARCHIVED", "target locale variant is archived", false, tx.Commit(ctx)
+		}
+		effectiveTargetLocale = existingTargetLocale
+	}
+
+	preview := map[string]any{
+		"sourceLocale":      src.locale,
+		"targetLocale":      effectiveTargetLocale,
+		"sourceBasis":       src.sourceBasisName,
+		"sourceBaseVersion": src.baseVersion,
+		"sourceRevision":    src.approvedRev,
+		"title":             translatedTitle,
+		"body":              translatedBody,
+	}
+	previewJSON, err := json.Marshal(preview)
+	if err != nil {
+		return "", "", false, err
+	}
+	bodyJSON, err := json.Marshal(translatedBody)
+	if err != nil {
+		return "", "", false, err
+	}
+
+	if !targetExists {
+		if job.createdByUserID != nil && *job.createdByUserID != "" {
+			if _, err = tx.Exec(ctx, `
+				SELECT set_config('docfabric.actor_id', $1, true),
+				       set_config('docfabric.operation', 'document-variant-create', true),
+				       set_config('docfabric.mutation_id', $2, true)`,
+				*job.createdByUserID, randomWorkerToken(),
+			); err != nil {
+				return "", "", false, err
+			}
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO document_variants (document_id, locale) VALUES ($1, $2)`,
+			job.targetID, effectiveTargetLocale,
+		); err != nil {
+			return "", "", false, err
+		}
+		if _, err = tx.Exec(ctx, `
+			INSERT INTO document_working_copies (document_id, locale, version, title, audience, body)
+			VALUES ($1, $2, $3, $4, $5::core_audience, $6::jsonb)`,
+			job.targetID, effectiveTargetLocale, randomWorkerToken(), translatedTitle, src.audience, string(bodyJSON),
+		); err != nil {
+			return "", "", false, err
+		}
+		if _, err = tx.Exec(ctx, `UPDATE documents SET metadata_version = $2 WHERE id = $1`,
+			job.targetID, randomWorkerToken(),
+		); err != nil {
+			return "", "", false, err
+		}
+		if _, err = tx.Exec(ctx, `
+			UPDATE ai_jobs
+			SET status = 'succeeded',
+			    result_payload = $2::jsonb,
+			    applied_at = clock_timestamp(),
+			    progress_current = $3,
+			    progress_total = $3,
+			    error_code = NULL,
+			    error_message = NULL,
+			    updated_at = clock_timestamp()
+			WHERE id = $1`, job.id, string(previewJSON), totalSteps,
+		); err != nil {
+			return "", "", false, err
+		}
+	} else {
+		// Target variant already exists: stage preview in result_payload without
+		// modifying the existing WorkingCopy (applied_at stays NULL until explicit apply).
+		if _, err = tx.Exec(ctx, `
+			UPDATE ai_jobs
+			SET status = 'succeeded',
+			    result_payload = $2::jsonb,
+			    applied_at = NULL,
+			    progress_current = $3,
+			    progress_total = $3,
+			    error_code = NULL,
+			    error_message = NULL,
+			    updated_at = clock_timestamp()
+			WHERE id = $1`, job.id, string(previewJSON), totalSteps,
+		); err != nil {
+			return "", "", false, err
+		}
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return "", "", false, err
+	}
+	return "", "", false, nil
+}
+
+func isAIJobCancelled(ctx context.Context, conn *pgxpool.Conn, jobID string) (bool, error) {
+	var status string
+	err := conn.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return status == "cancelled", nil
+}
+
+func markAIJobFailed(ctx context.Context, conn *pgxpool.Conn, jobID, code, msg string) error {
+	_, err := conn.Exec(ctx, `
+		UPDATE ai_jobs
+		SET status = 'failed',
+		    error_code = $2,
+		    error_message = $3,
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status IN ('queued', 'running')`,
+		jobID, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
+	)
+	return err
+}
+
+func markAIJobFailedTx(ctx context.Context, tx pgx.Tx, jobID, code, msg string) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE ai_jobs
+		SET status = 'failed',
+		    error_code = $2,
+		    error_message = $3,
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status IN ('queued', 'running')`,
+		jobID, truncateErrorMessage(code, 64), truncateErrorMessage(msg, 1000),
+	)
+	return err
+}
+
+func finishDeadAIJob(ctx context.Context, tx pgx.Tx, event Event) error {
+	if event.Type != AIJobEventType {
+		return nil
+	}
+	var payload aiJobOutboxPayload
+	_ = json.Unmarshal(event.Payload, &payload)
+	jobID := strings.TrimSpace(payload.JobID)
+	if jobID == "" {
+		jobID = strings.TrimSpace(event.AggregateID)
+	}
+	if jobID == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE ai_jobs
+		SET status = 'failed',
+		    error_code = COALESCE(error_code, 'JOB_INTERRUPTED'),
+		    error_message = COALESCE(error_message, 'translation job exhausted delivery retries'),
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status IN ('queued', 'running')`, jobID)
+	return err
+}
+
+func classifyTranslationError(err error) (code string, msg string, retryable bool) {
+	var uErr *ai.UpstreamError
+	if errors.As(err, &uErr) {
+		code = uErr.DiagnosticCode
+		if code == "" {
+			code = "AI_UNAVAILABLE"
+		}
+		msg = uErr.Message
+		if msg == "" {
+			msg = err.Error()
+		}
+		switch {
+		case uErr.StatusCode == http.StatusTooManyRequests || uErr.StatusCode >= 500:
+			return code, msg, true
+		case code == "RATE_LIMITED" || code == "UPSTREAM_ERROR" || code == "TIMEOUT" ||
+			code == "UNREACHABLE" || code == "READ_FAILED" || code == "STREAM_READ_FAILED" ||
+			code == "INVALID_RESPONSE" || code == "INVALID_STREAM_PAYLOAD":
+			return code, msg, true
+		default:
+			return code, msg, false
+		}
+	}
+	return "TRANSLATION_FAILED", err.Error(), false
+}
+
+func truncateErrorMessage(s string, maxRunes int) string {
+	trimmed := strings.TrimSpace(s)
+	runes := []rune(trimmed)
+	if len(runes) <= maxRunes {
+		return trimmed
+	}
+	return string(runes[:maxRunes])
+}
+
+func elapsedMs(started time.Time) int {
+	ms := int(time.Since(started).Milliseconds())
+	if ms < 0 {
+		return 0
+	}
+	return ms
+}
+
+func randomWorkerToken() string {
+	var b [32]byte
+	if _, err := io.ReadFull(rand.Reader, b[:]); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:])
+}
+
+func derefStr(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}

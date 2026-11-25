@@ -54,6 +54,9 @@ type projectSession struct {
 	// afterCommit runs asynchronous notifications (such as SiteRuntime cache
 	// invalidations) strictly after the database transaction commits.
 	afterCommit []func()
+	// afterAbort runs non-blocking hooks (such as out-of-tx AI rate-limit metering)
+	// strictly after the database transaction rolls back on 4xx/5xx responses.
+	afterAbort  []func()
 	invalidated map[string]bool
 }
 
@@ -552,6 +555,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.siteAiSettings(id, operation == opSiteAiSettingsReplace)
 	case opAiJobGet, opAiJobCancel:
 		response, err = s.aiJob(id, operation == opAiJobCancel)
+	case opTranslateDocumentVariant:
+		response, err = s.translateDocumentVariant(id)
+	case opAiJobApply:
+		response, err = s.applyAiJob(id)
 	default:
 		response, err = s.project(id, operation == "update")
 	}
@@ -562,6 +569,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		return reject, nil
 	}
 	if err != nil || response.status >= 400 {
+		if len(s.afterAbort) > 0 {
+			_ = tx.Rollback(ctx)
+			for _, fn := range s.afterAbort {
+				fn()
+			}
+		}
 		return response, err
 	}
 	if err = tx.Commit(ctx); err != nil {

@@ -1,19 +1,15 @@
 package core
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/oapi-codegen/nullable"
 )
@@ -27,58 +23,11 @@ type identityProviderRow struct {
 }
 
 func (a *API) sealSecret(plain string) (string, error) {
-	if len(a.identity.SecretKey) != 32 {
-		return "", errors.New("identity secret key is not configured")
-	}
-	block, err := aes.NewCipher(a.identity.SecretKey)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", err
-	}
-	sealed := gcm.Seal(nil, nonce, []byte(plain), []byte("docfabric-oidc-v1"))
-	return "v1." + base64.RawURLEncoding.EncodeToString(nonce) + "." +
-		base64.RawURLEncoding.EncodeToString(sealed), nil
+	return ai.SealSecret(a.identity.SecretKey, plain)
 }
 
 func (a *API) openSecret(envelope string) (string, error) {
-	if len(a.identity.SecretKey) != 32 {
-		return "", errors.New("identity secret key is not configured")
-	}
-	parts := strings.Split(envelope, ".")
-	if len(parts) != 3 || parts[0] != "v1" {
-		return "", errors.New("unsupported secret envelope")
-	}
-	nonce, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return "", err
-	}
-	ciphertext, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil {
-		return "", err
-	}
-	block, err := aes.NewCipher(a.identity.SecretKey)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	if len(nonce) != gcm.NonceSize() {
-		return "", errors.New("invalid secret nonce")
-	}
-	plain, err := gcm.Open(nil, nonce, ciphertext, []byte("docfabric-oidc-v1"))
-	if err != nil {
-		return "", err
-	}
-	return string(plain), nil
+	return ai.OpenSecret(a.identity.SecretKey, envelope)
 }
 
 // absoluteURL accepts HTTPS everywhere and plain HTTP only for loopback

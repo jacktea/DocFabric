@@ -4,7 +4,7 @@
 
 本阶段包含：
 - **延后范围**：`P9-E01` 实时协同（Yjs），继续保持 `Deferred`；
-- **已立项 AI 能力（2026-11-25）**：按 **「先交付 AI 写作与整篇变体翻译（`P9-E02` + `P9-E03`），后交付双端语义检索与 RAG 知识问答（`P9-E04`）」** 的两阶段顺序立项 3 个 Epic / 10 个 Issue（`P9-T001`～`P9-T010`）。当前 `P9-T001`、`P9-T002`、`P9-T003` 已完成（`Done` / `self_review_passed`），`P9-T004` 保持 `Ready`（待授权开工），其余为 `Planned`。
+- **已立项 AI 能力（2026-11-25）**：按 **「先交付 AI 写作与整篇变体翻译（`P9-E02` + `P9-E03`），后交付双端语义检索与 RAG 知识问答（`P9-E04`）」** 的两阶段顺序立项 3 个 Epic / 10 个 Issue（`P9-T001`～`P9-T010`）。当前 `P9-T001`～`P9-T004` 已完成（`Done` / `self_review_passed`），`P9-T005` 保持 `Ready`（待授权开工），其余为 `Planned`。
 
 ## P9-E01 — Realtime Collaboration (Yjs) — Deferred
 
@@ -22,8 +22,8 @@
 | Issue | 标题 | 初始状态 | 依赖 |
 | --- | --- | --- | --- |
 | [P9-T003](P9-T003.md) | AI 写作 SSE 引擎（OpenAPI 0.83.0）、受控 KDoc 转换与上下文插槽 | Done | [P9-T002](P9-T002.md) |
-| [P9-T004](P9-T004.md) | Worker 异步整篇 `DocumentVariant` 结构化翻译与乐观锁预览应用 | Ready | [P9-T002](P9-T002.md) |
-| [P9-T005](P9-T005.md) | 共享 `kdoc-editor` 行内 AI 写作浮层（Doc/FAQ）与变体翻译 UI | Planned | [P9-T003](P9-T003.md), [P9-T004](P9-T004.md) |
+| [P9-T004](P9-T004.md) | Worker 异步整篇 `DocumentVariant` 结构化翻译与乐观锁预览应用 | Done | [P9-T002](P9-T002.md) |
+| [P9-T005](P9-T005.md) | 共享 `kdoc-editor` 行内 AI 写作浮层（Doc/FAQ）与变体翻译 UI | Ready | [P9-T003](P9-T003.md), [P9-T004](P9-T004.md) |
 | [P9-T006](P9-T006.md) | 作者侧 AI 写作与整篇变体翻译真实栈里程碑验收（零 Embedding 闭环） | Planned | [P9-T005](P9-T005.md) |
 
 ## P9-E04 — 双端语义检索、Chunk 向量投影与 RAG 知识问答（后交付，2026-11-25 立项）

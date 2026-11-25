@@ -82,6 +82,12 @@ func main() {
 	}
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
 		worker.ProbeEventType: worker.ProbeHandler(logger),
+		worker.AIJobEventType: worker.AIJobHandler(pool, worker.AIJobConfig{
+			EnvAI:        cfg.AI,
+			SecretKey:    cfg.OIDCSecretKey,
+			RetryBackoff: cfg.RetryBackoff,
+			Logger:       logger,
+		}),
 		worker.CoreChangeEventType: worker.RouteCoreChange(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),

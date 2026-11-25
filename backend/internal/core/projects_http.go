@@ -238,8 +238,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteAiSettings := len(segment) == 4 && segment[0] == "sites" && segment[2] == "ai" && segment[3] == "settings" && (r.Method == "GET" || r.Method == "PUT")
 		aiJobSingle := len(segment) == 3 && segment[0] == "ai" && segment[1] == "jobs" && r.Method == "GET"
 		aiJobCancel := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "cancel" && r.Method == "POST"
+		aiJobApply := len(segment) == 4 && segment[0] == "ai" && segment[1] == "jobs" && segment[3] == "apply" && r.Method == "POST"
 		projAiAuthoringStream := len(segment) == 5 && segment[0] == "projects" && segment[2] == "ai" && segment[3] == "authoring" && segment[4] == "stream" && r.Method == "POST"
-		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || projAiAuthoringStream
+		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
+		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || docAiTranslateVariant
 		if !(aiRoute || apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDuplicate || documentVariants || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
@@ -333,6 +335,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					op, targetID = opAiJobGet, segment[2]
 				case aiJobCancel:
 					op, targetID = opAiJobCancel, segment[2]
+				case aiJobApply:
+					op, targetID = opAiJobApply, segment[2]
+				case docAiTranslateVariant:
+					op, targetID = opTranslateDocumentVariant, segment[1]
 				}
 				var response *projectResponse
 				response, err = a.projectOperation(ctx, op, targetID, nil)

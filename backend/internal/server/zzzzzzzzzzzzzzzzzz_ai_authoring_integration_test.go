@@ -838,8 +838,7 @@ func TestAiAuthoringIntegration(t *testing.T) {
 		}
 	}
 
-	// 8. Preflight contract routes for P9-T004 (`translateDocumentVariant` and `applyAiJob`):
-	//    authorization/archive/If-Match enforced cleanly; authorized calls return honest 501 until P9-T004.
+	// 8. Variant translation enqueue and staged apply runtime checks (implemented in P9-T004):
 	st, _, _ = call("translateDocumentVariant", "POST", "/documents/"+docObj.DocumentId+"/ai/translate-variant", "aia-viewer", "", "tv-key-0000000000001", map[string]any{
 		"sourceLocale": "en",
 		"targetLocale": "zh-CN",
@@ -855,13 +854,13 @@ func TestAiAuthoringIntegration(t *testing.T) {
 	if st != 409 {
 		t.Fatalf("archived space translateDocumentVariant = %d, want 409", st)
 	}
-	st, _, _ = call("translateDocumentVariant", "POST", "/documents/"+docObj.DocumentId+"/ai/translate-variant", "aia-editor", "", "tv-key-0000000000003", map[string]any{
+	st, _, raw = call("translateDocumentVariant", "POST", "/documents/"+docObj.DocumentId+"/ai/translate-variant", "aia-editor", "", "tv-key-0000000000003", map[string]any{
 		"sourceLocale": "en",
 		"targetLocale": "zh-CN",
 		"basis":        "working_copy",
 	})
-	if st != 501 {
-		t.Fatalf("authorized P9-T003 translateDocumentVariant = %d, want 501 (deferred to P9-T004)", st)
+	if st != 202 || !strings.Contains(string(raw), `"queued"`) {
+		t.Fatalf("authorized translateDocumentVariant = %d body=%s, want 202 queued", st, string(raw))
 	}
 
 	st, _, _ = call("applyAiJob", "POST", "/ai/jobs/aia-job-1/apply", "aia-viewer", `"wc-1"`, "", map[string]any{})
@@ -872,9 +871,9 @@ func TestAiAuthoringIntegration(t *testing.T) {
 	if st != 428 {
 		t.Fatalf("missing If-Match applyAiJob = %d, want 428", st)
 	}
-	st, _, _ = call("applyAiJob", "POST", "/ai/jobs/aia-job-1/apply", "aia-editor", `"wc-1"`, "", map[string]any{})
-	if st != 501 {
-		t.Fatalf("authorized P9-T003 applyAiJob = %d, want 501 (deferred to P9-T004)", st)
+	st, _, raw = call("applyAiJob", "POST", "/ai/jobs/aia-job-1/apply", "aia-editor", `"wc-1"`, "", map[string]any{})
+	if st != 409 || !strings.Contains(string(raw), `"AI_JOB_NOT_APPLICABLE"`) {
+		t.Fatalf("applyAiJob without staged payload = %d body=%s, want 409 AI_JOB_NOT_APPLICABLE", st, string(raw))
 	}
 
 	// 9. Verify ai_usage_events recorded succeeded/failed/cancelled/rate_limited rows with ZERO prompt/generated text.

@@ -349,10 +349,13 @@ try {
     "TestProcessOneRetriesWithBackoffThenSucceeds",
     "TestProcessOneDeadLettersAfterMaxAttempts",
     "TestConcurrentWorkersClaimEachEventExactlyOnce",
+    "TestAIJobTranslateVariantCreatesDraftVariant",
+    "TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite",
+    "TestAIJobTranslateVariantRetriesAndCancelsSafely",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(
-    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)",
+    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim, ai_jobs translate_variant)",
   );
 
   // Two concurrent psql sessions prove the claim statement's lock boundary

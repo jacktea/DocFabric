@@ -12,8 +12,8 @@ import (
 
 type pendingKey struct{}
 type pendingTarget struct {
-	project, space, document, applyJob, translateDoc, action string
-	write                                                    bool
+	project, space, document, action string
+	write                            bool
 }
 
 func pendingFromContext(ctx context.Context) pendingTarget {
@@ -34,18 +34,10 @@ func (a *API) pendingHandler(w http.ResponseWriter, r *http.Request, fallback ht
 		t.document = p[1]
 		if len(p) == 3 && p[2] == "revisions" && (r.Method == "GET" || r.Method == "POST") {
 			matched = true
-		} else if len(p) == 4 && p[2] == "ai" && p[3] == "translate-variant" && r.Method == "POST" {
-			matched = true
-			t.translateDoc = p[1]
 		}
 		if t.write {
 			t.action = "edit"
 		}
-	} else if len(p) == 4 && p[0] == "ai" && p[1] == "jobs" && p[3] == "apply" && r.Method == "POST" {
-		matched = true
-		t.applyJob = p[2]
-		t.write = true
-		t.action = "edit"
 	}
 	if !matched {
 		fallback.ServeHTTP(w, r)
@@ -66,12 +58,6 @@ func (a *API) pendingHandler(w http.ResponseWriter, r *http.Request, fallback ht
 }
 
 func (s *projectSession) pending(t pendingTarget) (*projectResponse, error) {
-	if t.applyJob != "" {
-		return s.pendingApplyAiJob(t.applyJob)
-	}
-	if t.translateDoc != "" {
-		return s.pendingTranslateVariant(t.translateDoc)
-	}
 	if t.project == "" {
 		var err error
 		if t.document != "" {

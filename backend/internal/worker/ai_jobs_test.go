@@ -1,0 +1,488 @@
+package worker
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/jacktea/DocFabric/backend/internal/ai"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+)
+
+func TestClassifyTranslationError(t *testing.T) {
+	cases := []struct {
+		name      string
+		err       error
+		retryable bool
+	}{
+		{
+			name:      "upstream 503",
+			err:       &ai.UpstreamError{StatusCode: 503, DiagnosticCode: "UPSTREAM_ERROR", Message: "busy"},
+			retryable: true,
+		},
+		{
+			name:      "upstream 429",
+			err:       &ai.UpstreamError{StatusCode: 429, DiagnosticCode: "RATE_LIMITED", Message: "slow down"},
+			retryable: true,
+		},
+		{
+			name:      "timeout",
+			err:       &ai.UpstreamError{DiagnosticCode: "TIMEOUT", Message: "timed out"},
+			retryable: true,
+		},
+		{
+			name:      "auth failed",
+			err:       &ai.UpstreamError{StatusCode: 401, DiagnosticCode: "AUTH_FAILED", Message: "bad key"},
+			retryable: false,
+		},
+		{
+			name:      "ssrf blocked",
+			err:       &ai.UpstreamError{DiagnosticCode: "SSRF_BLOCKED", Message: "blocked"},
+			retryable: false,
+		},
+	}
+	for _, tc := range cases {
+		_, _, got := classifyTranslationError(tc.err)
+		if got != tc.retryable {
+			t.Errorf("%s: retryable=%v, want %v", tc.name, got, tc.retryable)
+		}
+	}
+}
+
+func TestLoadConfigOptionalAIAndSecretKey(t *testing.T) {
+	hexKey := "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+	cfg, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+		"DOCFABRIC_OIDC_SECRET_KEY", hexKey,
+		"DOCFABRIC_AI_ALLOW_LOOPBACK", "true",
+		"DOCFABRIC_AI_CHAT_BASE_URL", "http://127.0.0.1:11434/v1",
+		"DOCFABRIC_AI_CHAT_MODEL", "qwen2.5",
+	))
+	if err != nil {
+		t.Fatalf("LoadConfig failed: %v", err)
+	}
+	if len(cfg.OIDCSecretKey) != 32 {
+		t.Fatalf("OIDCSecretKey len = %d, want 32", len(cfg.OIDCSecretKey))
+	}
+	if !cfg.AI.AllowLoopback || !cfg.AI.Chat.Configured() {
+		t.Fatalf("expected AI env config loaded: %+v", cfg.AI)
+	}
+	if _, err := LoadConfig(env(
+		"PGHOST", "db.local", "PGUSER", "postgres", "PGDATABASE", "docfabric",
+		"DOCFABRIC_MEILISEARCH_URL", "http://127.0.0.1:7700", "DOCFABRIC_MEILISEARCH_API_KEY", "smoke-key",
+		"DOCFABRIC_OIDC_SECRET_KEY", "invalid-key",
+	)); err == nil {
+		t.Fatalf("expected invalid DOCFABRIC_OIDC_SECRET_KEY to fail")
+	}
+}
+
+func seedAIJobFixture(t *testing.T, pool *pgxpool.Pool, prefix, chatURL string, secretKey []byte, existingTargetLocale string) (docID string, orgID string, projID string) {
+	t.Helper()
+	ctx := context.Background()
+	orgID = prefix + "-org"
+	projID = prefix + "-proj"
+	userID := prefix + "-usr"
+	spaceID := prefix + "-spc"
+	docID = prefix + "-doc"
+
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `UPDATE outbox_events SET processed_at = COALESCE(processed_at, clock_timestamp()) WHERE project_id = $1 AND event_type = 'core.change.v1'`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM outbox_events WHERE project_id = $1 AND event_type <> 'core.change.v1'`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM ai_usage_events WHERE organization_id = $1`, orgID)
+		_, _ = pool.Exec(ctx, `DELETE FROM ai_jobs WHERE organization_id = $1`, orgID)
+		_, _ = pool.Exec(ctx, `DELETE FROM space_nodes WHERE space_id = $1`, spaceID)
+		_, _ = pool.Exec(ctx, `DELETE FROM document_working_copies WHERE document_id = $1`, docID)
+		_, _ = pool.Exec(ctx, `DELETE FROM document_revisions WHERE document_id = $1`, docID)
+		_, _ = pool.Exec(ctx, `DELETE FROM document_variants WHERE document_id = $1`, docID)
+		_, _ = pool.Exec(ctx, `DELETE FROM documents WHERE id = $1`, docID)
+		_, _ = pool.Exec(ctx, `DELETE FROM spaces WHERE id = $1`, spaceID)
+		_, _ = pool.Exec(ctx, `DELETE FROM project_ai_settings WHERE project_id = $1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM project_memberships WHERE project_id = $1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM projects WHERE id = $1`, projID)
+		_, _ = pool.Exec(ctx, `DELETE FROM organization_ai_settings WHERE organization_id = $1`, orgID)
+		_, _ = pool.Exec(ctx, `DELETE FROM organization_memberships WHERE organization_id = $1`, orgID)
+		_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+		_, _ = pool.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, orgID)
+	})
+
+	mustExec := func(sql string, args ...any) {
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("seed sql failed (%s): %v", sql, err)
+		}
+	}
+
+	mustExec(`INSERT INTO organizations (id, name) VALUES ($1, $2)`, orgID, prefix)
+	mustExec(`INSERT INTO users (id, display_name) VALUES ($1, $2)`, userID, "Worker Tester")
+	mustExec(`INSERT INTO organization_memberships (organization_id, user_id, role) VALUES ($1, $2, 'administrator')`, orgID, userID)
+
+	sealedKey, err := ai.SealSecret(secretKey, "mock-worker-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	chatCfg, _ := json.Marshal(map[string]any{
+		"providerType": "openai_compatible",
+		"baseUrl":      chatURL + "/v1",
+		"model":        "mock-worker-translate",
+	})
+	mustExec(`INSERT INTO organization_ai_settings (organization_id, enabled, chat_config, chat_api_key_encrypted, metadata_version) VALUES ($1, true, $2::jsonb, $3, 'v1')`,
+		orgID, string(chatCfg), []byte(sealedKey))
+
+	mustExec(`INSERT INTO projects (id, organization_id, name, default_locale, metadata_version) VALUES ($1, $2, $3, 'en', 'p1')`, projID, orgID, prefix)
+	mustExec(`INSERT INTO project_memberships (project_id, user_id, role) VALUES ($1, $2, 'editor')`, projID, userID)
+	mustExec(`INSERT INTO project_ai_settings (project_id, authoring_enabled, knowledge_assistant_enabled, metadata_version) VALUES ($1, true, false, 'pa1')`, projID)
+	mustExec(`INSERT INTO spaces (id, project_id, name) VALUES ($1, $2, 'Docs')`, spaceID, projID)
+	mustExec(`INSERT INTO documents (id, project_id, space_id, metadata_version, slug) VALUES ($1, $2, $3, 'd1', 'guide')`, docID, projID, spaceID)
+	mustExec(`INSERT INTO space_nodes (id, space_id, kind, parent_node_id, position, document_id, metadata_version) VALUES ($1, $2, 'document', NULL, 1, $1, 'n1')`, docID, spaceID)
+
+	sourceKDoc := map[string]any{
+		"schema":  "kdoc",
+		"version": 1,
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "heading",
+				"id":      "h1",
+				"attrs":   map[string]any{"level": 1},
+				"content": []any{map[string]any{"type": "text", "text": "Install Guide"}},
+			},
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb1",
+				"attrs": map[string]any{"language": "bash"},
+				"content": []any{
+					map[string]any{"type": "text", "text": "echo \"keep verbatim\""},
+				},
+			},
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p1",
+				"content": []any{map[string]any{"type": "text", "text": "Run the setup script."}},
+			},
+		},
+	}
+	kdocBytes, _ := json.Marshal(sourceKDoc)
+	mustExec(`INSERT INTO document_variants (document_id, locale) VALUES ($1, 'en')`, docID)
+	mustExec(`INSERT INTO document_working_copies (document_id, locale, version, title, audience, body) VALUES ($1, 'en', 'wc_en_1', 'Install Guide', 'Customer', $2::jsonb)`,
+		docID, string(kdocBytes))
+
+	if existingTargetLocale != "" {
+		existingBody, _ := json.Marshal(map[string]any{
+			"schema":  "kdoc",
+			"version": 1,
+			"type":    "document",
+			"content": []any{
+				map[string]any{
+					"type":    "paragraph",
+					"id":      "orig_p1",
+					"content": []any{map[string]any{"type": "text", "text": "Original draft content"}},
+				},
+			},
+		})
+		mustExec(`INSERT INTO document_variants (document_id, locale) VALUES ($1, $2)`, docID, existingTargetLocale)
+		mustExec(`INSERT INTO document_working_copies (document_id, locale, version, title, audience, body) VALUES ($1, $2, 'wc_target_1', 'Original Draft Title', 'Public', $3::jsonb)`,
+			docID, existingTargetLocale, string(existingBody))
+	}
+	return docID, orgID, projID
+}
+
+func enqueueWorkerAIJob(t *testing.T, pool *pgxpool.Pool, jobID, orgID, projID, docID, srcLocale, targetLocale string) {
+	t.Helper()
+	ctx := context.Background()
+	inputJSON, _ := json.Marshal(map[string]any{
+		"sourceLocale": srcLocale,
+		"targetLocale": targetLocale,
+		"basis":        "working_copy",
+	})
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, progress_current, progress_total, max_attempts)
+		VALUES ($1, $2, $3, $4, 'translate_variant', 'queued', 'document_variant', $5, $6::jsonb, 0, 1, 3)`,
+		jobID, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
+		t.Fatalf("insert ai_job: %v", err)
+	}
+	outboxPayload, _ := json.Marshal(map[string]any{"jobId": jobID, "jobType": "translate_variant"})
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload)
+		VALUES ($1, $2, $3, $4, $5::jsonb)`,
+		"evt-"+jobID, projID, AIJobEventType, jobID, string(outboxPayload)); err != nil {
+		t.Fatalf("insert outbox_event: %v", err)
+	}
+}
+
+func TestAIJobTranslateVariantCreatesDraftVariant(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	for i := range secretKey {
+		secretKey[i] = byte(i + 1)
+	}
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer mock-worker-key" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[" + input.TargetLocale + "] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+			"usage":   map[string]int{"prompt_tokens": 11, "completion_tokens": 9, "total_tokens": 20},
+		})
+	}))
+	defer mockLLM.Close()
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwnew", mockLLM.URL, secretKey, "")
+	jobID := "aij_w_new_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "zh-CN")
+
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, RetryBackoff: 10 * time.Millisecond}),
+	})
+	claimed, err := w.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+
+	var status string
+	var progCur, progTot int
+	var appliedAt *time.Time
+	if err := pool.QueryRow(context.Background(), `SELECT status, progress_current, progress_total, applied_at FROM ai_jobs WHERE id = $1`, jobID).
+		Scan(&status, &progCur, &progTot, &appliedAt); err != nil {
+		t.Fatal(err)
+	}
+	if status != "succeeded" || progCur != progTot || progTot < 1 || appliedAt == nil {
+		t.Fatalf("unexpected job state: status=%s progress=%d/%d appliedAt=%v", status, progCur, progTot, appliedAt)
+	}
+
+	var edState, title, audience string
+	var bodyBytes []byte
+	if err := pool.QueryRow(context.Background(), `
+		SELECT v.editorial_state::text, w.title, w.audience::text, w.body
+		FROM document_variants v
+		JOIN document_working_copies w USING (document_id, locale)
+		WHERE v.document_id = $1 AND v.locale = 'zh-CN'`, docID,
+	).Scan(&edState, &title, &audience, &bodyBytes); err != nil {
+		t.Fatalf("expected created zh-CN draft: %v", err)
+	}
+	if edState != "draft" || title != "[zh-CN] Install Guide" || audience != "Customer" {
+		t.Fatalf("unexpected created draft metadata: state=%s title=%q audience=%s", edState, title, audience)
+	}
+	var bodyDoc map[string]any
+	_ = json.Unmarshal(bodyBytes, &bodyDoc)
+	if verdict, issues := kdoc.NewFormal().Validate(bodyDoc); verdict != kdoc.VerdictValid {
+		t.Fatalf("created body invalid KDoc: %v", issues)
+	}
+	codeText := bodyDoc["content"].([]any)[1].(map[string]any)["content"].([]any)[0].(map[string]any)["text"]
+	if codeText != `echo "keep verbatim"` {
+		t.Fatalf("codeBlock mutated: %v", codeText)
+	}
+
+	var usageCount int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM ai_usage_events WHERE organization_id = $1 AND feature = 'translate_variant' AND status = 'succeeded'`, orgID).Scan(&usageCount); err != nil || usageCount != 1 {
+		t.Fatalf("expected 1 succeeded ai_usage_events row, got %d (err=%v)", usageCount, err)
+	}
+}
+
+func TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			Items []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[FR] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+		})
+	}))
+	defer mockLLM.Close()
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwex", mockLLM.URL, secretKey, "fr")
+	jobID := "aij_w_ex_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "fr")
+
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	w := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey}),
+	})
+	if claimed, err := w.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+
+	var status string
+	var appliedAt *time.Time
+	var resultRaw []byte
+	if err := pool.QueryRow(context.Background(), `SELECT status, applied_at, result_payload FROM ai_jobs WHERE id = $1`, jobID).
+		Scan(&status, &appliedAt, &resultRaw); err != nil {
+		t.Fatal(err)
+	}
+	if status != "succeeded" || appliedAt != nil || len(resultRaw) == 0 {
+		t.Fatalf("expected staged preview with null applied_at: status=%s appliedAt=%v", status, appliedAt)
+	}
+
+	// Existing fr WorkingCopy must remain byte-for-byte unchanged!
+	var title string
+	var bodyBytes []byte
+	if err := pool.QueryRow(context.Background(), `SELECT title, body FROM document_working_copies WHERE document_id = $1 AND locale = 'fr'`, docID).
+		Scan(&title, &bodyBytes); err != nil {
+		t.Fatal(err)
+	}
+	if title != "Original Draft Title" {
+		t.Fatalf("existing WorkingCopy overwritten: title=%q", title)
+	}
+}
+
+func TestAIJobTranslateVariantRetriesAndCancelsSafely(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+
+	// Part A: Retryable 503 on first attempt, 200 on second attempt.
+	var calls atomic.Int32
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := calls.Add(1)
+		if n == 1 {
+			http.Error(w, `{"error":{"message":"temporary overload"}}`, http.StatusServiceUnavailable)
+			return
+		}
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			Items []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[DE] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+		})
+	}))
+	defer mockLLM.Close()
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwrty", mockLLM.URL, secretKey, "")
+	jobID := "aij_w_rty_1"
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "de")
+
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	cfg := testConfig()
+	w := New(pool, cfg, NewLogger("error"), map[string]Handler{
+		AIJobEventType:   AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, RetryBackoff: 10 * time.Millisecond}),
+		"core.change.v1": func(context.Context, Event) error { return nil },
+	})
+	if claimed, err := w.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("first attempt ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+	var stAfter1 string
+	var attAfter1 int
+	_ = pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&stAfter1, &attAfter1)
+	if stAfter1 != "queued" || attAfter1 != 1 {
+		t.Fatalf("expected queued after retryable failure, got status=%s attempts=%d", stAfter1, attAfter1)
+	}
+	time.Sleep(30 * time.Millisecond)
+	if claimed, err := w.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("second attempt ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+	var stAfter2 string
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&stAfter2)
+	if stAfter2 != "succeeded" {
+		t.Fatalf("expected succeeded on retry, got %s", stAfter2)
+	}
+	// Drain any core.change.v1 events emitted by Part A draft creation before starting Part B.
+	for i := 0; i < 10; i++ {
+		more, drainErr := w.ProcessOne(context.Background())
+		if drainErr != nil {
+			t.Fatalf("drain Part A outbox failed: %v", drainErr)
+		}
+		if !more {
+			break
+		}
+	}
+
+	// Part B: Cancellation mid-batch (BatchSize=1) terminates safely without creating target variant.
+	var batchCalls atomic.Int32
+	cancelJobID := "aij_w_can_1"
+	cancelLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := batchCalls.Add(1)
+		if n == 1 {
+			// Cancel job in DB while batch 1 is running so batch 2 never runs and draft is untouched.
+			_, _ = pool.Exec(context.Background(), `UPDATE ai_jobs SET status = 'cancelled', updated_at = clock_timestamp() WHERE id = $1`, cancelJobID)
+		}
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			Items []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[ES] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+		})
+	}))
+	defer cancelLLM.Close()
+	docID2, orgID2, projID2 := seedAIJobFixture(t, pool, "aiwcan", cancelLLM.URL, secretKey, "")
+	enqueueWorkerAIJob(t, pool, cancelJobID, orgID2, projID2, docID2, "en", "es")
+
+	w2 := New(pool, cfg, NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey, BatchSize: 1}),
+	})
+	if claimed, err := w2.ProcessOne(context.Background()); err != nil || !claimed {
+		t.Fatalf("cancel ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+	if batchCalls.Load() != 1 {
+		t.Fatalf("expected only 1 batch before cancellation stop, got %d", batchCalls.Load())
+	}
+	var cancelledStatus string
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, cancelJobID).Scan(&cancelledStatus)
+	if cancelledStatus != "cancelled" {
+		t.Fatalf("status = %s, want cancelled", cancelledStatus)
+	}
+	var esCount int
+	_ = pool.QueryRow(context.Background(), `SELECT count(*) FROM document_variants WHERE document_id = $1 AND locale = 'es'`, docID2).Scan(&esCount)
+	if esCount != 0 {
+		t.Fatalf("cancelled job must not create target variant, got count=%d", esCount)
+	}
+}

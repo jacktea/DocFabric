@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jacktea/DocFabric/backend/internal/ai"
 )
 
 // Defaults for optional settings. As in the server, the database target has
@@ -55,6 +57,12 @@ type Config struct {
 	// AnalyticsRetentionInterval is how often the P8-T004 aggregate + raw
 	// purge transaction runs. A startup run always happens first.
 	AnalyticsRetentionInterval time.Duration
+	// AI holds optional deployment-level OpenAI-Compatible fallback settings
+	// and SSRF overrides (P9-T004 / ADR-059).
+	AI ai.EnvConfig
+	// OIDCSecretKey is the optional 32-byte AES-256-GCM key used to decrypt
+	// organization_ai_settings API keys when set in the worker environment.
+	OIDCSecretKey []byte
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -167,6 +175,20 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			)
 		}
 	}
+
+	if rawKey, ok := optionalEnv(getenv, "DOCFABRIC_OIDC_SECRET_KEY"); ok {
+		key, keyErr := ai.ParseSecretKey(rawKey)
+		if keyErr != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_OIDC_SECRET_KEY is invalid: %w", keyErr)
+		}
+		cfg.OIDCSecretKey = key
+	}
+
+	aiCfg, aiErr := ai.LoadEnvConfig(getenv)
+	if aiErr != nil {
+		return cfg, aiErr
+	}
+	cfg.AI = aiCfg
 
 	return cfg, nil
 }
