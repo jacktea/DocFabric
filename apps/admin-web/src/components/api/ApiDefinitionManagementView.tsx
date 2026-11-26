@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Project } from "../../types.ts";
 import type {
   ApiDefinitionService,
@@ -18,7 +24,6 @@ import {
   DEFAULT_API_DEFINITION_FILTERS,
   apiDefinitionDeleteBlockedReason,
   apiDefinitionWritable,
-  API_DEFINITION_DELETE_CONFIRMATION,
   filterDefinitions,
   formatDateTime,
   loadedDefinitionCounts,
@@ -32,6 +37,24 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
 import {
+  FixtureTrashService,
+  HttpTrashService,
+  type TrashService,
+  type TrashedApiDefinitionItem,
+} from "../../services/trashService.ts";
+import { DeleteApiDefinitionModal } from "../trash/DeleteDocumentModal.tsx";
+import {
+  EmptyTrashDialog,
+  PurgeConfirmDialog,
+} from "../trash/TrashConfirmDialogs.tsx";
+import {
+  apiTrashCount,
+  formatTrashDateTime,
+  restoreApiFeedbackMessage,
+} from "../trash/trashFormatters.ts";
+import {
+  Alert,
+  AlertDescription,
   Button,
   ConsoleIcon,
   Dialog,
@@ -46,10 +69,10 @@ import {
   FieldLabel,
   Input,
   Textarea,
+  toast,
 } from "@docfabric/ui";
 import {
   AsyncState,
-  ConfirmAction,
   DataTable,
   FilterToolbar,
   ListPage,
@@ -67,6 +90,7 @@ interface ApiDefinitionManagementViewProps {
   demoRole?: ApiDefinitionRole;
   demoScenario?: FixtureApiDefinitionScenario;
   apiDefinitionService?: ApiDefinitionService;
+  trashService?: TrashService;
   onOpenDefinition: (apiDefinitionId: string, tab?: string) => void;
 }
 
@@ -83,9 +107,18 @@ export const ApiDefinitionManagementView: React.FC<
   demoRole,
   demoScenario = "",
   apiDefinitionService,
+  trashService: injectedTrashService,
   onOpenDefinition,
 }) => {
   const demoMode = demo;
+  const effectiveTrashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (demoMode
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedTrashService, demoMode],
+  );
   const service = useMemo<ApiDefinitionService>(
     () =>
       apiDefinitionService ??
@@ -123,8 +156,35 @@ export const ApiDefinitionManagementView: React.FC<
   const [deleteTarget, setDeleteTarget] = useState<CoreApiDefinition | null>(
     null,
   );
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [viewTab, setViewTab] = useState<"list" | "trash">("list");
+  const [trashItems, setTrashItems] = useState<TrashedApiDefinitionItem[]>([]);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [trashError, setTrashError] = useState<string | null>(null);
+  const [trashBanner, setTrashBanner] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [purgeTarget, setPurgeTarget] =
+    useState<TrashedApiDefinitionItem | null>(null);
+  const [purgeBusy, setPurgeBusy] = useState(false);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
+  const [emptyTrashOpen, setEmptyTrashOpen] = useState(false);
+  const [emptyTrashBusy, setEmptyTrashBusy] = useState(false);
+  const [emptyTrashError, setEmptyTrashError] = useState<string | null>(null);
+  const emptyTrashBtnRef = useRef<HTMLButtonElement>(null);
+
+  const loadTrash = useCallback(async () => {
+    setTrashLoading(true);
+    setTrashError(null);
+    try {
+      const list = await effectiveTrashService.listProjectApiDefinitionTrash(
+        currentProject.id,
+      );
+      setTrashItems(list.items);
+    } catch (err) {
+      setTrashError(err instanceof Error ? err.message : "加载 API 回收站失败");
+    } finally {
+      setTrashLoading(false);
+    }
+  }, [effectiveTrashService, currentProject.id]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -176,29 +236,8 @@ export const ApiDefinitionManagementView: React.FC<
 
   useEffect(() => {
     void load();
-  }, [load]);
-
-  const removeDefinition = async () => {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await service.deleteApiDefinition(deleteTarget.apiDefinitionId);
-      notifyNavCountsChanged("api");
-      setItems((prev) =>
-        prev.filter(
-          (item) => item.apiDefinitionId !== deleteTarget.apiDefinitionId,
-        ),
-      );
-      setDeleteTarget(null);
-      // Refresh from Core so pagination and counts reflect the removal.
-      await load();
-    } catch (err) {
-      setDeleteError((err as Error).message);
-    } finally {
-      setDeleting(false);
-    }
-  };
+    void loadTrash();
+  }, [load, loadTrash]);
 
   const visible = filterDefinitions(items, filters);
   const counts = loadedDefinitionCounts(items);
@@ -329,13 +368,13 @@ export const ApiDefinitionManagementView: React.FC<
               },
               {
                 id: "delete-definition",
-                label: "删除空定义",
+                label: "删除 API 文档",
                 icon: "delete",
                 variant: "destructive",
-                disabled: Boolean(deleteBlocked) || deleting,
+                disabled: Boolean(deleteBlocked),
                 disabledReason: deleteBlocked ?? undefined,
+                dataTestId: `delete-api-${item.apiDefinitionId}`,
                 onSelect: () => {
-                  setDeleteError(null);
                   setDeleteTarget(item);
                 },
               },
@@ -400,111 +439,171 @@ export const ApiDefinitionManagementView: React.FC<
         ) : undefined,
       }}
       banners={
-        readOnlyReason ? (
-          <div className="rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-xs text-warning-surface-foreground">
-            {readOnlyReason}
+        <div className="space-y-3">
+          <div
+            role="group"
+            aria-label="API 文档视图切换"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-muted/60 p-1"
+          >
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "list" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "list"}
+              data-testid="api-tab-list"
+              onClick={() => setViewTab("list")}
+            >
+              API 列表
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "trash" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "trash"}
+              data-testid="api-tab-trash"
+              onClick={() => {
+                setViewTab("trash");
+                void loadTrash();
+              }}
+            >
+              回收站
+              {apiTrashCount({
+                projectId: currentProject.id,
+                items: trashItems,
+              }) > 0
+                ? ` (${apiTrashCount({ projectId: currentProject.id, items: trashItems })})`
+                : ""}
+            </Button>
           </div>
-        ) : undefined
+          {readOnlyReason && (
+            <div className="rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-xs text-warning-surface-foreground">
+              {readOnlyReason}
+            </div>
+          )}
+          {trashBanner && (
+            <Alert data-testid="api-trash-restore-banner">
+              <ConsoleIcon name="info" size={16} />
+              <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+                <span>{trashBanner}</span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setTrashBanner(null)}
+                >
+                  关闭
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
       }
       summary={
-        <Section
-          ariaLabel="已载入范围统计"
-          contentClassName="flex flex-wrap items-center gap-1.5 text-xs tabular-nums"
-        >
-          <span className="mr-1 text-muted-foreground">已载入范围：</span>
-          {(
-            [
-              ["all", "全部", counts.total],
-              ["active", "使用中", counts.active],
-              ["archived", "已归档", counts.archived],
-              ["valid", "有效", counts.valid],
-              ["warning", "告警", counts.warning],
-              ["invalid", "需要处理", counts.invalid],
-            ] as const
-          ).map(([key, label, count]) => {
-            const kind =
-              key === "valid" || key === "warning" || key === "invalid"
-                ? "validation"
-                : "lifecycle";
-            const selected =
-              kind === "lifecycle"
-                ? filters.lifecycle === key
-                : filters.validation === key;
-            return (
-              <Button
-                key={key}
-                type="button"
-                size="xs"
-                variant={selected ? "secondary" : "outline"}
-                aria-pressed={selected}
-                onClick={() =>
-                  setFilters({
-                    ...filters,
-                    ...(kind === "lifecycle"
-                      ? {
-                          lifecycle: key as ApiDefinitionFilters["lifecycle"],
-                        }
-                      : {
-                          validation: key as ApiDefinitionFilters["validation"],
-                        }),
-                  })
-                }
-              >
-                {label} {count}
-              </Button>
-            );
-          })}
-          {nextCursor && (
-            <span className="ml-1 text-muted-foreground">仅统计已载入结果</span>
-          )}
-        </Section>
+        viewTab === "list" ? (
+          <Section
+            ariaLabel="已载入范围统计"
+            contentClassName="flex flex-wrap items-center gap-1.5 text-xs tabular-nums"
+          >
+            <span className="mr-1 text-muted-foreground">已载入范围：</span>
+            {(
+              [
+                ["all", "全部", counts.total],
+                ["active", "使用中", counts.active],
+                ["archived", "已归档", counts.archived],
+                ["valid", "有效", counts.valid],
+                ["warning", "告警", counts.warning],
+                ["invalid", "需要处理", counts.invalid],
+              ] as const
+            ).map(([key, label, count]) => {
+              const kind =
+                key === "valid" || key === "warning" || key === "invalid"
+                  ? "validation"
+                  : "lifecycle";
+              const selected =
+                kind === "lifecycle"
+                  ? filters.lifecycle === key
+                  : filters.validation === key;
+              return (
+                <Button
+                  key={key}
+                  type="button"
+                  size="xs"
+                  variant={selected ? "secondary" : "outline"}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    setFilters({
+                      ...filters,
+                      ...(kind === "lifecycle"
+                        ? {
+                            lifecycle: key as ApiDefinitionFilters["lifecycle"],
+                          }
+                        : {
+                            validation:
+                              key as ApiDefinitionFilters["validation"],
+                          }),
+                    })
+                  }
+                >
+                  {label} {count}
+                </Button>
+              );
+            })}
+            {nextCursor && (
+              <span className="ml-1 text-muted-foreground">
+                仅统计已载入结果
+              </span>
+            )}
+          </Section>
+        ) : undefined
       }
       toolbar={
-        <FilterToolbar
-          searchValue={filters.query}
-          onSearchChange={(query) => setFilters({ ...filters, query })}
-          searchPlaceholder="在已载入结果中搜索名称、slug 或描述"
-          searchAriaLabel="搜索 API 定义"
-          filters={[
-            {
-              id: "api-definition-lifecycle-filter",
-              label: "生命周期筛选",
-              value: filters.lifecycle,
-              onChange: (value) =>
-                setFilters({
-                  ...filters,
-                  lifecycle: value as ApiDefinitionFilters["lifecycle"],
-                }),
-              options: [
-                { value: "all", label: "全部生命周期" },
-                { value: "active", label: "使用中" },
-                { value: "archived", label: "已归档" },
-              ],
-            },
-            {
-              id: "api-definition-validation-filter",
-              label: "验证状态筛选",
-              value: filters.validation,
-              onChange: (value) =>
-                setFilters({
-                  ...filters,
-                  validation: value as ApiDefinitionFilters["validation"],
-                }),
-              options: [
-                { value: "all", label: "全部验证状态" },
-                { value: "valid", label: "有效" },
-                { value: "warning", label: "告警" },
-                { value: "invalid", label: "无效" },
-              ],
-            },
-          ]}
-          hasActiveFilters={hasFilter}
-          onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-          resetLabel="清除筛选"
-        />
+        viewTab === "list" ? (
+          <FilterToolbar
+            searchValue={filters.query}
+            onSearchChange={(query) => setFilters({ ...filters, query })}
+            searchPlaceholder="在已载入结果中搜索名称、slug 或描述"
+            searchAriaLabel="搜索 API 定义"
+            filters={[
+              {
+                id: "api-definition-lifecycle-filter",
+                label: "生命周期筛选",
+                value: filters.lifecycle,
+                onChange: (value) =>
+                  setFilters({
+                    ...filters,
+                    lifecycle: value as ApiDefinitionFilters["lifecycle"],
+                  }),
+                options: [
+                  { value: "all", label: "全部生命周期" },
+                  { value: "active", label: "使用中" },
+                  { value: "archived", label: "已归档" },
+                ],
+              },
+              {
+                id: "api-definition-validation-filter",
+                label: "验证状态筛选",
+                value: filters.validation,
+                onChange: (value) =>
+                  setFilters({
+                    ...filters,
+                    validation: value as ApiDefinitionFilters["validation"],
+                  }),
+                options: [
+                  { value: "all", label: "全部验证状态" },
+                  { value: "valid", label: "有效" },
+                  { value: "warning", label: "告警" },
+                  { value: "invalid", label: "无效" },
+                ],
+              },
+            ]}
+            hasActiveFilters={hasFilter}
+            onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
+            resetLabel="清除筛选"
+          />
+        ) : undefined
       }
       footer={
-        moreError || nextCursor ? (
+        viewTab === "list" && (moreError || nextCursor) ? (
           <>
             {moreError && (
               <p
@@ -531,36 +630,236 @@ export const ApiDefinitionManagementView: React.FC<
         ) : undefined
       }
     >
-      <Section ariaLabel="API 定义列表" variant="flush">
-        {items.length === 0 ? (
-          <AsyncState
-            state="empty"
-            variant="compact"
-            icon="api"
-            title="还没有 API 定义"
-            description={
-              canWrite
-                ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
-                : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
-            }
-            primaryAction={
-              canWrite
-                ? { label: "新建 API 定义", onClick: () => setCreateOpen(true) }
-                : undefined
-            }
-          />
-        ) : (
-          <DataTable
-            ariaLabel="API 定义表格"
-            minWidthClassName="min-w-[980px]"
-            columns={columns}
-            rows={visible}
-            getRowKey={(item) => item.apiDefinitionId}
-            filtered={visible.length !== items.length}
-            onResetFilters={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-          />
-        )}
-      </Section>
+      {viewTab === "list" ? (
+        <Section ariaLabel="API 定义列表" variant="flush">
+          {items.length === 0 ? (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              icon="api"
+              title="还没有 API 定义"
+              description={
+                canWrite
+                  ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
+                  : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
+              }
+              primaryAction={
+                canWrite
+                  ? {
+                      label: "新建 API 定义",
+                      onClick: () => setCreateOpen(true),
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <DataTable
+              ariaLabel="API 定义表格"
+              minWidthClassName="min-w-[980px]"
+              columns={columns}
+              rows={visible}
+              getRowKey={(item) => item.apiDefinitionId}
+              filtered={visible.length !== items.length}
+              onResetFilters={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
+            />
+          )}
+        </Section>
+      ) : (
+        <Section
+          ariaLabel="API 文档回收站"
+          title="API 文档回收站"
+          description="已删除 API 文档已释放原 slug；还原时若原 slug 已被新文档占用，系统将自动重分配新 slug。"
+          actions={
+            canWrite && trashItems.length > 0 ? (
+              <Button
+                ref={emptyTrashBtnRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-destructive-border text-destructive hover:bg-destructive-surface"
+                data-testid="api-empty-trash-btn"
+                onClick={() => {
+                  setEmptyTrashError(null);
+                  setEmptyTrashOpen(true);
+                }}
+              >
+                <ConsoleIcon name="delete" size={14} />
+                清空回收站
+              </Button>
+            ) : undefined
+          }
+          variant="flush"
+        >
+          {trashError && (
+            <div className="p-4">
+              <Alert variant="destructive" role="alert">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+                  <span>{trashError}</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void loadTrash()}
+                  >
+                    重试
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+          {trashLoading ? (
+            <AsyncState
+              state="loading"
+              variant="compact"
+              loadingLabel="正在加载 API 回收站…"
+            />
+          ) : trashItems.length === 0 ? (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              icon="api"
+              title="API 回收站为空"
+              description="当前没有已删除的 API 文档。"
+            />
+          ) : (
+            <DataTable<TrashedApiDefinitionItem>
+              ariaLabel="API 回收站列表"
+              minWidthClassName="min-w-[880px]"
+              getRowKey={(row) => row.apiDefinitionId}
+              rows={trashItems}
+              columns={[
+                {
+                  id: "name",
+                  header: "名称",
+                  cell: (row) => (
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-foreground">
+                        {row.name}
+                      </div>
+                      <div className="font-mono text-[11px] text-muted-foreground">
+                        {row.apiDefinitionId}
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  id: "slug",
+                  header: "原 Slug",
+                  cell: (row) => (
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {row.slug ?? "—"}
+                    </span>
+                  ),
+                },
+                {
+                  id: "lifecycle",
+                  header: "生命周期",
+                  cell: (row) => <LifecycleChip lifecycle={row.lifecycle} />,
+                },
+                {
+                  id: "revisions",
+                  header: "修订数",
+                  cell: (row) => (
+                    <span className="tabular-nums text-xs">
+                      {row.revisionCount}
+                    </span>
+                  ),
+                },
+                {
+                  id: "deletedBy",
+                  header: "删除人",
+                  cell: (row) => (
+                    <span className="text-xs text-muted-foreground">
+                      {row.deletedByName || row.deletedBy}
+                    </span>
+                  ),
+                },
+                {
+                  id: "deletedAt",
+                  header: "删除时间",
+                  cell: (row) => (
+                    <span className="tabular-nums text-xs text-muted-foreground">
+                      {formatTrashDateTime(row.deletedAt)}
+                    </span>
+                  ),
+                },
+                {
+                  id: "actions",
+                  header: "操作",
+                  align: "right",
+                  cell: (row) => {
+                    const restoring = restoringId === row.apiDefinitionId;
+                    return (
+                      <TableRowActions
+                        inlineActions={
+                          canWrite
+                            ? [
+                                {
+                                  id: "restore-api",
+                                  label: restoring ? "还原中…" : "还原",
+                                  disabled: Boolean(restoringId) || purgeBusy,
+                                  dataTestId: `restore-api-${row.apiDefinitionId}`,
+                                  onClick: () => {
+                                    setRestoringId(row.apiDefinitionId);
+                                    setTrashError(null);
+                                    void (async () => {
+                                      try {
+                                        const restored =
+                                          await effectiveTrashService.restoreApiDefinition(
+                                            row.apiDefinitionId,
+                                            row.etag,
+                                          );
+                                        notifyNavCountsChanged("api");
+                                        const msg = restoreApiFeedbackMessage(
+                                          restored.value,
+                                        );
+                                        toast.success(msg);
+                                        if (restored.value.slugReallocated) {
+                                          setTrashBanner(msg);
+                                        }
+                                        await Promise.all([
+                                          load(),
+                                          loadTrash(),
+                                        ]);
+                                      } catch (err) {
+                                        const msg =
+                                          err instanceof Error
+                                            ? err.message
+                                            : "还原 API 文档失败";
+                                        setTrashError(msg);
+                                        toast.error(msg);
+                                      } finally {
+                                        setRestoringId(null);
+                                      }
+                                    })();
+                                  },
+                                },
+                                {
+                                  id: "purge-api",
+                                  label: "彻底删除",
+                                  tone: "destructive",
+                                  disabled: Boolean(restoringId) || purgeBusy,
+                                  dataTestId: `purge-api-${row.apiDefinitionId}`,
+                                  onClick: () => {
+                                    setPurgeError(null);
+                                    setPurgeTarget(row);
+                                  },
+                                },
+                              ]
+                            : []
+                        }
+                        overflowAriaLabel={`更多操作：${row.name}`}
+                        overflowActions={[]}
+                      />
+                    );
+                  },
+                },
+              ]}
+            />
+          )}
+        </Section>
+      )}
 
       {createOpen && canWrite && (
         <CreateApiDefinitionDialog
@@ -575,26 +874,90 @@ export const ApiDefinitionManagementView: React.FC<
         />
       )}
       {deleteTarget && (
-        <ConfirmAction
+        <DeleteApiDefinitionModal
           open
-          ariaLabel="删除 API 定义"
-          title={`删除 ${deleteTarget.name}？`}
-          description={API_DEFINITION_DELETE_CONFIRMATION}
-          details={
-            deleteError ? (
-              <span role="alert" className="text-destructive">
-                {deleteError}
-              </span>
-            ) : undefined
+          definition={deleteTarget}
+          loadLatestEtag={() =>
+            service
+              .getApiDefinition(deleteTarget.apiDefinitionId)
+              .then((res) => res.etag)
           }
-          confirmLabel={deleting ? "正在删除…" : "确认删除"}
-          confirming={deleting}
-          onConfirm={() => void removeDefinition()}
-          onCancel={() => {
-            if (!deleting) setDeleteTarget(null);
+          trashService={effectiveTrashService}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={() => {
+            toast.success(`已将 API 文档「${deleteTarget.name}」移入回收站`);
+            setDeleteTarget(null);
+            void Promise.all([load(), loadTrash()]);
           }}
         />
       )}
+      <PurgeConfirmDialog
+        open={purgeTarget !== null}
+        itemName={purgeTarget?.name ?? ""}
+        itemTypeLabel="API 文档"
+        busy={purgeBusy}
+        error={purgeError}
+        onCancel={() => {
+          if (!purgeBusy) setPurgeTarget(null);
+        }}
+        onConfirm={() => {
+          if (!purgeTarget || purgeBusy) return;
+          setPurgeBusy(true);
+          setPurgeError(null);
+          void (async () => {
+            try {
+              await effectiveTrashService.purgeApiDefinition(
+                purgeTarget.apiDefinitionId,
+                purgeTarget.etag,
+              );
+              notifyNavCountsChanged("api");
+              toast.success(`已彻底删除 API 文档「${purgeTarget.name}」`);
+              setPurgeTarget(null);
+              await loadTrash();
+            } catch (err) {
+              setPurgeError(
+                err instanceof Error ? err.message : "彻底删除 API 文档失败",
+              );
+            } finally {
+              setPurgeBusy(false);
+            }
+          })();
+        }}
+      />
+      <EmptyTrashDialog
+        open={emptyTrashOpen}
+        title="清空项目 API 文档回收站"
+        summaryText={`将永久清除回收站中的 ${trashItems.length} 个已删除 API 文档及全部修订历史（不影响已发布线上站点快照）。`}
+        busy={emptyTrashBusy}
+        error={emptyTrashError}
+        fallbackFocusElement={emptyTrashBtnRef.current}
+        onClose={() => {
+          if (!emptyTrashBusy) setEmptyTrashOpen(false);
+        }}
+        onConfirm={() => {
+          if (emptyTrashBusy) return;
+          setEmptyTrashBusy(true);
+          setEmptyTrashError(null);
+          void (async () => {
+            try {
+              const res =
+                await effectiveTrashService.emptyProjectApiDefinitionTrash(
+                  currentProject.id,
+                );
+              notifyNavCountsChanged("api");
+              toast.success(`已清空回收站（清除 ${res.purgedCount} 项）`);
+              setEmptyTrashOpen(false);
+              await loadTrash();
+            } catch (err) {
+              setEmptyTrashError(
+                err instanceof Error ? err.message : "清空 API 回收站失败",
+              );
+            } finally {
+              setEmptyTrashBusy(false);
+            }
+          })();
+        }}
+      />
     </ListPage>
   );
 };

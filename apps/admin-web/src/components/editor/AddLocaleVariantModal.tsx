@@ -58,6 +58,13 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     () => new Set(document.variants.map((v) => v.locale.toLowerCase())),
     [document.variants],
   );
+  const deletedSet = useMemo(
+    () =>
+      new Set(
+        (document.deletedVariants ?? []).map((v) => v.locale.toLowerCase()),
+      ),
+    [document.deletedVariants],
+  );
 
   // 2026-11-25 用户直报：不再提供「自定义语言」新增入口；预设之外的存量语言
   // 只在深链指定（如缺失语言跳转）时作为单个候选项出现。
@@ -290,6 +297,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
               <SelectContent>
                 {PRESET_LOCALES.map((item) => {
                   const exists = existingSet.has(item.value.toLowerCase());
+                  const inTrash = deletedSet.has(item.value.toLowerCase());
                   return (
                     <SelectItem
                       key={item.value}
@@ -297,7 +305,11 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                       disabled={exists}
                     >
                       {item.label}
-                      {exists ? "（已存在）" : ""}
+                      {exists
+                        ? "（已存在）"
+                        : inTrash
+                          ? "（回收站中 · 添加将重新启用）"
+                          : ""}
                     </SelectItem>
                   );
                 })}
@@ -308,6 +320,14 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                 )}
               </SelectContent>
             </Select>
+            {deletedSet.has(targetLocale.toLowerCase()) && (
+              <Alert className="mt-2" data-testid="reopen-deleted-locale-hint">
+                <ConsoleIcon name="info" size={15} />
+                <AlertDescription className="text-xs">
+                  该语种目前处于回收站中，创建后将重新启用为干净草稿（不会恢复删前的历史批准态）。
+                </AlertDescription>
+              </Alert>
+            )}
           </FormField>
 
           <FormField id="add-variant-init-mode" label="初始化方式">

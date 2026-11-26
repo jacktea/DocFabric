@@ -401,3 +401,23 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
    - 管理端侧栏移除「版本管理」入口与页面，全站表单/属性栏/站点配置/管理搜索清理版本控件，读者端移除版本徽章。
 
 技术承接见 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md)、[功能规格](retire-product-versions-spec.md) 与 [实施计划](../plans/retire-product-versions-plan.md)，批次 `P2-E19`（`P2-T080`～`P2-T085`）；各项实现待逐项授权开工。
+
+## 2026-11-26 内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑（APPROVED）
+
+用户针对“文档树无法删除废弃文档、无法移除单个错误语种，以及 FAQ/API 文档对称删除诉求”完成方案评审并正式拍板以下产品语义：
+
+1. **三类内容资产统一两级删除（回收站 → 彻底删除）**：
+   - 覆盖 **Document（含单语种）**、**FAQ（含单语种）** 与 **API 文档**；明确区分「归档（只读留档下线）」与「删除（移出目录树/默认列表/管理搜索）」。
+   - **一级删除（移入回收站）**：文档立即从 `space_nodes` 目录树移除（解锁空父目录删除），Document 与 API 的 `slug` 立即释放复用，管理搜索实时摘除，支持从空间/FAQ/API 回收站还原；已归档实体同样允许移入回收站（但归档 Project / Space 上下文保持 `409 ARCHIVED` 冻结）。
+   - **二级彻底删除 / 清空回收站**：进入回收站的条目**无论是否包含历史 Revision/审批记录**，均允许在回收站内单个彻底删除或清空回收站；物理清除源表草稿/修订/决策/权限例外及孤儿素材引用，同时完整保留不可变操作审计流水，且**既有线上已激活站点与历史 Publication 回滚 100% 零破坏**。
+2. **单语种删除闭环（Document & FAQ）**：
+   - 至少保留 1 个活跃语种（最后 1 个语种禁止删除，引导改用删除整篇文档/FAQ）；
+   - 一级删除后从语言栏/目录树/管理搜索隐藏并终止进行中翻译任务，支持就地恢复（安全回落 `draft`）或重新「+ 添加语言」自动 Re-open 为干净 `draft`；支持二级彻底删除该语种。
+3. **文档子节点策略与活跃站点强制解绑**：
+   - 删除带子文档的文档时，弹窗提供二选一：**默认将子文档上移一级（`promote`）**，或 **连同子树一并移入回收站（`cascade`）**；
+   - 被活跃站点显式绑定（`site_sources(subtree/api_definition)` 或 `site_navigation(page/subtree)`）时，**默认拦截 `409 NODE_IN_USE` 并列出受影响站点**，同时提供 **`force: true` 强制删除选项**，在校验站点管理权后同事务原子解绑受影响活跃站点的草稿配置（不影响已激活线上站点）；文档间链接/摘录与 `apiRef` 不阻断删除，预检弹窗提示引用数。
+4. **轻量权限与分支排期**：
+   - 常规删除/还原/彻底删除采用轻量编辑权（Space/Document `edit` 或 Project `edit`），仅 `force: true` 触发站点草稿改写时要求受影响站点管理权；
+   - 基于 `codex/phase-9-ai` 新建 `codex/content-deletion-trash` 优先实施，完成后合并回 `codex/phase-9-ai`；Phase 9 阶段 B RAG 任务（`P9-E04`）推后至本批次收口之后。
+
+技术承接见 [ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md)、[功能规格](content-deletion-and-trash-spec.md) 与 [实施计划](../plans/content-deletion-and-trash-plan.md)，批次 `P2-E20`（`P2-T086`～`P2-T090`），`P2-T086` 为 `Ready` 待授权开工。

@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // P5-T005: FAQ document types for the two existing projections (ADR-030
@@ -162,7 +164,11 @@ func ResolveFaqTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) 
 		}
 		return []FaqTarget{{FaqID: envelope.Target.ID, Locale: locale}}, nil
 	case "faq_category":
-		rows, err := q.Query(ctx, `SELECT DISTINCT faq_id FROM faq_category_assignments WHERE category_id=$1 ORDER BY faq_id`, envelope.Target.ID)
+		rows, err := q.Query(ctx, `SELECT DISTINCT a.faq_id
+ FROM faq_category_assignments a
+ JOIN faqs f ON f.id=a.faq_id
+ WHERE a.category_id=$1 AND f.deleted_at IS NULL
+ ORDER BY a.faq_id`, envelope.Target.ID)
 		if err != nil {
 			return nil, fmt.Errorf("resolve admin FAQ category targets: %w", err)
 		}
@@ -182,53 +188,97 @@ func ResolveFaqTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) 
 }
 
 // LoadTargetFaqs projects the current truth of the resolved FAQ targets.
-func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) ([]AdminFaqDocument, []string, error) {
-	documents := []AdminFaqDocument{}
-	missing := []string{}
-	seen := map[string]bool{}
-	for _, target := range targets {
-		rows, err := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
-			target.FaqID, target.Locale)
-		if err != nil {
-			return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
-		}
+// When a specific (faq, locale) target is missing or trashed:
+//   - If the owning FAQ still has active variants, those active variants are
+//     re-projected and the missing locale target is returned in missingVariants so
+//     only that stale index key is removed.
+//   - If the owning FAQ is trashed/purged or has no active variants left, its
+//     faqId is returned in missingFamilies for full family removal.
+func LoadTargetFaqs(ctx context.Context, q Queryer, targets []FaqTarget) (documents []AdminFaqDocument, missingFamilies []string, missingVariants []FaqTarget, err error) {
+	documents = []AdminFaqDocument{}
+	missingFamilies = []string{}
+	missingVariants = []FaqTarget{}
+	seenDocs := map[string]bool{}
+	seenFamilies := map[string]bool{}
+	seenVariants := map[string]bool{}
+
+	scanRows := func(rows pgx.Rows) (bool, error) {
 		found := false
 		for rows.Next() {
 			var truth AdminFaqTruthRow
-			if err := rows.Scan(&truth.FaqID, &truth.ProjectID,
+			if e := rows.Scan(&truth.FaqID, &truth.ProjectID,
 				&truth.Locale, &truth.State, &truth.Approved, &truth.Review,
 				&truth.WCVersion, &truth.Title, &truth.Audience,
-				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); err != nil {
+				&truth.Answer, &truth.UpdatedAt, &truth.CategoryIDs); e != nil {
 				rows.Close()
-				return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
+				return false, fmt.Errorf("load admin FAQ projection truth: %w", e)
 			}
-			document, err := BuildAdminFaqDocument(truth)
-			if err != nil {
+			document, e := BuildAdminFaqDocument(truth)
+			if e != nil {
 				rows.Close()
-				return nil, nil, fmt.Errorf("build admin FAQ projection: %w", err)
+				return false, fmt.Errorf("build admin FAQ projection: %w", e)
 			}
-			if !seen[document.DocumentKey] {
-				seen[document.DocumentKey] = true
+			if !seenDocs[document.DocumentKey] {
+				seenDocs[document.DocumentKey] = true
 				documents = append(documents, document)
 			}
 			found = true
 		}
-		if err := rows.Err(); err != nil {
+		if e := rows.Err(); e != nil {
 			rows.Close()
-			return nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", err)
+			return false, fmt.Errorf("load admin FAQ projection truth: %w", e)
 		}
 		rows.Close()
-		if !found {
-			missing = append(missing, target.FaqID)
+		return found, nil
+	}
+
+	for _, target := range targets {
+		rows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
+			target.FaqID, target.Locale)
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("load admin FAQ projection truth: %w", e)
+		}
+		found, e := scanRows(rows)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		if found {
+			continue
+		}
+		if target.Locale == "" {
+			if !seenFamilies[target.FaqID] {
+				seenFamilies[target.FaqID] = true
+				missingFamilies = append(missingFamilies, target.FaqID)
+			}
+			continue
+		}
+		allRows, e := q.Query(ctx, faqTruthSelect+` WHERE f.id=$1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY v.locale`,
+			target.FaqID)
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("load remaining admin FAQ projection truth: %w", e)
+		}
+		anyActive, e := scanRows(allRows)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		if anyActive {
+			vk := target.FaqID + "\x00" + target.Locale
+			if !seenVariants[vk] {
+				seenVariants[vk] = true
+				missingVariants = append(missingVariants, target)
+			}
+		} else if !seenFamilies[target.FaqID] {
+			seenFamilies[target.FaqID] = true
+			missingFamilies = append(missingFamilies, target.FaqID)
 		}
 	}
-	return documents, missing, nil
+	return documents, missingFamilies, missingVariants, nil
 }
 
-// LoadProjectFaqs is the rebuild path: every variant of every FAQ of one
-// project, straight from the editable truth tables.
+// LoadProjectFaqs is the rebuild path: every active variant of every active
+// FAQ of one project, straight from the editable truth tables.
 func LoadProjectFaqs(ctx context.Context, q Queryer, projectID string) ([]AdminFaqDocument, error) {
-	rows, err := q.Query(ctx, faqTruthSelect+` WHERE f.project_id=$1 ORDER BY f.id,v.locale`, projectID)
+	rows, err := q.Query(ctx, faqTruthSelect+` WHERE f.project_id=$1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY f.id,v.locale`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load admin FAQ projection project truth: %w", err)
 	}

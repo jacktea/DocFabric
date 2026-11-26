@@ -148,7 +148,7 @@ func (s *projectSession) documentGovernance(id string, write bool) (*projectResp
 		return invalid("/documentId"), nil
 	}
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", id).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}

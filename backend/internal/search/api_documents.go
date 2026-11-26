@@ -147,7 +147,7 @@ func LoadTargetApis(ctx context.Context, q Queryer, targets []ApiTarget) ([]Admi
 	missing := []string{}
 	seen := map[string]bool{}
 	for _, target := range targets {
-		rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.id=$1`, target.ApiDefinitionID)
+		rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL`, target.ApiDefinitionID)
 		if err != nil {
 			return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
 		}
@@ -186,7 +186,7 @@ func LoadTargetApis(ctx context.Context, q Queryer, targets []ApiTarget) ([]Admi
 // LoadProjectApis is the rebuild path: every API definition of one project,
 // archived definitions included, straight from the truth tables.
 func LoadProjectApis(ctx context.Context, q Queryer, projectID string) ([]AdminAPIDocument, error) {
-	rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.project_id=$1 ORDER BY d.id`, projectID)
+	rows, err := q.Query(ctx, apiTruthSelect+` WHERE d.project_id=$1 AND d.deleted_at IS NULL ORDER BY d.id`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load admin API projection project truth: %w", err)
 	}

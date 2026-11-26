@@ -73,7 +73,7 @@ const selectApiDefinitionSource = `SELECT d.id,d.slug,d.name,d.description,d.lif
     SELECT revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,validation
     FROM api_definition_revisions WHERE api_definition_id=d.id ORDER BY revision_no DESC LIMIT 1
   ) r ON true
-  WHERE d.id=$1 AND d.project_id=$2`
+  WHERE d.id=$1 AND d.project_id=$2 AND d.deleted_at IS NULL`
 
 // apiSourceCandidates loads every selected definition once. Existence is
 // Project-scoped; archived definitions and definitions without a usable

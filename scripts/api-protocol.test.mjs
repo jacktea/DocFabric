@@ -81,8 +81,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P3-T038 adds 6 SiteAppearance / ThemePreset 0.81.0 protocol exchanges.
   // P9-T001 adds 73 Phase 9 AI foundation exchanges and 1 cursor sequence (0.82.0).
   // P9-T003 adds 31 Phase 9 AI authoring/translate/apply exchanges and 1 idempotency sequence (0.83.0).
-  assert.equal(report.cases, 1433);
-  assert.equal(report.sequences, 49);
+  // P2-T086 adds content two-stage deletion, trash, preflight, and FAQ variant exchanges (0.84.0).
+  assert.equal(report.cases, 1651);
+  assert.equal(report.sequences, 50);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected

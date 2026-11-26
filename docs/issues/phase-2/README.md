@@ -208,3 +208,13 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T083 — 搜索投影清理版本维度与 Reader 索引适配 Publication V3](P2-T083.md)
 - [P2-T084 — Admin-Web 清理版本界面并适配 0.80.0 与 Site-Renderer 适配 Publication V3](P2-T084.md)
 - [P2-T085 — 退役产品版本全链路真实栈联合验收与 0059→0060 升级演练](P2-T085.md)
+
+## P2-E20
+
+内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑（2026-11-26 增补，**全批次 `P2-T086`～`P2-T090` 已 Done / `self_review_passed` 并已合并回 `codex/phase-9-ai`**）。[ADR-060](../../adr/ADR-060-content-deletion-trash-and-force-unbind.md) · [Spec](../../design/content-deletion-and-trash-spec.md) · [实施计划](../../plans/content-deletion-and-trash-plan.md) · [验收证据](../evidence/P2-T090.md)。为 Document（含单语种）、FAQ（含单语种）与 API 文档建立统一的「一级移入回收站（脱离 `space_nodes`、释放 slug、摘除管理搜索、支持还原与单语种 Re-open）→ 二级回收站彻底删除 / 清空回收站（不限是否含历史修订，历史线上站点与回滚零破坏）」；支持文档子节点上移（默认）/级联移入回收站，以及站点显式引用默认 409 + `force: true` 同事务原子解绑（OpenAPI `0.84.0` / 迁移 `0063`）。不改变既有历史阶段 Gate。
+
+- [P2-T086 — 内容两级删除与回收站契约收口（OpenAPI 0.84.0 / 迁移 0063）](P2-T086.md)
+- [P2-T087 — Core 文档与单语种两级删除、子文档策略、强制解绑站点与空间回收站服务](P2-T087.md)
+- [P2-T088 — Core FAQ（含单语种）与 API 文档两级删除服务及 Worker 搜索/AI 联动](P2-T088.md)
+- [P2-T089 — Admin-Web 删除预检/强制解绑弹窗、单语种删除与空间/FAQ/API 回收站界面](P2-T089.md)
+- [P2-T090 — 内容两级删除与回收站真实栈全链路联合验收、`0062→0063` 升级演练与合并收口](P2-T090.md)

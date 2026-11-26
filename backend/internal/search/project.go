@@ -72,53 +72,102 @@ const truthSelect = `SELECT d.id,d.project_id,d.space_id,d.owner_user_id,
 // A variant without a working copy cannot exist under the frozen write paths
 // (both rows are inserted together); the inner join keeps the projection from
 // inventing content if that invariant is ever broken.
-func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTarget) ([]AdminDocument, []string, error) {
-	documents := []AdminDocument{}
-	missing := []string{}
-	seen := map[string]bool{}
-	for _, target := range targets {
-		rows, err := q.Query(ctx, truthSelect+` WHERE d.id=$1 AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
-			target.DocumentID, target.Locale)
-		if err != nil {
-			return nil, nil, fmt.Errorf("load admin projection truth: %w", err)
-		}
+//
+// When a specific (document, locale) target is missing or trashed:
+//   - If the owning document still has active variants, those active variants are
+//     re-projected and the missing locale target is returned in missingVariants so
+//     only that stale index key is removed.
+//   - If the owning document is trashed/purged or has no active variants left, its
+//     documentId is returned in missingFamilies for full family removal.
+func LoadTargetDocuments(ctx context.Context, q Queryer, targets []ProjectionTarget) (documents []AdminDocument, missingFamilies []string, missingVariants []ProjectionTarget, err error) {
+	documents = []AdminDocument{}
+	missingFamilies = []string{}
+	missingVariants = []ProjectionTarget{}
+	seenDocs := map[string]bool{}
+	seenFamilies := map[string]bool{}
+	seenVariants := map[string]bool{}
+
+	scanRows := func(rows pgx.Rows) (bool, error) {
 		found := false
 		for rows.Next() {
 			var truth TruthRow
-			if err := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
+			if e := rows.Scan(&truth.DocumentID, &truth.ProjectID, &truth.SpaceID, &truth.OwnerUserID,
 				&truth.Locale, &truth.EditorialState, &truth.Approved, &truth.Review,
-				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); err != nil {
+				&truth.WCVersion, &truth.Title, &truth.Audience, &truth.Body, &truth.UpdatedAt); e != nil {
 				rows.Close()
-				return nil, nil, fmt.Errorf("load admin projection truth: %w", err)
+				return false, fmt.Errorf("load admin projection truth: %w", e)
 			}
-			document, err := BuildAdminDocument(truth)
-			if err != nil {
+			document, e := BuildAdminDocument(truth)
+			if e != nil {
 				rows.Close()
-				return nil, nil, fmt.Errorf("build admin projection: %w", err)
+				return false, fmt.Errorf("build admin projection: %w", e)
 			}
-			if !seen[document.DocumentKey] {
-				seen[document.DocumentKey] = true
+			if !seenDocs[document.DocumentKey] {
+				seenDocs[document.DocumentKey] = true
 				documents = append(documents, document)
 			}
 			found = true
 		}
-		if err := rows.Err(); err != nil {
+		if e := rows.Err(); e != nil {
 			rows.Close()
-			return nil, nil, fmt.Errorf("load admin projection truth: %w", err)
+			return false, fmt.Errorf("load admin projection truth: %w", e)
 		}
 		rows.Close()
-		if !found {
-			missing = append(missing, target.DocumentID)
+		return found, nil
+	}
+
+	for _, target := range targets {
+		rows, e := q.Query(ctx, truthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL AND ($2='' OR v.locale=$2) ORDER BY v.locale`,
+			target.DocumentID, target.Locale)
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("load admin projection truth: %w", e)
+		}
+		found, e := scanRows(rows)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		if found {
+			continue
+		}
+		if target.Locale == "" {
+			if !seenFamilies[target.DocumentID] {
+				seenFamilies[target.DocumentID] = true
+				missingFamilies = append(missingFamilies, target.DocumentID)
+			}
+			continue
+		}
+		// Single-locale target missing/trashed: re-project remaining active
+		// variants if the document itself is still active, or drop the whole
+		// family if the document is gone/trashed.
+		allRows, e := q.Query(ctx, truthSelect+` WHERE d.id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY v.locale`,
+			target.DocumentID)
+		if e != nil {
+			return nil, nil, nil, fmt.Errorf("load remaining admin projection truth: %w", e)
+		}
+		anyActive, e := scanRows(allRows)
+		if e != nil {
+			return nil, nil, nil, e
+		}
+		if anyActive {
+			vk := target.DocumentID + "\x00" + target.Locale
+			if !seenVariants[vk] {
+				seenVariants[vk] = true
+				missingVariants = append(missingVariants, target)
+			}
+		} else if !seenFamilies[target.DocumentID] {
+			seenFamilies[target.DocumentID] = true
+			missingFamilies = append(missingFamilies, target.DocumentID)
 		}
 	}
-	return documents, missing, nil
+	return documents, missingFamilies, missingVariants, nil
 }
 
-// LoadProjectDocuments is the rebuild path: every variant of every document
-// of one project, straight from the editable truth tables. Permissions are
-// not consulted — they are query-time state and never narrow the projection.
+// LoadProjectDocuments is the rebuild path: every active variant of every
+// active document of one project, straight from the editable truth tables.
+// Permissions are not consulted — they are query-time state and never narrow
+// the projection.
 func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]AdminDocument, error) {
-	rows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 ORDER BY d.id, v.locale`, projectID)
+	rows, err := q.Query(ctx, truthSelect+` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY d.id, v.locale`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("load admin projection project truth: %w", err)
 	}
@@ -160,14 +209,11 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
 		}
 		return targets, rows.Err()
 	}
-	allVariants := func(documentID string) ([]ProjectionTarget, error) {
-		return documentTargets(`SELECT document_id,'' FROM document_variants WHERE document_id=$1 ORDER BY locale`, documentID)
-	}
 	switch envelope.Target.Kind {
 	case "document":
-		// The document row carries no locale; identity metadata changes touch every
-		// variant of the document.
-		return allVariants(envelope.Target.ID)
+		// The document row carries no locale; identity metadata and lifecycle
+		// changes (including trash/restore/purge) touch the whole document.
+		return []ProjectionTarget{{DocumentID: envelope.Target.ID, Locale: ""}}, nil
 	case "document_variant", "document_working_copy", "document_revision", "editorial_decision":
 		locale := ""
 		if envelope.Target.Locale != nil {
@@ -180,9 +226,13 @@ func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]
   UNION ALL
   SELECT n.id, n.kind, n.document_id FROM space_nodes n JOIN subtree s ON n.parent_node_id=s.id
 )
-SELECT DISTINCT document_id,'' FROM subtree WHERE kind='document' AND document_id IS NOT NULL ORDER BY document_id`, envelope.Target.ID)
+SELECT DISTINCT s.document_id,''
+FROM subtree s
+JOIN documents d ON d.id=s.document_id
+WHERE s.kind='document' AND s.document_id IS NOT NULL AND d.deleted_at IS NULL
+ORDER BY s.document_id`, envelope.Target.ID)
 	case "space":
-		return documentTargets(`SELECT id,'' FROM documents WHERE space_id=$1 ORDER BY id`, envelope.Target.ID)
+		return documentTargets(`SELECT id,'' FROM documents WHERE space_id=$1 AND deleted_at IS NULL ORDER BY id`, envelope.Target.ID)
 	case "api_definition", "api_definition_revision":
 		// P6-T007: API definitions carry no Document/Locale truth; the worker
 		// re-projects the definition through the API branch instead.

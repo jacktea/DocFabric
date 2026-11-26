@@ -466,6 +466,13 @@
       "path": "phase-2/README.md#p2-e19"
     },
     {
+      "id": "P2-E20",
+      "phase": 2,
+      "title": "内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑（Phase 2 退出后扩展）",
+      "issue_ids": ["P2-T086", "P2-T087", "P2-T088", "P2-T089", "P2-T090"],
+      "path": "phase-2/README.md#p2-e20"
+    },
+    {
       "id": "P3-E10",
       "phase": 3,
       "title": "站点模板体系（5 套双模式预设）、受控外观与读者端阅读体验升级（Phase 3 退出后扩展）",
@@ -3428,10 +3435,10 @@
       "id": "P9-T007",
       "phase": 9,
       "epic": "P9-E04",
-      "title": "双端 Chunk 向量投影契约（Meilisearch v1.55）、迁移 0063 与 Worker 投递",
+      "title": "双端 Chunk 向量投影契约（Meilisearch v1.55）、迁移 0064 与 Worker 投递",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": ["P9-T002", "P9-T006"],
+      "depends_on": ["P9-T002", "P9-T006", "P2-T090"],
       "owner": null,
       "path": "phase-9/P9-T007.md"
     },
@@ -3439,7 +3446,7 @@
       "id": "P9-T008",
       "phase": 9,
       "epic": "P9-E04",
-      "title": "双端混合检索、Grounded RAG 问答后端与点亮写作知识库",
+      "title": "双端混合检索、Grounded RAG 问答后端（OpenAPI 0.85.0）与点亮写作知识库",
       "status": "Planned",
       "specification": "execution",
       "depends_on": ["P9-T003", "P9-T007"],
@@ -3461,12 +3468,76 @@
       "id": "P9-T010",
       "phase": 9,
       "epic": "P9-E04",
-      "title": "Phase 9 AI 全栈真实环境联合验收与 0061→0063 无损升级演练",
+      "title": "Phase 9 AI 全栈真实环境联合验收与 0061→0064 无损升级演练",
       "status": "Planned",
       "specification": "execution",
       "depends_on": ["P9-T006", "P9-T009"],
       "owner": null,
       "path": "phase-9/P9-T010.md"
+    },
+    {
+      "id": "P2-T086",
+      "phase": 2,
+      "epic": "P2-E20",
+      "title": "内容两级删除与回收站契约收口（OpenAPI 0.84.0 / 迁移 0063）",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T085", "P9-T006"],
+      "owner": "antigravity",
+      "path": "phase-2/P2-T086.md",
+      "handoff": "handoffs/P2-T086-next-session.md"
+    },
+    {
+      "id": "P2-T087",
+      "phase": 2,
+      "epic": "P2-E20",
+      "title": "Core 文档与单语种两级删除、子文档策略、强制解绑站点与空间回收站服务",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T086"],
+      "owner": "antigravity",
+      "path": "phase-2/P2-T087.md",
+      "handoff": "handoffs/P2-T087-next-session.md"
+    },
+    {
+      "id": "P2-T088",
+      "phase": 2,
+      "epic": "P2-E20",
+      "title": "Core FAQ（含单语种）与 API 文档两级删除服务及 Worker 搜索/AI 联动",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T086"],
+      "owner": "antigravity",
+      "path": "phase-2/P2-T088.md",
+      "handoff": "handoffs/P2-T088-next-session.md"
+    },
+    {
+      "id": "P2-T089",
+      "phase": 2,
+      "epic": "P2-E20",
+      "title": "Admin-Web 删除预检/强制解绑弹窗、单语种删除与空间/FAQ/API 回收站界面",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T087", "P2-T088"],
+      "owner": "antigravity",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T089.md"],
+      "path": "phase-2/P2-T089.md",
+      "handoff": "handoffs/P2-T090-next-session.md"
+    },
+    {
+      "id": "P2-T090",
+      "phase": 2,
+      "epic": "P2-E20",
+      "title": "内容两级删除与回收站真实栈全链路联合验收、0062→0063 升级演练与合并收口",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-T087", "P2-T088", "P2-T089"],
+      "owner": "antigravity",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T090.md"],
+      "path": "phase-2/P2-T090.md",
+      "handoff": "handoffs/P9-T007-next-session.md"
     }
   ],
   "gates": [

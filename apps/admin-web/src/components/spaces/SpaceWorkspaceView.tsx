@@ -14,6 +14,7 @@ import {
   Sheet,
   SheetContent,
   SheetTitle,
+  toast,
 } from "@docfabric/ui";
 import type {
   DocumentItem,
@@ -53,6 +54,12 @@ import {
   type EditorService,
   type ReferenceDocument,
 } from "../../services/editorService.ts";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type ChildrenDeletionStrategy,
+  type TrashService,
+} from "../../services/trashService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import type { SpaceWorkspaceTab } from "../../utils/projectRoutes.ts";
 import {
@@ -64,6 +71,7 @@ import { CreateDocumentModal } from "../documents/CreateDocumentModal.tsx";
 import { SpaceOverviewTab } from "./SpaceOverviewTab.tsx";
 import { SpacePermissionsTab } from "./SpacePermissionsTab.tsx";
 import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
+import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
 import {
@@ -72,6 +80,12 @@ import {
   MoveNodeModal,
   RenameFolderModal,
 } from "./SpaceNodeModals.tsx";
+import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
+import {
+  collectDescendantDocumentIds,
+  computeNextDocumentAfterDelete,
+  spaceTrashCount,
+} from "../trash/trashFormatters.ts";
 
 export interface SpaceWorkspaceViewProps {
   currentProject: Project;
@@ -87,6 +101,7 @@ export interface SpaceWorkspaceViewProps {
   demo?: boolean;
   spaceService?: SpaceService;
   documentService?: DocumentService;
+  trashService?: TrashService;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   onBackToList: () => void;
   onSelectTab: (tab: SpaceWorkspaceTab) => void;
@@ -172,6 +187,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   demo = false,
   spaceService: injectedSpaceService,
   documentService: injectedDocumentService,
+  trashService: injectedTrashService,
   registerSpaceSettingsLeave,
   onBackToList,
   onSelectTab,
@@ -214,6 +230,14 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         ? new FixtureEditorService(scenario)
         : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
     [demo, scenario],
+  );
+  const trashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (contractMode
+        ? new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)
+        : new FixtureTrashService()),
+    [injectedTrashService, contractMode],
   );
 
   const [loading, setLoading] = useState(true);
@@ -262,6 +286,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   } | null>(null);
   const [duplicateDocTarget, setDuplicateDocTarget] =
     useState<SpaceTreeNodeItem | null>(null);
+  const [deleteDocTarget, setDeleteDocTarget] =
+    useState<SpaceTreeNodeItem | null>(null);
+  const [trashCount, setTrashCount] = useState(0);
 
   // 编辑器未保存保护（Dirty Guard）
   const dirtyBridgeRef = useRef<EditorDirtyBridge | null>(null);
@@ -347,7 +374,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           "zh-CN";
         setTreeLocale(preferredLocale);
 
-        const [treeRes, st, docsRes, perms] = await Promise.all([
+        const [treeRes, st, docsRes, perms, trashList] = await Promise.all([
           spaceService.getSpaceTree(spaceId, preferredLocale),
           spaceService.getSpaceStats(spaceId),
           documentService
@@ -356,6 +383,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               documents: [] as DocumentItem[],
             })),
           spaceService.getSpacePermissions(currentProject.id, spaceId),
+          trashService.listSpaceTrash(spaceId).catch(() => null),
         ]);
 
         setTreeNodes(treeRes.nodes);
@@ -368,6 +396,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setPermGrants(perms.grants);
         setPermEtag(perms.etag);
         setDocExceptionsCount(perms.documentExceptionsCount);
+        setTrashCount(spaceTrashCount(trashList));
       } catch (err) {
         if (selectedDocumentIdRef.current && isSpaceMissingError(err)) {
           setSpaceAccessMasked(true);
@@ -382,6 +411,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     [
       spaceService,
       documentService,
+      trashService,
       spaceId,
       currentProject.id,
       currentProject.defaultLocale,
@@ -396,12 +426,13 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     async (overrideLocale?: string) => {
       try {
         const targetLocale = overrideLocale ?? effectiveTreeLocale;
-        const [treeRes, st, docsRes] = await Promise.all([
+        const [treeRes, st, docsRes, trashList] = await Promise.all([
           spaceService.getSpaceTree(spaceId, targetLocale),
           spaceService.getSpaceStats(spaceId),
           documentService
             .listDocuments(currentProject.id, { spaceId })
             .catch(() => null),
+          trashService.listSpaceTrash(spaceId).catch(() => null),
         ]);
         setTreeNodes(treeRes.nodes);
         setAvailableLocales(
@@ -410,6 +441,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setStats(st);
         if (docsRes) {
           setDocuments(docsRes.documents);
+        }
+        if (trashList) {
+          setTrashCount(spaceTrashCount(trashList));
         }
         setTreeConflict(null);
       } catch (err) {
@@ -421,6 +455,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     [
       spaceService,
       documentService,
+      trashService,
       spaceId,
       currentProject.id,
       effectiveTreeLocale,
@@ -744,6 +779,38 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     currentProject.defaultLocale ||
     "zh-CN";
 
+  const handleAfterDocumentDeleted = (
+    deletedDocumentId: string,
+    strategy: ChildrenDeletionStrategy,
+  ) => {
+    const deletedNode = treeNodes.find(
+      (n) =>
+        n.kind === "document" &&
+        (n.documentId === deletedDocumentId || n.nodeId === deletedDocumentId),
+    );
+    const affectedIds =
+      strategy === "cascade" && deletedNode
+        ? collectDescendantDocumentIds(treeNodes, deletedNode.nodeId)
+        : new Set<string>([deletedDocumentId]);
+    const nextDoc = computeNextDocumentAfterDelete(
+      treeNodes,
+      deletedDocumentId,
+      strategy,
+    );
+    dirtyBridgeRef.current?.discardNow();
+    void refreshTreeOnly();
+    if (selectedDocumentId && affectedIds.has(selectedDocumentId)) {
+      if (nextDoc) {
+        onSelectDocument(nextDoc.documentId, {
+          locale: nextDoc.locale ?? effectiveEditorLocale,
+          replace: true,
+        });
+      } else {
+        onSelectSpaceRoot({ replace: true });
+      }
+    }
+  };
+
   const renderTreePanel = (panelClassName?: string) => (
     <SpaceTreePanel
       nodes={treeNodes}
@@ -811,6 +878,15 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       onDeleteFolder={(node, hasChildren) => {
         setMobileTreeOpen(false);
         setDeleteFolderTarget({ node, hasChildren });
+      }}
+      onDeleteDocument={(node) => {
+        setMobileTreeOpen(false);
+        if (node.documentId) setDeleteDocTarget(node);
+      }}
+      trashCount={trashCount}
+      onOpenTrash={() => {
+        setMobileTreeOpen(false);
+        requestWithDirtyGuard("进入空间回收站", () => onSelectTab("trash"));
       }}
       onDuplicateDocument={(node) => {
         setMobileTreeOpen(false);
@@ -937,6 +1013,12 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             { id: "overview", label: "概览", icon: "space_dashboard" },
             { id: "permissions", label: "权限", icon: "shield" },
             { id: "settings", label: "设置", icon: "settings" },
+            {
+              id: "trash",
+              label: "回收站",
+              icon: "delete",
+              count: trashCount,
+            },
           ]}
         />
       </div>
@@ -996,6 +1078,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 initialReviewMode={reviewMode}
                 suspendAutoSave={pendingTransition !== null}
                 spaceService={spaceService}
+                trashService={trashService}
                 writableSpaces={writableSpaces}
                 dirtyBridgeRef={dirtyBridgeRef}
                 leftToolbarSlot={treeToggleControl}
@@ -1019,6 +1102,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                     : undefined
                 }
                 onDocumentMutated={() => void refreshTreeOnly()}
+                onDocumentDeleted={(deletedId, _result, strategy) =>
+                  handleAfterDocumentDeleted(deletedId, strategy)
+                }
                 onDuplicated={(created) => {
                   void refreshTreeOnly();
                   const nextLoc =
@@ -1169,6 +1255,25 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 }}
                 onArchiveSpace={handleArchiveSpace}
                 onLeaveCheck={registerSettingsLeaveCheck}
+              />
+            )}
+            {activeTab === "trash" && (
+              <SpaceTrashTab
+                spaceId={space.id}
+                spaceName={space.name}
+                canWrite={canAuthor}
+                readOnlyHint={
+                  projectArchived
+                    ? "当前项目已归档，回收站只读。"
+                    : isArchived
+                      ? "当前空间已归档，回收站只读。"
+                      : "当前账号仅有只读权限，无法还原或彻底删除。"
+                }
+                trashService={trashService}
+                onTrashChanged={setTrashCount}
+                onRestoredDocument={() => {
+                  void refreshTreeOnly();
+                }}
               />
             )}
           </div>
@@ -1333,6 +1438,36 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             if (selectedFolderId === removedId) {
               onSelectSpaceRoot();
             }
+          }}
+        />
+      )}
+
+      {deleteDocTarget && deleteDocTarget.documentId && (
+        <DeleteDocumentModal
+          open
+          documentId={deleteDocTarget.documentId}
+          documentTitle={
+            deleteDocTarget.displayTitle ?? deleteDocTarget.name ?? "未命名文档"
+          }
+          slug={deleteDocTarget.slug}
+          locales={deleteDocTarget.variants.map((v) => v.locale)}
+          hasHistory={deleteDocTarget.variants.some(
+            (v) => v.approvedRevision !== null || v.reviewRevision !== null,
+          )}
+          loadLatestEtag={() =>
+            editorService
+              .getDocument(deleteDocTarget.documentId!)
+              .then((res) => res.etag)
+          }
+          trashService={trashService}
+          onClose={() => setDeleteDocTarget(null)}
+          onDeleted={(_res, strategy) => {
+            const docId = deleteDocTarget.documentId!;
+            const docTitle =
+              deleteDocTarget.displayTitle ?? deleteDocTarget.name ?? "文档";
+            setDeleteDocTarget(null);
+            toast.success(`已将文档「${docTitle}」移入空间回收站`);
+            handleAfterDocumentDeleted(docId, strategy);
           }}
         />
       )}

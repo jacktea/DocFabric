@@ -652,6 +652,50 @@ export interface paths {
     patch: operations["updateSpaceNode"];
     trace?: never;
   };
+  "/spaces/{spaceId}/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List trashed Documents and deleted Document variants in a Space
+     * @description Requires Space read access. Returns trashed Documents and deleted variants of active Documents visible to the caller in this Space.
+     */
+    get: operations["listSpaceTrash"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/trash/empty": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Permanently purge all editable items in a Space trash
+     * @description Requires Space edit permission and an unarchived Project/Space. Purges trashed Documents and trashed variants on which the caller holds effective Document edit permission and skips restricted items without disclosing their existence.
+     */
+    post: operations["emptySpaceTrash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/asset-cleanup": {
     parameters: {
       query?: never;
@@ -969,7 +1013,131 @@ export interface paths {
     get: operations["getDocument"];
     put?: never;
     post?: never;
+    /**
+     * Move a Document (and optionally its descendants) into Space trash
+     * @description Requires strong If-Match, Space edit and Document edit permissions, and an unarchived Project/Space. Removes the Document from space_nodes, releases its slug, and cancels active translation jobs. Rejects with 409 NODE_IN_USE when active Sites explicitly bind the target unless force=true with Site management permission.
+     */
+    delete: operations["deleteDocument"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/delete-preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /** Inspect child documents, soft references, and active Site bindings before deletion */
+    get: operations["getDocumentDeletePreflight"];
+    put?: never;
+    post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore a trashed Document back into its Space tree */
+    post: operations["restoreDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Permanently purge a trashed Document and its immutable revisions */
+    delete: operations["purgeDocument"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/variants/{locale}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Soft-delete one Locale variant of a Document (preserving at least one active variant) */
+    delete: operations["deleteDocumentVariant"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/variants/{locale}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore a trashed Document Locale variant back to clean draft */
+    post: operations["restoreDocumentVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/variants/{locale}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Permanently purge a trashed Document Locale variant and its revisions */
+    delete: operations["purgeDocumentVariant"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1755,7 +1923,166 @@ export interface paths {
     get: operations["getFaq"];
     put?: never;
     post?: never;
+    /** Move an FAQ into Project FAQ trash */
+    delete: operations["deleteFaq"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/faqs/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /** List trashed FAQs and deleted FAQ variants in a Project */
+    get: operations["listProjectFaqTrash"];
+    put?: never;
+    post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/faqs/trash/empty": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Permanently purge all trashed FAQs and FAQ variants in a Project */
+    post: operations["emptyProjectFaqTrash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore a trashed FAQ back to active Project FAQs */
+    post: operations["restoreFaq"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Permanently purge a trashed FAQ and its immutable revisions */
+    delete: operations["purgeFaq"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/variants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a new Locale variant to an existing FAQ or reopen a trashed variant as draft */
+    post: operations["createFaqVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/variants/{locale}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Soft-delete one Locale variant of an FAQ (preserving at least one active variant) */
+    delete: operations["deleteFaqVariant"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/variants/{locale}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore a trashed FAQ Locale variant back to clean draft */
+    post: operations["restoreFaqVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/faqs/{faqId}/variants/{locale}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Permanently purge a trashed FAQ Locale variant and its revisions */
+    delete: operations["purgeFaqVariant"];
     options?: never;
     head?: never;
     patch?: never;
@@ -2004,8 +2331,8 @@ export interface paths {
     put?: never;
     post?: never;
     /**
-     * deleteApiDefinition
-     * @description Physically deletes a Project-level API definition only while it has no Definition Revision. Any revision, including one attached to an archived definition, returns 409 API_DEFINITION_HAS_REVISIONS and keeps the definition archive-only. A zero-revision definition stays deletable after it is archived. Deletion is irreversible, releases the slug, and clears list cursors and idempotent replay records scoped to this definition. It cannot detach immutable revisions, Publication payloads or serving manifests because any of those implies at least one revision. A Site source draft that referenced the definition is treated as unknown by the existing resolution rule. P6-T003 amendment.
+     * Move a Project-level API definition into Project API trash
+     * @description Requires strong If-Match, Project edit permission, and an unarchived Project. Moves the API definition (including archived definitions or definitions with revisions) into trash and immediately releases its slug. Rejects with 409 NODE_IN_USE when active Sites explicitly reference the definition in site_sources unless force=true with Site management permission.
      */
     delete: operations["deleteApiDefinition"];
     options?: never;
@@ -2015,6 +2342,101 @@ export interface paths {
      * @description Conditionally replaces display metadata. slug is absent from the request. Archived definitions reject every update. A new revision also rotates the ETag. P6-T001.
      */
     patch: operations["updateApiDefinition"];
+    trace?: never;
+  };
+  "/projects/{projectId}/api-definitions/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /** List trashed API definitions in a Project */
+    get: operations["listProjectApiDefinitionTrash"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/api-definitions/trash/empty": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Permanently purge all trashed API definitions in a Project */
+    post: operations["emptyProjectApiDefinitionTrash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/delete-preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    /** Inspect revisions, document apiRef soft references, and active Site bindings before deletion */
+    get: operations["getApiDefinitionDeletePreflight"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore a trashed API definition back to Project definitions (reallocating slug if taken) */
+    post: operations["restoreApiDefinition"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api-definitions/{apiDefinitionId}/purge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Permanently purge a trashed API definition and its source revisions without disturbing published snapshots */
+    delete: operations["purgeApiDefinition"];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api-definitions/{apiDefinitionId}/archive": {
@@ -3881,6 +4303,12 @@ export interface components {
       /** @description Visible ancestor nodes ordered from Space root down to parentNodeId */
       ancestorPath: components["schemas"]["SpaceNodeAncestor"][];
       variants: components["schemas"]["VariantSummary"][];
+      /** @description Soft-deleted locale variants available for restore/purge while the Document remains active */
+      deletedVariants?: components["schemas"]["DeletedDocumentVariantSummary"][];
+      /** @description Present on restoreDocument responses when the Document had to be placed at Space root because its original parent was absent/trashed */
+      restoredParentNodeId?: components["schemas"]["NullableId"];
+      /** @description Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated */
+      slugReallocated?: boolean;
       authorization: components["schemas"]["AuthorizationContext"];
     };
     /**
@@ -4893,6 +5321,8 @@ export interface components {
       /** @constant */
       code: "NODE_IN_USE";
       traceId: components["schemas"]["Id"];
+      /** @description Active Site references blocking non-forced deletion */
+      bindings?: components["schemas"]["SiteDeletionBinding"][];
     };
     VariantAlreadyExistsProblem: {
       /** @constant */
@@ -5717,6 +6147,8 @@ export interface components {
       categories?: components["schemas"]["FaqCategorySummary"][];
       /** @description Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it. */
       variants?: components["schemas"]["FaqVariantSummary"][];
+      /** @description Soft-deleted locale variants available for restore/purge while the FAQ remains active. */
+      deletedVariants?: components["schemas"]["DeletedFaqVariantSummary"][];
     };
     /** @description One FAQ Locale variant summary derived from faq_variants and the current WorkingCopy question. editorialState is display only; an open review binds the exact reviewRevision and never follows the WorkingCopy. No owner, publication or index state exists on the FAQ contract. */
     FaqVariantSummary: {
@@ -5863,6 +6295,8 @@ export interface components {
       ownerUserId: components["schemas"]["NullableId"];
       ownerTeamId: components["schemas"]["NullableId"];
       authorization: components["schemas"]["AuthorizationContext"];
+      /** @description Present and true on restoreApiDefinition responses when the previous slug had been claimed while in trash and was reallocated */
+      slugReallocated?: boolean;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -7080,6 +7514,237 @@ export interface components {
     ApplyAiJobConflictProblem:
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["AiJobNotApplicableProblem"];
+    LastActiveVariantProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:last-active-variant";
+      /** @constant */
+      title: "Cannot delete the last active locale variant";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "LAST_ACTIVE_VARIANT";
+      traceId: components["schemas"]["Id"];
+    };
+    NotInTrashProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:not-in-trash";
+      /** @constant */
+      title: "Resource is not in trash";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "NOT_IN_TRASH";
+      traceId: components["schemas"]["Id"];
+    };
+    AlreadyInTrashProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:already-in-trash";
+      /** @constant */
+      title: "Resource is already in trash";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ALREADY_IN_TRASH";
+      traceId: components["schemas"]["Id"];
+    };
+    /** @enum {string} */
+    ChildrenDeletionStrategy: "promote" | "cascade";
+    /** @enum {string} */
+    SiteDeletionBindingKind:
+      | "site_source_subtree"
+      | "site_navigation_subtree"
+      | "site_navigation_page"
+      | "site_source_api_definition";
+    SiteDeletionBinding: {
+      siteId: components["schemas"]["Id"];
+      siteName: components["schemas"]["Name"];
+      bindingKind: components["schemas"]["SiteDeletionBindingKind"];
+      nodeId?: components["schemas"]["NullableId"];
+      route?: string | null;
+      documentId?: components["schemas"]["NullableId"];
+      canUnbind: boolean;
+    };
+    ConfirmTrashActionRequest: {
+      /** @constant */
+      confirm: true;
+    };
+    DeletedDocumentVariantSummary: {
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["Name"];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+    };
+    DeletedFaqVariantSummary: {
+      locale: components["schemas"]["Locale"];
+      question: components["schemas"]["Name"];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+    };
+    DocumentDeletePreflight: {
+      documentId: components["schemas"]["Id"];
+      childrenStrategy: components["schemas"]["ChildrenDeletionStrategy"];
+      directChildCount: number;
+      descendantCount: number;
+      hasHiddenOrUnauthorizedDescendants: boolean;
+      referencingDocumentCount: number;
+      activeSiteBindings: components["schemas"]["SiteDeletionBinding"][];
+      canForceUnbindSites: boolean;
+    };
+    DeleteDocumentRequest: {
+      childrenStrategy?: components["schemas"]["ChildrenDeletionStrategy"];
+      /** @default false */
+      force: boolean;
+    };
+    DeleteDocumentResult: {
+      documentId: components["schemas"]["Id"];
+      trashedCount: number;
+      promotedChildCount: number;
+      unboundSiteIds: components["schemas"]["Id"][];
+      /** Format: date-time */
+      deletedAt: string;
+    };
+    RestoreDocumentRequest: {
+      parentNodeId?: components["schemas"]["NullableId"];
+    };
+    TrashedDocumentItem: {
+      documentId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      slug: components["schemas"]["ContentSlug"] | null;
+      title: components["schemas"]["Name"];
+      parentNodeId: components["schemas"]["NullableId"];
+      deletedFromParentNodeId: components["schemas"]["NullableId"];
+      variantCount: number;
+      locales: components["schemas"]["Locale"][];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+      etag: components["schemas"]["StrongETag"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    TrashedDocumentVariantItem: {
+      documentId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      documentTitle: components["schemas"]["Name"];
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["Name"];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+      etag: components["schemas"]["StrongETag"];
+    };
+    SpaceTrashList: {
+      spaceId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      documents: components["schemas"]["TrashedDocumentItem"][];
+      variants: components["schemas"]["TrashedDocumentVariantItem"][];
+    };
+    EmptySpaceTrashResult: {
+      spaceId: components["schemas"]["Id"];
+      purgedDocuments: number;
+      purgedVariants: number;
+      skippedCount: number;
+    };
+    /** @description Add a new Locale variant to an existing FAQ, either cloned from an existing locale or created as a blank draft. */
+    CreateFaqVariant: {
+      locale: components["schemas"]["Locale"];
+      /** @description Existing locale on this FAQ to clone initial draft fields from */
+      copyFromLocale?: components["schemas"]["Locale"] | null;
+      /**
+       * @description Source snapshot when copyFromLocale is set (defaults to working_copy)
+       * @enum {string}
+       */
+      copyBasis?: "working_copy" | "approved_revision";
+      question?: components["schemas"]["Name"];
+      audience?: components["schemas"]["Audience"];
+      answer?: components["schemas"]["EditorialKDoc"];
+    } & (unknown & unknown);
+    DeleteFaqResult: {
+      faqId: components["schemas"]["Id"];
+      /** Format: date-time */
+      deletedAt: string;
+    };
+    TrashedFaqItem: {
+      faqId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      question: components["schemas"]["Name"];
+      localeCount: number;
+      locales: components["schemas"]["Locale"][];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+      etag: components["schemas"]["StrongETag"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    TrashedFaqVariantItem: {
+      faqId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      faqQuestion: components["schemas"]["Name"];
+      locale: components["schemas"]["Locale"];
+      question: components["schemas"]["Name"];
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+      etag: components["schemas"]["StrongETag"];
+    };
+    ProjectFaqTrashList: {
+      projectId: components["schemas"]["Id"];
+      faqs: components["schemas"]["TrashedFaqItem"][];
+      variants: components["schemas"]["TrashedFaqVariantItem"][];
+    };
+    EmptyProjectFaqTrashResult: {
+      projectId: components["schemas"]["Id"];
+      purgedFaqs: number;
+      purgedVariants: number;
+    };
+    ApiDefinitionDeletePreflight: {
+      apiDefinitionId: components["schemas"]["Id"];
+      revisionCount: number;
+      referencingDocumentCount: number;
+      activeSiteBindings: components["schemas"]["SiteDeletionBinding"][];
+      canForceUnbindSites: boolean;
+    };
+    DeleteApiDefinitionRequest: {
+      /** @default false */
+      force: boolean;
+    };
+    DeleteApiDefinitionResult: {
+      apiDefinitionId: components["schemas"]["Id"];
+      unboundSiteIds: components["schemas"]["Id"][];
+      /** Format: date-time */
+      deletedAt: string;
+    };
+    TrashedApiDefinitionItem: {
+      apiDefinitionId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      slug: components["schemas"]["ApiDefinitionSlug"] | null;
+      name: components["schemas"]["Name"];
+      lifecycle: components["schemas"]["ApiDefinitionLifecycle"];
+      revisionCount: number;
+      /** Format: date-time */
+      deletedAt: string;
+      deletedBy: components["schemas"]["Id"];
+      deletedByName?: string | null;
+      etag: components["schemas"]["StrongETag"];
+      authorization: components["schemas"]["AuthorizationContext"];
+    };
+    ProjectApiDefinitionTrashList: {
+      projectId: components["schemas"]["Id"];
+      items: components["schemas"]["TrashedApiDefinitionItem"][];
+    };
+    EmptyProjectApiDefinitionTrashResult: {
+      projectId: components["schemas"]["Id"];
+      purgedCount: number;
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -7903,6 +8568,10 @@ export interface components {
     AssetVersionPath: components["schemas"]["AssetVersionNumber"];
     /** @description Exact Locale variant; never silently fall back to a different variant */
     Locale: components["schemas"]["Locale"];
+    /** @description Exact Locale variant; never silently fall back to a different variant */
+    LocalePath: components["schemas"]["Locale"];
+    FaqId: components["schemas"]["Id"];
+    ApiDefinitionId: components["schemas"]["Id"];
   };
   requestBodies: never;
   headers: {
@@ -9598,6 +10267,67 @@ export interface operations {
       428: components["responses"]["PreconditionRequired"];
     };
   };
+  listSpaceTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Space trash items visible to the caller */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpaceTrashList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  emptySpaceTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Purge summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmptySpaceTrashResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   getLatestAssetCleanup: {
     parameters: {
       query?: never;
@@ -10319,6 +11049,329 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  deleteDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DeleteDocumentRequest"];
+      };
+    };
+    responses: {
+      /** @description Document moved to Space trash */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeleteDocumentResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context, active Site binding conflict, or already in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NodeInUseProblem"]
+            | components["schemas"]["AlreadyInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getDocumentDeletePreflight: {
+    parameters: {
+      query?: {
+        childrenStrategy?: components["schemas"]["ChildrenDeletionStrategy"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion impact summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentDeletePreflight"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RestoreDocumentRequest"];
+      };
+    };
+    responses: {
+      /** @description Document restored to Space tree */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context or Document is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  purgeDocument: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Trashed Document permanently purged */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context or Document is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  deleteDocumentVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Locale variant moved to trash */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context, last active variant, or already in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["LastActiveVariantProblem"]
+            | components["schemas"]["AlreadyInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  restoreDocumentVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Locale variant restored as draft */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context or variant is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  purgeDocumentVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Trashed Locale variant permanently purged */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived context or variant is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   duplicateDocument: {
@@ -12007,6 +13060,7 @@ export interface operations {
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {
@@ -12018,6 +13072,388 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  deleteFaq: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description FAQ moved to trash */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeleteFaqResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or FAQ already in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["AlreadyInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listProjectFaqTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project FAQ trash items */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectFaqTrashList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  emptyProjectFaqTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Project FAQ trash purge summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmptyProjectFaqTrashResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreFaq: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description FAQ restored */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or FAQ is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  purgeFaq: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Trashed FAQ permanently purged */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or FAQ is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  createFaqVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateFaqVariant"];
+      };
+    };
+    responses: {
+      /** @description FAQ Locale variant created or reopened as clean draft */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["DocumentVariantCreateRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deleteFaqVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description FAQ Locale variant moved to trash */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project, last active variant, or already in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["LastActiveVariantProblem"]
+            | components["schemas"]["AlreadyInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  restoreFaqVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description FAQ Locale variant restored as draft */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Faq"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or variant is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  purgeFaqVariant: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        faqId: components["parameters"]["FaqId"];
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["LocalePath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Trashed FAQ Locale variant permanently purged */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or variant is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   createFaqLocale: {
@@ -12806,26 +14242,36 @@ export interface operations {
   deleteApiDefinition: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
       path: {
-        apiDefinitionId: components["schemas"]["Id"];
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DeleteApiDefinitionRequest"];
+      };
+    };
     responses: {
-      /** @description Definition deleted; no response body */
-      204: {
+      /** @description API definition moved to Project API trash */
+      200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": components["schemas"]["DeleteApiDefinitionResult"];
+        };
       };
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description Archived Project or definition with revisions rejection */
+      /** @description Archived Project, active Site source binding conflict, or already in trash */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -12834,10 +14280,13 @@ export interface operations {
         content: {
           "application/problem+json":
             | components["schemas"]["ArchivedProblem"]
-            | components["schemas"]["ApiDefinitionHasRevisionsProblem"];
+            | components["schemas"]["NodeInUseProblem"]
+            | components["schemas"]["AlreadyInTrashProblem"];
         };
       };
+      412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   updateApiDefinition: {
@@ -12881,6 +14330,188 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["ArchivedProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listProjectApiDefinitionTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Project API definition trash items */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectApiDefinitionTrashList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  emptyProjectApiDefinitionTrash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Project API definition trash purge summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmptyProjectApiDefinitionTrashResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getApiDefinitionDeletePreflight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description API definition deletion impact summary */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinitionDeletePreflight"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreApiDefinition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description API definition restored */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiDefinition"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or API definition is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  purgeApiDefinition: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        apiDefinitionId: components["parameters"]["ApiDefinitionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmTrashActionRequest"];
+      };
+    };
+    responses: {
+      /** @description Trashed API definition permanently purged */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Archived Project or API definition is not in trash */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json":
+            | components["schemas"]["ArchivedProblem"]
+            | components["schemas"]["NotInTrashProblem"];
         };
       };
       412: components["responses"]["MetadataPreconditionFailed"];

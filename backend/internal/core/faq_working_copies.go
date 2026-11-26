@@ -22,7 +22,7 @@ func (s *projectSession) faqDraftRepresentation(id, locale, role string) (coreap
 	var body []byte
 	err := s.tx.QueryRow(s.ctx, `SELECT w.version,w.question,w.audience,w.answer,v.approved_revision
  FROM faq_working_copies w JOIN faq_variants v USING(faq_id,locale)
- WHERE w.faq_id=$1 AND w.locale=$2 FOR UPDATE OF w,v`, id, locale).
+ WHERE w.faq_id=$1 AND w.locale=$2 AND v.deleted_at IS NULL FOR UPDATE OF w,v`, id, locale).
 		Scan(&nonce, &w.Question, &w.Audience, &body, &approved)
 	if err != nil {
 		return w, err
@@ -48,7 +48,7 @@ func (s *projectSession) faqWorkingCopy(id, locale string, write bool) (*project
 		return invalid("/faqId"), nil
 	}
 	var project string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -71,7 +71,7 @@ func (s *projectSession) faqWorkingCopy(id, locale string, write bool) (*project
 	}
 	if write {
 		var state string
-		err = s.tx.QueryRow(s.ctx, "SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2 FOR UPDATE", id, locale).Scan(&state)
+		err = s.tx.QueryRow(s.ctx, "SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE", id, locale).Scan(&state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}

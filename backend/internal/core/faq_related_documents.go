@@ -66,7 +66,7 @@ func (s *projectSession) validateFaqDocumentRefs(project string, body any) (*pro
 		if !idPattern.MatchString(ref.documentID) {
 			return invalid("/answer"), nil
 		}
-		r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3", ref.documentID, s.principal, project))
+		r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", ref.documentID, s.principal, project))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return invalid("/answer"), nil
 		}
@@ -95,7 +95,7 @@ func (s *projectSession) validateFaqAnswerRefs(project, locale string, body any)
 
 func (s *projectSession) validateFaqAnswerRefsByID(id, locale string, body any) (*projectResponse, error) {
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
 		return nil, err
 	}
 	return s.validateFaqAnswerRefs(project, locale, body)
@@ -127,11 +127,11 @@ func (s *projectSession) faqRelatedDocumentMetadata(documentID, locale string) (
 	var body []byte
 	err := s.tx.QueryRow(s.ctx, `SELECT w.title,w.body FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1 AND v.locale=$2`, documentID, locale).Scan(&title, &body)
+ WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL`, documentID, locale).Scan(&title, &body)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = s.tx.QueryRow(s.ctx, `SELECT w.title,w.body FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1 ORDER BY v.locale COLLATE "C" LIMIT 1`, documentID).Scan(&title, &body)
+ WHERE v.document_id=$1 AND v.deleted_at IS NULL ORDER BY v.locale COLLATE "C" LIMIT 1`, documentID).Scan(&title, &body)
 	}
 	if err != nil {
 		return "", "", err
@@ -154,7 +154,7 @@ func (s *projectSession) resolveFaqDocument(project, locale string, ref faqDocum
 	if ref.targetBlockID != nil {
 		item.TargetBlockId = nullable.NewNullableWithValue(coreapi.Id(*ref.targetBlockID))
 	}
-	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3", ref.documentID, s.principal, project))
+	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", ref.documentID, s.principal, project))
 	if errors.Is(err, pgx.ErrNoRows) {
 		item.State = coreapi.FaqRelatedDocumentState("missing")
 		return item, nil
@@ -185,7 +185,7 @@ func (s *projectSession) faqRelatedDocuments(id string, q url.Values) (*projectR
 		return invalid("/faqId"), nil
 	}
 	var project string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -199,6 +199,13 @@ func (s *projectSession) faqRelatedDocuments(id string, q url.Values) (*projectR
 	locale := q.Get("locale")
 	if !localePattern.MatchString(locale) {
 		return invalid("/locale"), nil
+	}
+	var activeVariant bool
+	if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL)", id, locale).Scan(&activeVariant); err != nil {
+		return nil, err
+	}
+	if !activeVariant {
+		return problem("NOT_FOUND"), nil
 	}
 	var revision *int
 	if raw, ok := q["revision"]; ok {

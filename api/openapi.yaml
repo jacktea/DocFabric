@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.83.0
+  version: 0.84.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -97,8 +97,11 @@ info:
     additively adds the streaming SSE AI authoring engine endpoint
     (POST /projects/{projectId}/ai/authoring/stream) and declares
     POST /documents/{documentId}/ai/translate-variant and
-    POST /ai/jobs/{jobId}/apply for P9-T004 asynchronous variant translation. See
-    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059
+    POST /ai/jobs/{jobId}/apply for P9-T004 asynchronous variant translation. P2-T086
+    (ADR-060) additively introduces two-stage content deletion (Trash -> Purge),
+    single-variant removal and Re-open, delete preflight and atomic Site unbinding,
+    and Space/FAQ/API trash endpoints across Document, FAQ, and API Definition. See
+    api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059/060
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -2355,6 +2358,60 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /spaces/{spaceId}/trash:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    get:
+      tags: [Spaces, Documents]
+      operationId: listSpaceTrash
+      summary: List trashed Documents and deleted Document variants in a Space
+      description: >-
+        Requires Space read access. Returns trashed Documents and deleted
+        variants of active Documents visible to the caller in this Space.
+      responses:
+        "200":
+          description: Space trash items visible to the caller
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceTrashList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /spaces/{spaceId}/trash/empty:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Spaces, Documents]
+      operationId: emptySpaceTrash
+      summary: Permanently purge all editable items in a Space trash
+      description: >-
+        Requires Space edit permission and an unarchived Project/Space. Purges
+        trashed Documents and trashed variants on which the caller holds
+        effective Document edit permission and skips restricted items without
+        disclosing their existence.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "200":
+          description: Purge summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmptySpaceTrashResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/asset-cleanup:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -3057,6 +3114,260 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocument
+      summary: Move a Document (and optionally its descendants) into Space trash
+      description: >-
+        Requires strong If-Match, Space edit and Document edit permissions, and
+        an unarchived Project/Space. Removes the Document from space_nodes,
+        releases its slug, and cancels active translation jobs. Rejects with
+        409 NODE_IN_USE when active Sites explicitly bind the target unless
+        force=true with Site management permission.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteDocumentRequest" }
+      responses:
+        "200":
+          description: Document moved to Space trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteDocumentResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context, active Site binding conflict, or already in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NodeInUseProblem" }
+                  - { $ref: "#/components/schemas/AlreadyInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/delete-preflight:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentDeletePreflight
+      summary: Inspect child documents, soft references, and active Site bindings before deletion
+      parameters:
+        - name: childrenStrategy
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/ChildrenDeletionStrategy" }
+      responses:
+        "200":
+          description: Deletion impact summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentDeletePreflight" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [Documents]
+      operationId: restoreDocument
+      summary: Restore a trashed Document back into its Space tree
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreDocumentRequest" }
+      responses:
+        "200":
+          description: Document restored to Space tree
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context or Document is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    delete:
+      tags: [Documents]
+      operationId: purgeDocument
+      summary: Permanently purge a trashed Document and its immutable revisions
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "204":
+          description: Trashed Document permanently purged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context or Document is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/variants/{locale}:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocumentVariant
+      summary: Soft-delete one Locale variant of a Document (preserving at least one active variant)
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: Locale variant moved to trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context, last active variant, or already in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/LastActiveVariantProblem" }
+                  - { $ref: "#/components/schemas/AlreadyInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/variants/{locale}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    post:
+      tags: [Documents]
+      operationId: restoreDocumentVariant
+      summary: Restore a trashed Document Locale variant back to clean draft
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: Locale variant restored as draft
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context or variant is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/variants/{locale}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    delete:
+      tags: [Documents]
+      operationId: purgeDocumentVariant
+      summary: Permanently purge a trashed Document Locale variant and its revisions
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "204":
+          description: Trashed Locale variant permanently purged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived context or variant is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /documents/{documentId}/duplicate:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -5203,6 +5514,7 @@ paths:
                     {
                       "Cache-Control":
                         { "$ref": "#/components/headers/CacheControl" },
+                      "ETag": { "$ref": "#/components/headers/ETag" },
                     },
                   "content":
                     {
@@ -5217,7 +5529,330 @@ paths:
               "422": { "$ref": "#/components/responses/Invalid" },
             },
         },
+      "delete":
+        {
+          "operationId": "deleteFaq",
+          "tags": ["FAQ"],
+          "summary": "Move an FAQ into Project FAQ trash",
+          "parameters":
+            [
+              { "$ref": "#/components/parameters/FaqId" },
+              { "$ref": "#/components/parameters/IfMatch" },
+            ],
+          "responses":
+            {
+              "200":
+                {
+                  "description": "FAQ moved to trash",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/DeleteFaqResult" },
+                        },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "Archived Project or FAQ already in trash",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "oneOf":
+                                [
+                                  {
+                                    "$ref": "#/components/schemas/ArchivedProblem",
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/AlreadyInTrashProblem",
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+              "412":
+                { "$ref": "#/components/responses/MetadataPreconditionFailed" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+              "428": { "$ref": "#/components/responses/PreconditionRequired" },
+            },
+        },
     }
+  /projects/{projectId}/faqs/trash:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [FAQ]
+      operationId: listProjectFaqTrash
+      summary: List trashed FAQs and deleted FAQ variants in a Project
+      responses:
+        "200":
+          description: Project FAQ trash items
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectFaqTrashList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/faqs/trash/empty:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [FAQ]
+      operationId: emptyProjectFaqTrash
+      summary: Permanently purge all trashed FAQs and FAQ variants in a Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "200":
+          description: Project FAQ trash purge summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/EmptyProjectFaqTrashResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /faqs/{faqId}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+    post:
+      tags: [FAQ]
+      operationId: restoreFaq
+      summary: Restore a trashed FAQ back to active Project FAQs
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: FAQ restored
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or FAQ is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /faqs/{faqId}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+    delete:
+      tags: [FAQ]
+      operationId: purgeFaq
+      summary: Permanently purge a trashed FAQ and its immutable revisions
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "204":
+          description: Trashed FAQ permanently purged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or FAQ is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /faqs/{faqId}/variants:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+    post:
+      tags: [FAQ]
+      operationId: createFaqVariant
+      summary: Add a new Locale variant to an existing FAQ or reopen a trashed variant as draft
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFaqVariant" }
+      responses:
+        "201":
+          description: FAQ Locale variant created or reopened as clean draft
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/DocumentVariantCreateRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /faqs/{faqId}/variants/{locale}:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    delete:
+      tags: [FAQ]
+      operationId: deleteFaqVariant
+      summary: Soft-delete one Locale variant of an FAQ (preserving at least one active variant)
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: FAQ Locale variant moved to trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project, last active variant, or already in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/LastActiveVariantProblem" }
+                  - { $ref: "#/components/schemas/AlreadyInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /faqs/{faqId}/variants/{locale}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    post:
+      tags: [FAQ]
+      operationId: restoreFaqVariant
+      summary: Restore a trashed FAQ Locale variant back to clean draft
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: FAQ Locale variant restored as draft
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Faq" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or variant is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /faqs/{faqId}/variants/{locale}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/FaqId" }
+      - { $ref: "#/components/parameters/LocalePath" }
+    delete:
+      tags: [FAQ]
+      operationId: purgeFaqVariant
+      summary: Permanently purge a trashed FAQ Locale variant and its revisions
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "204":
+          description: Trashed FAQ Locale variant permanently purged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or variant is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   "/faqs/{faqId}/locales":
     {
       "post":
@@ -6268,44 +6903,190 @@ paths:
     delete:
       operationId: deleteApiDefinition
       tags: [API Definitions]
-      summary: deleteApiDefinition
+      summary: Move a Project-level API definition into Project API trash
       description: >-
-        Physically deletes a Project-level API definition only while it has no
-        Definition Revision. Any revision, including one attached to an
-        archived definition, returns 409 API_DEFINITION_HAS_REVISIONS and keeps
-        the definition archive-only. A zero-revision definition stays deletable
-        after it is archived. Deletion is irreversible, releases the slug, and
-        clears list cursors and idempotent replay records scoped to this
-        definition. It cannot detach immutable revisions, Publication payloads
-        or serving manifests because any of those implies at least one
-        revision. A Site source draft that referenced the definition is treated
-        as unknown by the existing resolution rule. P6-T003 amendment.
+        Requires strong If-Match, Project edit permission, and an unarchived
+        Project. Moves the API definition (including archived definitions or
+        definitions with revisions) into trash and immediately releases its
+        slug. Rejects with 409 NODE_IN_USE when active Sites explicitly reference
+        the definition in site_sources unless force=true with Site management
+        permission.
       parameters:
-        - name: apiDefinitionId
-          in: path
-          required: true
-          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/ApiDefinitionId" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeleteApiDefinitionRequest" }
       responses:
-        "204":
-          description: Definition deleted; no response body
+        "200":
+          description: API definition moved to Project API trash
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteApiDefinitionResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Archived Project or definition with revisions rejection
+          description: Archived Project, active Site source binding conflict, or already in trash
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/problem+json:
               schema:
-                anyOf:
+                oneOf:
                   - { $ref: "#/components/schemas/ArchivedProblem" }
-                  - {
-                      $ref: "#/components/schemas/ApiDefinitionHasRevisionsProblem",
-                    }
+                  - { $ref: "#/components/schemas/NodeInUseProblem" }
+                  - { $ref: "#/components/schemas/AlreadyInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /projects/{projectId}/api-definitions/trash:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [API Definitions]
+      operationId: listProjectApiDefinitionTrash
+      summary: List trashed API definitions in a Project
+      responses:
+        "200":
+          description: Project API definition trash items
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/ProjectApiDefinitionTrashList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/api-definitions/trash/empty:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [API Definitions]
+      operationId: emptyProjectApiDefinitionTrash
+      summary: Permanently purge all trashed API definitions in a Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "200":
+          description: Project API definition trash purge summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                {
+                  $ref: "#/components/schemas/EmptyProjectApiDefinitionTrashResult",
+                }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /api-definitions/{apiDefinitionId}/delete-preflight:
+    parameters:
+      - { $ref: "#/components/parameters/ApiDefinitionId" }
+    get:
+      tags: [API Definitions]
+      operationId: getApiDefinitionDeletePreflight
+      summary: Inspect revisions, document apiRef soft references, and active Site bindings before deletion
+      responses:
+        "200":
+          description: API definition deletion impact summary
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/ApiDefinitionDeletePreflight" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /api-definitions/{apiDefinitionId}/restore:
+    parameters:
+      - { $ref: "#/components/parameters/ApiDefinitionId" }
+    post:
+      tags: [API Definitions]
+      operationId: restoreApiDefinition
+      summary: Restore a trashed API definition back to Project definitions (reallocating slug if taken)
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      responses:
+        "200":
+          description: API definition restored
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiDefinition" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or API definition is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /api-definitions/{apiDefinitionId}/purge:
+    parameters:
+      - { $ref: "#/components/parameters/ApiDefinitionId" }
+    delete:
+      tags: [API Definitions]
+      operationId: purgeApiDefinition
+      summary: Permanently purge a trashed API definition and its source revisions without disturbing published snapshots
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmTrashActionRequest" }
+      responses:
+        "204":
+          description: Trashed API definition permanently purged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Archived Project or API definition is not in trash
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ArchivedProblem" }
+                  - { $ref: "#/components/schemas/NotInTrashProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   "/api-definitions/{apiDefinitionId}/archive":
     post:
       operationId: archiveApiDefinition
@@ -8676,6 +9457,22 @@ components:
       required: true
       description: Exact Locale variant; never silently fall back to a different variant
       schema: { $ref: "#/components/schemas/Locale" }
+    LocalePath:
+      name: locale
+      in: path
+      required: true
+      description: Exact Locale variant; never silently fall back to a different variant
+      schema: { $ref: "#/components/schemas/Locale" }
+    FaqId:
+      name: faqId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    ApiDefinitionId:
+      name: apiDefinitionId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -10554,6 +11351,16 @@ components:
           type: array
           minItems: 1
           items: { $ref: "#/components/schemas/VariantSummary" }
+        deletedVariants:
+          type: array
+          items: { $ref: "#/components/schemas/DeletedDocumentVariantSummary" }
+          description: Soft-deleted locale variants available for restore/purge while the Document remains active
+        restoredParentNodeId:
+          $ref: "#/components/schemas/NullableId"
+          description: Present on restoreDocument responses when the Document had to be placed at Space root because its original parent was absent/trashed
+        slugReallocated:
+          type: boolean
+          description: Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
     BusinessDate:
       type: string
@@ -12625,6 +13432,12 @@ components:
             "status": { "type": "integer", "const": 409 },
             "code": { "type": "string", "const": "NODE_IN_USE" },
             "traceId": { "$ref": "#/components/schemas/Id" },
+            "bindings":
+              {
+                "type": "array",
+                "description": "Active Site references blocking non-forced deletion",
+                "items": { "$ref": "#/components/schemas/SiteDeletionBinding" },
+              },
           },
       }
     VariantAlreadyExistsProblem:
@@ -15441,6 +16254,13 @@ components:
                 "description": "Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it.",
                 "items": { "$ref": "#/components/schemas/FaqVariantSummary" },
               },
+            "deletedVariants":
+              {
+                "type": "array",
+                "description": "Soft-deleted locale variants available for restore/purge while the FAQ remains active.",
+                "items":
+                  { "$ref": "#/components/schemas/DeletedFaqVariantSummary" },
+              },
           },
       }
     FaqVariantSummary:
@@ -15827,6 +16647,9 @@ components:
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         ownerTeamId: { $ref: "#/components/schemas/NullableId" }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+        slugReallocated:
+          type: boolean
+          description: Present and true on restoreApiDefinition responses when the previous slug had been claimed while in trash and was reallocated
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ApiDefinitionList:
@@ -18270,3 +19093,456 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/AiJobNotApplicableProblem" }
+    LastActiveVariantProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:last-active-variant"
+        title:
+          type: string
+          const: "Cannot delete the last active locale variant"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: LAST_ACTIVE_VARIANT }
+        traceId: { $ref: "#/components/schemas/Id" }
+    NotInTrashProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:not-in-trash"
+        title:
+          type: string
+          const: "Resource is not in trash"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: NOT_IN_TRASH }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AlreadyInTrashProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:already-in-trash"
+        title:
+          type: string
+          const: "Resource is already in trash"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ALREADY_IN_TRASH }
+        traceId: { $ref: "#/components/schemas/Id" }
+    ChildrenDeletionStrategy:
+      type: string
+      enum: [promote, cascade]
+    SiteDeletionBindingKind:
+      type: string
+      enum:
+        [
+          site_source_subtree,
+          site_navigation_subtree,
+          site_navigation_page,
+          site_source_api_definition,
+        ]
+    SiteDeletionBinding:
+      type: object
+      additionalProperties: false
+      required: [siteId, siteName, bindingKind, canUnbind]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        siteName: { $ref: "#/components/schemas/Name" }
+        bindingKind: { $ref: "#/components/schemas/SiteDeletionBindingKind" }
+        nodeId: { $ref: "#/components/schemas/NullableId" }
+        route:
+          type: [string, "null"]
+        documentId: { $ref: "#/components/schemas/NullableId" }
+        canUnbind: { type: boolean }
+    ConfirmTrashActionRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+          const: true
+    DeletedDocumentVariantSummary:
+      type: object
+      additionalProperties: false
+      required: [locale, title, deletedAt, deletedBy]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/Name" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+    DeletedFaqVariantSummary:
+      type: object
+      additionalProperties: false
+      required: [locale, question, deletedAt, deletedBy]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        question: { $ref: "#/components/schemas/Name" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+    DocumentDeletePreflight:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          childrenStrategy,
+          directChildCount,
+          descendantCount,
+          hasHiddenOrUnauthorizedDescendants,
+          referencingDocumentCount,
+          activeSiteBindings,
+          canForceUnbindSites,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        childrenStrategy:
+          { $ref: "#/components/schemas/ChildrenDeletionStrategy" }
+        directChildCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        descendantCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        hasHiddenOrUnauthorizedDescendants: { type: boolean }
+        referencingDocumentCount:
+          { type: integer, minimum: 0, maximum: 2147483647 }
+        activeSiteBindings:
+          type: array
+          items: { $ref: "#/components/schemas/SiteDeletionBinding" }
+        canForceUnbindSites: { type: boolean }
+    DeleteDocumentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        childrenStrategy:
+          { $ref: "#/components/schemas/ChildrenDeletionStrategy" }
+        force:
+          type: boolean
+          default: false
+    DeleteDocumentResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          trashedCount,
+          promotedChildCount,
+          unboundSiteIds,
+          deletedAt,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        trashedCount: { type: integer, minimum: 1, maximum: 2147483647 }
+        promotedChildCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        unboundSiteIds:
+          type: array
+          items: { $ref: "#/components/schemas/Id" }
+        deletedAt: { type: string, format: date-time }
+    RestoreDocumentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+    TrashedDocumentItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          spaceId,
+          projectId,
+          slug,
+          title,
+          parentNodeId,
+          deletedFromParentNodeId,
+          variantCount,
+          locales,
+          deletedAt,
+          deletedBy,
+          etag,
+          authorization,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        slug:
+          anyOf:
+            - { $ref: "#/components/schemas/ContentSlug" }
+            - { type: "null" }
+        title: { $ref: "#/components/schemas/Name" }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        deletedFromParentNodeId: { $ref: "#/components/schemas/NullableId" }
+        variantCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        locales:
+          type: array
+          items: { $ref: "#/components/schemas/Locale" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+        etag: { $ref: "#/components/schemas/StrongETag" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    TrashedDocumentVariantItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          spaceId,
+          projectId,
+          documentTitle,
+          locale,
+          title,
+          deletedAt,
+          deletedBy,
+          etag,
+        ]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        documentTitle: { $ref: "#/components/schemas/Name" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/Name" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+        etag: { $ref: "#/components/schemas/StrongETag" }
+    SpaceTrashList:
+      type: object
+      additionalProperties: false
+      required: [spaceId, projectId, documents, variants]
+      properties:
+        spaceId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        documents:
+          type: array
+          items: { $ref: "#/components/schemas/TrashedDocumentItem" }
+        variants:
+          type: array
+          items: { $ref: "#/components/schemas/TrashedDocumentVariantItem" }
+    EmptySpaceTrashResult:
+      type: object
+      additionalProperties: false
+      required: [spaceId, purgedDocuments, purgedVariants, skippedCount]
+      properties:
+        spaceId: { $ref: "#/components/schemas/Id" }
+        purgedDocuments: { type: integer, minimum: 0, maximum: 2147483647 }
+        purgedVariants: { type: integer, minimum: 0, maximum: 2147483647 }
+        skippedCount: { type: integer, minimum: 0, maximum: 2147483647 }
+    CreateFaqVariant:
+      type: object
+      additionalProperties: false
+      required: [locale]
+      description: >-
+        Add a new Locale variant to an existing FAQ, either cloned from an
+        existing locale or created as a blank draft.
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        copyFromLocale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+          description: Existing locale on this FAQ to clone initial draft fields from
+        copyBasis:
+          type: string
+          enum: [working_copy, approved_revision]
+          description: Source snapshot when copyFromLocale is set (defaults to working_copy)
+        question: { $ref: "#/components/schemas/Name" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        answer: { $ref: "#/components/schemas/EditorialKDoc" }
+      allOf:
+        - if:
+            not:
+              required: [copyFromLocale]
+              properties:
+                copyFromLocale: { $ref: "#/components/schemas/Locale" }
+          then:
+            required: [question, audience, answer]
+            properties:
+              question: { $ref: "#/components/schemas/Name" }
+              audience: { $ref: "#/components/schemas/Audience" }
+              answer: { $ref: "#/components/schemas/EditorialKDoc" }
+        - if:
+            required: [copyBasis]
+            properties:
+              copyBasis: { type: string }
+          then:
+            required: [copyFromLocale]
+            properties:
+              copyFromLocale: { $ref: "#/components/schemas/Locale" }
+    DeleteFaqResult:
+      type: object
+      additionalProperties: false
+      required: [faqId, deletedAt]
+      properties:
+        faqId: { $ref: "#/components/schemas/Id" }
+        deletedAt: { type: string, format: date-time }
+    TrashedFaqItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          faqId,
+          projectId,
+          question,
+          localeCount,
+          locales,
+          deletedAt,
+          deletedBy,
+          etag,
+          authorization,
+        ]
+      properties:
+        faqId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        question: { $ref: "#/components/schemas/Name" }
+        localeCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        locales:
+          type: array
+          items: { $ref: "#/components/schemas/Locale" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+        etag: { $ref: "#/components/schemas/StrongETag" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    TrashedFaqVariantItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          faqId,
+          projectId,
+          faqQuestion,
+          locale,
+          question,
+          deletedAt,
+          deletedBy,
+          etag,
+        ]
+      properties:
+        faqId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        faqQuestion: { $ref: "#/components/schemas/Name" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        question: { $ref: "#/components/schemas/Name" }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+        etag: { $ref: "#/components/schemas/StrongETag" }
+    ProjectFaqTrashList:
+      type: object
+      additionalProperties: false
+      required: [projectId, faqs, variants]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        faqs:
+          type: array
+          items: { $ref: "#/components/schemas/TrashedFaqItem" }
+        variants:
+          type: array
+          items: { $ref: "#/components/schemas/TrashedFaqVariantItem" }
+    EmptyProjectFaqTrashResult:
+      type: object
+      additionalProperties: false
+      required: [projectId, purgedFaqs, purgedVariants]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        purgedFaqs: { type: integer, minimum: 0, maximum: 2147483647 }
+        purgedVariants: { type: integer, minimum: 0, maximum: 2147483647 }
+    ApiDefinitionDeletePreflight:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          revisionCount,
+          referencingDocumentCount,
+          activeSiteBindings,
+          canForceUnbindSites,
+        ]
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        revisionCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        referencingDocumentCount:
+          { type: integer, minimum: 0, maximum: 2147483647 }
+        activeSiteBindings:
+          type: array
+          items: { $ref: "#/components/schemas/SiteDeletionBinding" }
+        canForceUnbindSites: { type: boolean }
+    DeleteApiDefinitionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        force:
+          type: boolean
+          default: false
+    DeleteApiDefinitionResult:
+      type: object
+      additionalProperties: false
+      required: [apiDefinitionId, unboundSiteIds, deletedAt]
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        unboundSiteIds:
+          type: array
+          items: { $ref: "#/components/schemas/Id" }
+        deletedAt: { type: string, format: date-time }
+    TrashedApiDefinitionItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          apiDefinitionId,
+          projectId,
+          slug,
+          name,
+          lifecycle,
+          revisionCount,
+          deletedAt,
+          deletedBy,
+          etag,
+          authorization,
+        ]
+      properties:
+        apiDefinitionId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        slug:
+          anyOf:
+            - { $ref: "#/components/schemas/ApiDefinitionSlug" }
+            - { type: "null" }
+        name: { $ref: "#/components/schemas/Name" }
+        lifecycle: { $ref: "#/components/schemas/ApiDefinitionLifecycle" }
+        revisionCount: { type: integer, minimum: 0, maximum: 2147483647 }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { $ref: "#/components/schemas/Id" }
+        deletedByName:
+          type: [string, "null"]
+        etag: { $ref: "#/components/schemas/StrongETag" }
+        authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+    ProjectApiDefinitionTrashList:
+      type: object
+      additionalProperties: false
+      required: [projectId, items]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TrashedApiDefinitionItem" }
+    EmptyProjectApiDefinitionTrashResult:
+      type: object
+      additionalProperties: false
+      required: [projectId, purgedCount]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        purgedCount: { type: integer, minimum: 0, maximum: 2147483647 }

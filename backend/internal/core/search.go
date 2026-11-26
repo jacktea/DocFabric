@@ -228,7 +228,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 					return emptyAuthorizedSearch()
 				case "faq":
 					var hasFaq bool
-					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)`, r.ProjectId).Scan(&hasFaq); err != nil {
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasFaq); err != nil {
 						return nil, err
 					}
 					if !hasFaq {
@@ -236,7 +236,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 					}
 				case "api_contract":
 					var hasApi bool
-					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1)`, r.ProjectId).Scan(&hasApi); err != nil {
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasApi); err != nil {
 						return nil, err
 					}
 					if !hasApi {
@@ -247,8 +247,8 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 				// The all-types path is only provably empty when neither FAQ nor
 				// API identities exist.
 				var hasProjectContent bool
-				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1)
-  OR EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1)`, r.ProjectId).Scan(&hasProjectContent); err != nil {
+				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)
+  OR EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasProjectContent); err != nil {
 					return nil, err
 				}
 				if !hasProjectContent {
@@ -261,7 +261,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	// Document-level exceptions: custom permission documents without explicit grant to this user
 	var forbiddenDocIDs []string
 	if userRole != "administrator" {
-		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.permission_mode='custom'
+		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.deleted_at IS NULL AND d.permission_mode='custom'
   AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
 			r.ProjectId, principal.UserID)
 		if err != nil {
@@ -428,7 +428,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if err = loadPairs(`SELECT id,name FROM spaces WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(spaceIDSet), spaceNames); err != nil {
 		return nil, err
 	}
-	if err = loadPairs(`SELECT id,name FROM api_definitions WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(apiIDSet), apiNames); err != nil {
+	if err = loadPairs(`SELECT id,name FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL AND id=ANY($2::text[])`, mapKeys(apiIDSet), apiNames); err != nil {
 		return nil, err
 	}
 	if err = loadPairs(`SELECT id,name FROM faq_categories WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(categoryIDSet), categoryNames); err != nil {

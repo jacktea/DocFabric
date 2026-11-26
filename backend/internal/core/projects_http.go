@@ -4,6 +4,7 @@ package core
 // transport binding so authorization/archive precede semantic validation and a
 // missing If-Match can be 428 rather than the generator's early text/plain 400.
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -57,6 +58,44 @@ func readJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[st
 	return body, true
 }
 
+func readOptionalJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, bool) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err != nil {
+		return nil, false
+	}
+	if len(raw) == 0 {
+		return map[string]json.RawMessage{}, true
+	}
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" {
+		return nil, false
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	open, err := decoder.Token()
+	if err != nil || open != json.Delim('{') {
+		return nil, false
+	}
+	body := map[string]json.RawMessage{}
+	for decoder.More() {
+		key, err := decoder.Token()
+		name, valid := key.(string)
+		_, duplicate := body[name]
+		var value json.RawMessage
+		if err != nil || !valid || duplicate || decoder.Decode(&value) != nil {
+			return nil, false
+		}
+		body[name] = value
+	}
+	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
+		return nil, false
+	}
+	var extra any
+	if decoder.Decode(&extra) != io.EOF {
+		return nil, false
+	}
+	return body, true
+}
+
 // ProjectHandler mounts the Project, permission, Space lifecycle, Collection
 // structure, product version, WorkingCopy, exact editorial and Asset operations.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
@@ -70,7 +109,15 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		segment := strings.Split(strings.Trim(path, "/"), "/")
 
 		faqProject := len(segment) == 3 && segment[0] == "projects" && segment[2] == "faqs" && (r.Method == "GET" || r.Method == "POST")
-		faqSingle := len(segment) == 2 && segment[0] == "faqs" && r.Method == "GET"
+		faqTrash := len(segment) == 4 && segment[0] == "projects" && segment[2] == "faqs" && segment[3] == "trash" && r.Method == "GET"
+		faqTrashEmpty := len(segment) == 5 && segment[0] == "projects" && segment[2] == "faqs" && segment[3] == "trash" && segment[4] == "empty" && r.Method == "POST"
+		faqSingle := len(segment) == 2 && segment[0] == "faqs" && (r.Method == "GET" || r.Method == "DELETE")
+		faqRestore := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "restore" && r.Method == "POST"
+		faqPurge := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "purge" && r.Method == "DELETE"
+		faqVariants := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "variants" && r.Method == "POST"
+		faqVariantSingle := len(segment) == 4 && segment[0] == "faqs" && segment[2] == "variants" && r.Method == "DELETE"
+		faqVariantRestore := len(segment) == 5 && segment[0] == "faqs" && segment[2] == "variants" && segment[4] == "restore" && r.Method == "POST"
+		faqVariantPurge := len(segment) == 5 && segment[0] == "faqs" && segment[2] == "variants" && segment[4] == "purge" && r.Method == "DELETE"
 		faqLocale := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "locales" && r.Method == "POST"
 		faqDraft := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "draft" && (r.Method == "GET" || r.Method == "PUT")
 		faqRevisions := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
@@ -80,15 +127,20 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		faqCategoryArchive := len(segment) == 3 && segment[0] == "faq-categories" && segment[2] == "archive" && r.Method == "POST"
 		faqCategoryAssignments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "categories" && (r.Method == "GET" || r.Method == "POST")
 		faqRelatedDocuments := len(segment) == 3 && segment[0] == "faqs" && segment[2] == "related-documents" && r.Method == "GET"
-		faqRoute := faqProject || faqSingle || faqLocale || faqDraft || faqRevisions || faqEditorial || faqCategories || faqCategory || faqCategoryArchive || faqCategoryAssignments || faqRelatedDocuments
+		faqRoute := faqProject || faqTrash || faqTrashEmpty || faqSingle || faqRestore || faqPurge || faqVariants || faqVariantSingle || faqVariantRestore || faqVariantPurge || faqLocale || faqDraft || faqRevisions || faqEditorial || faqCategories || faqCategory || faqCategoryArchive || faqCategoryAssignments || faqRelatedDocuments
 		projectApiDefinitions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "api-definitions" && (r.Method == "GET" || r.Method == "POST")
+		apiDefinitionTrash := len(segment) == 4 && segment[0] == "projects" && segment[2] == "api-definitions" && segment[3] == "trash" && r.Method == "GET"
+		apiDefinitionTrashEmpty := len(segment) == 5 && segment[0] == "projects" && segment[2] == "api-definitions" && segment[3] == "trash" && segment[4] == "empty" && r.Method == "POST"
 		apiDefinitionSingle := len(segment) == 2 && segment[0] == "api-definitions" && (r.Method == "GET" || r.Method == "PATCH" || r.Method == "DELETE")
+		apiDefinitionDeletePreflight := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "delete-preflight" && r.Method == "GET"
+		apiDefinitionRestore := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "restore" && r.Method == "POST"
+		apiDefinitionPurge := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "purge" && r.Method == "DELETE"
 		apiDefinitionArchive := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "archive" && r.Method == "POST"
 		apiDefinitionRevisions := len(segment) == 3 && segment[0] == "api-definitions" && segment[2] == "revisions" && (r.Method == "GET" || r.Method == "POST")
 		apiDefinitionRevision := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && r.Method == "GET"
 		apiDefinitionPreflight := len(segment) == 4 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[3] == "preflight" && r.Method == "POST"
 		apiDefinitionContract := len(segment) == 5 && segment[0] == "api-definitions" && segment[2] == "revisions" && segment[4] == "contract" && r.Method == "GET"
-		apiDefinitionRoute := projectApiDefinitions || apiDefinitionSingle || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract
+		apiDefinitionRoute := projectApiDefinitions || apiDefinitionTrash || apiDefinitionTrashEmpty || apiDefinitionSingle || apiDefinitionDeletePreflight || apiDefinitionRestore || apiDefinitionPurge || apiDefinitionArchive || apiDefinitionRevisions || apiDefinitionRevision || apiDefinitionPreflight || apiDefinitionContract
 		history := len(segment) == 3 && segment[0] == "sites" && segment[2] == "history" && r.Method == "GET"
 		rollback := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "rollback" && (r.Method == "GET" || r.Method == "POST")
 		activation := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "activation" && (r.Method == "GET" || r.Method == "POST")
@@ -191,11 +243,19 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		spaceSingle := strings.HasPrefix(path, "/spaces/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		spaceArchive := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "archive" && r.Method == "POST"
 		spaceTree := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "tree" && r.Method == "GET"
+		spaceTrash := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "trash" && r.Method == "GET"
+		spaceTrashEmpty := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "trash" && segment[3] == "empty" && r.Method == "POST"
 		spaceFolders := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "folders" && r.Method == "POST"
 		spaceNodeSingle := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "nodes" && (r.Method == "PATCH" || r.Method == "DELETE")
-		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && r.Method == "GET"
+		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "DELETE")
+		documentDeletePreflight := len(segment) == 3 && segment[0] == "documents" && segment[2] == "delete-preflight" && r.Method == "GET"
+		documentRestore := len(segment) == 3 && segment[0] == "documents" && segment[2] == "restore" && r.Method == "POST"
+		documentPurge := len(segment) == 3 && segment[0] == "documents" && segment[2] == "purge" && r.Method == "DELETE"
 		documentDuplicate := len(segment) == 3 && segment[0] == "documents" && segment[2] == "duplicate" && r.Method == "POST"
 		documentVariants := len(segment) == 3 && segment[0] == "documents" && segment[2] == "variants" && r.Method == "POST"
+		documentVariantSingle := len(segment) == 4 && segment[0] == "documents" && segment[2] == "variants" && r.Method == "DELETE"
+		documentVariantRestore := len(segment) == 5 && segment[0] == "documents" && segment[2] == "variants" && segment[4] == "restore" && r.Method == "POST"
+		documentVariantPurge := len(segment) == 5 && segment[0] == "documents" && segment[2] == "variants" && segment[4] == "purge" && r.Method == "DELETE"
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
@@ -244,8 +304,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
 		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || docAiTranslateVariant || docAiTranslateVariantStream
 		if !(aiRoute || apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
-			spaceTree || spaceFolders || spaceNodeSingle ||
-			documentSingle || documentDuplicate || documentVariants || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
+			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
+			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -276,11 +336,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
 				}
+			} else if documentRestore {
+				body, ok := readOptionalJSONObject(w, r, 1<<20)
+				if !ok {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				wire.body = body
 			} else {
 				var limit int64 = 1 << 20
 				if (projectAssets || assetVersions) && r.Method == "POST" {
@@ -290,6 +357,27 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					limit = 12 << 20
 				}
 				body, ok := readJSONObject(w, r, limit)
+				if !ok {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				wire.body = body
+			}
+		} else if r.Method == "DELETE" {
+			if documentVariantSingle || faqSingle || faqVariantSingle {
+				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+			} else if documentSingle || (apiDefinitionSingle && r.Method == "DELETE") {
+				body, ok := readOptionalJSONObject(w, r, 1<<20)
+				if !ok {
+					_ = problem("MALFORMED_REQUEST").write(w)
+					return
+				}
+				wire.body = body
+			} else if documentPurge || documentVariantPurge || faqPurge || faqVariantPurge || apiDefinitionPurge {
+				body, ok := readJSONObject(w, r, 1<<20)
 				if !ok {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -646,10 +734,20 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if r.Method == "POST" {
 					op = "api-definition-create"
 				}
+			case apiDefinitionTrash:
+				op = "project-api-definition-trash-list"
+			case apiDefinitionTrashEmpty:
+				op = "project-api-definition-trash-empty"
 			case apiDefinitionSingle && r.Method == "PATCH":
 				op = "api-definition-update"
 			case apiDefinitionSingle && r.Method == "DELETE":
 				op = "api-definition-delete"
+			case apiDefinitionDeletePreflight:
+				op = "api-definition-delete-preflight"
+			case apiDefinitionRestore:
+				op = "api-definition-restore"
+			case apiDefinitionPurge:
+				op = "api-definition-purge"
 			case apiDefinitionArchive:
 				op = "api-definition-archive"
 			case apiDefinitionRevisions:
@@ -673,12 +771,34 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 		case faqRoute:
 			op := "faq-get"
+			var reqArg any
 			switch {
 			case faqProject:
 				op = "faq-list"
 				if r.Method == "POST" {
 					op = "faq-create"
 				}
+			case faqTrash:
+				op = "project-faq-trash-list"
+			case faqTrashEmpty:
+				op = "project-faq-trash-empty"
+			case faqSingle && r.Method == "DELETE":
+				op = "faq-delete"
+			case faqRestore:
+				op = "faq-restore"
+			case faqPurge:
+				op = "faq-purge"
+			case faqVariants:
+				op = "faq-variant-create"
+			case faqVariantSingle:
+				op = "faq-variant-delete"
+				reqArg = segment[3]
+			case faqVariantRestore:
+				op = "faq-variant-restore"
+				reqArg = segment[3]
+			case faqVariantPurge:
+				op = "faq-variant-purge"
+				reqArg = segment[3]
 			case faqLocale:
 				op = "faq-locale-create"
 			case faqDraft:
@@ -717,7 +837,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "faq-related-documents"
 			}
 			var response *projectResponse
-			response, err = a.projectOperation(ctx, op, segment[1], nil)
+			response, err = a.projectOperation(ctx, op, segment[1], reqArg)
 			if err == nil {
 				err = response.write(w)
 			}
@@ -916,6 +1036,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetSpaceTreeResponse(w)
 			}
+		case spaceTrash:
+			result, e := a.ListSpaceTrash(ctx, coreapi.ListSpaceTrashRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListSpaceTrashResponse(w)
+			}
+		case spaceTrashEmpty:
+			result, e := a.EmptySpaceTrash(ctx, coreapi.EmptySpaceTrashRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitEmptySpaceTrashResponse(w)
+			}
 		case spaceFolders:
 			result, e := a.CreateSpaceFolder(ctx, coreapi.CreateSpaceFolderRequestObject{SpaceId: segment[1]})
 			err = e
@@ -979,6 +1111,30 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetDocumentResponse(w)
 			}
+		case documentSingle && r.Method == "DELETE":
+			result, e := a.DeleteDocument(ctx, coreapi.DeleteDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteDocumentResponse(w)
+			}
+		case documentDeletePreflight:
+			result, e := a.GetDocumentDeletePreflight(ctx, coreapi.GetDocumentDeletePreflightRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetDocumentDeletePreflightResponse(w)
+			}
+		case documentRestore:
+			result, e := a.RestoreDocument(ctx, coreapi.RestoreDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitRestoreDocumentResponse(w)
+			}
+		case documentPurge:
+			result, e := a.PurgeDocument(ctx, coreapi.PurgeDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitPurgeDocumentResponse(w)
+			}
 		case documentDuplicate:
 			result, e := a.DuplicateDocument(ctx, coreapi.DuplicateDocumentRequestObject{DocumentId: segment[1]})
 			err = e
@@ -990,6 +1146,24 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitCreateDocumentVariantResponse(w)
+			}
+		case documentVariantSingle:
+			result, e := a.DeleteDocumentVariant(ctx, coreapi.DeleteDocumentVariantRequestObject{DocumentId: segment[1], Locale: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteDocumentVariantResponse(w)
+			}
+		case documentVariantRestore:
+			result, e := a.RestoreDocumentVariant(ctx, coreapi.RestoreDocumentVariantRequestObject{DocumentId: segment[1], Locale: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitRestoreDocumentVariantResponse(w)
+			}
+		case documentVariantPurge:
+			result, e := a.PurgeDocumentVariant(ctx, coreapi.PurgeDocumentVariantRequestObject{DocumentId: segment[1], Locale: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitPurgeDocumentVariantResponse(w)
 			}
 		case documentGovernance && r.Method == "GET":
 			result, e := a.GetDocumentGovernance(ctx, coreapi.GetDocumentGovernanceRequestObject{DocumentId: segment[1]})
@@ -1235,6 +1409,33 @@ func (p *projectResponse) VisitListSpaceDocumentsResponse(w http.ResponseWriter)
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetSpaceTreeResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitCreateSpaceFolderResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
@@ -1333,6 +1534,48 @@ func (p *projectResponse) VisitArchiveApiDefinitionResponse(w http.ResponseWrite
 	return p.write(w)
 }
 func (p *projectResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListApiDefinitionRevisionsResponse(w http.ResponseWriter) error {
@@ -1438,6 +1681,10 @@ func problem(code string) *projectResponse {
 		"FOLDER_NOT_EMPTY":       {409, "Folder is not empty", "folder-not-empty"},
 		"NODE_IN_USE":            {409, "Node is referenced by a Site configuration", "node-in-use"},
 		"VARIANT_ALREADY_EXISTS": {409, "Locale variant already exists", "variant-already-exists"},
+		// P2-T087 Content two-stage deletion & trash conflicts (ADR-060).
+		"LAST_ACTIVE_VARIANT": {409, "Cannot delete the last active locale variant", "last-active-variant"},
+		"NOT_IN_TRASH":        {409, "Resource is not in trash", "not-in-trash"},
+		"ALREADY_IN_TRASH":    {409, "Resource is already in trash", "already-in-trash"},
 		// P9-T002/T003 AI foundation & authoring errors (ADR-059).
 		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
 		"AI_JOB_NOT_APPLICABLE":  {409, "AI job result cannot be applied in its current state", "ai-job-not-applicable"},

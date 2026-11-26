@@ -8659,7 +8659,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"faq-1\""
         },
         "body": {
           "faqId": "doc-1",
@@ -9547,7 +9548,8 @@
       "input": {
         "headers": {
           "content-type": "application/json",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "etag": "\"faq-1\""
         },
         "body": {
           "faqId": "doc-1",
@@ -10215,6 +10217,12 @@
       "input": {
         "path": {
           "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
         }
       },
       "expect": "valid"
@@ -10223,12 +10231,17 @@
       "id": "deleteApiDefinition-response",
       "operationId": "deleteApiDefinition",
       "direction": "response",
-      "status": 204,
+      "status": 200,
       "input": {
         "headers": {
+          "content-type": "application/json",
           "cache-control": "no-store"
         },
-        "body": null
+        "body": {
+          "apiDefinitionId": "api-1",
+          "unboundSiteIds": [],
+          "deletedAt": "2026-04-02T12:00:00Z"
+        }
       },
       "expect": "valid"
     },
@@ -18166,6 +18179,1220 @@
           "expectedApprovedRevision": null,
           "forceOverwrite": true
         }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listSpaceTrash-request",
+      "operationId": "listSpaceTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-response",
+      "operationId": "listSpaceTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "projectId": "project-1",
+          "documents": [
+            {
+              "documentId": "doc-2",
+              "spaceId": "space-1",
+              "projectId": "project-1",
+              "slug": null,
+              "title": "Retired Guide",
+              "parentNodeId": null,
+              "deletedFromParentNodeId": "f_guides",
+              "variantCount": 1,
+              "locales": ["en"],
+              "deletedAt": "2026-04-02T11:00:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": "Alice",
+              "etag": "\"doc-trash-2\"",
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            }
+          ],
+          "variants": [
+            {
+              "documentId": "doc-1",
+              "spaceId": "space-1",
+              "projectId": "project-1",
+              "documentTitle": "User guide",
+              "locale": "fr",
+              "title": "Guide utilisateur",
+              "deletedAt": "2026-04-02T11:05:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": null,
+              "etag": "\"doc-1\""
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-request",
+      "operationId": "emptySpaceTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-response",
+      "operationId": "emptySpaceTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "purgedDocuments": 2,
+          "purgedVariants": 1,
+          "skippedCount": 0
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-request",
+      "operationId": "getDocumentDeletePreflight",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-response",
+      "operationId": "getDocumentDeletePreflight",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "doc-1",
+          "childrenStrategy": "cascade",
+          "directChildCount": 2,
+          "descendantCount": 3,
+          "hasHiddenOrUnauthorizedDescendants": false,
+          "referencingDocumentCount": 1,
+          "activeSiteBindings": [
+            {
+              "siteId": "site-1",
+              "siteName": "Public Docs",
+              "bindingKind": "site_navigation_page",
+              "nodeId": "doc-1",
+              "route": "/guide",
+              "documentId": "doc-1",
+              "canUnbind": true
+            }
+          ],
+          "canForceUnbindSites": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-request",
+      "operationId": "deleteDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-response",
+      "operationId": "deleteDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "doc-1",
+          "trashedCount": 1,
+          "promotedChildCount": 2,
+          "unboundSiteIds": [],
+          "deletedAt": "2026-04-02T12:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-request",
+      "operationId": "restoreDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-response",
+      "operationId": "restoreDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-rest-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "slug": "user-guide",
+          "spaceLifecycle": "active",
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "title": "用户指南",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "restoredParentNodeId": null,
+          "slugReallocated": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-request",
+      "operationId": "purgeDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-response",
+      "operationId": "purgeDocument",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-request",
+      "operationId": "deleteDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-response",
+      "operationId": "deleteDocumentVariant",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-delvar-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "slug": "user-guide",
+          "spaceLifecycle": "active",
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "deletedVariants": [
+            {
+              "locale": "zh-CN",
+              "title": "用户指南",
+              "deletedAt": "2026-04-02T12:10:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": "Alice"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-request",
+      "operationId": "restoreDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-response",
+      "operationId": "restoreDocumentVariant",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"doc-restvar-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "slug": "user-guide",
+          "spaceLifecycle": "active",
+          "parentNodeId": null,
+          "position": 1,
+          "ancestorPath": [],
+          "variants": [
+            {
+              "locale": "en",
+              "title": "User guide",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "title": "用户指南",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-request",
+      "operationId": "purgeDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-response",
+      "operationId": "purgeDocumentVariant",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-request",
+      "operationId": "listProjectFaqTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-response",
+      "operationId": "listProjectFaqTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "faqs": [
+            {
+              "faqId": "faq-2",
+              "projectId": "project-1",
+              "question": "Old billing FAQ?",
+              "localeCount": 1,
+              "locales": ["en"],
+              "deletedAt": "2026-04-02T11:00:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": null,
+              "etag": "\"faq-2\"",
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            }
+          ],
+          "variants": [
+            {
+              "faqId": "faq-1",
+              "projectId": "project-1",
+              "faqQuestion": "How to configure enterprise SSO?",
+              "locale": "fr",
+              "question": "Comment configurer SSO ?",
+              "deletedAt": "2026-04-02T11:05:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": "Alice",
+              "etag": "\"faq-1\""
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-request",
+      "operationId": "emptyProjectFaqTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-response",
+      "operationId": "emptyProjectFaqTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "purgedFaqs": 1,
+          "purgedVariants": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-request",
+      "operationId": "deleteFaq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-response",
+      "operationId": "deleteFaq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "faqId": "doc-1",
+          "deletedAt": "2026-04-02T12:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-request",
+      "operationId": "restoreFaq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-response",
+      "operationId": "restoreFaq",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"faq-rest-1\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en", "zh-CN"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "variants": [
+            {
+              "locale": "en",
+              "question": "How to configure enterprise SSO?",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "question": "如何配置企业单点登录？",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-request",
+      "operationId": "purgeFaq",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-response",
+      "operationId": "purgeFaq",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-request",
+      "operationId": "createFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-response",
+      "operationId": "createFaqVariant",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"faq-var-2\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en", "zh-CN"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "variants": [
+            {
+              "locale": "en",
+              "question": "How to configure enterprise SSO?",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "question": "如何配置企业单点登录？",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-request",
+      "operationId": "deleteFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-response",
+      "operationId": "deleteFaqVariant",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"faq-delvar-1\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "variants": [
+            {
+              "locale": "en",
+              "question": "How to configure enterprise SSO?",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ],
+          "deletedVariants": [
+            {
+              "locale": "zh-CN",
+              "question": "如何配置企业单点登录？",
+              "deletedAt": "2026-04-02T12:10:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": "Alice"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-request",
+      "operationId": "restoreFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-response",
+      "operationId": "restoreFaqVariant",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"faq-restvar-1\""
+        },
+        "body": {
+          "faqId": "doc-1",
+          "projectId": "project-1",
+          "locales": ["en", "zh-CN"],
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "variants": [
+            {
+              "locale": "en",
+              "question": "How to configure enterprise SSO?",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            },
+            {
+              "locale": "zh-CN",
+              "question": "如何配置企业单点登录？",
+              "editorialState": "draft",
+              "approvedRevision": null,
+              "reviewRevision": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-request",
+      "operationId": "purgeFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-response",
+      "operationId": "purgeFaqVariant",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-request",
+      "operationId": "streamTranslateDocumentVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-response",
+      "operationId": "streamTranslateDocumentVariant",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/event-stream",
+          "cache-control": "no-store"
+        },
+        "body": "event: delta\ndata: {\"text\":\"用户指南\"}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":18,\"completionTokens\":6},\"contextMeta\":{\"knowledgeRequested\":false,\"knowledgeAvailable\":false,\"degradedReason\":null}}\n\n"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-request",
+      "operationId": "listProjectApiDefinitionTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-response",
+      "operationId": "listProjectApiDefinitionTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "items": [
+            {
+              "apiDefinitionId": "api-2",
+              "projectId": "project-1",
+              "slug": null,
+              "name": "Legacy Billing API",
+              "lifecycle": "archived",
+              "revisionCount": 3,
+              "deletedAt": "2026-04-02T11:00:00Z",
+              "deletedBy": "user-1",
+              "deletedByName": "Alice",
+              "etag": "\"api-2\"",
+              "authorization": {
+                "principalId": "user-1",
+                "organizationId": "org-1",
+                "projectId": "project-1",
+                "spaceId": "space-1",
+                "role": "administrator"
+              }
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-request",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-response",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "purgedCount": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-request",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-response",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "revisionCount": 2,
+          "referencingDocumentCount": 1,
+          "activeSiteBindings": [
+            {
+              "siteId": "site-1",
+              "siteName": "Public Docs",
+              "bindingKind": "site_source_api_definition",
+              "nodeId": null,
+              "route": null,
+              "documentId": null,
+              "canUnbind": true
+            }
+          ],
+          "canForceUnbindSites": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-request",
+      "operationId": "restoreApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-response",
+      "operationId": "restoreApiDefinition",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"api-rest-1\""
+        },
+        "body": {
+          "apiDefinitionId": "api-1",
+          "projectId": "project-1",
+          "slug": "orders-api-2",
+          "name": "Orders API",
+          "description": "Public Orders REST API",
+          "lifecycle": "active",
+          "revisionCount": 1,
+          "latestRevision": {
+            "revision": 1,
+            "apiVersion": "1.0.0",
+            "openapiVersion": "3.1.0",
+            "sourceFormat": "yaml",
+            "validationState": "valid",
+            "importedBy": "user-1",
+            "createdAt": "2026-04-01T10:00:00Z"
+          },
+          "ownerUserId": null,
+          "ownerTeamId": "team-1",
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "role": "administrator"
+          },
+          "slugReallocated": true,
+          "createdAt": "2026-04-01T09:00:00Z",
+          "updatedAt": "2026-04-02T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-request",
+      "operationId": "purgeApiDefinition",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-response",
+      "operationId": "purgeApiDefinition",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-blank-request",
+      "operationId": "createFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0002"
+        },
+        "body": {
+          "locale": "fr",
+          "question": "Comment configurer SSO ?",
+          "audience": "Customer",
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello DocFabric"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-blank-requires-answer",
+      "operationId": "createFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-bad-1"
+        },
+        "body": {
+          "locale": "fr",
+          "question": "Missing answer",
+          "audience": "Customer"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createFaqVariant-copyBasis-requires-copyFromLocale",
+      "operationId": "createFaqVariant",
+      "direction": "request",
+      "input": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-bad-2"
+        },
+        "body": {
+          "locale": "fr",
+          "copyBasis": "working_copy",
+          "question": "Invalid copyBasis",
+          "audience": "Customer",
+          "answer": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "paragraph",
+                "id": "intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello DocFabric"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "purgeDocument-invalid-confirm-false",
+      "operationId": "purgeDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": false
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "emptySpaceTrash-invalid-missing-confirm",
+      "operationId": "emptySpaceTrash",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {}
       },
       "expect": "invalid"
     }

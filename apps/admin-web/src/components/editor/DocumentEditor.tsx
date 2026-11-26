@@ -29,6 +29,11 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  toast,
 } from "@docfabric/ui";
 import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
@@ -178,6 +183,21 @@ import {
 } from "../../editor/draftRecovery.ts";
 import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type ChildrenDeletionStrategy,
+  type DeleteDocumentResult,
+  type DeletedDocumentVariantSummary,
+  type TrashService,
+} from "../../services/trashService.ts";
+import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
+import { DeleteVariantModal } from "../trash/DeleteVariantModal.tsx";
+import { PurgeConfirmDialog } from "../trash/TrashConfirmDialogs.tsx";
+import {
+  formatTrashDateTime,
+  pickFallbackLocaleAfterDelete,
+} from "../trash/trashFormatters.ts";
 import "@docfabric/kdoc-editor/styles.css";
 
 const stateNames = {
@@ -236,6 +256,7 @@ export function DocumentEditor({
   initialReviewMode = false,
   suspendAutoSave = false,
   spaceService: injectedSpaceService,
+  trashService: injectedTrashService,
   writableSpaces,
   aiService: injectedAiService,
   dirtyBridgeRef,
@@ -243,6 +264,7 @@ export function DocumentEditor({
   onSelectLocale,
   onOpenMoveModal,
   onDocumentMutated,
+  onDocumentDeleted,
   onDuplicated,
 }: {
   documentId: string;
@@ -261,6 +283,7 @@ export function DocumentEditor({
   initialReviewMode?: boolean;
   suspendAutoSave?: boolean;
   spaceService?: SpaceService;
+  trashService?: TrashService;
   writableSpaces?: SpaceItem[];
   aiService?: AiService;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
@@ -268,6 +291,11 @@ export function DocumentEditor({
   onSelectLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
   onOpenMoveModal?: () => void;
   onDocumentMutated?: () => void;
+  onDocumentDeleted?: (
+    documentId: string,
+    result: DeleteDocumentResult,
+    strategy: ChildrenDeletionStrategy,
+  ) => void;
   onDuplicated?: (created: ReferenceDocument) => void;
 }) {
   // The URL demo journey only applies until a real Core connection exists;
@@ -293,6 +321,14 @@ export function DocumentEditor({
         ? new DefaultSpaceService()
         : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [injectedSpaceService, demoMode],
+  );
+  const trashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (demoMode
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedTrashService, demoMode],
   );
   // S3: the picker must use the SAME connection as the editor in real mode,
   // otherwise a fixture assetId could be written into a real KDoc.
@@ -548,6 +584,7 @@ export function DocumentEditor({
             documentId={documentId}
             session={session}
             spaceService={spaceService}
+            trashService={trashService}
             writableSpaces={writableSpaces}
             aiService={effectiveAiService}
             projectAiSettings={projectAiSettings}
@@ -566,8 +603,10 @@ export function DocumentEditor({
             leftToolbarSlot={leftToolbarSlot}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
+            onForceSwitchLocale={commitLocaleSwitch}
             onOpenMoveModal={onOpenMoveModal}
             onDocumentMutated={onDocumentMutated}
+            onDocumentDeleted={onDocumentDeleted}
             onDuplicated={onDuplicated}
           />
         )
@@ -599,6 +638,7 @@ export function DocumentEditor({
 function EditorWorkspace({
   session: s,
   spaceService,
+  trashService,
   writableSpaces,
   aiService,
   projectAiSettings,
@@ -615,13 +655,16 @@ function EditorWorkspace({
   leftToolbarSlot,
   onReload,
   onSwitchLocale,
+  onForceSwitchLocale,
   onOpenMoveModal,
   onDocumentMutated,
+  onDocumentDeleted,
   onDuplicated,
 }: {
   documentId: string;
   session: EditorSession;
   spaceService: SpaceService;
+  trashService: TrashService;
   writableSpaces?: SpaceItem[];
   aiService: AiService;
   projectAiSettings: ProjectAiSettings | null;
@@ -638,8 +681,14 @@ function EditorWorkspace({
   leftToolbarSlot?: React.ReactNode;
   onReload: () => void;
   onSwitchLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
+  onForceSwitchLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
   onOpenMoveModal?: () => void;
   onDocumentMutated?: () => void;
+  onDocumentDeleted?: (
+    documentId: string,
+    result: DeleteDocumentResult,
+    strategy: ChildrenDeletionStrategy,
+  ) => void;
   onDuplicated?: (created: ReferenceDocument) => void;
 }) {
   const [, render] = useState(0);
@@ -805,9 +854,28 @@ function EditorWorkspace({
     | "translate_variant"
     | "document_ai"
     | "duplicate"
+    | "delete_document"
     | "edit_reference"
     | null
   >(null);
+  const moreMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [deleteVariantTarget, setDeleteVariantTarget] = useState<{
+    locale: string;
+    title: string;
+    editorialState: string;
+    approvedRevision: number | null;
+    reviewRevision: number | null;
+  } | null>(null);
+  const [purgeDeletedVariantTarget, setPurgeDeletedVariantTarget] =
+    useState<DeletedDocumentVariantSummary | null>(null);
+  const [purgeVariantBusy, setPurgeVariantBusy] = useState(false);
+  const [purgeVariantError, setPurgeVariantError] = useState<string | null>(
+    null,
+  );
+  const [restoreVariantBusyLocale, setRestoreVariantBusyLocale] = useState<
+    string | null
+  >(null);
+  const [deletedVariantsExpanded, setDeletedVariantsExpanded] = useState(false);
   const [documentAiAction, setDocumentAiAction] =
     useState<KdocAiAction>("rewrite");
   const [translationJob, setTranslationJob] = useState<AiJob | null>(null);
@@ -2543,6 +2611,7 @@ function EditorWorkspace({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={moreMenuTriggerRef}
               type="button"
               variant="ghost"
               size="xs"
@@ -2584,6 +2653,16 @@ function EditorWorkspace({
             >
               <ConsoleIcon name="link" size={14} />
               复制文档链接
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!s.writable || s.offline || previewMode}
+              data-testid="editor-delete-document-item"
+              onSelect={() => setModal("delete_document")}
+            >
+              <ConsoleIcon name="delete" size={14} />
+              删除文档
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -2947,53 +3026,102 @@ function EditorWorkspace({
           <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
             <header className="mb-8 border-b border-border pb-6">
               {/* 文档顶部多语言切换条 */}
-              <div
-                className="mb-4 flex flex-wrap items-center gap-1.5"
-                data-testid="editor-locale-bar"
-              >
-                <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <ConsoleIcon name="translate" size={14} />
-                  语言：
-                </span>
-                {orderedVariants.map((v) => {
-                  const active = v.locale === d.locale;
-                  return (
+              <TooltipProvider delayDuration={150}>
+                <div
+                  className="mb-4 flex flex-wrap items-center gap-1.5"
+                  data-testid="editor-locale-bar"
+                >
+                  <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <ConsoleIcon name="translate" size={14} />
+                    语言：
+                  </span>
+                  {orderedVariants.map((v) => {
+                    const active = v.locale === d.locale;
+                    const canDeleteLocale =
+                      s.writable &&
+                      !previewMode &&
+                      !s.offline &&
+                      orderedVariants.length > 1;
+                    const deleteLocaleReason =
+                      orderedVariants.length <= 1
+                        ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
+                        : !s.writable
+                          ? "只读或已归档状态不可删除语种"
+                          : `删除语言 ${v.locale}`;
+                    return (
+                      <div
+                        key={v.locale}
+                        className="inline-flex items-center gap-0.5 rounded-md"
+                      >
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant={active ? "default" : "outline"}
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => {
+                            if (!active) onSwitchLocale?.(v.locale);
+                          }}
+                          className={
+                            active
+                              ? "font-semibold cursor-default shadow-xs hover:bg-primary"
+                              : "text-xs"
+                          }
+                          data-testid={`locale-tab-${v.locale}`}
+                        >
+                          {v.locale} · {stateNames[v.editorialState]}
+                          {v.approvedRevision ? ` #${v.approvedRevision}` : ""}
+                        </Button>
+                        {s.snapshot.actions.includes("edit") &&
+                          !previewMode && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex">
+                                  <Button
+                                    type="button"
+                                    size="icon-xs"
+                                    variant="ghost"
+                                    disabled={!canDeleteLocale}
+                                    aria-label={`删除语言 ${v.locale}`}
+                                    data-testid={`bar-delete-locale-${v.locale}`}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    onClick={() =>
+                                      setDeleteVariantTarget({
+                                        locale: v.locale,
+                                        title: v.title,
+                                        editorialState: v.editorialState,
+                                        approvedRevision: v.approvedRevision,
+                                        reviewRevision: v.reviewRevision,
+                                      })
+                                    }
+                                  >
+                                    <ConsoleIcon name="delete" size={12} />
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {deleteLocaleReason}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                      </div>
+                    );
+                  })}
+                  {s.writable && !previewMode && (
                     <Button
-                      key={v.locale}
                       type="button"
                       size="xs"
-                      variant={active ? "default" : "outline"}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => {
-                        if (!active) onSwitchLocale?.(v.locale);
-                      }}
-                      className={
-                        active
-                          ? "font-semibold cursor-default shadow-xs hover:bg-primary"
-                          : "text-xs"
-                      }
-                      data-testid={`locale-tab-${v.locale}`}
+                      variant="ghost"
+                      className="border border-dashed border-border text-primary hover:bg-accent"
+                      onClick={() => setModal("add_variant")}
+                      data-testid="header-add-locale-btn"
                     >
-                      {v.locale} · {stateNames[v.editorialState]}
-                      {v.approvedRevision ? ` #${v.approvedRevision}` : ""}
+                      <ConsoleIcon name="add" size={13} />
+                      添加语言
                     </Button>
-                  );
-                })}
-                {s.writable && !previewMode && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    className="border border-dashed border-border text-primary hover:bg-accent"
-                    onClick={() => setModal("add_variant")}
-                    data-testid="header-add-locale-btn"
-                  >
-                    <ConsoleIcon name="add" size={13} />
-                    添加语言
-                  </Button>
-                )}
-                {renderDocumentAiMenu("bar")}
-              </div>
+                  )}
+                  {renderDocumentAiMenu("bar")}
+                </div>
+              </TooltipProvider>
               <div
                 className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-4"
                 aria-live="polite"
@@ -3181,32 +3309,81 @@ function EditorWorkspace({
                 </span>
               </div>
               <div
-                className="flex flex-wrap gap-1 mt-1"
+                className="space-y-1.5 mt-1"
                 data-testid="properties-locale-list"
               >
-                {orderedVariants.map((v) => {
-                  const active = v.locale === d.locale;
-                  return (
-                    <Button
-                      variant={active ? "default" : "outline"}
-                      size="xs"
-                      key={v.locale}
-                      type="button"
-                      aria-current={active ? "page" : undefined}
-                      className={
-                        active
-                          ? "text-xs font-semibold cursor-default shadow-xs hover:bg-primary"
-                          : "text-xs"
-                      }
-                      onClick={() => {
-                        if (!active) onSwitchLocale?.(v.locale);
-                      }}
-                    >
-                      {v.locale}
-                      {active && " (当前)"}
-                    </Button>
-                  );
-                })}
+                <TooltipProvider delayDuration={150}>
+                  {orderedVariants.map((v) => {
+                    const active = v.locale === d.locale;
+                    const canDeleteVariant =
+                      s.writable &&
+                      !previewMode &&
+                      !s.offline &&
+                      orderedVariants.length > 1;
+                    const deleteReason =
+                      orderedVariants.length <= 1
+                        ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
+                        : !s.writable
+                          ? "只读或已归档状态不可删除语种"
+                          : `删除该语言 (${v.locale})`;
+                    return (
+                      <div
+                        key={v.locale}
+                        className="flex items-center justify-between gap-1"
+                      >
+                        <Button
+                          variant={active ? "default" : "outline"}
+                          size="xs"
+                          type="button"
+                          aria-current={active ? "page" : undefined}
+                          className={
+                            active
+                              ? "min-w-0 flex-1 justify-start text-xs font-semibold cursor-default shadow-xs hover:bg-primary"
+                              : "min-w-0 flex-1 justify-start text-xs"
+                          }
+                          onClick={() => {
+                            if (!active) onSwitchLocale?.(v.locale);
+                          }}
+                        >
+                          <span className="truncate">
+                            {v.locale}
+                            {active && " (当前)"}
+                          </span>
+                        </Button>
+                        {s.snapshot.actions.includes("edit") &&
+                          !previewMode && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex shrink-0">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    disabled={!canDeleteVariant}
+                                    aria-label={`删除该语言 ${v.locale}`}
+                                    data-testid={`prop-delete-locale-${v.locale}`}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    onClick={() =>
+                                      setDeleteVariantTarget({
+                                        locale: v.locale,
+                                        title: v.title,
+                                        editorialState: v.editorialState,
+                                        approvedRevision: v.approvedRevision,
+                                        reviewRevision: v.reviewRevision,
+                                      })
+                                    }
+                                  >
+                                    <ConsoleIcon name="delete" size={12} />
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>{deleteReason}</TooltipContent>
+                            </Tooltip>
+                          )}
+                      </div>
+                    );
+                  })}
+                </TooltipProvider>
               </div>
               {s.writable && (
                 <div className="mt-2 space-y-1.5">
@@ -3220,6 +3397,125 @@ function EditorWorkspace({
                     + 添加语言变体
                   </Button>
                   {renderDocumentAiMenu("properties")}
+                </div>
+              )}
+              {(s.snapshot.document.deletedVariants?.length ?? 0) > 0 && (
+                <div
+                  className="mt-3 rounded-lg border border-border bg-muted/40 p-2"
+                  data-testid="deleted-variants-section"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-expanded={deletedVariantsExpanded}
+                    onClick={() => setDeletedVariantsExpanded((prev) => !prev)}
+                    className="w-full justify-between px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    data-testid="toggle-deleted-variants-btn"
+                  >
+                    <span>
+                      已删除语言（
+                      {s.snapshot.document.deletedVariants?.length ?? 0}）
+                    </span>
+                    <ConsoleIcon
+                      name={
+                        deletedVariantsExpanded ? "expand_less" : "expand_more"
+                      }
+                      size={14}
+                    />
+                  </Button>
+                  {deletedVariantsExpanded && (
+                    <ul className="mt-2 space-y-2">
+                      {(s.snapshot.document.deletedVariants ?? []).map((dv) => {
+                        const restoring =
+                          restoreVariantBusyLocale === dv.locale;
+                        return (
+                          <li
+                            key={dv.locale}
+                            className="rounded-md border border-border bg-background p-2 space-y-1.5"
+                            data-testid={`deleted-variant-item-${dv.locale}`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <StatusBadge tone="neutral">
+                                {dv.locale}
+                              </StatusBadge>
+                              <span className="text-[10px] text-muted-foreground">
+                                {formatTrashDateTime(dv.deletedAt)}
+                              </span>
+                            </div>
+                            <div className="truncate text-[11px] font-medium text-foreground">
+                              {dv.title}
+                            </div>
+                            {s.writable && !previewMode && (
+                              <div className="flex items-center gap-1.5 pt-0.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  loading={restoring}
+                                  disabled={
+                                    Boolean(restoreVariantBusyLocale) ||
+                                    purgeVariantBusy
+                                  }
+                                  data-testid={`restore-deleted-variant-${dv.locale}`}
+                                  onClick={() => {
+                                    setRestoreVariantBusyLocale(dv.locale);
+                                    void (async () => {
+                                      try {
+                                        const restored =
+                                          await trashService.restoreDocumentVariant(
+                                            d.documentId,
+                                            dv.locale,
+                                            s.snapshot.documentEtag,
+                                          );
+                                        s.snapshot.document = restored.value;
+                                        if (restored.etag) {
+                                          s.snapshot.documentEtag =
+                                            restored.etag;
+                                        }
+                                        refresh();
+                                        onDocumentMutated?.();
+                                        const msg = `已恢复语言变体 ${dv.locale}（状态已回落为草稿）`;
+                                        setNotice(msg);
+                                        toast.success(msg);
+                                      } catch (err) {
+                                        setNotice(
+                                          err instanceof Error
+                                            ? err.message
+                                            : "恢复语言变体失败",
+                                        );
+                                      } finally {
+                                        setRestoreVariantBusyLocale(null);
+                                      }
+                                    })();
+                                  }}
+                                >
+                                  恢复
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  disabled={
+                                    Boolean(restoreVariantBusyLocale) ||
+                                    purgeVariantBusy
+                                  }
+                                  data-testid={`purge-deleted-variant-${dv.locale}`}
+                                  className="border-destructive-border/60 text-destructive-surface-foreground hover:bg-destructive-surface"
+                                  onClick={() => {
+                                    setPurgeVariantError(null);
+                                    setPurgeDeletedVariantTarget(dv);
+                                  }}
+                                >
+                                  彻底删除
+                                </Button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
               )}
             </div>
@@ -4694,6 +4990,132 @@ function EditorWorkspace({
           }}
         />
       )}
+      {modal === "delete_document" && (
+        <DeleteDocumentModal
+          open
+          documentId={d.documentId}
+          documentTitle={s.draft.title || d.locale}
+          slug={s.snapshot.document.slug}
+          locales={s.snapshot.document.variants.map((v) => v.locale)}
+          hasHistory={s.snapshot.document.variants.some(
+            (v) => v.approvedRevision !== null || v.reviewRevision !== null,
+          )}
+          etag={s.snapshot.documentEtag}
+          loadLatestEtag={async () => {
+            const latest = await s.service.getDocument(d.documentId);
+            s.snapshot.document = latest.value;
+            s.snapshot.documentEtag = latest.etag;
+            return latest.etag;
+          }}
+          trashService={trashService}
+          fallbackFocusElement={moreMenuTriggerRef.current}
+          onClose={() => setModal(null)}
+          onDeleted={(result, strategy) => {
+            setModal(null);
+            s.dirty = false;
+            try {
+              s.discardLocalCache();
+            } catch {
+              /* ignore */
+            }
+            toast.success(`已将文档「${s.draft.title || d.locale}」移入回收站`);
+            onDocumentMutated?.();
+            if (onDocumentDeleted) {
+              onDocumentDeleted(d.documentId, result, strategy);
+            } else {
+              window.location.hash = `/projects/${encodeURIComponent(s.snapshot.document.projectId)}/spaces/${encodeURIComponent(s.snapshot.document.spaceId)}`;
+            }
+          }}
+        />
+      )}
+      {deleteVariantTarget && (
+        <DeleteVariantModal
+          open
+          entityKind="document"
+          entityTitle={deleteVariantTarget.title || s.draft.title}
+          locale={deleteVariantTarget.locale}
+          editorialState={deleteVariantTarget.editorialState}
+          approvedRevision={deleteVariantTarget.approvedRevision}
+          reviewRevision={deleteVariantTarget.reviewRevision}
+          isDefaultLocale={
+            Boolean(s.snapshot.projectDefaultLocale) &&
+            deleteVariantTarget.locale === s.snapshot.projectDefaultLocale
+          }
+          onClose={() => setDeleteVariantTarget(null)}
+          onConfirm={async () => {
+            const targetLoc = deleteVariantTarget.locale;
+            const updated = await trashService.deleteDocumentVariant(
+              d.documentId,
+              targetLoc,
+              s.snapshot.documentEtag,
+            );
+            s.snapshot.document = updated.value;
+            if (updated.etag) {
+              s.snapshot.documentEtag = updated.etag;
+            }
+            setDeleteVariantTarget(null);
+            onDocumentMutated?.();
+            toast.success(`已将语言变体 ${targetLoc} 移入回收站`);
+            if (targetLoc === d.locale) {
+              const fallback = pickFallbackLocaleAfterDelete(
+                updated.value.variants.map((v) => v.locale),
+                s.snapshot.projectDefaultLocale,
+              );
+              if (fallback) {
+                s.dirty = false;
+                try {
+                  s.discardLocalCache();
+                } catch {
+                  /* ignore */
+                }
+                onForceSwitchLocale?.(fallback);
+              }
+            } else {
+              refresh();
+            }
+          }}
+        />
+      )}
+      <PurgeConfirmDialog
+        open={purgeDeletedVariantTarget !== null}
+        itemName={
+          purgeDeletedVariantTarget
+            ? `${purgeDeletedVariantTarget.title} (${purgeDeletedVariantTarget.locale})`
+            : ""
+        }
+        itemTypeLabel="语言变体"
+        busy={purgeVariantBusy}
+        error={purgeVariantError}
+        onCancel={() => {
+          if (!purgeVariantBusy) setPurgeDeletedVariantTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!purgeDeletedVariantTarget || purgeVariantBusy) return;
+          setPurgeVariantBusy(true);
+          setPurgeVariantError(null);
+          try {
+            await trashService.purgeDocumentVariant(
+              d.documentId,
+              purgeDeletedVariantTarget.locale,
+              s.snapshot.documentEtag,
+            );
+            const refreshed = await s.service.getDocument(d.documentId);
+            s.snapshot.document = refreshed.value;
+            s.snapshot.documentEtag = refreshed.etag;
+            const loc = purgeDeletedVariantTarget.locale;
+            setPurgeDeletedVariantTarget(null);
+            refresh();
+            onDocumentMutated?.();
+            toast.success(`已彻底删除语言变体 ${loc}`);
+          } catch (err) {
+            setPurgeVariantError(
+              err instanceof Error ? err.message : "彻底删除语言变体失败",
+            );
+          } finally {
+            setPurgeVariantBusy(false);
+          }
+        }}
+      />
       {modal === "edit_reference" &&
         selectedRef &&
         (() => {

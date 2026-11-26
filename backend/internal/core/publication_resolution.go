@@ -120,7 +120,7 @@ func (r *publicationResolver) readableDocument(id string) (documentRow, error) {
 	if row, ok := r.readable[id]; ok {
 		return row, nil
 	}
-	row, err := scanDocument(r.session.tx.QueryRow(r.session.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3", id, r.session.principal, r.project))
+	row, err := scanDocument(r.session.tx.QueryRow(r.session.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", id, r.session.principal, r.project))
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return row, err
 	}
@@ -135,21 +135,21 @@ func (r *publicationResolver) readableDocument(id string) (documentRow, error) {
 // then the current draft, then any locale. It never enters the manifest.
 func (r *publicationResolver) targetTitle(id, locale string) (string, error) {
 	var title string
-	err := r.session.tx.QueryRow(r.session.ctx, `SELECT dr.title FROM document_variants dv JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision WHERE dv.document_id=$1 AND dv.locale=$2`, id, locale).Scan(&title)
+	err := r.session.tx.QueryRow(r.session.ctx, `SELECT dr.title FROM document_variants dv JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision WHERE dv.document_id=$1 AND dv.locale=$2 AND dv.deleted_at IS NULL`, id, locale).Scan(&title)
 	if err == nil {
 		return title, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	err = r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, id, locale).Scan(&title)
+	err = r.session.tx.QueryRow(r.session.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id=$1 AND w.locale=$2 AND dv.deleted_at IS NULL`, id, locale).Scan(&title)
 	if err == nil {
 		return title, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	err = r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 ORDER BY locale COLLATE "C" LIMIT 1`, id).Scan(&title)
+	err = r.session.tx.QueryRow(r.session.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id=$1 AND dv.deleted_at IS NULL ORDER BY w.locale COLLATE "C" LIMIT 1`, id).Scan(&title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -198,7 +198,7 @@ func (r *publicationResolver) excerptTarget(documentID, locale, blockID string) 
 	}
 	var state string
 	var approved *int64
-	err = r.session.tx.QueryRow(r.session.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2", documentID, locale).Scan(&state, &approved)
+	err = r.session.tx.QueryRow(r.session.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL", documentID, locale).Scan(&state, &approved)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		res.reason = coreapi.PublicationReferenceLocaleHidden

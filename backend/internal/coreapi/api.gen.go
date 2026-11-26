@@ -689,6 +689,66 @@ func (e AiVariantTranslationBasis) Valid() bool {
 	}
 }
 
+// Defines values for AlreadyInTrashProblemCode.
+const (
+	ALREADYINTRASH AlreadyInTrashProblemCode = "ALREADY_IN_TRASH"
+)
+
+// Valid indicates whether the value is a known member of the AlreadyInTrashProblemCode enum.
+func (e AlreadyInTrashProblemCode) Valid() bool {
+	switch e {
+	case ALREADYINTRASH:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlreadyInTrashProblemStatus.
+const (
+	AlreadyInTrashProblemStatusN409 AlreadyInTrashProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AlreadyInTrashProblemStatus enum.
+func (e AlreadyInTrashProblemStatus) Valid() bool {
+	switch e {
+	case AlreadyInTrashProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlreadyInTrashProblemTitle.
+const (
+	ResourceIsAlreadyInTrash AlreadyInTrashProblemTitle = "Resource is already in trash"
+)
+
+// Valid indicates whether the value is a known member of the AlreadyInTrashProblemTitle enum.
+func (e AlreadyInTrashProblemTitle) Valid() bool {
+	switch e {
+	case ResourceIsAlreadyInTrash:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AlreadyInTrashProblemType.
+const (
+	UrnDocfabricProblemAlreadyInTrash AlreadyInTrashProblemType = "urn:docfabric:problem:already-in-trash"
+)
+
+// Valid indicates whether the value is a known member of the AlreadyInTrashProblemType enum.
+func (e AlreadyInTrashProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAlreadyInTrash:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalyticsSiteReportTimeZone.
 const (
 	AnalyticsSiteReportTimeZoneUTC AnalyticsSiteReportTimeZone = "UTC"
@@ -878,66 +938,6 @@ func (e ApiContractSecuritySchemeType) Valid() bool {
 	case ApiContractSecuritySchemeTypeOpenIdConnect:
 		return true
 	case ApiContractSecuritySchemeTypeUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ApiDefinitionHasRevisionsProblemCode.
-const (
-	APIDEFINITIONHASREVISIONS ApiDefinitionHasRevisionsProblemCode = "API_DEFINITION_HAS_REVISIONS"
-)
-
-// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemCode enum.
-func (e ApiDefinitionHasRevisionsProblemCode) Valid() bool {
-	switch e {
-	case APIDEFINITIONHASREVISIONS:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ApiDefinitionHasRevisionsProblemStatus.
-const (
-	ApiDefinitionHasRevisionsProblemStatusN409 ApiDefinitionHasRevisionsProblemStatus = 409
-)
-
-// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemStatus enum.
-func (e ApiDefinitionHasRevisionsProblemStatus) Valid() bool {
-	switch e {
-	case ApiDefinitionHasRevisionsProblemStatusN409:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ApiDefinitionHasRevisionsProblemTitle.
-const (
-	APIDefinitionHasRevisions ApiDefinitionHasRevisionsProblemTitle = "API definition has revisions"
-)
-
-// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemTitle enum.
-func (e ApiDefinitionHasRevisionsProblemTitle) Valid() bool {
-	switch e {
-	case APIDefinitionHasRevisions:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ApiDefinitionHasRevisionsProblemType.
-const (
-	UrnDocfabricProblemApiDefinitionHasRevisions ApiDefinitionHasRevisionsProblemType = "urn:docfabric:problem:api-definition-has-revisions"
-)
-
-// Valid indicates whether the value is a known member of the ApiDefinitionHasRevisionsProblemType enum.
-func (e ApiDefinitionHasRevisionsProblemType) Valid() bool {
-	switch e {
-	case UrnDocfabricProblemApiDefinitionHasRevisions:
 		return true
 	default:
 		return false
@@ -1844,6 +1844,24 @@ func (e BuildNotReadyProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ChildrenDeletionStrategy.
+const (
+	Cascade ChildrenDeletionStrategy = "cascade"
+	Promote ChildrenDeletionStrategy = "promote"
+)
+
+// Valid indicates whether the value is a known member of the ChildrenDeletionStrategy enum.
+func (e ChildrenDeletionStrategy) Valid() bool {
+	switch e {
+	case Cascade:
+		return true
+	case Promote:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfirmActivationConfirmed.
 const (
 	ConfirmActivationConfirmedTrue ConfirmActivationConfirmed = true
@@ -1889,6 +1907,21 @@ func (e ConfirmRollbackConfirmed) Valid() bool {
 	}
 }
 
+// Defines values for ConfirmTrashActionRequestConfirm.
+const (
+	ConfirmTrashActionRequestConfirmTrue ConfirmTrashActionRequestConfirm = true
+)
+
+// Valid indicates whether the value is a known member of the ConfirmTrashActionRequestConfirm enum.
+func (e ConfirmTrashActionRequestConfirm) Valid() bool {
+	switch e {
+	case ConfirmTrashActionRequestConfirmTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateDocumentVariantCopyBasis.
 const (
 	CreateDocumentVariantCopyBasisApprovedRevision CreateDocumentVariantCopyBasis = "approved_revision"
@@ -1901,6 +1934,24 @@ func (e CreateDocumentVariantCopyBasis) Valid() bool {
 	case CreateDocumentVariantCopyBasisApprovedRevision:
 		return true
 	case CreateDocumentVariantCopyBasisWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFaqVariantCopyBasis.
+const (
+	CreateFaqVariantCopyBasisApprovedRevision CreateFaqVariantCopyBasis = "approved_revision"
+	CreateFaqVariantCopyBasisWorkingCopy      CreateFaqVariantCopyBasis = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the CreateFaqVariantCopyBasis enum.
+func (e CreateFaqVariantCopyBasis) Valid() bool {
+	switch e {
+	case CreateFaqVariantCopyBasisApprovedRevision:
+		return true
+	case CreateFaqVariantCopyBasisWorkingCopy:
 		return true
 	default:
 		return false
@@ -3650,6 +3701,66 @@ func (e KeyReusedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for LastActiveVariantProblemCode.
+const (
+	LASTACTIVEVARIANT LastActiveVariantProblemCode = "LAST_ACTIVE_VARIANT"
+)
+
+// Valid indicates whether the value is a known member of the LastActiveVariantProblemCode enum.
+func (e LastActiveVariantProblemCode) Valid() bool {
+	switch e {
+	case LASTACTIVEVARIANT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastActiveVariantProblemStatus.
+const (
+	LastActiveVariantProblemStatusN409 LastActiveVariantProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the LastActiveVariantProblemStatus enum.
+func (e LastActiveVariantProblemStatus) Valid() bool {
+	switch e {
+	case LastActiveVariantProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastActiveVariantProblemTitle.
+const (
+	CannotDeleteTheLastActiveLocaleVariant LastActiveVariantProblemTitle = "Cannot delete the last active locale variant"
+)
+
+// Valid indicates whether the value is a known member of the LastActiveVariantProblemTitle enum.
+func (e LastActiveVariantProblemTitle) Valid() bool {
+	switch e {
+	case CannotDeleteTheLastActiveLocaleVariant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LastActiveVariantProblemType.
+const (
+	UrnDocfabricProblemLastActiveVariant LastActiveVariantProblemType = "urn:docfabric:problem:last-active-variant"
+)
+
+// Valid indicates whether the value is a known member of the LastActiveVariantProblemType enum.
+func (e LastActiveVariantProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemLastActiveVariant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LastAdministratorProblemCode.
 const (
 	LASTADMINISTRATOR LastAdministratorProblemCode = "LAST_ADMINISTRATOR"
@@ -3962,6 +4073,66 @@ const (
 func (e NotFoundProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemNotFound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotInTrashProblemCode.
+const (
+	NOTINTRASH NotInTrashProblemCode = "NOT_IN_TRASH"
+)
+
+// Valid indicates whether the value is a known member of the NotInTrashProblemCode enum.
+func (e NotInTrashProblemCode) Valid() bool {
+	switch e {
+	case NOTINTRASH:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotInTrashProblemStatus.
+const (
+	NotInTrashProblemStatusN409 NotInTrashProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the NotInTrashProblemStatus enum.
+func (e NotInTrashProblemStatus) Valid() bool {
+	switch e {
+	case NotInTrashProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotInTrashProblemTitle.
+const (
+	ResourceIsNotInTrash NotInTrashProblemTitle = "Resource is not in trash"
+)
+
+// Valid indicates whether the value is a known member of the NotInTrashProblemTitle enum.
+func (e NotInTrashProblemTitle) Valid() bool {
+	switch e {
+	case ResourceIsNotInTrash:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotInTrashProblemType.
+const (
+	UrnDocfabricProblemNotInTrash NotInTrashProblemType = "urn:docfabric:problem:not-in-trash"
+)
+
+// Valid indicates whether the value is a known member of the NotInTrashProblemType enum.
+func (e NotInTrashProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemNotInTrash:
 		return true
 	default:
 		return false
@@ -5423,6 +5594,30 @@ func (e SiteContentWidth) Valid() bool {
 	case Standard:
 		return true
 	case Wide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteDeletionBindingKind.
+const (
+	SiteNavigationPage      SiteDeletionBindingKind = "site_navigation_page"
+	SiteNavigationSubtree   SiteDeletionBindingKind = "site_navigation_subtree"
+	SiteSourceApiDefinition SiteDeletionBindingKind = "site_source_api_definition"
+	SiteSourceSubtree       SiteDeletionBindingKind = "site_source_subtree"
+)
+
+// Valid indicates whether the value is a known member of the SiteDeletionBindingKind enum.
+func (e SiteDeletionBindingKind) Valid() bool {
+	switch e {
+	case SiteNavigationPage:
+		return true
+	case SiteNavigationSubtree:
+		return true
+	case SiteSourceApiDefinition:
+		return true
+	case SiteSourceSubtree:
 		return true
 	default:
 		return false
@@ -6918,6 +7113,27 @@ type AiVisionConfigWrite struct {
 	ProviderType AiProviderType            `json:"providerType"`
 }
 
+// AlreadyInTrashProblem defines model for AlreadyInTrashProblem.
+type AlreadyInTrashProblem struct {
+	Code    AlreadyInTrashProblemCode   `json:"code"`
+	Status  AlreadyInTrashProblemStatus `json:"status"`
+	Title   AlreadyInTrashProblemTitle  `json:"title"`
+	TraceId Id                          `json:"traceId"`
+	Type    AlreadyInTrashProblemType   `json:"type"`
+}
+
+// AlreadyInTrashProblemCode defines model for AlreadyInTrashProblem.Code.
+type AlreadyInTrashProblemCode string
+
+// AlreadyInTrashProblemStatus defines model for AlreadyInTrashProblem.Status.
+type AlreadyInTrashProblemStatus int
+
+// AlreadyInTrashProblemTitle defines model for AlreadyInTrashProblem.Title.
+type AlreadyInTrashProblemTitle string
+
+// AlreadyInTrashProblemType defines model for AlreadyInTrashProblem.Type.
+type AlreadyInTrashProblemType string
+
 // AltText Library default AltText; empty means no default. A Document image node may override it per reference.
 type AltText = string
 
@@ -7214,8 +7430,11 @@ type ApiDefinition struct {
 	RevisionCount  int                                            `json:"revisionCount"`
 
 	// Slug Project-unique, immutable API definition identifier. Never a Space id, route, Publication selector or editable display name.
-	Slug      ApiDefinitionSlug `json:"slug"`
-	UpdatedAt time.Time         `json:"updatedAt"`
+	Slug ApiDefinitionSlug `json:"slug"`
+
+	// SlugReallocated Present and true on restoreApiDefinition responses when the previous slug had been claimed while in trash and was reallocated
+	SlugReallocated *bool     `json:"slugReallocated,omitempty"`
+	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
 // ApiDefinitionContract Derived read-only view of one exact revision. It is never persisted, published, indexed or used as a runtime authentication promise, and it has no Publication, approval or WorkingCopy fields. P6-T004.
@@ -7233,26 +7452,14 @@ type ApiDefinitionContract struct {
 	UnresolvedReferences []ApiContractUnresolvedReference `json:"unresolvedReferences"`
 }
 
-// ApiDefinitionHasRevisionsProblem defines model for ApiDefinitionHasRevisionsProblem.
-type ApiDefinitionHasRevisionsProblem struct {
-	Code    ApiDefinitionHasRevisionsProblemCode   `json:"code"`
-	Status  ApiDefinitionHasRevisionsProblemStatus `json:"status"`
-	Title   ApiDefinitionHasRevisionsProblemTitle  `json:"title"`
-	TraceId Id                                     `json:"traceId"`
-	Type    ApiDefinitionHasRevisionsProblemType   `json:"type"`
+// ApiDefinitionDeletePreflight defines model for ApiDefinitionDeletePreflight.
+type ApiDefinitionDeletePreflight struct {
+	ActiveSiteBindings       []SiteDeletionBinding `json:"activeSiteBindings"`
+	ApiDefinitionId          Id                    `json:"apiDefinitionId"`
+	CanForceUnbindSites      bool                  `json:"canForceUnbindSites"`
+	ReferencingDocumentCount int                   `json:"referencingDocumentCount"`
+	RevisionCount            int                   `json:"revisionCount"`
 }
-
-// ApiDefinitionHasRevisionsProblemCode defines model for ApiDefinitionHasRevisionsProblem.Code.
-type ApiDefinitionHasRevisionsProblemCode string
-
-// ApiDefinitionHasRevisionsProblemStatus defines model for ApiDefinitionHasRevisionsProblem.Status.
-type ApiDefinitionHasRevisionsProblemStatus int
-
-// ApiDefinitionHasRevisionsProblemTitle defines model for ApiDefinitionHasRevisionsProblem.Title.
-type ApiDefinitionHasRevisionsProblemTitle string
-
-// ApiDefinitionHasRevisionsProblemType defines model for ApiDefinitionHasRevisionsProblem.Type.
-type ApiDefinitionHasRevisionsProblemType string
 
 // ApiDefinitionImportBlockedProblem defines model for ApiDefinitionImportBlockedProblem.
 type ApiDefinitionImportBlockedProblem struct {
@@ -7923,6 +8130,9 @@ type ChangePasswordRequest struct {
 	NewPassword     string `json:"newPassword"`
 }
 
+// ChildrenDeletionStrategy defines model for ChildrenDeletionStrategy.
+type ChildrenDeletionStrategy string
+
 // ConfirmActivation defines model for ConfirmActivation.
 type ConfirmActivation struct {
 	ComparisonToken string                     `json:"comparisonToken"`
@@ -7956,6 +8166,14 @@ type ConfirmRollbackConfirmed bool
 type ConfirmSiteAudienceRisk struct {
 	Covered []SiteAudienceCoverage `json:"covered"`
 }
+
+// ConfirmTrashActionRequest defines model for ConfirmTrashActionRequest.
+type ConfirmTrashActionRequest struct {
+	Confirm ConfirmTrashActionRequestConfirm `json:"confirm"`
+}
+
+// ConfirmTrashActionRequestConfirm defines model for ConfirmTrashActionRequest.Confirm.
+type ConfirmTrashActionRequestConfirm bool
 
 // ConflictContext defines model for ConflictContext.
 type ConflictContext struct {
@@ -8097,6 +8315,28 @@ type CreateFaqLocale struct {
 	Locale   Locale `json:"locale"`
 	Question Name   `json:"question"`
 }
+
+// CreateFaqVariant Add a new Locale variant to an existing FAQ, either cloned from an existing locale or created as a blank draft.
+type CreateFaqVariant struct {
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Answer *EditorialKDoc `json:"answer,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience *Audience `json:"audience,omitempty"`
+
+	// CopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
+	CopyBasis *CreateFaqVariantCopyBasis `json:"copyBasis,omitempty"`
+
+	// CopyFromLocale Existing locale on this FAQ to clone initial draft fields from
+	CopyFromLocale nullable.Nullable[Locale] `json:"copyFromLocale,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale `json:"locale"`
+	Question *Name  `json:"question,omitempty"`
+}
+
+// CreateFaqVariantCopyBasis Source snapshot when copyFromLocale is set (defaults to working_copy)
+type CreateFaqVariantCopyBasis string
 
 // CreateOrganizationApiToken defines model for CreateOrganizationApiToken.
 type CreateOrganizationApiToken struct {
@@ -8284,6 +8524,61 @@ type DefaultRuntimeRequiredProblemTitle string
 // DefaultRuntimeRequiredProblemType defines model for DefaultRuntimeRequiredProblem.Type.
 type DefaultRuntimeRequiredProblemType string
 
+// DeleteApiDefinitionRequest defines model for DeleteApiDefinitionRequest.
+type DeleteApiDefinitionRequest struct {
+	Force *bool `json:"force,omitempty"`
+}
+
+// DeleteApiDefinitionResult defines model for DeleteApiDefinitionResult.
+type DeleteApiDefinitionResult struct {
+	ApiDefinitionId Id        `json:"apiDefinitionId"`
+	DeletedAt       time.Time `json:"deletedAt"`
+	UnboundSiteIds  []Id      `json:"unboundSiteIds"`
+}
+
+// DeleteDocumentRequest defines model for DeleteDocumentRequest.
+type DeleteDocumentRequest struct {
+	ChildrenStrategy *ChildrenDeletionStrategy `json:"childrenStrategy,omitempty"`
+	Force            *bool                     `json:"force,omitempty"`
+}
+
+// DeleteDocumentResult defines model for DeleteDocumentResult.
+type DeleteDocumentResult struct {
+	DeletedAt          time.Time `json:"deletedAt"`
+	DocumentId         Id        `json:"documentId"`
+	PromotedChildCount int       `json:"promotedChildCount"`
+	TrashedCount       int       `json:"trashedCount"`
+	UnboundSiteIds     []Id      `json:"unboundSiteIds"`
+}
+
+// DeleteFaqResult defines model for DeleteFaqResult.
+type DeleteFaqResult struct {
+	DeletedAt time.Time `json:"deletedAt"`
+	FaqId     Id        `json:"faqId"`
+}
+
+// DeletedDocumentVariantSummary defines model for DeletedDocumentVariantSummary.
+type DeletedDocumentVariantSummary struct {
+	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+	Title  Name   `json:"title"`
+}
+
+// DeletedFaqVariantSummary defines model for DeletedFaqVariantSummary.
+type DeletedFaqVariantSummary struct {
+	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale `json:"locale"`
+	Question Name   `json:"question"`
+}
+
 // Document Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale.
 type Document struct {
 	// AncestorPath Visible ancestor nodes ordered from Space root down to parentNodeId
@@ -8291,7 +8586,10 @@ type Document struct {
 
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
-	DocumentId    Id                   `json:"documentId"`
+
+	// DeletedVariants Soft-deleted locale variants available for restore/purge while the Document remains active
+	DeletedVariants *[]DeletedDocumentVariantSummary `json:"deletedVariants,omitempty"`
+	DocumentId      Id                               `json:"documentId"`
 
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
@@ -8303,9 +8601,15 @@ type Document struct {
 	Position  int `json:"position"`
 	ProjectId Id  `json:"projectId"`
 
+	// RestoredParentNodeId Present on restoreDocument responses when the Document had to be placed at Space root because its original parent was absent/trashed
+	RestoredParentNodeId nullable.Nullable[NullableId] `json:"restoredParentNodeId,omitempty"`
+
 	// Slug Readable identity-level route segment, unique per entity kind within a Space.
-	Slug    *ContentSlug `json:"slug,omitempty"`
-	SpaceId Id           `json:"spaceId"`
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// SlugReallocated Present and true on restoreDocument responses when the Document's previous slug had been claimed while in trash and was reallocated
+	SlugReallocated *bool `json:"slugReallocated,omitempty"`
+	SpaceId         Id    `json:"spaceId"`
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
@@ -8333,6 +8637,18 @@ type DocumentConflictTitle string
 
 // DocumentConflictType defines model for DocumentConflict.Type.
 type DocumentConflictType string
+
+// DocumentDeletePreflight defines model for DocumentDeletePreflight.
+type DocumentDeletePreflight struct {
+	ActiveSiteBindings                 []SiteDeletionBinding    `json:"activeSiteBindings"`
+	CanForceUnbindSites                bool                     `json:"canForceUnbindSites"`
+	ChildrenStrategy                   ChildrenDeletionStrategy `json:"childrenStrategy"`
+	DescendantCount                    int                      `json:"descendantCount"`
+	DirectChildCount                   int                      `json:"directChildCount"`
+	DocumentId                         Id                       `json:"documentId"`
+	HasHiddenOrUnauthorizedDescendants bool                     `json:"hasHiddenOrUnauthorizedDescendants"`
+	ReferencingDocumentCount           int                      `json:"referencingDocumentCount"`
+}
 
 // DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
 type DocumentGovernance struct {
@@ -8560,6 +8876,27 @@ type EffectivePermissionSourceKind string
 // EffectivePermissionSourceScope defines model for EffectivePermissionSource.Scope.
 type EffectivePermissionSourceScope string
 
+// EmptyProjectApiDefinitionTrashResult defines model for EmptyProjectApiDefinitionTrashResult.
+type EmptyProjectApiDefinitionTrashResult struct {
+	ProjectId   Id  `json:"projectId"`
+	PurgedCount int `json:"purgedCount"`
+}
+
+// EmptyProjectFaqTrashResult defines model for EmptyProjectFaqTrashResult.
+type EmptyProjectFaqTrashResult struct {
+	ProjectId      Id  `json:"projectId"`
+	PurgedFaqs     int `json:"purgedFaqs"`
+	PurgedVariants int `json:"purgedVariants"`
+}
+
+// EmptySpaceTrashResult defines model for EmptySpaceTrashResult.
+type EmptySpaceTrashResult struct {
+	PurgedDocuments int `json:"purgedDocuments"`
+	PurgedVariants  int `json:"purgedVariants"`
+	SkippedCount    int `json:"skippedCount"`
+	SpaceId         Id  `json:"spaceId"`
+}
+
 // EntrypointConflictProblem defines model for EntrypointConflictProblem.
 type EntrypointConflictProblem struct {
 	Code    EntrypointConflictProblemCode   `json:"code"`
@@ -8693,9 +9030,12 @@ type Faq struct {
 
 	// Categories Active ordinary category memberships in (sortOrder, name, categoryId) order. Additive optional field; zero items is the explicit uncategorized state and never a Primary category.
 	Categories *[]FaqCategorySummary `json:"categories,omitempty"`
-	FaqId      Id                    `json:"faqId"`
-	Locales    []Locale              `json:"locales"`
-	ProjectId  Id                    `json:"projectId"`
+
+	// DeletedVariants Soft-deleted locale variants available for restore/purge while the FAQ remains active.
+	DeletedVariants *[]DeletedFaqVariantSummary `json:"deletedVariants,omitempty"`
+	FaqId           Id                          `json:"faqId"`
+	Locales         []Locale                    `json:"locales"`
+	ProjectId       Id                          `json:"projectId"`
 
 	// Variants Additive optional read-only per-Locale editorial summary in Locale order (same identity, never a duplicate FAQ). Each entry mirrors the per-Locale WorkingCopy question and editorial pointers; consumers must not infer a published, indexed or site-usage state from it.
 	Variants *[]FaqVariantSummary `json:"variants,omitempty"`
@@ -9762,6 +10102,27 @@ type KeyReusedProblemTitle string
 // KeyReusedProblemType defines model for KeyReusedProblem.Type.
 type KeyReusedProblemType string
 
+// LastActiveVariantProblem defines model for LastActiveVariantProblem.
+type LastActiveVariantProblem struct {
+	Code    LastActiveVariantProblemCode   `json:"code"`
+	Status  LastActiveVariantProblemStatus `json:"status"`
+	Title   LastActiveVariantProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    LastActiveVariantProblemType   `json:"type"`
+}
+
+// LastActiveVariantProblemCode defines model for LastActiveVariantProblem.Code.
+type LastActiveVariantProblemCode string
+
+// LastActiveVariantProblemStatus defines model for LastActiveVariantProblem.Status.
+type LastActiveVariantProblemStatus int
+
+// LastActiveVariantProblemTitle defines model for LastActiveVariantProblem.Title.
+type LastActiveVariantProblemTitle string
+
+// LastActiveVariantProblemType defines model for LastActiveVariantProblem.Type.
+type LastActiveVariantProblemType string
+
 // LastAdministratorProblem defines model for LastAdministratorProblem.
 type LastAdministratorProblem struct {
 	Code    LastAdministratorProblemCode   `json:"code"`
@@ -9895,11 +10256,13 @@ type NavigationUnusableReason string
 
 // NodeInUseProblem defines model for NodeInUseProblem.
 type NodeInUseProblem struct {
-	Code    NodeInUseProblemCode   `json:"code"`
-	Status  NodeInUseProblemStatus `json:"status"`
-	Title   NodeInUseProblemTitle  `json:"title"`
-	TraceId Id                     `json:"traceId"`
-	Type    NodeInUseProblemType   `json:"type"`
+	// Bindings Active Site references blocking non-forced deletion
+	Bindings *[]SiteDeletionBinding `json:"bindings,omitempty"`
+	Code     NodeInUseProblemCode   `json:"code"`
+	Status   NodeInUseProblemStatus `json:"status"`
+	Title    NodeInUseProblemTitle  `json:"title"`
+	TraceId  Id                     `json:"traceId"`
+	Type     NodeInUseProblemType   `json:"type"`
 }
 
 // NodeInUseProblemCode defines model for NodeInUseProblem.Code.
@@ -9934,6 +10297,27 @@ type NotFoundProblemTitle string
 
 // NotFoundProblemType defines model for NotFoundProblem.Type.
 type NotFoundProblemType string
+
+// NotInTrashProblem defines model for NotInTrashProblem.
+type NotInTrashProblem struct {
+	Code    NotInTrashProblemCode   `json:"code"`
+	Status  NotInTrashProblemStatus `json:"status"`
+	Title   NotInTrashProblemTitle  `json:"title"`
+	TraceId Id                      `json:"traceId"`
+	Type    NotInTrashProblemType   `json:"type"`
+}
+
+// NotInTrashProblemCode defines model for NotInTrashProblem.Code.
+type NotInTrashProblemCode string
+
+// NotInTrashProblemStatus defines model for NotInTrashProblem.Status.
+type NotInTrashProblemStatus int
+
+// NotInTrashProblemTitle defines model for NotInTrashProblem.Title.
+type NotInTrashProblemTitle string
+
+// NotInTrashProblemType defines model for NotInTrashProblem.Type.
+type NotInTrashProblemType string
 
 // NullableBusinessDate defines model for NullableBusinessDate.
 type NullableBusinessDate = BusinessDate
@@ -10285,6 +10669,19 @@ type ProjectAiSettings struct {
 type ProjectAnalytics struct {
 	Report nullable.Nullable[AnalyticsSiteReport] `json:"report"`
 	Sites  []AnalyticsSiteOption                  `json:"sites"`
+}
+
+// ProjectApiDefinitionTrashList defines model for ProjectApiDefinitionTrashList.
+type ProjectApiDefinitionTrashList struct {
+	Items     []TrashedApiDefinitionItem `json:"items"`
+	ProjectId Id                         `json:"projectId"`
+}
+
+// ProjectFaqTrashList defines model for ProjectFaqTrashList.
+type ProjectFaqTrashList struct {
+	Faqs      []TrashedFaqItem        `json:"faqs"`
+	ProjectId Id                      `json:"projectId"`
+	Variants  []TrashedFaqVariantItem `json:"variants"`
 }
 
 // ProjectGovernance Project-level governance dashboard. summary is the complete visible denominator and is filter-independent; total is the complete number of Documents matching the current filters, while items is the requested page. evaluatedOn is the UTC calendar date used for the two date markers.
@@ -10996,6 +11393,11 @@ type ResourcePreconditionProblemTitle string
 // ResourcePreconditionProblemType defines model for ResourcePreconditionProblem.Type.
 type ResourcePreconditionProblemType string
 
+// RestoreDocumentRequest defines model for RestoreDocumentRequest.
+type RestoreDocumentRequest struct {
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+}
+
 // RestoreSiteEntrypoint Empty request object; the path identifies the Site and entrypoint. `custom_domain` and `external` rows always return to the unverified state, so no client-supplied field can skip re-verification.
 type RestoreSiteEntrypoint = map[string]interface{}
 
@@ -11327,6 +11729,20 @@ type SiteDeactivation struct {
 	Reason                   string                        `json:"reason"`
 	SiteId                   Id                            `json:"siteId"`
 }
+
+// SiteDeletionBinding defines model for SiteDeletionBinding.
+type SiteDeletionBinding struct {
+	BindingKind SiteDeletionBindingKind       `json:"bindingKind"`
+	CanUnbind   bool                          `json:"canUnbind"`
+	DocumentId  nullable.Nullable[NullableId] `json:"documentId,omitempty"`
+	NodeId      nullable.Nullable[NullableId] `json:"nodeId,omitempty"`
+	Route       nullable.Nullable[string]     `json:"route,omitempty"`
+	SiteId      Id                            `json:"siteId"`
+	SiteName    Name                          `json:"siteName"`
+}
+
+// SiteDeletionBindingKind defines model for SiteDeletionBindingKind.
+type SiteDeletionBindingKind string
 
 // SiteDraft defines model for SiteDraft.
 type SiteDraft struct {
@@ -11981,6 +12397,14 @@ type SpaceOwnerCandidateList struct {
 // SpaceSlug Project-unique immutable identifier, independent of management and reader URLs
 type SpaceSlug = string
 
+// SpaceTrashList defines model for SpaceTrashList.
+type SpaceTrashList struct {
+	Documents []TrashedDocumentItem        `json:"documents"`
+	ProjectId Id                           `json:"projectId"`
+	SpaceId   Id                           `json:"spaceId"`
+	Variants  []TrashedDocumentVariantItem `json:"variants"`
+}
+
 // SpaceTreeNode Permission-masked node entry returned by GET /spaces/{spaceId}/tree. Carries strong ETag for If-Match operations and optional locale-projected summary metadata for document nodes.
 type SpaceTreeNode struct {
 	DisplayTitle           nullable.Nullable[Name]           `json:"displayTitle"`
@@ -12192,6 +12616,88 @@ type TranslateDocumentVariantRequest struct {
 	TargetLocale Locale `json:"targetLocale"`
 }
 
+// TrashedApiDefinitionItem defines model for TrashedApiDefinitionItem.
+type TrashedApiDefinitionItem struct {
+	ApiDefinitionId Id `json:"apiDefinitionId"`
+
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext                 `json:"authorization"`
+	DeletedAt     time.Time                            `json:"deletedAt"`
+	DeletedBy     Id                                   `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string]            `json:"deletedByName,omitempty"`
+	Etag          StrongETag                           `json:"etag"`
+	Lifecycle     ApiDefinitionLifecycle               `json:"lifecycle"`
+	Name          Name                                 `json:"name"`
+	ProjectId     Id                                   `json:"projectId"`
+	RevisionCount int                                  `json:"revisionCount"`
+	Slug          nullable.Nullable[ApiDefinitionSlug] `json:"slug"`
+}
+
+// TrashedDocumentItem defines model for TrashedDocumentItem.
+type TrashedDocumentItem struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization           AuthorizationContext           `json:"authorization"`
+	DeletedAt               time.Time                      `json:"deletedAt"`
+	DeletedBy               Id                             `json:"deletedBy"`
+	DeletedByName           nullable.Nullable[string]      `json:"deletedByName,omitempty"`
+	DeletedFromParentNodeId nullable.Nullable[NullableId]  `json:"deletedFromParentNodeId"`
+	DocumentId              Id                             `json:"documentId"`
+	Etag                    StrongETag                     `json:"etag"`
+	Locales                 []Locale                       `json:"locales"`
+	ParentNodeId            nullable.Nullable[NullableId]  `json:"parentNodeId"`
+	ProjectId               Id                             `json:"projectId"`
+	Slug                    nullable.Nullable[ContentSlug] `json:"slug"`
+	SpaceId                 Id                             `json:"spaceId"`
+	Title                   Name                           `json:"title"`
+	VariantCount            int                            `json:"variantCount"`
+}
+
+// TrashedDocumentVariantItem defines model for TrashedDocumentVariantItem.
+type TrashedDocumentVariantItem struct {
+	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+	DocumentId    Id                        `json:"documentId"`
+	DocumentTitle Name                      `json:"documentTitle"`
+	Etag          StrongETag                `json:"etag"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale    Locale `json:"locale"`
+	ProjectId Id     `json:"projectId"`
+	SpaceId   Id     `json:"spaceId"`
+	Title     Name   `json:"title"`
+}
+
+// TrashedFaqItem defines model for TrashedFaqItem.
+type TrashedFaqItem struct {
+	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
+	Authorization AuthorizationContext      `json:"authorization"`
+	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+	Etag          StrongETag                `json:"etag"`
+	FaqId         Id                        `json:"faqId"`
+	LocaleCount   int                       `json:"localeCount"`
+	Locales       []Locale                  `json:"locales"`
+	ProjectId     Id                        `json:"projectId"`
+	Question      Name                      `json:"question"`
+}
+
+// TrashedFaqVariantItem defines model for TrashedFaqVariantItem.
+type TrashedFaqVariantItem struct {
+	DeletedAt     time.Time                 `json:"deletedAt"`
+	DeletedBy     Id                        `json:"deletedBy"`
+	DeletedByName nullable.Nullable[string] `json:"deletedByName,omitempty"`
+	Etag          StrongETag                `json:"etag"`
+	FaqId         Id                        `json:"faqId"`
+	FaqQuestion   Name                      `json:"faqQuestion"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale    Locale `json:"locale"`
+	ProjectId Id     `json:"projectId"`
+	Question  Name   `json:"question"`
+}
+
 // UnauthenticatedProblem defines model for UnauthenticatedProblem.
 type UnauthenticatedProblem struct {
 	Code    UnauthenticatedProblemCode   `json:"code"`
@@ -12397,6 +12903,9 @@ type WorkingCopy struct {
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
+// ApiDefinitionId defines model for ApiDefinitionId.
+type ApiDefinitionId = Id
+
 // ApiTokenId defines model for ApiTokenId.
 type ApiTokenId = Id
 
@@ -12415,6 +12924,9 @@ type DocumentId = Id
 // EntrypointId defines model for EntrypointId.
 type EntrypointId = Id
 
+// FaqId defines model for FaqId.
+type FaqId = Id
+
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
@@ -12432,6 +12944,9 @@ type JobId = Id
 
 // Limit defines model for Limit.
 type Limit = int
+
+// LocalePath BCP47 shape only; producer normalizes casing, not an IANA registry validator
+type LocalePath = Locale
 
 // NodeId defines model for NodeId.
 type NodeId = Id
@@ -12583,6 +13098,12 @@ type ApplyAiJobParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// DeleteApiDefinitionParams defines parameters for DeleteApiDefinition.
+type DeleteApiDefinitionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteApiDefinition.
 type DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
@@ -12602,6 +13123,28 @@ type ArchiveApiDefinitionParams struct {
 
 // ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for ArchiveApiDefinition.
 type ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// PurgeApiDefinitionParams defines parameters for PurgeApiDefinition.
+type PurgeApiDefinitionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for PurgeApiDefinition.
+type PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// RestoreApiDefinitionParams defines parameters for RestoreApiDefinition.
+type RestoreApiDefinitionParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody defines parameters for RestoreApiDefinition.
+type RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
@@ -12666,6 +13209,17 @@ type StartOidcLoginParams struct {
 	ReturnTo *AbsoluteUrl `form:"returnTo,omitempty" json:"returnTo,omitempty"`
 }
 
+// DeleteDocumentParams defines parameters for DeleteDocument.
+type DeleteDocumentParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DeleteDocument409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteDocument.
+type DeleteDocument409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // GetDocumentParams defines parameters for GetDocument.
 type GetDocumentParams struct {
 	// ProjectId Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target.
@@ -12676,6 +13230,11 @@ type GetDocumentParams struct {
 type TranslateDocumentVariantParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetDocumentDeletePreflightParams defines parameters for GetDocumentDeletePreflight.
+type GetDocumentDeletePreflightParams struct {
+	ChildrenStrategy *ChildrenDeletionStrategy `form:"childrenStrategy,omitempty" json:"childrenStrategy,omitempty"`
 }
 
 // GetWorkingCopyParams defines parameters for GetWorkingCopy.
@@ -12728,6 +13287,28 @@ type UpdateDocumentGovernanceParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// PurgeDocumentParams defines parameters for PurgeDocument.
+type PurgeDocumentParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PurgeDocument409ApplicationProblemPlusJSONResponseBody defines parameters for PurgeDocument.
+type PurgeDocument409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// RestoreDocumentParams defines parameters for RestoreDocument.
+type RestoreDocumentParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreDocument409ApplicationProblemPlusJSONResponseBody defines parameters for RestoreDocument.
+type RestoreDocument409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -12754,6 +13335,39 @@ type CreateDocumentVariantParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// DeleteDocumentVariantParams defines parameters for DeleteDocumentVariant.
+type DeleteDocumentVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteDocumentVariant.
+type DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// PurgeDocumentVariantParams defines parameters for PurgeDocumentVariant.
+type PurgeDocumentVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody defines parameters for PurgeDocumentVariant.
+type PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// RestoreDocumentVariantParams defines parameters for RestoreDocumentVariant.
+type RestoreDocumentVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody defines parameters for RestoreDocumentVariant.
+type RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // UpdateFaqCategoryParams defines parameters for UpdateFaqCategory.
 type UpdateFaqCategoryParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -12768,6 +13382,17 @@ type ArchiveFaqCategoryParams struct {
 
 // ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody defines parameters for ArchiveFaqCategory.
 type ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// DeleteFaqParams defines parameters for DeleteFaq.
+type DeleteFaqParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DeleteFaq409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteFaq.
+type DeleteFaq409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
@@ -12849,11 +13474,33 @@ type CreateFaqLocale409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// PurgeFaqParams defines parameters for PurgeFaq.
+type PurgeFaqParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PurgeFaq409ApplicationProblemPlusJSONResponseBody defines parameters for PurgeFaq.
+type PurgeFaq409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
 // GetFaqRelatedDocumentsParams defines parameters for GetFaqRelatedDocuments.
 type GetFaqRelatedDocumentsParams struct {
 	// Locale Exact Locale variant; never silently fall back to a different variant
 	Locale   Locale          `form:"locale" json:"locale"`
 	Revision *RevisionNumber `form:"revision,omitempty" json:"revision,omitempty"`
+}
+
+// RestoreFaqParams defines parameters for RestoreFaq.
+type RestoreFaqParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreFaq409ApplicationProblemPlusJSONResponseBody defines parameters for RestoreFaq.
+type RestoreFaq409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
 }
 
 // ListFaqRevisionsParams defines parameters for ListFaqRevisions.
@@ -12878,6 +13525,45 @@ type CreateFaqRevisionParams struct {
 
 // CreateFaqRevision409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqRevision.
 type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// CreateFaqVariantParams defines parameters for CreateFaqVariant.
+type CreateFaqVariantParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteFaqVariantParams defines parameters for DeleteFaqVariant.
+type DeleteFaqVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody defines parameters for DeleteFaqVariant.
+type DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// PurgeFaqVariantParams defines parameters for PurgeFaqVariant.
+type PurgeFaqVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody defines parameters for PurgeFaqVariant.
+type PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody struct {
+	union json.RawMessage
+}
+
+// RestoreFaqVariantParams defines parameters for RestoreFaqVariant.
+type RestoreFaqVariantParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody defines parameters for RestoreFaqVariant.
+type RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
@@ -13679,8 +14365,14 @@ type ReplaceTeamMembersParams struct {
 // ApplyAiJobJSONRequestBody defines body for ApplyAiJob for application/json ContentType.
 type ApplyAiJobJSONRequestBody = ApplyAiJobRequest
 
+// DeleteApiDefinitionJSONRequestBody defines body for DeleteApiDefinition for application/json ContentType.
+type DeleteApiDefinitionJSONRequestBody = DeleteApiDefinitionRequest
+
 // UpdateApiDefinitionJSONRequestBody defines body for UpdateApiDefinition for application/json ContentType.
 type UpdateApiDefinitionJSONRequestBody = UpdateApiDefinition
+
+// PurgeApiDefinitionJSONRequestBody defines body for PurgeApiDefinition for application/json ContentType.
+type PurgeApiDefinitionJSONRequestBody = ConfirmTrashActionRequest
 
 // ImportApiDefinitionRevisionJSONRequestBody defines body for ImportApiDefinitionRevision for application/json ContentType.
 type ImportApiDefinitionRevisionJSONRequestBody = ImportApiDefinitionRevision
@@ -13709,6 +14401,9 @@ type ChangeAuthPasswordJSONRequestBody = ChangePasswordRequest
 // SwitchAuthOrganizationJSONRequestBody defines body for SwitchAuthOrganization for application/json ContentType.
 type SwitchAuthOrganizationJSONRequestBody = SwitchAuthOrganizationRequest
 
+// DeleteDocumentJSONRequestBody defines body for DeleteDocument for application/json ContentType.
+type DeleteDocumentJSONRequestBody = DeleteDocumentRequest
+
 // TranslateDocumentVariantJSONRequestBody defines body for TranslateDocumentVariant for application/json ContentType.
 type TranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
 
@@ -13727,11 +14422,20 @@ type ApplyEditorialActionJSONRequestBody = EditorialAction
 // UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
 type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
 
+// PurgeDocumentJSONRequestBody defines body for PurgeDocument for application/json ContentType.
+type PurgeDocumentJSONRequestBody = ConfirmTrashActionRequest
+
+// RestoreDocumentJSONRequestBody defines body for RestoreDocument for application/json ContentType.
+type RestoreDocumentJSONRequestBody = RestoreDocumentRequest
+
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
 
 // CreateDocumentVariantJSONRequestBody defines body for CreateDocumentVariant for application/json ContentType.
 type CreateDocumentVariantJSONRequestBody = CreateDocumentVariant
+
+// PurgeDocumentVariantJSONRequestBody defines body for PurgeDocumentVariant for application/json ContentType.
+type PurgeDocumentVariantJSONRequestBody = ConfirmTrashActionRequest
 
 // UpdateFaqCategoryJSONRequestBody defines body for UpdateFaqCategory for application/json ContentType.
 type UpdateFaqCategoryJSONRequestBody = UpdateFaqCategory
@@ -13748,8 +14452,17 @@ type ApplyFaqEditorialActionJSONRequestBody = EditorialAction
 // CreateFaqLocaleJSONRequestBody defines body for CreateFaqLocale for application/json ContentType.
 type CreateFaqLocaleJSONRequestBody = CreateFaqLocale
 
+// PurgeFaqJSONRequestBody defines body for PurgeFaq for application/json ContentType.
+type PurgeFaqJSONRequestBody = ConfirmTrashActionRequest
+
 // CreateFaqRevisionJSONRequestBody defines body for CreateFaqRevision for application/json ContentType.
 type CreateFaqRevisionJSONRequestBody = CreateRevision
+
+// CreateFaqVariantJSONRequestBody defines body for CreateFaqVariant for application/json ContentType.
+type CreateFaqVariantJSONRequestBody = CreateFaqVariant
+
+// PurgeFaqVariantJSONRequestBody defines body for PurgeFaqVariant for application/json ContentType.
+type PurgeFaqVariantJSONRequestBody = ConfirmTrashActionRequest
 
 // UpdateOrganizationProfileJSONRequestBody defines body for UpdateOrganizationProfile for application/json ContentType.
 type UpdateOrganizationProfileJSONRequestBody = UpdateOrganizationProfile
@@ -13802,6 +14515,9 @@ type ReplaceProjectAiSettingsJSONRequestBody = ReplaceProjectAiSettings
 // CreateApiDefinitionJSONRequestBody defines body for CreateApiDefinition for application/json ContentType.
 type CreateApiDefinitionJSONRequestBody = CreateApiDefinition
 
+// EmptyProjectApiDefinitionTrashJSONRequestBody defines body for EmptyProjectApiDefinitionTrash for application/json ContentType.
+type EmptyProjectApiDefinitionTrashJSONRequestBody = ConfirmTrashActionRequest
+
 // ActOnAssetCleanupJSONRequestBody defines body for ActOnAssetCleanup for application/json ContentType.
 type ActOnAssetCleanupJSONRequestBody = AssetCleanupCommand
 
@@ -13819,6 +14535,9 @@ type CreateFaqCategoryJSONRequestBody = CreateFaqCategory
 
 // CreateFaqJSONRequestBody defines body for CreateFaq for application/json ContentType.
 type CreateFaqJSONRequestBody = CreateFaq
+
+// EmptyProjectFaqTrashJSONRequestBody defines body for EmptyProjectFaqTrash for application/json ContentType.
+type EmptyProjectFaqTrashJSONRequestBody = ConfirmTrashActionRequest
 
 // UpdatePermissionsJSONRequestBody defines body for UpdatePermissions for application/json ContentType.
 type UpdatePermissionsJSONRequestBody = PermissionUpdate
@@ -13927,6 +14646,9 @@ type CreateSpaceFolderJSONRequestBody = CreateSpaceFolder
 
 // UpdateSpaceNodeJSONRequestBody defines body for UpdateSpaceNode for application/json ContentType.
 type UpdateSpaceNodeJSONRequestBody = UpdateSpaceNode
+
+// EmptySpaceTrashJSONRequestBody defines body for EmptySpaceTrash for application/json ContentType.
+type EmptySpaceTrashJSONRequestBody = ConfirmTrashActionRequest
 
 // UpdateTeamJSONRequestBody defines body for UpdateTeam for application/json ContentType.
 type UpdateTeamJSONRequestBody = UpdateTeam
@@ -17605,22 +18327,48 @@ func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeArch
 	return err
 }
 
-// AsApiDefinitionHasRevisionsProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a ApiDefinitionHasRevisionsProblem
-func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsApiDefinitionHasRevisionsProblem() (ApiDefinitionHasRevisionsProblem, error) {
-	var body ApiDefinitionHasRevisionsProblem
+// AsNodeInUseProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a NodeInUseProblem
+func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsNodeInUseProblem() (NodeInUseProblem, error) {
+	var body NodeInUseProblem
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromApiDefinitionHasRevisionsProblem overwrites any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided ApiDefinitionHasRevisionsProblem
-func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) FromApiDefinitionHasRevisionsProblem(v ApiDefinitionHasRevisionsProblem) error {
+// FromNodeInUseProblem overwrites any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided NodeInUseProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) FromNodeInUseProblem(v NodeInUseProblem) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeApiDefinitionHasRevisionsProblem performs a merge with any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided ApiDefinitionHasRevisionsProblem
-func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeApiDefinitionHasRevisionsProblem(v ApiDefinitionHasRevisionsProblem) error {
+// MergeNodeInUseProblem performs a merge with any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided NodeInUseProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAlreadyInTrashProblem returns the union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as a AlreadyInTrashProblem
+func (t DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) AsAlreadyInTrashProblem() (AlreadyInTrashProblem, error) {
+	var body AlreadyInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAlreadyInTrashProblem overwrites any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided AlreadyInTrashProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) FromAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAlreadyInTrashProblem performs a merge with any union data inside the DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided AlreadyInTrashProblem
+func (t *DeleteApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -17699,6 +18447,130 @@ func (t ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody) MarshalJS
 }
 
 func (t *ArchiveApiDefinition409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -17827,6 +18699,94 @@ func (t *ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody) U
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteDocument409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNodeInUseProblem returns the union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as a NodeInUseProblem
+func (t DeleteDocument409ApplicationProblemPlusJSONResponseBody) AsNodeInUseProblem() (NodeInUseProblem, error) {
+	var body NodeInUseProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNodeInUseProblem overwrites any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as the provided NodeInUseProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) FromNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNodeInUseProblem performs a merge with any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody, using the provided NodeInUseProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) MergeNodeInUseProblem(v NodeInUseProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAlreadyInTrashProblem returns the union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as a AlreadyInTrashProblem
+func (t DeleteDocument409ApplicationProblemPlusJSONResponseBody) AsAlreadyInTrashProblem() (AlreadyInTrashProblem, error) {
+	var body AlreadyInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAlreadyInTrashProblem overwrites any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody as the provided AlreadyInTrashProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) FromAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAlreadyInTrashProblem performs a merge with any union data inside the DeleteDocument409ApplicationProblemPlusJSONResponseBody, using the provided AlreadyInTrashProblem
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) MergeAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteDocument409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteDocument409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -17941,6 +18901,342 @@ func (t *ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody) Unmarsha
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t PurgeDocument409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *PurgeDocument409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *PurgeDocument409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t PurgeDocument409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *PurgeDocument409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the PurgeDocument409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *PurgeDocument409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PurgeDocument409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PurgeDocument409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t RestoreDocument409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *RestoreDocument409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *RestoreDocument409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t RestoreDocument409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *RestoreDocument409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the RestoreDocument409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *RestoreDocument409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RestoreDocument409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RestoreDocument409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLastActiveVariantProblem returns the union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as a LastActiveVariantProblem
+func (t DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsLastActiveVariantProblem() (LastActiveVariantProblem, error) {
+	var body LastActiveVariantProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLastActiveVariantProblem overwrites any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided LastActiveVariantProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromLastActiveVariantProblem(v LastActiveVariantProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLastActiveVariantProblem performs a merge with any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided LastActiveVariantProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeLastActiveVariantProblem(v LastActiveVariantProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAlreadyInTrashProblem returns the union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as a AlreadyInTrashProblem
+func (t DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsAlreadyInTrashProblem() (AlreadyInTrashProblem, error) {
+	var body AlreadyInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAlreadyInTrashProblem overwrites any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided AlreadyInTrashProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAlreadyInTrashProblem performs a merge with any union data inside the DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided AlreadyInTrashProblem
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
 func (t ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -17999,6 +19295,68 @@ func (t ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody) MarshalJSON
 }
 
 func (t *ArchiveFaqCategory409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteFaq409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteFaq409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteFaq409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAlreadyInTrashProblem returns the union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody as a AlreadyInTrashProblem
+func (t DeleteFaq409ApplicationProblemPlusJSONResponseBody) AsAlreadyInTrashProblem() (AlreadyInTrashProblem, error) {
+	var body AlreadyInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAlreadyInTrashProblem overwrites any union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody as the provided AlreadyInTrashProblem
+func (t *DeleteFaq409ApplicationProblemPlusJSONResponseBody) FromAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAlreadyInTrashProblem performs a merge with any union data inside the DeleteFaq409ApplicationProblemPlusJSONResponseBody, using the provided AlreadyInTrashProblem
+func (t *DeleteFaq409ApplicationProblemPlusJSONResponseBody) MergeAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteFaq409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteFaq409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -18687,6 +20045,130 @@ func (t *CreateFaqLocale409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t PurgeFaq409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *PurgeFaq409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *PurgeFaq409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t PurgeFaq409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *PurgeFaq409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the PurgeFaq409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *PurgeFaq409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PurgeFaq409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PurgeFaq409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t RestoreFaq409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *RestoreFaq409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *RestoreFaq409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t RestoreFaq409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *RestoreFaq409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the RestoreFaq409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *RestoreFaq409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RestoreFaq409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RestoreFaq409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsFaqConflict returns the union data inside the CreateFaqRevision409ApplicationProblemPlusJSONResponseBody as a FaqConflict
 func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) AsFaqConflict() (FaqConflict, error) {
 	var body FaqConflict
@@ -18823,6 +20305,218 @@ func (t CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) MarshalJSON(
 }
 
 func (t *CreateFaqRevision409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLastActiveVariantProblem returns the union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as a LastActiveVariantProblem
+func (t DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) AsLastActiveVariantProblem() (LastActiveVariantProblem, error) {
+	var body LastActiveVariantProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLastActiveVariantProblem overwrites any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided LastActiveVariantProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) FromLastActiveVariantProblem(v LastActiveVariantProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLastActiveVariantProblem performs a merge with any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided LastActiveVariantProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeLastActiveVariantProblem(v LastActiveVariantProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAlreadyInTrashProblem returns the union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as a AlreadyInTrashProblem
+func (t DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) AsAlreadyInTrashProblem() (AlreadyInTrashProblem, error) {
+	var body AlreadyInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAlreadyInTrashProblem overwrites any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided AlreadyInTrashProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) FromAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAlreadyInTrashProblem performs a merge with any union data inside the DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided AlreadyInTrashProblem
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeAlreadyInTrashProblem(v AlreadyInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody as a ArchivedProblem
+func (t RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided ArchivedProblem
+func (t *RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided ArchivedProblem
+func (t *RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNotInTrashProblem returns the union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody as a NotInTrashProblem
+func (t RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) AsNotInTrashProblem() (NotInTrashProblem, error) {
+	var body NotInTrashProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNotInTrashProblem overwrites any union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody as the provided NotInTrashProblem
+func (t *RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) FromNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNotInTrashProblem performs a merge with any union data inside the RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody, using the provided NotInTrashProblem
+func (t *RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) MergeNotInTrashProblem(v NotInTrashProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -19930,9 +21624,9 @@ type ServerInterface interface {
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(w http.ResponseWriter, r *http.Request, jobId JobId)
-	// DeleteApiDefinition deleteApiDefinition
+	// DeleteApiDefinition Move a Project-level API definition into Project API trash
 	// (DELETE /api-definitions/{apiDefinitionId})
-	DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
+	DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params DeleteApiDefinitionParams)
 	// GetApiDefinition getApiDefinition
 	// (GET /api-definitions/{apiDefinitionId})
 	GetApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id)
@@ -19942,6 +21636,15 @@ type ServerInterface interface {
 	// ArchiveApiDefinition archiveApiDefinition
 	// (POST /api-definitions/{apiDefinitionId}/archive)
 	ArchiveApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params ArchiveApiDefinitionParams)
+	// GetApiDefinitionDeletePreflight Inspect revisions, document apiRef soft references, and active Site bindings before deletion
+	// (GET /api-definitions/{apiDefinitionId}/delete-preflight)
+	GetApiDefinitionDeletePreflight(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId)
+	// PurgeApiDefinition Permanently purge a trashed API definition and its source revisions without disturbing published snapshots
+	// (DELETE /api-definitions/{apiDefinitionId}/purge)
+	PurgeApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params PurgeApiDefinitionParams)
+	// RestoreApiDefinition Restore a trashed API definition back to Project definitions (reallocating slug if taken)
+	// (POST /api-definitions/{apiDefinitionId}/restore)
+	RestoreApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params RestoreApiDefinitionParams)
 	// ListApiDefinitionRevisions listApiDefinitionRevisions
 	// (GET /api-definitions/{apiDefinitionId}/revisions)
 	ListApiDefinitionRevisions(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, params ListApiDefinitionRevisionsParams)
@@ -20014,6 +21717,9 @@ type ServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(w http.ResponseWriter, r *http.Request)
+	// DeleteDocument Move a Document (and optionally its descendants) into Space trash
+	// (DELETE /documents/{documentId})
+	DeleteDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DeleteDocumentParams)
 	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams)
@@ -20023,6 +21729,9 @@ type ServerInterface interface {
 	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
 	// (POST /documents/{documentId}/ai/translate-variant/stream)
 	StreamTranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
+	// (GET /documents/{documentId}/delete-preflight)
+	GetDocumentDeletePreflight(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentDeletePreflightParams)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetWorkingCopyParams)
@@ -20047,6 +21756,12 @@ type ServerInterface interface {
 	// GetDocumentHealth Evaluate current broken links and dependency health
 	// (GET /documents/{documentId}/health)
 	GetDocumentHealth(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// PurgeDocument Permanently purge a trashed Document and its immutable revisions
+	// (DELETE /documents/{documentId}/purge)
+	PurgeDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params PurgeDocumentParams)
+	// RestoreDocument Restore a trashed Document back into its Space tree
+	// (POST /documents/{documentId}/restore)
+	RestoreDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params RestoreDocumentParams)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListRevisionsParams)
@@ -20056,6 +21771,15 @@ type ServerInterface interface {
 	// CreateDocumentVariant Add a new Locale variant to an existing Document
 	// (POST /documents/{documentId}/variants)
 	CreateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentVariantParams)
+	// DeleteDocumentVariant Soft-delete one Locale variant of a Document (preserving at least one active variant)
+	// (DELETE /documents/{documentId}/variants/{locale})
+	DeleteDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params DeleteDocumentVariantParams)
+	// PurgeDocumentVariant Permanently purge a trashed Document Locale variant and its revisions
+	// (DELETE /documents/{documentId}/variants/{locale}/purge)
+	PurgeDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params PurgeDocumentVariantParams)
+	// RestoreDocumentVariant Restore a trashed Document Locale variant back to clean draft
+	// (POST /documents/{documentId}/variants/{locale}/restore)
+	RestoreDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params RestoreDocumentVariantParams)
 	// GetFaqCategory Read one Project FAQ category
 	// (GET /faq-categories/{categoryId})
 	GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id)
@@ -20065,6 +21789,9 @@ type ServerInterface interface {
 	// ArchiveFaqCategory Archive a Project FAQ category
 	// (POST /faq-categories/{categoryId}/archive)
 	ArchiveFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id, params ArchiveFaqCategoryParams)
+	// DeleteFaq Move an FAQ into Project FAQ trash
+	// (DELETE /faqs/{faqId})
+	DeleteFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params DeleteFaqParams)
 	// GetFaq getFaq
 	// (GET /faqs/{faqId})
 	GetFaq(w http.ResponseWriter, r *http.Request, faqId Id)
@@ -20089,15 +21816,33 @@ type ServerInterface interface {
 	// CreateFaqLocale createFaqLocale
 	// (POST /faqs/{faqId}/locales)
 	CreateFaqLocale(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqLocaleParams)
+	// PurgeFaq Permanently purge a trashed FAQ and its immutable revisions
+	// (DELETE /faqs/{faqId}/purge)
+	PurgeFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params PurgeFaqParams)
 	// GetFaqRelatedDocuments Resolve typed related Documents in an FAQ answer
 	// (GET /faqs/{faqId}/related-documents)
 	GetFaqRelatedDocuments(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqRelatedDocumentsParams)
+	// RestoreFaq Restore a trashed FAQ back to active Project FAQs
+	// (POST /faqs/{faqId}/restore)
+	RestoreFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params RestoreFaqParams)
 	// ListFaqRevisions listFaqRevisions
 	// (GET /faqs/{faqId}/revisions)
 	ListFaqRevisions(w http.ResponseWriter, r *http.Request, faqId Id, params ListFaqRevisionsParams)
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
+	// CreateFaqVariant Add a new Locale variant to an existing FAQ or reopen a trashed variant as draft
+	// (POST /faqs/{faqId}/variants)
+	CreateFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, params CreateFaqVariantParams)
+	// DeleteFaqVariant Soft-delete one Locale variant of an FAQ (preserving at least one active variant)
+	// (DELETE /faqs/{faqId}/variants/{locale})
+	DeleteFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params DeleteFaqVariantParams)
+	// PurgeFaqVariant Permanently purge a trashed FAQ Locale variant and its revisions
+	// (DELETE /faqs/{faqId}/variants/{locale}/purge)
+	PurgeFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params PurgeFaqVariantParams)
+	// RestoreFaqVariant Restore a trashed FAQ Locale variant back to clean draft
+	// (POST /faqs/{faqId}/variants/{locale}/restore)
+	RestoreFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params RestoreFaqVariantParams)
 	// ResolveRuntimeEntrypoint Internal read-only runtime routing resolution
 	// (GET /internal/runtime/resolve)
 	ResolveRuntimeEntrypoint(w http.ResponseWriter, r *http.Request, params ResolveRuntimeEntrypointParams)
@@ -20218,6 +21963,12 @@ type ServerInterface interface {
 	// CreateApiDefinition createApiDefinition
 	// (POST /projects/{projectId}/api-definitions)
 	CreateApiDefinition(w http.ResponseWriter, r *http.Request, projectId Id, params CreateApiDefinitionParams)
+	// ListProjectApiDefinitionTrash List trashed API definitions in a Project
+	// (GET /projects/{projectId}/api-definitions/trash)
+	ListProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// EmptyProjectApiDefinitionTrash Permanently purge all trashed API definitions in a Project
+	// (POST /projects/{projectId}/api-definitions/trash/empty)
+	EmptyProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ArchiveProject Archive the Project explicitly
 	// (POST /projects/{projectId}/archive)
 	ArchiveProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ArchiveProjectParams)
@@ -20266,6 +22017,12 @@ type ServerInterface interface {
 	// CreateFaq createFaq
 	// (POST /projects/{projectId}/faqs)
 	CreateFaq(w http.ResponseWriter, r *http.Request, projectId Id, params CreateFaqParams)
+	// ListProjectFaqTrash List trashed FAQs and deleted FAQ variants in a Project
+	// (GET /projects/{projectId}/faqs/trash)
+	ListProjectFaqTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// EmptyProjectFaqTrash Permanently purge all trashed FAQs and FAQ variants in a Project
+	// (POST /projects/{projectId}/faqs/trash/empty)
+	EmptyProjectFaqTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListProjectGovernance Read the project governance dashboard and filtered Document list
 	// (GET /projects/{projectId}/governance)
 	ListProjectGovernance(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectGovernanceParams)
@@ -20515,6 +22272,12 @@ type ServerInterface interface {
 	// UpdateSpaceNode Rename/re-slug a folder or move/reorder any Space tree node
 	// (PATCH /spaces/{spaceId}/nodes/{nodeId})
 	UpdateSpaceNode(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params UpdateSpaceNodeParams)
+	// ListSpaceTrash List trashed Documents and deleted Document variants in a Space
+	// (GET /spaces/{spaceId}/trash)
+	ListSpaceTrash(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
+	// EmptySpaceTrash Permanently purge all editable items in a Space trash
+	// (POST /spaces/{spaceId}/trash/empty)
+	EmptySpaceTrash(w http.ResponseWriter, r *http.Request, spaceId SpaceId)
 	// GetSpaceTree Read the unified Space tree (folders and documents) with permission masking
 	// (GET /spaces/{spaceId}/tree)
 	GetSpaceTree(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params GetSpaceTreeParams)
@@ -20651,7 +22414,7 @@ func (siw *ServerInterfaceWrapper) DeleteApiDefinition(w http.ResponseWriter, r 
 	_ = err
 
 	// ------------- Path parameter "apiDefinitionId" -------------
-	var apiDefinitionId Id
+	var apiDefinitionId ApiDefinitionId
 
 	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
 	if err != nil {
@@ -20659,8 +22422,36 @@ func (siw *ServerInterfaceWrapper) DeleteApiDefinition(w http.ResponseWriter, r 
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteApiDefinitionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteApiDefinition(w, r, apiDefinitionId)
+		siw.Handler.DeleteApiDefinition(w, r, apiDefinitionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20795,6 +22586,140 @@ func (siw *ServerInterfaceWrapper) ArchiveApiDefinition(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveApiDefinition(w, r, apiDefinitionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApiDefinitionDeletePreflight operation middleware
+func (siw *ServerInterfaceWrapper) GetApiDefinitionDeletePreflight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId ApiDefinitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApiDefinitionDeletePreflight(w, r, apiDefinitionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeApiDefinition operation middleware
+func (siw *ServerInterfaceWrapper) PurgeApiDefinition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId ApiDefinitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeApiDefinitionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeApiDefinition(w, r, apiDefinitionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreApiDefinition operation middleware
+func (siw *ServerInterfaceWrapper) RestoreApiDefinition(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId ApiDefinitionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreApiDefinitionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreApiDefinition(w, r, apiDefinitionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21604,6 +23529,60 @@ func (siw *ServerInterfaceWrapper) SwitchAuthOrganization(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocument(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDocument operation middleware
 func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Request) {
 
@@ -21717,6 +23696,48 @@ func (siw *ServerInterfaceWrapper) StreamTranslateDocumentVariant(w http.Respons
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StreamTranslateDocumentVariant(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentDeletePreflight operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentDeletePreflight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentDeletePreflightParams
+
+	// ------------- Optional query parameter "childrenStrategy" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "childrenStrategy", r.URL.Query(), &params.ChildrenStrategy, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "childrenStrategy"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "childrenStrategy", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentDeletePreflight(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22127,6 +24148,114 @@ func (siw *ServerInterfaceWrapper) GetDocumentHealth(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// PurgeDocument operation middleware
+func (siw *ServerInterfaceWrapper) PurgeDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeDocument(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDocument operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreDocumentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDocument(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRevisions operation middleware
 func (siw *ServerInterfaceWrapper) ListRevisions(w http.ResponseWriter, r *http.Request) {
 
@@ -22329,6 +24458,195 @@ func (siw *ServerInterfaceWrapper) CreateDocumentVariant(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocumentVariant(w, r, documentId, locale, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) PurgeDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeDocumentVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeDocumentVariant(w, r, documentId, locale, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) RestoreDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreDocumentVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreDocumentVariant(w, r, documentId, locale, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFaqCategory operation middleware
 func (siw *ServerInterfaceWrapper) GetFaqCategory(w http.ResponseWriter, r *http.Request) {
 
@@ -22454,6 +24772,60 @@ func (siw *ServerInterfaceWrapper) ArchiveFaqCategory(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveFaqCategory(w, r, categoryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteFaq operation middleware
+func (siw *ServerInterfaceWrapper) DeleteFaq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteFaqParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteFaq(w, r, faqId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22887,6 +25259,60 @@ func (siw *ServerInterfaceWrapper) CreateFaqLocale(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// PurgeFaq operation middleware
+func (siw *ServerInterfaceWrapper) PurgeFaq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeFaqParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeFaq(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFaqRelatedDocuments operation middleware
 func (siw *ServerInterfaceWrapper) GetFaqRelatedDocuments(w http.ResponseWriter, r *http.Request) {
 
@@ -22933,6 +25359,60 @@ func (siw *ServerInterfaceWrapper) GetFaqRelatedDocuments(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetFaqRelatedDocuments(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreFaq operation middleware
+func (siw *ServerInterfaceWrapper) RestoreFaq(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreFaqParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreFaq(w, r, faqId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23081,6 +25561,249 @@ func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateFaqRevision(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFaqVariant operation middleware
+func (siw *ServerInterfaceWrapper) CreateFaqVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFaqVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFaqVariant(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteFaqVariant operation middleware
+func (siw *ServerInterfaceWrapper) DeleteFaqVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteFaqVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteFaqVariant(w, r, faqId, locale, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PurgeFaqVariant operation middleware
+func (siw *ServerInterfaceWrapper) PurgeFaqVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PurgeFaqVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PurgeFaqVariant(w, r, faqId, locale, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreFaqVariant operation middleware
+func (siw *ServerInterfaceWrapper) RestoreFaqVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "faqId" -------------
+	var faqId FaqId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "faqId", r.PathValue("faqId"), &faqId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "faqId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale LocalePath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreFaqVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreFaqVariant(w, r, faqId, locale, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24975,6 +27698,58 @@ func (siw *ServerInterfaceWrapper) CreateApiDefinition(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectApiDefinitionTrash operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectApiDefinitionTrash(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EmptyProjectApiDefinitionTrash operation middleware
+func (siw *ServerInterfaceWrapper) EmptyProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EmptyProjectApiDefinitionTrash(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ArchiveProject operation middleware
 func (siw *ServerInterfaceWrapper) ArchiveProject(w http.ResponseWriter, r *http.Request) {
 
@@ -25926,6 +28701,58 @@ func (siw *ServerInterfaceWrapper) CreateFaq(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateFaq(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectFaqTrash operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectFaqTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectFaqTrash(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EmptyProjectFaqTrash operation middleware
+func (siw *ServerInterfaceWrapper) EmptyProjectFaqTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EmptyProjectFaqTrash(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30146,6 +32973,58 @@ func (siw *ServerInterfaceWrapper) UpdateSpaceNode(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListSpaceTrash operation middleware
+func (siw *ServerInterfaceWrapper) ListSpaceTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSpaceTrash(w, r, spaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EmptySpaceTrash operation middleware
+func (siw *ServerInterfaceWrapper) EmptySpaceTrash(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EmptySpaceTrash(w, r, spaceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSpaceTree operation middleware
 func (siw *ServerInterfaceWrapper) GetSpaceTree(w http.ResponseWriter, r *http.Request) {
 
@@ -30449,6 +33328,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.GetApiDefinition)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.UpdateApiDefinition)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/archive", wrapper.ArchiveApiDefinition)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/delete-preflight", wrapper.GetApiDefinitionDeletePreflight)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/purge", wrapper.PurgeApiDefinition)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/restore", wrapper.RestoreApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ListApiDefinitionRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ImportApiDefinitionRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/preflight", wrapper.PreflightApiDefinitionRevision)
@@ -30473,9 +33355,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/password", wrapper.ChangeAuthPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}", wrapper.DeleteDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant", wrapper.TranslateDocumentVariant)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant/stream", wrapper.StreamTranslateDocumentVariant)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/delete-preflight", wrapper.GetDocumentDeletePreflight)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
@@ -30484,12 +33368,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/purge", wrapper.PurgeDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/restore", wrapper.RestoreDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/variants", wrapper.CreateDocumentVariant)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/variants/{locale}", wrapper.DeleteDocumentVariant)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/variants/{locale}/purge", wrapper.PurgeDocumentVariant)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/variants/{locale}/restore", wrapper.RestoreDocumentVariant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.GetFaqCategory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.UpdateFaqCategory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faq-categories/{categoryId}/archive", wrapper.ArchiveFaqCategory)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/faqs/{faqId}", wrapper.DeleteFaq)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}", wrapper.GetFaq)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/categories", wrapper.GetFaqCategoryAssignments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/categories", wrapper.ReplaceFaqCategoryAssignments)
@@ -30498,9 +33388,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/editorial", wrapper.GetFaqEditorial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/editorial", wrapper.ApplyFaqEditorialAction)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/locales", wrapper.CreateFaqLocale)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/faqs/{faqId}/purge", wrapper.PurgeFaq)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/related-documents", wrapper.GetFaqRelatedDocuments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/restore", wrapper.RestoreFaq)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/variants", wrapper.CreateFaqVariant)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/faqs/{faqId}/variants/{locale}", wrapper.DeleteFaqVariant)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/faqs/{faqId}/variants/{locale}/purge", wrapper.PurgeFaqVariant)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/variants/{locale}/restore", wrapper.RestoreFaqVariant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/runtime/resolve", wrapper.ResolveRuntimeEntrypoint)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.GetOrganizationProfile)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.UpdateOrganizationProfile)
@@ -30541,6 +33437,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/analytics", wrapper.GetProjectAnalytics)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.ListApiDefinitions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.CreateApiDefinition)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions/trash", wrapper.ListProjectApiDefinitionTrash)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/api-definitions/trash/empty", wrapper.EmptyProjectApiDefinitionTrash)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/archive", wrapper.ArchiveProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup", wrapper.GetLatestAssetCleanup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup", wrapper.StartAssetCleanup)
@@ -30557,6 +33455,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.ListFaqs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.CreateFaq)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs/trash", wrapper.ListProjectFaqTrash)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faqs/trash/empty", wrapper.EmptyProjectFaqTrash)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/governance", wrapper.ListProjectGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
@@ -30640,6 +33540,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/folders", wrapper.CreateSpaceFolder)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.DeleteSpaceFolder)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.UpdateSpaceNode)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/trash", wrapper.ListSpaceTrash)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/trash/empty", wrapper.EmptySpaceTrash)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/tree", wrapper.GetSpaceTree)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/teams/{teamId}", wrapper.GetTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}", wrapper.UpdateTeam)
@@ -31427,25 +34329,52 @@ func (response CancelAiJob422ApplicationProblemPlusJSONResponse) VisitCancelAiJo
 }
 
 type DeleteApiDefinitionRequestObject struct {
-	ApiDefinitionId Id `json:"apiDefinitionId"`
+	ApiDefinitionId ApiDefinitionId `json:"apiDefinitionId"`
+	Params          DeleteApiDefinitionParams
+	Body            *DeleteApiDefinitionJSONRequestBody
 }
 
 type DeleteApiDefinitionResponseObject interface {
 	VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error
 }
 
-type DeleteApiDefinition204ResponseHeaders struct {
+type DeleteApiDefinition200ResponseHeaders struct {
 	CacheControl string
 }
 
-type DeleteApiDefinition204Response struct {
-	Headers DeleteApiDefinition204ResponseHeaders
+type DeleteApiDefinition200JSONResponse struct {
+	Body    DeleteApiDefinitionResult
+	Headers DeleteApiDefinition200ResponseHeaders
 }
 
-func (response DeleteApiDefinition204Response) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+func (response DeleteApiDefinition200JSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(204)
-	return nil
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition400ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type DeleteApiDefinition401ApplicationProblemPlusJSONResponse struct {
@@ -31522,6 +34451,23 @@ func (response DeleteApiDefinition409ApplicationProblemPlusJSONResponse) VisitDe
 	return err
 }
 
+type DeleteApiDefinition412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition412ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteApiDefinition422ApplicationProblemPlusJSONResponse struct {
 	InvalidApplicationProblemPlusJSONResponse
 }
@@ -31535,6 +34481,23 @@ func (response DeleteApiDefinition422ApplicationProblemPlusJSONResponse) VisitDe
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiDefinition428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteApiDefinition428ApplicationProblemPlusJSONResponse) VisitDeleteApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31953,6 +34916,463 @@ func (response ArchiveApiDefinition422ApplicationProblemPlusJSONResponse) VisitA
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflightRequestObject struct {
+	ApiDefinitionId ApiDefinitionId `json:"apiDefinitionId"`
+}
+
+type GetApiDefinitionDeletePreflightResponseObject interface {
+	VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error
+}
+
+type GetApiDefinitionDeletePreflight200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetApiDefinitionDeletePreflight200JSONResponse struct {
+	Body    ApiDefinitionDeletePreflight
+	Headers GetApiDefinitionDeletePreflight200ResponseHeaders
+}
+
+func (response GetApiDefinitionDeletePreflight200JSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflight400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionDeletePreflight400ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflight401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionDeletePreflight401ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflight403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionDeletePreflight403ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflight404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionDeletePreflight404ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiDefinitionDeletePreflight422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetApiDefinitionDeletePreflight422ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinitionRequestObject struct {
+	ApiDefinitionId ApiDefinitionId `json:"apiDefinitionId"`
+	Params          PurgeApiDefinitionParams
+	Body            *PurgeApiDefinitionJSONRequestBody
+}
+
+type PurgeApiDefinitionResponseObject interface {
+	VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error
+}
+
+type PurgeApiDefinition204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeApiDefinition204Response struct {
+	Headers PurgeApiDefinition204ResponseHeaders
+}
+
+func (response PurgeApiDefinition204Response) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeApiDefinition400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition400ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition401ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition403ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition404ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeApiDefinition409ApplicationProblemPlusJSONResponse struct {
+	Body    PurgeApiDefinition409ApplicationProblemPlusJSONResponseBody
+	Headers PurgeApiDefinition409ResponseHeaders
+}
+
+func (response PurgeApiDefinition409ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition412ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition422ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeApiDefinition428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeApiDefinition428ApplicationProblemPlusJSONResponse) VisitPurgeApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinitionRequestObject struct {
+	ApiDefinitionId ApiDefinitionId `json:"apiDefinitionId"`
+	Params          RestoreApiDefinitionParams
+}
+
+type RestoreApiDefinitionResponseObject interface {
+	VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error
+}
+
+type RestoreApiDefinition200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreApiDefinition200JSONResponse struct {
+	Body    ApiDefinition
+	Headers RestoreApiDefinition200ResponseHeaders
+}
+
+func (response RestoreApiDefinition200JSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition400ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition401ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition403ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition404ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RestoreApiDefinition409ApplicationProblemPlusJSONResponse struct {
+	Body    RestoreApiDefinition409ApplicationProblemPlusJSONResponseBody
+	Headers RestoreApiDefinition409ResponseHeaders
+}
+
+func (response RestoreApiDefinition409ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition412ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition422ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreApiDefinition428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreApiDefinition428ApplicationProblemPlusJSONResponse) VisitRestoreApiDefinitionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34703,6 +38123,180 @@ func (response SwitchAuthOrganization422ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type DeleteDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     DeleteDocumentParams
+	Body       *DeleteDocumentJSONRequestBody
+}
+
+type DeleteDocumentResponseObject interface {
+	VisitDeleteDocumentResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocument200ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocument200JSONResponse struct {
+	Body    DeleteDocumentResult
+	Headers DeleteDocument200ResponseHeaders
+}
+
+func (response DeleteDocument200JSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocument409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteDocument409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteDocument409ResponseHeaders
+}
+
+func (response DeleteDocument409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocument428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocument428ApplicationProblemPlusJSONResponse) VisitDeleteDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetDocumentRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 	Params     GetDocumentParams
@@ -35173,6 +38767,123 @@ func (response StreamTranslateDocumentVariant503ApplicationProblemPlusJSONRespon
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflightRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     GetDocumentDeletePreflightParams
+}
+
+type GetDocumentDeletePreflightResponseObject interface {
+	VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentDeletePreflight200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetDocumentDeletePreflight200JSONResponse struct {
+	Body    DocumentDeletePreflight
+	Headers GetDocumentDeletePreflight200ResponseHeaders
+}
+
+func (response GetDocumentDeletePreflight200JSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflight400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentDeletePreflight400ApplicationProblemPlusJSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflight401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentDeletePreflight401ApplicationProblemPlusJSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflight403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentDeletePreflight403ApplicationProblemPlusJSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflight404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentDeletePreflight404ApplicationProblemPlusJSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentDeletePreflight422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentDeletePreflight422ApplicationProblemPlusJSONResponse) VisitGetDocumentDeletePreflightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36304,6 +40015,348 @@ func (response GetDocumentHealth422ApplicationProblemPlusJSONResponse) VisitGetD
 	return err
 }
 
+type PurgeDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     PurgeDocumentParams
+	Body       *PurgeDocumentJSONRequestBody
+}
+
+type PurgeDocumentResponseObject interface {
+	VisitPurgeDocumentResponse(w http.ResponseWriter) error
+}
+
+type PurgeDocument204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeDocument204Response struct {
+	Headers PurgeDocument204ResponseHeaders
+}
+
+func (response PurgeDocument204Response) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument400ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument401ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument403ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument404ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeDocument409ApplicationProblemPlusJSONResponse struct {
+	Body    PurgeDocument409ApplicationProblemPlusJSONResponseBody
+	Headers PurgeDocument409ResponseHeaders
+}
+
+func (response PurgeDocument409ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument412ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument422ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocument428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocument428ApplicationProblemPlusJSONResponse) VisitPurgeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     RestoreDocumentParams
+	Body       *RestoreDocumentJSONRequestBody
+}
+
+type RestoreDocumentResponseObject interface {
+	VisitRestoreDocumentResponse(w http.ResponseWriter) error
+}
+
+type RestoreDocument200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreDocument200JSONResponse struct {
+	Body    Document
+	Headers RestoreDocument200ResponseHeaders
+}
+
+func (response RestoreDocument200JSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument400ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument401ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument403ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument404ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RestoreDocument409ApplicationProblemPlusJSONResponse struct {
+	Body    RestoreDocument409ApplicationProblemPlusJSONResponseBody
+	Headers RestoreDocument409ResponseHeaders
+}
+
+func (response RestoreDocument409ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument412ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument422ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocument428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocument428ApplicationProblemPlusJSONResponse) VisitRestoreDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRevisionsRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
 	Params     ListRevisionsParams
@@ -36689,6 +40742,525 @@ func (response CreateDocumentVariant422ApplicationProblemPlusJSONResponse) Visit
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Locale     LocalePath `json:"locale"`
+	Params     DeleteDocumentVariantParams
+}
+
+type DeleteDocumentVariantResponseObject interface {
+	VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocumentVariant200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type DeleteDocumentVariant200JSONResponse struct {
+	Body    Document
+	Headers DeleteDocumentVariant200ResponseHeaders
+}
+
+func (response DeleteDocumentVariant200JSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteDocumentVariant409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteDocumentVariant409ResponseHeaders
+}
+
+func (response DeleteDocumentVariant409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentVariant428ApplicationProblemPlusJSONResponse) VisitDeleteDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Locale     LocalePath `json:"locale"`
+	Params     PurgeDocumentVariantParams
+	Body       *PurgeDocumentVariantJSONRequestBody
+}
+
+type PurgeDocumentVariantResponseObject interface {
+	VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type PurgeDocumentVariant204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeDocumentVariant204Response struct {
+	Headers PurgeDocumentVariant204ResponseHeaders
+}
+
+func (response PurgeDocumentVariant204Response) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant400ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant401ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant403ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant404ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    PurgeDocumentVariant409ApplicationProblemPlusJSONResponseBody
+	Headers PurgeDocumentVariant409ResponseHeaders
+}
+
+func (response PurgeDocumentVariant409ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant412ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant422ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeDocumentVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeDocumentVariant428ApplicationProblemPlusJSONResponse) VisitPurgeDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Locale     LocalePath `json:"locale"`
+	Params     RestoreDocumentVariantParams
+}
+
+type RestoreDocumentVariantResponseObject interface {
+	VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type RestoreDocumentVariant200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreDocumentVariant200JSONResponse struct {
+	Body    Document
+	Headers RestoreDocumentVariant200ResponseHeaders
+}
+
+func (response RestoreDocumentVariant200JSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant400ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant401ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant403ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant404ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RestoreDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    RestoreDocumentVariant409ApplicationProblemPlusJSONResponseBody
+	Headers RestoreDocumentVariant409ResponseHeaders
+}
+
+func (response RestoreDocumentVariant409ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant412ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant422ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreDocumentVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreDocumentVariant428ApplicationProblemPlusJSONResponse) VisitRestoreDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37133,6 +41705,179 @@ func (response ArchiveFaqCategory422ApplicationProblemPlusJSONResponse) VisitArc
 	return err
 }
 
+type DeleteFaqRequestObject struct {
+	FaqId  FaqId `json:"faqId"`
+	Params DeleteFaqParams
+}
+
+type DeleteFaqResponseObject interface {
+	VisitDeleteFaqResponse(w http.ResponseWriter) error
+}
+
+type DeleteFaq200ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteFaq200JSONResponse struct {
+	Body    DeleteFaqResult
+	Headers DeleteFaq200ResponseHeaders
+}
+
+func (response DeleteFaq200JSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq400ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq401ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq403ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq404ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteFaq409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteFaq409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteFaq409ResponseHeaders
+}
+
+func (response DeleteFaq409ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq412ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq422ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaq428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaq428ApplicationProblemPlusJSONResponse) VisitDeleteFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFaqRequestObject struct {
 	FaqId Id `json:"faqId"`
 }
@@ -37143,6 +41888,7 @@ type GetFaqResponseObject interface {
 
 type GetFaq200ResponseHeaders struct {
 	CacheControl string
+	ETag         StrongETag
 }
 
 type GetFaq200JSONResponse struct {
@@ -37158,6 +41904,7 @@ func (response GetFaq200JSONResponse) VisitGetFaqResponse(w http.ResponseWriter)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
@@ -38288,6 +43035,172 @@ func (response CreateFaqLocale422ApplicationProblemPlusJSONResponse) VisitCreate
 	return err
 }
 
+type PurgeFaqRequestObject struct {
+	FaqId  FaqId `json:"faqId"`
+	Params PurgeFaqParams
+	Body   *PurgeFaqJSONRequestBody
+}
+
+type PurgeFaqResponseObject interface {
+	VisitPurgeFaqResponse(w http.ResponseWriter) error
+}
+
+type PurgeFaq204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeFaq204Response struct {
+	Headers PurgeFaq204ResponseHeaders
+}
+
+func (response PurgeFaq204Response) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeFaq400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq400ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq401ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq403ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq404ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeFaq409ApplicationProblemPlusJSONResponse struct {
+	Body    PurgeFaq409ApplicationProblemPlusJSONResponseBody
+	Headers PurgeFaq409ResponseHeaders
+}
+
+func (response PurgeFaq409ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq412ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq422ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaq428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaq428ApplicationProblemPlusJSONResponse) VisitPurgeFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFaqRelatedDocumentsRequestObject struct {
 	FaqId  Id `json:"faqId"`
 	Params GetFaqRelatedDocumentsParams
@@ -38401,6 +43314,181 @@ func (response GetFaqRelatedDocuments422ApplicationProblemPlusJSONResponse) Visi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqRequestObject struct {
+	FaqId  FaqId `json:"faqId"`
+	Params RestoreFaqParams
+}
+
+type RestoreFaqResponseObject interface {
+	VisitRestoreFaqResponse(w http.ResponseWriter) error
+}
+
+type RestoreFaq200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreFaq200JSONResponse struct {
+	Body    Faq
+	Headers RestoreFaq200ResponseHeaders
+}
+
+func (response RestoreFaq200JSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq400ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq401ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq403ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq404ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RestoreFaq409ApplicationProblemPlusJSONResponse struct {
+	Body    RestoreFaq409ApplicationProblemPlusJSONResponseBody
+	Headers RestoreFaq409ResponseHeaders
+}
+
+func (response RestoreFaq409ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq412ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq422ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaq428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaq428ApplicationProblemPlusJSONResponse) VisitRestoreFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38658,6 +43746,662 @@ func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCrea
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariantRequestObject struct {
+	FaqId  FaqId `json:"faqId"`
+	Params CreateFaqVariantParams
+	Body   *CreateFaqVariantJSONRequestBody
+}
+
+type CreateFaqVariantResponseObject interface {
+	VisitCreateFaqVariantResponse(w http.ResponseWriter) error
+}
+
+type CreateFaqVariant201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateFaqVariant201JSONResponse struct {
+	Body    Faq
+	Headers CreateFaqVariant201ResponseHeaders
+}
+
+func (response CreateFaqVariant201JSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant400ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant401ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant403ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant404ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant409ApplicationProblemPlusJSONResponse struct {
+	DocumentVariantCreateRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant409ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFaqVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateFaqVariant422ApplicationProblemPlusJSONResponse) VisitCreateFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariantRequestObject struct {
+	FaqId  FaqId      `json:"faqId"`
+	Locale LocalePath `json:"locale"`
+	Params DeleteFaqVariantParams
+}
+
+type DeleteFaqVariantResponseObject interface {
+	VisitDeleteFaqVariantResponse(w http.ResponseWriter) error
+}
+
+type DeleteFaqVariant200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type DeleteFaqVariant200JSONResponse struct {
+	Body    Faq
+	Headers DeleteFaqVariant200ResponseHeaders
+}
+
+func (response DeleteFaqVariant200JSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant400ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant401ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant403ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant404ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteFaqVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    DeleteFaqVariant409ApplicationProblemPlusJSONResponseBody
+	Headers DeleteFaqVariant409ResponseHeaders
+}
+
+func (response DeleteFaqVariant409ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant412ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant422ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFaqVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteFaqVariant428ApplicationProblemPlusJSONResponse) VisitDeleteFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariantRequestObject struct {
+	FaqId  FaqId      `json:"faqId"`
+	Locale LocalePath `json:"locale"`
+	Params PurgeFaqVariantParams
+	Body   *PurgeFaqVariantJSONRequestBody
+}
+
+type PurgeFaqVariantResponseObject interface {
+	VisitPurgeFaqVariantResponse(w http.ResponseWriter) error
+}
+
+type PurgeFaqVariant204ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeFaqVariant204Response struct {
+	Headers PurgeFaqVariant204ResponseHeaders
+}
+
+func (response PurgeFaqVariant204Response) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type PurgeFaqVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant400ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant401ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant403ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant404ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type PurgeFaqVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    PurgeFaqVariant409ApplicationProblemPlusJSONResponseBody
+	Headers PurgeFaqVariant409ResponseHeaders
+}
+
+func (response PurgeFaqVariant409ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant412ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant422ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PurgeFaqVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response PurgeFaqVariant428ApplicationProblemPlusJSONResponse) VisitPurgeFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariantRequestObject struct {
+	FaqId  FaqId      `json:"faqId"`
+	Locale LocalePath `json:"locale"`
+	Params RestoreFaqVariantParams
+}
+
+type RestoreFaqVariantResponseObject interface {
+	VisitRestoreFaqVariantResponse(w http.ResponseWriter) error
+}
+
+type RestoreFaqVariant200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreFaqVariant200JSONResponse struct {
+	Body    Faq
+	Headers RestoreFaqVariant200ResponseHeaders
+}
+
+func (response RestoreFaqVariant200JSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant400ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant401ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant403ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant404ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RestoreFaqVariant409ApplicationProblemPlusJSONResponse struct {
+	Body    RestoreFaqVariant409ApplicationProblemPlusJSONResponseBody
+	Headers RestoreFaqVariant409ResponseHeaders
+}
+
+func (response RestoreFaqVariant409ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body.union); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant412ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant422ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreFaqVariant428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreFaqVariant428ApplicationProblemPlusJSONResponse) VisitRestoreFaqVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43902,6 +49646,256 @@ func (response CreateApiDefinition422ApplicationProblemPlusJSONResponse) VisitCr
 	return err
 }
 
+type ListProjectApiDefinitionTrashRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListProjectApiDefinitionTrashResponseObject interface {
+	VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error
+}
+
+type ListProjectApiDefinitionTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectApiDefinitionTrash200JSONResponse struct {
+	Body    ProjectApiDefinitionTrashList
+	Headers ListProjectApiDefinitionTrash200ResponseHeaders
+}
+
+func (response ListProjectApiDefinitionTrash200JSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse) VisitListProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrashRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *EmptyProjectApiDefinitionTrashJSONRequestBody
+}
+
+type EmptyProjectApiDefinitionTrashResponseObject interface {
+	VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error
+}
+
+type EmptyProjectApiDefinitionTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type EmptyProjectApiDefinitionTrash200JSONResponse struct {
+	Body    EmptyProjectApiDefinitionTrashResult
+	Headers EmptyProjectApiDefinitionTrash200ResponseHeaders
+}
+
+func (response EmptyProjectApiDefinitionTrash200JSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash409ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse) VisitEmptyProjectApiDefinitionTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ArchiveProjectRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ArchiveProjectParams
@@ -45927,6 +51921,256 @@ type CreateFaq422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CreateFaq422ApplicationProblemPlusJSONResponse) VisitCreateFaqResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrashRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListProjectFaqTrashResponseObject interface {
+	VisitListProjectFaqTrashResponse(w http.ResponseWriter) error
+}
+
+type ListProjectFaqTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectFaqTrash200JSONResponse struct {
+	Body    ProjectFaqTrashList
+	Headers ListProjectFaqTrash200ResponseHeaders
+}
+
+func (response ListProjectFaqTrash200JSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectFaqTrash400ApplicationProblemPlusJSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectFaqTrash401ApplicationProblemPlusJSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectFaqTrash403ApplicationProblemPlusJSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectFaqTrash404ApplicationProblemPlusJSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectFaqTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectFaqTrash422ApplicationProblemPlusJSONResponse) VisitListProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrashRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *EmptyProjectFaqTrashJSONRequestBody
+}
+
+type EmptyProjectFaqTrashResponseObject interface {
+	VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error
+}
+
+type EmptyProjectFaqTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type EmptyProjectFaqTrash200JSONResponse struct {
+	Body    EmptyProjectFaqTrashResult
+	Headers EmptyProjectFaqTrash200ResponseHeaders
+}
+
+func (response EmptyProjectFaqTrash200JSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash400ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash401ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash403ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash404ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash409ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptyProjectFaqTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response EmptyProjectFaqTrash422ApplicationProblemPlusJSONResponse) VisitEmptyProjectFaqTrashResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -57222,6 +63466,256 @@ func (response UpdateSpaceNode428ApplicationProblemPlusJSONResponse) VisitUpdate
 	return err
 }
 
+type ListSpaceTrashRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+}
+
+type ListSpaceTrashResponseObject interface {
+	VisitListSpaceTrashResponse(w http.ResponseWriter) error
+}
+
+type ListSpaceTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSpaceTrash200JSONResponse struct {
+	Body    SpaceTrashList
+	Headers ListSpaceTrash200ResponseHeaders
+}
+
+func (response ListSpaceTrash200JSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceTrash400ApplicationProblemPlusJSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceTrash401ApplicationProblemPlusJSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceTrash403ApplicationProblemPlusJSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceTrash404ApplicationProblemPlusJSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceTrash422ApplicationProblemPlusJSONResponse) VisitListSpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrashRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Body    *EmptySpaceTrashJSONRequestBody
+}
+
+type EmptySpaceTrashResponseObject interface {
+	VisitEmptySpaceTrashResponse(w http.ResponseWriter) error
+}
+
+type EmptySpaceTrash200ResponseHeaders struct {
+	CacheControl string
+}
+
+type EmptySpaceTrash200JSONResponse struct {
+	Body    EmptySpaceTrashResult
+	Headers EmptySpaceTrash200ResponseHeaders
+}
+
+func (response EmptySpaceTrash200JSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash400ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash401ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash403ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash404ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash409ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EmptySpaceTrash422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response EmptySpaceTrash422ApplicationProblemPlusJSONResponse) VisitEmptySpaceTrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpaceTreeRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	Params  GetSpaceTreeParams
@@ -57764,7 +64258,7 @@ type StrictServerInterface interface {
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(ctx context.Context, request CancelAiJobRequestObject) (CancelAiJobResponseObject, error)
-	// DeleteApiDefinition deleteApiDefinition
+	// DeleteApiDefinition Move a Project-level API definition into Project API trash
 	// (DELETE /api-definitions/{apiDefinitionId})
 	DeleteApiDefinition(ctx context.Context, request DeleteApiDefinitionRequestObject) (DeleteApiDefinitionResponseObject, error)
 	// GetApiDefinition getApiDefinition
@@ -57776,6 +64270,15 @@ type StrictServerInterface interface {
 	// ArchiveApiDefinition archiveApiDefinition
 	// (POST /api-definitions/{apiDefinitionId}/archive)
 	ArchiveApiDefinition(ctx context.Context, request ArchiveApiDefinitionRequestObject) (ArchiveApiDefinitionResponseObject, error)
+	// GetApiDefinitionDeletePreflight Inspect revisions, document apiRef soft references, and active Site bindings before deletion
+	// (GET /api-definitions/{apiDefinitionId}/delete-preflight)
+	GetApiDefinitionDeletePreflight(ctx context.Context, request GetApiDefinitionDeletePreflightRequestObject) (GetApiDefinitionDeletePreflightResponseObject, error)
+	// PurgeApiDefinition Permanently purge a trashed API definition and its source revisions without disturbing published snapshots
+	// (DELETE /api-definitions/{apiDefinitionId}/purge)
+	PurgeApiDefinition(ctx context.Context, request PurgeApiDefinitionRequestObject) (PurgeApiDefinitionResponseObject, error)
+	// RestoreApiDefinition Restore a trashed API definition back to Project definitions (reallocating slug if taken)
+	// (POST /api-definitions/{apiDefinitionId}/restore)
+	RestoreApiDefinition(ctx context.Context, request RestoreApiDefinitionRequestObject) (RestoreApiDefinitionResponseObject, error)
 	// ListApiDefinitionRevisions listApiDefinitionRevisions
 	// (GET /api-definitions/{apiDefinitionId}/revisions)
 	ListApiDefinitionRevisions(ctx context.Context, request ListApiDefinitionRevisionsRequestObject) (ListApiDefinitionRevisionsResponseObject, error)
@@ -57848,6 +64351,9 @@ type StrictServerInterface interface {
 	// SwitchAuthOrganization Switch the current password session to another Organization
 	// (POST /auth/session/organization)
 	SwitchAuthOrganization(ctx context.Context, request SwitchAuthOrganizationRequestObject) (SwitchAuthOrganizationResponseObject, error)
+	// DeleteDocument Move a Document (and optionally its descendants) into Space trash
+	// (DELETE /documents/{documentId})
+	DeleteDocument(ctx context.Context, request DeleteDocumentRequestObject) (DeleteDocumentResponseObject, error)
 	// GetDocument Read Document identity, Space tree location and Locale summaries
 	// (GET /documents/{documentId})
 	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
@@ -57857,6 +64363,9 @@ type StrictServerInterface interface {
 	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
 	// (POST /documents/{documentId}/ai/translate-variant/stream)
 	StreamTranslateDocumentVariant(ctx context.Context, request StreamTranslateDocumentVariantRequestObject) (StreamTranslateDocumentVariantResponseObject, error)
+	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
+	// (GET /documents/{documentId}/delete-preflight)
+	GetDocumentDeletePreflight(ctx context.Context, request GetDocumentDeletePreflightRequestObject) (GetDocumentDeletePreflightResponseObject, error)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(ctx context.Context, request GetWorkingCopyRequestObject) (GetWorkingCopyResponseObject, error)
@@ -57881,6 +64390,12 @@ type StrictServerInterface interface {
 	// GetDocumentHealth Evaluate current broken links and dependency health
 	// (GET /documents/{documentId}/health)
 	GetDocumentHealth(ctx context.Context, request GetDocumentHealthRequestObject) (GetDocumentHealthResponseObject, error)
+	// PurgeDocument Permanently purge a trashed Document and its immutable revisions
+	// (DELETE /documents/{documentId}/purge)
+	PurgeDocument(ctx context.Context, request PurgeDocumentRequestObject) (PurgeDocumentResponseObject, error)
+	// RestoreDocument Restore a trashed Document back into its Space tree
+	// (POST /documents/{documentId}/restore)
+	RestoreDocument(ctx context.Context, request RestoreDocumentRequestObject) (RestoreDocumentResponseObject, error)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(ctx context.Context, request ListRevisionsRequestObject) (ListRevisionsResponseObject, error)
@@ -57890,6 +64405,15 @@ type StrictServerInterface interface {
 	// CreateDocumentVariant Add a new Locale variant to an existing Document
 	// (POST /documents/{documentId}/variants)
 	CreateDocumentVariant(ctx context.Context, request CreateDocumentVariantRequestObject) (CreateDocumentVariantResponseObject, error)
+	// DeleteDocumentVariant Soft-delete one Locale variant of a Document (preserving at least one active variant)
+	// (DELETE /documents/{documentId}/variants/{locale})
+	DeleteDocumentVariant(ctx context.Context, request DeleteDocumentVariantRequestObject) (DeleteDocumentVariantResponseObject, error)
+	// PurgeDocumentVariant Permanently purge a trashed Document Locale variant and its revisions
+	// (DELETE /documents/{documentId}/variants/{locale}/purge)
+	PurgeDocumentVariant(ctx context.Context, request PurgeDocumentVariantRequestObject) (PurgeDocumentVariantResponseObject, error)
+	// RestoreDocumentVariant Restore a trashed Document Locale variant back to clean draft
+	// (POST /documents/{documentId}/variants/{locale}/restore)
+	RestoreDocumentVariant(ctx context.Context, request RestoreDocumentVariantRequestObject) (RestoreDocumentVariantResponseObject, error)
 	// GetFaqCategory Read one Project FAQ category
 	// (GET /faq-categories/{categoryId})
 	GetFaqCategory(ctx context.Context, request GetFaqCategoryRequestObject) (GetFaqCategoryResponseObject, error)
@@ -57899,6 +64423,9 @@ type StrictServerInterface interface {
 	// ArchiveFaqCategory Archive a Project FAQ category
 	// (POST /faq-categories/{categoryId}/archive)
 	ArchiveFaqCategory(ctx context.Context, request ArchiveFaqCategoryRequestObject) (ArchiveFaqCategoryResponseObject, error)
+	// DeleteFaq Move an FAQ into Project FAQ trash
+	// (DELETE /faqs/{faqId})
+	DeleteFaq(ctx context.Context, request DeleteFaqRequestObject) (DeleteFaqResponseObject, error)
 	// GetFaq getFaq
 	// (GET /faqs/{faqId})
 	GetFaq(ctx context.Context, request GetFaqRequestObject) (GetFaqResponseObject, error)
@@ -57923,15 +64450,33 @@ type StrictServerInterface interface {
 	// CreateFaqLocale createFaqLocale
 	// (POST /faqs/{faqId}/locales)
 	CreateFaqLocale(ctx context.Context, request CreateFaqLocaleRequestObject) (CreateFaqLocaleResponseObject, error)
+	// PurgeFaq Permanently purge a trashed FAQ and its immutable revisions
+	// (DELETE /faqs/{faqId}/purge)
+	PurgeFaq(ctx context.Context, request PurgeFaqRequestObject) (PurgeFaqResponseObject, error)
 	// GetFaqRelatedDocuments Resolve typed related Documents in an FAQ answer
 	// (GET /faqs/{faqId}/related-documents)
 	GetFaqRelatedDocuments(ctx context.Context, request GetFaqRelatedDocumentsRequestObject) (GetFaqRelatedDocumentsResponseObject, error)
+	// RestoreFaq Restore a trashed FAQ back to active Project FAQs
+	// (POST /faqs/{faqId}/restore)
+	RestoreFaq(ctx context.Context, request RestoreFaqRequestObject) (RestoreFaqResponseObject, error)
 	// ListFaqRevisions listFaqRevisions
 	// (GET /faqs/{faqId}/revisions)
 	ListFaqRevisions(ctx context.Context, request ListFaqRevisionsRequestObject) (ListFaqRevisionsResponseObject, error)
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
+	// CreateFaqVariant Add a new Locale variant to an existing FAQ or reopen a trashed variant as draft
+	// (POST /faqs/{faqId}/variants)
+	CreateFaqVariant(ctx context.Context, request CreateFaqVariantRequestObject) (CreateFaqVariantResponseObject, error)
+	// DeleteFaqVariant Soft-delete one Locale variant of an FAQ (preserving at least one active variant)
+	// (DELETE /faqs/{faqId}/variants/{locale})
+	DeleteFaqVariant(ctx context.Context, request DeleteFaqVariantRequestObject) (DeleteFaqVariantResponseObject, error)
+	// PurgeFaqVariant Permanently purge a trashed FAQ Locale variant and its revisions
+	// (DELETE /faqs/{faqId}/variants/{locale}/purge)
+	PurgeFaqVariant(ctx context.Context, request PurgeFaqVariantRequestObject) (PurgeFaqVariantResponseObject, error)
+	// RestoreFaqVariant Restore a trashed FAQ Locale variant back to clean draft
+	// (POST /faqs/{faqId}/variants/{locale}/restore)
+	RestoreFaqVariant(ctx context.Context, request RestoreFaqVariantRequestObject) (RestoreFaqVariantResponseObject, error)
 	// ResolveRuntimeEntrypoint Internal read-only runtime routing resolution
 	// (GET /internal/runtime/resolve)
 	ResolveRuntimeEntrypoint(ctx context.Context, request ResolveRuntimeEntrypointRequestObject) (ResolveRuntimeEntrypointResponseObject, error)
@@ -58052,6 +64597,12 @@ type StrictServerInterface interface {
 	// CreateApiDefinition createApiDefinition
 	// (POST /projects/{projectId}/api-definitions)
 	CreateApiDefinition(ctx context.Context, request CreateApiDefinitionRequestObject) (CreateApiDefinitionResponseObject, error)
+	// ListProjectApiDefinitionTrash List trashed API definitions in a Project
+	// (GET /projects/{projectId}/api-definitions/trash)
+	ListProjectApiDefinitionTrash(ctx context.Context, request ListProjectApiDefinitionTrashRequestObject) (ListProjectApiDefinitionTrashResponseObject, error)
+	// EmptyProjectApiDefinitionTrash Permanently purge all trashed API definitions in a Project
+	// (POST /projects/{projectId}/api-definitions/trash/empty)
+	EmptyProjectApiDefinitionTrash(ctx context.Context, request EmptyProjectApiDefinitionTrashRequestObject) (EmptyProjectApiDefinitionTrashResponseObject, error)
 	// ArchiveProject Archive the Project explicitly
 	// (POST /projects/{projectId}/archive)
 	ArchiveProject(ctx context.Context, request ArchiveProjectRequestObject) (ArchiveProjectResponseObject, error)
@@ -58100,6 +64651,12 @@ type StrictServerInterface interface {
 	// CreateFaq createFaq
 	// (POST /projects/{projectId}/faqs)
 	CreateFaq(ctx context.Context, request CreateFaqRequestObject) (CreateFaqResponseObject, error)
+	// ListProjectFaqTrash List trashed FAQs and deleted FAQ variants in a Project
+	// (GET /projects/{projectId}/faqs/trash)
+	ListProjectFaqTrash(ctx context.Context, request ListProjectFaqTrashRequestObject) (ListProjectFaqTrashResponseObject, error)
+	// EmptyProjectFaqTrash Permanently purge all trashed FAQs and FAQ variants in a Project
+	// (POST /projects/{projectId}/faqs/trash/empty)
+	EmptyProjectFaqTrash(ctx context.Context, request EmptyProjectFaqTrashRequestObject) (EmptyProjectFaqTrashResponseObject, error)
 	// ListProjectGovernance Read the project governance dashboard and filtered Document list
 	// (GET /projects/{projectId}/governance)
 	ListProjectGovernance(ctx context.Context, request ListProjectGovernanceRequestObject) (ListProjectGovernanceResponseObject, error)
@@ -58349,6 +64906,12 @@ type StrictServerInterface interface {
 	// UpdateSpaceNode Rename/re-slug a folder or move/reorder any Space tree node
 	// (PATCH /spaces/{spaceId}/nodes/{nodeId})
 	UpdateSpaceNode(ctx context.Context, request UpdateSpaceNodeRequestObject) (UpdateSpaceNodeResponseObject, error)
+	// ListSpaceTrash List trashed Documents and deleted Document variants in a Space
+	// (GET /spaces/{spaceId}/trash)
+	ListSpaceTrash(ctx context.Context, request ListSpaceTrashRequestObject) (ListSpaceTrashResponseObject, error)
+	// EmptySpaceTrash Permanently purge all editable items in a Space trash
+	// (POST /spaces/{spaceId}/trash/empty)
+	EmptySpaceTrash(ctx context.Context, request EmptySpaceTrashRequestObject) (EmptySpaceTrashResponseObject, error)
 	// GetSpaceTree Read the unified Space tree (folders and documents) with permission masking
 	// (GET /spaces/{spaceId}/tree)
 	GetSpaceTree(ctx context.Context, request GetSpaceTreeRequestObject) (GetSpaceTreeResponseObject, error)
@@ -58489,10 +65052,21 @@ func (sh *strictHandler) CancelAiJob(w http.ResponseWriter, r *http.Request, job
 }
 
 // DeleteApiDefinition operation middleware
-func (sh *strictHandler) DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId Id) {
+func (sh *strictHandler) DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params DeleteApiDefinitionParams) {
 	var request DeleteApiDefinitionRequestObject
 
 	request.ApiDefinitionId = apiDefinitionId
+	request.Params = params
+
+	var body DeleteApiDefinitionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.DeleteApiDefinition(ctx, request.(DeleteApiDefinitionRequestObject))
@@ -58594,6 +65168,93 @@ func (sh *strictHandler) ArchiveApiDefinition(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveApiDefinitionResponseObject); ok {
 		if err := validResponse.VisitArchiveApiDefinitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApiDefinitionDeletePreflight operation middleware
+func (sh *strictHandler) GetApiDefinitionDeletePreflight(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId) {
+	var request GetApiDefinitionDeletePreflightRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetApiDefinitionDeletePreflight(ctx, request.(GetApiDefinitionDeletePreflightRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApiDefinitionDeletePreflight")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApiDefinitionDeletePreflightResponseObject); ok {
+		if err := validResponse.VisitGetApiDefinitionDeletePreflightResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeApiDefinition operation middleware
+func (sh *strictHandler) PurgeApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params PurgeApiDefinitionParams) {
+	var request PurgeApiDefinitionRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Params = params
+
+	var body PurgeApiDefinitionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeApiDefinition(ctx, request.(PurgeApiDefinitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeApiDefinition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeApiDefinitionResponseObject); ok {
+		if err := validResponse.VisitPurgeApiDefinitionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreApiDefinition operation middleware
+func (sh *strictHandler) RestoreApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params RestoreApiDefinitionParams) {
+	var request RestoreApiDefinitionRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreApiDefinition(ctx, request.(RestoreApiDefinitionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreApiDefinition")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreApiDefinitionResponseObject); ok {
+		if err := validResponse.VisitRestoreApiDefinitionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -59287,6 +65948,43 @@ func (sh *strictHandler) SwitchAuthOrganization(w http.ResponseWriter, r *http.R
 	}
 }
 
+// DeleteDocument operation middleware
+func (sh *strictHandler) DeleteDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params DeleteDocumentParams) {
+	var request DeleteDocumentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body DeleteDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocument(ctx, request.(DeleteDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetDocument operation middleware
 func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams) {
 	var request GetDocumentRequestObject
@@ -59374,6 +66072,33 @@ func (sh *strictHandler) StreamTranslateDocumentVariant(w http.ResponseWriter, r
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StreamTranslateDocumentVariantResponseObject); ok {
 		if err := validResponse.VisitStreamTranslateDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentDeletePreflight operation middleware
+func (sh *strictHandler) GetDocumentDeletePreflight(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentDeletePreflightParams) {
+	var request GetDocumentDeletePreflightRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentDeletePreflight(ctx, request.(GetDocumentDeletePreflightRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentDeletePreflight")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentDeletePreflightResponseObject); ok {
+		if err := validResponse.VisitGetDocumentDeletePreflightResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -59623,6 +66348,77 @@ func (sh *strictHandler) GetDocumentHealth(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// PurgeDocument operation middleware
+func (sh *strictHandler) PurgeDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params PurgeDocumentParams) {
+	var request PurgeDocumentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body PurgeDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeDocument(ctx, request.(PurgeDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeDocumentResponseObject); ok {
+		if err := validResponse.VisitPurgeDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDocument operation middleware
+func (sh *strictHandler) RestoreDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params RestoreDocumentParams) {
+	var request RestoreDocumentRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body RestoreDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreDocument(ctx, request.(RestoreDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDocumentResponseObject); ok {
+		if err := validResponse.VisitRestoreDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListRevisions operation middleware
 func (sh *strictHandler) ListRevisions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListRevisionsParams) {
 	var request ListRevisionsRequestObject
@@ -59718,6 +66514,97 @@ func (sh *strictHandler) CreateDocumentVariant(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// DeleteDocumentVariant operation middleware
+func (sh *strictHandler) DeleteDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params DeleteDocumentVariantParams) {
+	var request DeleteDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+	request.Locale = locale
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocumentVariant(ctx, request.(DeleteDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeDocumentVariant operation middleware
+func (sh *strictHandler) PurgeDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params PurgeDocumentVariantParams) {
+	var request PurgeDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+	request.Locale = locale
+	request.Params = params
+
+	var body PurgeDocumentVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeDocumentVariant(ctx, request.(PurgeDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitPurgeDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreDocumentVariant operation middleware
+func (sh *strictHandler) RestoreDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, locale LocalePath, params RestoreDocumentVariantParams) {
+	var request RestoreDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+	request.Locale = locale
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreDocumentVariant(ctx, request.(RestoreDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitRestoreDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFaqCategory operation middleware
 func (sh *strictHandler) GetFaqCategory(w http.ResponseWriter, r *http.Request, categoryId Id) {
 	var request GetFaqCategoryRequestObject
@@ -59798,6 +66685,33 @@ func (sh *strictHandler) ArchiveFaqCategory(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveFaqCategoryResponseObject); ok {
 		if err := validResponse.VisitArchiveFaqCategoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteFaq operation middleware
+func (sh *strictHandler) DeleteFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params DeleteFaqParams) {
+	var request DeleteFaqRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteFaq(ctx, request.(DeleteFaqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteFaq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteFaqResponseObject); ok {
+		if err := validResponse.VisitDeleteFaqResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -60047,6 +66961,40 @@ func (sh *strictHandler) CreateFaqLocale(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// PurgeFaq operation middleware
+func (sh *strictHandler) PurgeFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params PurgeFaqParams) {
+	var request PurgeFaqRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body PurgeFaqJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeFaq(ctx, request.(PurgeFaqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeFaq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeFaqResponseObject); ok {
+		if err := validResponse.VisitPurgeFaqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFaqRelatedDocuments operation middleware
 func (sh *strictHandler) GetFaqRelatedDocuments(w http.ResponseWriter, r *http.Request, faqId Id, params GetFaqRelatedDocumentsParams) {
 	var request GetFaqRelatedDocumentsRequestObject
@@ -60067,6 +67015,33 @@ func (sh *strictHandler) GetFaqRelatedDocuments(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetFaqRelatedDocumentsResponseObject); ok {
 		if err := validResponse.VisitGetFaqRelatedDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreFaq operation middleware
+func (sh *strictHandler) RestoreFaq(w http.ResponseWriter, r *http.Request, faqId FaqId, params RestoreFaqParams) {
+	var request RestoreFaqRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreFaq(ctx, request.(RestoreFaqRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreFaq")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreFaqResponseObject); ok {
+		if err := validResponse.VisitRestoreFaqResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -60128,6 +67103,131 @@ func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFaqRevisionResponseObject); ok {
 		if err := validResponse.VisitCreateFaqRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFaqVariant operation middleware
+func (sh *strictHandler) CreateFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, params CreateFaqVariantParams) {
+	var request CreateFaqVariantRequestObject
+
+	request.FaqId = faqId
+	request.Params = params
+
+	var body CreateFaqVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateFaqVariant(ctx, request.(CreateFaqVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFaqVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFaqVariantResponseObject); ok {
+		if err := validResponse.VisitCreateFaqVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteFaqVariant operation middleware
+func (sh *strictHandler) DeleteFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params DeleteFaqVariantParams) {
+	var request DeleteFaqVariantRequestObject
+
+	request.FaqId = faqId
+	request.Locale = locale
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteFaqVariant(ctx, request.(DeleteFaqVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteFaqVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteFaqVariantResponseObject); ok {
+		if err := validResponse.VisitDeleteFaqVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PurgeFaqVariant operation middleware
+func (sh *strictHandler) PurgeFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params PurgeFaqVariantParams) {
+	var request PurgeFaqVariantRequestObject
+
+	request.FaqId = faqId
+	request.Locale = locale
+	request.Params = params
+
+	var body PurgeFaqVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PurgeFaqVariant(ctx, request.(PurgeFaqVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PurgeFaqVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PurgeFaqVariantResponseObject); ok {
+		if err := validResponse.VisitPurgeFaqVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreFaqVariant operation middleware
+func (sh *strictHandler) RestoreFaqVariant(w http.ResponseWriter, r *http.Request, faqId FaqId, locale LocalePath, params RestoreFaqVariantParams) {
+	var request RestoreFaqVariantRequestObject
+
+	request.FaqId = faqId
+	request.Locale = locale
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreFaqVariant(ctx, request.(RestoreFaqVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreFaqVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreFaqVariantResponseObject); ok {
+		if err := validResponse.VisitRestoreFaqVariantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -61325,6 +68425,65 @@ func (sh *strictHandler) CreateApiDefinition(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// ListProjectApiDefinitionTrash operation middleware
+func (sh *strictHandler) ListProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListProjectApiDefinitionTrashRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectApiDefinitionTrash(ctx, request.(ListProjectApiDefinitionTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectApiDefinitionTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectApiDefinitionTrashResponseObject); ok {
+		if err := validResponse.VisitListProjectApiDefinitionTrashResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EmptyProjectApiDefinitionTrash operation middleware
+func (sh *strictHandler) EmptyProjectApiDefinitionTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request EmptyProjectApiDefinitionTrashRequestObject
+
+	request.ProjectId = projectId
+
+	var body EmptyProjectApiDefinitionTrashJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EmptyProjectApiDefinitionTrash(ctx, request.(EmptyProjectApiDefinitionTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EmptyProjectApiDefinitionTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EmptyProjectApiDefinitionTrashResponseObject); ok {
+		if err := validResponse.VisitEmptyProjectApiDefinitionTrashResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ArchiveProject operation middleware
 func (sh *strictHandler) ArchiveProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ArchiveProjectParams) {
 	var request ArchiveProjectRequestObject
@@ -61791,6 +68950,65 @@ func (sh *strictHandler) CreateFaq(w http.ResponseWriter, r *http.Request, proje
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFaqResponseObject); ok {
 		if err := validResponse.VisitCreateFaqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectFaqTrash operation middleware
+func (sh *strictHandler) ListProjectFaqTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListProjectFaqTrashRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectFaqTrash(ctx, request.(ListProjectFaqTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectFaqTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectFaqTrashResponseObject); ok {
+		if err := validResponse.VisitListProjectFaqTrashResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EmptyProjectFaqTrash operation middleware
+func (sh *strictHandler) EmptyProjectFaqTrash(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request EmptyProjectFaqTrashRequestObject
+
+	request.ProjectId = projectId
+
+	var body EmptyProjectFaqTrashJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EmptyProjectFaqTrash(ctx, request.(EmptyProjectFaqTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EmptyProjectFaqTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EmptyProjectFaqTrashResponseObject); ok {
+		if err := validResponse.VisitEmptyProjectFaqTrashResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -64276,6 +71494,65 @@ func (sh *strictHandler) UpdateSpaceNode(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateSpaceNodeResponseObject); ok {
 		if err := validResponse.VisitUpdateSpaceNodeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSpaceTrash operation middleware
+func (sh *strictHandler) ListSpaceTrash(w http.ResponseWriter, r *http.Request, spaceId SpaceId) {
+	var request ListSpaceTrashRequestObject
+
+	request.SpaceId = spaceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSpaceTrash(ctx, request.(ListSpaceTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSpaceTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSpaceTrashResponseObject); ok {
+		if err := validResponse.VisitListSpaceTrashResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EmptySpaceTrash operation middleware
+func (sh *strictHandler) EmptySpaceTrash(w http.ResponseWriter, r *http.Request, spaceId SpaceId) {
+	var request EmptySpaceTrashRequestObject
+
+	request.SpaceId = spaceId
+
+	var body EmptySpaceTrashJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.EmptySpaceTrash(ctx, request.(EmptySpaceTrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EmptySpaceTrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EmptySpaceTrashResponseObject); ok {
+		if err := validResponse.VisitEmptySpaceTrashResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

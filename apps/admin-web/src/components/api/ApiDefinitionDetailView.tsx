@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project } from "../../types.ts";
 import type {
   ApiDefinitionService,
@@ -24,7 +24,6 @@ import {
   apiDefinitionUpdateDiff,
   apiDefinitionWritable,
   apiDefinitionDeleteBlockedReason,
-  API_DEFINITION_DELETE_CONFIRMATION,
   formatBytes,
   formatDateTime,
   formatDelta,
@@ -36,6 +35,12 @@ import {
   type ApiDefinitionForm,
   type ApiDefinitionRole,
 } from "./apiDefinitionList.ts";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type TrashService,
+} from "../../services/trashService.ts";
+import { DeleteApiDefinitionModal } from "../trash/DeleteDocumentModal.tsx";
 import {
   LifecycleChip,
   StatsDeltaLine,
@@ -61,8 +66,13 @@ import {
   AlertTitle,
   Button,
   ConsoleIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Textarea,
+  toast,
 } from "@docfabric/ui";
 import {
   AsyncState,
@@ -108,6 +118,7 @@ interface ApiDefinitionDetailViewProps {
   demoRole?: ApiDefinitionRole;
   demoScenario?: FixtureApiDefinitionScenario;
   initialTab?: string;
+  trashService?: TrashService;
   onBack: () => void;
 }
 
@@ -124,9 +135,18 @@ export function ApiDefinitionDetailView({
   demoRole,
   demoScenario = "",
   initialTab,
+  trashService: injectedTrashService,
   onBack,
 }: ApiDefinitionDetailViewProps) {
   const demoMode = demo;
+  const effectiveTrashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (demoMode
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedTrashService, demoMode],
+  );
   const service = useMemo<ApiDefinitionService>(
     () =>
       demoMode
@@ -174,7 +194,9 @@ export function ApiDefinitionDetailView({
   const [error, setError] = useState<ViewError | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
+  const [headerDeleteOpen, setHeaderDeleteOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
 
   const load = async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -378,11 +400,45 @@ export function ApiDefinitionDetailView({
             <span>负责人：{ownerLabel(definitionValue, directory)}</span>
           </>
         ),
-        actions: writable ? (
-          <Button type="button" size="sm" onClick={() => setImportOpen(true)}>
-            导入新修订
-          </Button>
-        ) : undefined,
+        actions: (
+          <div className="flex items-center gap-2">
+            {writable && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setImportOpen(true)}
+              >
+                导入新修订
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  ref={moreTriggerRef}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="更多操作"
+                  data-testid="api-detail-more-btn"
+                >
+                  <ConsoleIcon name="more_horiz" size={16} />
+                  更多
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={Boolean(deleteBlockedReason)}
+                  className="text-destructive focus:text-destructive"
+                  data-testid="api-detail-delete-menu-item"
+                  onSelect={() => setHeaderDeleteOpen(true)}
+                >
+                  <ConsoleIcon name="delete" size={14} />
+                  删除 API 文档
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ),
       }}
       tabs={{
         ariaLabel: "API 定义详情页签",
@@ -467,6 +523,7 @@ export function ApiDefinitionDetailView({
         <SettingsTab
           definition={definition}
           service={service}
+          trashService={effectiveTrashService}
           directory={directory}
           directoryError={directoryError}
           writable={writable}
@@ -474,6 +531,26 @@ export function ApiDefinitionDetailView({
           deleteBlockedReason={deleteBlockedReason}
           onUpdated={handleUpdated}
           onDeleted={onBack}
+        />
+      )}
+
+      {headerDeleteOpen && (
+        <DeleteApiDefinitionModal
+          open
+          definition={definitionValue}
+          etag={definition.etag}
+          loadLatestEtag={() =>
+            service.getApiDefinition(apiDefinitionId).then((res) => res.etag)
+          }
+          trashService={effectiveTrashService}
+          fallbackFocusElement={moreTriggerRef.current}
+          onClose={() => setHeaderDeleteOpen(false)}
+          onDeleted={() => {
+            notifyNavCountsChanged("api");
+            setHeaderDeleteOpen(false);
+            toast.success(`已将 API 文档「${definitionValue.name}」移入回收站`);
+            onBack();
+          }}
         />
       )}
 
@@ -816,6 +893,7 @@ function ownerLabel(
 function SettingsTab({
   definition,
   service,
+  trashService,
   directory,
   directoryError,
   writable,
@@ -826,6 +904,7 @@ function SettingsTab({
 }: {
   definition: Tagged<CoreApiDefinition>;
   service: ApiDefinitionService;
+  trashService: TrashService;
   directory: OwnerDirectory | null;
   directoryError: string | null;
   writable: boolean;
@@ -844,8 +923,7 @@ function SettingsTab({
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const settingsDeleteBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setForm(apiDefinitionForm(definition.value));
@@ -943,22 +1021,6 @@ function SettingsTab({
       setArchiveError((err as Error).message);
     } finally {
       setArchiving(false);
-    }
-  };
-
-  const remove = async () => {
-    if (deleting) return;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await service.deleteApiDefinition(definition.value.apiDefinitionId);
-      notifyNavCountsChanged("api");
-      setDeleteOpen(false);
-      onDeleted();
-    } catch (err) {
-      setDeleteError((err as Error).message);
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -1114,20 +1176,22 @@ function SettingsTab({
       </Section>
 
       <Section
-        title="删除定义"
-        description="仅在没有任何修订时可物理删除；删除不可恢复，slug 会被释放。已有修订或已被站点发布版本固定的定义只能归档。"
+        title="删除 API 文档"
+        description="删除后将移入项目 API 回收站并释放内部标识（slug）；不会影响已激活的线上站点与历史发布快照，可随时还原。"
         className="border-destructive-border"
         actions={
           <Button
+            ref={settingsDeleteBtnRef}
             type="button"
             variant="outline"
             size="sm"
-            disabled={Boolean(deleteBlockedReason) || deleting}
+            disabled={Boolean(deleteBlockedReason)}
             title={deleteBlockedReason ?? undefined}
             className="border-destructive-border font-medium text-destructive hover:bg-destructive-surface"
+            data-testid="api-settings-delete-btn"
             onClick={() => setDeleteOpen(true)}
           >
-            删除定义
+            删除 API 文档
           </Button>
         }
       >
@@ -1135,28 +1199,31 @@ function SettingsTab({
           当前修订数：{definition.value.revisionCount}
           {deleteBlockedReason ? ` · ${deleteBlockedReason}` : ""}
           {!deleteBlockedReason && definition.value.lifecycle === "archived"
-            ? " · 已归档且无修订，仍可删除"
+            ? " · 已归档定义仍可移入回收站，或在站点未绑定时强制解绑"
             : ""}
         </p>
       </Section>
 
       {deleteOpen && (
-        <ConfirmAction
+        <DeleteApiDefinitionModal
           open
-          ariaLabel="删除 API 定义"
-          title={`删除 ${definition.value.name}？`}
-          description={API_DEFINITION_DELETE_CONFIRMATION}
-          details={
-            deleteError ? (
-              <span role="alert" className="text-destructive">
-                {deleteError}
-              </span>
-            ) : undefined
+          definition={definition.value}
+          etag={definition.etag}
+          loadLatestEtag={() =>
+            service
+              .getApiDefinition(definition.value.apiDefinitionId)
+              .then((res) => res.etag)
           }
-          confirmLabel={deleting ? "正在删除…" : "确认删除"}
-          confirming={deleting}
-          onConfirm={() => void remove()}
-          onCancel={() => setDeleteOpen(false)}
+          trashService={trashService}
+          fallbackFocusElement={settingsDeleteBtnRef.current}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => {
+            setDeleteOpen(false);
+            toast.success(
+              `已将 API 文档「${definition.value.name}」移入回收站`,
+            );
+            onDeleted();
+          }}
         />
       )}
 

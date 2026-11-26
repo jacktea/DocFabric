@@ -102,7 +102,7 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 			}
 			seen[scope] = true
 			var exists bool
-			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM api_definitions WHERE id=$1 AND project_id=$2)", definition, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM api_definitions WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL)", definition, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 			if !exists {
@@ -170,7 +170,14 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 				return nil, nil, err
 			}
 		} else {
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3)`, rootNode, space, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(
+  SELECT 1
+  FROM space_nodes n
+  JOIN spaces sp ON sp.id=n.space_id
+  LEFT JOIN documents d ON d.id=n.document_id
+  WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3
+    AND (n.kind <> 'document' OR d.deleted_at IS NULL)
+)`, rootNode, space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -338,14 +345,17 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		}
 		var rows pgx.Rows
 		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1 AND deleted_at IS NULL", space)
 		} else {
 			rootNode, _ := e.RootNodeId.Get()
 			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
   SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
   UNION ALL
   SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
-) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
+) SELECT DISTINCT sub.document_id
+FROM sub
+JOIN documents d ON d.id=sub.document_id
+WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -391,7 +401,7 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		ids = append(ids, document)
 	}
 	// variantOf maps normalized Locale to per-document editorial facts.
-	rows, err := s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1)", ids)
+	rows, err := s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1) AND deleted_at IS NULL", ids)
 	if err != nil {
 		return nil, err
 	}

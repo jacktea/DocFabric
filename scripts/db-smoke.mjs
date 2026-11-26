@@ -923,8 +923,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   `);
   const outboxBefore62 = u62Query("SELECT count(*) FROM outbox_events;");
   const auditBefore62 = u62Query("SELECT count(*) FROM core_change_audit;");
-  apply62Upgrade(migrations);
-  apply62Upgrade(migrations);
+  apply62Upgrade(migrations.slice(0, 62));
+  apply62Upgrade(migrations.slice(0, 62));
   assert.equal(u62Query("SELECT max(version) FROM schema_migrations;"), "62");
   assert.equal(
     u62Query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
@@ -980,6 +980,163 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   }
   console.log(
     "PASS: 0061 -> 0062 upgrade adds 5 AI foundation tables (130 total), defaults all AI switches to false, preserves existing rows/events, enforces triggers/checks, and supports idempotent replay.",
+  );
+
+  // P2-T086: 0062 -> 0063 lossless content deletion & trash upgrade verification.
+  const upgrade63DB = "docfabric_upgrade_0063_probe";
+  docker([
+    "exec",
+    container,
+    "psql",
+    "-U",
+    "postgres",
+    "-XAt",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    `CREATE DATABASE ${upgrade63DB};`,
+  ]);
+  const upTo62 = migrations.slice(0, 62);
+  assert.equal(upTo62.at(-1)?.name, "0062_ai_foundation.sql");
+  /** @param {string} sql @param {boolean} [success] */
+  const u63Query = (sql, success = true) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade63DB,
+      ],
+      { input: sql, encoding: "utf8" },
+    );
+    assert.equal(result.status === 0, success, result.stderr || result.stdout);
+    return (success ? result.stdout : result.stderr).trim();
+  };
+  /** @param {ReturnType<typeof loadMigrations>} set */
+  const apply63Upgrade = (set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade63DB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  apply63Upgrade(upTo62);
+  u63Query(`
+    INSERT INTO organizations(id,name) VALUES ('org63','Org 63');
+    INSERT INTO users(id,display_name) VALUES ('u63','Owner 63');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('proj63','org63','Project 63','en-US','pm63');
+    INSERT INTO spaces(id,project_id,name) VALUES ('sp63','proj63','Space 63');
+    INSERT INTO documents(id,project_id,space_id,metadata_version,slug)
+      VALUES ('doc63','proj63','sp63','dm63','getting-started');
+    INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version)
+      VALUES ('doc63','sp63','document',NULL,1,'doc63','sn63');
+    INSERT INTO document_variants(document_id,locale) VALUES ('doc63','en-US');
+    INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+      VALUES ('doc63','en-US','dwc63','Guide 63','Public','${literal}');
+    INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+      VALUES ('doc63','en-US',1,'dwc63','Guide 63','Public','${literal}');
+    INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq63','proj63','fm63');
+    INSERT INTO faq_variants(faq_id,locale) VALUES ('faq63','en-US');
+    INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer)
+      VALUES ('faq63','en-US','fwc63','Q63','Public','${literal}');
+    INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer)
+      VALUES ('faq63','en-US',1,'fwc63','Q63','Public','${literal}');
+    INSERT INTO api_definitions(id,project_id,slug,name,metadata_version)
+      VALUES ('api63','proj63','orders-api','Orders API','am63');
+    INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by)
+      VALUES ('api63',1,'1.0.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('a',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','u63');
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('site63','proj63','org63','site-63','u63','{"name":"Help 63"}'::jsonb,'sm63');
+    INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+      VALUES ('pub63','site63','proj63','{"schema":"publication","version":3}'::jsonb,'{}'::jsonb,'{}'::jsonb,'u63','pubm63');
+    INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content)
+      VALUES ('pub63','api63',1,'en-US','apis/api63/r1-en-us.json',repeat('b',64),'application/json',2,'{}'::bytea);
+  `);
+  const outboxBefore63 = u63Query("SELECT count(*) FROM outbox_events;");
+  const auditBefore63 = u63Query("SELECT count(*) FROM core_change_audit;");
+  apply63Upgrade(migrations);
+  apply63Upgrade(migrations);
+  assert.equal(u63Query("SELECT max(version) FROM schema_migrations;"), "63");
+  assert.equal(
+    u63Query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+    "130",
+  );
+  assert.equal(u63Query("SELECT count(*) FROM outbox_events;"), outboxBefore63);
+  assert.equal(
+    u63Query("SELECT count(*) FROM core_change_audit;"),
+    auditBefore63,
+  );
+  assert.equal(
+    u63Query(`
+      SELECT (SELECT deleted_at IS NULL AND deleted_by IS NULL AND deleted_from_parent_node_id IS NULL FROM documents WHERE id='doc63')
+         AND (SELECT deleted_at IS NULL AND deleted_by IS NULL FROM document_variants WHERE document_id='doc63' AND locale='en-US')
+         AND (SELECT deleted_at IS NULL AND deleted_by IS NULL FROM faqs WHERE id='faq63')
+         AND (SELECT deleted_at IS NULL AND deleted_by IS NULL FROM faq_variants WHERE faq_id='faq63' AND locale='en-US')
+         AND (SELECT deleted_at IS NULL AND deleted_by IS NULL FROM api_definitions WHERE id='api63');
+    `),
+    "t",
+  );
+  assert.equal(
+    u63Query(`
+      SELECT count(*) FROM pg_indexes
+       WHERE schemaname='public'
+         AND indexname IN (
+           'documents_space_slug_active_key',
+           'api_definitions_project_slug_active_key',
+           'documents_space_deleted_idx',
+           'document_variants_deleted_idx',
+           'faqs_project_deleted_idx',
+           'faq_variants_deleted_idx',
+           'api_definitions_project_deleted_idx'
+         );
+    `),
+    "7",
+  );
+  // Soft-deleting doc63 & api63 releases their slugs and allows purging api63 while retaining publication_api_payloads.
+  u63Query(`
+    DELETE FROM space_nodes WHERE id='doc63';
+    UPDATE documents SET deleted_at=now(), deleted_by='u63' WHERE id='doc63';
+    INSERT INTO documents(id,project_id,space_id,metadata_version,slug)
+      VALUES ('doc63_new','proj63','sp63','dm63n','getting-started');
+    UPDATE api_definitions SET deleted_at=now(), deleted_by='u63' WHERE id='api63';
+    INSERT INTO api_definitions(id,project_id,slug,name,metadata_version)
+      VALUES ('api63_new','proj63','orders-api','Orders API Reborn','am63n');
+    BEGIN;
+    SELECT set_config('docfabric.purge_confirmed','true',true);
+    DELETE FROM api_definition_revisions WHERE api_definition_id='api63';
+    DELETE FROM api_definitions WHERE id='api63';
+    COMMIT;
+  `);
+  assert.equal(
+    u63Query(
+      "SELECT count(*)||':'||min(octet_length(content)) FROM publication_api_payloads WHERE publication_id='pub63' AND api_definition_id='api63';",
+    ),
+    "1:2",
+  );
+  console.log(
+    "PASS: 0062 -> 0063 upgrade adds soft-delete columns/indexes, partial unique slugs, controlled purge triggers, preserves historical rows/events/API payloads, and supports idempotent replay.",
   );
 
   console.log(

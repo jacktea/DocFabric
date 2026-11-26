@@ -30,21 +30,21 @@ test("delete affordance explains why a definition cannot be removed", () => {
     }),
     null,
   );
-  // A zero-revision definition stays deletable after it was archived.
+  // ADR-060: definitions with revisions or archived lifecycle remain deletable into trash.
   assert.equal(
     apiDefinitionDeleteBlockedReason("administrator", "active", {
-      revisionCount: 0,
+      revisionCount: 3,
+      lifecycle: "active",
+    }),
+    null,
+  );
+  assert.equal(
+    apiDefinitionDeleteBlockedReason("editor", "active", {
+      revisionCount: 3,
       lifecycle: "archived",
     }),
     null,
   );
-  const withRevisions = apiDefinitionDeleteBlockedReason(
-    "administrator",
-    "active",
-    { revisionCount: 3, lifecycle: "active" },
-  );
-  assert.match(withRevisions ?? "", /3 个修订/);
-  assert.match(withRevisions ?? "", /只能归档/);
   assert.match(
     apiDefinitionDeleteBlockedReason("viewer", "active", {
       revisionCount: 0,
@@ -61,13 +61,13 @@ test("delete affordance explains why a definition cannot be removed", () => {
   );
 });
 
-test("delete confirmation states the irreversible zero-revision rule", () => {
-  assert.match(API_DEFINITION_DELETE_CONFIRMATION, /仅在无修订时可删除/);
-  assert.match(API_DEFINITION_DELETE_CONFIRMATION, /删除不可恢复/);
+test("delete confirmation states trash, slug release and non-published guarantee", () => {
+  assert.match(API_DEFINITION_DELETE_CONFIRMATION, /回收站/);
   assert.match(API_DEFINITION_DELETE_CONFIRMATION, /slug/);
+  assert.match(API_DEFINITION_DELETE_CONFIRMATION, /已激活/);
 });
 
-test("deleting an empty definition removes it, its slug and replay records", async () => {
+test("deleting an empty definition removes it from list, releases its slug and cleans replay records", async () => {
   const svc = service();
   const id = "api-airplm-billing-draft";
   await svc.deleteApiDefinition(id);
@@ -95,22 +95,22 @@ test("deleting an empty definition removes it, its slug and replay records", asy
   assert.equal(recreated.value.revisionCount, 0);
 });
 
-test("definitions with revisions are rejected and stay archive-only", async () => {
+test("definitions with revisions can be moved to trash under ADR-060", async () => {
   const svc = service();
-  await assert.rejects(
-    svc.deleteApiDefinition("api-airplm-platform"),
-    (error: Error & { code?: string }) => {
-      assert.equal(error.code, "API_DEFINITION_HAS_REVISIONS");
-      assert.match(error.message, /不可物理删除/);
-      assert.match(error.message, /归档/);
-      return true;
-    },
+  await svc.deleteApiDefinition("api-airplm-platform");
+  const items = await allDefinitions(svc);
+  assert.equal(
+    items.some((item) => item.apiDefinitionId === "api-airplm-platform"),
+    false,
   );
-  // Archived definitions with revisions are equally rejected.
-  await assert.rejects(
-    svc.deleteApiDefinition("api-airplm-deprecated"),
-    (error: Error & { code?: string }) =>
-      error.code === "API_DEFINITION_HAS_REVISIONS",
+
+  await svc.deleteApiDefinition("api-airplm-deprecated");
+  const afterArchived = await allDefinitions(svc);
+  assert.equal(
+    afterArchived.some(
+      (item) => item.apiDefinitionId === "api-airplm-deprecated",
+    ),
+    false,
   );
 });
 

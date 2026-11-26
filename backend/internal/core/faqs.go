@@ -23,7 +23,7 @@ func (s *projectSession) faqOperation(id string, q url.Values, op string) (*proj
 		if !idPattern.MatchString(id) {
 			return invalid("/faqId"), nil
 		}
-		err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+		err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}
@@ -48,39 +48,59 @@ func (s *projectSession) faqOperation(id string, q url.Values, op string) (*proj
 	case "faq-list":
 		return s.listFaqs(p, q)
 	default:
-		f, err := s.faqRepresentation(id, p)
-		return &projectResponse{status: 200, body: f}, err
+		f, version, err := s.faqRepresentationWithVersion(id, p)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return problem("NOT_FOUND"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{status: 200, body: f, etag: faqETag(f, version)}, nil
 	}
 }
+func faqETag(f coreapi.Faq, version string) string {
+	b, _ := json.Marshal(f)
+	return strconv.Quote(digest(version + string(b)))
+}
+
 func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreapi.Faq, error) {
+	f, _, err := s.faqRepresentationWithVersion(id, p)
+	return f, err
+}
+
+func (s *projectSession) faqRepresentationWithVersion(id string, p coreapi.Project) (coreapi.Faq, string, error) {
 	f := coreapi.Faq{FaqId: id, ProjectId: p.ProjectId, Authorization: p.Authorization, Locales: []string{}, Categories: &[]coreapi.FaqCategorySummary{}, Variants: &[]coreapi.FaqVariantSummary{}}
-	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 ORDER BY locale COLLATE \"C\"", id)
+	var version string
+	if err := s.tx.QueryRow(s.ctx, "SELECT metadata_version FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&version); err != nil {
+		return f, "", err
+	}
+	rows, err := s.tx.Query(s.ctx, "SELECT locale FROM faq_variants WHERE faq_id=$1 AND deleted_at IS NULL ORDER BY locale COLLATE \"C\"", id)
 	if err != nil {
-		return f, err
+		return f, "", err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var locale string
 		if err = rows.Scan(&locale); err != nil {
-			return f, err
+			return f, "", err
 		}
 		f.Locales = append(f.Locales, locale)
 	}
 	if err = rows.Err(); err != nil {
-		return f, err
+		return f, "", err
 	}
 	rows.Close()
 	// P5-T003: additive read-only per-Locale editorial summary. The WorkingCopy
 	// row is created in the same transaction as the variant, so the join is
-	// total; every locale of f.Locales yields exactly one summary entry.
+	// total; every active locale of f.Locales yields exactly one summary entry.
 	variants := []coreapi.FaqVariantSummary{}
 	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.question,w.audience
  FROM faq_variants v
  JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
- WHERE v.faq_id=$1
+ WHERE v.faq_id=$1 AND v.deleted_at IS NULL
  ORDER BY v.locale COLLATE "C"`, id)
 	if err != nil {
-		return f, err
+		return f, "", err
 	}
 	defer vrows.Close()
 	for vrows.Next() {
@@ -88,7 +108,7 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		var approved, review *int
 		var audience string
 		if err = vrows.Scan(&item.Locale, &item.EditorialState, &approved, &review, &item.Question, &audience); err != nil {
-			return f, err
+			return f, "", err
 		}
 		item.ApprovedRevision = revisionNullable(approved)
 		item.ReviewRevision = revisionNullable(review)
@@ -98,28 +118,61 @@ func (s *projectSession) faqRepresentation(id string, p coreapi.Project) (coreap
 		variants = append(variants, item)
 	}
 	if err = vrows.Err(); err != nil {
-		return f, err
+		return f, "", err
 	}
 	vrows.Close()
 	f.Variants = &variants
+	drows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.question,v.deleted_at,v.deleted_by,
+ NULLIF(btrim(u.display_name),'')
+ FROM faq_variants v
+ JOIN faq_working_copies w ON w.faq_id=v.faq_id AND w.locale=v.locale
+ LEFT JOIN organization_memberships om ON om.organization_id=$2 AND om.user_id=v.deleted_by
+ LEFT JOIN users u ON u.id=om.user_id
+ WHERE v.faq_id=$1 AND v.deleted_at IS NOT NULL
+ ORDER BY v.deleted_at DESC, v.locale COLLATE "C"`, id, p.OrganizationId)
+	if err != nil {
+		return f, "", err
+	}
+	defer drows.Close()
+	deletedVariants := []coreapi.DeletedFaqVariantSummary{}
+	for drows.Next() {
+		var dv coreapi.DeletedFaqVariantSummary
+		var deletedByName *string
+		if err = drows.Scan(&dv.Locale, &dv.Question, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
+			return f, "", err
+		}
+		if deletedByName != nil {
+			dv.DeletedByName = nullable.NewNullableWithValue(*deletedByName)
+		} else {
+			dv.DeletedByName = nullable.NewNullNullable[string]()
+		}
+		deletedVariants = append(deletedVariants, dv)
+	}
+	if err = drows.Err(); err != nil {
+		return f, "", err
+	}
+	drows.Close()
+	if len(deletedVariants) > 0 {
+		f.DeletedVariants = &deletedVariants
+	}
 	categories := []coreapi.FaqCategorySummary{}
 	crows, err := s.tx.Query(s.ctx, `SELECT c.id,c.name,c.sort_order FROM faq_category_assignments a
  JOIN faq_categories c ON c.id=a.category_id
  WHERE a.faq_id=$1 AND c.lifecycle='active'
  ORDER BY c.sort_order, c.name COLLATE "C", c.id COLLATE "C"`, id)
 	if err != nil {
-		return f, err
+		return f, "", err
 	}
 	defer crows.Close()
 	for crows.Next() {
 		var item coreapi.FaqCategorySummary
 		if err = crows.Scan(&item.CategoryId, &item.Name, &item.SortOrder); err != nil {
-			return f, err
+			return f, "", err
 		}
 		categories = append(categories, item)
 	}
 	f.Categories = &categories
-	return f, crows.Err()
+	return f, version, crows.Err()
 }
 func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectResponse, error) {
 	locale := field(s.wire.body, "locale")
@@ -164,7 +217,10 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 				return nil, err
 			}
 			var state string
-			err = s.tx.QueryRow(s.ctx, "SELECT editorial_state FROM faq_variants WHERE faq_id=$1 AND locale=$2", old.FaqId, locale).Scan(&state)
+			err = s.tx.QueryRow(s.ctx, "SELECT v.editorial_state FROM faq_variants v JOIN faqs f ON f.id=v.faq_id WHERE v.faq_id=$1 AND v.locale=$2 AND f.deleted_at IS NULL AND v.deleted_at IS NULL", old.FaqId, locale).Scan(&state)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return problem("NOT_FOUND"), nil
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -278,16 +334,16 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
  JOIN faq_category_assignments a ON a.faq_id=f.id
  JOIN faq_categories c ON c.id=a.category_id
- WHERE f.project_id=$1 AND a.category_id=$2 AND c.lifecycle='active'
+ WHERE f.project_id=$1 AND f.deleted_at IS NULL AND a.category_id=$2 AND c.lifecycle='active'
  ORDER BY f.id COLLATE "C"`, p.ProjectId, categoryID)
 		case uncategorized:
 			rows, err = s.tx.Query(s.ctx, `SELECT f.id FROM faqs f
- WHERE f.project_id=$1 AND NOT EXISTS (
+ WHERE f.project_id=$1 AND f.deleted_at IS NULL AND NOT EXISTS (
    SELECT 1 FROM faq_category_assignments a JOIN faq_categories c ON c.id=a.category_id
    WHERE a.faq_id=f.id AND c.lifecycle='active')
  ORDER BY f.id COLLATE "C"`, p.ProjectId)
 		default:
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 ORDER BY id COLLATE \"C\"", p.ProjectId)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM faqs WHERE project_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE \"C\"", p.ProjectId)
 		}
 		if err != nil {
 			return nil, err

@@ -20,6 +20,13 @@ import { DocumentTable } from "./DocumentTable.tsx";
 import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
+import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
+import { HttpEditorService } from "../../services/editorService.ts";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type TrashService,
+} from "../../services/trashService.ts";
 import {
   Alert,
   AlertDescription,
@@ -30,6 +37,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from "@docfabric/ui";
 import { ListPage, PaginationBar, Section } from "../patterns/index.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
@@ -59,8 +67,20 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     [service, demoMode],
   );
   const docService = baseService;
+  const trashService = useMemo<TrashService>(
+    () =>
+      docService.demo
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [docService.demo],
+  );
+  const editorService = useMemo(
+    () => new HttpEditorService(DEFAULT_API_BASE_URL, ""),
+    [],
+  );
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
   const [summary, setSummary] = useState<DocumentSummaryCounts>({
     total: 0,
@@ -335,6 +355,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
               onOpenDocument={openDocument}
+              onDeleteDocument={(doc) => setDeleteTarget(doc)}
               canEdit={canEdit}
               canReview={canReview}
             />
@@ -387,6 +408,31 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             void load();
           }}
           service={docService}
+        />
+      )}
+      {deleteTarget && (
+        <DeleteDocumentModal
+          open
+          documentId={deleteTarget.id}
+          documentTitle={deleteTarget.title}
+          slug={deleteTarget.slug}
+          locales={deleteTarget.locales}
+          hasHistory={deleteTarget.variants.some(
+            (v) => v.approvedRevision !== null || v.reviewRevision !== null,
+          )}
+          loadLatestEtag={() =>
+            editorService
+              .getDocument(deleteTarget.id, { projectId: currentProject.id })
+              .then((res) => res.etag)
+          }
+          trashService={trashService}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={() => {
+            const title = deleteTarget.title;
+            setDeleteTarget(null);
+            toast.success(`已将文档「${title}」移入空间回收站`);
+            void load();
+          }}
         />
       )}
     </ListPage>

@@ -73,7 +73,11 @@ func (s *projectSession) faqSourceCandidates(project string, entries []coreapi.S
 			continue
 		}
 		ref := faqCategoryRef{id: category, name: name, sortOrder: order}
-		rows, err := s.tx.Query(s.ctx, `SELECT faq_id FROM faq_category_assignments WHERE category_id=$1 ORDER BY faq_id COLLATE "C"`, category)
+		rows, err := s.tx.Query(s.ctx, `SELECT a.faq_id
+ FROM faq_category_assignments a
+ JOIN faqs f ON f.id=a.faq_id
+ WHERE a.category_id=$1 AND f.deleted_at IS NULL
+ ORDER BY a.faq_id COLLATE "C"`, category)
 		if err != nil {
 			return set, err
 		}
@@ -181,7 +185,7 @@ func (s *projectSession) resolveFaqFunnel(project string, draft coreapi.SiteDraf
  fr.question,fr.audience
  FROM faq_variants fv
  LEFT JOIN faq_revisions fr ON fr.faq_id=fv.faq_id AND fr.locale=fv.locale AND fr.revision_no=fv.approved_revision
- WHERE fv.faq_id = ANY($1)`, ids)
+ WHERE fv.faq_id = ANY($1) AND fv.deleted_at IS NULL`, ids)
 	if err != nil {
 		return nil, err
 	}

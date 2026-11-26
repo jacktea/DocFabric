@@ -145,6 +145,7 @@ SELECT sub.id, sub.kind, sub.parent_node_id, sub.position, sub.name,
        sub.document_id
   FROM sub
   LEFT JOIN documents d ON d.id = sub.document_id
+ WHERE sub.kind <> 'document' OR d.deleted_at IS NULL
  ORDER BY sub.depth ASC, sub.position ASC, sub.id COLLATE "C" ASC`, spaceID, rootNodeID)
 	if err != nil {
 		return nil, err
@@ -333,7 +334,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 				return nil, invalid("/nodes"), nil
 			}
 			var exists bool
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM documents d JOIN spaces sp ON sp.id=d.space_id WHERE d.id=$1 AND sp.project_id=$2)`, document, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM documents d JOIN spaces sp ON sp.id=d.space_id WHERE d.id=$1 AND sp.project_id=$2 AND d.deleted_at IS NULL)`, document, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 			if !exists {
@@ -352,7 +353,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 				return nil, invalid("/nodes"), nil
 			}
 			var exists bool
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3)`, rootNode, space, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id LEFT JOIN documents d ON d.id=n.document_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3 AND (n.kind <> 'document' OR d.deleted_at IS NULL))`, rootNode, space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 			if !exists {
@@ -566,14 +567,19 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		}
 		var rows pgx.Rows
 		if src.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, `SELECT id FROM documents WHERE space_id=$1 ORDER BY id COLLATE "C"`, space)
+			rows, err = s.tx.Query(s.ctx, `SELECT id FROM documents WHERE space_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE "C"`, space)
 		} else {
 			rootNode, _ := src.RootNodeId.Get()
 			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
   SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
   UNION ALL
   SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
-) SELECT document_id FROM (SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL) docs ORDER BY document_id COLLATE "C"`, rootNode, space)
+) SELECT document_id FROM (
+  SELECT DISTINCT sub.document_id
+  FROM sub
+  JOIN documents d ON d.id=sub.document_id
+  WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL
+) docs ORDER BY document_id COLLATE "C"`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -672,7 +678,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 	draftTitles := map[string]map[string]string{}
 	slugs := map[string]*string{}
 	if len(ids) > 0 {
-		rows, err := s.tx.Query(s.ctx, "SELECT id,slug FROM documents WHERE id = ANY($1)", ids)
+		rows, err := s.tx.Query(s.ctx, "SELECT id,slug FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
 		if err != nil {
 			return nil, err
 		}
@@ -686,7 +692,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 
 		rows, err = s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
  LEFT JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision
- WHERE dv.document_id = ANY($1) ORDER BY dv.document_id,dv.locale`, ids)
+ WHERE dv.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY dv.document_id,dv.locale`, ids)
 		if err != nil {
 			return nil, err
 		}
@@ -708,7 +714,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 			return nil, e
 		}
 		rows.Close()
-		rows, err = s.tx.Query(s.ctx, "SELECT document_id,locale,title FROM document_working_copies WHERE document_id = ANY($1) ORDER BY document_id,locale", ids)
+		rows, err = s.tx.Query(s.ctx, "SELECT w.document_id,w.locale,w.title FROM document_working_copies w JOIN document_variants dv USING(document_id,locale) WHERE w.document_id = ANY($1) AND dv.deleted_at IS NULL ORDER BY w.document_id,w.locale", ids)
 		if err != nil {
 			return nil, err
 		}

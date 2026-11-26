@@ -73,9 +73,12 @@ interface SpaceTreePanelProps {
     intentSummary: string,
   ) => void;
   onDeleteFolder: (node: SpaceTreeNodeItem, hasChildren: boolean) => void;
+  onDeleteDocument?: (node: SpaceTreeNodeItem) => void;
   onDuplicateDocument: (node: SpaceTreeNodeItem) => void;
   onOpenReview: (node: SpaceTreeNodeItem) => void;
   onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
+  trashCount?: number;
+  onOpenTrash?: () => void;
   className?: string;
 }
 
@@ -97,9 +100,12 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onRequestMoveModal,
   onMoveNodeDirect,
   onDeleteFolder,
+  onDeleteDocument,
   onDuplicateDocument,
   onOpenReview,
   onCopyDocumentLink,
+  trashCount = 0,
+  onOpenTrash,
   className = "",
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -818,6 +824,19 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                     />
                                     移动到…
                                   </DropdownMenuItem>
+                                  {onDeleteDocument && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        variant="destructive"
+                                        data-testid={`tree-delete-doc-${node.nodeId}`}
+                                        onSelect={() => onDeleteDocument(node)}
+                                      >
+                                        <ConsoleIcon name="delete" size={14} />
+                                        删除文档
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
                                 </>
                               )}
                             </>
@@ -832,6 +851,29 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
           </ul>
         )}
       </div>
+
+      {onOpenTrash && (
+        <div className="shrink-0 border-t border-border p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={onOpenTrash}
+            data-testid="tree-open-trash-btn"
+            className="w-full justify-between text-muted-foreground hover:text-foreground"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <ConsoleIcon name="delete" size={14} />
+              <span>回收站</span>
+            </span>
+            {trashCount > 0 && (
+              <StatusBadge tone="neutral" className="px-1.5 py-0 text-[10px]">
+                {trashCount}
+              </StatusBadge>
+            )}
+          </Button>
+        </div>
+      )}
     </aside>
   );
 };

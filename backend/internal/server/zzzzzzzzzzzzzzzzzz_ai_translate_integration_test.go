@@ -208,6 +208,7 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 		}
 		var req struct {
 			Messages []ai.ChatMessage `json:"messages"`
+			Stream   bool             `json:"stream"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "bad json", http.StatusBadRequest)
@@ -229,6 +230,38 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 			out[item.ID] = "[" + input.TargetLocale + "] " + item.Text
 		}
 		raw, _ := json.Marshal(map[string]any{"translations": out})
+		if req.Stream {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.WriteHeader(http.StatusOK)
+			rawStr := string(raw)
+			mid := len(rawStr) / 2
+			for _, delta := range []string{rawStr[:mid], rawStr[mid:]} {
+				payload, _ := json.Marshal(map[string]any{
+					"model": "mock-translate-v1",
+					"choices": []map[string]any{
+						{"delta": map[string]any{"content": delta}},
+					},
+				})
+				_, _ = fmt.Fprintf(w, "data: %s\n\n", payload)
+				if f, ok := w.(http.Flusher); ok {
+					f.Flush()
+				}
+			}
+			donePayload, _ := json.Marshal(map[string]any{
+				"model": "mock-translate-v1",
+				"choices": []map[string]any{
+					{"delta": map[string]any{}, "finish_reason": "stop"},
+				},
+				"usage": map[string]int{
+					"prompt_tokens":     25,
+					"completion_tokens": 18,
+					"total_tokens":      43,
+				},
+			})
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", donePayload)
+			_, _ = w.Write([]byte("data: [DONE]\n\n"))
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"model": "mock-translate-v1",
@@ -300,7 +333,14 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 		if operation != "" && resp.StatusCode != 500 && resp.StatusCode != 501 {
 			ct := resp.Header.Get("Content-Type")
 			var decoded any
-			if json.Unmarshal(out, &decoded) == nil {
+			okDecode := false
+			if strings.HasPrefix(ct, "text/event-stream") {
+				decoded = string(out)
+				okDecode = true
+			} else if json.Unmarshal(out, &decoded) == nil {
+				okDecode = true
+			}
+			if okDecode {
 				headers := map[string]string{
 					"content-type":  ct,
 					"cache-control": resp.Header.Get("Cache-Control"),
@@ -733,6 +773,15 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 		DocumentId string `json:"documentId"`
 	}
 	_ = json.Unmarshal(d2Raw, &d2)
+
+	st, _, streamOut := call("streamTranslateDocumentVariant", "POST", "/documents/"+d2.DocumentId+"/ai/translate-variant/stream", "ait-editor", "", "", map[string]any{
+		"sourceLocale": "en",
+		"targetLocale": "de",
+		"basis":        "working_copy",
+	})
+	if st != 200 || !strings.Contains(string(streamOut), "event: done") || !strings.Contains(string(streamOut), "[de]") {
+		t.Fatalf("streamTranslateDocumentVariant = %d body=%s", st, string(streamOut))
+	}
 
 	for i := 0; i < 2; i++ {
 		bodyBytes, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": fmt.Sprintf("es-%d", i+1)})
