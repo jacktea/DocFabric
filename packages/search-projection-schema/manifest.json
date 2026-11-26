@@ -97,8 +97,14 @@
         {
           "kind": "document",
           "role": "trigger",
-          "operations": ["document-create", "document-duplicate"],
-          "reason": "身份与所属 Project/Space 变化改变检索范围与属性过滤。"
+          "operations": [
+            "document-create",
+            "document-duplicate",
+            "document-delete",
+            "document-restore",
+            "document-purge"
+          ],
+          "reason": "身份、所属 Project/Space 或回收站状态变化改变检索范围与可见性。"
         },
         {
           "kind": "document_variant",
@@ -107,9 +113,15 @@
             "create",
             "update",
             "document-variant-create",
-            "document-duplicate"
+            "document-duplicate",
+            "document-delete",
+            "document-restore",
+            "document-purge",
+            "document-variant-delete",
+            "document-variant-restore",
+            "document-variant-purge"
           ],
-          "reason": "编校态、审批指针与 Locale 变体属于管理检索的必要字段。"
+          "reason": "编校态、审批指针、Locale 变体与回收站状态属于管理检索的必要字段。"
         },
         {
           "kind": "document_working_copy",
@@ -117,9 +129,13 @@
           "operations": [
             "draft-save",
             "document-variant-create",
-            "document-duplicate"
+            "document-duplicate",
+            "document-purge",
+            "document-variant-delete",
+            "document-variant-restore",
+            "document-variant-purge"
           ],
-          "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存或创建/复制变体即改变可检索文本。"
+          "reason": "管理检索索引的是 WorkingCopy 正文（含未提审草稿），保存、创建/复制或删除/还原/彻底删除变体即改变可检索文本。"
         },
         {
           "kind": "document_revision",
@@ -141,9 +157,11 @@
             "space-node-update",
             "space-folder-delete",
             "document-create",
-            "document-duplicate"
+            "document-duplicate",
+            "document-delete",
+            "document-restore"
           ],
-          "reason": "空间统一树节点新建、重命名、移动或删除可能影响管理端位置过滤或关联文档索引。"
+          "reason": "空间统一树节点新建、重命名、移动、删除或还原可能影响管理端位置过滤或关联文档索引。"
         },
         {
           "kind": "space",
@@ -277,14 +295,29 @@
         {
           "kind": "faq",
           "role": "trigger",
-          "operations": ["faq-create"],
-          "reason": "P5-T005 indexes a Project FAQ in the admin projection; creating the FAQ identity creates its Locale variants and WorkingCopies."
+          "operations": [
+            "faq-create",
+            "faq-delete",
+            "faq-restore",
+            "faq-purge"
+          ],
+          "reason": "P5-T005 indexes a Project FAQ in the admin projection; creating, trashing, restoring, or purging the FAQ identity updates its admin search family."
         },
         {
           "kind": "faq_variant",
           "role": "trigger",
-          "operations": ["faq-locale-create", "faq-editorial-action"],
-          "reason": "P5-T005 indexes the editorial state, approval pointers and Locale set of every FAQ variant."
+          "operations": [
+            "faq-locale-create",
+            "faq-variant-create",
+            "faq-editorial-action",
+            "faq-delete",
+            "faq-restore",
+            "faq-purge",
+            "faq-variant-delete",
+            "faq-variant-restore",
+            "faq-variant-purge"
+          ],
+          "reason": "P5-T005 indexes the editorial state, approval pointers, trash state and Locale set of every FAQ variant."
         },
         {
           "kind": "faq_working_copy",
@@ -293,9 +326,14 @@
             "faq-draft-save",
             "faq-revision-create",
             "faq-editorial-action",
-            "faq-category-assign"
+            "faq-category-assign",
+            "faq-variant-create",
+            "faq-purge",
+            "faq-variant-delete",
+            "faq-variant-restore",
+            "faq-variant-purge"
           ],
-          "reason": "P5-T005 indexes the FAQ WorkingCopy question and answer text, including unsubmitted drafts."
+          "reason": "P5-T005 indexes the FAQ WorkingCopy question and answer text, including unsubmitted drafts and variant trash/restore/purge."
         },
         {
           "kind": "faq_revision",
@@ -312,8 +350,12 @@
         {
           "kind": "faq_category_assignment",
           "role": "trigger",
-          "operations": ["faq-category-assign", "faq-category-archive"],
-          "reason": "P5-T005 indexes the active category ids so the admin category filter can be applied; category archive detaches assignments through delete events."
+          "operations": [
+            "faq-category-assign",
+            "faq-category-archive",
+            "faq-purge"
+          ],
+          "reason": "P5-T005 indexes the active category ids so the admin category filter can be applied; category archive and FAQ purge detach assignments through delete events."
         },
         {
           "kind": "faq_category",
@@ -327,15 +369,20 @@
             "api-definition-create",
             "api-definition-update",
             "api-definition-archive",
-            "api-definition-delete"
+            "api-definition-delete",
+            "api-definition-restore",
+            "api-definition-purge"
           ],
-          "reason": "P6-T007 管理端索引 API 定义的名称、描述与生命周期；创建、元数据更新、归档与删除零修订定义都改变当前编校真相。"
+          "reason": "P6-T007 管理端索引 API 定义的名称、描述与生命周期；创建、元数据更新、归档、移入回收站、还原与彻底删除都改变当前编校真相。"
         },
         {
           "kind": "api_definition_revision",
           "role": "trigger",
-          "operations": ["api-definition-revision-import"],
-          "reason": "P6-T007 每次成功导入推进 definitionRevision/apiVersion/openapiVersion/validationState；预检失败不写修订、不产生该事件，因此不会推进管理端条目。"
+          "operations": [
+            "api-definition-revision-import",
+            "api-definition-purge"
+          ],
+          "reason": "P6-T007 每次成功导入推进 definitionRevision/apiVersion/openapiVersion/validationState；彻底删除清除修订。"
         }
       ],
       "accessContext": {

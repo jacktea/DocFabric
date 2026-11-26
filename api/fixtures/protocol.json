@@ -30933,30 +30933,79 @@
       "expect": "valid"
     },
     {
-      "id": "deleteApiDefinition-204-success",
+      "id": "deleteApiDefinition-200-success",
       "operationId": "deleteApiDefinition",
       "request": {
         "path": {
           "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": true
         }
       },
       "response": {
-        "status": 204,
+        "status": 200,
         "input": {
           "headers": {
+            "content-type": "application/json",
             "cache-control": "no-store"
           },
-          "body": null
+          "body": {
+            "apiDefinitionId": "api-1",
+            "unboundSiteIds": ["site-1"],
+            "deletedAt": "2026-04-02T12:00:00Z"
+          }
         }
       },
       "expect": "valid"
     },
     {
-      "id": "deleteApiDefinition-401-error",
+      "id": "deleteApiDefinition-400",
       "operationId": "deleteApiDefinition",
       "request": {
         "path": {
           "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-401",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
         }
       },
       "response": {
@@ -30979,11 +31028,17 @@
       "expect": "valid"
     },
     {
-      "id": "deleteApiDefinition-403-error",
+      "id": "deleteApiDefinition-403",
       "operationId": "deleteApiDefinition",
       "request": {
         "path": {
           "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
         }
       },
       "response": {
@@ -31005,11 +31060,17 @@
       "expect": "valid"
     },
     {
-      "id": "deleteApiDefinition-404-error",
+      "id": "deleteApiDefinition-404",
       "operationId": "deleteApiDefinition",
       "request": {
         "path": {
           "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
         }
       },
       "response": {
@@ -31031,37 +31092,17 @@
       "expect": "valid"
     },
     {
-      "id": "deleteApiDefinition-409-error",
+      "id": "deleteApiDefinition-422",
       "operationId": "deleteApiDefinition",
       "request": {
         "path": {
           "apiDefinitionId": "api-1"
-        }
-      },
-      "response": {
-        "status": 409,
-        "input": {
-          "headers": {
-            "content-type": "application/problem+json",
-            "cache-control": "no-store"
-          },
-          "body": {
-            "type": "urn:docfabric:problem:api-definition-has-revisions",
-            "title": "API definition has revisions",
-            "status": 409,
-            "code": "API_DEFINITION_HAS_REVISIONS",
-            "traceId": "trace-1"
-          }
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "deleteApiDefinition-422-error",
-      "operationId": "deleteApiDefinition",
-      "request": {
-        "path": {
-          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
         }
       },
       "response": {
@@ -31083,6 +31124,168 @@
                 "code": "invalid"
               }
             ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-412",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-428",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "body": {
+          "force": false
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-409-archived",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-409-in-use",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "force": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:node-in-use",
+            "title": "Node is referenced by a Site configuration",
+            "status": 409,
+            "code": "NODE_IN_USE",
+            "traceId": "trace-1",
+            "bindings": [
+              {
+                "siteId": "site-1",
+                "siteName": "Public Docs",
+                "bindingKind": "site_source_api_definition",
+                "nodeId": null,
+                "route": null,
+                "documentId": null,
+                "canUnbind": true
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteApiDefinition-409-already-in-trash",
+      "operationId": "deleteApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:already-in-trash",
+            "title": "Resource is already in trash",
+            "status": 409,
+            "code": "ALREADY_IN_TRASH",
+            "traceId": "trace-1"
           }
         }
       },
@@ -52244,6 +52447,6869 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listSpaceTrash-200",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "documents": [
+              {
+                "documentId": "doc-2",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "slug": null,
+                "title": "Retired Guide",
+                "parentNodeId": null,
+                "deletedFromParentNodeId": "f_guides",
+                "variantCount": 1,
+                "locales": ["en"],
+                "deletedAt": "2026-04-02T11:00:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": "Alice",
+                "etag": "\"doc-trash-2\"",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            ],
+            "variants": [
+              {
+                "documentId": "doc-1",
+                "spaceId": "space-1",
+                "projectId": "project-1",
+                "documentTitle": "User guide",
+                "locale": "fr",
+                "title": "Guide utilisateur",
+                "deletedAt": "2026-04-02T11:05:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": null,
+                "etag": "\"doc-1\""
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-400",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-401",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-403",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-404",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceTrash-422",
+      "operationId": "listSpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/spaceId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-200",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "spaceId": "space-1",
+            "purgedDocuments": 2,
+            "purgedVariants": 1,
+            "skippedCount": 0
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-400",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-401",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-403",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-404",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-422",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptySpaceTrash-409-archived",
+      "operationId": "emptySpaceTrash",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-200",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "documentId": "doc-1",
+            "childrenStrategy": "cascade",
+            "directChildCount": 2,
+            "descendantCount": 3,
+            "hasHiddenOrUnauthorizedDescendants": false,
+            "referencingDocumentCount": 1,
+            "activeSiteBindings": [
+              {
+                "siteId": "site-1",
+                "siteName": "Public Docs",
+                "bindingKind": "site_navigation_page",
+                "nodeId": "doc-1",
+                "route": "/guide",
+                "documentId": "doc-1",
+                "canUnbind": true
+              }
+            ],
+            "canForceUnbindSites": true
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-400",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-401",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-403",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-404",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentDeletePreflight-422",
+      "operationId": "getDocumentDeletePreflight",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "childrenStrategy": "cascade"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/childrenStrategy",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-200",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "documentId": "doc-1",
+            "trashedCount": 1,
+            "promotedChildCount": 2,
+            "unboundSiteIds": [],
+            "deletedAt": "2026-04-02T12:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-400",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-401",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-403",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-404",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-412",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-422",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/documentId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-428",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-409-archived",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-409-node-in-use",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:node-in-use",
+            "title": "Node is referenced by a Site configuration",
+            "status": 409,
+            "code": "NODE_IN_USE",
+            "traceId": "trace-1",
+            "bindings": [
+              {
+                "siteId": "site-1",
+                "siteName": "Public Docs",
+                "bindingKind": "site_navigation_page",
+                "nodeId": "doc-1",
+                "route": "/guide",
+                "documentId": "doc-1",
+                "canUnbind": true
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocument-409-already-in-trash",
+      "operationId": "deleteDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "childrenStrategy": "promote",
+          "force": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:already-in-trash",
+            "title": "Resource is already in trash",
+            "status": 409,
+            "code": "ALREADY_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-200",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"doc-rest-1\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "slug": "user-guide",
+            "spaceLifecycle": "active",
+            "parentNodeId": null,
+            "position": 1,
+            "ancestorPath": [],
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "title": "用户指南",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "restoredParentNodeId": null,
+            "slugReallocated": true
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-400",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-401",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-403",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-404",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-412",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-422",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/parentNodeId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-428",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-409-archived",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocument-409-not-in-trash",
+      "operationId": "restoreDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-204",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-400",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-401",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-403",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-404",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-412",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-422",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-428",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-409-archived",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocument-409-not-in-trash",
+      "operationId": "purgeDocument",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-200",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"doc-delvar-1\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "slug": "user-guide",
+            "spaceLifecycle": "active",
+            "parentNodeId": null,
+            "position": 1,
+            "ancestorPath": [],
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "deletedVariants": [
+              {
+                "locale": "zh-CN",
+                "title": "用户指南",
+                "deletedAt": "2026-04-02T12:10:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": "Alice"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-400",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-401",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-403",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-404",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-412",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-422",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-428",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-409-archived",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-409-last-active-variant",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-active-variant",
+            "title": "Cannot delete the last active locale variant",
+            "status": 409,
+            "code": "LAST_ACTIVE_VARIANT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentVariant-409-already-in-trash",
+      "operationId": "deleteDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:already-in-trash",
+            "title": "Resource is already in trash",
+            "status": 409,
+            "code": "ALREADY_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-200",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"doc-restvar-1\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "slug": "user-guide",
+            "spaceLifecycle": "active",
+            "parentNodeId": null,
+            "position": 1,
+            "ancestorPath": [],
+            "variants": [
+              {
+                "locale": "en",
+                "title": "User guide",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "title": "用户指南",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-400",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-401",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-403",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-404",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-412",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-422",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-428",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-409-archived",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreDocumentVariant-409-not-in-trash",
+      "operationId": "restoreDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-204",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-400",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-401",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-403",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-404",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-412",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-422",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-428",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-409-archived",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeDocumentVariant-409-not-in-trash",
+      "operationId": "purgeDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"doc-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-200",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "projectId": "project-1",
+            "faqs": [
+              {
+                "faqId": "faq-2",
+                "projectId": "project-1",
+                "question": "Old billing FAQ?",
+                "localeCount": 1,
+                "locales": ["en"],
+                "deletedAt": "2026-04-02T11:00:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": null,
+                "etag": "\"faq-2\"",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            ],
+            "variants": [
+              {
+                "faqId": "faq-1",
+                "projectId": "project-1",
+                "faqQuestion": "How to configure enterprise SSO?",
+                "locale": "fr",
+                "question": "Comment configurer SSO ?",
+                "deletedAt": "2026-04-02T11:05:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": "Alice",
+                "etag": "\"faq-1\""
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-400",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-401",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-403",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-404",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectFaqTrash-422",
+      "operationId": "listProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/projectId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-200",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "projectId": "project-1",
+            "purgedFaqs": 1,
+            "purgedVariants": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-400",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-401",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-403",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-404",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-422",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectFaqTrash-409-archived",
+      "operationId": "emptyProjectFaqTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-200",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "faqId": "doc-1",
+            "deletedAt": "2026-04-02T12:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-400",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-401",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-403",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-404",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-412",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-422",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/faqId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-428",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-409-archived",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaq-409-already-in-trash",
+      "operationId": "deleteFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:already-in-trash",
+            "title": "Resource is already in trash",
+            "status": 409,
+            "code": "ALREADY_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-200",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"faq-rest-1\""
+          },
+          "body": {
+            "faqId": "doc-1",
+            "projectId": "project-1",
+            "locales": ["en", "zh-CN"],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "question": "How to configure enterprise SSO?",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "question": "如何配置企业单点登录？",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-400",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-401",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-403",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-404",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-412",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-422",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/faqId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-428",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-409-archived",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaq-409-not-in-trash",
+      "operationId": "restoreFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-204",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-400",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-401",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-403",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-404",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-412",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-422",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-428",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-409-archived",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaq-409-not-in-trash",
+      "operationId": "purgeFaq",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-201",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"faq-var-2\""
+          },
+          "body": {
+            "faqId": "doc-1",
+            "projectId": "project-1",
+            "locales": ["en", "zh-CN"],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "question": "How to configure enterprise SSO?",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "question": "如何配置企业单点登录？",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-400",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-401",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-403",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-404",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-422",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-409-archived",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-409-variant-already-exists",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:variant-already-exists",
+            "title": "Locale variant already exists",
+            "status": 409,
+            "code": "VARIANT_ALREADY_EXISTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-409-idempotency-key-reused",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-409-idempotency-key-pending",
+      "operationId": "createFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-faq-var-0001"
+        },
+        "body": {
+          "locale": "zh-CN",
+          "copyFromLocale": "en",
+          "copyBasis": "working_copy",
+          "question": "如何配置企业单点登录？"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-in-progress",
+            "title": "Request in progress",
+            "status": 409,
+            "code": "IDEMPOTENCY_IN_PROGRESS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-200",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"faq-delvar-1\""
+          },
+          "body": {
+            "faqId": "doc-1",
+            "projectId": "project-1",
+            "locales": ["en"],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "question": "How to configure enterprise SSO?",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ],
+            "deletedVariants": [
+              {
+                "locale": "zh-CN",
+                "question": "如何配置企业单点登录？",
+                "deletedAt": "2026-04-02T12:10:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": "Alice"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-400",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-401",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-403",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-404",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-412",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-422",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-428",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-409-archived",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-409-last-active-variant",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-active-variant",
+            "title": "Cannot delete the last active locale variant",
+            "status": 409,
+            "code": "LAST_ACTIVE_VARIANT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteFaqVariant-409-already-in-trash",
+      "operationId": "deleteFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:already-in-trash",
+            "title": "Resource is already in trash",
+            "status": 409,
+            "code": "ALREADY_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-200",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"faq-restvar-1\""
+          },
+          "body": {
+            "faqId": "doc-1",
+            "projectId": "project-1",
+            "locales": ["en", "zh-CN"],
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "variants": [
+              {
+                "locale": "en",
+                "question": "How to configure enterprise SSO?",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              },
+              {
+                "locale": "zh-CN",
+                "question": "如何配置企业单点登录？",
+                "editorialState": "draft",
+                "approvedRevision": null,
+                "reviewRevision": null
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-400",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-401",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-403",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-404",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-412",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-422",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-428",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-409-archived",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreFaqVariant-409-not-in-trash",
+      "operationId": "restoreFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-204",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-400",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-401",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-403",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-404",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-412",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-422",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-428",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-409-archived",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeFaqVariant-409-not-in-trash",
+      "operationId": "purgeFaqVariant",
+      "request": {
+        "path": {
+          "faqId": "doc-1",
+          "locale": "zh-CN"
+        },
+        "headers": {
+          "if-match": "\"faq-delvar-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-200",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "text/event-stream",
+            "cache-control": "no-store"
+          },
+          "body": "event: delta\ndata: {\"text\":\"用户指南\"}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":18,\"completionTokens\":6},\"contextMeta\":{\"knowledgeRequested\":false,\"knowledgeAvailable\":false,\"degradedReason\":null}}\n\n"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-400",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-401",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-403",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-404",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-422",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/targetLocale",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-429",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 429,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "retry-after": "15",
+            "x-ratelimit-limit": "20",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1764065400"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-rate-limited",
+            "title": "AI request rate limit exceeded",
+            "status": 429,
+            "code": "AI_RATE_LIMITED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-503",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-unavailable",
+            "title": "AI provider unavailable",
+            "status": 503,
+            "code": "AI_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "streamTranslateDocumentVariant-409-archived",
+      "operationId": "streamTranslateDocumentVariant",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "sourceLocale": "en",
+          "targetLocale": "zh-CN",
+          "basis": "working_copy"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-200",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "projectId": "project-1",
+            "items": [
+              {
+                "apiDefinitionId": "api-2",
+                "projectId": "project-1",
+                "slug": null,
+                "name": "Legacy Billing API",
+                "lifecycle": "archived",
+                "revisionCount": 3,
+                "deletedAt": "2026-04-02T11:00:00Z",
+                "deletedBy": "user-1",
+                "deletedByName": "Alice",
+                "etag": "\"api-2\"",
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-400",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-401",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-403",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-404",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectApiDefinitionTrash-422",
+      "operationId": "listProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/projectId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-200",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "projectId": "project-1",
+            "purgedCount": 1
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-400",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-401",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-403",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-404",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-422",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "emptyProjectApiDefinitionTrash-409-archived",
+      "operationId": "emptyProjectApiDefinitionTrash",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-200",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "apiDefinitionId": "api-1",
+            "revisionCount": 2,
+            "referencingDocumentCount": 1,
+            "activeSiteBindings": [
+              {
+                "siteId": "site-1",
+                "siteName": "Public Docs",
+                "bindingKind": "site_source_api_definition",
+                "nodeId": null,
+                "route": null,
+                "documentId": null,
+                "canUnbind": true
+              }
+            ],
+            "canForceUnbindSites": true
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-400",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-401",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-403",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-404",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getApiDefinitionDeletePreflight-422",
+      "operationId": "getApiDefinitionDeletePreflight",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/apiDefinitionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-200",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"api-rest-1\""
+          },
+          "body": {
+            "apiDefinitionId": "api-1",
+            "projectId": "project-1",
+            "slug": "orders-api-2",
+            "name": "Orders API",
+            "description": "Public Orders REST API",
+            "lifecycle": "active",
+            "revisionCount": 1,
+            "latestRevision": {
+              "revision": 1,
+              "apiVersion": "1.0.0",
+              "openapiVersion": "3.1.0",
+              "sourceFormat": "yaml",
+              "validationState": "valid",
+              "importedBy": "user-1",
+              "createdAt": "2026-04-01T10:00:00Z"
+            },
+            "ownerUserId": null,
+            "ownerTeamId": "team-1",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "slugReallocated": true,
+            "createdAt": "2026-04-01T09:00:00Z",
+            "updatedAt": "2026-04-02T09:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-400",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-401",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-403",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-404",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-412",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-422",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/apiDefinitionId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-428",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-409-archived",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreApiDefinition-409-not-in-trash",
+      "operationId": "restoreApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-204",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-400",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-401",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-403",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-404",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-412",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-422",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/confirm",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-428",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-409-archived",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "purgeApiDefinition-409-not-in-trash",
+      "operationId": "purgeApiDefinition",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "if-match": "\"api-1\""
+        },
+        "body": {
+          "confirm": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-in-trash",
+            "title": "Resource is not in trash",
+            "status": 409,
+            "code": "NOT_IN_TRASH",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -57171,6 +64237,125 @@
                 "status": 409,
                 "code": "IDEMPOTENCY_KEY_REUSED",
                 "traceId": "trace-1"
+              }
+            }
+          }
+        }
+      ],
+      "expect": "valid"
+    },
+    {
+      "id": "createFaqVariant-same-key-replay",
+      "kind": "idempotency",
+      "exchanges": [
+        {
+          "id": "createFaqVariant-first",
+          "operationId": "createFaqVariant",
+          "request": {
+            "path": {
+              "faqId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-faq-var-seq-01"
+            },
+            "body": {
+              "locale": "zh-CN",
+              "copyFromLocale": "en",
+              "copyBasis": "working_copy",
+              "question": "如何配置企业单点登录？"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"faq-var-2\""
+              },
+              "body": {
+                "faqId": "doc-1",
+                "projectId": "project-1",
+                "locales": ["en", "zh-CN"],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                },
+                "variants": [
+                  {
+                    "locale": "en",
+                    "question": "How to configure enterprise SSO?",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  },
+                  {
+                    "locale": "zh-CN",
+                    "question": "如何配置企业单点登录？",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "createFaqVariant-replay",
+          "operationId": "createFaqVariant",
+          "request": {
+            "path": {
+              "faqId": "doc-1"
+            },
+            "headers": {
+              "idempotency-key": "intent-faq-var-seq-01"
+            },
+            "body": {
+              "locale": "zh-CN",
+              "copyFromLocale": "en",
+              "copyBasis": "working_copy",
+              "question": "如何配置企业单点登录？"
+            }
+          },
+          "response": {
+            "status": 201,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store",
+                "etag": "\"faq-var-2\""
+              },
+              "body": {
+                "faqId": "doc-1",
+                "projectId": "project-1",
+                "locales": ["en", "zh-CN"],
+                "authorization": {
+                  "principalId": "user-1",
+                  "organizationId": "org-1",
+                  "projectId": "project-1",
+                  "spaceId": "space-1",
+                  "role": "administrator"
+                },
+                "variants": [
+                  {
+                    "locale": "en",
+                    "question": "How to configure enterprise SSO?",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  },
+                  {
+                    "locale": "zh-CN",
+                    "question": "如何配置企业单点登录？",
+                    "editorialState": "draft",
+                    "approvedRevision": null,
+                    "reviewRevision": null
+                  }
+                ]
               }
             }
           }

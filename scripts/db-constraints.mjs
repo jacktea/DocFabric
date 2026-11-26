@@ -72,6 +72,7 @@ const guards = [
   "site_entrypoints_scope_guard",
   "space_node_hierarchy",
   "organization_ai_settings_shape",
+  "publication_api_payloads_target_guard",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1864,7 +1865,7 @@ try {
       ],
       [
         "INSERT INTO documents(id,project_id,space_id,slug,metadata_version) VALUES ('slug-dupe-doc','slug-project','slug-space','quick-start','basis')",
-        "documents_space_slug_key",
+        "documents_space_slug_active_key",
       ],
       [
         "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version) VALUES ('slug-dupe-col','slug-space','folder',NULL,2,'Duplicate','quick-start','basis')",
@@ -2690,6 +2691,281 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
+
+    // P2-T086 (0063): content two-stage deletion, partial unique slugs,
+    // controlled immutability exemption, archive trash/restore/purge,
+    // deleted-entity guards on space_nodes/site_sources/site_navigation,
+    // publication_api_payloads FK decoupling, and revision delete asset cleanup.
+    query(
+      db,
+      `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+         VALUES ('proj86','org','Project 86','en-US','pm86');
+       INSERT INTO spaces(id,project_id,name) VALUES ('sp86','proj86','Space 86');
+       INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+         VALUES ('site86','proj86','org','site-86','user','{"name":"Help 86"}'::jsonb,'sm86');
+       INSERT INTO site_sources(site_id,sources,metadata_version) VALUES ('site86','[]'::jsonb,'ss86');
+       INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES ('site86','[]'::jsonb,'sn86');
+       INSERT INTO assets(id,project_id,name,default_alt_text) VALUES
+         ('ast86_purge','proj86','Purge Only','alt'),
+         ('ast86_keep','proj86','Pub Kept','alt');
+       INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES
+         ('ast86_purge',1,'ast86/purge/1','image/png',1,repeat('a',64)),
+         ('ast86_keep',1,'ast86/keep/1','image/png',1,repeat('b',64));`,
+    );
+    const bodyPurgeAsset = JSON.stringify({
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "image",
+          id: "blk_img_1",
+          attrs: { assetId: "ast86_purge", version: 1, altText: "purge" },
+        },
+        {
+          type: "image",
+          id: "blk_img_2",
+          attrs: { assetId: "ast86_keep", version: 1, altText: "keep" },
+        },
+      ],
+    }).replaceAll("'", "''");
+    query(
+      db,
+      `INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES
+         ('doc86_a','proj86','sp86','dm86_a','reuse-slug'),
+         ('doc86_v','proj86','sp86','dm86_v','variant-slug');
+       INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES
+         ('doc86_a','sp86','document',NULL,1,'doc86_a','sn86_a'),
+         ('doc86_v','sp86','document',NULL,2,'doc86_v','sn86_v');
+       INSERT INTO document_variants(document_id,locale) VALUES
+         ('doc86_a','en-US'),('doc86_v','en-US'),('doc86_v','zh-CN');
+       INSERT INTO document_working_copies(document_id,locale,version,title,audience,body) VALUES
+         ('doc86_a','en-US','wc86_a','Doc A','Public','${bodyPurgeAsset}'),
+         ('doc86_v','en-US','wc86_ve','Doc V EN','Public','${literal}'),
+         ('doc86_v','zh-CN','wc86_vz','Doc V ZH','Public','${bodyPurgeAsset}');
+       INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body) VALUES
+         ('doc86_a','en-US',1,'wc86_a','Doc A','Public','${bodyPurgeAsset}'),
+         ('doc86_v','zh-CN',1,'wc86_vz','Doc V ZH','Public','${bodyPurgeAsset}');
+       INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id) VALUES
+         ('ded86_a','doc86_a','en-US',1,'submit',1,'user'),
+         ('ded86_vz','doc86_v','zh-CN',1,'submit',1,'user');
+       INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq86','proj86','fm86'),('faq86_v','proj86','fm86_v');
+       INSERT INTO faq_variants(faq_id,locale,editorial_state,approved_revision) VALUES
+         ('faq86','en-US','draft',NULL),
+         ('faq86_v','en-US','draft',NULL),
+         ('faq86_v','zh-CN','draft',NULL);
+       INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES
+         ('faq86','en-US','fwc86','Q 86','Public','${bodyPurgeAsset}'),
+         ('faq86_v','en-US','fwc86_ve','Q EN','Public','${literal}'),
+         ('faq86_v','zh-CN','fwc86_vz','Q ZH','Public','${bodyPurgeAsset}');
+       INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES
+         ('faq86','en-US',1,'fwc86','Q 86','Public','${bodyPurgeAsset}'),
+         ('faq86_v','zh-CN',1,'fwc86_vz','Q ZH','Public','${bodyPurgeAsset}');
+       INSERT INTO faq_editorial_decisions(id,faq_id,locale,sequence_no,action,revision_no,actor_id) VALUES
+         ('fed86','faq86','en-US',1,'submit',1,'user'),
+         ('fed86_vz','faq86_v','zh-CN',1,'submit',1,'user');
+       UPDATE faq_variants SET approved_revision=1, editorial_state='approved' WHERE faq_id='faq86' AND locale='en-US';
+       UPDATE faq_variants SET editorial_state='archived' WHERE faq_id='faq86' AND locale='en-US';
+       INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES
+         ('api86','proj86','orders-api','Orders API','am86');
+       INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
+         ('api86',1,'1.0.0','3.1.0','yaml','openapi: 3.1.0',14,repeat('c',64),'{"operations":0,"tags":0,"schemas":0}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','user');
+       INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version) VALUES
+         ('pub86','site86','proj86','{"schema":"publication","version":3,"assets":[{"assetId":"ast86_keep"}]}'::jsonb,'{}'::jsonb,'{}'::jsonb,'user','pubm86');
+       INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content) VALUES
+         ('pub86','api86',1,'en-US','apis/api86/r1-en-us.json',repeat('d',64),'application/json',2,'{}'::bytea);`,
+    );
+
+    // Paired NULL CHECKs & duplicate active slugs rejected; active revisions/decisions
+    // stay blocked even when docfabric.purge_confirmed='true'.
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE documents SET deleted_at=now() WHERE id='doc86_a'`,
+        /documents_deleted_pair/,
+      ],
+      [
+        `UPDATE documents SET deleted_from_parent_node_id='col_a' WHERE id='doc86_a'`,
+        /documents_deleted_parent_check/,
+      ],
+      [
+        `UPDATE document_variants SET deleted_at=now() WHERE document_id='doc86_a' AND locale='en-US'`,
+        /document_variants_deleted_pair/,
+      ],
+      [
+        `UPDATE faqs SET deleted_at=now() WHERE id='faq86'`,
+        /faqs_deleted_pair/,
+      ],
+      [
+        `UPDATE faq_variants SET deleted_at=now() WHERE faq_id='faq86' AND locale='en-US'`,
+        /faq_variants_deleted_pair/,
+      ],
+      [
+        `UPDATE api_definitions SET deleted_at=now() WHERE id='api86'`,
+        /api_definitions_deleted_pair/,
+      ],
+      [
+        `INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES ('doc86_dup','proj86','sp86','dm86_d','reuse-slug')`,
+        /documents_space_slug_active_key/,
+      ],
+      [
+        `INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES ('api86_dup','proj86','orders-api','Dup','am86_d')`,
+        /api_definitions_project_slug_active_key/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); DELETE FROM document_revisions WHERE document_id='doc86_a'; COMMIT;`,
+        /document_revisions rows are immutable/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); DELETE FROM document_editorial_decisions WHERE id='ded86_a'; COMMIT;`,
+        /editorial decisions are immutable/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); DELETE FROM faq_revisions WHERE faq_id='faq86'; COMMIT;`,
+        /faq_revisions rows are immutable/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); DELETE FROM faq_editorial_decisions WHERE id='fed86'; COMMIT;`,
+        /editorial decisions are immutable/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); DELETE FROM api_definition_revisions WHERE api_definition_id='api86'; COMMIT;`,
+        /API definition revision is immutable/,
+      ],
+      [
+        `INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content) VALUES ('pub86','api86',99,'en-US','apis/api86/r99-en-us.json',repeat('e',64),'application/json',2,'{}'::bytea)`,
+        /Publication API payload requires an existing non-deleted API definition revision/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+
+    // Soft-delete doc86_a, faq86 (archived variant), api86 (archive then trash):
+    // slugs release immediately, trashed entities are rejected in space_nodes/site_sources/site_navigation,
+    // and revisions remain protected without docfabric.purge_confirmed='true' or on UPDATE.
+    query(
+      db,
+      `DELETE FROM space_nodes WHERE id='doc86_a';
+       UPDATE documents SET deleted_at=now(), deleted_by='user', deleted_from_parent_node_id=NULL WHERE id='doc86_a';
+       INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES ('doc86_reused','proj86','sp86','dm86_r','reuse-slug');
+       UPDATE faq_variants SET deleted_at=now(), deleted_by='user' WHERE faq_id='faq86' AND locale='en-US';
+       UPDATE faqs SET deleted_at=now(), deleted_by='user' WHERE id='faq86';
+       UPDATE api_definitions SET lifecycle='archived', metadata_version='am86_arch' WHERE id='api86';
+       UPDATE api_definitions SET deleted_at=now(), deleted_by='user', metadata_version='am86_tr' WHERE id='api86';
+       INSERT INTO api_definitions(id,project_id,slug,name,metadata_version) VALUES ('api86_reused','proj86','orders-api','New Orders API','am86_r');`,
+    );
+
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES ('doc86_a','sp86','document',NULL,3,'doc86_a','sn86_bad')`,
+        /Deleted Document cannot be placed in Space tree/,
+      ],
+      [
+        `UPDATE site_sources SET sources='[{"kind":"api_definition","label":"Deleted API","apiDefinitionId":"api86"}]'::jsonb WHERE site_id='site86'`,
+        /API definition source must belong to the Site Project/,
+      ],
+      [
+        `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n86","label":"Deleted Doc","route":"/del","children":null,"documentId":"doc86_a","spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site86'`,
+        /Page nodes link a Document of the Site Project/,
+      ],
+      [
+        `INSERT INTO publication_api_payloads(publication_id,api_definition_id,definition_revision,locale,path,sha256,media_type,byte_size,content) VALUES ('pub86','api86',1,'zh-CN','apis/api86/r1-zh-cn.json',repeat('f',64),'application/json',2,'{}'::bytea)`,
+        /Publication API payload requires an existing non-deleted API definition revision/,
+      ],
+      [
+        `DELETE FROM document_revisions WHERE document_id='doc86_a'`,
+        /document_revisions rows are immutable/,
+      ],
+      [
+        `BEGIN; SELECT set_config('docfabric.purge_confirmed','true',true); UPDATE document_revisions SET title='Hack' WHERE document_id='doc86_a'; COMMIT;`,
+        /document_revisions rows are immutable/,
+      ],
+      [
+        `DELETE FROM api_definition_revisions WHERE api_definition_id='api86'`,
+        /API definition revision is immutable/,
+      ],
+      [
+        `UPDATE faq_working_copies SET question='Edit trashed' WHERE faq_id='faq86' AND locale='en-US'`,
+        /Trashed FAQ Locale is frozen/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+
+    // Verify archived FAQ variant can be restored to draft and archived API can be restored with reallocated slug.
+    query(
+      db,
+      `INSERT INTO api_definitions(id,project_id,slug,name,lifecycle,metadata_version,deleted_at,deleted_by)
+         VALUES ('api86_rest','proj86','orders-api','Archived Restore','archived','am86_rest',now(),'user');
+       UPDATE api_definitions SET deleted_at=NULL, deleted_by=NULL, slug='orders-api-2', metadata_version='am86_rest2' WHERE id='api86_rest';
+       INSERT INTO faqs(id,project_id,metadata_version) VALUES ('faq86_rest','proj86','fm86_rest');
+       INSERT INTO faq_variants(faq_id,locale,editorial_state) VALUES ('faq86_rest','en-US','draft');
+       INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,answer) VALUES ('faq86_rest','en-US','fwc86_rest','Q Restored','Public','${literal}');
+       INSERT INTO faq_revisions(faq_id,locale,revision_no,source_working_copy_version,question,audience,answer) VALUES ('faq86_rest','en-US',1,'fwc86_rest','Q Restored','Public','${literal}');
+       UPDATE faq_variants SET approved_revision=1, editorial_state='approved' WHERE faq_id='faq86_rest' AND locale='en-US';
+       UPDATE faq_variants SET editorial_state='archived' WHERE faq_id='faq86_rest' AND locale='en-US';
+       UPDATE faq_variants SET deleted_at=now(), deleted_by='user' WHERE faq_id='faq86_rest' AND locale='en-US';
+       UPDATE faq_variants SET deleted_at=NULL, deleted_by=NULL, editorial_state='draft', review_revision=NULL, approved_revision=NULL WHERE faq_id='faq86_rest' AND locale='en-US';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT slug||':'||(deleted_at IS NULL) FROM api_definitions WHERE id='api86_rest')
+           || '|' || (SELECT editorial_state||':'||(deleted_at IS NULL) FROM faq_variants WHERE faq_id='faq86_rest' AND locale='en-US');`,
+      ),
+      "orders-api-2:true|draft:true",
+    );
+
+    // Controlled purge of doc86_a, single-variant doc86_v/zh-CN, faq86, single-variant faq86_v/zh-CN, and api86:
+    // Verify asset_content_references for ast86_purge drops to 0 while ast86_keep remains referenced by pub86,
+    // and publication_api_payloads for api86 remains intact.
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM asset_content_references WHERE project_id='proj86' AND asset_id='ast86_purge';`,
+      ),
+      "8",
+    );
+    query(
+      db,
+      `UPDATE document_variants SET deleted_at=now(), deleted_by='user' WHERE document_id='doc86_v' AND locale='zh-CN';
+       UPDATE faq_variants SET deleted_at=now(), deleted_by='user' WHERE faq_id='faq86_v' AND locale='zh-CN';
+       BEGIN;
+       SELECT set_config('docfabric.purge_confirmed','true',true);
+       DELETE FROM document_editorial_decisions WHERE document_id='doc86_a';
+       DELETE FROM document_revisions WHERE document_id='doc86_a';
+       DELETE FROM document_working_copies WHERE document_id='doc86_a';
+       DELETE FROM document_variants WHERE document_id='doc86_a';
+       DELETE FROM documents WHERE id='doc86_a';
+       DELETE FROM document_editorial_decisions WHERE document_id='doc86_v' AND locale='zh-CN';
+       DELETE FROM document_revisions WHERE document_id='doc86_v' AND locale='zh-CN';
+       DELETE FROM document_working_copies WHERE document_id='doc86_v' AND locale='zh-CN';
+       DELETE FROM document_variants WHERE document_id='doc86_v' AND locale='zh-CN';
+       UPDATE faq_variants SET approved_revision=NULL, review_revision=NULL WHERE faq_id='faq86';
+       DELETE FROM faq_editorial_decisions WHERE faq_id='faq86';
+       DELETE FROM faq_revisions WHERE faq_id='faq86';
+       DELETE FROM faq_working_copies WHERE faq_id='faq86';
+       DELETE FROM faq_variants WHERE faq_id='faq86';
+       DELETE FROM faqs WHERE id='faq86';
+       DELETE FROM faq_editorial_decisions WHERE faq_id='faq86_v' AND locale='zh-CN';
+       DELETE FROM faq_revisions WHERE faq_id='faq86_v' AND locale='zh-CN';
+       DELETE FROM faq_working_copies WHERE faq_id='faq86_v' AND locale='zh-CN';
+       DELETE FROM faq_variants WHERE faq_id='faq86_v' AND locale='zh-CN';
+       DELETE FROM api_definition_revisions WHERE api_definition_id='api86';
+       DELETE FROM api_definitions WHERE id='api86';
+       COMMIT;`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM asset_content_references WHERE project_id='proj86' AND asset_id='ast86_purge')
+           || '|' || (SELECT count(*) FROM asset_content_references WHERE project_id='proj86' AND asset_id='ast86_keep')
+           || '|' || (SELECT string_agg(source_kind,',' ORDER BY source_kind) FROM asset_content_references WHERE project_id='proj86' AND asset_id='ast86_keep')
+           || '|' || (SELECT count(*) FROM publication_api_payloads WHERE publication_id='pub86' AND api_definition_id='api86')
+           || '|' || (SELECT count(*) FROM document_variants WHERE document_id='doc86_v')
+           || '|' || (SELECT count(*) FROM faq_variants WHERE faq_id='faq86_v');`,
+      ),
+      "0|1|publications|1|1|1",
+    );
 
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.`,

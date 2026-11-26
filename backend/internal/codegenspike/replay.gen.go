@@ -1401,6 +1401,63 @@ func (s *Server) DeleteSpaceFolder(ctx context.Context, request coreapi.DeleteSp
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
+func (s *Server) ListSpaceTrash(ctx context.Context, request coreapi.ListSpaceTrashRequestObject) (coreapi.ListSpaceTrashResponseObject, error) {
+	e, err := prepare(ctx, "listSpaceTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSpaceTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSpaceTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSpaceTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSpaceTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSpaceTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSpaceTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) EmptySpaceTrash(ctx context.Context, request coreapi.EmptySpaceTrashRequestObject) (coreapi.EmptySpaceTrashResponseObject, error) {
+	e, err := prepare(ctx, "emptySpaceTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.EmptySpaceTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.EmptySpaceTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.EmptySpaceTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.EmptySpaceTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.EmptySpaceTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.EmptySpaceTrash409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.EmptySpaceTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetLatestAssetCleanup(ctx context.Context, request coreapi.GetLatestAssetCleanupRequestObject) (coreapi.GetLatestAssetCleanupResponseObject, error) {
 	e, err := prepare(ctx, "getLatestAssetCleanup", request)
 	if err != nil {
@@ -2015,6 +2072,249 @@ func (s *Server) GetDocument(ctx context.Context, request coreapi.GetDocumentReq
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) DeleteDocument(ctx context.Context, request coreapi.DeleteDocumentRequestObject) (coreapi.DeleteDocumentResponseObject, error) {
+	e, err := prepare(ctx, "deleteDocument", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeleteDocument200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteDocument400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteDocument401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteDocument403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteDocument404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteDocument409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteDocument412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteDocument422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteDocument428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) GetDocumentDeletePreflight(ctx context.Context, request coreapi.GetDocumentDeletePreflightRequestObject) (coreapi.GetDocumentDeletePreflightResponseObject, error) {
+	e, err := prepare(ctx, "getDocumentDeletePreflight", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDocumentDeletePreflight200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDocumentDeletePreflight400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDocumentDeletePreflight401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDocumentDeletePreflight403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDocumentDeletePreflight404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetDocumentDeletePreflight422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) RestoreDocument(ctx context.Context, request coreapi.RestoreDocumentRequestObject) (coreapi.RestoreDocumentResponseObject, error) {
+	e, err := prepare(ctx, "restoreDocument", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreDocument200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreDocument400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreDocument401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreDocument403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreDocument404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreDocument409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreDocument412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreDocument422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreDocument428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PurgeDocument(ctx context.Context, request coreapi.PurgeDocumentRequestObject) (coreapi.PurgeDocumentResponseObject, error) {
+	e, err := prepare(ctx, "purgeDocument", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeDocument204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeDocument400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeDocument401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeDocument403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeDocument404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeDocument409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PurgeDocument412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeDocument422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PurgeDocument428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) DeleteDocumentVariant(ctx context.Context, request coreapi.DeleteDocumentVariantRequestObject) (coreapi.DeleteDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "deleteDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeleteDocumentVariant200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteDocumentVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteDocumentVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) RestoreDocumentVariant(ctx context.Context, request coreapi.RestoreDocumentVariantRequestObject) (coreapi.RestoreDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "restoreDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreDocumentVariant200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreDocumentVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreDocumentVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PurgeDocumentVariant(ctx context.Context, request coreapi.PurgeDocumentVariantRequestObject) (coreapi.PurgeDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "purgeDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeDocumentVariant204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PurgeDocumentVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PurgeDocumentVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
 func (s *Server) DuplicateDocument(ctx context.Context, request coreapi.DuplicateDocumentRequestObject) (coreapi.DuplicateDocumentResponseObject, error) {
 	e, err := prepare(ctx, "duplicateDocument", request)
@@ -3396,6 +3696,309 @@ func (s *Server) GetFaq(ctx context.Context, request coreapi.GetFaqRequestObject
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) DeleteFaq(ctx context.Context, request coreapi.DeleteFaqRequestObject) (coreapi.DeleteFaqResponseObject, error) {
+	e, err := prepare(ctx, "deleteFaq", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeleteFaq200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteFaq400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteFaq401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteFaq403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteFaq404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteFaq409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteFaq412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteFaq422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteFaq428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) ListProjectFaqTrash(ctx context.Context, request coreapi.ListProjectFaqTrashRequestObject) (coreapi.ListProjectFaqTrashResponseObject, error) {
+	e, err := prepare(ctx, "listProjectFaqTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectFaqTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectFaqTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectFaqTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectFaqTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectFaqTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectFaqTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) EmptyProjectFaqTrash(ctx context.Context, request coreapi.EmptyProjectFaqTrashRequestObject) (coreapi.EmptyProjectFaqTrashResponseObject, error) {
+	e, err := prepare(ctx, "emptyProjectFaqTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.EmptyProjectFaqTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.EmptyProjectFaqTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.EmptyProjectFaqTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.EmptyProjectFaqTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.EmptyProjectFaqTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.EmptyProjectFaqTrash409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.EmptyProjectFaqTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RestoreFaq(ctx context.Context, request coreapi.RestoreFaqRequestObject) (coreapi.RestoreFaqResponseObject, error) {
+	e, err := prepare(ctx, "restoreFaq", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreFaq200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreFaq400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreFaq401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreFaq403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreFaq404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreFaq409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreFaq412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreFaq422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreFaq428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PurgeFaq(ctx context.Context, request coreapi.PurgeFaqRequestObject) (coreapi.PurgeFaqResponseObject, error) {
+	e, err := prepare(ctx, "purgeFaq", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeFaq204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeFaq400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeFaq401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeFaq403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeFaq404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeFaq409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PurgeFaq412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeFaq422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PurgeFaq428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) CreateFaqVariant(ctx context.Context, request coreapi.CreateFaqVariantRequestObject) (coreapi.CreateFaqVariantResponseObject, error) {
+	e, err := prepare(ctx, "createFaqVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateFaqVariant201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateFaqVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateFaqVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateFaqVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateFaqVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateFaqVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateFaqVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) DeleteFaqVariant(ctx context.Context, request coreapi.DeleteFaqVariantRequestObject) (coreapi.DeleteFaqVariantResponseObject, error) {
+	e, err := prepare(ctx, "deleteFaqVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.DeleteFaqVariant200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteFaqVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteFaqVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteFaqVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteFaqVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteFaqVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteFaqVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteFaqVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteFaqVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) RestoreFaqVariant(ctx context.Context, request coreapi.RestoreFaqVariantRequestObject) (coreapi.RestoreFaqVariantResponseObject, error) {
+	e, err := prepare(ctx, "restoreFaqVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreFaqVariant200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreFaqVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreFaqVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreFaqVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreFaqVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreFaqVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreFaqVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreFaqVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreFaqVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PurgeFaqVariant(ctx context.Context, request coreapi.PurgeFaqVariantRequestObject) (coreapi.PurgeFaqVariantResponseObject, error) {
+	e, err := prepare(ctx, "purgeFaqVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeFaqVariant204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeFaqVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeFaqVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeFaqVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeFaqVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeFaqVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PurgeFaqVariant412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeFaqVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PurgeFaqVariant428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) CreateFaqLocale(ctx context.Context, request coreapi.CreateFaqLocaleRequestObject) (coreapi.CreateFaqLocaleResponseObject, error) {
 	e, err := prepare(ctx, "createFaqLocale", request)
 	if err != nil {
@@ -3969,8 +4572,11 @@ func (s *Server) DeleteApiDefinition(ctx context.Context, request coreapi.Delete
 		return nil, err
 	}
 	switch e.Response.Status {
-	case 204:
-		var response coreapi.DeleteApiDefinition204Response
+	case 200:
+		var response coreapi.DeleteApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteApiDefinition400ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	case 401:
 		var response coreapi.DeleteApiDefinition401ApplicationProblemPlusJSONResponse
@@ -3984,8 +4590,170 @@ func (s *Server) DeleteApiDefinition(ctx context.Context, request coreapi.Delete
 	case 409:
 		var response coreapi.DeleteApiDefinition409ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteApiDefinition412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
 	case 422:
 		var response coreapi.DeleteApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.DeleteApiDefinition428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) ListProjectApiDefinitionTrash(ctx context.Context, request coreapi.ListProjectApiDefinitionTrashRequestObject) (coreapi.ListProjectApiDefinitionTrashResponseObject, error) {
+	e, err := prepare(ctx, "listProjectApiDefinitionTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectApiDefinitionTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) EmptyProjectApiDefinitionTrash(ctx context.Context, request coreapi.EmptyProjectApiDefinitionTrashRequestObject) (coreapi.EmptyProjectApiDefinitionTrashResponseObject, error) {
+	e, err := prepare(ctx, "emptyProjectApiDefinitionTrash", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.EmptyProjectApiDefinitionTrash200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.EmptyProjectApiDefinitionTrash400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.EmptyProjectApiDefinitionTrash401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.EmptyProjectApiDefinitionTrash403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.EmptyProjectApiDefinitionTrash404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.EmptyProjectApiDefinitionTrash409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.EmptyProjectApiDefinitionTrash422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetApiDefinitionDeletePreflight(ctx context.Context, request coreapi.GetApiDefinitionDeletePreflightRequestObject) (coreapi.GetApiDefinitionDeletePreflightResponseObject, error) {
+	e, err := prepare(ctx, "getApiDefinitionDeletePreflight", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetApiDefinitionDeletePreflight200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetApiDefinitionDeletePreflight400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetApiDefinitionDeletePreflight401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetApiDefinitionDeletePreflight403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetApiDefinitionDeletePreflight404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetApiDefinitionDeletePreflight422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) RestoreApiDefinition(ctx context.Context, request coreapi.RestoreApiDefinitionRequestObject) (coreapi.RestoreApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "restoreApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RestoreApiDefinition200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RestoreApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RestoreApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RestoreApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RestoreApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RestoreApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RestoreApiDefinition412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RestoreApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RestoreApiDefinition428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PurgeApiDefinition(ctx context.Context, request coreapi.PurgeApiDefinitionRequestObject) (coreapi.PurgeApiDefinitionResponseObject, error) {
+	e, err := prepare(ctx, "purgeApiDefinition", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.PurgeApiDefinition204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PurgeApiDefinition400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PurgeApiDefinition401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PurgeApiDefinition403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PurgeApiDefinition404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PurgeApiDefinition409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.PurgeApiDefinition412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PurgeApiDefinition422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.PurgeApiDefinition428ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)

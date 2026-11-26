@@ -486,6 +486,21 @@ export function checkResponseSemantics(operation, status, input) {
         "replaceOrganizationAiSettings",
         "replaceProjectAiSettings",
         "replaceSiteAiSettings",
+        "deleteDocument",
+        "restoreDocument",
+        "purgeDocument",
+        "deleteDocumentVariant",
+        "restoreDocumentVariant",
+        "purgeDocumentVariant",
+        "deleteFaq",
+        "restoreFaq",
+        "purgeFaq",
+        "deleteFaqVariant",
+        "restoreFaqVariant",
+        "purgeFaqVariant",
+        "deleteApiDefinition",
+        "restoreApiDefinition",
+        "purgeApiDefinition",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -1147,7 +1162,42 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         body.locale !== request.query?.locale)
     )
       errors.push("success differs from requested identity/Locale");
-    if (operationId.startsWith("list") || operationId === "queryAssets") {
+    if (
+      operationId === "listSpaceTrash" &&
+      (body.spaceId !== request.path?.spaceId ||
+        body.documents.some(
+          (/** @type {any} */ d) => d.spaceId !== request.path?.spaceId,
+        ) ||
+        body.variants.some(
+          (/** @type {any} */ v) => v.spaceId !== request.path?.spaceId,
+        ))
+    )
+      errors.push("listSpaceTrash Space scope mismatch");
+    if (
+      operationId === "listProjectFaqTrash" &&
+      (body.projectId !== request.path?.projectId ||
+        body.faqs.some(
+          (/** @type {any} */ f) => f.projectId !== request.path?.projectId,
+        ) ||
+        body.variants.some(
+          (/** @type {any} */ v) => v.projectId !== request.path?.projectId,
+        ))
+    )
+      errors.push("listProjectFaqTrash Project scope mismatch");
+    if (
+      operationId === "listProjectApiDefinitionTrash" &&
+      (body.projectId !== request.path?.projectId ||
+        body.items.some(
+          (/** @type {any} */ d) => d.projectId !== request.path?.projectId,
+        ))
+    )
+      errors.push("listProjectApiDefinitionTrash Project scope mismatch");
+    if (
+      (operationId.startsWith("list") &&
+        operationId !== "listSpaceTrash" &&
+        operationId !== "listProjectFaqTrash") ||
+      operationId === "queryAssets"
+    ) {
       if (body.items.length > (request.query?.limit ?? 50))
         errors.push("page exceeds limit");
       for (const item of body.items) {

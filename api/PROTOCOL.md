@@ -1420,3 +1420,53 @@ explicit routes take priority. Generated collisions receive deterministic
 short suffixes. Document IDs and block anchors still bind references, while
 new snapshots record the resolved paths. Activation, reader access and
 rollback continue to use the exact frozen Manifest and artifact.
+
+## P2-T086 Content Two-Stage Deletion & Trash (OpenAPI 0.84.0)
+
+OpenAPI `0.84.0` adds two-stage deletion (soft delete to trash, restore, and
+explicit confirmed purge / empty-trash) across Documents, single Document Locale
+variants, FAQs, single FAQ Locale variants, and API Definitions:
+
+- **Pre-deletion impact & forced Site unbinding (`delete-preflight`, `?force` / `{ force: true }`)**:
+  - `getDocumentDeletePreflight` (`GET /documents/{documentId}/delete-preflight?childrenStrategy=promote|cascade`)
+    and `getApiDefinitionDeletePreflight` (`GET /api-definitions/{apiDefinitionId}/delete-preflight`)
+    report child counts, cross-document `referencingDocumentCount`, `activeSiteBindings`,
+    and `canForceUnbindSites`.
+  - `deleteDocument` (`DELETE /documents/{documentId}`) and the updated
+    `deleteApiDefinition` (`DELETE /api-definitions/{apiDefinitionId}`) require
+    `If-Match`, accept an optional JSON body (`childrenStrategy` / `force`), and
+    return `200` with `DeleteDocumentResult` / `DeleteApiDefinitionResult`. Non-forced
+    deletion blocked by an active Site returns `409 NODE_IN_USE` with `bindings[]`;
+    forced deletion atomically removes the referencing `site_sources` / `site_navigation`
+    bindings only when the caller holds Site manage permission.
+- **ETag & Trash concurrency / confirmation guards**:
+  - Single-item delete, restore, and purge endpoints for Document, Document variant,
+    FAQ (`getFaq` now emits `ETag`), FAQ variant, and API Definition require
+    `If-Match` (missing header returns `428 PRECONDITION_REQUIRED`; stale basis
+    returns `412 RESOURCE_CONFLICT`).
+  - Destructive hard-purge and empty-trash operations (`purge*`, `emptySpaceTrash`,
+    `emptyProjectFaqTrash`, `emptyProjectApiDefinitionTrash`) require
+    `{ "confirm": true }` (`ConfirmTrashActionRequest`).
+  - Domain conflict codes: `LAST_ACTIVE_VARIANT` (409) when attempting to soft-delete
+    the only remaining active variant of a Document or FAQ; `NOT_IN_TRASH` (409) on
+    restore/purge of a non-trashed target; `ALREADY_IN_TRASH` (409) on soft-deleting
+    an already-trashed target.
+- **Restore & Slug reallocation**:
+  - `restoreDocument` (`POST /documents/{documentId}/restore`) accepts optional
+    `parentNodeId`; when the original parent is missing or trashed, it places the
+    Document at Space root and sets `restoredParentNodeId: null`.
+  - Both `restoreDocument` and `restoreApiDefinition` reallocate a unique slug if
+    the previous slug was claimed by another active entity while in trash, returning
+    `slugReallocated: true`.
+  - Archived FAQ variants and archived API Definitions may enter trash, restore
+    (with archived FAQ variants safely resetting to `draft`), or purge; archived
+    Projects/Spaces remain frozen.
+- **Database Migration `0063` & Events**:
+  - Adds soft-delete columns/indexes, partial unique active slugs (`documents_space_slug_active_key`,
+    `api_definitions_project_slug_active_key`), controlled purge triggers (`docfabric.purge_confirmed = 'true'`),
+    `publication_api_payloads` target check on insert (preserving historical snapshots
+    after API definition purge), and `AFTER DELETE` asset reference cleanup on
+    `document_revisions` / `faq_revisions`.
+  - `api/events/change.schema.json` and Search Projection `admin.eventClassification`
+    include all 15 new core change operations (`document-*`, `document-variant-*`,
+    `faq-variant-create`, `faq-*`, `faq-variant-*`, `api-definition-restore/purge`).

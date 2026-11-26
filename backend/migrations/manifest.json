@@ -63,6 +63,7 @@
     "0059_space_unified_tree.sql",
     "0060_retire_product_versions.sql",
     "0061_site_appearance.sql",
-    "0062_ai_foundation.sql"
+    "0062_ai_foundation.sql",
+    "0063_content_deletion_and_trash.sql"
   ]
 }

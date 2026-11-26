@@ -3486,10 +3486,10 @@
       "phase": 2,
       "epic": "P2-E20",
       "title": "内容两级删除与回收站契约收口（OpenAPI 0.84.0 / 迁移 0063）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T085", "P9-T006"],
-      "owner": null,
+      "owner": "antigravity",
       "path": "phase-2/P2-T086.md",
       "handoff": "handoffs/P2-T086-next-session.md"
     },
@@ -3502,7 +3502,8 @@
       "specification": "execution",
       "depends_on": ["P2-T086"],
       "owner": null,
-      "path": "phase-2/P2-T087.md"
+      "path": "phase-2/P2-T087.md",
+      "handoff": "handoffs/P2-T087-next-session.md"
     },
     {
       "id": "P2-T088",

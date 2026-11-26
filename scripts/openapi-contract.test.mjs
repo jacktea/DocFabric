@@ -57,18 +57,74 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // SiteThemeResolution, and SiteThemeResolutionV2 with SiteAppearance & darkTokens.
   // P9-T001 (0.82.0) additively introduces Phase 9 AI foundation operations and schemas.
   // P9-T003 (0.83.0) adds AI authoring SSE stream and variant translation/apply contracts.
-  assert.equal(report.operations, 201);
-  assert.equal(report.cases, 661);
+  // P2-T086 (0.84.0) adds content two-stage deletion, trash, preflight, and FAQ variant contracts.
+  assert.equal(report.operations, 225);
+  assert.equal(report.cases, 714);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    192,
+    196,
   );
+});
+
+test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.84.0");
+  for (const name of [
+    "LastActiveVariantProblem",
+    "NotInTrashProblem",
+    "AlreadyInTrashProblem",
+    "ChildrenDeletionStrategy",
+    "SiteDeletionBindingKind",
+    "SiteDeletionBinding",
+    "ConfirmTrashActionRequest",
+    "DeletedDocumentVariantSummary",
+    "DeletedFaqVariantSummary",
+    "DocumentDeletePreflight",
+    "DeleteDocumentRequest",
+    "DeleteDocumentResult",
+    "RestoreDocumentRequest",
+    "TrashedDocumentItem",
+    "TrashedDocumentVariantItem",
+    "SpaceTrashList",
+    "EmptySpaceTrashResult",
+    "CreateFaqVariant",
+    "DeleteFaqResult",
+    "TrashedFaqItem",
+    "TrashedFaqVariantItem",
+    "ProjectFaqTrashList",
+    "EmptyProjectFaqTrashResult",
+    "ApiDefinitionDeletePreflight",
+    "DeleteApiDefinitionRequest",
+    "DeleteApiDefinitionResult",
+    "TrashedApiDefinitionItem",
+    "ProjectApiDefinitionTrashList",
+    "EmptyProjectApiDefinitionTrashResult",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.ok(api.paths["/spaces/{spaceId}/trash"]?.get);
+  assert.ok(api.paths["/spaces/{spaceId}/trash/empty"]?.post);
+  assert.ok(api.paths["/documents/{documentId}"]?.delete);
+  assert.ok(api.paths["/documents/{documentId}/delete-preflight"]?.get);
+  assert.ok(api.paths["/documents/{documentId}/restore"]?.post);
+  assert.ok(api.paths["/documents/{documentId}/purge"]?.delete);
+  assert.ok(api.paths["/documents/{documentId}/variants/{locale}"]?.delete);
+  assert.ok(api.paths["/projects/{projectId}/faqs/trash"]?.get);
+  assert.ok(api.paths["/faqs/{faqId}"]?.delete);
+  assert.ok(api.paths["/faqs/{faqId}/variants"]?.post);
+  assert.ok(api.paths["/projects/{projectId}/api-definitions/trash"]?.get);
+  assert.ok(api.paths["/api-definitions/{apiDefinitionId}"]?.delete);
+  assert.ok(
+    api.paths["/api-definitions/{apiDefinitionId}/delete-preflight"]?.get,
+  );
+  assert.ok(api.paths["/api-definitions/{apiDefinitionId}/restore"]?.post);
+  assert.ok(api.paths["/api-definitions/{apiDefinitionId}/purge"]?.delete);
 });
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.83.0");
+  assert.equal(api.info.version, "0.84.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -111,7 +167,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.83.0");
+  assert.equal(api.info.version, "0.84.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -171,7 +227,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.83.0");
+  assert.equal(api.info.version, "0.84.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -252,7 +308,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.83.0");
+  assert.equal(api.info.version, "0.84.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -276,7 +332,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.83.0");
+  assert.equal(api.info.version, "0.84.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);
