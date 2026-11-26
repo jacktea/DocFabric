@@ -1,7 +1,7 @@
 # 内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑 — 实施计划
 
 - 日期：2026-11-26
-- 状态：**Planned（立项规划已完成，批次 `P2-E20` 共 5 项待逐项授权开工；首项 `P2-T086` 为 `Ready`）**
+- 状态：**Done（批次 `P2-E20` 全部 5 项 `P2-T086`～`P2-T090` 已完成并自审通过，真实栈联合验收 38/38 × 2 轮全绿，已合并回 `codex/phase-9-ai`，本地未 push）**
 - 关联文档：[ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md) · [功能规格](../design/content-deletion-and-trash-spec.md) · [Phase 2 目录](../issues/phase-2/README.md)
 - 拟定批次：`P2-E20`（`P2-T086`～`P2-T090`，共 5 项，属 Phase 2 退出后功能增补，不重开已关闭的 Phase 0～8 历史 Gate，不改写 V1 发布就绪独立评估口径）
 

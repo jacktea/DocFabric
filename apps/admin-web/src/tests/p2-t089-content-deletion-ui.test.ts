@@ -854,6 +854,11 @@ test("deletion UI views obey safety invariants: zero window.confirm, focus resto
   );
   assert.match(spaceWorkspaceSrc, /DeleteDocumentModal/);
   assert.match(spaceWorkspaceSrc, /SpaceTrashTab/);
+  assert.equal(
+    spaceWorkspaceSrc.includes("etag={deleteDocTarget.etag}"),
+    false,
+    "SpaceWorkspaceView must not pass space_nodes etag as the document etag to DeleteDocumentModal",
+  );
 
   const deleteModalSrc = fs.readFileSync(
     path.join(
@@ -888,4 +893,21 @@ test("deletion UI views obey safety invariants: zero window.confirm, focus resto
   assert.match(apiMgmtSrc, /restoreApiFeedbackMessage/);
   assert.match(apiMgmtSrc, /slugReallocated/);
   assert.match(apiMgmtSrc, /EmptyTrashDialog/);
+  assert.equal(
+    apiMgmtSrc.includes("<TabsTrigger"),
+    false,
+    "ApiDefinitionManagementView view switcher must not leave dangling aria-controls without TabsContent",
+  );
+  const faqMgmtSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
+    ),
+    "utf8",
+  );
+  assert.equal(
+    faqMgmtSrc.includes('aria-label="FAQ 视图切换"'),
+    true,
+    "FaqManagementView view switcher must use accessible segmented buttons without dangling aria-controls",
+  );
 });

@@ -905,25 +905,35 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       }}
       banners={
         <div className="space-y-3">
-          <Tabs
-            value={viewTab}
-            onValueChange={(value) => {
-              const next = value as "list" | "trash";
-              setViewTab(next);
-              if (next === "trash") {
-                void loadTrash();
-              }
-            }}
+          <div
+            role="group"
+            aria-label="FAQ 视图切换"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-muted/60 p-1"
           >
-            <TabsList>
-              <TabsTrigger value="list" data-testid="faq-tab-list">
-                FAQ 列表
-              </TabsTrigger>
-              <TabsTrigger value="trash" data-testid="faq-tab-trash">
-                回收站{totalFaqTrash > 0 ? ` (${totalFaqTrash})` : ""}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "list" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "list"}
+              data-testid="faq-tab-list"
+              onClick={() => setViewTab("list")}
+            >
+              FAQ 列表
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "trash" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "trash"}
+              data-testid="faq-tab-trash"
+              onClick={() => {
+                setViewTab("trash");
+                void loadTrash();
+              }}
+            >
+              回收站{totalFaqTrash > 0 ? ` (${totalFaqTrash})` : ""}
+            </Button>
+          </div>
           {currentProject.status === "archived" && (
             <Alert>
               <AlertDescription>项目已归档，只读。</AlertDescription>

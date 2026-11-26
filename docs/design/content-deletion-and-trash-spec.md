@@ -1,6 +1,6 @@
 # 内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑 — 功能规格（Spec）
 
-- 状态：**Approved**（2026-11-26 用户评审确认全套方案并授权立项 `P2-E20`；分支策略与实施排期见实施计划）
+- 状态：**Implemented / Done**（2026-11-26 用户评审确认并完成 `P2-E20` 全部 5 项实施与真实栈联合验收，[ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md) · [联合证据](../issues/evidence/P2-T090.md)，已合并回 `codex/phase-9-ai`）
 - 关联决策：[ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md)
 - 实施计划：[content-deletion-and-trash-plan.md](../plans/content-deletion-and-trash-plan.md)
 - 上游基线：[ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) · [ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md) · [space-unified-tree-spec.md](space-unified-tree-spec.md)

@@ -3530,12 +3530,14 @@
       "phase": 2,
       "epic": "P2-E20",
       "title": "内容两级删除与回收站真实栈全链路联合验收、0062→0063 升级演练与合并收口",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T087", "P2-T088", "P2-T089"],
-      "owner": null,
+      "owner": "antigravity",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T090.md"],
       "path": "phase-2/P2-T090.md",
-      "handoff": "handoffs/P2-T090-next-session.md"
+      "handoff": "handoffs/P9-T007-next-session.md"
     }
   ],
   "gates": [

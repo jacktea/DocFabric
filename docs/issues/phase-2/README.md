@@ -211,7 +211,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E20
 
-内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑（2026-11-26 退出后增补）。[ADR-060](../../adr/ADR-060-content-deletion-trash-and-force-unbind.md) · [Spec](../../design/content-deletion-and-trash-spec.md) · [实施计划](../../plans/content-deletion-and-trash-plan.md) · [首项交接](../handoffs/P2-T086-next-session.md)。为 Document（含单语种）、FAQ（含单语种）与 API 文档建立统一的「一级移入回收站（脱离 `space_nodes`、释放 slug、摘除管理搜索、支持还原与单语种 Re-open）→ 二级回收站彻底删除 / 清空回收站（不限是否含历史修订，历史线上站点与回滚零破坏）」；支持文档子节点上移（默认）/级联移入回收站，以及站点显式引用默认 409 + `force: true` 同事务原子解绑。基于 `codex/phase-9-ai` 新建特性分支 `codex/content-deletion-trash` 优先实施（Phase 9 阶段 B `P9-E04` 顺延至本批次完成后启动），全批次完成后合并回 `codex/phase-9-ai`。首项 `P2-T086` 为 `Ready`，其余 `Planned` 待逐项授权。不改变既有历史阶段 Gate。
+内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑（2026-11-26 增补，**全批次 `P2-T086`～`P2-T090` 已 Done / `self_review_passed` 并已合并回 `codex/phase-9-ai`**）。[ADR-060](../../adr/ADR-060-content-deletion-trash-and-force-unbind.md) · [Spec](../../design/content-deletion-and-trash-spec.md) · [实施计划](../../plans/content-deletion-and-trash-plan.md) · [验收证据](../evidence/P2-T090.md)。为 Document（含单语种）、FAQ（含单语种）与 API 文档建立统一的「一级移入回收站（脱离 `space_nodes`、释放 slug、摘除管理搜索、支持还原与单语种 Re-open）→ 二级回收站彻底删除 / 清空回收站（不限是否含历史修订，历史线上站点与回滚零破坏）」；支持文档子节点上移（默认）/级联移入回收站，以及站点显式引用默认 409 + `force: true` 同事务原子解绑（OpenAPI `0.84.0` / 迁移 `0063`）。不改变既有历史阶段 Gate。
 
 - [P2-T086 — 内容两级删除与回收站契约收口（OpenAPI 0.84.0 / 迁移 0063）](P2-T086.md)
 - [P2-T087 — Core 文档与单语种两级删除、子文档策略、强制解绑站点与空间回收站服务](P2-T087.md)

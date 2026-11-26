@@ -1454,7 +1454,6 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           hasHistory={deleteDocTarget.variants.some(
             (v) => v.approvedRevision !== null || v.reviewRevision !== null,
           )}
-          etag={deleteDocTarget.etag}
           loadLatestEtag={() =>
             editorService
               .getDocument(deleteDocTarget.documentId!)

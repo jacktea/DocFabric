@@ -68,9 +68,6 @@ import {
   FieldDescription,
   FieldLabel,
   Input,
-  Tabs,
-  TabsList,
-  TabsTrigger,
   Textarea,
   toast,
 } from "@docfabric/ui";
@@ -443,31 +440,41 @@ export const ApiDefinitionManagementView: React.FC<
       }}
       banners={
         <div className="space-y-3">
-          <Tabs
-            value={viewTab}
-            onValueChange={(value) => {
-              const next = value as "list" | "trash";
-              setViewTab(next);
-              if (next === "trash") {
-                void loadTrash();
-              }
-            }}
+          <div
+            role="group"
+            aria-label="API 文档视图切换"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-border bg-muted/60 p-1"
           >
-            <TabsList>
-              <TabsTrigger value="list" data-testid="api-tab-list">
-                API 列表
-              </TabsTrigger>
-              <TabsTrigger value="trash" data-testid="api-tab-trash">
-                回收站
-                {apiTrashCount({
-                  projectId: currentProject.id,
-                  items: trashItems,
-                }) > 0
-                  ? ` (${apiTrashCount({ projectId: currentProject.id, items: trashItems })})`
-                  : ""}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "list" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "list"}
+              data-testid="api-tab-list"
+              onClick={() => setViewTab("list")}
+            >
+              API 列表
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant={viewTab === "trash" ? "secondary" : "ghost"}
+              aria-pressed={viewTab === "trash"}
+              data-testid="api-tab-trash"
+              onClick={() => {
+                setViewTab("trash");
+                void loadTrash();
+              }}
+            >
+              回收站
+              {apiTrashCount({
+                projectId: currentProject.id,
+                items: trashItems,
+              }) > 0
+                ? ` (${apiTrashCount({ projectId: currentProject.id, items: trashItems })})`
+                : ""}
+            </Button>
+          </div>
           {readOnlyReason && (
             <div className="rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-xs text-warning-surface-foreground">
               {readOnlyReason}
