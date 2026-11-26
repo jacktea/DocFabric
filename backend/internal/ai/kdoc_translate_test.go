@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -767,5 +768,223 @@ func TestStreamingTranslationExtractorAndStreamChat(t *testing.T) {
 	}
 	if res.Translations["u0"] != "Translated body" || streamed["u0"] != "Translated body" {
 		t.Fatalf("u0 mismatch: res=%q streamed=%q", res.Translations["u0"], streamed["u0"])
+	}
+}
+
+func TestStreamEmitterCoversAll19KDocBlocksAndMarks(t *testing.T) {
+	fixture := full19BlockMatrixFixture()
+	plan, err := ExtractKDocTranslationPlan(fixture)
+	if err != nil {
+		t.Fatalf("ExtractKDocTranslationPlan failed: %v", err)
+	}
+	emitter := plan.NewStreamEmitter()
+	segs := emitter.Segments()
+
+	// Verify unit IDs in stream segments match plan.Units() 1:1 in exact order.
+	var segUnitIDs []string
+	for _, seg := range segs {
+		if seg.Kind == StreamSegUnit {
+			segUnitIDs = append(segUnitIDs, seg.UnitID)
+		}
+	}
+	units := plan.Units()
+	if len(segUnitIDs) != len(units) {
+		t.Fatalf("unit count mismatch: stream=%d plan=%d", len(segUnitIDs), len(units))
+	}
+	for i, u := range units {
+		if segUnitIDs[i] != u.ID {
+			t.Fatalf("unit[%d] id mismatch: stream=%q plan=%q", i, segUnitIDs[i], u.ID)
+		}
+	}
+
+	// Simulate batched SSE streaming across DefaultTranslateBatchSize boundaries.
+	batches := plan.BuildBatches("System Overview", DefaultTranslateBatchSize)
+	var rendered strings.Builder
+	for _, batch := range batches {
+		batchTranslations := make(map[string]string, len(batch.Items))
+		for _, item := range batch.Items {
+			translated := "[ZH] " + item.Text
+			batchTranslations[item.ID] = translated
+			if item.ID == "__title__" {
+				continue
+			}
+			// Stream in two chunks to verify active-unit continuation.
+			mid := len(translated) / 2
+			if mid > 0 {
+				rendered.WriteString(emitter.EmitUnitDelta(item.ID, translated[:mid]))
+			}
+			rendered.WriteString(emitter.EmitUnitDelta(item.ID, translated[mid:]))
+		}
+		rendered.WriteString(emitter.FinishBatch(batch.Items, batchTranslations))
+	}
+	rendered.WriteString(emitter.FlushRemaining())
+	md := rendered.String()
+
+	requiredSnippets := []string{
+		"# [ZH] System Overview",
+		"**_[ZH] Read _**",
+		"`[ZH] DOCFABRIC_API_KEY`",
+		"[[ZH) Portal](https://docs.example.test/portal#blk_heading)",
+		"> [ZH] Quoted guidance.",
+		"```go\npackage main\nfunc main() { println(\"Hello World\") }\n```",
+		"\n---\n",
+		"- [ZH] Bullet item one",
+		"3. [ZH] Ordered step three",
+		"- [x] [ZH] Completed checklist item",
+		"> [图片] [ZH] Architecture diagram",
+		"> [图片] 保留原图片引用",
+		"> [附件] 保留原附件引用",
+		"| [ZH] Merged Header |  |",
+		"| --- | --- |",
+		"| [ZH] Cell Alpha | [ZH] Cell Beta |",
+		":::callout[warning]",
+		":::steps",
+		":::step",
+		":::tabs",
+		":::tab[(ZH) macOS Setup]",
+		":::details[(ZH) Advanced Options]",
+		"> [引用片段] 保留原片段引用",
+		"> [文档引用] 保留原文档引用",
+		"> [API 引用] 保留原 API 引用",
+		"> [外部嵌入 · YouTube] 保留原嵌入内容",
+	}
+	for _, snippet := range requiredSnippets {
+		if !strings.Contains(md, snippet) {
+			t.Fatalf("streamed markdown missing %q\nfull markdown:\n%s", snippet, md)
+		}
+	}
+}
+
+func TestStreamEmitterTableEscapingCodeFenceAndBatchFlushEdgeCases(t *testing.T) {
+	doc := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type": "table",
+				"id":   "tbl_1",
+				"content": []any{
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r1",
+						"content": []any{
+							map[string]any{"type": "tableHeader", "id": "h1", "content": []any{map[string]any{"type": "paragraph", "id": "hp1", "content": []any{map[string]any{"type": "text", "text": "Key"}}}}},
+							map[string]any{"type": "tableHeader", "id": "h2", "content": []any{map[string]any{"type": "paragraph", "id": "hp2", "content": []any{}}}},
+						},
+					},
+					map[string]any{
+						"type": "tableRow",
+						"id":   "r2",
+						"content": []any{
+							map[string]any{"type": "tableCell", "id": "c1", "content": []any{map[string]any{"type": "paragraph", "id": "cp1", "content": []any{map[string]any{"type": "text", "text": "a|b\nc"}}}}},
+							map[string]any{"type": "tableCell", "id": "c2", "content": []any{map[string]any{"type": "paragraph", "id": "cp2", "content": []any{map[string]any{"type": "text", "text": "ok"}}}}},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb_nested_ticks",
+				"attrs": map[string]any{"language": "markdown"},
+				"content": []any{
+					map[string]any{"type": "text", "text": "```ts\nconst x = 1;\n```"},
+				},
+			},
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p_after",
+				"content": []any{map[string]any{"type": "text", "text": "After code"}},
+			},
+		},
+	}
+
+	plan, err := ExtractKDocTranslationPlan(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	emitter := plan.NewStreamEmitter()
+	units := plan.Units()
+
+	// Batch 0: only u0 ("Key"), followed by empty tableHeader cell, separator, and Row 1.
+	b0 := []TranslationUnit{units[0]}
+	var out0 strings.Builder
+	out0.WriteString(emitter.EmitUnitDelta("u0", "键"))
+	out0.WriteString(emitter.FinishBatch(b0, map[string]string{"u0": "键"}))
+	// Immediately after Batch 0, Row 0 + empty cell + separator MUST be closed so table renders!
+	if !strings.Contains(out0.String(), "| 键 |  |\n| --- | --- |") {
+		t.Fatalf("expected immediate table header + separator flush after batch 0, got: %q", out0.String())
+	}
+
+	// Batch 1: u1 ("a|b\nc"), u2 ("ok"), skipping u2 live delta to test FinishBatch fallback/fill.
+	b1 := []TranslationUnit{units[1], units[2]}
+	var out1 strings.Builder
+	out1.WriteString(emitter.EmitUnitDelta("u1", "甲|乙\n丙"))
+	out1.WriteString(emitter.FinishBatch(b1, map[string]string{"u1": "甲|乙\n丙", "u2": ""}))
+	if !strings.Contains(out1.String(), "\n| 甲\\|乙 丙 | ok |") {
+		t.Fatalf("expected escaped pipe/newline + fallback cell fill, got: %q", out1.String())
+	}
+	// Standalone 4-backtick codeBlock between b1 and b2 flushes right at FinishBatch,
+	// while p_after's prefix waits for b2.
+	if !strings.Contains(out1.String(), "````markdown\n```ts\nconst x = 1;\n```\n````") {
+		t.Fatalf("expected 4-backtick codeBlock flush between batches, got: %q", out1.String())
+	}
+
+	var out2 strings.Builder
+	out2.WriteString(emitter.EmitUnitDelta("u3", "代码之后"))
+	out2.WriteString(emitter.FinishBatch([]TranslationUnit{units[3]}, map[string]string{"u3": "代码之后"}))
+	out2.WriteString(emitter.FlushRemaining())
+	if !strings.Contains(out2.String(), "\n\n代码之后") {
+		t.Fatalf("expected final paragraph after codeBlock, got: %q", out2.String())
+	}
+
+	// Verify out-of-order JSON key emission (for example "u10" sorted before "u7".."u9")
+	// buffers out-of-order units and emits every unit in exact document order.
+	oooDoc := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": func() []any {
+			blocks := make([]any, 0, 12)
+			for i := 0; i < 12; i++ {
+				blocks = append(blocks, map[string]any{
+					"type":    "paragraph",
+					"id":      fmt.Sprintf("p_%d", i),
+					"content": []any{map[string]any{"type": "text", "text": fmt.Sprintf("Line %d", i)}},
+				})
+			}
+			return blocks
+		}(),
+	}
+	oooPlan, err := ExtractKDocTranslationPlan(oooDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oooEmitter := oooPlan.NewStreamEmitter()
+	oooUnits := oooPlan.Units()
+	var oooOut strings.Builder
+	// First emit u0..u6 in order.
+	for i := 0; i < 7; i++ {
+		id := oooUnits[i].ID
+		oooOut.WriteString(oooEmitter.EmitUnitDelta(id, "T-"+id))
+		oooOut.WriteString(oooEmitter.FinishBatch([]TranslationUnit{oooUnits[i]}, map[string]string{id: "T-" + id}))
+	}
+	// Next batch [u7, u8, u9, u10] arrives sorted lexicographically: u10, u7, u8, u9!
+	oooOut.WriteString(oooEmitter.EmitUnitDelta("u10", "T-u10"))
+	oooOut.WriteString(oooEmitter.EmitUnitDelta("u7", "T-u7"))
+	oooOut.WriteString(oooEmitter.EmitUnitDelta("u8", "T-u8"))
+	oooOut.WriteString(oooEmitter.EmitUnitDelta("u9", "T-u9"))
+	oooOut.WriteString(oooEmitter.FinishBatch(oooUnits[7:11], map[string]string{
+		"u7":  "T-u7",
+		"u8":  "T-u8",
+		"u9":  "T-u9",
+		"u10": "T-u10",
+	}))
+	oooOut.WriteString(oooEmitter.EmitUnitDelta("u11", "T-u11"))
+	oooOut.WriteString(oooEmitter.FinishBatch(oooUnits[11:], map[string]string{"u11": "T-u11"}))
+	oooOut.WriteString(oooEmitter.FlushRemaining())
+	wantOrder := "T-u7\n\nT-u8\n\nT-u9\n\nT-u10\n\nT-u11"
+	if !strings.Contains(oooOut.String(), wantOrder) {
+		t.Fatalf("expected out-of-order units to flush in document order %q, got:\n%s", wantOrder, oooOut.String())
 	}
 }

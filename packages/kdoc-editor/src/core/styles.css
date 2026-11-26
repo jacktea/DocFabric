@@ -1744,6 +1744,13 @@
 .kdoc-ai-live-stream > :last-child {
   margin-bottom: 0;
 }
+.kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab[hidden] {
+  display: block;
+  border-top: 1px dashed var(--kdoc-border, #e2e8f0);
+}
+.kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab-label {
+  display: block;
+}
 .kdoc-ai-live-waiting {
   color: var(--console-muted, #64748b);
 }

@@ -721,7 +721,7 @@ export function setAiAnchorHighlight(
  * ------------------------------------------------------------------------- */
 
 const STREAM_HEADING_RE = /^\s*(#{1,6})\s+(.*)$/;
-const STREAM_FENCE_RE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.-]*)\s*$/;
+const STREAM_FENCE_RE = /^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.-]*)\s*$/;
 const STREAM_HR_RE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const STREAM_LIST_RE = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const STREAM_CALLOUT_OPEN_RE =
@@ -1147,8 +1147,9 @@ function parseStreamingBlocks(lines: string[]): KDocNode[] {
       const marker = fence[1];
       const language = (fence[2] ?? "").trim();
       const bodyLines: string[] = [];
+      const closeRe = new RegExp(`^${marker[0]}{${marker.length},}\\s*$`);
       i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith(marker)) {
+      while (i < lines.length && !closeRe.test(lines[i].trim())) {
         bodyLines.push(lines[i]);
         i += 1;
       }
@@ -1402,6 +1403,10 @@ function injectTypewriterCaret(html: string): string {
   for (const tag of closingTags) {
     const idx = html.lastIndexOf(tag);
     if (idx > bestIdx) bestIdx = idx;
+  }
+  const lastHrIdx = html.lastIndexOf("<hr");
+  if (lastHrIdx > bestIdx) {
+    return `${html}${STREAM_CARET_HTML}`;
   }
   if (bestIdx >= 0) {
     return `${html.slice(0, bestIdx)}${STREAM_CARET_HTML}${html.slice(bestIdx)}`;

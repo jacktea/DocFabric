@@ -783,6 +783,51 @@ func TestAiVariantTranslationIntegration(t *testing.T) {
 		t.Fatalf("streamTranslateDocumentVariant = %d body=%s", st, string(streamOut))
 	}
 
+	// Verify live SSE delta.text frames carry structured Markdown formatting (heading, table, codeBlock, list, callout)
+	// rather than stripping them until the final done event.
+	st, _, d3Raw := call("", "POST", "/spaces/"+sp2.SpaceId+"/documents", "ait-editor", "", "ait-doc-stream-rich-01", map[string]any{
+		"locale":   "en",
+		"title":    "Rich Stream Doc",
+		"audience": "Customer",
+		"body":     srcKDoc,
+	})
+	if st != 201 {
+		t.Fatalf("create rich stream doc = %d body=%s", st, string(d3Raw))
+	}
+	var d3 struct {
+		DocumentId string `json:"documentId"`
+	}
+	_ = json.Unmarshal(d3Raw, &d3)
+	st, _, richStreamOut := call("streamTranslateDocumentVariant", "POST", "/documents/"+d3.DocumentId+"/ai/translate-variant/stream", "ait-editor", "", "", map[string]any{
+		"sourceLocale": "en",
+		"targetLocale": "de",
+		"basis":        "working_copy",
+	})
+	if st != 200 || !strings.Contains(string(richStreamOut), "event: done") {
+		t.Fatalf("rich streamTranslateDocumentVariant = %d body=%s", st, string(richStreamOut))
+	}
+	var deltaTextBuf strings.Builder
+	for _, line := range strings.Split(string(richStreamOut), "\n") {
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		var payload map[string]any
+		if json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &payload) == nil {
+			if _, hasBody := payload["body"]; hasBody {
+				continue // skip done frame
+			}
+			if txt, ok := payload["text"].(string); ok {
+				deltaTextBuf.WriteString(txt)
+			}
+		}
+	}
+	streamedMd := deltaTextBuf.String()
+	for _, want := range []string{"# [de] Authentication Overview", "```go\nconst SentinelCode", "| [de] Header Column |  |\n| --- | --- |", "| [de] Row Value A | [de] Row Value B |", ":::callout[tip]", "- [de] First item"} {
+		if !strings.Contains(streamedMd, want) {
+			t.Fatalf("live SSE delta.text missing formatted block %q\nstreamedMd:\n%s", want, streamedMd)
+		}
+	}
+
 	for i := 0; i < 2; i++ {
 		bodyBytes, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": fmt.Sprintf("es-%d", i+1)})
 		rlReq, _ := http.NewRequest(http.MethodPost, limitedWeb.URL+"/api/v1/documents/"+d2.DocumentId+"/ai/translate-variant", bytes.NewReader(bodyBytes))

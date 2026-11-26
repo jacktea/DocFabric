@@ -726,3 +726,52 @@ test("applyWholeDocumentKdocToEditor replaces or appends whole document in one u
   assert.equal(state.doc.child(1).textContent, "追加段落");
   assert.notEqual(state.doc.child(1).attrs.id, "orig_1");
 });
+
+test("renderStreamingMarkdownToHtml renders streaming tables, 4-backtick code fences, tabs, and divider caret cleanly", () => {
+  const tableAndCode = [
+    "| 参数 | 说明 |",
+    "| --- | --- |",
+    "| token | 正在输",
+  ].join("\n");
+  const tableHtml = renderStreamingMarkdownToHtml(tableAndCode, true);
+  assert.match(tableHtml, /<table class="kdoc-table">/);
+  assert.match(tableHtml, /<th[^>]*><p class="kdoc-p">参数<\/p><\/th>/);
+  assert.match(
+    tableHtml,
+    /<td[^>]*><p class="kdoc-p">正在输<span class="kdoc-ai-stream-caret"/,
+  );
+
+  const fourTick = [
+    "````markdown",
+    "```ts",
+    "const x = 1;",
+    "```",
+    "````",
+  ].join("\n");
+  const codeHtml = renderStreamingMarkdownToHtml(fourTick, true);
+  assert.match(codeHtml, /<figure class="kdoc-code" data-language="markdown">/);
+  assert.match(codeHtml, /const x = 1;/);
+
+  const tabsHtml = renderStreamingMarkdownToHtml(
+    [
+      ":::tabs",
+      ":::tab[cURL]",
+      "请求头",
+      ":::",
+      ":::tab[SDK]",
+      "客户端",
+      ":::",
+      ":::",
+    ].join("\n"),
+    true,
+  );
+  assert.match(tabsHtml, /class="kdoc-tabs"/);
+  assert.match(tabsHtml, />cURL<\/button>/);
+  assert.match(tabsHtml, />SDK<\/button>/);
+
+  const dividerHtml = renderStreamingMarkdownToHtml("上文\n\n---", true);
+  assert.match(
+    dividerHtml,
+    /<hr class="kdoc-divider" \/><span class="kdoc-ai-stream-caret"/,
+  );
+});

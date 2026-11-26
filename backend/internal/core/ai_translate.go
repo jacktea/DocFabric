@@ -596,9 +596,7 @@ func (a *API) streamTranslateDocumentVariantHTTP(ctx context.Context, w http.Res
 	allTranslations := make(map[string]string)
 	var totalUsage ai.TokenUsage
 	usedModel := prepared.endpoint.Model
-	var lastStreamedUnitID string
-	var lastStreamedBlockID string
-	hasEmittedBody := false
+	streamEmitter := plan.NewStreamEmitter()
 	var writeErr error
 
 	for idx, batch := range batches {
@@ -637,38 +635,15 @@ func (a *API) streamTranslateDocumentVariantHTTP(ctx context.Context, w http.Res
 					}
 					return nil
 				}
-				unit, ok := unitMap[unitID]
-				if !ok {
+				if _, ok := unitMap[unitID]; !ok {
 					return nil
 				}
-				// Skip non-body attribute metadata from live editor body stream;
-				// plan.Apply restores them accurately in the final KDoc payload.
-				if unit.Kind == ai.UnitImageAltText || unit.Kind == ai.UnitTabLabel || unit.Kind == ai.UnitDetailsSummary {
+				textChunk := streamEmitter.EmitUnitDelta(unitID, delta)
+				if textChunk == "" {
 					return nil
-				}
-				var prefix string
-				if unitID != lastStreamedUnitID {
-					blockKey := unit.BlockID
-					if blockKey == "" {
-						blockKey = unitID
-					}
-					if blockKey != lastStreamedBlockID {
-						if hasEmittedBody {
-							prefix = "\n\n"
-						}
-						switch unit.NodeType {
-						case "heading":
-							prefix += "## "
-						case "blockquote", "callout":
-							prefix += "> "
-						}
-						lastStreamedBlockID = blockKey
-					}
-					lastStreamedUnitID = unitID
-					hasEmittedBody = true
 				}
 				if err := writeSSE("delta", map[string]any{
-					"text":            prefix + delta,
+					"text":            textChunk,
 					"progressCurrent": idx,
 					"progressTotal":   totalBatches,
 				}); err != nil {
@@ -714,8 +689,9 @@ func (a *API) streamTranslateDocumentVariantHTTP(ctx context.Context, w http.Res
 			allTranslations[k] = v
 		}
 
+		postBatchText := streamEmitter.FinishBatch(batch.Items, res.Translations)
 		progressPayload := map[string]any{
-			"text":            "",
+			"text":            postBatchText,
 			"progressCurrent": idx + 1,
 			"progressTotal":   totalBatches,
 		}
@@ -723,6 +699,18 @@ func (a *API) streamTranslateDocumentVariantHTTP(ctx context.Context, w http.Res
 			progressPayload["title"] = translatedTitle
 		}
 		if err := writeSSE("delta", progressPayload); err != nil {
+			errCode := "CLIENT_CANCELLED"
+			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
+			return
+		}
+	}
+
+	if tail := streamEmitter.FlushRemaining(); tail != "" {
+		if err := writeSSE("delta", map[string]any{
+			"text":            tail,
+			"progressCurrent": totalBatches,
+			"progressTotal":   totalBatches,
+		}); err != nil {
 			errCode := "CLIENT_CANCELLED"
 			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
 			return
