@@ -61,7 +61,10 @@ export interface ApiDefinitionService {
     apiDefinitionId: string,
     idempotencyKey?: string,
   ): Promise<Tagged<CoreApiDefinition>>;
-  deleteApiDefinition(apiDefinitionId: string): Promise<void>;
+  deleteApiDefinition(
+    apiDefinitionId: string,
+    options?: { etag?: string; force?: boolean },
+  ): Promise<void>;
   listApiDefinitionRevisions(
     apiDefinitionId: string,
     options?: { limit?: number; cursor?: string },
@@ -96,6 +99,8 @@ interface ApiDefinitionProblemBody {
   code?: string;
   title?: string;
   detail?: string;
+  bindings?: components["schemas"]["SiteDeletionBinding"][];
+  canForceUnbindSites?: boolean;
   validation?: CoreApiDefinitionValidation;
   errors?: { pointer?: string; code?: string }[];
 }
@@ -103,6 +108,8 @@ interface ApiDefinitionProblemBody {
 export interface ApiDefinitionError extends Error {
   status?: number;
   code?: string;
+  bindings?: components["schemas"]["SiteDeletionBinding"][];
+  canForceUnbindSites?: boolean;
   body?: unknown;
   url?: string;
 }
@@ -135,6 +142,20 @@ export function apiDefinitionHttpError(
     case "API_DEFINITION_HAS_REVISIONS":
       message =
         "该定义已有修订（或已被站点 Publication 固定），不可物理删除（409）；请改用归档。";
+      break;
+    case "NODE_IN_USE": {
+      const count = new Set((problem.bindings ?? []).map((b) => b.siteId)).size;
+      message =
+        count > 0
+          ? `该 API 定义正被 ${count} 个活跃站点作为来源引用（409），需先解除绑定或勾选强制解绑。`
+          : "该 API 定义正被活跃站点作为来源引用（409），默认禁止删除。";
+      break;
+    }
+    case "ALREADY_IN_TRASH":
+      message = "该 API 定义已在回收站中（409）。";
+      break;
+    case "NOT_IN_TRASH":
+      message = "该 API 定义不在回收站中（409）。";
       break;
     case "ARCHIVED":
       message = "目标已归档冻结：归档的 Definition 或项目拒绝写入。";
@@ -174,6 +195,9 @@ export function apiDefinitionHttpError(
   const err = new Error(message) as ApiDefinitionError;
   err.status = status;
   err.code = problem.code;
+  if (Array.isArray(problem.bindings)) err.bindings = problem.bindings;
+  if (typeof problem.canForceUnbindSites === "boolean")
+    err.canForceUnbindSites = problem.canForceUnbindSites;
   err.body = body;
   err.url = url;
   return err;
@@ -298,10 +322,20 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
     return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
-  async deleteApiDefinition(apiDefinitionId: string): Promise<void> {
-    await this.request<null>(`/api-definitions/${apiDefinitionId}`, {
-      method: "DELETE",
-    });
+  async deleteApiDefinition(
+    apiDefinitionId: string,
+    options?: { etag?: string; force?: boolean },
+  ): Promise<void> {
+    const etag =
+      options?.etag ?? (await this.getApiDefinition(apiDefinitionId)).etag;
+    await this.request<components["schemas"]["DeleteApiDefinitionResult"]>(
+      `/api-definitions/${apiDefinitionId}`,
+      {
+        method: "DELETE",
+        headers: { "If-Match": etag },
+        body: JSON.stringify({ force: Boolean(options?.force) }),
+      },
+    );
   }
 
   async listApiDefinitionRevisions(
@@ -1614,13 +1648,16 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
     return { value: structuredClone(entry.definition), etag: entry.etag };
   }
 
-  async deleteApiDefinition(apiDefinitionId: string): Promise<void> {
+  async deleteApiDefinition(
+    apiDefinitionId: string,
+    options?: { etag?: string; force?: boolean },
+  ): Promise<void> {
     this.guardWrite();
     const entry = this.entry(apiDefinitionId);
-    if (entry.revisions.length > 0) {
+    if (options?.etag && options.etag !== entry.etag) {
       throw apiDefinitionHttpError(
-        409,
-        { code: "API_DEFINITION_HAS_REVISIONS" },
+        412,
+        { code: "RESOURCE_CONFLICT" },
         "delete",
       );
     }

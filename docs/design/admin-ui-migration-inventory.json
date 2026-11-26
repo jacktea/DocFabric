@@ -917,6 +917,13 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
+      "path": "apps/admin-web/src/components/spaces/SpaceTrashTab.tsx",
+      "issue": "P2-T089",
+      "status": "Done",
+      "baseline_sha256": "831d748ebf598bb7e691ddac61cd6bc37942097e22d56ce7025eb55bf051ad40",
+      "evidence": "docs/issues/evidence/P2-T089.md"
+    },
+    {
       "path": "apps/admin-web/src/components/spaces/SpaceTreePanel.tsx",
       "issue": "P2-T078",
       "status": "Done",
@@ -929,6 +936,27 @@
       "status": "Done",
       "baseline_sha256": "5d2fc45532cb0fb36037cc902a5ae1083b0eaea41b20b48f8ebc3575e5074f97",
       "evidence": "docs/issues/evidence/P2-T079.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/trash/DeleteDocumentModal.tsx",
+      "issue": "P2-T089",
+      "status": "Done",
+      "baseline_sha256": "e53074e69abb888e178c8092bb57f9153c277fd31c6f71cc4ddf2d067561e469",
+      "evidence": "docs/issues/evidence/P2-T089.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/trash/DeleteVariantModal.tsx",
+      "issue": "P2-T089",
+      "status": "Done",
+      "baseline_sha256": "30c23ba518c4527540cd83cfc88c90a6f08038ae350096088ca71e799ebf1c73",
+      "evidence": "docs/issues/evidence/P2-T089.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/trash/TrashConfirmDialogs.tsx",
+      "issue": "P2-T089",
+      "status": "Done",
+      "baseline_sha256": "e9ff6c2967f436951ea24bb3e7a7e63de864ff50486214ef0188d934abee69fc",
+      "evidence": "docs/issues/evidence/P2-T089.md"
     },
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",

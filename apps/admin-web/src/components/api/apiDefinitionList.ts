@@ -161,19 +161,16 @@ export function apiDefinitionWritable(
 }
 
 export const API_DEFINITION_DELETE_CONFIRMATION =
-  "仅在无修订时可删除该定义；删除不可恢复，内部标识（slug）会被释放。已有修订或已被站点发布版本固定的定义只能归档。";
+  "删除后将移入项目 API 回收站，立即释放内部标识（slug）且不影响已激活的线上站点与历史发布快照；在回收站内可随时还原或彻底清除。";
 
 export function apiDefinitionDeleteBlockedReason(
   role: ApiDefinitionRole,
   projectLifecycle: ApiDefinitionLifecycle,
-  definition: Pick<CoreApiDefinition, "revisionCount" | "lifecycle">,
+  _definition?: Pick<CoreApiDefinition, "revisionCount" | "lifecycle">,
 ): string | null {
   if (projectLifecycle === "archived")
     return "项目已归档：新建、编辑、发布与删除均被冻结。";
   if (role === "viewer") return "当前角色为 viewer：只能查看，不能删除定义。";
-  if (definition.revisionCount > 0)
-    return `该定义已有 ${definition.revisionCount} 个修订（或已被站点发布版本固定），不可删除；只能归档。`;
-  // A zero-revision definition stays deletable after archiving.
   return null;
 }
 

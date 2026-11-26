@@ -18,7 +18,7 @@
  */
 
 export type SpaceWorkspaceTab =
-  "workspace" | "overview" | "permissions" | "settings";
+  "workspace" | "overview" | "permissions" | "settings" | "trash";
 
 export interface ParsedProjectRoute {
   scope: "org" | "project";
@@ -84,7 +84,8 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
   if (
     tabParam === "overview" ||
     tabParam === "permissions" ||
-    tabParam === "settings"
+    tabParam === "settings" ||
+    tabParam === "trash"
   ) {
     spaceTab = tabParam;
   } else if (tabParam === "structure" || tabParam === "workspace") {
@@ -95,7 +96,12 @@ export function parseProjectHash(hash: string): ParsedProjectRoute {
     if (parts[3]) {
       spaceId = safeDecode(parts[3]);
       const sub = parts[4];
-      if (sub === "overview" || sub === "permissions" || sub === "settings") {
+      if (
+        sub === "overview" ||
+        sub === "permissions" ||
+        sub === "settings" ||
+        sub === "trash"
+      ) {
         spaceTab = sub;
       } else if (sub === "folders" && parts[5]) {
         spaceTab = "workspace";

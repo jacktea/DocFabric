@@ -32,6 +32,8 @@ export function ModalDialog({
   showCloseButton,
   panelClassName,
   overlayClassName = "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4",
+  fallbackFocusRef,
+  fallbackFocusElement,
   children,
 }: {
   label: string;
@@ -45,6 +47,8 @@ export function ModalDialog({
   showCloseButton?: boolean;
   panelClassName?: string;
   overlayClassName?: string;
+  fallbackFocusRef?: React.RefObject<HTMLElement | null>;
+  fallbackFocusElement?: HTMLElement | null;
   children: React.ReactNode;
 }) {
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -89,7 +93,10 @@ export function ModalDialog({
           onClose();
         }}
       >
-        <OverlayFocusRestorer />
+        <OverlayFocusRestorer
+          fallbackFocusRef={fallbackFocusRef}
+          fallbackElement={fallbackFocusElement}
+        />
         {isPanel ? (
           <>
             <DialogHeader>

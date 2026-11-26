@@ -9,7 +9,13 @@ import * as React from "react";
  *
  * Renders nothing; it exists purely for its mount/unmount effects.
  */
-export function OverlayFocusRestorer() {
+export function OverlayFocusRestorer({
+  fallbackFocusRef,
+  fallbackElement,
+}: {
+  fallbackFocusRef?: React.RefObject<HTMLElement | null>;
+  fallbackElement?: HTMLElement | null;
+} = {}) {
   const openerRef = React.useRef<HTMLElement | null>(
     typeof document !== "undefined" &&
       document.activeElement instanceof HTMLElement
@@ -21,9 +27,14 @@ export function OverlayFocusRestorer() {
       const opener = openerRef.current;
       if (opener?.isConnected && opener !== document.body) {
         opener.focus({ preventScroll: true });
+        return;
+      }
+      const fallback = fallbackElement ?? fallbackFocusRef?.current ?? null;
+      if (fallback?.isConnected && fallback !== document.body) {
+        fallback.focus({ preventScroll: true });
       }
     },
-    [],
+    [fallbackElement, fallbackFocusRef],
   );
   return null;
 }

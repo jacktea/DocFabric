@@ -15,7 +15,18 @@ import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
 import { ModalDialog } from "../patterns/ModalDialog.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
-import { Button } from "@docfabric/ui/components/button";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  toast,
+} from "@docfabric/ui";
 import { Input } from "@docfabric/ui/components/input";
 import { Label } from "@docfabric/ui/components/label";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
@@ -27,6 +38,18 @@ import {
   SelectValue,
 } from "@docfabric/ui/components/select";
 import { Textarea } from "@docfabric/ui/components/textarea";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type TrashService,
+} from "../../services/trashService.ts";
+import { DeleteFaqModal } from "../trash/DeleteDocumentModal.tsx";
+import { DeleteVariantModal } from "../trash/DeleteVariantModal.tsx";
+import { PurgeConfirmDialog } from "../trash/TrashConfirmDialogs.tsx";
+import {
+  formatTrashDateTime,
+  pickFallbackLocaleAfterDelete,
+} from "../trash/trashFormatters.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
@@ -175,7 +198,9 @@ interface FaqEditorViewProps {
   projectId: string;
   faqId: string;
   initialLocale?: string;
+  defaultLocale?: string;
   faqService?: FaqService;
+  trashService?: TrashService;
   aiService?: AiService;
   projectRole?: Project["role"];
   projectArchived?: boolean;
@@ -197,7 +222,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   projectId,
   faqId,
   initialLocale = "zh-CN",
+  defaultLocale = "zh-CN",
   faqService,
+  trashService: injectedTrashService,
   aiService: injectedAiService,
   projectRole,
   projectArchived = false,
@@ -206,6 +233,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   onOpenDocument,
 }) => {
   const demoMode = demo;
+  const effectiveTrashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (demoMode
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedTrashService, demoMode],
+  );
   const effectiveAiService = useMemo<AiService>(
     () =>
       injectedAiService ??
@@ -272,8 +307,25 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
   const [locale, setLocale] = useState(initialLocale);
   const [faq, setFaq] = useState<CoreFaq | null>(null);
+  const [faqEtag, setFaqEtag] = useState("");
   const [draft, setDraft] = useState<CoreFaqWorkingCopy | null>(null);
   const [draftEtag, setDraftEtag] = useState("");
+  const [deleteFaqOpen, setDeleteFaqOpen] = useState(false);
+  const [deleteVariantLocale, setDeleteVariantLocale] = useState<string | null>(
+    null,
+  );
+  const [deletedVariantsExpanded, setDeletedVariantsExpanded] = useState(false);
+  const [restoreVariantBusyLocale, setRestoreVariantBusyLocale] = useState<
+    string | null
+  >(null);
+  const [purgeVariantLocale, setPurgeVariantLocale] = useState<string | null>(
+    null,
+  );
+  const [purgeVariantBusy, setPurgeVariantBusy] = useState(false);
+  const [purgeVariantError, setPurgeVariantError] = useState<string | null>(
+    null,
+  );
+  const faqMoreTriggerRef = useRef<HTMLButtonElement>(null);
   const [editorial, setEditorial] = useState<Tagged<CoreFaqEditorial> | null>(
     null,
   );
@@ -418,6 +470,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         service.listFaqCategories(projectId),
       ]);
       setFaq(faqTagged.value);
+      setFaqEtag(faqTagged.etag);
       setDraft(draftTagged.value);
       setDraftEtag(draftTagged.etag);
       setEditorial(editorialTagged);
@@ -695,27 +748,39 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   ) => {
     setBusy(true);
     try {
-      const created = await service.createFaqLocale(
-        faqId,
-        {
-          locale: newLocale,
-          question: localeQuestion.trim(),
-          audience: audience as CoreFaqWorkingCopy["audience"],
-          answer: {
-            schema: "kdoc",
-            version: 1,
-            type: "document",
-            content: [
-              {
-                type: "paragraph",
-                id: newBlockId(),
-                content: [{ type: "text", text: firstParagraph.trim() }],
-              },
-            ],
-          },
+      const input = {
+        locale: newLocale,
+        question: localeQuestion.trim(),
+        audience: audience as CoreFaqWorkingCopy["audience"],
+        answer: {
+          schema: "kdoc" as const,
+          version: 1 as const,
+          type: "document" as const,
+          content: [
+            {
+              type: "paragraph" as const,
+              id: newBlockId(),
+              content: [{ type: "text" as const, text: firstParagraph.trim() }],
+            },
+          ],
         },
-        idempotencyKey("faqlocale"),
-      );
+      };
+      let created: CoreFaq;
+      if (service.createFaqVariant) {
+        const tagged = await service.createFaqVariant(
+          faqId,
+          input,
+          idempotencyKey("faqlocale"),
+        );
+        created = tagged.value;
+        if (tagged.etag) setFaqEtag(tagged.etag);
+      } else {
+        created = await service.createFaqLocale(
+          faqId,
+          input,
+          idempotencyKey("faqlocale"),
+        );
+      }
       setAddLocaleOpen(false);
       // 与文档「添加语言变体」一致：chip 立即出现并切到新语言；有未保存
       // 修改时不静默丢弃本地输入，保存后再手动切换。
@@ -725,6 +790,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               ...prev,
               locales: created.locales,
               variants: created.variants,
+              deletedVariants: created.deletedVariants,
             }
           : created,
       );
@@ -948,6 +1014,36 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         >
           <ConsoleIcon name="archive" size={15} />
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={faqMoreTriggerRef}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="更多操作"
+              data-testid="faq-editor-more-btn"
+            >
+              <ConsoleIcon name="more_horiz" size={15} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              disabled={
+                projectArchived ||
+                projectRole === "viewer" ||
+                projectRole === "reviewer" ||
+                busy
+              }
+              className="text-destructive focus:text-destructive"
+              data-testid="faq-editor-delete-menu-item"
+              onSelect={() => setDeleteFaqOpen(true)}
+            >
+              <ConsoleIcon name="delete" size={14} />
+              删除 FAQ
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <EditorPropertiesToggle panel={properties} />
       </div>
 
@@ -1157,37 +1253,80 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   {locale}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1">
-                {(faq?.variants ?? []).map((v) => {
-                  const isCurrent = v.locale === locale;
-                  return (
-                    <Button
-                      key={v.locale}
-                      type="button"
-                      variant={isCurrent ? "secondary" : "outline"}
-                      size="xs"
-                      disabled={isCurrent || busy}
-                      className={
-                        isCurrent
-                          ? "bg-accent text-accent-foreground border-primary/40 font-medium cursor-default"
-                          : "text-xs"
-                      }
-                      title={`${FAQ_STATE_LABELS[v.editorialState] ?? "草稿"}${
-                        v.approvedRevision !== null
-                          ? ` · 已批准修订 #${v.approvedRevision}`
-                          : ""
-                      }`}
-                      onClick={() => requestLocaleSwitch(v.locale)}
-                    >
-                      {v.locale}
-                      {isCurrent && " (当前编辑)"}
-                      <span
-                        className={`ml-1 inline-block h-1.5 w-1.5 rounded-full ${faqStateDot(v.editorialState)}`}
-                        aria-hidden="true"
-                      />
-                    </Button>
-                  );
-                })}
+              <div className="space-y-1">
+                <TooltipProvider delayDuration={200}>
+                  {(faq?.variants ?? []).map((v) => {
+                    const isCurrent = v.locale === locale;
+                    const activeCount =
+                      faq?.variants?.length ?? faq?.locales.length ?? 0;
+                    const canMutateVariants =
+                      !projectArchived &&
+                      projectRole !== "viewer" &&
+                      projectRole !== "reviewer" &&
+                      !busy;
+                    const isLastActive = activeCount <= 1;
+                    const canDeleteVariant = canMutateVariants && !isLastActive;
+                    const deleteReason = projectArchived
+                      ? "项目已归档，语言变体不可删除"
+                      : projectRole === "viewer" || projectRole === "reviewer"
+                        ? "当前角色无权删除语言变体"
+                        : isLastActive
+                          ? "最后一个语言版本不可删除，请使用「删除 FAQ」"
+                          : `删除语言变体 ${v.locale}`;
+                    return (
+                      <div key={v.locale} className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant={isCurrent ? "secondary" : "outline"}
+                          size="xs"
+                          disabled={isCurrent || busy}
+                          className={
+                            isCurrent
+                              ? "flex-1 justify-start bg-accent text-accent-foreground border-primary/40 font-medium cursor-default"
+                              : "flex-1 justify-start text-xs"
+                          }
+                          title={`${FAQ_STATE_LABELS[v.editorialState] ?? "草稿"}${
+                            v.approvedRevision !== null
+                              ? ` · 已批准修订 #${v.approvedRevision}`
+                              : ""
+                          }`}
+                          onClick={() => requestLocaleSwitch(v.locale)}
+                        >
+                          {v.locale}
+                          {isCurrent && " (当前编辑)"}
+                          <span
+                            className={`ml-1 inline-block h-1.5 w-1.5 rounded-full ${faqStateDot(v.editorialState)}`}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        {projectRole !== "viewer" &&
+                          projectRole !== "reviewer" && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex shrink-0">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    disabled={!canDeleteVariant}
+                                    aria-label={`删除语言 ${v.locale}`}
+                                    data-testid={`faq-prop-delete-locale-${v.locale}`}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    onClick={() =>
+                                      setDeleteVariantLocale(v.locale)
+                                    }
+                                  >
+                                    <ConsoleIcon name="delete" size={12} />
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>{deleteReason}</TooltipContent>
+                            </Tooltip>
+                          )}
+                      </div>
+                    );
+                  })}
+                </TooltipProvider>
               </div>
               {writable && (
                 <Button
@@ -1202,6 +1341,129 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 >
                   + 添加语言变体
                 </Button>
+              )}
+              {(faq?.deletedVariants?.length ?? 0) > 0 && (
+                <div
+                  className="mt-3 rounded-lg border border-border bg-muted/40 p-2"
+                  data-testid="faq-deleted-variants-section"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-expanded={deletedVariantsExpanded}
+                    onClick={() => setDeletedVariantsExpanded((prev) => !prev)}
+                    className="w-full justify-between px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    data-testid="faq-toggle-deleted-variants-btn"
+                  >
+                    <span>
+                      已删除语言（{faq?.deletedVariants?.length ?? 0}）
+                    </span>
+                    <ConsoleIcon
+                      name={
+                        deletedVariantsExpanded ? "expand_less" : "expand_more"
+                      }
+                      size={14}
+                    />
+                  </Button>
+                  {deletedVariantsExpanded && (
+                    <ul className="mt-2 space-y-2">
+                      {(faq?.deletedVariants ?? []).map((dv) => {
+                        const restoring =
+                          restoreVariantBusyLocale === dv.locale;
+                        const canRestorePurge =
+                          !projectArchived &&
+                          projectRole !== "viewer" &&
+                          projectRole !== "reviewer" &&
+                          !busy;
+                        return (
+                          <li
+                            key={dv.locale}
+                            className="rounded-md border border-border bg-background p-2 space-y-1.5"
+                            data-testid={`faq-deleted-variant-item-${dv.locale}`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <StatusBadge tone="neutral">
+                                {dv.locale}
+                              </StatusBadge>
+                              <span className="text-[10px] text-muted-foreground">
+                                {formatTrashDateTime(dv.deletedAt)}
+                              </span>
+                            </div>
+                            <div className="truncate text-[11px] font-medium text-foreground">
+                              {dv.question}
+                            </div>
+                            {canRestorePurge && (
+                              <div className="flex items-center gap-1.5 pt-0.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  loading={restoring}
+                                  disabled={
+                                    Boolean(restoreVariantBusyLocale) ||
+                                    purgeVariantBusy
+                                  }
+                                  data-testid={`faq-restore-deleted-variant-${dv.locale}`}
+                                  onClick={() => {
+                                    setRestoreVariantBusyLocale(dv.locale);
+                                    void (async () => {
+                                      try {
+                                        const etagToUse =
+                                          faqEtag ||
+                                          (await service.getFaq(faqId)).etag;
+                                        const restored =
+                                          await effectiveTrashService.restoreFaqVariant(
+                                            faqId,
+                                            dv.locale,
+                                            etagToUse,
+                                          );
+                                        setFaq(restored.value);
+                                        setFaqEtag(restored.etag);
+                                        toast.success(
+                                          `已恢复语言变体 ${dv.locale}`,
+                                        );
+                                      } catch (err) {
+                                        const msg =
+                                          err instanceof Error
+                                            ? err.message
+                                            : "恢复语言变体失败";
+                                        toast.error(msg);
+                                        setNotice(msg);
+                                      } finally {
+                                        setRestoreVariantBusyLocale(null);
+                                      }
+                                    })();
+                                  }}
+                                >
+                                  <ConsoleIcon name="restore" size={12} />
+                                  {restoring ? "恢复中…" : "恢复"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  className="text-destructive hover:text-destructive"
+                                  disabled={
+                                    Boolean(restoreVariantBusyLocale) ||
+                                    purgeVariantBusy
+                                  }
+                                  data-testid={`faq-purge-deleted-variant-${dv.locale}`}
+                                  onClick={() => {
+                                    setPurgeVariantError(null);
+                                    setPurgeVariantLocale(dv.locale);
+                                  }}
+                                >
+                                  彻底删除
+                                </Button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
             {reviewRevision !== null && (
@@ -1758,6 +2020,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {addLocaleOpen && (
         <AddLocaleDialog
           existingLocales={faq?.locales ?? []}
+          deletedLocales={(faq?.deletedVariants ?? []).map((v) => v.locale)}
           initialTargetLocale={addLocaleTarget}
           defaultAudience={audience}
           busy={busy}
@@ -1765,6 +2028,120 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           onClose={() => setAddLocaleOpen(false)}
         />
       )}
+
+      {/* 删除整条 FAQ -> 移入项目 FAQ 回收站 */}
+      {faq && (
+        <DeleteFaqModal
+          open={deleteFaqOpen}
+          faq={faq}
+          question={question || draft.question}
+          etag={faqEtag}
+          loadLatestEtag={() =>
+            service.getFaq(faqId).then((res) => {
+              setFaq(res.value);
+              setFaqEtag(res.etag);
+              return res.etag;
+            })
+          }
+          trashService={effectiveTrashService}
+          fallbackFocusElement={faqMoreTriggerRef.current}
+          onClose={() => setDeleteFaqOpen(false)}
+          onDeleted={() => {
+            setDeleteFaqOpen(false);
+            toast.success("已移入 FAQ 回收站");
+            onBack();
+          }}
+        />
+      )}
+
+      {/* 删除当前/指定语言变体 */}
+      {faq &&
+        deleteVariantLocale &&
+        (() => {
+          const targetVariant = faqVariantOf(faq, deleteVariantLocale);
+          return (
+            <DeleteVariantModal
+              open
+              entityKind="faq"
+              entityTitle={question || draft.question}
+              locale={deleteVariantLocale}
+              editorialState={targetVariant?.editorialState ?? "draft"}
+              approvedRevision={targetVariant?.approvedRevision ?? null}
+              reviewRevision={targetVariant?.reviewRevision ?? null}
+              isDefaultLocale={deleteVariantLocale === defaultLocale}
+              fallbackFocusElement={faqMoreTriggerRef.current}
+              onClose={() => setDeleteVariantLocale(null)}
+              onConfirm={async () => {
+                const etagToUse = faqEtag || (await service.getFaq(faqId)).etag;
+                const updated = await effectiveTrashService.deleteFaqVariant(
+                  faqId,
+                  deleteVariantLocale,
+                  etagToUse,
+                );
+                const removedLocale = deleteVariantLocale;
+                setFaq(updated.value);
+                setFaqEtag(updated.etag);
+                setDeleteVariantLocale(null);
+                toast.success(`已删除语言变体 ${removedLocale}`);
+                if (removedLocale === locale) {
+                  const fallback = pickFallbackLocaleAfterDelete(
+                    updated.value.locales,
+                    defaultLocale,
+                  );
+                  if (fallback) {
+                    setDirty(false);
+                    setLocale(fallback);
+                  } else {
+                    onBack();
+                  }
+                }
+              }}
+            />
+          );
+        })()}
+
+      {/* 彻底删除已删除语言变体 */}
+      <PurgeConfirmDialog
+        open={purgeVariantLocale !== null}
+        itemName={
+          purgeVariantLocale
+            ? `${question || draft.question} (${purgeVariantLocale})`
+            : ""
+        }
+        itemTypeLabel="FAQ 语言变体"
+        busy={purgeVariantBusy}
+        error={purgeVariantError}
+        returnFocusTarget={faqMoreTriggerRef.current}
+        onCancel={() => {
+          if (!purgeVariantBusy) setPurgeVariantLocale(null);
+        }}
+        onConfirm={() => {
+          if (!purgeVariantLocale || purgeVariantBusy) return;
+          setPurgeVariantBusy(true);
+          setPurgeVariantError(null);
+          void (async () => {
+            try {
+              const etagToUse = faqEtag || (await service.getFaq(faqId)).etag;
+              await effectiveTrashService.purgeFaqVariant(
+                faqId,
+                purgeVariantLocale,
+                etagToUse,
+              );
+              const fresh = await service.getFaq(faqId);
+              setFaq(fresh.value);
+              setFaqEtag(fresh.etag);
+              toast.success(`已彻底删除语言变体 ${purgeVariantLocale}`);
+              setPurgeVariantLocale(null);
+            } catch (err) {
+              setPurgeVariantError(
+                err instanceof Error ? err.message : "彻底删除语言变体失败",
+              );
+            } finally {
+              setPurgeVariantBusy(false);
+            }
+          })();
+        }}
+      />
 
       {/* 分类管理（与 FAQ 列表共用同一对话框）：归档会解除关联，必须重读 */}
       {categoryManagerOpen && (
@@ -2095,6 +2472,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
  */
 const AddLocaleDialog: React.FC<{
   existingLocales: readonly string[];
+  deletedLocales?: readonly string[];
   initialTargetLocale: string | null;
   defaultAudience: string;
   busy: boolean;
@@ -2102,6 +2480,7 @@ const AddLocaleDialog: React.FC<{
   onClose: () => void;
 }> = ({
   existingLocales,
+  deletedLocales = [],
   initialTargetLocale,
   defaultAudience,
   busy,
@@ -2109,6 +2488,7 @@ const AddLocaleDialog: React.FC<{
   onClose,
 }) => {
   const existing = new Set(existingLocales.map((l) => l.toLowerCase()));
+  const deleted = new Set(deletedLocales.map((l) => l.toLowerCase()));
   const presetAvailable = (value: string) => !existing.has(value.toLowerCase());
   // 2026-11-25 用户直报：不再提供「自定义语言」新增入口；预设之外的存量语言
   // 只在深链指定时作为单个候选项出现。
@@ -2175,6 +2555,7 @@ const AddLocaleDialog: React.FC<{
           <SelectContent>
             {LOCALE_PRESETS.map((item) => {
               const exists = existing.has(item.value.toLowerCase());
+              const wasDeleted = deleted.has(item.value.toLowerCase());
               return (
                 <SelectItem
                   key={item.value}
@@ -2182,7 +2563,11 @@ const AddLocaleDialog: React.FC<{
                   disabled={exists}
                 >
                   {item.label}
-                  {exists ? "（已存在）" : ""}
+                  {exists
+                    ? "（已存在）"
+                    : wasDeleted
+                      ? "（曾删除，重建为新草稿）"
+                      : ""}
                 </SelectItem>
               );
             })}
@@ -2194,6 +2579,17 @@ const AddLocaleDialog: React.FC<{
           </SelectContent>
         </Select>
       </div>
+      {targetLocale &&
+        localeValid &&
+        !localeExists &&
+        deleted.has(targetLocale.toLowerCase()) && (
+          <Alert>
+            <ConsoleIcon name="info" size={16} />
+            <AlertDescription className="text-xs">
+              该语言先前已被删除，重新创建将以全新草稿开始；如需保留历史内容，请先关闭此弹窗，从右侧属性栏「已删除语言」中恢复。
+            </AlertDescription>
+          </Alert>
+        )}
       {targetLocale && !localeValid && (
         <p role="alert" className="text-xs text-destructive-surface-foreground">
           请输入合法的 BCP-47 语言标识（例如 en-US、ja-JP）。

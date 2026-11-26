@@ -473,6 +473,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             projectId={currentProject.id}
             faqId={faqId}
             initialLocale={editorParams.get("locale") ?? undefined}
+            defaultLocale={currentProject.defaultLocale}
             projectRole={currentProject.role}
             projectArchived={currentProject.status === "archived"}
             demo={faqDemo}

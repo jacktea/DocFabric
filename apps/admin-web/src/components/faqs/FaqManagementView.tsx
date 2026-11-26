@@ -35,6 +35,11 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  toast,
 } from "@docfabric/ui";
 import {
   AsyncState,
@@ -47,9 +52,27 @@ import {
   PaginationBar,
   Section,
   StatusBadge,
+  TableRowActions,
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
+import {
+  FixtureTrashService,
+  HttpTrashService,
+  type ProjectFaqTrashList,
+  type TrashService,
+  type TrashedFaqItem,
+  type TrashedFaqVariantItem,
+} from "../../services/trashService.ts";
+import { DeleteFaqModal } from "../trash/DeleteDocumentModal.tsx";
+import {
+  EmptyTrashDialog,
+  PurgeConfirmDialog,
+} from "../trash/TrashConfirmDialogs.tsx";
+import {
+  faqTrashCount,
+  formatTrashDateTime,
+} from "../trash/trashFormatters.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -104,6 +127,7 @@ export const FaqStateChip: React.FC<{
 interface FaqManagementViewProps {
   currentProject: Project;
   faqService?: FaqService;
+  trashService?: TrashService;
   demo?: boolean;
   onOpenEditor: (faqId: string) => void;
 }
@@ -116,6 +140,7 @@ interface FaqManagementViewProps {
 export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   currentProject,
   faqService,
+  trashService: injectedTrashService,
   demo = false,
   onOpenEditor,
 }) => {
@@ -129,6 +154,14 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     [faqService, demoMode],
   );
   const service = baseService;
+  const trashService = useMemo<TrashService>(
+    () =>
+      injectedTrashService ??
+      (demoMode
+        ? new FixtureTrashService()
+        : new HttpTrashService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedTrashService, demoMode],
+  );
   const searchService = useMemo<SearchService>(
     () =>
       demoMode
@@ -166,6 +199,27 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [viewTab, setViewTab] = useState<"list" | "trash">("list");
+  const [trashSubTab, setTrashSubTab] = useState<"faqs" | "variants">("faqs");
+  const [trash, setTrash] = useState<ProjectFaqTrashList | null>(null);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [trashError, setTrashError] = useState<string | null>(null);
+  const [trashFeedback, setTrashFeedback] = useState<string | null>(null);
+  const [trashBusyKey, setTrashBusyKey] = useState<string | null>(null);
+  const [deleteFaqTarget, setDeleteFaqTarget] = useState<{
+    faq: CoreFaq;
+    question: string;
+  } | null>(null);
+  const [purgeFaqTarget, setPurgeFaqTarget] = useState<TrashedFaqItem | null>(
+    null,
+  );
+  const [purgeFaqVariantTarget, setPurgeFaqVariantTarget] =
+    useState<TrashedFaqVariantItem | null>(null);
+  const [purgeBusy, setPurgeBusy] = useState(false);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
+  const [emptyTrashOpen, setEmptyTrashOpen] = useState(false);
+  const [emptyTrashBusy, setEmptyTrashBusy] = useState(false);
+  const [emptyTrashError, setEmptyTrashError] = useState<string | null>(null);
 
   // P5-T005: a non-empty applied query switches the table to the admin search
   // projection, which covers every editorial state and the WorkingCopy text
@@ -178,6 +232,19 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   );
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<ViewError | null>(null);
+
+  const loadTrash = React.useCallback(async () => {
+    setTrashLoading(true);
+    setTrashError(null);
+    try {
+      const list = await trashService.listProjectFaqTrash(currentProject.id);
+      setTrash(list);
+    } catch (err) {
+      setTrashError(err instanceof Error ? err.message : "加载 FAQ 回收站失败");
+    } finally {
+      setTrashLoading(false);
+    }
+  }, [currentProject.id, trashService]);
 
   const load = React.useCallback(async () => {
     const seq = ++listSeq.current;
@@ -202,10 +269,14 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         items.push(...page.items);
         cursor = page.nextCursor || undefined;
       } while (cursor);
-      const categoryRes = await service.listFaqCategories(currentProject.id);
+      const [categoryRes, trashRes] = await Promise.all([
+        service.listFaqCategories(currentProject.id),
+        trashService.listProjectFaqTrash(currentProject.id).catch(() => null),
+      ]);
       if (seq !== listSeq.current) return;
       setFaqs(items);
       setCategories(categoryRes);
+      if (trashRes) setTrash(trashRes);
     } catch (e) {
       if (seq !== listSeq.current) return;
       setFaqs([]);
@@ -214,7 +285,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     } finally {
       if (seq === listSeq.current) setLoading(false);
     }
-  }, [categoryFilter, currentProject.id, service]);
+  }, [categoryFilter, currentProject.id, service, trashService]);
 
   useEffect(() => {
     void load();
@@ -449,6 +520,55 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       header: "站点使用",
       cell: () => <StatusBadge>未接入</StatusBadge>,
     },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (row) => {
+        const question = row.variant?.question ?? row.faqId;
+        const disabledReason = !canWrite
+          ? currentProject.status === "archived"
+            ? "项目已归档，不可删除 FAQ"
+            : "当前角色仅有只读权限，不可删除 FAQ"
+          : undefined;
+        return (
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "open-faq",
+                label: "编辑",
+                onClick: () => onOpenEditor(row.faqId),
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${question}`}
+            overflowTestId={`faq-more-${row.faqId}`}
+            overflowActions={[
+              {
+                id: "edit-faq",
+                label: "编辑 FAQ",
+                icon: "edit",
+                onSelect: () => onOpenEditor(row.faqId),
+              },
+              {
+                id: "delete-faq",
+                label: "删除 FAQ",
+                icon: "delete",
+                variant: "destructive",
+                disabled: !canWrite,
+                disabledReason,
+                dataTestId: `faq-delete-${row.faqId}`,
+                onSelect: () => {
+                  const found = faqs.find((f) => f.faqId === row.faqId);
+                  if (found) {
+                    setDeleteFaqTarget({ faq: found, question });
+                  }
+                },
+              },
+            ]}
+          />
+        );
+      },
+    },
   ];
   const searchColumns: DataTableColumn<ProjectSearchHit>[] = [
     {
@@ -489,6 +609,56 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       header: "站点使用",
       cell: () => <StatusBadge>未接入</StatusBadge>,
     },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (row) => {
+        const targetFaqId = row.faqId ?? row.documentKey;
+        const question = row.title || targetFaqId;
+        const disabledReason = !canWrite
+          ? currentProject.status === "archived"
+            ? "项目已归档，不可删除 FAQ"
+            : "当前角色仅有只读权限，不可删除 FAQ"
+          : undefined;
+        return (
+          <TableRowActions
+            inlineActions={[
+              {
+                id: "open-faq",
+                label: "编辑",
+                onClick: () => onOpenEditor(targetFaqId),
+              },
+            ]}
+            overflowAriaLabel={`更多操作：${question}`}
+            overflowTestId={`faq-more-${targetFaqId}`}
+            overflowActions={[
+              {
+                id: "edit-faq",
+                label: "编辑 FAQ",
+                icon: "edit",
+                onSelect: () => onOpenEditor(targetFaqId),
+              },
+              {
+                id: "delete-faq",
+                label: "删除 FAQ",
+                icon: "delete",
+                variant: "destructive",
+                disabled: !canWrite,
+                disabledReason,
+                dataTestId: `faq-delete-${targetFaqId}`,
+                onSelect: () => {
+                  const found = faqs.find((f) => f.faqId === targetFaqId);
+                  if (found) {
+                    setDeleteFaqTarget({ faq: found, question });
+                  }
+                },
+              },
+            ]}
+          />
+        );
+      },
+    },
   ];
 
   const submitSearch = () => {
@@ -501,6 +671,213 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     setSearchOffset(0);
   };
   const currentError = error ?? (searchMode ? searchError : null);
+
+  const totalFaqTrash = faqTrashCount(trash);
+  const trashedFaqColumns: DataTableColumn<TrashedFaqItem>[] = [
+    {
+      id: "question",
+      header: "问题",
+      cell: (item) => (
+        <div className="min-w-48 max-w-96 font-medium text-foreground [overflow-wrap:anywhere]">
+          Q: {item.question}
+        </div>
+      ),
+    },
+    {
+      id: "locales",
+      header: "语言",
+      cell: (item) => (
+        <span className="text-xs text-muted-foreground">
+          {item.localeCount} 个（{item.locales.join(" / ")}）
+        </span>
+      ),
+    },
+    {
+      id: "deletedBy",
+      header: "删除人",
+      cell: (item) => (
+        <span className="text-xs text-foreground">
+          {item.deletedByName || item.deletedBy}
+        </span>
+      ),
+    },
+    {
+      id: "deletedAt",
+      header: "删除时间",
+      cell: (item) => (
+        <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+          {formatTrashDateTime(item.deletedAt)}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (item) => {
+        const restoring = trashBusyKey === `restore-faq:${item.faqId}`;
+        return (
+          <TableRowActions
+            inlineActions={
+              canWrite
+                ? [
+                    {
+                      id: "restore-faq",
+                      label: "还原",
+                      loading: restoring,
+                      loadingText: "还原中…",
+                      disabled: Boolean(trashBusyKey),
+                      dataTestId: `restore-faq-${item.faqId}`,
+                      onClick: () => {
+                        setTrashBusyKey(`restore-faq:${item.faqId}`);
+                        setTrashError(null);
+                        void (async () => {
+                          try {
+                            await trashService.restoreFaq(
+                              item.faqId,
+                              item.etag,
+                            );
+                            const msg = `已还原 FAQ「${item.question}」。`;
+                            setTrashFeedback(msg);
+                            toast.success(msg);
+                            notifyNavCountsChanged("faq");
+                            await Promise.all([load(), loadTrash()]);
+                          } catch (err) {
+                            setTrashError(
+                              err instanceof Error
+                                ? err.message
+                                : "还原 FAQ 失败",
+                            );
+                          } finally {
+                            setTrashBusyKey(null);
+                          }
+                        })();
+                      },
+                    },
+                    {
+                      id: "purge-faq",
+                      label: "彻底删除",
+                      tone: "destructive",
+                      disabled: Boolean(trashBusyKey),
+                      dataTestId: `purge-faq-${item.faqId}`,
+                      onClick: () => {
+                        setPurgeError(null);
+                        setPurgeFaqTarget(item);
+                      },
+                    },
+                  ]
+                : []
+            }
+          />
+        );
+      },
+    },
+  ];
+
+  const trashedFaqVariantColumns: DataTableColumn<TrashedFaqVariantItem>[] = [
+    {
+      id: "question",
+      header: "所属 FAQ",
+      cell: (item) => (
+        <div className="min-w-44 max-w-80 space-y-0.5">
+          <div className="font-medium text-foreground [overflow-wrap:anywhere]">
+            Q: {item.faqQuestion}
+          </div>
+          <div className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+            原语种问题：{item.question}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "locale",
+      header: "语种",
+      cell: (item) => <StatusBadge tone="neutral">{item.locale}</StatusBadge>,
+    },
+    {
+      id: "deletedBy",
+      header: "删除人",
+      cell: (item) => (
+        <span className="text-xs text-foreground">
+          {item.deletedByName || item.deletedBy}
+        </span>
+      ),
+    },
+    {
+      id: "deletedAt",
+      header: "删除时间",
+      cell: (item) => (
+        <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+          {formatTrashDateTime(item.deletedAt)}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (item) => {
+        const restoring =
+          trashBusyKey === `restore-faq-var:${item.faqId}:${item.locale}`;
+        return (
+          <TableRowActions
+            inlineActions={
+              canWrite
+                ? [
+                    {
+                      id: "restore-faq-variant",
+                      label: "恢复语种",
+                      loading: restoring,
+                      loadingText: "恢复中…",
+                      disabled: Boolean(trashBusyKey),
+                      dataTestId: `restore-faq-variant-${item.faqId}-${item.locale}`,
+                      onClick: () => {
+                        setTrashBusyKey(
+                          `restore-faq-var:${item.faqId}:${item.locale}`,
+                        );
+                        setTrashError(null);
+                        void (async () => {
+                          try {
+                            await trashService.restoreFaqVariant(
+                              item.faqId,
+                              item.locale,
+                              item.etag,
+                            );
+                            const msg = `已恢复 FAQ 语种 ${item.locale}（状态已回落为草稿）。`;
+                            setTrashFeedback(msg);
+                            toast.success(msg);
+                            await Promise.all([load(), loadTrash()]);
+                          } catch (err) {
+                            setTrashError(
+                              err instanceof Error
+                                ? err.message
+                                : "恢复 FAQ 语种失败",
+                            );
+                          } finally {
+                            setTrashBusyKey(null);
+                          }
+                        })();
+                      },
+                    },
+                    {
+                      id: "purge-faq-variant",
+                      label: "彻底删除",
+                      tone: "destructive",
+                      disabled: Boolean(trashBusyKey),
+                      dataTestId: `purge-faq-variant-${item.faqId}-${item.locale}`,
+                      onClick: () => {
+                        setPurgeError(null);
+                        setPurgeFaqVariantTarget(item);
+                      },
+                    },
+                  ]
+                : []
+            }
+          />
+        );
+      },
+    },
+  ];
 
   return (
     <ListPage
@@ -527,13 +904,35 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         ),
       }}
       banners={
-        currentProject.status === "archived" && (
-          <Alert>
-            <AlertDescription>项目已归档，只读。</AlertDescription>
-          </Alert>
-        )
+        <div className="space-y-3">
+          <Tabs
+            value={viewTab}
+            onValueChange={(value) => {
+              const next = value as "list" | "trash";
+              setViewTab(next);
+              if (next === "trash") {
+                void loadTrash();
+              }
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="list" data-testid="faq-tab-list">
+                FAQ 列表
+              </TabsTrigger>
+              <TabsTrigger value="trash" data-testid="faq-tab-trash">
+                回收站{totalFaqTrash > 0 ? ` (${totalFaqTrash})` : ""}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {currentProject.status === "archived" && (
+            <Alert>
+              <AlertDescription>项目已归档，只读。</AlertDescription>
+            </Alert>
+          )}
+        </div>
       }
       summary={
+        viewTab === "list" &&
         !loading &&
         !currentError &&
         (!searchMode || searchResult) && (
@@ -572,6 +971,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         )
       }
       toolbar={
+        viewTab === "list" &&
         !error && (
           <FilterToolbar
             searchValue={search}
@@ -667,72 +1067,292 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         )
       }
     >
-      <Section ariaLabel="FAQ 列表" variant="flush">
-        {currentError ? (
-          <AsyncState
-            state="error"
-            title="无法加载 FAQ 列表"
-            error={currentError}
-            primaryAction={{
-              label: "重试加载",
-              onClick: () =>
-                error ? void load() : setSearchReload((value) => value + 1),
-            }}
-          />
-        ) : searchMode ? (
-          <>
+      {viewTab === "trash" ? (
+        <Section
+          title="FAQ 回收站"
+          description="移入回收站的 FAQ 与语言变体不影响已激活的线上站点；支持还原为活跃条目，或不可逆彻底删除。"
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void loadTrash()}
+                disabled={trashLoading}
+              >
+                <ConsoleIcon name="refresh" size={14} />
+                刷新
+              </Button>
+              {canWrite && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={trashLoading || totalFaqTrash === 0}
+                  data-testid="empty-faq-trash-btn"
+                  onClick={() => {
+                    setEmptyTrashError(null);
+                    setEmptyTrashOpen(true);
+                  }}
+                >
+                  <ConsoleIcon name="delete" size={14} />
+                  清空回收站
+                </Button>
+              )}
+            </div>
+          }
+        >
+          {trashFeedback && (
+            <Alert role="status" className="mb-3 bg-accent/40">
+              <ConsoleIcon name="check_circle" size={16} />
+              <AlertDescription className="text-xs">
+                {trashFeedback}
+              </AlertDescription>
+            </Alert>
+          )}
+          {trashError && (
+            <Alert variant="destructive" role="alert" className="mb-3">
+              <ConsoleIcon name="error" size={16} />
+              <AlertDescription className="text-xs">
+                {trashError}
+              </AlertDescription>
+            </Alert>
+          )}
+          {trashLoading ? (
+            <AsyncState
+              state="loading"
+              variant="compact"
+              loadingLabel="正在加载 FAQ 回收站…"
+            />
+          ) : (
+            <Tabs
+              value={trashSubTab}
+              onValueChange={(value) =>
+                setTrashSubTab(value as "faqs" | "variants")
+              }
+            >
+              <TabsList className="mb-3">
+                <TabsTrigger value="faqs" data-testid="faq-trash-subtab-faqs">
+                  已删除 FAQ（{trash?.faqs.length ?? 0}）
+                </TabsTrigger>
+                <TabsTrigger
+                  value="variants"
+                  data-testid="faq-trash-subtab-variants"
+                >
+                  已删除语种（{trash?.variants.length ?? 0}）
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="faqs">
+                <DataTable
+                  columns={trashedFaqColumns}
+                  rows={trash?.faqs ?? []}
+                  getRowKey={(item) => item.faqId}
+                  ariaLabel="已删除 FAQ 表格"
+                  minWidthClassName="min-w-[680px]"
+                  emptyTitle="回收站暂无已删除 FAQ"
+                />
+              </TabsContent>
+              <TabsContent value="variants">
+                <DataTable
+                  columns={trashedFaqVariantColumns}
+                  rows={trash?.variants ?? []}
+                  getRowKey={(item) => `${item.faqId}:${item.locale}`}
+                  ariaLabel="已删除 FAQ 语种表格"
+                  minWidthClassName="min-w-[680px]"
+                  emptyTitle="暂无已删除 FAQ 语种"
+                />
+              </TabsContent>
+            </Tabs>
+          )}
+        </Section>
+      ) : (
+        <Section ariaLabel="FAQ 列表" variant="flush">
+          {currentError ? (
+            <AsyncState
+              state="error"
+              title="无法加载 FAQ 列表"
+              error={currentError}
+              primaryAction={{
+                label: "重试加载",
+                onClick: () =>
+                  error ? void load() : setSearchReload((value) => value + 1),
+              }}
+            />
+          ) : searchMode ? (
+            <>
+              <DataTable
+                columns={searchColumns}
+                rows={searchRows}
+                getRowKey={(hit) => hit.documentKey}
+                ariaLabel="FAQ 检索结果表格"
+                minWidthClassName="min-w-[720px]"
+                loading={searchLoading || !searchResult}
+                loadingLabel="正在检索全部编校状态…"
+                filtered
+                noResultsTitle="没有匹配的 FAQ"
+                onResetFilters={resetFilters}
+              />
+              {!searchLoading && searchResult && searchResult.total > 0 && (
+                <PaginationBar
+                  summary={`当前页匹配 ${searchRows.length} 条 · 检索共 ${searchResult.total} 条`}
+                  prevDisabled={searchOffset === 0}
+                  nextDisabled={
+                    searchOffset + SEARCH_PAGE_SIZE >= searchResult.total
+                  }
+                  onPrev={() =>
+                    setSearchOffset(
+                      Math.max(0, searchOffset - SEARCH_PAGE_SIZE),
+                    )
+                  }
+                  onNext={() =>
+                    setSearchOffset(searchOffset + SEARCH_PAGE_SIZE)
+                  }
+                />
+              )}
+            </>
+          ) : (
             <DataTable
-              columns={searchColumns}
-              rows={searchRows}
-              getRowKey={(hit) => hit.documentKey}
-              ariaLabel="FAQ 检索结果表格"
+              columns={columns}
+              rows={pageRows}
+              getRowKey={(row) => row.faqId}
+              ariaLabel="FAQ 表格"
               minWidthClassName="min-w-[720px]"
-              loading={searchLoading || !searchResult}
-              loadingLabel="正在检索全部编校状态…"
-              filtered
+              loading={loading}
+              loadingLabel="正在加载 FAQ…"
+              filtered={hasFilter}
+              emptyTitle="尚无 FAQ"
               noResultsTitle="没有匹配的 FAQ"
               onResetFilters={resetFilters}
+              pagination={{
+                itemCount: pageRows.length,
+                total: filtered.length,
+                pageNumber: currentPage,
+                pageSize: PAGE_SIZE,
+                prevDisabled: currentPage <= 1,
+                nextDisabled: currentPage >= totalPages,
+                onPrev: () => setPage(currentPage - 1),
+                onNext: () => setPage(currentPage + 1),
+              }}
             />
-            {!searchLoading && searchResult && searchResult.total > 0 && (
-              <PaginationBar
-                summary={`当前页匹配 ${searchRows.length} 条 · 检索共 ${searchResult.total} 条`}
-                prevDisabled={searchOffset === 0}
-                nextDisabled={
-                  searchOffset + SEARCH_PAGE_SIZE >= searchResult.total
-                }
-                onPrev={() =>
-                  setSearchOffset(Math.max(0, searchOffset - SEARCH_PAGE_SIZE))
-                }
-                onNext={() => setSearchOffset(searchOffset + SEARCH_PAGE_SIZE)}
-              />
-            )}
-          </>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={pageRows}
-            getRowKey={(row) => row.faqId}
-            ariaLabel="FAQ 表格"
-            minWidthClassName="min-w-[720px]"
-            loading={loading}
-            loadingLabel="正在加载 FAQ…"
-            filtered={hasFilter}
-            emptyTitle="尚无 FAQ"
-            noResultsTitle="没有匹配的 FAQ"
-            onResetFilters={resetFilters}
-            pagination={{
-              itemCount: pageRows.length,
-              total: filtered.length,
-              pageNumber: currentPage,
-              pageSize: PAGE_SIZE,
-              prevDisabled: currentPage <= 1,
-              nextDisabled: currentPage >= totalPages,
-              onPrev: () => setPage(currentPage - 1),
-              onNext: () => setPage(currentPage + 1),
-            }}
-          />
-        )}
-      </Section>
+          )}
+        </Section>
+      )}
+      {deleteFaqTarget && (
+        <DeleteFaqModal
+          open
+          faq={deleteFaqTarget.faq}
+          question={deleteFaqTarget.question}
+          loadLatestEtag={() =>
+            service.getFaq(deleteFaqTarget.faq.faqId).then((res) => res.etag)
+          }
+          trashService={trashService}
+          onClose={() => setDeleteFaqTarget(null)}
+          onDeleted={() => {
+            const q = deleteFaqTarget.question;
+            setDeleteFaqTarget(null);
+            toast.success(`已将 FAQ「${q}」移入回收站`);
+            void load();
+          }}
+        />
+      )}
+      <PurgeConfirmDialog
+        open={purgeFaqTarget !== null}
+        itemName={purgeFaqTarget?.question ?? ""}
+        itemTypeLabel="FAQ"
+        busy={purgeBusy}
+        error={purgeError}
+        onCancel={() => {
+          if (!purgeBusy) setPurgeFaqTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!purgeFaqTarget || purgeBusy) return;
+          setPurgeBusy(true);
+          setPurgeError(null);
+          try {
+            await trashService.purgeFaq(
+              purgeFaqTarget.faqId,
+              purgeFaqTarget.etag,
+            );
+            const msg = `已彻底删除 FAQ「${purgeFaqTarget.question}」。`;
+            setPurgeFaqTarget(null);
+            setTrashFeedback(msg);
+            toast.success(msg);
+            await loadTrash();
+          } catch (err) {
+            setPurgeError(
+              err instanceof Error ? err.message : "彻底删除 FAQ 失败",
+            );
+          } finally {
+            setPurgeBusy(false);
+          }
+        }}
+      />
+      <PurgeConfirmDialog
+        open={purgeFaqVariantTarget !== null}
+        itemName={
+          purgeFaqVariantTarget
+            ? `${purgeFaqVariantTarget.faqQuestion} (${purgeFaqVariantTarget.locale})`
+            : ""
+        }
+        itemTypeLabel="FAQ 语言变体"
+        busy={purgeBusy}
+        error={purgeError}
+        onCancel={() => {
+          if (!purgeBusy) setPurgeFaqVariantTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!purgeFaqVariantTarget || purgeBusy) return;
+          setPurgeBusy(true);
+          setPurgeError(null);
+          try {
+            await trashService.purgeFaqVariant(
+              purgeFaqVariantTarget.faqId,
+              purgeFaqVariantTarget.locale,
+              purgeFaqVariantTarget.etag,
+            );
+            const msg = `已彻底删除 FAQ 语种 ${purgeFaqVariantTarget.locale}。`;
+            setPurgeFaqVariantTarget(null);
+            setTrashFeedback(msg);
+            toast.success(msg);
+            await loadTrash();
+          } catch (err) {
+            setPurgeError(
+              err instanceof Error ? err.message : "彻底删除 FAQ 语种失败",
+            );
+          } finally {
+            setPurgeBusy(false);
+          }
+        }}
+      />
+      <EmptyTrashDialog
+        open={emptyTrashOpen}
+        title="清空 FAQ 回收站"
+        summaryText={`${trash?.faqs.length ?? 0} 条 FAQ 与 ${trash?.variants.length ?? 0} 个语言变体`}
+        busy={emptyTrashBusy}
+        error={emptyTrashError}
+        onClose={() => setEmptyTrashOpen(false)}
+        onConfirm={async () => {
+          if (emptyTrashBusy) return;
+          setEmptyTrashBusy(true);
+          setEmptyTrashError(null);
+          try {
+            const res = await trashService.emptyProjectFaqTrash(
+              currentProject.id,
+            );
+            setEmptyTrashOpen(false);
+            const msg = `已清空 FAQ 回收站（共彻底删除 ${res.purgedFaqs} 条 FAQ 与 ${res.purgedVariants} 个语言变体）。`;
+            setTrashFeedback(msg);
+            toast.success(msg);
+            await loadTrash();
+          } catch (err) {
+            setEmptyTrashError(
+              err instanceof Error ? err.message : "清空 FAQ 回收站失败",
+            );
+          } finally {
+            setEmptyTrashBusy(false);
+          }
+        }}
+      />
       {canWrite && createOpen && (
         <CreateFaqModal
           onCreate={handleCreate}

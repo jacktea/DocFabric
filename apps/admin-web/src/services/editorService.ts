@@ -143,17 +143,28 @@ export class EditorError extends Error {
         ? retiredAssetMessage
         : code === "VARIANT_ALREADY_EXISTS"
           ? "该语言变体已存在，请直接切换到该语言编辑。"
-          : status === 401
-            ? "登录已失效，请重新登录"
-            : status === 403
-              ? "无权执行此操作"
-              : status === 404
-                ? "文档不存在或不可见"
-                : status === 409 || status === 412
-                  ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
-                  : ((status === 422
-                      ? contentSlugProblem(problem)
-                      : undefined) ?? `请求失败 (${status})，本地输入已保留`),
+          : code === "LAST_ACTIVE_VARIANT"
+            ? "至少需保留 1 个活跃语言变体（409）；如需移除整篇文档，请改用「删除文档」。"
+            : code === "NODE_IN_USE"
+              ? "文档或子文档正被活跃站点引用（409），需先解除绑定或勾选强制解绑。"
+              : code === "ALREADY_IN_TRASH"
+                ? "目标已在回收站中（409）。"
+                : code === "NOT_IN_TRASH"
+                  ? "目标不在回收站中（409）。"
+                  : code === "ARCHIVED"
+                    ? "所属项目或知识空间已归档冻结（409），当前操作不可用。"
+                    : status === 401
+                      ? "登录已失效，请重新登录"
+                      : status === 403
+                        ? "无权执行此操作"
+                        : status === 404
+                          ? "文档不存在或不可见"
+                          : status === 409 || status === 412
+                            ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
+                            : ((status === 422
+                                ? contentSlugProblem(problem)
+                                : undefined) ??
+                              `请求失败 (${status})，本地输入已保留`),
     );
     this.status = status;
     this.code = code;

@@ -27,6 +27,7 @@ export type CoreFaqRelatedDocument =
   components["schemas"]["FaqRelatedDocument"];
 export type CoreCreateFaq = components["schemas"]["CreateFaq"];
 export type CoreCreateFaqLocale = components["schemas"]["CreateFaqLocale"];
+export type CoreCreateFaqVariant = components["schemas"]["CreateFaqVariant"];
 export type CoreCreateRevision = components["schemas"]["CreateRevision"];
 /** KDoc answer exactly as carried by the formal FAQ contracts. */
 export type FaqAnswer = CoreFaqWorkingCopy["answer"];
@@ -82,6 +83,19 @@ export function faqHttpError(
   switch (problem.code) {
     case "ARCHIVED":
       message = "目标已归档冻结：FAQ 与归档项目拒绝写入。";
+      break;
+    case "LAST_ACTIVE_VARIANT":
+      message =
+        "至少需保留 1 个活跃语言变体（409）；如需移除整条 FAQ，请改用「删除 FAQ」。";
+      break;
+    case "ALREADY_IN_TRASH":
+      message = "目标已在回收站中（409）。";
+      break;
+    case "NOT_IN_TRASH":
+      message = "目标不在回收站中（409）。";
+      break;
+    case "VARIANT_ALREADY_EXISTS":
+      message = "该语言变体已存在，请直接切换到该语言编辑。";
       break;
     case "EDITORIAL_CONFLICT":
       message = "编校状态或批准基线已变化（409），请重新加载后重试。";
@@ -174,6 +188,11 @@ export interface FaqService {
     input: CoreCreateFaqLocale,
     idempotencyKey?: string,
   ): Promise<CoreFaq>;
+  createFaqVariant?(
+    faqId: string,
+    input: CoreCreateFaqVariant,
+    idempotencyKey?: string,
+  ): Promise<Tagged<CoreFaq>>;
   getFaqWorkingCopy(
     faqId: string,
     locale: string,
@@ -924,6 +943,38 @@ export class FixtureFaqService implements FaqService {
     return structuredClone(entry.faq);
   }
 
+  async createFaqVariant(
+    faqId: string,
+    input: CoreCreateFaqVariant,
+    key?: string,
+  ): Promise<Tagged<CoreFaq>> {
+    const source = input.copyFromLocale
+      ? this.entry(faqId).drafts.get(input.copyFromLocale)
+      : undefined;
+    const created = await this.createFaqLocale(
+      faqId,
+      {
+        locale: input.locale,
+        question: input.question ?? source?.question ?? "新语言问题",
+        audience: input.audience ?? source?.audience ?? "Customer",
+        answer: structuredClone(
+          input.answer ??
+            source?.answer ?? {
+              schema: "kdoc",
+              version: 1,
+              type: "document",
+              content: [fixtureParagraph("p1", "待补充")],
+            },
+        ),
+      },
+      key,
+    );
+    return {
+      value: created,
+      etag: `"faq-etag-${faqId}-${++this.versionCounter}"`,
+    };
+  }
+
   async getFaqWorkingCopy(
     faqId: string,
     locale: string,
@@ -1491,6 +1542,22 @@ export class HttpFaqService implements FaqService {
       body: JSON.stringify(input),
     });
     return data;
+  }
+
+  async createFaqVariant(
+    faqId: string,
+    input: CoreCreateFaqVariant,
+    key?: string,
+  ): Promise<Tagged<CoreFaq>> {
+    const { data, headers } = await this.request<CoreFaq>(
+      `/faqs/${faqId}/variants`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": key ?? idempotencyKey("faqvariant") },
+        body: JSON.stringify(input),
+      },
+    );
+    return { value: data, etag: headers.get("ETag") ?? "" };
   }
 
   async getFaqWorkingCopy(

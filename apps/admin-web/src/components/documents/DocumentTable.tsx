@@ -24,6 +24,7 @@ export function DocumentTable({
   onToggleSelect,
   onSelectAll,
   onOpenDocument,
+  onDeleteDocument,
   canEdit,
   canReview,
 }: {
@@ -32,6 +33,7 @@ export function DocumentTable({
   onToggleSelect: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
   onOpenDocument: (doc: DocumentItem, review?: boolean) => void;
+  onDeleteDocument?: (doc: DocumentItem) => void;
   canEdit: (doc: DocumentItem) => boolean;
   canReview: (doc: DocumentItem) => boolean;
 }) {
@@ -157,41 +159,73 @@ export function DocumentTable({
       id: "actions",
       header: "操作",
       align: "right",
-      cell: (doc) => (
-        <TableRowActions
-          inlineActions={[
-            ...(doc.editorialState === "draft" && canEdit(doc)
-              ? [
-                  {
-                    id: "edit",
-                    label: "编辑",
-                    onClick: () => onOpenDocument(doc),
-                  },
-                  {
-                    id: "submit-review",
-                    label: "提交审核",
-                    onClick: () => onOpenDocument(doc),
-                  },
-                ]
-              : [
-                  {
-                    id: "open",
-                    label: "打开",
-                    onClick: () => onOpenDocument(doc),
-                  },
-                ]),
-            ...(doc.editorialState === "in_review" && canReview(doc)
-              ? [
-                  {
-                    id: "review",
-                    label: "立即审核",
-                    onClick: () => onOpenDocument(doc, true),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ),
+      cell: (doc) => {
+        const editable = canEdit(doc);
+        const deleteReason = !editable
+          ? doc.spaceLifecycle === "archived"
+            ? "所属知识空间已归档，不可删除"
+            : "当前账号权限不足或项目已归档，不可删除"
+          : undefined;
+        return (
+          <TableRowActions
+            inlineActions={[
+              ...(doc.editorialState === "draft" && editable
+                ? [
+                    {
+                      id: "edit",
+                      label: "编辑",
+                      onClick: () => onOpenDocument(doc),
+                    },
+                    {
+                      id: "submit-review",
+                      label: "提交审核",
+                      onClick: () => onOpenDocument(doc),
+                    },
+                  ]
+                : [
+                    {
+                      id: "open",
+                      label: "打开",
+                      onClick: () => onOpenDocument(doc),
+                    },
+                  ]),
+              ...(doc.editorialState === "in_review" && canReview(doc)
+                ? [
+                    {
+                      id: "review",
+                      label: "立即审核",
+                      onClick: () => onOpenDocument(doc, true),
+                    },
+                  ]
+                : []),
+            ]}
+            overflowAriaLabel={`更多操作：${doc.title}`}
+            overflowTestId={`doc-table-more-${doc.id}`}
+            overflowActions={
+              onDeleteDocument
+                ? [
+                    {
+                      id: "open-doc",
+                      label: "打开文档",
+                      icon: "open_in_new",
+                      onSelect: () => onOpenDocument(doc),
+                    },
+                    {
+                      id: "delete-doc",
+                      label: "删除文档",
+                      icon: "delete",
+                      variant: "destructive",
+                      disabled: !editable,
+                      disabledReason: deleteReason,
+                      dataTestId: `doc-table-delete-${doc.id}`,
+                      onSelect: () => onDeleteDocument(doc),
+                    },
+                  ]
+                : undefined
+            }
+          />
+        );
+      },
     },
   ];
 
