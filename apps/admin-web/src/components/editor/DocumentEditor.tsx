@@ -82,6 +82,7 @@ import { EditorSession } from "../../editor/editorSession.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import {
   extractBodyBlockIds,
+  extractDocumentPreviewExcerpt,
   findBodyBlock,
   readApprovedReference,
   readReferenceDraft,
@@ -1252,6 +1253,15 @@ function EditorWorkspace({
     !s.snapshot.frozen &&
     !previewMode &&
     s.snapshot.document.variants.some((v) => v.locale !== d.locale);
+  const orderedVariants = useMemo(
+    () =>
+      [...s.snapshot.document.variants].sort((a, b) => {
+        const aCurr = a.locale === d.locale ? 0 : 1;
+        const bCurr = b.locale === d.locale ? 0 : 1;
+        return aCurr - bCurr;
+      }),
+    [s.snapshot.document.variants, d.locale],
+  );
   const kdocAiAssistant = useMemo(
     () =>
       buildKdocAiAssistant({
@@ -1336,8 +1346,11 @@ function EditorWorkspace({
   useEffect(() => {
     if (!activeTranslationJobId) return;
     let live = true;
+    let inFlight = false;
     const controller = new AbortController();
-    const timer = window.setInterval(() => {
+    const poll = () => {
+      if (inFlight) return;
+      inFlight = true;
       void aiService
         .getAiJob(activeTranslationJobId, controller.signal)
         .then((latest) => {
@@ -1345,8 +1358,12 @@ function EditorWorkspace({
         })
         .catch(() => {
           /* 瞬态轮询错误等待下次周期 */
+        })
+        .finally(() => {
+          inFlight = false;
         });
-    }, 1200);
+    };
+    const timer = window.setInterval(poll, 800);
     return () => {
       live = false;
       window.clearInterval(timer);
@@ -1397,16 +1414,36 @@ function EditorWorkspace({
             locale: string;
           });
     };
+    const documentPreviewFrom = (
+      body: unknown,
+      source: ReferenceSectionSource,
+    ) => {
+      const content = extractDocumentPreviewExcerpt(body);
+      return content
+        ? { content, source, locale }
+        : (null as null | {
+            content: import("@docfabric/kdoc-renderer").KDocNode[];
+            source: ReferenceSectionSource;
+            locale: string;
+          });
+    };
     const bindingIssue = "该块包含素材、片段或其他引用，不能作为段落摘录。";
     const isSelf =
       documentId === s.snapshot.document.documentId && locale === d.locale;
     if (isSelf) {
       const title = s.draft.title || baseTitle;
       if (!blockId) {
+        const liveSummary = documentPreviewFrom(latestValueRef.current, "live");
+        const approved = liveSummary
+          ? null
+          : await readApprovedReference(s.service, document, locale, signal);
+        const excerpt =
+          liveSummary ??
+          (approved ? documentPreviewFrom(approved.body, "approved") : null);
         return {
           title,
           issue: undefined,
-          excerpt: null,
+          excerpt,
           warning: undefined,
           revision: null as Revision | null,
           document,
@@ -1475,11 +1512,45 @@ function EditorWorkspace({
       };
     }
     if (!blockId) {
+      const approved = await readApprovedReference(
+        s.service,
+        document,
+        locale,
+        signal,
+      );
+      const approvedSummary = approved
+        ? documentPreviewFrom(approved.body, "approved")
+        : null;
+      if (approvedSummary) {
+        return {
+          title: baseTitle,
+          issue: undefined,
+          excerpt: approvedSummary,
+          warning: undefined,
+          // 整篇文档链接打开目标时进入文档编辑页，不锁定审核修订视图。
+          revision: null as Revision | null,
+          document,
+          variant,
+          inLiveSelf: false,
+        };
+      }
+      const draft = await readReferenceDraft(
+        s.service,
+        document,
+        locale,
+        signal,
+      );
+      const draftSummary = draft
+        ? documentPreviewFrom(draft.body, "draft")
+        : null;
       return {
         title: baseTitle,
         issue: undefined,
-        excerpt: null,
-        warning: undefined,
+        excerpt: draftSummary,
+        warning:
+          draftSummary && !approved
+            ? "目标文档尚未批准；站点发布时该链接仅按已发布版本解析。"
+            : undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -2341,13 +2412,12 @@ function EditorWorkspace({
             data-testid="variant-translation-running-banner"
             className="rounded-none border-x-0 border-t-0 bg-info-surface text-info-surface-foreground"
           >
-            <ConsoleIcon name="translate" size={16} />
+            <ConsoleIcon name="refresh" size={16} className="animate-spin" />
             <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
               <span>
-                正在后台生成「{d.locale}」AI 结构化翻译（进度{" "}
-                {translationJob.progressCurrent}/
-                {translationJob.progressTotal || 1}
-                ），可点击查看进度或取消任务。
+                {typeof translationJob.inputPayload?.sourceLocale === "string"
+                  ? `正在从「${translationJob.inputPayload.sourceLocale}」AI 译入「${d.locale}」（进度 ${translationJob.progressCurrent}/${translationJob.progressTotal || 1}），点击可查看实时进度或取消。`
+                  : `正在从其他语言 AI 译入「${d.locale}」（进度 ${translationJob.progressCurrent}/${translationJob.progressTotal || 1}），点击可查看实时进度或取消。`}
               </span>
               <Button
                 type="button"
@@ -2408,20 +2478,21 @@ function EditorWorkspace({
                   <ConsoleIcon name="translate" size={14} />
                   语言：
                 </span>
-                {s.snapshot.document.variants.map((v) => {
+                {orderedVariants.map((v) => {
                   const active = v.locale === d.locale;
                   return (
                     <Button
                       key={v.locale}
                       type="button"
                       size="xs"
-                      variant={active ? "secondary" : "outline"}
+                      variant={active ? "default" : "outline"}
+                      aria-current={active ? "page" : undefined}
                       onClick={() => {
                         if (!active) onSwitchLocale?.(v.locale);
                       }}
                       className={
                         active
-                          ? "border-primary/40 bg-accent text-accent-foreground font-medium"
+                          ? "font-semibold cursor-default shadow-xs hover:bg-primary"
                           : "text-xs"
                       }
                       data-testid={`locale-tab-${v.locale}`}
@@ -2450,11 +2521,12 @@ function EditorWorkspace({
                     size="xs"
                     variant="ghost"
                     className="border border-border text-primary hover:bg-accent"
+                    title={`从当前文档的其他语言变体 AI 翻译，暂存并写入当前语言（${d.locale}）草稿`}
                     onClick={() => setModal("translate_variant")}
                     data-testid="ai-translate-variant-btn"
                   >
                     <ConsoleIcon name="snippet" size={13} />
-                    AI 翻译当前语言
+                    从其他语言 AI 译入 {d.locale}
                   </Button>
                 )}
               </div>
@@ -2639,25 +2711,33 @@ function EditorWorkspace({
                   {d.locale}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {s.snapshot.document.variants.map((v) => (
-                  <Button
-                    variant={v.locale === d.locale ? "secondary" : "outline"}
-                    size="xs"
-                    key={v.locale}
-                    type="button"
-                    disabled={v.locale === d.locale}
-                    className={
-                      v.locale === d.locale
-                        ? "bg-accent text-accent-foreground border-primary/40 font-medium cursor-default"
-                        : "text-xs"
-                    }
-                    onClick={() => onSwitchLocale?.(v.locale)}
-                  >
-                    {v.locale}
-                    {v.locale === d.locale && " (当前)"}
-                  </Button>
-                ))}
+              <div
+                className="flex flex-wrap gap-1 mt-1"
+                data-testid="properties-locale-list"
+              >
+                {orderedVariants.map((v) => {
+                  const active = v.locale === d.locale;
+                  return (
+                    <Button
+                      variant={active ? "default" : "outline"}
+                      size="xs"
+                      key={v.locale}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      className={
+                        active
+                          ? "text-xs font-semibold cursor-default shadow-xs hover:bg-primary"
+                          : "text-xs"
+                      }
+                      onClick={() => {
+                        if (!active) onSwitchLocale?.(v.locale);
+                      }}
+                    >
+                      {v.locale}
+                      {active && " (当前)"}
+                    </Button>
+                  );
+                })}
               </div>
               {s.writable && (
                 <div className="mt-2 space-y-1.5">
@@ -2676,11 +2756,12 @@ function EditorWorkspace({
                       size="xs"
                       type="button"
                       className="w-full text-primary hover:bg-accent"
+                      title={`从当前文档的其他语言变体 AI 翻译，暂存并写入当前语言（${d.locale}）草稿`}
                       onClick={() => setModal("translate_variant")}
                       data-testid="properties-ai-translate-btn"
                     >
                       <ConsoleIcon name="snippet" size={13} />
-                      从源语言 AI 翻译
+                      从其他语言 AI 译入 {d.locale}
                     </Button>
                   )}
                 </div>

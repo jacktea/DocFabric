@@ -152,12 +152,59 @@ test("blockquote, lists, task list, steps, tabs and details", () => {
   assert.match(html, /class="kdoc-task-checkbox" disabled checked/);
   assert.match(html, /<ol id="st-1" data-block-id="st-1" class="kdoc-steps">/);
   assert.match(html, /<li id="stp-1" data-block-id="stp-1" class="kdoc-step">/);
-  assert.match(html, /<div id="tb-1" data-block-id="tb-1" class="kdoc-tabs">/);
+  assert.match(
+    html,
+    /<div id="tb-1" data-block-id="tb-1" class="kdoc-tabs" data-kdoc-tabs="">/,
+  );
   assert.match(html, /<h3 class="kdoc-tab-label">标签<\/h3>/);
   assert.match(
     html,
     /<details id="d-1" data-block-id="d-1" class="kdoc-details"><summary class="kdoc-details-summary">展开<\/summary>/,
   );
+});
+
+test("tabs render a horizontal top bar with hidden non-first panels", () => {
+  const html = renderKdocHtml([
+    {
+      type: "tabs",
+      id: "tb-2",
+      content: [
+        {
+          type: "tab",
+          id: "tab-a",
+          attrs: { label: "安装" },
+          content: [paragraph(text("第一步内容"))],
+        },
+        {
+          type: "tab",
+          id: "tab-b",
+          attrs: { label: "配置 <b>" },
+          content: [paragraph(text("第二步内容"))],
+        },
+      ],
+    },
+  ]);
+  // 顶栏：按钮按序输出，第一项选中，其余不可聚焦。
+  assert.match(html, /class="kdoc-tabs-bar" role="tablist">/);
+  assert.match(
+    html,
+    /<button type="button" class="kdoc-tab-btn" role="tab" data-kdoc-tab="0" aria-selected="true" aria-controls="tab-a">安装<\/button>/,
+  );
+  assert.match(
+    html,
+    /<button type="button" class="kdoc-tab-btn" role="tab" data-kdoc-tab="1" aria-selected="false" tabindex="-1" aria-controls="tab-b">配置 &lt;b&gt;<\/button>/,
+  );
+  // 面板：第一个可见，其余 hidden；节内标题保留（样式层在容器内隐藏）。
+  assert.match(
+    html,
+    /<section id="tab-a" data-block-id="tab-a" class="kdoc-tab" role="tabpanel" aria-label="安装"><h3 class="kdoc-tab-label">安装<\/h3>/,
+  );
+  assert.match(
+    html,
+    /<section id="tab-b" data-block-id="tab-b" class="kdoc-tab" role="tabpanel" hidden aria-label="配置 &lt;b&gt;"><h3 class="kdoc-tab-label">配置 &lt;b&gt;<\/h3>/,
+  );
+  assert.ok(html.includes("第一步内容"));
+  assert.ok(html.includes("第二步内容"));
 });
 
 test("code block keeps the language bar, highlights known languages, and escapes XSS", () => {

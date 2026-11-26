@@ -1223,6 +1223,153 @@
   display: none;
 }
 
+/* 编辑态 documentLink 文字链接的目标预览浮层。弹层渲染在编辑器根节点下
+   （不在 .kdoc-body 内），壳样式与 packages/kdoc-renderer/src/styles.css 的
+   .kdoc-body .kdoc-ref-popover 同源（内边距/边框/圆角/阴影/字号）；弹层
+   内嵌排版复用 .kdoc-body。定位坐标由 positionKdocPopover 写入（fixed + 视口钳制）。 */
+.kdoc-link-popover {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 1rem));
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--kdoc-border, var(--console-line, #d8dbe7));
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  background: var(--kdoc-page, var(--console-surface, #ffffff));
+  color: var(--kdoc-text, var(--console-ink, #263044));
+  font-family: var(
+    --reader-font,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Noto Sans SC",
+    "PingFang SC",
+    sans-serif
+  );
+  font-size: 1rem;
+  line-height: 1.75;
+  box-shadow: var(--kdoc-popover-shadow, 0 10px 30px rgb(15 23 42 / 18%));
+  overscroll-behavior: contain;
+}
+.kdoc-link-popover .kdoc-ref-popover-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--kdoc-border, var(--console-line, #d8dbe7));
+  padding-bottom: 0.4rem;
+}
+.kdoc-link-popover .kdoc-ref-popover-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.kdoc-link-popover .kdoc-ref-source {
+  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  font-size: 0.75rem;
+}
+.kdoc-link-popover .kdoc-ref-close {
+  margin-inline-start: auto;
+  border: 0;
+  padding: 0 0.2rem;
+  background: transparent;
+  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.kdoc-link-popover .kdoc-ref-warning {
+  margin: 0.5rem 0 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: var(--console-hover, #f1f5f9);
+  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  font-size: 0.75rem;
+}
+.kdoc-link-popover .kdoc-ref-popover-body {
+  max-height: 220px;
+  overflow: auto;
+  padding-top: 0.5rem;
+}
+.kdoc-link-popover .kdoc-ref-popover-body > :first-child {
+  margin-top: 0;
+}
+.kdoc-link-popover .kdoc-ref-popover-body > :last-child {
+  margin-bottom: 0;
+}
+.kdoc-link-popover .kdoc-ref-popover-body .kdoc-missing {
+  margin: 0;
+}
+/* 操作行复用 .kdoc-ref-actions 的纯文本按钮风格（与 documentRef 引用浮层
+   同款：打开目标 / 更换目标 / 移除引用），这里只补与正文的间距。 */
+.kdoc-link-popover-actions {
+  padding-top: 0.5rem;
+}
+
+/* 编辑态链接文本的可点击暗示：documentLink mark（span.kdoc-link）与
+   页内/外链 a.kdoc-link 一律显示指针；预览/读者端 <a> 天然如此，这里补
+   编辑态的 span。 */
+[data-kdoc-editor] span.kdoc-link {
+  cursor: pointer;
+}
+
+/* 编辑态页签面板可见性：由 TabsNodeView 自有的 data-kdoc-tabs-active 属性
+   驱动（读者端静态 HTML 用 [hidden] + attachKdocTabs，两者互不影响）。
+   【绝不】在 PM 管理的面板元素上写属性——contentDOM 内的属性变更会被
+   ProseMirror 当作内容变更触发重绘乒乓（页面卡死根因，见
+   docs/issues/evidence/editor-polish-2026-11-26.md）。CSS 无法按属性值
+   参数化 nth-child，这里枚举 0..11；超过 12 个页签时全部可见（优雅降级，
+   编辑能力不受限）。 */
+.kdoc-tabs[data-kdoc-tabs-active] .kdoc-tabs-panels > .kdoc-tab {
+  display: none;
+}
+.kdoc-tabs[data-kdoc-tabs-active]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(n + 13) {
+  display: block;
+}
+.kdoc-tabs[data-kdoc-tabs-active="0"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(1),
+.kdoc-tabs[data-kdoc-tabs-active="1"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(2),
+.kdoc-tabs[data-kdoc-tabs-active="2"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(3),
+.kdoc-tabs[data-kdoc-tabs-active="3"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(4),
+.kdoc-tabs[data-kdoc-tabs-active="4"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(5),
+.kdoc-tabs[data-kdoc-tabs-active="5"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(6),
+.kdoc-tabs[data-kdoc-tabs-active="6"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(7),
+.kdoc-tabs[data-kdoc-tabs-active="7"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(8),
+.kdoc-tabs[data-kdoc-tabs-active="8"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(9),
+.kdoc-tabs[data-kdoc-tabs-active="9"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(10),
+.kdoc-tabs[data-kdoc-tabs-active="10"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(11),
+.kdoc-tabs[data-kdoc-tabs-active="11"]
+  .kdoc-tabs-panels
+  > .kdoc-tab:nth-child(12) {
+  display: block;
+}
+
 /* 浮动可折叠文档目录：position: fixed 锚定在编辑区视口右上角，不挤占正文文档流。 */
 .editor-toc {
   position: fixed;
@@ -1397,10 +1544,11 @@
   outline-offset: 2px;
 }
 
-/* P9-T005: 行内 AI 写作与改写流式预览浮层 */
-[data-kdoc-editor] {
-  position: relative;
-}
+/* P9-T005: 行内 AI 写作与改写流式预览浮层。
+   注意：不得给 [data-kdoc-editor] 根加 position: relative——那样会把
+   .block-handle / .editor-bubble / .kdoc-ai-panel 的包含块从 .editor-page
+   （pageRect 坐标系）抢成根 div，所有浮层整体偏移页面内边距与头部高度。
+   面板坐标本就按 page 坐标系计算，让它随 .editor-page 定位即可。 */
 .kdoc-ai-panel {
   position: absolute;
   z-index: 28;
@@ -1421,5 +1569,72 @@
     right: 4px;
     width: auto;
     max-width: calc(100vw - 24px);
+  }
+}
+/* 行内 AI 浮层开启期间保留选区/块选中视觉效果（即使焦点已移入浮层输入框）。 */
+.kdoc-ai-selection-highlight {
+  background-color: rgba(26, 94, 72, 0.16);
+  box-shadow: 0 1px 0 rgba(26, 94, 72, 0.28);
+  border-radius: 2px;
+}
+.kdoc-ai-block-highlight {
+  background-color: rgba(26, 94, 72, 0.08);
+  outline: 1.5px solid rgba(26, 94, 72, 0.45);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 2026-11-25: `/` 插入模式的编辑器内实时流式写入（类打字机）样式。 */
+.kdoc-ai-panel.kdoc-ai-panel-streaming-bar {
+  width: auto;
+  max-width: min(460px, calc(100vw - 24px));
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.tiptap > p.kdoc-ai-live-placeholder {
+  margin: 0;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tiptap > p.kdoc-ai-live-placeholder::before {
+  content: none !important;
+  display: none !important;
+}
+.kdoc-ai-live-stream {
+  position: relative;
+  border-left: 2px solid var(--console-accent, #1a5e48);
+  padding: 2px 0 2px 12px;
+  margin: 4px 0;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 94, 72, 0.05) 0%,
+    rgba(26, 94, 72, 0) 65%
+  );
+  border-radius: 0 6px 6px 0;
+}
+.kdoc-ai-live-stream > :first-child {
+  margin-top: 0;
+}
+.kdoc-ai-live-stream > :last-child {
+  margin-bottom: 0;
+}
+.kdoc-ai-live-waiting {
+  color: var(--console-muted, #64748b);
+}
+.kdoc-ai-stream-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--console-accent, #1a5e48);
+  border-radius: 1px;
+  animation: kdoc-ai-caret-blink 0.9s steps(2, start) infinite;
+}
+@keyframes kdoc-ai-caret-blink {
+  to {
+    visibility: hidden;
   }
 }

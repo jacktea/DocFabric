@@ -4,6 +4,7 @@ import { getSchema } from "@tiptap/core";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { undo } from "@tiptap/pm/history";
 import {
+  blockContent,
   blockTypeIcon,
   blockTypeTone,
   CONVERT_GRID_ENTRIES,
@@ -119,7 +120,14 @@ test("groupInsertItems splits insertKinds into basic grid and common list withou
   assert.ok(commonKinds.includes("image-upload"));
   assert.ok(commonKinds.includes("attachment"));
   assert.ok(commonKinds.includes("table"));
+  assert.ok(commonKinds.includes("steps"));
+  assert.ok(commonKinds.includes("tabs"));
+  assert.ok(commonKinds.includes("details"));
   assert.ok(commonKinds.includes("snippetRef"));
+
+  const detailsEntry = common.find((item) => item.kind === "details");
+  assert.equal(detailsEntry?.icon, "details");
+  assert.equal(detailsEntry?.tone, "indigo");
 
   const tableEntry = common.find((item) => item.kind === "table");
   assert.equal(tableEntry?.hasSubmenu, true);
@@ -385,6 +393,13 @@ test("blockTypeTone matches insert popover tones across table, image, attachment
   assert.equal(blockTypeTone(paragraphNode), insertToneByKind.get("paragraph"));
   assert.equal(blockTypeTone(headingNode), "slate");
   assert.equal(blockTypeTone(headingNode), insertToneByKind.get("heading-2"));
+
+  const detailsNode = schema.nodeFromJSON(blockContent("details"));
+  assert.equal(detailsNode.type.name, "details");
+  assert.equal(detailsNode.attrs.summary, "详情");
+  assert.equal(blockTypeIcon(detailsNode), "details");
+  assert.equal(blockTypeTone(detailsNode), "indigo");
+  assert.equal(blockTypeTone(detailsNode), insertToneByKind.get("details"));
 
   for (const entry of CONVERT_GRID_ENTRIES) {
     assert.equal(entry.tone, insertToneByKind.get(entry.target));

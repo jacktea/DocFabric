@@ -490,6 +490,18 @@
   border: 1px solid var(--kdoc-border);
 }
 
+/* 步骤连接线：从序号圆底部延伸到下一步序号圆顶部（覆盖本项剩余高度加上
+   下方外边距）。KDoc 步骤没有完成态语义，连接线统一用中性描边色。 */
+.kdoc-body .kdoc-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(1rem - 1px);
+  top: 2rem;
+  width: 2px;
+  height: calc(100% - 2rem + 1.1rem);
+  background: var(--kdoc-border);
+}
+
 .kdoc-body .kdoc-step > :first-child {
   margin-top: 0;
 }
@@ -504,15 +516,55 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
   margin: var(--kdoc-gap-block) 0;
+  overflow: hidden;
 }
 
-.kdoc-body .kdoc-tab {
-  padding: 0.9rem 1.1rem;
+/* 横向页签顶栏：标题在顶部一行，可横向滚动；激活项以品牌色下划线标识。 */
+.kdoc-body .kdoc-tabs-bar {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
   border-bottom: 1px solid var(--kdoc-border);
+  background: var(--kdoc-container);
 }
 
-.kdoc-body .kdoc-tab:last-child {
-  border-bottom: none;
+.kdoc-body .kdoc-tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.4;
+  color: var(--kdoc-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.kdoc-body .kdoc-tab-btn[aria-selected="true"] {
+  color: var(--kdoc-brand);
+  box-shadow: inset 0 -2px 0 var(--kdoc-brand);
+}
+
+.kdoc-body .kdoc-tabs-panels .kdoc-tab {
+  padding: 0.9rem 1.1rem;
+}
+
+.kdoc-body .kdoc-tabs-panels .kdoc-tab-label {
+  display: none;
+}
+
+.kdoc-body .kdoc-tab[hidden] {
+  display: none;
+}
+
+/* 打印/无样式场景展开全部面板，避免内容丢失。 */
+@media print {
+  .kdoc-body .kdoc-tab[hidden] {
+    display: block;
+  }
 }
 
 .kdoc-body .kdoc-tab-label {
@@ -539,9 +591,34 @@
   margin: var(--kdoc-gap-block) 0;
 }
 
+/* 折叠块角标：自绘箭头替代原生 marker（编辑器 contenteditable 内原生
+   marker 不一致，且无法随展开态旋转）。 */
 .kdoc-body .kdoc-details-summary {
   cursor: pointer;
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.kdoc-body .kdoc-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.kdoc-body .kdoc-details-summary::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--kdoc-muted);
+  border-bottom: 2px solid var(--kdoc-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.kdoc-body .kdoc-details[open] > .kdoc-details-summary::before {
+  transform: rotate(45deg);
 }
 
 .kdoc-body .kdoc-details > .kdoc-details-summary + * {

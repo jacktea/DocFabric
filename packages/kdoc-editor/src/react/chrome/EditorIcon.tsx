@@ -108,6 +108,8 @@ const ICONS = {
   steps:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="5" cy="6" r="2"/>\n  <circle cx="5" cy="12" r="2"/>\n  <circle cx="5" cy="18" r="2"/>\n  <line x1="10" y1="6" x2="20" y2="6"/>\n  <line x1="10" y1="12" x2="20" y2="12"/>\n  <line x1="10" y1="18" x2="20" y2="18"/>\n</svg>',
   tabs: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="4" width="8" height="4" rx="1"/>\n  <rect x="13" y="4" width="8" height="4" rx="1"/>\n  <rect x="3" y="9" width="18" height="11" rx="2"/>\n</svg>',
+  details:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="4" width="18" height="16" rx="2"/>\n  <polyline points="7 8.5 9.5 11 7 13.5"/>\n  <line x1="12" y1="11" x2="17" y2="11"/>\n  <line x1="7" y1="16" x2="17" y2="16"/>\n</svg>',
   table:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <line x1="3" y1="9" x2="21" y2="9"/>\n  <line x1="3" y1="15" x2="21" y2="15"/>\n  <line x1="9" y1="3" x2="9" y2="21"/>\n  <line x1="15" y1="3" x2="15" y2="21"/>\n</svg>',
   "task-list":

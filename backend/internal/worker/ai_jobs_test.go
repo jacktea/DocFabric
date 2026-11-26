@@ -486,3 +486,89 @@ func TestAIJobTranslateVariantRetriesAndCancelsSafely(t *testing.T) {
 		t.Fatalf("cancelled job must not create target variant, got count=%d", esCount)
 	}
 }
+
+func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	cfg := testConfig()
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 20 * time.Second, ProbeTimeout: time.Second}
+
+	// Part A: Cancelling an ai_jobs row mid-request aborts the slow HTTP call promptly.
+	jobID := "aij_w_live_can_1"
+	startedReq := make(chan struct{})
+	abortedReq := make(chan struct{})
+	slowLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(startedReq)
+		select {
+		case <-r.Context().Done():
+			close(abortedReq)
+		case <-time.After(10 * time.Second):
+		}
+	}))
+	defer slowLLM.Close()
+
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwlcan", slowLLM.URL, secretKey, "")
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "ja")
+
+	w := New(pool, cfg, NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey}),
+	})
+	doneCh := make(chan error, 1)
+	go func() {
+		_, err := w.ProcessOne(context.Background())
+		doneCh <- err
+	}()
+
+	<-startedReq
+	if _, err := pool.Exec(context.Background(), `UPDATE ai_jobs SET status = 'cancelled', updated_at = clock_timestamp() WHERE id = $1`, jobID); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-abortedReq:
+	case <-time.After(5 * time.Second):
+		t.Fatal("expected in-flight LLM HTTP request to abort promptly on cancel")
+	}
+	select {
+	case err := <-doneCh:
+		if err != nil {
+			t.Fatalf("ProcessOne returned error after live cancel: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("expected ProcessOne to finish promptly after live cancel")
+	}
+
+	// Part B: RecoverStaleAIJobs marks orphaned stale jobs failed while keeping active outbox jobs untouched.
+	staleJob := "aij_w_stale_1"
+	activeJob := "aij_w_active_1"
+	inputJSON, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "ko", "basis": "working_copy"})
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, updated_at)
+		VALUES
+			($1, $3, $4, $5, 'translate_variant', 'running', 'document_variant', $6, $7::jsonb, clock_timestamp() - interval '10 minutes'),
+			($2, $3, $4, $5, 'translate_variant', 'queued', 'document_variant', $6, $7::jsonb, clock_timestamp() - interval '10 minutes')`,
+		staleJob, activeJob, orgID, projID, orgID[:len(orgID)-4]+"-usr", docID, string(inputJSON)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload)
+		VALUES ($1, $2, $3, $4, '{"jobId":"aij_w_active_1"}')`,
+		"evt-"+activeJob, projID, AIJobEventType, activeJob); err != nil {
+		t.Fatal(err)
+	}
+	recovered, err := RecoverStaleAIJobs(context.Background(), pool, 3*time.Minute, cfg.MaxAttempts, NewLogger("error"))
+	if err != nil {
+		t.Fatalf("RecoverStaleAIJobs failed: %v", err)
+	}
+	if recovered < 1 {
+		t.Fatalf("expected at least 1 recovered stale job, got %d", recovered)
+	}
+	var staleStatus, staleCode, activeStatus string
+	_ = pool.QueryRow(context.Background(), `SELECT status, COALESCE(error_code, '') FROM ai_jobs WHERE id = $1`, staleJob).Scan(&staleStatus, &staleCode)
+	_ = pool.QueryRow(context.Background(), `SELECT status FROM ai_jobs WHERE id = $1`, activeJob).Scan(&activeStatus)
+	if staleStatus != "failed" || staleCode != "JOB_STALLED" {
+		t.Fatalf("stale job = (%s, %s), want (failed, JOB_STALLED)", staleStatus, staleCode)
+	}
+	if activeStatus != "queued" {
+		t.Fatalf("active job with pending outbox event was modified: %s", activeStatus)
+	}
+}

@@ -380,6 +380,121 @@ export function findBodyBlock(
   };
 }
 
+const PREVIEW_MAX_BLOCKS = 3;
+const PREVIEW_MAX_CHARS = 220;
+const PREVIEW_SOFT_STOP_CHARS = 140;
+
+function sanitizePreviewNode(node: KDocNode): KDocNode | null {
+  if (excerptBindingTypes.has(node.type)) return null;
+  if (node.type === "text") {
+    return node.text ? node : null;
+  }
+  if (!Array.isArray(node.content)) {
+    return node.type === "divider" ? null : node;
+  }
+  const children = node.content
+    .map((child) => sanitizePreviewNode(child))
+    .filter((child): child is KDocNode => child !== null);
+  if (children.length === 0 && !["hardBreak", "mention"].includes(node.type)) {
+    return null;
+  }
+  if (node.type === "table") {
+    const rows = children.slice(0, 3);
+    return rows.length > 0 ? { ...node, content: rows } : null;
+  }
+  if (node.type === "tabs") {
+    const firstTab = children[0];
+    if (!firstTab?.content?.length) return null;
+    return firstTab.content[0] ?? null;
+  }
+  return { ...node, content: children };
+}
+
+function truncatePreviewNode(
+  node: KDocNode,
+  budget: { remaining: number; truncated: boolean },
+): KDocNode | null {
+  if (budget.remaining <= 0) {
+    budget.truncated = true;
+    return null;
+  }
+  if (node.type === "text") {
+    const text = node.text ?? "";
+    if (!text) return null;
+    if (text.length <= budget.remaining) {
+      budget.remaining -= text.length;
+      return node;
+    }
+    const slice = text.slice(0, budget.remaining).trimEnd();
+    budget.remaining = 0;
+    budget.truncated = true;
+    return { ...node, text: `${slice}…` };
+  }
+  if (node.type === "hardBreak" || node.type === "mention") {
+    return node;
+  }
+  if (!Array.isArray(node.content)) {
+    return node;
+  }
+  if (node.type === "table") {
+    const rows = node.content.slice(0, 3);
+    const chars = extractPlainText({ content: rows } as UnknownNode).length;
+    budget.remaining = Math.max(0, budget.remaining - Math.max(chars, 60));
+    if (node.content.length > 3) budget.truncated = true;
+    return { ...node, content: rows };
+  }
+  const nextChildren: KDocNode[] = [];
+  for (const child of node.content) {
+    if (budget.remaining <= 0) {
+      budget.truncated = true;
+      break;
+    }
+    const trimmed = truncatePreviewNode(child, budget);
+    if (trimmed) nextChildren.push(trimmed);
+  }
+  if (nextChildren.length === 0) return null;
+  return { ...node, content: nextChildren };
+}
+
+/**
+ * 为整篇文档文字链接生成简要预览摘要（无需完整内容）：跳过空白与不可独立
+ * 渲染的媒体/引用叶子，保留最多 3 个非空块并限制总字符数在 ~220 字以内。
+ */
+export function extractDocumentPreviewExcerpt(
+  body: unknown,
+): KDocNode[] | null {
+  const rawBlocks = Array.isArray(body)
+    ? body
+    : body &&
+        typeof body === "object" &&
+        Array.isArray((body as RawNode).content)
+      ? ((body as RawNode).content ?? [])
+      : [];
+  if (rawBlocks.length === 0) return null;
+
+  const previewNodes: KDocNode[] = [];
+  const budget = { remaining: PREVIEW_MAX_CHARS, truncated: false };
+
+  for (const raw of rawBlocks) {
+    if (!raw || typeof raw !== "object") continue;
+    const normalized = sanitizePreviewNode(normalizeKdocNode(raw as RawNode));
+    if (!normalized) continue;
+    const trimmed = truncatePreviewNode(normalized, budget);
+    if (!trimmed) break;
+    previewNodes.push(trimmed);
+    const used = PREVIEW_MAX_CHARS - budget.remaining;
+    if (
+      previewNodes.length >= PREVIEW_MAX_BLOCKS ||
+      used >= PREVIEW_SOFT_STOP_CHARS ||
+      budget.truncated
+    ) {
+      break;
+    }
+  }
+
+  return previewNodes.length > 0 ? previewNodes : null;
+}
+
 export async function readReferenceDraft(
   service: EditorService,
   document: ReferenceDocument,

@@ -4,13 +4,21 @@ import { getSchema } from "@tiptap/core";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { undo } from "@tiptap/pm/history";
 import {
+  aiAnchorHighlightDecorations,
+  aiAnchorHighlightKey,
+  aiLiveStreamDecorations,
+  aiLiveStreamKey,
   applyAiPreviewToEditor,
   captureAiAnchor,
   createFaqEditorExtensions,
   editorExtensions,
   editorStatePlugins,
   FAQ_ANSWER_RESTRICTION,
+  KDOC_AI_DEFAULT_LOCALES,
   planAiApplyTransaction,
+  renderStreamingMarkdownToHtml,
+  resolveAiTargetLocaleOptions,
+  resolveDefaultAiTargetLocale,
 } from "../../src/core/index.ts";
 
 const docSchema = getSchema(editorExtensions);
@@ -326,4 +334,249 @@ test("P9-T006: applyAiPreviewToEditor never writes or focuses a destroyed editor
   );
   assert.equal(applied, false);
   assert.equal(focusCalls, 0);
+});
+
+test("resolveAiTargetLocaleOptions preserves current locale and defaults target locale to it", () => {
+  const enOptions = resolveAiTargetLocaleOptions(
+    KDOC_AI_DEFAULT_LOCALES,
+    "en-US",
+  );
+  assert.equal(enOptions.length, KDOC_AI_DEFAULT_LOCALES.length);
+  assert.ok(
+    enOptions.some((item) => item.value === "en-US"),
+    "current locale must remain selectable for translating copied source text into the active template locale",
+  );
+  assert.ok(enOptions.some((item) => item.value === "zh-CN"));
+  assert.equal(resolveDefaultAiTargetLocale(enOptions, "en-us"), "en-US");
+
+  const customOptions = resolveAiTargetLocaleOptions(
+    KDOC_AI_DEFAULT_LOCALES,
+    "zh-TW",
+  );
+  assert.equal(customOptions[0]?.value, "zh-TW");
+  assert.equal(resolveDefaultAiTargetLocale(customOptions, "zh-TW"), "zh-TW");
+
+  const fallbackOptions = resolveAiTargetLocaleOptions();
+  assert.equal(
+    resolveDefaultAiTargetLocale(fallbackOptions),
+    KDOC_AI_DEFAULT_LOCALES[0].value,
+  );
+});
+
+test("aiAnchorHighlightPlugin retains visual selection highlight across list items and clears cleanly", () => {
+  const doc = docSchema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "bulletList",
+        attrs: { id: "blk-list-1" },
+        content: [
+          {
+            type: "listItem",
+            attrs: { id: "li-1" },
+            content: [
+              {
+                type: "paragraph",
+                attrs: { id: "p-1" },
+                content: [{ type: "text", text: "第一条领域规则" }],
+              },
+            ],
+          },
+          {
+            type: "listItem",
+            attrs: { id: "li-2" },
+            content: [
+              {
+                type: "paragraph",
+                attrs: { id: "p-2" },
+                content: [{ type: "text", text: "第二条领域对象" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const base = EditorState.create({ doc, plugins: editorStatePlugins() });
+  const selected = base.apply(
+    base.tr.setSelection(
+      TextSelection.create(base.doc, 3, base.doc.content.size - 3),
+    ),
+  );
+  const anchor = captureAiAnchor(selected, "selection");
+
+  const highlighted = selected.apply(
+    selected.tr
+      .setMeta(aiAnchorHighlightKey, {
+        mode: anchor.mode,
+        from: anchor.from,
+        to: anchor.to,
+        blockPos: anchor.blockPos,
+        blockEnd: anchor.blockEnd,
+      })
+      .setMeta("addToHistory", false),
+  );
+  const decos = aiAnchorHighlightDecorations(highlighted).find();
+  assert.equal(
+    decos.length,
+    1,
+    "expected selection inline decoration spanning the captured range",
+  );
+  assert.equal(decos[0]?.from, anchor.from);
+  assert.equal(decos[0]?.to, anchor.to);
+  assert.equal(highlighted.doc.eq(selected.doc), true);
+
+  const cleared = highlighted.apply(
+    highlighted.tr
+      .setMeta(aiAnchorHighlightKey, null)
+      .setMeta("addToHistory", false),
+  );
+  assert.equal(aiAnchorHighlightDecorations(cleared).find().length, 0);
+});
+
+test("renderStreamingMarkdownToHtml renders live Markdown/KDoc blocks safely with typewriter caret", () => {
+  const waiting = renderStreamingMarkdownToHtml("", true);
+  assert.match(waiting, /正在生成内容/);
+  assert.match(waiting, /kdoc-ai-stream-caret/);
+
+  const partial = [
+    "# 快速部署",
+    "",
+    "支持 **加粗** 与 `pnpm build`，以及 [官网](https://example.com) 和 [恶意](javascript:alert(1))。",
+    "",
+    "> [!TIP]",
+    "> 提前准备环境变量。",
+    "",
+    "```ts",
+    "const ready = true;",
+  ].join("\n");
+  const html = renderStreamingMarkdownToHtml(partial, true);
+  assert.match(html, /<h1[^>]*>快速部署<\/h1>/);
+  assert.match(html, /<strong>加粗<\/strong>/);
+  assert.match(html, /<code class="kdoc-inline-code">pnpm build<\/code>/);
+  assert.match(html, /href="https:\/\/example\.com"/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, /class="kdoc-callout" data-kind="tip"/);
+  assert.match(html, /tok-kw.*const.*ready.*tok-kw.*true/);
+  assert.match(html, /kdoc-ai-stream-caret/);
+
+  const xssHtml = renderStreamingMarkdownToHtml(
+    "安全文本 <script>alert(1)</script><img src=x onerror=alert(1)>",
+    true,
+  );
+  assert.doesNotMatch(xssHtml, /<script|<img|onerror=/i);
+  assert.match(xssHtml, /安全文本/);
+
+  const containersHtml = renderStreamingMarkdownToHtml(
+    [
+      ":::steps",
+      ":::step",
+      "第一步：初始化",
+      ":::",
+      ":::step",
+      "第二步：验证",
+      ":::",
+      ":::",
+      "",
+      ":::details[展开细节]",
+      "详细说明文本",
+      ":::",
+    ].join("\n"),
+    true,
+  );
+  assert.match(containersHtml, /class="kdoc-steps"/);
+  assert.match(containersHtml, /第一步：初始化/);
+  assert.match(containersHtml, /<details open class="kdoc-details"/);
+});
+
+test("aiLiveStreamPlugin renders in-editor live widget on empty paragraph without mutating doc and clears atomically on apply", () => {
+  const base = makeDocState();
+  // Position inside trailing empty paragraph blk-empty-1 (child index 3)
+  let emptyPos = 0;
+  for (let i = 0; i < 3; i += 1) {
+    emptyPos += base.doc.child(i).nodeSize;
+  }
+  const focused = base.apply(
+    base.tr.setSelection(TextSelection.near(base.doc.resolve(emptyPos + 1))),
+  );
+  const anchor = captureAiAnchor(focused, "insert", emptyPos);
+
+  const streaming = focused.apply(
+    focused.tr
+      .setMeta(aiLiveStreamKey, {
+        anchor,
+        text: "## 实时起草\n\n正在逐字输出…",
+        streaming: true,
+      })
+      .setMeta("addToHistory", false),
+  );
+  assert.equal(
+    streaming.doc.eq(focused.doc),
+    true,
+    "live stream must not mutate doc",
+  );
+  const decos = aiLiveStreamDecorations(streaming).find();
+  assert.equal(
+    decos.length,
+    2,
+    "expected widget decoration + empty-paragraph placeholder decoration",
+  );
+  assert.equal(decos[0]?.from, emptyPos);
+
+  const commitTr = planAiApplyTransaction(
+    streaming,
+    anchor,
+    {
+      schema: "kdoc",
+      version: 1,
+      type: "document",
+      content: [
+        {
+          type: "heading",
+          id: "ai-h-1",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "实时起草" }],
+        },
+        {
+          type: "paragraph",
+          id: "ai-p-1",
+          content: [{ type: "text", text: "正在逐字输出…" }],
+        },
+      ],
+    },
+    "insert_below",
+  );
+  assert.ok(commitTr);
+  const committed = streaming.apply(commitTr);
+  assert.equal(
+    aiLiveStreamDecorations(committed).find().length,
+    0,
+    "committing final KDoc must atomically clear live stream decoration",
+  );
+  assert.equal(committed.doc.child(3).type.name, "heading");
+  assert.equal(committed.doc.child(4).textContent, "正在逐字输出…");
+
+  // Single Ctrl+Z reverts the entire committed AI output cleanly
+  let undone = committed;
+  undo(committed, (undoTr) => {
+    undone = committed.apply(undoTr);
+  });
+  assert.equal(undone.doc.childCount, 4);
+  assert.equal(undone.doc.child(3).attrs.id, "blk-empty-1");
+  assert.equal(undone.doc.child(3).textContent, "");
+
+  // Non-empty block insert places live widget right after the block
+  const headAnchor = captureAiAnchor(focused, "insert", 0);
+  const afterBlock = focused.apply(
+    focused.tr
+      .setMeta(aiLiveStreamKey, {
+        anchor: headAnchor,
+        text: "- 第一项\n- 第二项",
+        streaming: true,
+      })
+      .setMeta("addToHistory", false),
+  );
+  const afterDecos = aiLiveStreamDecorations(afterBlock).find();
+  assert.equal(afterDecos.length, 1);
+  assert.equal(afterDecos[0]?.from, base.doc.child(0).nodeSize);
 });

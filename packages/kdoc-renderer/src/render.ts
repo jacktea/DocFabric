@@ -309,6 +309,28 @@ function renderExcerptMarker(
   )}</span><button type="button" class="kdoc-ref-close" data-kdoc-ref-close aria-label="关闭引用浮层">×</button></div><div class="kdoc-ref-popover-body kdoc-body">${body}</div>${open}</div></div>`;
 }
 
+/** One tab panel. 节内 h3 标题在 tabs 容器里由顶栏替代（样式层隐藏），
+ * 但保留标记让单独渲染的兜底路径仍有可读标题。 */
+function renderTab(
+  tab: KDocNode,
+  options: KdocRenderOptions,
+  depth: number,
+  path: string,
+  hidden: boolean,
+): string {
+  const label = typeof tab.attrs?.label === "string" ? tab.attrs.label : "";
+  return `<section${idAttr(tab, options)} class="kdoc-tab" role="tabpanel"${
+    hidden ? " hidden" : ""
+  } aria-label="${escapeHtml(
+    label,
+  )}"><h3 class="kdoc-tab-label">${escapeHtml(label)}</h3>${renderBlocks(
+    tab.content,
+    options,
+    depth,
+    path,
+  )}</section>`;
+}
+
 /** One block. `depth` is the current snippet nesting depth. */
 function renderBlock(
   node: KDocNode,
@@ -527,20 +549,45 @@ function renderBlock(
         path,
       )}</ol>`;
 
-    case "tabs":
-      return `<div${idAttr(node, options)} class="kdoc-tabs">${renderBlocks(
-        node.content,
-        options,
-        depth,
-        path,
-      )}</div>`;
-
-    case "tab": {
-      const label = typeof attrs.label === "string" ? attrs.label : "";
-      return `<section${idAttr(node, options)} class="kdoc-tab"><h3 class="kdoc-tab-label">${escapeHtml(
-        label,
-      )}</h3>${renderBlocks(node.content, options, depth, path)}</section>`;
+    case "tabs": {
+      // 横向页签：页签标题统一收进顶部栏，正文面板纵向排列；默认显示第一
+      // 个页签，其余面板折叠（hidden）。行为层见 attachKdocTabs——编辑器
+      // NodeView 与读者端脚本共享同一份静态结构与状态语义。
+      const tabs = node.content ?? [];
+      const bar = tabs
+        .map((tab, index) => {
+          const label =
+            typeof tab.attrs?.label === "string" ? tab.attrs.label : "";
+          const selected = index === 0;
+          const panelId =
+            tab.id && options.emitIds !== false
+              ? (options.idPrefix ?? "") + tab.id
+              : "";
+          return `<button type="button" class="kdoc-tab-btn" role="tab" data-kdoc-tab="${index}" aria-selected="${
+            selected ? "true" : "false"
+          }"${selected ? "" : ' tabindex="-1"'}${
+            panelId ? ` aria-controls="${escapeHtml(panelId)}"` : ""
+          }>${escapeHtml(label)}</button>`;
+        })
+        .join("");
+      const panels = tabs
+        .map(
+          (tab, index) =>
+            `${renderTab(
+              tab,
+              options,
+              depth,
+              path + "/content/" + index,
+              index !== 0,
+            )}`,
+        )
+        .join("\n");
+      return `<div${idAttr(node, options)} class="kdoc-tabs" data-kdoc-tabs=""><div class="kdoc-tabs-bar" role="tablist">${bar}</div><div class="kdoc-tabs-panels">${panels}</div></div>`;
     }
+
+    case "tab":
+      // 脱离 tabs 容器的兜底渲染（冻结摘录局部树等）：标题留在节内。
+      return renderTab(node, options, depth, path, false);
 
     case "details": {
       const summary =

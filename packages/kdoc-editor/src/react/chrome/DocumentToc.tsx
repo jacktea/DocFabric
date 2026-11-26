@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Editor } from "@tiptap/core";
 import { activeTocIdByScroll, type DocumentTocItem } from "../../core/toc.ts";
+import { revealTabSection } from "../../core/tabsNodeView.ts";
 import { Button } from "@docfabric/ui/components/button";
 import { EditorIcon } from "./EditorIcon.tsx";
 
@@ -72,23 +73,16 @@ export function DocumentToc({
 }) {
   const navId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const userToggledRef = useRef(false);
   const manualActiveUntilRef = useRef(0);
 
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    const stage = resolveStage(stageElement);
-    const width =
-      stage?.clientWidth ||
-      (typeof window !== "undefined" ? window.innerWidth : 1024);
-    return items.length === 0 || width < 768;
-  });
+  // 编辑器的内容目录默认收起，仅在用户主动点击「目录」胶囊时展开。
+  const [collapsed, setCollapsed] = useState<boolean>(true);
   const [activeId, setActiveId] = useState<string | null>(
     () => items[0]?.id ?? null,
   );
   const [layout, setLayout] = useState<FloatingLayout | null>(null);
 
   const updateCollapsed = useCallback((next: boolean) => {
-    userToggledRef.current = true;
     setCollapsed(next);
   }, []);
 
@@ -150,13 +144,6 @@ export function DocumentToc({
       document.removeEventListener("scroll", schedulePlace, true);
     };
   }, [editor, stageElement]);
-
-  // Keep auto expand/collapse responsive until the user takes manual control.
-  useEffect(() => {
-    if (userToggledRef.current) return;
-    const wide = layout ? layout.wide : window.innerWidth >= 768;
-    setCollapsed(items.length === 0 || !wide);
-  }, [items.length, layout]);
 
   const syncActive = useCallback(() => {
     if (Date.now() < manualActiveUntilRef.current) return;
@@ -221,6 +208,8 @@ export function DocumentToc({
     setActiveId(item.id);
     const target = resolveHeadingElement(editor, item);
     if (!target) return;
+    // 标题落在折叠块或隐藏页签面板里时先展开，否则滚动定位无效。
+    revealTabSection(target);
     for (
       let parent = target.parentElement;
       parent && parent !== editor.view.dom;

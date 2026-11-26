@@ -11,8 +11,9 @@ import (
 )
 
 // DefaultTranslateBatchSize bounds how many translatable units are sent per
-// Chat LLM request during asynchronous DocumentVariant translation.
-const DefaultTranslateBatchSize = 12
+// Chat LLM request during asynchronous DocumentVariant translation. Keeping
+// batches compact gives frequent progress updates and avoids per-call timeouts.
+const DefaultTranslateBatchSize = 4
 
 // TranslationUnitKind identifies what KDoc slot a TranslationUnit maps to.
 type TranslationUnitKind string

@@ -470,8 +470,14 @@ func (c *Client) ProbeConnection(ctx context.Context, ep ResolvedEndpoint, cap C
 			return out
 		}
 	} else {
+		// The probe pins max_tokens: 1, which reasoning models can spend
+		// entirely on reasoning tokens and legitimately return zero choices.
+		// A well-formed completion envelope (model or usage present) is proof
+		// enough that the endpoint speaks the OpenAI chat protocol; generation
+		// paths still require non-empty choices on their own budget.
 		var chat openAIChatCompletionResponse
-		if json.Unmarshal(rawResp, &chat) != nil || len(chat.Choices) == 0 {
+		if json.Unmarshal(rawResp, &chat) != nil ||
+			(chat.Model == "" && chat.Usage.TotalTokens == 0) {
 			out.DiagnosticCode = "INVALID_RESPONSE"
 			out.ErrorMessage = "endpoint returned invalid chat completion payload"
 			return out

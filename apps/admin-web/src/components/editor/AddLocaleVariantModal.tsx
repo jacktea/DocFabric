@@ -7,7 +7,6 @@ import {
   ConsoleIcon,
   DialogFooter,
   Input,
-  Progress,
   RadioGroup,
   RadioGroupItem,
   Select,
@@ -17,6 +16,7 @@ import {
   SelectValue,
 } from "@docfabric/ui";
 import { FormField, ModalDialog } from "../patterns/index.ts";
+import { TranslationProgressCard } from "./TranslationProgressCard.tsx";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
@@ -154,8 +154,11 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
   useEffect(() => {
     if (!activeAiJobId) return;
     let live = true;
+    let inFlight = false;
     const controller = new AbortController();
     const poll = () => {
+      if (inFlight) return;
+      inFlight = true;
       void effectiveAiService
         .getAiJob(activeAiJobId, controller.signal)
         .then(async (latest) => {
@@ -191,8 +194,12 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
         })
         .catch(() => {
           /* transient poll error */
+        })
+        .finally(() => {
+          inFlight = false;
         });
     };
+    poll();
     const timer = window.setInterval(poll, 500);
     return () => {
       live = false;
@@ -547,39 +554,12 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
           )}
 
           {initMode === "ai_translate" && jobRunning && translationJob && (
-            <div
-              className="rounded-lg border border-border bg-muted/30 p-3 space-y-2"
-              role="status"
-              aria-live="polite"
-              data-testid="add-variant-ai-progress"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-foreground">
-                  {translationJob.status === "queued"
-                    ? "正在排队等待 AI 翻译…"
-                    : "正在分批结构化翻译…"}
-                </span>
-                <Badge variant="outline">
-                  {translationJob.progressCurrent} /{" "}
-                  {Math.max(1, translationJob.progressTotal)}
-                </Badge>
-              </div>
-              <Progress
-                value={
-                  translationJob.progressTotal > 0
-                    ? Math.min(
-                        100,
-                        Math.round(
-                          (translationJob.progressCurrent /
-                            translationJob.progressTotal) *
-                            100,
-                        ),
-                      )
-                    : 0
-                }
-                aria-label="新增语言 AI 翻译进度"
-              />
-            </div>
+            <TranslationProgressCard
+              job={translationJob}
+              progressLabel="新增语言 AI 翻译进度"
+              testId="add-variant-ai-progress"
+              note={`翻译完成后将自动创建「${targetLocale}」草稿并切换到新语言编辑。`}
+            />
           )}
 
           {initMode === "ai_translate" &&

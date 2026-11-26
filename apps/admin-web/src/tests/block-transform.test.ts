@@ -586,10 +586,11 @@ test("Insert menu: the four heading levels are offered directly and map onto the
   }
 });
 
-test("Insert menu: Steps/Tabs templates are schema-valid and round-trip through KDoc", () => {
+test("Insert menu: Steps/Tabs/Details templates are schema-valid and round-trip through KDoc", () => {
   const kinds = insertKinds.map(([kind]) => kind);
   assert.ok(kinds.includes("steps"), "Steps is offered");
   assert.ok(kinds.includes("tabs"), "Tabs is offered");
+  assert.ok(kinds.includes("details"), "Details is offered");
 
   const steps = blockContent("steps");
   assert.equal(steps.type, "steps");
@@ -604,22 +605,34 @@ test("Insert menu: Steps/Tabs templates are schema-valid and round-trip through 
   );
   assert.equal(tabs.content?.[0]?.type, "tab");
 
-  const doc = schema.nodeFromJSON({ type: "doc", content: [steps, tabs] });
+  const details = blockContent("details");
+  assert.equal(details.type, "details");
+  assert.equal(details.attrs?.summary, "详情");
+  assert.equal(details.content?.length, 1);
+
+  const doc = schema.nodeFromJSON({
+    type: "doc",
+    content: [steps, tabs, details],
+  });
   // 编辑器真实保存边界：getJSON → toKdocInput 归一化后交给 Adapter。
   const converted = tiptapToKdoc(toKdocInput(doc.toJSON() as JSONContent));
   if (!converted.ok)
     assert.fail(converted.issues.map((i) => i.message).join("; "));
   assert.deepEqual(
     converted.value.content.map((block) => block.type),
-    ["steps", "tabs"],
+    ["steps", "tabs", "details"],
   );
   assert.equal(
     converted.value.content[1]?.content?.[1]?.attrs?.label,
     "标签 2",
   );
+  assert.equal(converted.value.content[2]?.attrs?.summary, "详情");
 
   const back = kdocToTiptap(converted.value);
-  assert.ok(back.ok, "KDoc Steps/Tabs loads back into the editor schema");
+  assert.ok(
+    back.ok,
+    "KDoc Steps/Tabs/Details loads back into the editor schema",
+  );
 });
 
 test("UI pins: the block menu wires the convert grid, insert-below submenu, copy-link toast, skip-disabled keyboard nav and temporary highlight styles", () => {

@@ -244,7 +244,7 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 				return nil
 			}
 
-			res, batchErr := ai.TranslateBatchWithChat(ctx, client, ep, src.locale, input.TargetLocale, batch)
+			res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, client, ep, src.locale, input.TargetLocale, batch)
 			totalUsage.PromptTokens += res.Usage.PromptTokens
 			totalUsage.CompletionTokens += res.Usage.CompletionTokens
 			totalUsage.TotalTokens += res.Usage.TotalTokens
@@ -253,6 +253,11 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 			}
 
 			if batchErr != nil {
+				if cancelled, checkErr := isAIJobCancelled(ctx, conn, jobID); checkErr == nil && cancelled {
+					cancelCode := "JOB_CANCELLED"
+					recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+					return nil
+				}
 				if ctx.Err() != nil {
 					_, _ = conn.Exec(context.Background(), `
 						UPDATE ai_jobs SET status = 'queued', updated_at = clock_timestamp()
@@ -672,6 +677,118 @@ func commitTranslationOutcome(
 		return "", "", false, err
 	}
 	return "", "", false, nil
+}
+
+const (
+	aiJobCancelCheckInterval     = 1 * time.Second
+	aiJobHeartbeatInterval       = 5 * time.Second
+	DefaultAIJobStaleAfter       = 3 * time.Minute
+	DefaultAIJobWatchdogInterval = 1 * time.Minute
+)
+
+func translateBatchWithCancelAndHeartbeat(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	jobID string,
+	client *ai.Client,
+	ep ai.ResolvedEndpoint,
+	sourceLocale string,
+	targetLocale string,
+	batch ai.TranslationBatch,
+) (ai.BatchTranslationResult, error) {
+	batchCtx, cancelBatch := context.WithCancel(ctx)
+	watchDone := make(chan struct{})
+	go func() {
+		defer close(watchDone)
+		cancelTicker := time.NewTicker(aiJobCancelCheckInterval)
+		heartbeatTicker := time.NewTicker(aiJobHeartbeatInterval)
+		defer cancelTicker.Stop()
+		defer heartbeatTicker.Stop()
+		for {
+			select {
+			case <-batchCtx.Done():
+				return
+			case <-cancelTicker.C:
+				qCtx, qCancel := context.WithTimeout(batchCtx, 2*time.Second)
+				var status string
+				err := pool.QueryRow(qCtx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
+				qCancel()
+				if errors.Is(err, pgx.ErrNoRows) || (err == nil && status == "cancelled") {
+					cancelBatch()
+					return
+				}
+			case <-heartbeatTicker.C:
+				hCtx, hCancel := context.WithTimeout(batchCtx, 2*time.Second)
+				_, _ = pool.Exec(hCtx, `UPDATE ai_jobs SET updated_at = clock_timestamp() WHERE id = $1 AND status = 'running'`, jobID)
+				hCancel()
+			}
+		}
+	}()
+
+	res, err := ai.TranslateBatchWithChat(batchCtx, client, ep, sourceLocale, targetLocale, batch)
+	cancelBatch()
+	<-watchDone
+	return res, err
+}
+
+// RecoverStaleAIJobs marks orphaned queued/running ai_jobs rows whose outbox
+// event is no longer pending/eligible and whose updated_at is older than staleAfter
+// as failed (JOB_STALLED) so abandoned jobs never keep the UI blocked.
+func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, logger *slog.Logger) (int, error) {
+	if pool == nil || staleAfter <= 0 {
+		return 0, nil
+	}
+	if maxOutboxAttempts < 1 {
+		maxOutboxAttempts = DefaultMaxAttempts
+	}
+	cutoff := time.Now().Add(-staleAfter)
+	tag, err := pool.Exec(ctx, `
+		UPDATE ai_jobs j
+		SET status = 'failed',
+		    error_code = COALESCE(j.error_code, 'JOB_STALLED'),
+		    error_message = COALESCE(j.error_message, 'translation job stalled without an active worker event; please retry'),
+		    updated_at = clock_timestamp()
+		WHERE j.status IN ('queued', 'running')
+		  AND j.updated_at < $1
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM outbox_events e
+			WHERE e.event_type = $2
+			  AND e.aggregate_id = j.id
+			  AND e.processed_at IS NULL
+			  AND e.attempts < $3
+		  )`, cutoff, AIJobEventType, maxOutboxAttempts)
+	if err != nil {
+		return 0, err
+	}
+	n := int(tag.RowsAffected())
+	if n > 0 && logger != nil {
+		logger.Warn("recovered stale ai_jobs", "count", n, "staleAfter", staleAfter.String())
+	}
+	return n, nil
+}
+
+// RunAIJobWatchdog periodically recovers orphaned/stalled ai_jobs until ctx ends.
+func RunAIJobWatchdog(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, interval time.Duration, logger *slog.Logger) {
+	if staleAfter <= 0 {
+		staleAfter = DefaultAIJobStaleAfter
+	}
+	if interval <= 0 {
+		interval = DefaultAIJobWatchdogInterval
+	}
+	_, _ = RecoverStaleAIJobs(ctx, pool, staleAfter, maxOutboxAttempts, logger)
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if _, err := RecoverStaleAIJobs(ctx, pool, staleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
+				logger.Warn("ai job watchdog failed", "error", err.Error())
+			}
+		}
+	}
 }
 
 func isAIJobCancelled(ctx context.Context, conn *pgxpool.Conn, jobID string) (bool, error) {

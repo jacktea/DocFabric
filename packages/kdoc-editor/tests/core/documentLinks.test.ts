@@ -11,6 +11,11 @@ import {
   editorStatePlugins,
   toKdocInput,
 } from "../../src/core/extensions.ts";
+import {
+  removeDocumentLinkOccurrence,
+  replaceDocumentLinkOccurrence,
+  type DocumentLinkOccurrenceView,
+} from "../../src/core/documentLinks.ts";
 
 test("Document and restricted FAQ editors load inline marks losslessly", () => {
   const body = JSON.parse(
@@ -82,4 +87,96 @@ test("format changes preserve an occurrence and splitting it participates in und
   assert.deepEqual(occurrenceIds(), ["original", "original"]);
   assert(redo(state, dispatch));
   assert.deepEqual(occurrenceIds(), split);
+});
+
+test("occurrence-driven replace/remove edit the exact linked range without a selection", () => {
+  const schema = getSchema(editorExtensions);
+  const makeLink = (id: string, documentId: string) =>
+    schema.marks.documentLink!.create({ occurrenceId: id, documentId });
+  const doc = schema.node("doc", null, [
+    schema.node("paragraph", { id: "p-1" }, [
+      schema.text("前"),
+      schema.text("引用一段", [makeLink("occ-1", "doc-a")]),
+      schema.text("中"),
+      schema.text("引用二段", [makeLink("occ-2", "doc-b")]),
+      schema.text("后"),
+    ]),
+  ]);
+  let state = EditorState.create({
+    doc,
+    schema,
+    plugins: editorStatePlugins(),
+  });
+  const view: DocumentLinkOccurrenceView = {
+    get state() {
+      return state;
+    },
+    dispatch(transaction: Transaction) {
+      state = state.applyTransaction(transaction).state;
+    },
+    editable: true,
+    isDestroyed: false,
+  };
+
+  // 更换目标：不依赖选区，整段文字的引用改指新文档且保持同一 occurrence。
+  const request = replaceDocumentLinkOccurrence(view, "occ-1");
+  assert.ok(request);
+  assert.equal(request.replacing, true);
+  request.apply({ documentId: "doc-new", blockId: "blk-1" });
+  const first = state.doc.textBetween(2, 6);
+  assert.equal(first, "引用一段");
+  let seen: {
+    occurrenceId: unknown;
+    documentId: unknown;
+    blockId: unknown;
+  } | null = null;
+  state.doc.descendants((node) => {
+    if (seen || !node.isText) return;
+    const mark = node.marks.find((mark) => mark.type.name === "documentLink");
+    if (mark?.attrs.occurrenceId === "occ-1")
+      seen = {
+        occurrenceId: mark.attrs.occurrenceId,
+        documentId: mark.attrs.documentId,
+        blockId: mark.attrs.blockId,
+      };
+  });
+  assert.deepEqual(seen, {
+    occurrenceId: "occ-1",
+    documentId: "doc-new",
+    blockId: "blk-1",
+  });
+  // 另一段引用不受影响。
+  const other = state.doc.descendants;
+  let otherDocId: unknown = null;
+  state.doc.descendants((node) => {
+    if (otherDocId || !node.isText) return;
+    const mark = node.marks.find((mark) => mark.type.name === "documentLink");
+    if (mark?.attrs.occurrenceId === "occ-2")
+      otherDocId = mark.attrs.documentId;
+  });
+  assert.equal(otherDocId, "doc-b");
+  void other;
+
+  // 移除引用：整段 mark 摘除，其余内容不动。
+  assert.equal(removeDocumentLinkOccurrence(view, "occ-1"), true);
+  assert.equal(state.doc.textBetween(2, 6), "引用一段", "文字保留，仅摘除引用");
+  const removed = (() => {
+    let found = false;
+    state.doc.descendants((node) => {
+      if (!node.isText) return;
+      const mark = node.marks.find((mark) => mark.type.name === "documentLink");
+      if (mark?.attrs.occurrenceId === "occ-1") found = true;
+    });
+    return found;
+  })();
+  assert.equal(removed, false);
+
+  // 再移除已不存在的 occurrence 返回 false；不可编辑视图拒绝操作。
+  assert.equal(removeDocumentLinkOccurrence(view, "occ-1"), false);
+  assert.equal(
+    removeDocumentLinkOccurrence({ ...view, editable: false }, "occ-2"),
+    false,
+  );
+  // 换目标请求对缺失 occurrence 返回 null。
+  assert.equal(replaceDocumentLinkOccurrence(view, "missing"), null);
 });

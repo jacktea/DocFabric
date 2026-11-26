@@ -35,6 +35,7 @@ export type BlockMenuIconName =
   | "external-link"
   | "steps"
   | "tabs"
+  | "details"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -113,6 +114,8 @@ export function blockTypeIcon(
       return "steps";
     case "tabs":
       return "tabs";
+    case "details":
+      return "details";
     case "snippetRef":
       return "snippet";
     case "documentRef":
@@ -162,6 +165,7 @@ const INSERT_META: Record<
   attachment: { icon: "paperclip", tone: "sky" },
   steps: { icon: "steps", tone: "indigo" },
   tabs: { icon: "tabs", tone: "indigo" },
+  details: { icon: "details", tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
 };
@@ -173,6 +177,7 @@ const COMMON_ORDER: readonly string[] = [
   "table",
   "steps",
   "tabs",
+  "details",
   "snippetRef",
   "documentRef",
 ];

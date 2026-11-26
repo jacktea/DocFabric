@@ -1,0 +1,51 @@
+// 步骤条/页签/折叠块的共享呈现契约（编辑器、预览与发布读者同源样式）：
+// 步骤连接线、页签顶栏与面板隐藏、折叠角标随展开态旋转。样式层测试与
+// callout-contrast 同款——直接断言共享 styles.css 的关键规则。
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const styles = fs.readFileSync(
+  path.resolve(__dirname, "../src/styles.css"),
+  "utf8",
+);
+
+test("steps draw a connector line between consecutive number circles", () => {
+  assert.match(styles, /\.kdoc-body \.kdoc-step:not\(:last-child\)::after/);
+  assert.match(styles, /\.kdoc-body \.kdoc-step \{[\s\S]*?position: relative/);
+});
+
+test("tabs render a horizontal top bar and hide inactive panels", () => {
+  assert.match(styles, /\.kdoc-body \.kdoc-tabs-bar \{[^}]*display: flex/);
+  assert.match(styles, /\.kdoc-body \.kdoc-tab-btn/);
+  assert.match(styles, /\.kdoc-body \.kdoc-tab-btn\[aria-selected="true"\]/);
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-tabs-panels \.kdoc-tab-label \{[^}]*display: none/,
+  );
+  assert.match(styles, /\.kdoc-body \.kdoc-tab\[hidden\] \{[^}]*display: none/);
+  // 打印/无 JS 回退：全部面板可见，内容不丢。
+  assert.match(
+    styles,
+    /@media print \{[\s\S]*?\.kdoc-body \.kdoc-tab\[hidden\] \{[^}]*display: block/,
+  );
+});
+
+test("details use a custom chevron that rotates when open", () => {
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-details-summary\{?[\s\S]*?list-style: none/,
+  );
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-details-summary::-webkit-details-marker \{[^}]*display: none/,
+  );
+  assert.match(styles, /\.kdoc-body \.kdoc-details-summary::before/);
+  assert.match(
+    styles,
+    /\.kdoc-body \.kdoc-details\[open\] > \.kdoc-details-summary::before \{[^}]*rotate\(45deg\)/,
+  );
+});

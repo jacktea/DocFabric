@@ -1,6 +1,10 @@
 import { Fragment, Slice, type Mark, type Node } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
-import { TextSelection, type EditorState } from "@tiptap/pm/state";
+import {
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { shortId } from "./shortId.ts";
 
@@ -102,6 +106,100 @@ export function removeDocumentLink(view: EditorView) {
     ),
   );
   view.focus();
+}
+
+/**
+ * 浮层操作（更换/移除引用）所需的最小 view 能力；真实 EditorView 结构
+ * 兼容，测试可传最小桩。
+ */
+export interface DocumentLinkOccurrenceView {
+  readonly state: EditorState;
+  dispatch(transaction: Transaction): void;
+  readonly editable: boolean;
+  readonly isDestroyed: boolean;
+  focus?(): void;
+}
+
+/** 首个承载该 occurrence 的文本范围；相邻同 occurrence 的 run 已并入。 */
+function findOccurrenceRange(
+  state: EditorState,
+  occurrenceId: string,
+): { from: number; to: number } | null {
+  const doc = state.doc;
+  let range: { from: number; to: number } | null = null;
+  doc.descendants((node, pos) => {
+    if (range || !node.isText) return;
+    const link = linkMark(node);
+    if (link?.attrs.occurrenceId !== occurrenceId) return;
+    const start = pos;
+    let end = pos + node.nodeSize;
+    // 并入紧随其后、携带同一 occurrence 的文本 run。
+    let cursor = end;
+    for (;;) {
+      const next = doc.nodeAt(cursor);
+      const nextLink = next?.marks.find((mark) => mark.type.name === markName);
+      if (!next || nextLink?.attrs.occurrenceId !== occurrenceId) break;
+      end = cursor + next.nodeSize;
+      cursor = end;
+    }
+    range = { from: start, to: end };
+    return false;
+  });
+  return range;
+}
+
+/**
+ * 编辑态引用浮层（documentLink mark）：按 occurrence 操作既有引用，而不是
+ * 依赖当前选区。移除 = 摘掉整段 mark；更换目标 = 复用宿主引用选择器，
+ * apply 回写时保持同一 occurrence（同一段文字的引用被改指新目标）。
+ * apply 的 doc 一致性守卫与 documentLinkRequest 相同。
+ */
+export function replaceDocumentLinkOccurrence(
+  view: DocumentLinkOccurrenceView,
+  occurrenceId: string,
+): DocumentLinkRequest | null {
+  const range = findOccurrenceRange(view.state, occurrenceId);
+  if (!range) return null;
+  const doc = view.state.doc;
+  return {
+    replacing: true,
+    apply(target) {
+      // 选区可能已变化或文档已被其他编辑改写：范围失效时放弃。
+      if (view.isDestroyed || !view.editable || view.state.doc !== doc) return;
+      view.dispatch(
+        closeHistory(view.state.tr).addMark(
+          range.from,
+          range.to,
+          view.state.schema.marks[markName].create({
+            occurrenceId,
+            ...target,
+          }),
+        ),
+      );
+      view.focus?.();
+    },
+  };
+}
+
+export function removeDocumentLinkOccurrence(
+  view: DocumentLinkOccurrenceView,
+  occurrenceId: string,
+): boolean {
+  if (!view.editable) return false;
+  const range = findOccurrenceRange(view.state, occurrenceId);
+  if (!range) return false;
+  const doc = view.state.doc;
+  // 范围在派发前可能因并发编辑失效；addMark/removeMark 越界会抛错，先校验。
+  if (view.state.doc !== doc) return false;
+  view.dispatch(
+    closeHistory(view.state.tr).removeMark(
+      range.from,
+      range.to,
+      view.state.schema.marks[markName],
+    ),
+  );
+  view.focus?.();
+  return true;
 }
 
 // Textblock splits and non-text inline insertions can separate an occurrence.

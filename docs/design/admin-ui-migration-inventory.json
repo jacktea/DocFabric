@@ -313,6 +313,14 @@
       "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
     },
     {
+      "path": "apps/admin-web/src/components/editor/TranslationProgressCard.tsx",
+      "issue": "P9-T005",
+      "status": "Done",
+      "baseline_sha256": "pending",
+      "evidence": "docs/issues/evidence/P9-T005.md",
+      "p9_t005_note": "Shared AI variant translation progress card built on @docfabric/ui Badge/ConsoleIcon/Progress with live elapsed timer, batch step label, and retry notice."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/VariantTranslationModal.tsx",
       "issue": "P9-T005",
       "status": "Done",
@@ -937,6 +945,14 @@
       "baseline_sha256": "p9-t005-new",
       "evidence": "docs/issues/evidence/P9-T005.md",
       "p9_t005_note": "Shared inline AI authoring/rewrite streaming preview panel built on @docfabric/ui primitives and KdocDiffView."
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/LinkPreviewPopover.tsx",
+      "issue": "editor-polish-2026-11-26",
+      "status": "Done",
+      "baseline_sha256": "editor-polish-2026-11-26-new",
+      "evidence": "docs/issues/evidence/editor-polish-2026-11-26.md",
+      "editor_polish_note": "编辑态 documentLink 文字链接的目标文档简要预览浮层（查看原文经宿主 documentReferences.open 跳转）；复用共享渲染器弹层定位工具，壳样式在编辑器 chrome styles.css。"
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",

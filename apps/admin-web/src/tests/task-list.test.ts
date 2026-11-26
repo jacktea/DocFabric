@@ -383,7 +383,7 @@ test("TaskList: a task item without checked is still rejected by the KDoc schema
   );
 });
 
-test("TaskList: only taskItem among containers registers a NodeView", () => {
+test("TaskList: only taskItem and tabs among containers register NodeViews", () => {
   const containers = [
     "paragraph",
     "heading",
@@ -405,6 +405,9 @@ test("TaskList: only taskItem among containers registers a NodeView", () => {
     "tab",
     "details",
   ];
+  // 2026-11-26：tabs / details 加入 NodeView 名单（横向页签顶栏与折叠块
+  // 展开壳都归 NodeView 自有 DOM，见 tabsNodeView.ts / detailsNodeView.ts）。
+  const nodeViewContainers = new Set(["taskItem", "tabs", "details"]);
   const extensions = createEditorExtensions();
   for (const name of containers) {
     const ext = extensions.find((e) => e.name === name);
@@ -412,7 +415,7 @@ test("TaskList: only taskItem among containers registers a NodeView", () => {
     const config = ext.config as unknown as { addNodeView?: unknown };
     assert.equal(
       typeof config.addNodeView,
-      name === "taskItem" ? "function" : "undefined",
+      nodeViewContainers.has(name) ? "function" : "undefined",
       name,
     );
   }

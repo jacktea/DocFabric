@@ -118,6 +118,11 @@ func main() {
 		defer close(aiRetentionDone)
 		ai.RunUsageRetention(cleanupCtx, pool, logger, cfg.AnalyticsRetentionInterval)
 	}()
+	aiWatchdogDone := make(chan struct{})
+	go func() {
+		defer close(aiWatchdogDone)
+		worker.RunAIJobWatchdog(cleanupCtx, pool, worker.DefaultAIJobStaleAfter, cfg.MaxAttempts, worker.DefaultAIJobWatchdogInterval, logger)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -160,6 +165,7 @@ func main() {
 	<-previewDone
 	<-retentionDone
 	<-aiRetentionDone
+	<-aiWatchdogDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

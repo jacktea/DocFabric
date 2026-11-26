@@ -53,6 +53,7 @@ export type {
   KdocSnippetResolution,
 } from "./context.ts";
 export { attachExcerptPopovers } from "./excerptPopover.ts";
+export { activateKdocTab, attachKdocTabs } from "./tabsBehavior.ts";
 export {
   isInsideKdocPopover,
   positionKdocPopover,

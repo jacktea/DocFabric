@@ -22,11 +22,12 @@ import {
 import { Switch } from "@docfabric/ui/components/switch";
 import { Textarea } from "@docfabric/ui/components/textarea";
 import {
-  KDOC_AI_DEFAULT_LOCALES,
   KDOC_AI_INSERT_ACTIONS,
   KDOC_AI_SELECTION_ACTIONS,
   KDOC_AI_STRUCTURIZE_HINTS,
   KDOC_AI_TONES,
+  resolveAiTargetLocaleOptions,
+  resolveDefaultAiTargetLocale,
   type AiApplyMode,
   type CapturedAiAnchor,
   type KdocAiAction,
@@ -45,9 +46,16 @@ export interface AiAuthoringPanelProps {
   restriction?: EditorBlockRestriction;
   initialAction?: KdocAiAction;
   styleAnchor?: { top: number; left: number };
+  onLiveStreamChange?: (
+    state: { text: string; streaming: boolean } | null,
+  ) => void;
   onApply: (
     kdocPreview: Record<string, unknown>,
     applyMode: AiApplyMode,
+    meta?: {
+      contextMeta?: KdocAiContextMeta | null;
+      citations?: Array<Record<string, unknown>>;
+    },
   ) => void;
   onClose: () => void;
 }
@@ -60,9 +68,12 @@ export function AiAuthoringPanel({
   restriction,
   initialAction,
   styleAnchor,
+  onLiveStreamChange,
   onApply,
   onClose,
 }: AiAuthoringPanelProps) {
+  const isDirectInsertMode =
+    anchor.mode === "insert" && Boolean(onLiveStreamChange);
   const actionOptions =
     anchor.mode === "insert"
       ? KDOC_AI_INSERT_ACTIONS
@@ -70,14 +81,15 @@ export function AiAuthoringPanel({
   const defaultAction: KdocAiAction =
     initialAction ?? (anchor.mode === "insert" ? "draft" : "rewrite");
 
-  const localeOptions = useMemo(() => {
-    const base = assistant.targetLocales ?? KDOC_AI_DEFAULT_LOCALES;
-    const current = (assistant.locale ?? "").toLowerCase();
-    const filtered = base.filter(
-      (item) => item.value.toLowerCase() !== current,
-    );
-    return filtered.length > 0 ? filtered : base;
-  }, [assistant.targetLocales, assistant.locale]);
+  const localeOptions = useMemo(
+    () =>
+      resolveAiTargetLocaleOptions(assistant.targetLocales, assistant.locale),
+    [assistant.targetLocales, assistant.locale],
+  );
+  const defaultTargetLocale = useMemo(
+    () => resolveDefaultAiTargetLocale(localeOptions, assistant.locale),
+    [localeOptions, assistant.locale],
+  );
 
   const structurizeHints = useMemo(
     () =>
@@ -91,9 +103,10 @@ export function AiAuthoringPanel({
 
   const [action, setAction] = useState<KdocAiAction>(defaultAction);
   const [tone, setTone] = useState<KdocAiTone>("technical");
-  const [targetLocale, setTargetLocale] = useState<string>(
-    localeOptions[0]?.value ?? "en-US",
-  );
+  const [targetLocale, setTargetLocale] = useState<string>(defaultTargetLocale);
+  useEffect(() => {
+    setTargetLocale(defaultTargetLocale);
+  }, [defaultTargetLocale]);
   const [instruction, setInstruction] = useState("");
   const [useProjectKnowledge, setUseProjectKnowledge] = useState(false);
 
@@ -120,6 +133,48 @@ export function AiAuthoringPanel({
   const instructionRef = useRef<HTMLTextAreaElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onApplyRef = useRef(onApply);
+  onApplyRef.current = onApply;
+  const onLiveStreamChangeRef = useRef(onLiveStreamChange);
+  onLiveStreamChangeRef.current = onLiveStreamChange;
+  const rawStreamRef = useRef("");
+  const displayedLenRef = useRef(0);
+  const typewriterRafRef = useRef(0);
+
+  const stopTypewriterAndClearLive = useCallback((clearWidget = true) => {
+    if (typewriterRafRef.current) {
+      window.cancelAnimationFrame(typewriterRafRef.current);
+      typewriterRafRef.current = 0;
+    }
+    rawStreamRef.current = "";
+    displayedLenRef.current = 0;
+    if (clearWidget) {
+      onLiveStreamChangeRef.current?.(null);
+    }
+  }, []);
+
+  const scheduleTypewriterTick = useCallback(() => {
+    if (!isDirectInsertMode || typewriterRafRef.current) return;
+    const stepFrame = () => {
+      typewriterRafRef.current = 0;
+      const target = rawStreamRef.current;
+      const cur = displayedLenRef.current;
+      if (cur >= target.length) return;
+      const remaining = target.length - cur;
+      const step =
+        remaining <= 3 ? remaining : Math.max(2, Math.ceil(remaining / 5));
+      const nextLen = Math.min(target.length, cur + step);
+      displayedLenRef.current = nextLen;
+      onLiveStreamChangeRef.current?.({
+        text: target.slice(0, nextLen),
+        streaming: true,
+      });
+      if (nextLen < target.length) {
+        typewriterRafRef.current = window.requestAnimationFrame(stepFrame);
+      }
+    };
+    typewriterRafRef.current = window.requestAnimationFrame(stepFrame);
+  }, [isDirectInsertMode]);
 
   useEffect(() => {
     instructionRef.current?.focus({ preventScroll: true });
@@ -140,6 +195,7 @@ export function AiAuthoringPanel({
       event.stopPropagation();
       abortRef.current?.abort();
       abortRef.current = null;
+      stopTypewriterAndClearLive(true);
       onCloseRef.current();
     };
     window.addEventListener("keydown", onWindowKeyDown, true);
@@ -148,20 +204,23 @@ export function AiAuthoringPanel({
       window.removeEventListener("keydown", onWindowKeyDown, true);
       abortRef.current?.abort();
       abortRef.current = null;
+      stopTypewriterAndClearLive(true);
     };
-  }, []);
+  }, [stopTypewriterAndClearLive]);
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    stopTypewriterAndClearLive(true);
     setStatus((prev) => (prev === "streaming" ? "idle" : prev));
-  }, []);
+  }, [stopTypewriterAndClearLive]);
 
   const handleClose = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    stopTypewriterAndClearLive(true);
     onClose();
-  }, [onClose]);
+  }, [onClose, stopTypewriterAndClearLive]);
 
   const previewTiptapBlocks = useMemo<JSONContent[] | null>(() => {
     if (!kdocPreview) return null;
@@ -207,9 +266,29 @@ export function AiAuthoringPanel({
       setContextMeta(null);
       setCitations([]);
       setErrorInfo(null);
+      stopTypewriterAndClearLive(false);
+      if (isDirectInsertMode) {
+        onLiveStreamChangeRef.current?.({ text: "", streaming: true });
+      }
 
       let latestPreview: Record<string, unknown> | null = null;
+      let latestContextMeta: KdocAiContextMeta | null = null;
+      let latestCitations: Array<Record<string, unknown>> = [];
       let sawError = false;
+      let committedDirect = false;
+
+      const commitDirectInsert = (
+        doc: Record<string, unknown>,
+        ctxMeta: KdocAiContextMeta | null,
+        cites: Array<Record<string, unknown>>,
+      ) => {
+        committedDirect = true;
+        stopTypewriterAndClearLive(true);
+        onApplyRef.current(doc, "insert_below", {
+          contextMeta: ctxMeta,
+          citations: cites,
+        });
+      };
 
       try {
         await assistant.stream(
@@ -232,23 +311,35 @@ export function AiAuthoringPanel({
           {
             onDelta: (text) => {
               if (controller.signal.aborted) return;
-              setStreamText((prev) => prev + text);
+              if (isDirectInsertMode) {
+                rawStreamRef.current += text;
+                scheduleTypewriterTick();
+              } else {
+                setStreamText((prev) => prev + text);
+              }
             },
             onKdocPreview: (doc) => {
               if (controller.signal.aborted) return;
               latestPreview = doc;
-              setKdocPreview(doc);
+              if (!isDirectInsertMode) {
+                setKdocPreview(doc);
+              }
             },
             onCitations: (items) => {
               if (controller.signal.aborted) return;
-              setCitations(items);
+              latestCitations = items;
+              if (!isDirectInsertMode) {
+                setCitations(items);
+              }
             },
             onDone: (meta) => {
               if (controller.signal.aborted) return;
               if (meta?.contextMeta !== undefined) {
-                setContextMeta(meta.contextMeta ?? null);
+                latestContextMeta = meta.contextMeta ?? null;
+                setContextMeta(latestContextMeta);
               }
               if (!latestPreview) {
+                stopTypewriterAndClearLive(true);
                 setStatus("error");
                 setErrorInfo({
                   message:
@@ -258,6 +349,7 @@ export function AiAuthoringPanel({
               }
               const parsed = kdocToTiptap(latestPreview);
               if (!parsed.ok) {
+                stopTypewriterAndClearLive(true);
                 setStatus("error");
                 setErrorInfo({
                   message:
@@ -265,11 +357,20 @@ export function AiAuthoringPanel({
                 });
                 return;
               }
+              if (isDirectInsertMode) {
+                commitDirectInsert(
+                  latestPreview,
+                  latestContextMeta,
+                  latestCitations,
+                );
+                return;
+              }
               setStatus("ready");
             },
             onError: (err) => {
               if (controller.signal.aborted) return;
               sawError = true;
+              stopTypewriterAndClearLive(true);
               setStatus("error");
               setErrorInfo(err);
             },
@@ -277,20 +378,31 @@ export function AiAuthoringPanel({
           controller.signal,
         );
 
-        if (!controller.signal.aborted && !sawError) {
-          setStatus((prev) => {
-            if (prev !== "streaming") return prev;
-            if (latestPreview && kdocToTiptap(latestPreview).ok) {
-              return "ready";
+        if (!controller.signal.aborted && !sawError && !committedDirect) {
+          if (latestPreview && kdocToTiptap(latestPreview).ok) {
+            if (isDirectInsertMode) {
+              commitDirectInsert(
+                latestPreview,
+                latestContextMeta,
+                latestCitations,
+              );
+            } else {
+              setStatus((prev) => (prev === "streaming" ? "ready" : prev));
             }
-            setErrorInfo({
-              message: "生成流已结束但未收到有效 KDoc 预览，请重试。",
+          } else {
+            stopTypewriterAndClearLive(true);
+            setStatus((prev) => {
+              if (prev !== "streaming") return prev;
+              setErrorInfo({
+                message: "生成流已结束但未收到有效 KDoc 预览，请重试。",
+              });
+              return "error";
             });
-            return "error";
-          });
+          }
         }
       } catch (err) {
         if (controller.signal.aborted) return;
+        stopTypewriterAndClearLive(true);
         setStatus("error");
         setErrorInfo({
           message:
@@ -311,6 +423,9 @@ export function AiAuthoringPanel({
       anchor.surroundingContext,
       assistant,
       instruction,
+      isDirectInsertMode,
+      scheduleTypewriterTick,
+      stopTypewriterAndClearLive,
       targetLocale,
       tone,
       useProjectKnowledge,
@@ -340,6 +455,73 @@ export function AiAuthoringPanel({
       .join("\n\n");
   }, [previewTiptapBlocks]);
 
+  const panelStyle = useMemo(() => {
+    if (!styleAnchor) return undefined;
+    if (isDirectInsertMode && status === "streaming") {
+      if (styleAnchor.top >= 64) {
+        return {
+          top: Math.max(8, styleAnchor.top - 64),
+          left: Math.max(8, styleAnchor.left),
+        };
+      }
+      return {
+        top: 4,
+        right: 8,
+      };
+    }
+    return {
+      top: Math.max(8, styleAnchor.top),
+      left: Math.max(8, styleAnchor.left),
+    };
+  }, [isDirectInsertMode, status, styleAnchor]);
+
+  if (isDirectInsertMode && status === "streaming") {
+    return (
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="false"
+        aria-label="AI 实时写作控制栏"
+        data-testid="kdoc-ai-panel"
+        className="kdoc-ai-panel kdoc-ai-panel-streaming-bar"
+        style={panelStyle}
+        onKeyDown={handlePanelKeyDown}
+      >
+        <div className="flex items-center gap-2 text-xs">
+          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+            <EditorIcon name="sparkles" size={12} />
+          </span>
+          <span
+            className="font-medium text-foreground whitespace-nowrap"
+            aria-live="polite"
+          >
+            AI 正在实时写入正文…
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="kdoc-ai-stop"
+            className="h-6 rounded-full px-2.5 text-[11px]"
+            onClick={stopStreaming}
+          >
+            中止生成
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            data-testid="kdoc-ai-cancel"
+            className="h-6 rounded-full px-2 text-[11px]"
+            onClick={handleClose}
+          >
+            取消
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={panelRef}
@@ -348,14 +530,7 @@ export function AiAuthoringPanel({
       aria-label="AI 写作与改写浮层"
       data-testid="kdoc-ai-panel"
       className="kdoc-ai-panel"
-      style={
-        styleAnchor
-          ? {
-              top: Math.max(8, styleAnchor.top),
-              left: Math.max(8, styleAnchor.left),
-            }
-          : undefined
-      }
+      style={panelStyle}
       onKeyDown={handlePanelKeyDown}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
@@ -369,7 +544,7 @@ export function AiAuthoringPanel({
               : "AI 选区改写与优化"}
           </span>
           <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-            预览确认后写入
+            {isDirectInsertMode ? "实时写入正文" : "预览确认后写入"}
           </Badge>
         </div>
         <Button
@@ -644,7 +819,7 @@ export function AiAuthoringPanel({
               onClick={() => void runGenerate()}
             >
               <EditorIcon name="sparkles" size={13} />
-              开始生成
+              {isDirectInsertMode ? "开始实时生成" : "开始生成"}
             </Button>
           )}
           {status === "streaming" && (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   attachExcerptPopovers,
+  attachKdocTabs,
   renderKdocHtml,
   revealKdocAnchor,
   type KDocNode,
@@ -266,6 +267,13 @@ export function PreviewReader({
     const container = article.current;
     if (!container) return;
     return attachExcerptPopovers(container);
+  }, [markup]);
+
+  // 横向页签：与公共读者端同源的委托切换行为。
+  useEffect(() => {
+    const container = article.current;
+    if (!container) return;
+    return attachKdocTabs(container);
   }, [markup]);
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {

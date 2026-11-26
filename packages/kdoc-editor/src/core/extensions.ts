@@ -21,6 +21,9 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
+import { DetailsNodeView } from "./detailsNodeView.ts";
+import { TabsNodeView } from "./tabsNodeView.ts";
+import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
 import { pasteHtmlIntoView, normalizeSafeHref } from "./clipboardPaste.ts";
@@ -467,6 +470,10 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
+  // P9-T005: keep selection/block highlighted while AI panel holds focus.
+  aiAnchorHighlightPlugin(),
+  // 2026-11-25: slash / insert AI live typewriter stream inside editor.
+  aiLiveStreamPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
   trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),
@@ -686,6 +693,34 @@ export const createEditorExtensions = (
                 ),
             }
           : {}),
+        ...(name === "tabs"
+          ? {
+              // 横向页签：顶栏（标题收顶部一行）+ 单面板显示；正文仍是 PM
+              // 内容，可见性由 NodeView 自有属性驱动 CSS（见 tabsNodeView.ts）。
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos: () => number | undefined;
+                }) =>
+                  new TabsNodeView(props),
+            }
+          : {}),
+        ...(name === "details"
+          ? {
+              // 折叠块：<details> 归 NodeView 所有，展开状态存自有 dom——
+              // 写在 PM 管理元素上的属性会被重绘丢弃（见 detailsNodeView.ts）。
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos: () => number | undefined;
+                }) =>
+                  new DetailsNodeView(props),
+            }
+          : {}),
         renderHTML: ({ node }) => {
           const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
           // P2-T029：align/indent 是 KDoc 块级 attrs，编辑期按档位渲染
@@ -857,6 +892,45 @@ export const createEditorExtensions = (
               // ProseMirror 的 content hole 必须是父节点的唯一子节点：正文
               // 放进 body 包裹层（插入 Tabs 时曾因 h3+hole 同级直接抛错）。
               ["div", { class: "kdoc-tab-body" }, 0],
+            ];
+          }
+          // 横向页签静态壳与共享渲染器同构（顶栏 + 面板容器；编辑实例由
+          // TabsNodeView 接管，这里保证无 NodeView 路径与 DOM 序列化的
+          // 结构一致）。顶栏按钮从子 tab 的 label 推导，仅作静态显示。
+          if (name === "tabs") {
+            const buttons: DOMOutputSpec[] = [];
+            node.forEach((child, _offset, index) => {
+              const label =
+                typeof child.attrs.label === "string" ? child.attrs.label : "";
+              const selected = index === 0;
+              buttons.push([
+                "button",
+                {
+                  type: "button",
+                  class: "kdoc-tab-btn",
+                  role: "tab",
+                  "data-kdoc-tab": String(index),
+                  "aria-selected": selected ? "true" : "false",
+                  ...(selected ? {} : { tabindex: "-1" }),
+                },
+                label,
+              ] as DOMOutputSpec);
+            });
+            return [
+              "div",
+              html,
+              [
+                "div",
+                {
+                  class: "kdoc-tabs-bar",
+                  role: "tablist",
+                  contenteditable: "false",
+                },
+                ...buttons,
+              ],
+              // 内容洞必须唯一：正文面板放进 panels 容器（编辑实例里它就是
+              // TabsNodeView 的 contentDOM）。
+              ["div", { class: "kdoc-tabs-panels" }, 0],
             ];
           }
           if (name === "details") {
@@ -1520,6 +1594,7 @@ export const insertKinds = [
   // 菜单无入口）；FAQ 答案与文档共用同一插入目录。
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
+  ["details", "折叠块 Details"],
   ["snippetRef", "复用片段 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
@@ -1622,6 +1697,12 @@ export function blockContent(kind: string): JSONContent {
         attrs: { id: newBlockId(), label: `标签 ${index}` },
         content: [p()],
       })),
+    };
+  if (kind === "details")
+    return {
+      ...base,
+      attrs: { ...base.attrs, summary: "详情" },
+      content: [p()],
     };
   return {
     ...base,

@@ -75,10 +75,13 @@ import {
   sameBlock,
   selectBlockInTransaction,
   selectionBlockPos,
+  setAiAnchorHighlight,
+  setAiLiveStream,
   setAlign,
   setTableBorder,
   slashInsertTarget,
   slashQueryFromParagraph,
+  revealTabSection,
   tableMetrics,
   toggleTableHeaderColumn,
   toggleTableHeaderRow,
@@ -111,6 +114,7 @@ import {
 import { DocumentToc } from "./chrome/DocumentToc.tsx";
 import { EditorDialog } from "./chrome/EditorDialog.tsx";
 import { EditorIcon, type EditorIconName } from "./chrome/EditorIcon.tsx";
+import { LinkPreviewPopover } from "./chrome/LinkPreviewPopover.tsx";
 import { IconButton } from "./chrome/IconButton.tsx";
 import {
   ImageCropModal,
@@ -345,8 +349,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [linkOpen, setLinkOpen] = useState(false);
     const [linkError, setLinkError] = useState("");
     const [selection, setSelection] = useState(false);
+    const [contextualKey, setContextualKey] = useState("");
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
     const [blockLinkCopied, setBlockLinkCopied] = useState(false);
+    // 编辑态文字链接（documentLink mark）的目标预览浮层；触发元素随 DOM
+    // 重建会失效，宿主重渲染后下一次点击自然重建。
+    const [linkPreview, setLinkPreview] = useState<{
+      trigger: HTMLElement;
+      documentId: string;
+      blockId?: string;
+      occurrenceId: string | null;
+    } | null>(null);
     const [aiSession, setAiSession] = useState<{
       anchor: CapturedAiAnchor;
       styleAnchor: { top: number; left: number };
@@ -424,6 +437,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (!tocEnabledRef.current) return;
       const next = extractDocumentToc(e.state.doc);
       setTocItems((prev) => (tocItemsEqual(prev, next) ? prev : next));
+    }, []);
+
+    /**
+     * Tiptap 3 的 useEditor 默认不在事务时重渲染；当选区在同一顶层块内切换
+     * （例如在同一个 Tabs 内点击切换页签，或进入嵌套的 Details/CodeBlock）
+     * 时，必须把当前上下文节点 id 与标题同步到 React state，否则顶部工具栏
+     * 的输入控件会停留在旧标签/旧块的状态。
+     */
+    const syncContextual = useCallback((e: Editor) => {
+      const next = contextualStateKey(e);
+      setContextualKey((prev) => (prev === next ? prev : next));
     }, []);
 
     const stageOf = (el: HTMLElement | null) =>
@@ -671,12 +695,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       },
       callbacks: {
         onCreate: ({ editor: e }) => {
+          syncContextual(e);
           scheduleFloating(e);
           syncToc(e);
         },
         onUpdate: ({ editor: e, transaction }) => {
           if (!transaction.docChanged) return;
           syncToc(e);
+          syncContextual(e);
           if (!e.isEditable) return;
           callbacksRef.current.onChange?.(editorJSON(e));
           syncSlash(e);
@@ -684,6 +710,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         },
         onSelectionUpdate: ({ editor: e }) => {
           setSelection(!e.state.selection.empty);
+          syncContextual(e);
           syncSlash(e);
           scheduleFloating(e);
         },
@@ -788,39 +815,21 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       return () => window.clearTimeout(timer);
     }, [blockLinkCopied]);
 
-    // P3-T034: read-only preview navigation. Same-document `#blockId` links
-    // scroll/flash the target; documentLink marks open the target document.
-    // Reference popovers own their clicks and are excluded here.
-    const previewNavigate = (event: ReactMouseEvent<HTMLDivElement>) => {
-      if (!preview || !editor || editor.isDestroyed) return;
-      const target = event.target as HTMLElement | null;
-      if (!target || target.closest(".kdoc-ref-wrapper")) return;
-      const documentLink = target.closest<HTMLElement>(
-        "[data-kdoc-document-id]",
-      );
-      if (documentLink) {
-        event.preventDefault();
-        event.stopPropagation();
-        const documentId = documentLink.dataset.kdocDocumentId ?? "";
-        const blockId = documentLink.dataset.kdocDocumentBlock || undefined;
-        if (documentId)
-          void previewHost.current?.documentReferences?.open(
-            documentId,
-            blockId,
-          );
-        return;
-      }
-      const anchor = target.closest<HTMLAnchorElement>("a.kdoc-link");
-      const href = anchor?.getAttribute("href") ?? "";
-      if (!href.startsWith("#")) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const blockId = decodeURIComponent(href.slice(1));
-      if (!blockId) return;
+    // 编辑器重建（resetKey/locale 切换）或切到预览态时，旧触发元素已随
+    // DOM 重建失效，浮层直接关闭（预览态点击行为本来就是直接跳转）。
+    useEffect(() => {
+      setLinkPreview(null);
+    }, [editor, preview]);
+
+    // 页内锚点跳转（编辑态点击 + 预览态点击共用）：滚动定位 + 2.6s 块闪烁。
+    // 目标落在被隐藏的页签面板里时先展开该页签。
+    const jumpToBlock = (blockId: string) => {
+      if (!editor || editor.isDestroyed || !blockId) return;
       const element = editor.view.dom.querySelector<HTMLElement>(
         `[data-block-id="${CSS.escape(blockId)}"]`,
       );
       if (!element) return;
+      revealTabSection(element);
       if (scrollHighlightTimerRef.current) {
         window.clearTimeout(scrollHighlightTimerRef.current);
         scrollHighlightTimerRef.current = 0;
@@ -844,6 +853,74 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         scrollHighlightTimerRef.current = 0;
       }, 2600);
+    };
+
+    // P3-T034: read-only preview navigation. Same-document `#blockId` links
+    // scroll/flash the target; documentLink marks open the target document.
+    // Reference popovers own their clicks and are excluded here.
+    // 2026-11-26 编辑态扩展：页内锚点同样滚动定位；documentLink mark 点击
+    // 打开目标文档简要预览浮层（跳转统一走浮层内的「查看原文」）。站点
+    // 读者端不受影响——那里是普通 <a> 直跳。
+    const previewNavigate = (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!editor || editor.isDestroyed) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        !target ||
+        target.closest(".kdoc-ref-wrapper") ||
+        target.closest(".kdoc-link-popover")
+      )
+        return;
+      const documentLink = target.closest<HTMLElement>(
+        "[data-kdoc-document-id]",
+      );
+      if (documentLink) {
+        const documentId = documentLink.dataset.kdocDocumentId ?? "";
+        if (!documentId) return;
+        const blockId = documentLink.dataset.kdocDocumentBlock || undefined;
+        if (preview) {
+          event.preventDefault();
+          event.stopPropagation();
+          void previewHost.current?.documentReferences?.open(
+            documentId,
+            blockId,
+          );
+          return;
+        }
+        if (!previewHost.current?.documentReferences) return;
+        event.stopPropagation();
+        // 捕获该段引用的 occurrenceId：浮层内「更换目标/移除引用」按
+        // occurrence 操作既有 mark，不依赖点击后的选区位置。posAtDOM 落在
+        // mark 包裹元素边界，marks() 在该处可能只反映相邻文本；nodeAfter/
+        // nodeBefore 直接取承载文本的 marks 兜底。
+        let occurrenceId: string | null = null;
+        try {
+          const pos = editor.view.posAtDOM(documentLink, 0);
+          const $pos = editor.state.doc.resolve(pos);
+          const linkMarkOf = (node: typeof $pos.nodeAfter) =>
+            node?.marks.find((mark) => mark.type.name === "documentLink");
+          const mark =
+            linkMarkOf($pos.nodeAfter) ??
+            linkMarkOf($pos.nodeBefore) ??
+            $pos.marks().find((mark) => mark.type.name === "documentLink");
+          occurrenceId = mark?.attrs.occurrenceId ?? null;
+        } catch {
+          occurrenceId = null;
+        }
+        // 同一链接再点一次收起；点击其他链接切换目标。
+        setLinkPreview((current) =>
+          current && current.trigger === documentLink
+            ? null
+            : { trigger: documentLink, documentId, blockId, occurrenceId },
+        );
+        return;
+      }
+      const anchor = target.closest<HTMLAnchorElement>("a.kdoc-link");
+      const href = anchor?.getAttribute("href") ?? "";
+      if (!href.startsWith("#")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const blockId = decodeURIComponent(href.slice(1));
+      if (blockId) jumpToBlock(blockId);
     };
 
     useEffect(() => {
@@ -1356,6 +1433,18 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       });
     };
 
+    useEffect(() => {
+      if (!editor) return;
+      setAiAnchorHighlight(editor, aiSession?.anchor ?? null);
+      if (!aiSession) {
+        setAiLiveStream(editor, null);
+      }
+      return () => {
+        setAiAnchorHighlight(editor, null);
+        setAiLiveStream(editor, null);
+      };
+    }, [editor, aiSession]);
+
     // P9-T006：浮层关闭后的焦点回落在 rAF 里执行，locale 切换可能已销毁当前
     // 编辑器实例；对已销毁实例取 view/focus 会抛未捕获异常并使页面报错。
     const focusEditorIfMounted = () => {
@@ -1477,7 +1566,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           }
         }
       }
-      insertBlockAt(insertAnchorPos(anchor), blockContent(kind), forceAfter);
+      const content = blockContent(kind);
+      insertBlockAt(insertAnchorPos(anchor), content, forceAfter);
+      // 新插入的折叠块默认展开，让作者可直接编辑标题与正文；已有文档加载
+      // 保持默认收起（与读者端一致）。
+      if (kind === "details" && typeof content.attrs?.id === "string") {
+        const detailsEl = editor.view.dom.querySelector<HTMLDetailsElement>(
+          `details.kdoc-details[data-block-id="${CSS.escape(content.attrs.id)}"]`,
+        );
+        if (detailsEl) detailsEl.open = true;
+      }
       closeMenu();
     };
 
@@ -1904,6 +2002,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
           const el = editor.view.dom.querySelector<HTMLElement>(selector);
           if (!el) return false;
+          // 目标在隐藏的页签面板里时先展开该页签，否则 scrollIntoView 无效。
+          revealTabSection(el);
           if (scrollHighlightTimerRef.current) {
             window.clearTimeout(scrollHighlightTimerRef.current);
             scrollHighlightTimerRef.current = 0;
@@ -1969,11 +2069,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const handleVisible =
       !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
     const contextual =
+      Boolean(contextualKey) ||
       editor.isActive("codeBlock") ||
       editor.isActive("callout") ||
       editor.isActive("attachment") ||
       editor.isActive("snippetRef") ||
-      editor.isActive("tab");
+      editor.isActive("tab") ||
+      editor.isActive("details");
 
     const hint =
       emptyHint ??
@@ -2192,6 +2294,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   >
                     + 标签页
                   </Button>
+                </div>
+              )}
+              {editor.isActive("details") && (
+                <div
+                  className="flex items-center gap-2 text-xs"
+                  data-testid="details-toolbar"
+                >
+                  <span className="font-semibold text-slate-700">折叠块</span>
+                  <DetailsSummaryField editor={editor} />
                 </div>
               )}
               {editor.isActive("snippetRef") && (
@@ -2925,7 +3036,34 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             restriction={restriction}
             initialAction={aiSession.initialAction}
             styleAnchor={aiSession.styleAnchor}
-            onApply={(kdocPreview, applyMode: AiApplyMode) => {
+            onLiveStreamChange={(live) => {
+              setAiLiveStream(
+                editor,
+                live
+                  ? {
+                      anchor: aiSession.anchor,
+                      text: live.text,
+                      streaming: live.streaming,
+                    }
+                  : null,
+              );
+              if (live?.streaming && !editor.isDestroyed && editor.view) {
+                const caret = editor.view.dom.querySelector<HTMLElement>(
+                  '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+                );
+                if (caret) {
+                  const rect = caret.getBoundingClientRect();
+                  const container = findScrollParent(rootRef.current);
+                  const viewBottom = container
+                    ? container.getBoundingClientRect().bottom
+                    : window.innerHeight;
+                  if (rect.bottom > viewBottom - 24) {
+                    caret.scrollIntoView({ block: "nearest" });
+                  }
+                }
+              }
+            }}
+            onApply={(kdocPreview, applyMode: AiApplyMode, meta) => {
               const applied = applyAiPreviewToEditor(
                 editor,
                 aiSession.anchor,
@@ -2933,6 +3071,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 applyMode,
               );
               if (applied) {
+                if (
+                  aiSession.anchor.mode === "insert" &&
+                  meta?.contextMeta?.knowledgeRequested &&
+                  !meta.contextMeta.knowledgeAvailable
+                ) {
+                  setNotice(
+                    "项目知识库检索暂不可用，本次已基于当前文档上下文实时写入正文。",
+                  );
+                }
                 closeAiSession(true);
               }
             }}
@@ -2947,6 +3094,20 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         >
           <EditorContent editor={editor} />
         </div>
+        {/* 编辑态 documentLink 文字链接的目标预览浮层（预览态为直接跳转）。 */}
+        {linkPreview && (
+          <LinkPreviewPopover
+            trigger={linkPreview.trigger}
+            documentId={linkPreview.documentId}
+            blockId={linkPreview.blockId}
+            occurrenceId={linkPreview.occurrenceId}
+            host={previewHost}
+            editor={editor}
+            editable={!disabled}
+            onRequestDocumentLink={onRequestDocumentLink}
+            onClose={() => setLinkPreview(null)}
+          />
+        )}
         {chromeOptions.toc && (
           <DocumentToc
             editor={editor}
@@ -3185,22 +3346,67 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
   },
 );
 
+function contextualStateKey(editor: Editor): string {
+  const parts: string[] = [];
+  if (editor.isActive("codeBlock"))
+    parts.push(
+      `codeBlock:${String(editor.getAttributes("codeBlock").language ?? "")}`,
+    );
+  if (editor.isActive("callout"))
+    parts.push(`callout:${String(editor.getAttributes("callout").kind ?? "")}`);
+  if (editor.isActive("attachment"))
+    parts.push(
+      `attachment:${String(editor.getAttributes("attachment").assetId ?? "")}`,
+    );
+  if (editor.isActive("snippetRef")) {
+    const attrs = editor.getAttributes("snippetRef");
+    parts.push(
+      `snippetRef:${String(attrs.snippetId ?? "")}:${String(attrs.revision ?? "")}`,
+    );
+  }
+  if (editor.isActive("tab")) {
+    const attrs = editor.getAttributes("tab");
+    parts.push(`tab:${String(attrs.id ?? "")}:${String(attrs.label ?? "")}`);
+  }
+  if (editor.isActive("details")) {
+    const attrs = editor.getAttributes("details");
+    parts.push(
+      `details:${String(attrs.id ?? "")}:${String(attrs.summary ?? "")}`,
+    );
+  }
+  return parts.join("|");
+}
+
 /**
- * 2026-11-23：标签页（Tabs）标题编辑。输入框保持本地态，失焦/回车才写回
- * attrs——避免 IME 组字期间每敲一个字都产生一个编辑器事务。光标换到另一个
- * 标签页时用 effect 同步（不能按 tab id 换 key：父级重渲染会换掉输入节点，
- * 输入焦点随之丢失）。
+ * 2026-11-23 / 2026-11-26：标签页（tab.label）与折叠块（details.summary）
+ * 标题编辑共用的受控输入。输入框保持本地态，失焦/回车才写回 attrs——避免
+ * IME 组字期间每敲一个字都产生一个编辑器事务。选区切换到其他节点或外部撤销
+ * 变更属性时通过 effect 同步（不按 nodeId 换 key，避免重渲染丢焦点）。
  */
-function TabLabelField({ editor }: { editor: Editor }) {
-  const attrs = editor.getAttributes("tab");
-  const tabId = typeof attrs.id === "string" ? attrs.id : "";
-  const current = typeof attrs.label === "string" ? attrs.label : "";
+function BlockAttrTextField({
+  editor,
+  nodeName,
+  attrName,
+  ariaLabel,
+  placeholder,
+  maxLength = 80,
+  className = "h-7 w-36",
+}: {
+  editor: Editor;
+  nodeName: string;
+  attrName: string;
+  ariaLabel: string;
+  placeholder?: string;
+  maxLength?: number;
+  className?: string;
+}) {
+  const attrs = editor.getAttributes(nodeName);
+  const nodeId = typeof attrs.id === "string" ? attrs.id : "";
+  const current = typeof attrs[attrName] === "string" ? attrs[attrName] : "";
   const [value, setValue] = useState(current);
   useEffect(() => {
     setValue(current);
-    // 只跟随标签页切换；同页内的 attrs 变化来自本输入自己的提交。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabId]);
+  }, [nodeId, current]);
   const commit = () => {
     const next = value.trim();
     if (!next) {
@@ -3208,13 +3414,14 @@ function TabLabelField({ editor }: { editor: Editor }) {
       return;
     }
     if (next !== current)
-      editor.commands.updateAttributes("tab", { label: next });
+      editor.commands.updateAttributes(nodeName, { [attrName]: next });
   };
   return (
     <Input
-      aria-label="标签页名称"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
       value={value}
-      maxLength={80}
+      maxLength={maxLength}
       onChange={(event) => setValue(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
@@ -3223,7 +3430,34 @@ function TabLabelField({ editor }: { editor: Editor }) {
         commit();
         event.currentTarget.blur();
       }}
+      className={className}
+    />
+  );
+}
+
+function TabLabelField({ editor }: { editor: Editor }) {
+  return (
+    <BlockAttrTextField
+      editor={editor}
+      nodeName="tab"
+      attrName="label"
+      ariaLabel="标签页名称"
+      maxLength={80}
       className="h-7 w-36"
+    />
+  );
+}
+
+function DetailsSummaryField({ editor }: { editor: Editor }) {
+  return (
+    <BlockAttrTextField
+      editor={editor}
+      nodeName="details"
+      attrName="summary"
+      ariaLabel="折叠块标题"
+      placeholder="输入折叠块标题"
+      maxLength={120}
+      className="h-7 w-44"
     />
   );
 }

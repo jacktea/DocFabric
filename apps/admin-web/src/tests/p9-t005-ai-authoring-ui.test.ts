@@ -507,8 +507,21 @@ test("P9-T005 helpers & UI contracts: isAiVariantTranslationPreview, describeAiP
   assert.match(modalSrc, /KdocDiffView/);
   assert.match(modalSrc, /mode="preview"/);
   assert.match(modalSrc, /DOCUMENT_CONFLICT/);
+  assert.match(modalSrc, /TranslationProgressCard/);
+  assert.match(modalSrc, /从其他语言 AI 译入/);
   assert.doesNotMatch(modalSrc, /flushBody/);
   assert.doesNotMatch(modalSrc, /submitForReview|approveRevision|publish/);
+
+  const docEditorSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/DocumentEditor.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(docEditorSrc, /orderedVariants/);
+  assert.match(docEditorSrc, /从其他语言 AI 译入/);
+  assert.match(docEditorSrc, /properties-locale-list/);
 
   const faqSrc = fs.readFileSync(
     path.join(repoRoot, "apps/admin-web/src/components/faqs/FaqEditorView.tsx"),

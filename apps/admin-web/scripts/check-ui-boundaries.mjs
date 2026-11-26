@@ -307,6 +307,10 @@ const NATIVE_BUTTON_WHITELIST = new Map([
     "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
     "R×C table dimension matrix grid cells.",
   ],
+  [
+    "packages/kdoc-editor/src/react/chrome/LinkPreviewPopover.tsx",
+    "Document-link preview popover: close disclosure and 查看原文 action inside the shared kdoc-ref chrome (non-React PM overlay, no @docfabric/ui Button).",
+  ],
 ]);
 
 const NATIVE_SVG_WHITELIST = new Map([
@@ -340,6 +344,18 @@ const CONTENTEDITABLE_WHITELIST = new Map([
   [
     "packages/kdoc-editor/src/core/kdocRefNodeViews.ts",
     "ProseMirror inline doc-link / cross-site / snippet-ref NodeViews (contenteditable=false).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/tabsNodeView.ts",
+    "ProseMirror tabs NodeView tab bar (contenteditable=false; panels stay editable).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/detailsNodeView.ts",
+    "ProseMirror details NodeView summary (contenteditable=false; body stays editable).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/aiAuthoring.ts",
+    "ProseMirror live AI stream widget decoration (contenteditable=false).",
   ],
 ]);
 

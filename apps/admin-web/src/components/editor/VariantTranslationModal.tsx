@@ -20,7 +20,6 @@ import {
   Badge,
   Button,
   ConsoleIcon,
-  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -49,6 +48,7 @@ import type {
   SaveDraft,
 } from "../../services/editorService.ts";
 import { FormField, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import { TranslationProgressCard } from "./TranslationProgressCard.tsx";
 
 export interface VariantTranslationModalProps {
   document: ReferenceDocument;
@@ -162,8 +162,11 @@ export const VariantTranslationModal: React.FC<
   useEffect(() => {
     if (!activeJobId) return;
     let live = true;
+    let inFlight = false;
     const controller = new AbortController();
-    const timer = window.setInterval(() => {
+    const poll = () => {
+      if (inFlight) return;
+      inFlight = true;
       void aiService
         .getAiJob(activeJobId, controller.signal)
         .then((latest) => {
@@ -173,8 +176,13 @@ export const VariantTranslationModal: React.FC<
         })
         .catch(() => {
           /* 轮询瞬态失败不中断，等待下次周期 */
+        })
+        .finally(() => {
+          inFlight = false;
         });
-    }, 500);
+    };
+    poll();
+    const timer = window.setInterval(poll, 500);
     return () => {
       live = false;
       window.clearInterval(timer);
@@ -322,23 +330,16 @@ export const VariantTranslationModal: React.FC<
     job.status === "succeeded" &&
     job.appliedAt === null &&
     stagedPreview !== null;
-  const progressPct =
-    job && job.progressTotal > 0
-      ? Math.min(
-          100,
-          Math.round((job.progressCurrent / job.progressTotal) * 100),
-        )
-      : 0;
 
   return (
     <ModalDialog
       label="整篇 AI 结构化翻译"
       title={
         isStagedReady
-          ? `预览并应用 AI 翻译结果（→ ${currentLocale}）`
-          : `从源语言 AI 翻译（→ ${currentLocale}）`
+          ? `预览并应用 AI 译文（→ ${currentLocale}）`
+          : `从其他语言 AI 译入「${currentLocale}」`
       }
-      description="保留代码块、图片/附件引用、文档/片段链接与表格属性；结果仅写入目标语言草稿 WorkingCopy，绝不自动提审或发布。"
+      description={`将所选来源语言变体整篇翻译为当前语言「${currentLocale}」，保留代码块、图片/附件引用、文档/片段链接与表格属性；结果暂存后仅在你确认时写入「${currentLocale}」草稿，绝不自动提审或发布。`}
       layout="panel"
       size={isStagedReady ? "4xl" : "lg"}
       onClose={onClose}
@@ -447,61 +448,74 @@ export const VariantTranslationModal: React.FC<
                 </AlertDescription>
               </Alert>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField id="translate-source-locale" label="源语言变体">
-                  <Select
-                    value={sourceLocale}
-                    onValueChange={(next) => {
-                      setSourceLocale(next);
-                      const v = sourceCandidates.find(
-                        (item) => item.locale === next,
-                      );
-                      if (v?.approvedRevision == null) {
-                        setBasis("working_copy");
-                      }
-                    }}
-                    disabled={submitting || basisFrozen}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">翻译方向：</span>
+                  <Badge variant="outline">{sourceLocale}</Badge>
+                  <span className="text-muted-foreground">→</span>
+                  <Badge variant="default">
+                    {currentLocale}（当前语言草稿）
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField
+                    id="translate-source-locale"
+                    label={`来源语言变体（将译入 ${currentLocale}）`}
                   >
-                    <SelectTrigger id="translate-source-locale">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sourceCandidates.map((v) => (
-                        <SelectItem key={v.locale} value={v.locale}>
-                          {v.locale} · {v.title}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
+                    <Select
+                      value={sourceLocale}
+                      onValueChange={(next) => {
+                        setSourceLocale(next);
+                        const v = sourceCandidates.find(
+                          (item) => item.locale === next,
+                        );
+                        if (v?.approvedRevision == null) {
+                          setBasis("working_copy");
+                        }
+                      }}
+                      disabled={submitting || basisFrozen}
+                    >
+                      <SelectTrigger id="translate-source-locale">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {sourceCandidates.map((v) => (
+                          <SelectItem key={v.locale} value={v.locale}>
+                            {v.locale} · {v.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
 
-                <FormField id="translate-source-basis" label="源内容版本">
-                  <Select
-                    value={effectiveBasis}
-                    onValueChange={(v) =>
-                      setBasis(v as AiVariantTranslationBasis)
-                    }
-                    disabled={submitting || basisFrozen}
-                  >
-                    <SelectTrigger id="translate-source-basis">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="working_copy">
-                        当前工作副本草稿 (WorkingCopy)
-                      </SelectItem>
-                      <SelectItem
-                        value="approved_revision"
-                        disabled={!sourceHasApproved}
-                      >
-                        最新已批准修订
-                        {sourceHasApproved
-                          ? ` (#${selectedSourceVariant?.approvedRevision})`
-                          : "（暂无）"}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormField>
+                  <FormField id="translate-source-basis" label="来源内容版本">
+                    <Select
+                      value={effectiveBasis}
+                      onValueChange={(v) =>
+                        setBasis(v as AiVariantTranslationBasis)
+                      }
+                      disabled={submitting || basisFrozen}
+                    >
+                      <SelectTrigger id="translate-source-basis">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="working_copy">
+                          当前工作副本草稿 (WorkingCopy)
+                        </SelectItem>
+                        <SelectItem
+                          value="approved_revision"
+                          disabled={!sourceHasApproved}
+                        >
+                          最新已批准修订
+                          {sourceHasApproved
+                            ? ` (#${selectedSourceVariant?.approvedRevision})`
+                            : "（暂无）"}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                </div>
               </div>
             )}
 
@@ -528,27 +542,12 @@ export const VariantTranslationModal: React.FC<
         )}
 
         {isRunning && job && (
-          <div
-            className="rounded-lg border border-border bg-muted/30 p-4 space-y-3"
-            role="status"
-            aria-live="polite"
-            data-testid="variant-translation-progress"
-          >
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-foreground">
-                {job.status === "queued"
-                  ? "任务已入队，等待 Worker 调度…"
-                  : "正在分批结构化翻译 KDoc 块…"}
-              </span>
-              <Badge variant="outline">
-                {job.progressCurrent} / {Math.max(1, job.progressTotal)}
-              </Badge>
-            </div>
-            <Progress value={progressPct} aria-label="AI 翻译进度" />
-            <p className="text-[11px] text-muted-foreground">
-              翻译完成前不会改动当前 {currentLocale} 草稿；你可以随时取消任务。
-            </p>
-          </div>
+          <TranslationProgressCard
+            job={job}
+            progressLabel="AI 翻译进度"
+            testId="variant-translation-progress"
+            note={`翻译完成前不会改动当前「${currentLocale}」草稿；你可以随时取消任务。`}
+          />
         )}
 
         {isStagedReady && stagedPreview && (

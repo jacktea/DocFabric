@@ -14,6 +14,13 @@ const snippetEditorSource = readFileSync(
   new URL("../components/snippets/SnippetEditorView.tsx", import.meta.url),
   "utf8",
 );
+const documentTocSource = readFileSync(
+  new URL(
+    "../../../../packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
 
 test("DocumentEditor enables the floating collapsible TOC in both edit and preview modes", () => {
   assert.match(
@@ -35,4 +42,8 @@ test("FaqEditorView and SnippetEditorView keep the floating TOC switch disabled 
     snippetEditorSource,
     /<KdocEditor[\s\S]*?chrome=\{\{[\s\S]*?toc:\s*false[\s\S]*?\}\}/,
   );
+});
+
+test("DocumentToc defaults to collapsed until the user explicitly opens it", () => {
+  assert.match(documentTocSource, /useState<boolean>\(true\)/);
 });

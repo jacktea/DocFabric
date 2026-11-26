@@ -6,11 +6,20 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode, Schema } from "@tiptap/pm/model";
 import {
+  Plugin,
+  PluginKey,
   TextSelection,
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import {
+  renderBlocks,
+  type KDocMark,
+  type KDocNode,
+} from "@docfabric/kdoc-renderer";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { normalizeSafeHref } from "./clipboardPaste.ts";
 import { newBlockId, toKdocInput } from "./extensions.ts";
 import { insertRangeAt } from "./insertAnchor.ts";
 import { kdocBlockText } from "./diff.ts";
@@ -57,6 +66,11 @@ export interface KdocAiStreamHandlers {
   onError: (err: { code?: string; status?: number; message: string }) => void;
 }
 
+export interface AiLocaleOption {
+  value: string;
+  label: string;
+}
+
 export interface KdocEditorAiAssistant {
   /** 是否开启 AI 写作（false 或未传入时零 UI 变化）。 */
   enabled: boolean;
@@ -66,7 +80,7 @@ export interface KdocEditorAiAssistant {
   /** 当前文档/FAQ 语言。 */
   locale?: string;
   /** 可选局部翻译目标语言列表。 */
-  targetLocales?: readonly { value: string; label: string }[];
+  targetLocales?: readonly AiLocaleOption[];
   /** 知识库检索是否已启用（阶段 A 为 false 时允许切换并做优雅降级提示）。 */
   knowledgeAssistantEnabled?: boolean;
   /** 宿主提供的真实 SSE 流式执行器。 */
@@ -151,10 +165,7 @@ export const KDOC_AI_STRUCTURIZE_HINTS: readonly {
   },
 ];
 
-export const KDOC_AI_DEFAULT_LOCALES: readonly {
-  value: string;
-  label: string;
-}[] = [
+export const KDOC_AI_DEFAULT_LOCALES: readonly AiLocaleOption[] = [
   { value: "zh-CN", label: "简体中文 (zh-CN)" },
   { value: "en-US", label: "English (en-US)" },
   { value: "ja-JP", label: "日本語 (ja-JP)" },
@@ -163,6 +174,45 @@ export const KDOC_AI_DEFAULT_LOCALES: readonly {
   { value: "de-DE", label: "Deutsch (de-DE)" },
   { value: "es-ES", label: "Español (es-ES)" },
 ];
+
+/**
+ * 解析局部翻译的目标语言候选列表。
+ * 保留所有可选语言（含当前文档语言本身，支持把拷贝到目标语言模板中的原文逐段翻译为当前语言），
+ * 若当前语言不在候选列表内则补充到首项，确保当前语言始终可选。
+ */
+export function resolveAiTargetLocaleOptions(
+  targetLocales?: readonly AiLocaleOption[],
+  currentLocale?: string,
+): readonly AiLocaleOption[] {
+  const base =
+    targetLocales && targetLocales.length > 0
+      ? targetLocales
+      : KDOC_AI_DEFAULT_LOCALES;
+  const trimmed = currentLocale?.trim();
+  if (!trimmed) return base;
+  const lowered = trimmed.toLowerCase();
+  if (base.some((item) => item.value.toLowerCase() === lowered)) {
+    return base;
+  }
+  return [{ value: trimmed, label: trimmed }, ...base];
+}
+
+/**
+ * 解析局部翻译默认选中的目标语言：优先匹配当前文档语言，匹配不到时回退至列表首项。
+ */
+export function resolveDefaultAiTargetLocale(
+  options: readonly AiLocaleOption[],
+  currentLocale?: string,
+): string {
+  const trimmed = currentLocale?.trim().toLowerCase();
+  if (trimmed) {
+    const matched = options.find(
+      (item) => item.value.toLowerCase() === trimmed,
+    );
+    if (matched) return matched.value;
+  }
+  return options[0]?.value ?? "en-US";
+}
 
 const KDOC_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -470,6 +520,7 @@ export function planAiApplyTransaction(
         -1,
       ),
     );
+    tr.setMeta(aiLiveStreamKey, null);
     return tr;
   }
 
@@ -513,6 +564,7 @@ export function planAiApplyTransaction(
         tr.doc.content.size,
       );
       tr.setSelection(TextSelection.near(tr.doc.resolve(nextPos), -1));
+      tr.setMeta(aiLiveStreamKey, null);
       return tr;
     }
   }
@@ -526,6 +578,7 @@ export function planAiApplyTransaction(
       -1,
     ),
   );
+  tr.setMeta(aiLiveStreamKey, null);
   return tr;
 }
 
@@ -550,4 +603,945 @@ export function applyAiPreviewToEditor(
   editor.view.dispatch(tr.scrollIntoView());
   if (!editor.isDestroyed) editor.commands.focus();
   return true;
+}
+
+export interface AiAnchorHighlightState {
+  mode: AiTriggerMode;
+  from: number;
+  to: number;
+  blockPos: number;
+  blockEnd: number;
+}
+
+export const aiAnchorHighlightKey =
+  new PluginKey<AiAnchorHighlightState | null>("aiAnchorHighlight");
+
+/**
+ * 视图层选区/块高亮插件：当 AI 浮层获取焦点（如输入框聚焦）导致浏览器原生
+ * DOM 选区褪去时，通过 ProseMirror Decoration 持续保留当前 AI 作用的选区或块
+ * 的视觉选中效果，纯视图层状态不写入 KDoc JSON 也不进入撤销历史。
+ */
+export const aiAnchorHighlightPlugin = () =>
+  new Plugin<AiAnchorHighlightState | null>({
+    key: aiAnchorHighlightKey,
+    state: {
+      init: () => null,
+      apply(tr, value): AiAnchorHighlightState | null {
+        const meta = tr.getMeta(aiAnchorHighlightKey) as
+          AiAnchorHighlightState | null | undefined;
+        if (meta !== undefined) {
+          return meta;
+        }
+        if (!value || !tr.docChanged) {
+          return value;
+        }
+        const from = tr.mapping.map(value.from, 1);
+        const to = tr.mapping.map(value.to, -1);
+        const blockPos = tr.mapping.map(value.blockPos, 1);
+        const blockEnd = tr.mapping.map(value.blockEnd, -1);
+        if (value.mode === "selection" && to <= from) {
+          return null;
+        }
+        if (blockEnd <= blockPos) {
+          return null;
+        }
+        return {
+          mode: value.mode,
+          from,
+          to,
+          blockPos,
+          blockEnd,
+        };
+      },
+    },
+    props: {
+      decorations: aiAnchorHighlightDecorations,
+    },
+  });
+
+export function aiAnchorHighlightDecorations(
+  state: EditorState,
+): DecorationSet {
+  const active = aiAnchorHighlightKey.getState(state);
+  if (!active) return DecorationSet.empty;
+
+  const docSize = state.doc.content.size;
+  if (active.mode === "selection") {
+    const from = Math.max(0, Math.min(docSize, active.from));
+    const to = Math.max(from, Math.min(docSize, active.to));
+    if (to > from) {
+      return DecorationSet.create(state.doc, [
+        Decoration.inline(from, to, { class: "kdoc-ai-selection-highlight" }),
+      ]);
+    }
+  }
+
+  if (active.mode === "block") {
+    const blockPos = Math.max(0, Math.min(docSize, active.blockPos));
+    const node = state.doc.nodeAt(blockPos);
+    if (node) {
+      return DecorationSet.create(state.doc, [
+        Decoration.node(blockPos, blockPos + node.nodeSize, {
+          class: "kdoc-ai-block-highlight",
+        }),
+      ]);
+    }
+  }
+
+  return DecorationSet.empty;
+}
+
+/** 更新或清除 AI 作用范围的高亮装饰（不计入撤销历史）。 */
+export function setAiAnchorHighlight(
+  editor: Editor | null | undefined,
+  anchor: CapturedAiAnchor | null,
+): void {
+  if (!editor || editor.isDestroyed || !editor.view) return;
+  const payload: AiAnchorHighlightState | null =
+    anchor && (anchor.mode === "selection" || anchor.mode === "block")
+      ? {
+          mode: anchor.mode,
+          from: anchor.from,
+          to: anchor.to,
+          blockPos: anchor.blockPos,
+          blockEnd: anchor.blockEnd,
+        }
+      : null;
+  const tr = editor.state.tr
+    .setMeta(aiAnchorHighlightKey, payload)
+    .setMeta("addToHistory", false);
+  editor.view.dispatch(tr);
+}
+
+/* ---------------------------------------------------------------------------
+ * 实时流式输出（打字机）编辑器内直出预览
+ * ------------------------------------------------------------------------- */
+
+const STREAM_HEADING_RE = /^\s*(#{1,6})\s+(.*)$/;
+const STREAM_FENCE_RE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.-]*)\s*$/;
+const STREAM_HR_RE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const STREAM_LIST_RE = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
+const STREAM_CALLOUT_OPEN_RE =
+  /^:::\s*callout(?:\[([a-zA-Z]+)\]|\s+([a-zA-Z]+))?\s*$/;
+const STREAM_TAB_OPEN_RE =
+  /^:::\s*tab(?:\[([^\]]+)\]|(?:\{label="([^"]+)"\})|\s+(.+))?\s*$/;
+const STREAM_DETAILS_OPEN_RE =
+  /^:::\s*details(?:\[([^\]]+)\]|(?:\{summary="([^"]+)"\})|\s+(.+))?\s*$/;
+const STREAM_BLOCKQUOTE_CALLOUT_RE =
+  /^\[!(NOTE|INFO|TIP|WARNING|CAUTION|DANGER)\]\s*(.*)$/i;
+const STREAM_DANGEROUS_BLOCK_RE =
+  /<\s*(script|style|iframe|object|embed|svg|math|noscript)\b[^>]*>(?:[\s\S]*?<\s*\/\s*\1\s*>|[\s\S]*$)/gi;
+const STREAM_ANY_TAG_RE = /<\s*\/?[A-Za-z!][^>]*>/g;
+
+function sanitizeStreamText(
+  input: string,
+  preserveAngleLiterals = false,
+): string {
+  if (!input) return "";
+  let cleaned = input.replace(STREAM_DANGEROUS_BLOCK_RE, "");
+  if (!preserveAngleLiterals) {
+    cleaned = cleaned.replace(STREAM_ANY_TAG_RE, "");
+  }
+  return cleaned;
+}
+
+function normalizeStreamCalloutKind(raw?: string): string {
+  switch ((raw ?? "").trim().toLowerCase()) {
+    case "tip":
+      return "tip";
+    case "warning":
+    case "warn":
+      return "warning";
+    case "danger":
+    case "caution":
+    case "error":
+      return "danger";
+    default:
+      return "info";
+  }
+}
+
+function splitStreamTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let cur = "";
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === "\\" && trimmed[i + 1] === "|") {
+      cur += "|";
+      i += 1;
+    } else if (ch === "|") {
+      cells.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function isStreamTableStart(lines: string[], idx: number): boolean {
+  if (idx + 1 >= lines.length) return false;
+  const head = lines[idx];
+  const sep = lines[idx + 1];
+  if (!head.includes("|") || !sep.includes("|")) return false;
+  const cells = splitStreamTableRow(sep);
+  return (
+    cells.length > 0 &&
+    cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s+/g, "")))
+  );
+}
+
+function pushInlineWithMarks(
+  out: KDocNode[],
+  text: string,
+  marks: KDocMark[],
+): void {
+  const clean = sanitizeStreamText(text, false);
+  if (!clean) return;
+  out.push(
+    marks.length > 0
+      ? { type: "text", text: clean, marks }
+      : { type: "text", text: clean },
+  );
+}
+
+function parseInlinePlainWithMarks(
+  segment: string,
+  baseMarks: KDocMark[],
+): KDocNode[] {
+  const out: KDocNode[] = [];
+  const tokenRe =
+    /(\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|~~([^~\n]+)~~|\*([^*\n]+)\*|_([^_\n]+)_)/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(segment)) !== null) {
+    if (match.index > lastIdx) {
+      pushInlineWithMarks(out, segment.slice(lastIdx, match.index), baseMarks);
+    }
+    if (match[2] !== undefined && match[3] !== undefined) {
+      const safe = normalizeSafeHref(match[3]);
+      if (safe) {
+        out.push(
+          ...parseInlinePlainWithMarks(match[2], [
+            ...baseMarks,
+            { type: "link", attrs: { href: safe } },
+          ]),
+        );
+      } else {
+        pushInlineWithMarks(out, match[2], baseMarks);
+      }
+    } else if (match[4] !== undefined || match[5] !== undefined) {
+      out.push(
+        ...parseInlinePlainWithMarks(match[4] ?? match[5] ?? "", [
+          ...baseMarks,
+          { type: "bold" },
+        ]),
+      );
+    } else if (match[6] !== undefined) {
+      out.push(
+        ...parseInlinePlainWithMarks(match[6], [
+          ...baseMarks,
+          { type: "strike" },
+        ]),
+      );
+    } else if (match[7] !== undefined || match[8] !== undefined) {
+      out.push(
+        ...parseInlinePlainWithMarks(match[7] ?? match[8] ?? "", [
+          ...baseMarks,
+          { type: "italic" },
+        ]),
+      );
+    }
+    lastIdx = tokenRe.lastIndex;
+  }
+  if (lastIdx < segment.length) {
+    pushInlineWithMarks(out, segment.slice(lastIdx), baseMarks);
+  }
+  return out;
+}
+
+/** 将行内 Markdown（含安全链接与行内代码）转换为受控 KDoc 行内节点。 */
+export function parseStreamingInline(text: string): KDocNode[] {
+  if (!text) return [];
+  const out: KDocNode[] = [];
+  const segments = text.split(/(`[^`\n]*`)/g);
+  for (const segment of segments) {
+    if (
+      segment.startsWith("`") &&
+      segment.endsWith("`") &&
+      segment.length >= 2
+    ) {
+      const code = sanitizeStreamText(segment.slice(1, -1), true);
+      if (code) {
+        out.push({ type: "text", text: code, marks: [{ type: "code" }] });
+      }
+      continue;
+    }
+    out.push(...parseInlinePlainWithMarks(segment, []));
+  }
+  return out;
+}
+
+function isStreamContainerStart(trimmed: string): boolean {
+  return (
+    trimmed.startsWith(":::steps") ||
+    trimmed.startsWith(":::tabs") ||
+    trimmed.startsWith(":::details") ||
+    STREAM_CALLOUT_OPEN_RE.test(trimmed)
+  );
+}
+
+function streamDirectiveKind(trimmed: string): string | null {
+  if (trimmed.startsWith(":::steps")) return "steps";
+  if (trimmed === ":::step" || trimmed.startsWith(":::step ")) return "step";
+  if (trimmed.startsWith(":::tabs")) return "tabs";
+  if (trimmed.startsWith(":::tab")) return "tab";
+  if (trimmed.startsWith(":::details")) return "details";
+  if (STREAM_CALLOUT_OPEN_RE.test(trimmed)) return "callout";
+  return null;
+}
+
+function collectStreamDirectiveBody(
+  lines: string[],
+  start: number,
+  kind: string,
+): { body: string[]; next: number } {
+  const stack = [kind];
+  const body: string[] = [];
+  let i = start;
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (trimmed === ":::") {
+      stack.pop();
+      if (stack.length === 0) {
+        return { body, next: i + 1 };
+      }
+      body.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const subKind = streamDirectiveKind(trimmed);
+    if (subKind) {
+      const top = stack[stack.length - 1];
+      if (!(
+        (subKind === "step" && top === "step") ||
+        (subKind === "tab" && top === "tab")
+      )) {
+        stack.push(subKind);
+      }
+    }
+    body.push(lines[i]);
+    i += 1;
+  }
+  return { body, next: i };
+}
+
+function parseStreamStepsBody(inner: string[]): KDocNode[] {
+  const steps: KDocNode[] = [];
+  let i = 0;
+  while (i < inner.length) {
+    const trimmed = inner[i].trim();
+    if (trimmed === ":::step" || trimmed.startsWith(":::step ")) {
+      const title = trimmed.slice(":::step".length).trim();
+      i += 1;
+      const itemLines: string[] = title ? [title] : [];
+      while (i < inner.length) {
+        const cur = inner[i].trim();
+        if (cur === ":::") {
+          i += 1;
+          break;
+        }
+        if (cur === ":::step" || cur.startsWith(":::step ")) {
+          break;
+        }
+        itemLines.push(inner[i]);
+        i += 1;
+      }
+      const children = parseStreamingBlocks(itemLines);
+      if (children.length > 0) {
+        steps.push({ type: "step", content: children });
+      }
+      continue;
+    }
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+    // 兼容 steps 内直接写编号或列表项的流式写法
+    const rest = inner.slice(i);
+    const children = parseStreamingBlocks(rest);
+    if (children.length > 0) {
+      for (const blk of children) {
+        if (blk.type === "orderedList" || blk.type === "bulletList") {
+          for (const li of blk.content ?? []) {
+            if (li.content && li.content.length > 0) {
+              steps.push({ type: "step", content: li.content });
+            }
+          }
+        } else {
+          steps.push({ type: "step", content: [blk] });
+        }
+      }
+    }
+    break;
+  }
+  return steps;
+}
+
+function parseStreamTabsBody(inner: string[]): KDocNode[] {
+  const tabs: KDocNode[] = [];
+  let i = 0;
+  while (i < inner.length) {
+    const trimmed = inner[i].trim();
+    const tabMatch = STREAM_TAB_OPEN_RE.exec(trimmed);
+    if (tabMatch) {
+      const rawLabel = (
+        tabMatch[1] ??
+        tabMatch[2] ??
+        tabMatch[3] ??
+        "Tab"
+      ).trim();
+      const label = sanitizeStreamText(rawLabel, false).trim() || "Tab";
+      i += 1;
+      const bodyLines: string[] = [];
+      while (i < inner.length) {
+        const cur = inner[i].trim();
+        if (cur === ":::") {
+          i += 1;
+          break;
+        }
+        if (STREAM_TAB_OPEN_RE.test(cur)) {
+          break;
+        }
+        bodyLines.push(inner[i]);
+        i += 1;
+      }
+      const children = parseStreamingBlocks(bodyLines);
+      tabs.push({
+        type: "tab",
+        attrs: { label },
+        content:
+          children.length > 0 ? children : [{ type: "paragraph", content: [] }],
+      });
+      continue;
+    }
+    i += 1;
+  }
+  return tabs;
+}
+
+function parseStreamList(
+  lines: string[],
+  start: number,
+  indent: number,
+): { node: KDocNode; next: number } {
+  const firstMatch = STREAM_LIST_RE.exec(lines[start]);
+  const ordered = firstMatch ? /^\d+\.$/.test(firstMatch[2]) : false;
+  const firstBody = firstMatch?.[3] ?? "";
+  const isTask = /^\[([ xX])\]\s+/.test(firstBody);
+  const items: KDocNode[] = [];
+  let i = start;
+  while (i < lines.length) {
+    const m = STREAM_LIST_RE.exec(lines[i]);
+    if (!m) break;
+    const itemIndent = m[1].length;
+    const itemOrdered = /^\d+\.$/.test(m[2]);
+    if (itemIndent !== indent || itemOrdered !== ordered) break;
+    let body = m[3];
+    let checked = false;
+    const taskMatch = /^\[([ xX])\]\s+(.*)$/.exec(body);
+    if (taskMatch) {
+      checked = taskMatch[1].toLowerCase() === "x";
+      body = taskMatch[2];
+    }
+    i += 1;
+    const itemContent: KDocNode[] = [
+      { type: "paragraph", content: parseStreamingInline(body) },
+    ];
+    while (i < lines.length) {
+      const cur = lines[i];
+      if (!cur.trim()) break;
+      const curIndent = cur.length - cur.trimStart().length;
+      if (curIndent <= indent) break;
+      const nested = STREAM_LIST_RE.exec(cur);
+      if (nested && nested[1].length > indent) {
+        const sub = parseStreamList(lines, i, nested[1].length);
+        itemContent.push(sub.node);
+        i = sub.next;
+        continue;
+      }
+      const prevPara = itemContent[0];
+      if (prevPara && prevPara.type === "paragraph") {
+        prevPara.content = [
+          ...(prevPara.content ?? []),
+          { type: "hardBreak" },
+          ...parseStreamingInline(cur.trim()),
+        ];
+      }
+      i += 1;
+    }
+    if (isTask) {
+      items.push({
+        type: "taskItem",
+        attrs: { checked },
+        content: itemContent,
+      });
+    } else {
+      items.push({ type: "listItem", content: itemContent });
+    }
+  }
+  if (isTask) {
+    return { node: { type: "taskList", content: items }, next: i };
+  }
+  if (ordered) {
+    const startNum = Number.parseInt(
+      /^\s*(\d+)\./.exec(lines[start] ?? "")?.[1] ?? "1",
+      10,
+    );
+    return {
+      node: {
+        type: "orderedList",
+        attrs: {
+          start: Number.isSafeInteger(startNum) && startNum >= 1 ? startNum : 1,
+        },
+        content: items,
+      },
+      next: i,
+    };
+  }
+  return { node: { type: "bulletList", content: items }, next: i };
+}
+
+function isStreamBlockStart(lines: string[], idx: number): boolean {
+  const line = lines[idx];
+  const trimmed = line.trim();
+  return (
+    STREAM_FENCE_RE.test(line) ||
+    isStreamContainerStart(trimmed) ||
+    STREAM_HR_RE.test(line) ||
+    STREAM_HEADING_RE.test(line) ||
+    /^\s*>\s?/.test(line) ||
+    STREAM_LIST_RE.test(line) ||
+    isStreamTableStart(lines, idx)
+  );
+}
+
+function parseStreamingBlocks(lines: string[]): KDocNode[] {
+  const blocks: KDocNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    const fence = STREAM_FENCE_RE.exec(line);
+    if (fence) {
+      const marker = fence[1];
+      const language = (fence[2] ?? "").trim();
+      const bodyLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith(marker)) {
+        bodyLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      const text = bodyLines.join("\n");
+      blocks.push({
+        type: "codeBlock",
+        attrs: language ? { language } : {},
+        content: text ? [{ type: "text", text }] : [],
+      });
+      continue;
+    }
+
+    if (trimmed.startsWith(":::")) {
+      if (trimmed.startsWith(":::steps")) {
+        const { body, next } = collectStreamDirectiveBody(
+          lines,
+          i + 1,
+          "steps",
+        );
+        const steps = parseStreamStepsBody(body);
+        if (steps.length > 0) {
+          blocks.push({ type: "steps", content: steps });
+        } else if (body.length > 0) {
+          blocks.push(...parseStreamingBlocks(body));
+        }
+        i = next;
+        continue;
+      }
+      if (trimmed.startsWith(":::tabs")) {
+        const { body, next } = collectStreamDirectiveBody(lines, i + 1, "tabs");
+        const tabs = parseStreamTabsBody(body);
+        if (tabs.length > 0) {
+          blocks.push({ type: "tabs", content: tabs });
+        } else if (body.length > 0) {
+          blocks.push(...parseStreamingBlocks(body));
+        }
+        i = next;
+        continue;
+      }
+      if (trimmed.startsWith(":::details")) {
+        const { body, next } = collectStreamDirectiveBody(
+          lines,
+          i + 1,
+          "details",
+        );
+        const m = STREAM_DETAILS_OPEN_RE.exec(trimmed);
+        const summaryRaw = (m?.[1] ?? m?.[2] ?? m?.[3] ?? "详情").trim();
+        const summary = sanitizeStreamText(summaryRaw, false).trim() || "详情";
+        const children = parseStreamingBlocks(body);
+        blocks.push({
+          type: "details",
+          attrs: { summary },
+          content:
+            children.length > 0
+              ? children
+              : [{ type: "paragraph", content: [] }],
+        });
+        i = next;
+        continue;
+      }
+      const calloutMatch = STREAM_CALLOUT_OPEN_RE.exec(trimmed);
+      if (calloutMatch) {
+        const { body, next } = collectStreamDirectiveBody(
+          lines,
+          i + 1,
+          "callout",
+        );
+        const kind = normalizeStreamCalloutKind(
+          calloutMatch[1] ?? calloutMatch[2],
+        );
+        const children = parseStreamingBlocks(body);
+        blocks.push({
+          type: "callout",
+          attrs: { kind },
+          content:
+            children.length > 0
+              ? children
+              : [{ type: "paragraph", content: [] }],
+        });
+        i = next;
+        continue;
+      }
+    }
+
+    if (STREAM_HR_RE.test(line)) {
+      blocks.push({ type: "divider" });
+      i += 1;
+      continue;
+    }
+
+    const heading = STREAM_HEADING_RE.exec(line);
+    if (heading) {
+      const level = Math.min(6, Math.max(1, heading[1].length));
+      blocks.push({
+        type: "heading",
+        attrs: { level },
+        content: parseStreamingInline(heading[2].trim()),
+      });
+      i += 1;
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      const quoted: string[] = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        quoted.push(lines[i].replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+      const firstTrimmed = (quoted[0] ?? "").trim();
+      const callout = STREAM_BLOCKQUOTE_CALLOUT_RE.exec(firstTrimmed);
+      if (callout) {
+        const kind = normalizeStreamCalloutKind(callout[1]);
+        const restLines = [
+          ...(callout[2] ? [callout[2]] : []),
+          ...quoted.slice(1),
+        ];
+        const children = parseStreamingBlocks(restLines);
+        blocks.push({
+          type: "callout",
+          attrs: { kind },
+          content:
+            children.length > 0
+              ? children
+              : [{ type: "paragraph", content: [] }],
+        });
+      } else {
+        const children = parseStreamingBlocks(quoted);
+        blocks.push({
+          type: "blockquote",
+          content:
+            children.length > 0
+              ? children
+              : [{ type: "paragraph", content: [] }],
+        });
+      }
+      continue;
+    }
+
+    if (isStreamTableStart(lines, i)) {
+      const headerCells = splitStreamTableRow(lines[i]);
+      i += 2;
+      const bodyRows: string[][] = [];
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+        bodyRows.push(splitStreamTableRow(lines[i]));
+        i += 1;
+      }
+      const colCount = Math.max(
+        headerCells.length,
+        ...bodyRows.map((r) => r.length),
+      );
+      const rows: KDocNode[] = [
+        {
+          type: "tableRow",
+          content: Array.from({ length: colCount }, (_, cIdx) => ({
+            type: "tableHeader",
+            content: [
+              {
+                type: "paragraph",
+                content: parseStreamingInline(headerCells[cIdx] ?? ""),
+              },
+            ],
+          })),
+        },
+        ...bodyRows.map((row) => ({
+          type: "tableRow",
+          content: Array.from({ length: colCount }, (_, cIdx) => ({
+            type: "tableCell",
+            content: [
+              {
+                type: "paragraph",
+                content: parseStreamingInline(row[cIdx] ?? ""),
+              },
+            ],
+          })),
+        })),
+      ];
+      blocks.push({ type: "table", content: rows });
+      continue;
+    }
+
+    const listMatch = STREAM_LIST_RE.exec(line);
+    if (listMatch) {
+      const list = parseStreamList(lines, i, listMatch[1].length);
+      blocks.push(list.node);
+      i = list.next;
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      (paraLines.length === 0 || !isStreamBlockStart(lines, i))
+    ) {
+      paraLines.push(lines[i]);
+      i += 1;
+    }
+    if (paraLines.length === 0 && i < lines.length) {
+      paraLines.push(lines[i]);
+      i += 1;
+    }
+    const inlineContent: KDocNode[] = [];
+    paraLines.forEach((part, partIdx) => {
+      const hardBreak = / {2,}$/.test(part) || /\\$/.test(part);
+      const text = part.replace(/\\$/, "").trimEnd();
+      inlineContent.push(...parseStreamingInline(text));
+      if (partIdx < paraLines.length - 1) {
+        if (hardBreak) {
+          inlineContent.push({ type: "hardBreak" });
+        } else {
+          inlineContent.push({ type: "text", text: " " });
+        }
+      }
+    });
+    if (inlineContent.length > 0) {
+      blocks.push({ type: "paragraph", content: inlineContent });
+    }
+  }
+  return blocks;
+}
+
+/**
+ * 将流式增量 Markdown/文本解析为安全的 KDocNode 数组，用于编辑器内实时渲染。
+ * 严格屏蔽原始 HTML/Script 与非法链接，并容忍尚未闭合的代码块/容器/行内格式。
+ */
+export function parseStreamingMarkdownToKdocNodes(
+  markdown: string,
+): KDocNode[] {
+  const normalized = markdown.replace(/\r\n?/g, "\n");
+  if (!normalized.trim()) return [];
+  return parseStreamingBlocks(normalized.split("\n"));
+}
+
+const STREAM_CARET_HTML =
+  '<span class="kdoc-ai-stream-caret" aria-hidden="true"></span>';
+
+function injectTypewriterCaret(html: string): string {
+  const closingTags = [
+    "</p>",
+    "</h1>",
+    "</h2>",
+    "</h3>",
+    "</h4>",
+    "</h5>",
+    "</h6>",
+    "</code>",
+    "</summary>",
+  ];
+  let bestIdx = -1;
+  for (const tag of closingTags) {
+    const idx = html.lastIndexOf(tag);
+    if (idx > bestIdx) bestIdx = idx;
+  }
+  if (bestIdx >= 0) {
+    return `${html.slice(0, bestIdx)}${STREAM_CARET_HTML}${html.slice(bestIdx)}`;
+  }
+  return `${html}${STREAM_CARET_HTML}`;
+}
+
+/**
+ * 将实时流式文本渲染为与 KDoc 编辑器/读者端同源的 HTML 片段，
+ * 并在末尾附带打字机光标指示器。
+ */
+export function renderStreamingMarkdownToHtml(
+  markdown: string,
+  streaming: boolean,
+): string {
+  if (!markdown.trim()) {
+    return streaming
+      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
+      : "";
+  }
+  const nodes = parseStreamingMarkdownToKdocNodes(markdown);
+  if (nodes.length === 0) {
+    return streaming
+      ? `<p class="kdoc-p kdoc-ai-live-waiting">正在生成内容…${STREAM_CARET_HTML}</p>`
+      : "";
+  }
+  let html = renderBlocks(nodes, { emitIds: false, emitBlockIds: false });
+  if (streaming) {
+    html = html.replace(
+      /<details class="kdoc-details"/g,
+      '<details open class="kdoc-details"',
+    );
+    html = injectTypewriterCaret(html);
+  }
+  return html;
+}
+
+export interface AiLiveStreamState {
+  anchor: CapturedAiAnchor;
+  text: string;
+  streaming: boolean;
+}
+
+export const aiLiveStreamKey = new PluginKey<AiLiveStreamState | null>(
+  "aiLiveStream",
+);
+
+/**
+ * 编辑器内实时 AI 流式写作装饰插件：在 `/` 起草或空行插入模式下，
+ * 将模型流式输出直接以 KDoc 样式 + 打字机光标渲染于文档对应位置，
+ * 纯视图层状态不修改 ProseMirror doc、不进入撤销栈也不触发草稿保存。
+ */
+export const aiLiveStreamPlugin = () =>
+  new Plugin<AiLiveStreamState | null>({
+    key: aiLiveStreamKey,
+    state: {
+      init: () => null,
+      apply(tr, value): AiLiveStreamState | null {
+        const meta = tr.getMeta(aiLiveStreamKey) as
+          AiLiveStreamState | null | undefined;
+        if (meta !== undefined) {
+          return meta;
+        }
+        if (!value || !tr.docChanged) {
+          return value;
+        }
+        const lastBlockPos = tr.mapping.map(value.anchor.lastBlockPos, 1);
+        const blockPos = tr.mapping.map(value.anchor.blockPos, 1);
+        const blockEnd = tr.mapping.map(value.anchor.blockEnd, -1);
+        if (lastBlockPos < 0 || lastBlockPos > tr.doc.content.size) {
+          return null;
+        }
+        return {
+          ...value,
+          anchor: {
+            ...value.anchor,
+            blockPos,
+            blockEnd: Math.max(blockPos, blockEnd),
+            lastBlockPos,
+          },
+        };
+      },
+    },
+    props: {
+      decorations: aiLiveStreamDecorations,
+    },
+  });
+
+export function aiLiveStreamDecorations(state: EditorState): DecorationSet {
+  const active = aiLiveStreamKey.getState(state);
+  if (!active) return DecorationSet.empty;
+
+  const docSize = state.doc.content.size;
+  const lastPos = Math.max(0, Math.min(docSize, active.anchor.lastBlockPos));
+  const lastNode = state.doc.nodeAt(lastPos);
+  const replaceEmptyInPlace =
+    active.anchor.mode === "insert" &&
+    Boolean(
+      lastNode &&
+      lastNode.type.name === "paragraph" &&
+      lastNode.content.size === 0,
+    );
+
+  const widgetPos = replaceEmptyInPlace
+    ? lastPos
+    : Math.min(docSize, lastPos + (lastNode?.nodeSize ?? 0));
+  const html = renderStreamingMarkdownToHtml(active.text, active.streaming);
+  if (!html) return DecorationSet.empty;
+
+  const decos: Decoration[] = [];
+  if (replaceEmptyInPlace && lastNode) {
+    decos.push(
+      Decoration.node(lastPos, lastPos + lastNode.nodeSize, {
+        class: "kdoc-ai-live-placeholder",
+      }),
+    );
+  }
+  decos.push(
+    Decoration.widget(
+      widgetPos,
+      () => {
+        const el = document.createElement("div");
+        el.className = "kdoc-ai-live-stream";
+        el.setAttribute("data-testid", "kdoc-ai-live-stream");
+        el.setAttribute("aria-live", "polite");
+        el.setAttribute("contenteditable", "false");
+        el.innerHTML = html;
+        return el;
+      },
+      { side: replaceEmptyInPlace ? -1 : 1 },
+    ),
+  );
+  return DecorationSet.create(state.doc, decos);
+}
+
+/** 更新或清除编辑器内实时 AI 流式渲染装饰（不计入撤销历史，不触发文档保存）。 */
+export function setAiLiveStream(
+  editor: Editor | null | undefined,
+  payload: AiLiveStreamState | null,
+): void {
+  if (!editor || editor.isDestroyed || !editor.view) return;
+  const tr = editor.state.tr
+    .setMeta(aiLiveStreamKey, payload)
+    .setMeta("addToHistory", false);
+  editor.view.dispatch(tr);
 }
