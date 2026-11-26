@@ -102,7 +102,7 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 			}
 			seen[scope] = true
 			var exists bool
-			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM api_definitions WHERE id=$1 AND project_id=$2)", definition, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM api_definitions WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL)", definition, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 			if !exists {

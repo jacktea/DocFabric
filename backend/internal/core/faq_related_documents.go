@@ -95,7 +95,7 @@ func (s *projectSession) validateFaqAnswerRefs(project, locale string, body any)
 
 func (s *projectSession) validateFaqAnswerRefsByID(id, locale string, body any) (*projectResponse, error) {
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
 		return nil, err
 	}
 	return s.validateFaqAnswerRefs(project, locale, body)
@@ -185,7 +185,7 @@ func (s *projectSession) faqRelatedDocuments(id string, q url.Values) (*projectR
 		return invalid("/faqId"), nil
 	}
 	var project string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -199,6 +199,13 @@ func (s *projectSession) faqRelatedDocuments(id string, q url.Values) (*projectR
 	locale := q.Get("locale")
 	if !localePattern.MatchString(locale) {
 		return invalid("/locale"), nil
+	}
+	var activeVariant bool
+	if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL)", id, locale).Scan(&activeVariant); err != nil {
+		return nil, err
+	}
+	if !activeVariant {
+		return problem("NOT_FOUND"), nil
 	}
 	var revision *int
 	if raw, ok := q["revision"]; ok {

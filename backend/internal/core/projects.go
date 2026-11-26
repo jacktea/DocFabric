@@ -440,6 +440,34 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listSpaceTrash(id)
 	case "space-trash-empty":
 		response, err = s.emptySpaceTrash(id)
+	case "project-faq-trash-list":
+		response, err = s.listProjectFaqTrash(id)
+	case "project-faq-trash-empty":
+		response, err = s.emptyProjectFaqTrash(id)
+	case "faq-delete":
+		response, err = s.deleteFaq(id)
+	case "faq-restore":
+		response, err = s.restoreFaq(id)
+	case "faq-purge":
+		response, err = s.purgeFaq(id)
+	case "faq-variant-create":
+		response, err = s.createFaqVariant(id)
+	case "faq-variant-delete":
+		response, err = s.deleteFaqVariant(id, request.(string))
+	case "faq-variant-restore":
+		response, err = s.restoreFaqVariant(id, request.(string))
+	case "faq-variant-purge":
+		response, err = s.purgeFaqVariant(id, request.(string))
+	case "project-api-definition-trash-list":
+		response, err = s.listProjectApiDefinitionTrash(id)
+	case "project-api-definition-trash-empty":
+		response, err = s.emptyProjectApiDefinitionTrash(id)
+	case "api-definition-delete-preflight":
+		response, err = s.getApiDefinitionDeletePreflight(id)
+	case "api-definition-restore":
+		response, err = s.restoreApiDefinition(id)
+	case "api-definition-purge":
+		response, err = s.purgeApiDefinition(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case projectAnalyticsOperation:

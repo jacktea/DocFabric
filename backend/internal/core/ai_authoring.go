@@ -499,7 +499,7 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 
 	case "faq":
 		var faqProj string
-		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id = $1`, parsed.entityID).Scan(&faqProj)
+		err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM faqs WHERE id = $1 AND deleted_at IS NULL`, parsed.entityID).Scan(&faqProj)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && faqProj != string(proj.ProjectId)) {
 			return "", nil, problem("NOT_FOUND"), nil
 		}
@@ -518,7 +518,7 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 			SELECT v.editorial_state, w.question, w.answer
 			FROM faq_variants v
 			JOIN faq_working_copies w ON w.faq_id = v.faq_id AND w.locale = v.locale
-			WHERE v.faq_id = $1 AND v.locale = $2`,
+			WHERE v.faq_id = $1 AND v.locale = $2 AND v.deleted_at IS NULL`,
 			parsed.entityID, parsed.locale,
 		).Scan(&state, &title, &rawAnswer)
 		if errors.Is(err, pgx.ErrNoRows) {

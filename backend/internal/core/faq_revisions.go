@@ -21,7 +21,7 @@ func (s *projectSession) faqRevisionOperation(id string, q url.Values, op string
 		return invalid("/faqId"), nil
 	}
 	var project string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", id).Scan(&project)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -84,7 +84,7 @@ func (s *projectSession) faqEditorialRepresentation(id, locale, role string) (co
 	var approved, review *int
 	var version string
 	err := s.tx.QueryRow(s.ctx, `SELECT editorial_state,approved_revision,review_revision,editorial_version
- FROM faq_variants WHERE faq_id=$1 AND locale=$2 FOR UPDATE`, id, locale).
+ FROM faq_variants WHERE faq_id=$1 AND locale=$2 AND deleted_at IS NULL FOR UPDATE`, id, locale).
 		Scan(&e.EditorialState, &approved, &review, &version)
 	if err != nil {
 		return e, "", err

@@ -265,9 +265,10 @@ func TestDocumentDeletionIntegration(t *testing.T) {
 		exec(`UPDATE documents SET permission_mode='custom' WHERE id=$1`, refDocID)
 		exec(`INSERT INTO document_role_grants VALUES($1,'dda','editor')`, refDocID)
 
-		// Active queued AI job for parentID should be cancelled upon deletion.
+		// Active queued AI jobs for parentID (both document and document_variant kinds) should be cancelled upon deletion.
 		exec(`INSERT INTO ai_jobs(id,organization_id,project_id,created_by_user_id,job_type,status,target_kind,target_id,input_payload)
- VALUES('dd-ai-1','ddo','ddp','dde','translate_variant','queued','document',$1,'{"sourceLocale":"en","targetLocale":"ja"}'::jsonb)`, parentID)
+ VALUES('dd-ai-1','ddo','ddp','dde','translate_variant','queued','document',$1,'{"sourceLocale":"en","targetLocale":"ja"}'::jsonb),
+       ('dd-ai-1v','ddo','ddp','dde','translate_variant','queued','document_variant',$1,'{"sourceLocale":"en","targetLocale":"fr"}'::jsonb)`, parentID)
 
 		// Viewer denied preflight & delete; unknown doc 404; invalid query/header/body errors.
 		want(request("GET", "/documents/"+parentID+"/delete-preflight", "ddv", nil, nil), 403, "FORBIDDEN")
@@ -304,9 +305,12 @@ func TestDocumentDeletionIntegration(t *testing.T) {
 		want(request("PUT", "/documents/"+parentID+"/draft?locale=en", "dde", map[string]any{}, nil), 404, "NOT_FOUND")
 		want(request("DELETE", "/documents/"+parentID, "dde", map[string]any{}, map[string]string{"If-Match": parentETag}), 412, "RESOURCE_CONFLICT")
 
-		var aiStatus string
+		var aiStatus, aiVarStatus string
 		if e := pool.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id='dd-ai-1'`).Scan(&aiStatus); e != nil || aiStatus != "cancelled" {
-			t.Fatalf("expected cancelled AI job, got %q err=%v", aiStatus, e)
+			t.Fatalf("expected cancelled document AI job, got %q err=%v", aiStatus, e)
+		}
+		if e := pool.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id='dd-ai-1v'`).Scan(&aiVarStatus); e != nil || aiVarStatus != "cancelled" {
+			t.Fatalf("expected cancelled document_variant AI job, got %q err=%v", aiVarStatus, e)
 		}
 
 		c1After := request("GET", "/documents/"+child1ID, "dde", nil, nil)

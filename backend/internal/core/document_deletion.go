@@ -656,7 +656,7 @@ func (s *projectSession) cancelDocumentAIJobs(projectID string, docIDs []string)
 	}
 	_, err := s.tx.Exec(s.ctx, `UPDATE ai_jobs
  SET status='cancelled', error_code='CONTENT_DELETED', error_message='Target document deleted', updated_at=clock_timestamp()
- WHERE project_id=$1 AND target_kind='document' AND target_id = ANY($2) AND status IN ('queued','running')`,
+ WHERE project_id=$1 AND target_kind IN ('document','document_variant') AND target_id = ANY($2) AND status IN ('queued','running')`,
 		projectID, docIDs)
 	return err
 }
@@ -664,7 +664,7 @@ func (s *projectSession) cancelDocumentAIJobs(projectID string, docIDs []string)
 func (s *projectSession) cancelVariantAIJobs(projectID, docID, locale string) error {
 	_, err := s.tx.Exec(s.ctx, `UPDATE ai_jobs
  SET status='cancelled', error_code='CONTENT_DELETED', error_message='Target locale variant deleted', updated_at=clock_timestamp()
- WHERE project_id=$1 AND target_kind='document' AND target_id=$2 AND status IN ('queued','running')
+ WHERE project_id=$1 AND target_kind IN ('document','document_variant') AND target_id=$2 AND status IN ('queued','running')
    AND (lower(coalesce(input_payload->>'targetLocale',''))=lower($3) OR lower(coalesce(input_payload->>'sourceLocale',''))=lower($3))`,
 		projectID, docID, locale)
 	return err

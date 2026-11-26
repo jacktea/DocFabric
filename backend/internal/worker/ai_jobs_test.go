@@ -836,3 +836,105 @@ func TestRecoverStalePublicationBuildsMarksDeadOutboxOrphansFailed(t *testing.T)
 		t.Fatalf("active build with pending outbox event was modified: %s", activeState)
 	}
 }
+
+func TestAIJobTranslateVariantRefusesToResurrectDeletedContent(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	secretKey := make([]byte, 32)
+	for i := range secretKey {
+		secretKey[i] = byte(i + 9)
+	}
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+
+	// Case 1: Source document soft-deleted before worker runs -> fails with CONTENT_DELETED, no target variant created.
+	noCallLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("LLM must not be called for already-deleted source document")
+		http.Error(w, "unexpected call", http.StatusInternalServerError)
+	}))
+	defer noCallLLM.Close()
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	doc1, org1, proj1 := seedAIJobFixture(t, pool, "aidel1_"+suffix, noCallLLM.URL, secretKey, "")
+	user1 := org1[:len(org1)-4] + "-usr"
+	if _, err := pool.Exec(ctx, `UPDATE documents SET deleted_at=clock_timestamp(), deleted_by=$2 WHERE id=$1`, doc1, user1); err != nil {
+		t.Fatal(err)
+	}
+	job1 := "aij_del_src_" + suffix
+	enqueueWorkerAIJob(t, pool, job1, org1, proj1, doc1, "en", "ja")
+	w1 := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey}),
+	})
+	if claimed, err := w1.ProcessOne(ctx); err != nil || !claimed {
+		t.Fatalf("ProcessOne failed: claimed=%v err=%v", claimed, err)
+	}
+	var st1, code1 string
+	_ = pool.QueryRow(ctx, `SELECT status, COALESCE(error_code,'') FROM ai_jobs WHERE id=$1`, job1).Scan(&st1, &code1)
+	if st1 != "failed" || code1 != "CONTENT_DELETED" {
+		t.Fatalf("deleted source doc job = (%s, %s), want (failed, CONTENT_DELETED)", st1, code1)
+	}
+	var jaCount int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM document_variants WHERE document_id=$1 AND locale='ja'`, doc1).Scan(&jaCount)
+	if jaCount != 0 {
+		t.Fatalf("must not create target variant on deleted doc, got %d", jaCount)
+	}
+
+	// Case 2: Target variant is soft-deleted DURING in-flight LLM call (before commitTranslationOutcome) ->
+	// job fails with CONTENT_DELETED and NEVER resurrects or overwrites the deleted target variant!
+	var doc2, org2, proj2, user2 string
+	raceLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		// Soft-delete target variant 'fr' mid-flight without cancelling job row directly,
+		// testing worker commit-time defense-in-depth against race resurrection.
+		if _, err := pool.Exec(ctx, `UPDATE document_variants SET deleted_at=clock_timestamp(), deleted_by=$2 WHERE document_id=$1 AND locale='fr'`, doc2, user2); err != nil {
+			t.Errorf("mid-flight soft delete failed: %v", err)
+		}
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[FR] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+		})
+	}))
+	defer raceLLM.Close()
+
+	doc2, org2, proj2 = seedAIJobFixture(t, pool, "aidel2_"+suffix, raceLLM.URL, secretKey, "fr")
+	user2 = org2[:len(org2)-4] + "-usr"
+	job2 := "aij_del_race_" + suffix
+	enqueueWorkerAIJob(t, pool, job2, org2, proj2, doc2, "en", "fr")
+	w2 := New(pool, testConfig(), NewLogger("error"), map[string]Handler{
+		AIJobEventType: AIJobHandler(pool, AIJobConfig{EnvAI: envAI, SecretKey: secretKey}),
+	})
+	if claimed, err := w2.ProcessOne(ctx); err != nil || !claimed {
+		t.Fatalf("ProcessOne race failed: claimed=%v err=%v", claimed, err)
+	}
+	var st2, code2 string
+	var result2 []byte
+	_ = pool.QueryRow(ctx, `SELECT status, COALESCE(error_code,''), result_payload FROM ai_jobs WHERE id=$1`, job2).Scan(&st2, &code2, &result2)
+	if st2 != "failed" || code2 != "CONTENT_DELETED" || len(result2) != 0 {
+		t.Fatalf("race deleted target job = (%s, %s, %s), want (failed, CONTENT_DELETED, null)", st2, code2, string(result2))
+	}
+	var frDeletedAt *time.Time
+	var frTitle string
+	if err := pool.QueryRow(ctx, `
+		SELECT v.deleted_at, w.title
+		FROM document_variants v
+		JOIN document_working_copies w USING (document_id, locale)
+		WHERE v.document_id=$1 AND v.locale='fr'`, doc2).Scan(&frDeletedAt, &frTitle); err != nil {
+		t.Fatal(err)
+	}
+	if frDeletedAt == nil || frTitle != "Original Draft Title" {
+		t.Fatalf("target variant resurrected or modified: deletedAt=%v title=%q", frDeletedAt, frTitle)
+	}
+}

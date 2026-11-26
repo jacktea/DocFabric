@@ -730,18 +730,22 @@ func loadTranslationSource(ctx context.Context, db aiDB, docID string, input tra
 	var out translationSource
 	out.sourceBasisName = input.Basis
 	var projLifecycle, spaceLifecycle string
+	var docDeletedAt *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT p.lifecycle::text, s.lifecycle::text
+		SELECT p.lifecycle::text, s.lifecycle::text, d.deleted_at
 		FROM documents d
 		JOIN projects p ON p.id = d.project_id
 		JOIN spaces s ON s.id = d.space_id
 		WHERE d.id = $1`, docID,
-	).Scan(&projLifecycle, &spaceLifecycle)
+	).Scan(&projLifecycle, &spaceLifecycle, &docDeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, "SOURCE_NOT_FOUND", "source document not found", nil
 	}
 	if err != nil {
 		return out, "", "", err
+	}
+	if docDeletedAt != nil {
+		return out, "CONTENT_DELETED", "source document is deleted", nil
 	}
 	if projLifecycle == "archived" || spaceLifecycle == "archived" {
 		return out, "ARCHIVED", "project or space is archived", nil
@@ -749,21 +753,40 @@ func loadTranslationSource(ctx context.Context, db aiDB, docID string, input tra
 
 	var srcState string
 	var approvedRev *int
+	var srcDeletedAt *time.Time
 	err = db.QueryRow(ctx, `
-		SELECT locale, editorial_state::text, approved_revision
+		SELECT locale, editorial_state::text, approved_revision, deleted_at
 		FROM document_variants
 		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`, docID, input.SourceLocale,
-	).Scan(&out.locale, &srcState, &approvedRev)
+	).Scan(&out.locale, &srcState, &approvedRev, &srcDeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, "SOURCE_NOT_FOUND", "source locale variant not found", nil
 	}
 	if err != nil {
 		return out, "", "", err
 	}
+	if srcDeletedAt != nil {
+		return out, "CONTENT_DELETED", "source locale variant is deleted", nil
+	}
 	if srcState == "archived" {
 		return out, "ARCHIVED", "source locale variant is archived", nil
+	}
+
+	var targetDeletedAt *time.Time
+	err = db.QueryRow(ctx, `
+		SELECT deleted_at
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1`, docID, input.TargetLocale,
+	).Scan(&targetDeletedAt)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return out, "", "", err
+	}
+	if err == nil && targetDeletedAt != nil {
+		return out, "CONTENT_DELETED", "target locale variant is deleted", nil
 	}
 
 	var rawBody []byte
@@ -835,14 +858,15 @@ func commitTranslationOutcome(
 	}
 
 	var projLifecycle, spaceLifecycle string
+	var docDeletedAt *time.Time
 	err = tx.QueryRow(ctx, `
-		SELECT p.lifecycle::text, s.lifecycle::text
+		SELECT p.lifecycle::text, s.lifecycle::text, d.deleted_at
 		FROM documents d
 		JOIN projects p ON p.id = d.project_id
 		JOIN spaces s ON s.id = d.space_id
 		WHERE d.id = $1
 		FOR UPDATE OF d`, job.targetID,
-	).Scan(&projLifecycle, &spaceLifecycle)
+	).Scan(&projLifecycle, &spaceLifecycle, &docDeletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if err = markAIJobFailedTx(ctx, tx, job.id, "SOURCE_NOT_FOUND", "document no longer exists"); err != nil {
 			return "", "", false, err
@@ -852,6 +876,12 @@ func commitTranslationOutcome(
 	if err != nil {
 		return "", "", false, err
 	}
+	if docDeletedAt != nil {
+		if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "document was deleted during translation"); err != nil {
+			return "", "", false, err
+		}
+		return "CONTENT_DELETED", "document was deleted during translation", false, tx.Commit(ctx)
+	}
 	if projLifecycle == "archived" || spaceLifecycle == "archived" {
 		if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "project or space was archived during translation"); err != nil {
 			return "", "", false, err
@@ -859,15 +889,35 @@ func commitTranslationOutcome(
 		return "ARCHIVED", "project or space was archived during translation", false, tx.Commit(ctx)
 	}
 
-	var existingTargetLocale, existingState string
+	var srcDeletedAt *time.Time
 	err = tx.QueryRow(ctx, `
-		SELECT locale, editorial_state::text
+		SELECT deleted_at
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1
+		FOR UPDATE`, job.targetID, src.locale,
+	).Scan(&srcDeletedAt)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && srcDeletedAt != nil) {
+		if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "source locale variant was deleted during translation"); err != nil {
+			return "", "", false, err
+		}
+		return "CONTENT_DELETED", "source locale variant was deleted during translation", false, tx.Commit(ctx)
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+
+	var existingTargetLocale, existingState string
+	var targetDeletedAt *time.Time
+	err = tx.QueryRow(ctx, `
+		SELECT locale, editorial_state::text, deleted_at
 		FROM document_variants
 		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1
 		FOR UPDATE`, job.targetID, input.TargetLocale,
-	).Scan(&existingTargetLocale, &existingState)
+	).Scan(&existingTargetLocale, &existingState, &targetDeletedAt)
 
 	targetExists := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -876,6 +926,12 @@ func commitTranslationOutcome(
 
 	effectiveTargetLocale := input.TargetLocale
 	if targetExists {
+		if targetDeletedAt != nil {
+			if err = markAIJobFailedTx(ctx, tx, job.id, "CONTENT_DELETED", "target locale variant was deleted during translation"); err != nil {
+				return "", "", false, err
+			}
+			return "CONTENT_DELETED", "target locale variant was deleted during translation", false, tx.Commit(ctx)
+		}
 		if existingState == "archived" {
 			if err = markAIJobFailedTx(ctx, tx, job.id, "ARCHIVED", "target locale variant is archived"); err != nil {
 				return "", "", false, err

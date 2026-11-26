@@ -109,8 +109,10 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 		// never share a key family or a schema.
 		var documents []search.AdminDocument
 		var missing []string
+		var missingVariants []search.ProjectionTarget
 		var faqs []search.AdminFaqDocument
 		var missingFaqs []string
+		var missingFaqVariants []search.FaqTarget
 		var apis []search.AdminAPIDocument
 		var missingApis []string
 
@@ -138,12 +140,17 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 			if err != nil {
 				return err
 			}
-			faqs, missingFaqs, err = search.LoadTargetFaqs(ctx, tx, faqTargets)
+			faqs, missingFaqs, missingFaqVariants, err = search.LoadTargetFaqs(ctx, tx, faqTargets)
 			if err != nil {
 				return err
 			}
 			if len(faqs) > 0 {
 				if err = engine.AddAdminFaqDocuments(ctx, faqs); err != nil {
+					return err
+				}
+			}
+			for _, variant := range missingFaqVariants {
+				if err = engine.DeleteAdminDocument(ctx, search.AdminFaqIndexKeyFormat(envelope.ProjectID, variant.FaqID, variant.Locale)); err != nil {
 					return err
 				}
 			}
@@ -157,7 +164,7 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 			if err != nil {
 				return err
 			}
-			documents, missing, err = search.LoadTargetDocuments(ctx, tx, targets)
+			documents, missing, missingVariants, err = search.LoadTargetDocuments(ctx, tx, targets)
 			if err != nil {
 				return err
 			}
@@ -166,8 +173,11 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 					return err
 				}
 			}
-			// Defensive only: the contract has no document deletion operation, so
-			// a missing truth row means a key family must not linger in the index.
+			for _, variant := range missingVariants {
+				if err = engine.DeleteAdminDocument(ctx, search.IndexKeyFormat(envelope.ProjectID, variant.DocumentID, variant.Locale)); err != nil {
+					return err
+				}
+			}
 			for _, documentID := range missing {
 				if err = engine.DeleteAdminDocumentFamily(ctx, documentID); err != nil {
 					return err
@@ -185,7 +195,7 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 		logger.Info("admin projection updated",
 			"id", event.ID, "kind", envelope.Target.Kind, "operation", envelope.Operation,
 			"project_id", envelope.ProjectID, "documents", len(documents)+len(faqs)+len(apis),
-			"removed", len(missing)+len(missingFaqs)+len(missingApis))
+			"removed", len(missing)+len(missingVariants)+len(missingFaqs)+len(missingFaqVariants)+len(missingApis))
 		return nil
 	}
 }

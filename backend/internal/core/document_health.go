@@ -338,7 +338,7 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
    SELECT revision_no,validation,document FROM api_definition_revisions
    WHERE api_definition_id=d.id ORDER BY revision_no DESC LIMIT 1
  ) r ON true
- WHERE d.id=$1 AND d.project_id=$2`, id, r.project).Scan(&name, &lifecycle, &revision, &validation, &document)
+ WHERE d.id=$1 AND d.project_id=$2 AND d.deleted_at IS NULL`, id, r.project).Scan(&name, &lifecycle, &revision, &validation, &document)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			resolution.reason = coreapi.HealthIssueReasonTargetUnavailable

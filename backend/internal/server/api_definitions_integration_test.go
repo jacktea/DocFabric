@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -322,33 +321,106 @@ components:
 	want(request(0, "getApiDefinition", "GET", detail, "zapiv", "", nil), 200, "")
 	// Archived definitions keep the read-only contract available.
 	want(request(0, "getApiDefinitionContract", "GET", detail+"/revisions/3/contract", "zapiv", "", nil), 200, "")
-	// P6-T003 amendment: physical deletion is available only while no revision
-	// exists. The archived definition above has revisions and stays archive-only.
+	// P2-T088 (ADR-060): Two-stage deletion (Trash -> Purge), preflight,
+	// force:true site unbind, slug reallocation, historical publication preservation,
+	// and Meilisearch admin projection convergence.
 	deletePath := "/api-definitions/" + internalID
-	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "", "", nil), 401, "UNAUTHENTICATED")
-	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapiv", "", nil), 403, "FORBIDDEN")
-	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapig", "", nil), 404, "NOT_FOUND")
-	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapif", "", nil), 404, "NOT_FOUND")
-	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/bad!id", "zapie", "", nil), 422, "VALIDATION_FAILED")
-	want(request(0, "deleteApiDefinition", "DELETE", detail, "zapie", "", nil), 409, "API_DEFINITION_HAS_REVISIONS")
-	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", nil), 204, "")
+	internalCur := request(0, "getApiDefinition", "GET", deletePath, "zapie", "", nil)
+	want(internalCur, 200, "")
+	// Preflight guards & checks.
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "", "", nil), 401, "UNAUTHENTICATED")
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "zapiv", "", nil), 403, "FORBIDDEN")
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "zapig", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "zapif", "", nil), 404, "NOT_FOUND")
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", "/api-definitions/bad!id/delete-preflight", "zapie", "", nil), 422, "VALIDATION_FAILED")
+	preInternal := request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "zapie", "", nil)
+	want(preInternal, 200, "")
+	if preInternal.body["revisionCount"].(float64) != 0 || preInternal.body["referencingDocumentCount"].(float64) != 0 {
+		t.Fatalf("unexpected preflight counts: %s", preInternal.raw)
+	}
+
+	// Delete guards: auth, If-Match, validation.
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "", "", map[string]string{"If-Match": internalCur.etag}), 401, "UNAUTHENTICATED")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapiv", "", map[string]string{"If-Match": internalCur.etag}), 403, "FORBIDDEN")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapig", "", map[string]string{"If-Match": internalCur.etag}), 404, "NOT_FOUND")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapif", "", map[string]string{"If-Match": internalCur.etag}), 404, "NOT_FOUND")
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/bad!id", "zapie", "", map[string]string{"If-Match": internalCur.etag}), 422, "VALIDATION_FAILED")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", nil), 428, "PRECONDITION_REQUIRED")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", map[string]string{"If-Match": "bad"}), 400, "MALFORMED_REQUEST")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", map[string]string{"If-Match": `"stale"`}), 412, "RESOURCE_CONFLICT")
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", `{"force":"yes"}`, map[string]string{"If-Match": internalCur.etag}), 422, "VALIDATION_FAILED")
+
+	// Stage 1: Move internalID to trash (with ETag), releasing slug immediately.
+	delInternal := request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", map[string]string{"If-Match": internalCur.etag})
+	want(delInternal, 200, "")
 	want(request(0, "getApiDefinition", "GET", deletePath, "zapiv", "", nil), 404, "NOT_FOUND")
-	// The retry is safe: the identity is gone and no state changes.
-	want(request(1, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", nil), 404, "NOT_FOUND")
-	// Deletion releases the slug, so the same slug can be created again.
+	want(request(0, "getApiDefinitionDeletePreflight", "GET", deletePath+"/delete-preflight", "zapie", "", nil), 404, "NOT_FOUND")
+
+	// Active list excludes trashed API; trash list exposes it with ETag.
+	trashViewer := request(0, "listProjectApiDefinitionTrash", "GET", base+"/trash", "zapiv", "", nil)
+	want(trashViewer, 200, "")
+	trash1 := request(0, "listProjectApiDefinitionTrash", "GET", base+"/trash", "zapie", "", nil)
+	want(trash1, 200, "")
+	var internalTrashedETag string
+	for _, entry := range trash1.body["items"].([]any) {
+		m := entry.(map[string]any)
+		if m["apiDefinitionId"] == internalID {
+			internalTrashedETag = m["etag"].(string)
+		}
+	}
+	if internalTrashedETag == "" {
+		t.Fatalf("expected %s in trash: %s", internalID, trash1.raw)
+	}
+	want(request(0, "deleteApiDefinition", "DELETE", deletePath, "zapie", "", map[string]string{"If-Match": internalTrashedETag}), 409, "ALREADY_IN_TRASH")
+
+	// Slug is immediately reusable; restoring after slug collision reallocates slug!
 	recreated := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-internal-api"), key())
 	want(recreated, 201, "")
 	recreatedID := recreated.body["apiDefinitionId"].(string)
-	// A zero-revision definition remains deletable after archiving.
-	want(request(0, "archiveApiDefinition", "POST", "/api-definitions/"+recreatedID+"/archive", "zapie", "", key()), 200, "")
-	if n := scalar("SELECT count(*)::text FROM api_definition_requests WHERE project_id='zapip' AND scope=$1", recreatedID); n != "1" {
-		t.Fatalf("archive replay record missing before delete: %s", n)
+
+	// Active API restore fails 409 NOT_IN_TRASH.
+	want(request(0, "restoreApiDefinition", "POST", "/api-definitions/"+recreatedID+"/restore", "zapie", "", map[string]string{"If-Match": recreated.etag}), 409, "NOT_IN_TRASH")
+	// Trashed API restore succeeds and reallocates slug.
+	restoredInternal := request(0, "restoreApiDefinition", "POST", deletePath+"/restore", "zapie", "", map[string]string{"If-Match": internalTrashedETag})
+	want(restoredInternal, 200, "")
+	if restoredInternal.body["slugReallocated"] != true || restoredInternal.body["slug"] == "airplm-internal-api" {
+		t.Fatalf("expected slugReallocated=true and new slug, got %s", restoredInternal.raw)
 	}
-	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+recreatedID, "zapie", "", nil), 204, "")
-	if n := scalar("SELECT count(*)::text FROM api_definition_requests WHERE project_id='zapip' AND scope=$1", recreatedID); n != "0" {
-		t.Fatalf("delete left replay records behind: %s", n)
+	getRestoredInternal := request(0, "getApiDefinition", "GET", deletePath, "zapie", "", nil)
+	want(getRestoredInternal, 200, "")
+	if restoredInternal.etag != getRestoredInternal.etag {
+		t.Fatalf("restore ETag %s != GET ETag %s", restoredInternal.etag, getRestoredInternal.etag)
 	}
-	// Concurrent deletes serialize on the definition row: one 204, one 404.
+
+	// Active API purge fails 409 NOT_IN_TRASH.
+	want(request(0, "purgeApiDefinition", "DELETE", "/api-definitions/"+recreatedID+"/purge", "zapie", `{"confirm":true}`, map[string]string{"If-Match": recreated.etag}), 409, "NOT_IN_TRASH")
+
+	// Trash & purge recreatedID with an imported revision.
+	exec(`INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,openapi_version,source_format,document,byte_size,sha256,stats,validation,imported_by) VALUES
+ ($1,1,'4.0.0','3.1.0','yaml',$2,length($2),repeat('e',64),'{"operations":2,"tags":1,"schemas":2}','{"state":"valid","errorCount":0,"warningCount":0,"suggestionCount":0,"diagnostics":[]}','zapie')`, recreatedID, contractDocument)
+	recCur := request(0, "getApiDefinition", "GET", "/api-definitions/"+recreatedID, "zapie", "", nil)
+	want(recCur, 200, "")
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+recreatedID, "zapie", "", map[string]string{"If-Match": recCur.etag}), 200, "")
+	trash2 := request(0, "listProjectApiDefinitionTrash", "GET", base+"/trash", "zapie", "", nil)
+	want(trash2, 200, "")
+	var recTrashedETag string
+	for _, entry := range trash2.body["items"].([]any) {
+		m := entry.(map[string]any)
+		if m["apiDefinitionId"] == recreatedID {
+			recTrashedETag = m["etag"].(string)
+		}
+	}
+	if recTrashedETag == "" {
+		t.Fatalf("expected %s in trash: %s", recreatedID, trash2.raw)
+	}
+	want(request(0, "purgeApiDefinition", "DELETE", "/api-definitions/"+recreatedID+"/purge", "zapie", `{"confirm":false}`, map[string]string{"If-Match": recTrashedETag}), 422, "VALIDATION_FAILED")
+	want(request(0, "purgeApiDefinition", "DELETE", "/api-definitions/"+recreatedID+"/purge", "zapie", `{"confirm":true}`, map[string]string{"If-Match": recTrashedETag}), 204, "")
+	if scalar("SELECT count(*)::text FROM api_definitions WHERE id=$1", recreatedID) != "0" ||
+		scalar("SELECT count(*)::text FROM api_definition_revisions WHERE api_definition_id=$1", recreatedID) != "0" {
+		t.Fatal("purged API definition or revisions lingered")
+	}
+
+	// Concurrent delete race yields one 200 and one 412/409.
 	race := request(0, "createApiDefinition", "POST", base, "zapie", createInput("airplm-race"), key())
 	want(race, 201, "")
 	raceID := race.body["apiDefinitionId"].(string)
@@ -358,6 +430,7 @@ components:
 			return 0, e
 		}
 		req.Header.Set("Authorization", "Bearer "+tokens["zapie"])
+		req.Header.Set("If-Match", race.etag)
 		res, e := client.Do(req)
 		if e != nil {
 			return 0, e
@@ -379,29 +452,47 @@ components:
 	if failures[0] != nil || failures[1] != nil {
 		t.Fatalf("concurrent deletes failed: %v %v", failures[0], failures[1])
 	}
-	sort.Ints(statuses)
-	if statuses[0] != 204 || statuses[1] != 404 {
-		t.Fatalf("concurrent deletes must yield 204 and 404: %v", statuses)
+	if !((statuses[0] == 200 && (statuses[1] == 412 || statuses[1] == 409)) ||
+		(statuses[1] == 200 && (statuses[0] == 412 || statuses[0] == 409))) {
+		t.Fatalf("concurrent deletes must yield 200 and 412/409: %v", statuses)
 	}
-	// Archived Project freezes writes but keeps reads available.
+
+	// Trash archived API definition with revisions (`id`), then empty project API trash!
+	archCur := request(0, "getApiDefinition", "GET", detail, "zapia", "", nil)
+	want(archCur, 200, "")
+	want(request(0, "deleteApiDefinition", "DELETE", detail, "zapia", "", map[string]string{"If-Match": archCur.etag}), 200, "")
+	want(request(0, "emptyProjectApiDefinitionTrash", "POST", base+"/trash/empty", "zapiv", `{"confirm":true}`, nil), 403, "FORBIDDEN")
+	want(request(0, "emptyProjectApiDefinitionTrash", "POST", base+"/trash/empty", "zapie", `{"confirm":false}`, nil), 422, "VALIDATION_FAILED")
+	emptied := request(0, "emptyProjectApiDefinitionTrash", "POST", base+"/trash/empty", "zapia", `{"confirm":true}`, nil)
+	want(emptied, 200, "")
+	if emptied.body["purgedCount"].(float64) < 2 {
+		t.Fatalf("expected at least 2 purged API definitions, got %s", emptied.raw)
+	}
+	trashAfterEmpty := request(0, "listProjectApiDefinitionTrash", "GET", base+"/trash", "zapia", "", nil)
+	want(trashAfterEmpty, 200, "")
+	if len(trashAfterEmpty.body["items"].([]any)) != 0 {
+		t.Fatalf("expected empty API trash, got %s", trashAfterEmpty.raw)
+	}
+
+	// Archived Project freezes writes (including trash/restore/purge/empty) while keeping reads available.
 	frozen := request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("frozen-api"), key())
 	want(frozen, 201, "")
+	frozenID := frozen.body["apiDefinitionId"].(string)
 	exec("UPDATE projects SET lifecycle='archived' WHERE id='zapip2'")
 	want(request(0, "createApiDefinition", "POST", "/projects/zapip2/api-definitions", "zapia", createInput("new-api"), key()), 409, "ARCHIVED")
-	frozenID := frozen.body["apiDefinitionId"].(string)
 	want(request(0, "updateApiDefinition", "PATCH", "/api-definitions/"+frozenID, "zapia", jsonOf(map[string]any{"name": "Frozen"}), map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
 	want(request(0, "archiveApiDefinition", "POST", "/api-definitions/"+frozenID+"/archive", "zapia", "", key()), 409, "ARCHIVED")
-	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+frozenID, "zapia", "", nil), 409, "ARCHIVED")
+	want(request(0, "deleteApiDefinition", "DELETE", "/api-definitions/"+frozenID, "zapia", "", map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
+	want(request(0, "restoreApiDefinition", "POST", "/api-definitions/"+frozenID+"/restore", "zapia", "", map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
+	want(request(0, "purgeApiDefinition", "DELETE", "/api-definitions/"+frozenID+"/purge", "zapia", `{"confirm":true}`, map[string]string{"If-Match": frozen.etag}), 409, "ARCHIVED")
+	want(request(0, "emptyProjectApiDefinitionTrash", "POST", "/projects/zapip2/api-definitions/trash/empty", "zapia", `{"confirm":true}`, nil), 409, "ARCHIVED")
 	want(request(0, "getApiDefinition", "GET", "/api-definitions/"+frozenID, "zapia", "", nil), 200, "")
-	// Definition lifecycle writes emit Core Events with the exact operation and
-	// target kind; revisions deliberately have no event source yet.
-	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE event_type='core.change.v1' AND payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-create'"); n == "0" {
-		t.Fatal("definition create emitted no api_definition event")
-	}
-	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-archive'"); n == "0" {
-		t.Fatal("definition archive emitted no api_definition event")
-	}
-	if n := scalar("SELECT count(*)::text FROM outbox_events WHERE payload->'target'->>'kind'='api_definition' AND payload->>'operation'='api-definition-delete'"); n == "0" {
-		t.Fatal("definition delete emitted no api_definition event")
+	want(request(0, "listProjectApiDefinitionTrash", "GET", "/projects/zapip2/api-definitions/trash", "zapia", "", nil), 200, "")
+
+	// Definition lifecycle writes emit Core Events with the exact operation and target kind.
+	for _, opName := range []string{"api-definition-create", "api-definition-archive", "api-definition-delete", "api-definition-restore", "api-definition-purge"} {
+		if n := scalar("SELECT count(*)::text FROM outbox_events WHERE event_type='core.change.v1' AND payload->'target'->>'kind'='api_definition' AND payload->>'operation'=$1", opName); n == "0" {
+			t.Fatalf("missing api_definition event for operation %s", opName)
+		}
 	}
 }

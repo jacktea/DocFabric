@@ -150,7 +150,7 @@ try {
       'session',(SELECT to_jsonb(s) FROM auth_sessions s WHERE id='legacy-organization-session'),
       'project',(SELECT to_jsonb(p)-'default_product_version_id' FROM projects p WHERE id='legacy-permission-project'),
       'space',(SELECT to_jsonb(s) FROM spaces s WHERE id='legacy-permission-space'),
-      'document',(SELECT to_jsonb(d)-'slug' FROM documents d WHERE id='legacy-permission-document')
+      'document',(SELECT to_jsonb(d)-'slug'-'deleted_at'-'deleted_by'-'deleted_from_parent_node_id' FROM documents d WHERE id='legacy-permission-document')
     );`);
   const historicalOrganization = legacyOrganizationState();
   query(migrationSQL(migrations));
@@ -286,7 +286,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation)Integration",
+      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -560,7 +560,7 @@ try {
   assert.deepEqual(
     [...coveredOperations].sort(),
     formalOperations.sort(),
-    "missing live HTTP operation coverage",
+    `missing live HTTP operation coverage (missing: ${JSON.stringify(formalOperations.filter((op) => !coveredOperations.has(op)))})`,
   );
   console.log(
     `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
@@ -660,7 +660,28 @@ try {
   );
   assert.equal(
     query(
-      `SELECT count(*) FROM outbox_events e LEFT JOIN document_revisions r ON r.document_id=e.aggregate_id AND r.locale=e.payload->'target'->>'locale' AND r.revision_no=(e.payload->'versions'->>'revision')::bigint WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='document_revision' AND (r.document_id IS NULL OR r.source_working_copy_version<>e.payload->'versions'->>'sourceWorkingCopyVersion')`,
+      `SELECT count(*) FROM outbox_events e
+ LEFT JOIN document_revisions r ON r.document_id=e.aggregate_id AND r.locale=e.payload->'target'->>'locale' AND r.revision_no=(e.payload->'versions'->>'revision')::bigint
+ WHERE e.event_type='core.change.v1'
+   AND e.payload->'target'->>'kind'='document_revision'
+   AND (
+     (e.payload->>'change' = 'deleted' AND e.payload->>'operation' NOT IN ('document-purge','document-variant-purge'))
+     OR (
+       e.payload->>'change' <> 'deleted'
+       AND (r.document_id IS NULL OR r.source_working_copy_version<>e.payload->'versions'->>'sourceWorkingCopyVersion')
+       AND NOT EXISTS (
+         SELECT 1 FROM outbox_events d
+         WHERE d.event_type='core.change.v1'
+           AND d.project_id=e.project_id
+           AND d.aggregate_id=e.aggregate_id
+           AND d.payload->'target'->>'kind'='document_revision'
+           AND d.payload->>'change'='deleted'
+           AND d.payload->'target'->>'locale'=e.payload->'target'->>'locale'
+           AND (d.payload->'versions'->>'revision')::bigint=(e.payload->'versions'->>'revision')::bigint
+           AND d.payload->>'operation' IN ('document-purge','document-variant-purge')
+       )
+     )
+   )`,
     ),
     "0",
   );
@@ -690,9 +711,15 @@ try {
       false,
     ],
   ]) {
+    const extraGuard =
+      kind === "asset_version"
+        ? "AND NOT EXISTS (SELECT 1 FROM asset_cleanup_objects o JOIN asset_cleanup_jobs j ON j.id=o.job_id WHERE j.project_id=e.project_id AND o.asset_id=e.aggregate_id AND o.version=(e.payload->'versions'->>'assetVersion')::bigint)"
+        : kind === "api_definition_revision"
+          ? `AND NOT (e.payload->>'change'='deleted' AND e.payload->>'operation'='api-definition-purge') AND NOT EXISTS (SELECT 1 FROM outbox_events d WHERE d.event_type='core.change.v1' AND d.project_id=e.project_id AND d.aggregate_id=e.aggregate_id AND d.payload->'target'->>'kind'='api_definition_revision' AND d.payload->>'change'='deleted' AND d.payload->>'operation'='api-definition-purge' AND (d.payload->'versions'->>'revision')::bigint=(e.payload->'versions'->>'revision')::bigint)`
+          : "";
     assert.equal(
       query(
-        `SELECT count(*) FROM outbox_events e LEFT JOIN ${table} r ON r.${idColumn}=e.aggregate_id AND r.${versionColumn}=(e.payload->'versions'->>'${versionField}')::bigint ${locale ? "AND r.locale=e.payload->'target'->>'locale'" : ""} WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='${kind}' AND r.${idColumn} IS NULL ${kind === "asset_version" ? "AND NOT EXISTS (SELECT 1 FROM asset_cleanup_objects o JOIN asset_cleanup_jobs j ON j.id=o.job_id WHERE j.project_id=e.project_id AND o.asset_id=e.aggregate_id AND o.version=(e.payload->'versions'->>'assetVersion')::bigint)" : ""}`,
+        `SELECT count(*) FROM outbox_events e LEFT JOIN ${table} r ON r.${idColumn}=e.aggregate_id AND r.${versionColumn}=(e.payload->'versions'->>'${versionField}')::bigint ${locale ? "AND r.locale=e.payload->'target'->>'locale'" : ""} WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='${kind}' AND r.${idColumn} IS NULL ${extraGuard}`,
       ),
       "0",
     );

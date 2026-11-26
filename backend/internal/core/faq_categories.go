@@ -260,6 +260,9 @@ func (s *projectSession) createFaqCategory(p coreapi.Project) (*projectResponse,
 	}
 	replay, key, fingerprint, err := s.faqReplay(p.ProjectId, "faq-category-create")
 	if replay != nil {
+		if replay.status != 201 {
+			return replay, nil
+		}
 		var old coreapi.FaqCategory
 		payload, _ := json.Marshal(replay.body)
 		if err = json.Unmarshal(payload, &old); err != nil {
@@ -387,7 +390,7 @@ func (s *projectSession) archiveFaqCategory(p coreapi.Project, row faqCategoryRo
 }
 
 func (s *projectSession) faqCategoryAssignments(faqID, project, role string, lock bool) (coreapi.FaqCategoryAssignments, string, error) {
-	query := "SELECT organization_version FROM faqs WHERE id=$1"
+	query := "SELECT organization_version FROM faqs WHERE id=$1 AND deleted_at IS NULL"
 	if lock {
 		query += " FOR UPDATE"
 	}
@@ -425,7 +428,7 @@ func (s *projectSession) faqCategoryAssignmentsOperation(faqID string, op string
 		return invalid("/faqId"), nil
 	}
 	var project string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1", faqID).Scan(&project)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM faqs WHERE id=$1 AND deleted_at IS NULL", faqID).Scan(&project)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -446,7 +449,7 @@ func (s *projectSession) faqCategoryAssignmentsOperation(faqID string, op string
 	}
 	if write {
 		var activeLocales int
-		if err = s.tx.QueryRow(s.ctx, "SELECT count(*) FROM faq_variants WHERE faq_id=$1 AND editorial_state<>'archived'", faqID).Scan(&activeLocales); err != nil {
+		if err = s.tx.QueryRow(s.ctx, "SELECT count(*) FROM faq_variants WHERE faq_id=$1 AND editorial_state<>'archived' AND deleted_at IS NULL", faqID).Scan(&activeLocales); err != nil {
 			return nil, err
 		}
 		if activeLocales == 0 {

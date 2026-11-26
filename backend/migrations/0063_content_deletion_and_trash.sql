@@ -542,3 +542,59 @@ DROP TRIGGER asset_references ON public.faq_revisions;
 CREATE TRIGGER asset_references
   AFTER INSERT OR DELETE ON public.faq_revisions
   FOR EACH ROW EXECUTE FUNCTION core_track_asset_references('answer','faqs','faq_id','faq_id,locale,revision_no');
+
+-- 8. Allow Core outbox capture on AFTER DELETE FROM faqs by resolving project_id
+-- from source JSONB before falling back to querying public.faqs (which is empty
+-- during AFTER DELETE).
+CREATE OR REPLACE FUNCTION core_capture_faq_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  actor text := nullif(current_setting('docfabric.actor_id',true),'');
+  operation_name text := nullif(current_setting('docfabric.operation',true),'');
+  mutation text := nullif(current_setting('docfabric.mutation_id',true),'');
+  source jsonb;
+  project_key text;
+  target_key text;
+  kind text := TG_ARGV[0];
+  target jsonb;
+  versions jsonb := '{}'::jsonb;
+  envelope jsonb;
+  event_key text := gen_random_uuid()::text;
+  happened timestamptz := clock_timestamp();
+  change_name text := CASE TG_OP WHEN 'INSERT' THEN 'created' WHEN 'UPDATE' THEN 'updated' ELSE 'deleted' END;
+/* Core trigger body */ BEGIN
+  IF actor IS NULL AND operation_name IS NULL AND mutation IS NULL THEN RETURN NULL; END IF;
+  IF actor IS NULL OR operation_name IS NULL OR mutation IS NULL THEN
+    RAISE EXCEPTION 'incomplete Core change context';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW IS NOT DISTINCT FROM OLD THEN RETURN NULL; END IF;
+  source := CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
+  target_key := coalesce(source->>'faq_id',source->>'id');
+  project_key := nullif(source->>'project_id', '');
+  IF project_key IS NULL THEN
+    SELECT project_id INTO project_key FROM faqs WHERE id=target_key;
+  END IF;
+  IF project_key IS NULL OR target_key IS NULL THEN RAISE EXCEPTION 'missing Core change identity'; END IF;
+  target := jsonb_build_object('kind',kind,'id',target_key);
+  IF source ? 'locale' THEN target := target || jsonb_build_object('locale',source->'locale'); END IF;
+  IF source ? 'user_id' THEN target := target || jsonb_build_object('subjectId',source->'user_id'); END IF;
+  IF kind = 'collection_membership' THEN target := target || jsonb_build_object('relatedId',source->'collection_id'); END IF;
+  IF kind = 'faq_editorial_decision' THEN target := target || jsonb_build_object('relatedId',source->'id'); END IF;
+  IF source ? 'metadata_version' THEN versions := versions || jsonb_build_object('metadataVersion',source->'metadata_version'); END IF;
+  IF source ? 'editorial_version' THEN versions := versions || jsonb_build_object('editorialVersion',source->'editorial_version'); END IF;
+  IF source ? 'approved_revision' THEN versions := versions || jsonb_build_object('approvedRevision',source->'approved_revision'); END IF;
+  IF source ? 'review_revision' THEN versions := versions || jsonb_build_object('reviewRevision',source->'review_revision'); END IF;
+  IF source ? 'revision_no' THEN versions := versions || jsonb_build_object('revision',source->'revision_no'); END IF;
+  IF source ? 'sequence_no' THEN versions := versions || jsonb_build_object('sequence',source->'sequence_no'); END IF;
+  IF source ? 'source_working_copy_version' THEN versions := versions || jsonb_build_object('sourceWorkingCopyVersion',source->'source_working_copy_version'); END IF;
+  IF kind = 'faq_working_copy' THEN versions := versions || jsonb_build_object('workingCopyVersion',source->'version'); END IF;
+  IF kind = 'asset_version' THEN versions := versions || jsonb_build_object('assetVersion',source->'version'); END IF;
+  envelope := jsonb_build_object('id',event_key,'eventType','core.change.v1','schemaVersion',1,
+    'projectId',project_key,'actorId',actor,'mutationId',mutation,'operation',operation_name,
+    'occurredAt',to_char(happened AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+    'change',change_name,'target',target,'versions',versions);
+  INSERT INTO outbox_events(id,project_id,event_type,aggregate_id,payload,occurred_at)
+    VALUES(event_key,project_key,'core.change.v1',target_key,envelope,happened);
+  INSERT INTO core_change_audit(event_id,project_id,actor_id,operation,mutation_id,occurred_at)
+    VALUES(event_key,project_key,actor,operation_name,mutation,happened);
+  RETURN NULL;
+END $$;
