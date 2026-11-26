@@ -277,7 +277,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-25 P9-E02～P9-E04 Phase 9 AI 能力（先写作翻译、后知识问答）
 
-`P9-T001`～`P9-T010` 于 2026-11-25 立项登记（保留 `P9-E01` 实时协同 Yjs 为 `Deferred`）。按「先交付底座与 AI 写作/整篇变体翻译（`P9-E02` + `P9-E03`，`P9-T006` 为作者侧零 Embedding 独立里程碑验收），后交付双端 Chunk 向量投影与 RAG 知识问答（`P9-E04`，`P9-T010` 全栈联合验收）」顺序推进；当前 `P9-T001` 已 `Done`，`P9-T002` 为 `Ready`（[交接](handoffs/P9-T002-next-session.md)），`P9-T003`～`P9-T010` 为 `Planned`，待逐项授权开工。[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [Spec](../design/ai-capabilities-spec.md) · [实施计划](../plans/ai-capabilities-plan.md) · [首项交接](handoffs/P9-T001-next-session.md)
+`P9-T001`～`P9-T010` 于 2026-11-25 立项登记（保留 `P9-E01` 实时协同 Yjs 为 `Deferred`）。阶段 A（`P9-T001`～`P9-T006`）均已 `Done` / `self_review_passed`。2026-11-26 经用户确认，阶段 B（`P9-E04`：`P9-T007`～`P9-T010`）推后至 `P2-E20` 完成并合并回 `codex/phase-9-ai` 之后启动，迁移号顺延至 `0064`、OpenAPI 顺延至 `0.85.0`。[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [Spec](../design/ai-capabilities-spec.md) · [实施计划](../plans/ai-capabilities-plan.md) · [P9-T007 交接](handoffs/P9-T007-next-session.md)
 
 | Issue | Depends on |
 | --- | --- |
@@ -287,7 +287,19 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P9-T004](phase-9/P9-T004.md) | P9-T002 |
 | [P9-T005](phase-9/P9-T005.md) | P9-T003, P9-T004 |
 | [P9-T006](phase-9/P9-T006.md) | P9-T005 |
-| [P9-T007](phase-9/P9-T007.md) | P9-T002, P9-T006 |
-| [P9-T008](phase-9/P9-T008.md) | P9-T003, P9-T007 |
+| [P9-T007](phase-9/P9-T007.md) | P9-T002（Done）, P9-T006（Done）, P2-T090（推后至 P2-E20 合并回 `codex/phase-9-ai` 后启动） |
+| [P9-T008](phase-9/P9-T008.md) | P9-T003（Done）, P9-T007 |
 | [P9-T009](phase-9/P9-T009.md) | P9-T008 |
-| [P9-T010](phase-9/P9-T010.md) | P9-T006, P9-T009 |
+| [P9-T010](phase-9/P9-T010.md) | P9-T006（Done）, P9-T009 |
+
+## 2026-11-26 P2-E20 内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑
+
+`P2-T086`～`P2-T090` 于 2026-11-26 立项登记，按 [ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md) 为 Document（含单语种）、FAQ（含单语种）与 API 文档建立统一两级删除与回收站、文档子节点 `promote`/`cascade` 与活跃站点 `force:true` 同事务原子解绑（OpenAPI `0.84.0` / 迁移 `0063`）。优先于 `P9-E04` 在基于 `codex/phase-9-ai` 新建的 `codex/content-deletion-trash` 分支实施，全部完成后在 `P2-T090` 合并回 `codex/phase-9-ai`。首项 `P2-T086` 为 `Ready`（[交接](handoffs/P2-T086-next-session.md)），其余 `Planned` 待逐项授权。[Spec](../design/content-deletion-and-trash-spec.md) · [实施计划](../plans/content-deletion-and-trash-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T086](phase-2/P2-T086.md) | P2-T085（Done）, P9-T006（Done） |
+| [P2-T087](phase-2/P2-T087.md) | P2-T086 |
+| [P2-T088](phase-2/P2-T088.md) | P2-T086 |
+| [P2-T089](phase-2/P2-T089.md) | P2-T087, P2-T088 |
+| [P2-T090](phase-2/P2-T090.md) | P2-T087, P2-T088, P2-T089 |

@@ -1,6 +1,8 @@
-# P9-T007 下一会话交接文档 — 双端 Chunk 向量投影契约（Meilisearch v1.55）、迁移 0063 与 Worker 投递
+# P9-T007 下一会话交接文档 — 双端 Chunk 向量投影契约（Meilisearch v1.55）、迁移 0064 与 Worker 投递
 
-- 生成时间：2026-11-25
+> **2026-11-26 排期顺延提示**：经用户确认，批次 [`P2-E20`](../../plans/content-deletion-and-trash-plan.md)（内容两级删除与回收站，`P2-T086`～`P2-T090`）优先实施并占用迁移 `0063` 与 OpenAPI `0.84.0`。本任务 **`P9-T007` 推后至 `P2-E20` 完成并合并回 `codex/phase-9-ai` 之后启动**，届时请将下文中原预占的 `0063_ai_embedding_chunks.sql` 顺延为 **`0064_ai_embedding_chunks.sql`**，且 Chunk 分块与重建查询须过滤 `deleted_at IS NULL` 的未删除实体与语种。
+
+- 生成时间：2026-11-25（2026-11-26 追加顺延备注）
 - 前置完成任务：**P9-T006**（`Done` / `self_review_passed`，分支 `codex/phase-9-ai`，见 [P9-T006](../phase-9/P9-T006.md) 与 [证据](../evidence/P9-T006.md)）
 - 阶段 A（`P9-E02` + `P9-E03`）已于 `P9-T006` 里程碑收口：仅配置 Chat、零 Embedding 下作者侧 AI 写作/结构化生成/整篇变体翻译真实栈联合验收 20/20 PASS，连续两轮可复现。
 - 下一任务 **P9-T007** 维持 `Planned`（需用户授权转入 `In Progress` 后启动）。
