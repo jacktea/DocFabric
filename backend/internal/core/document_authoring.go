@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -237,7 +238,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 		return invalid("/documentId"), nil
 	}
 	var projectID string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", docID).Scan(&projectID)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", docID).Scan(&projectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -390,7 +391,7 @@ func (s *projectSession) duplicateDocument(docID string) (*projectResponse, erro
 	rows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.title,w.audience,w.body
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1
+ WHERE v.document_id=$1 AND v.deleted_at IS NULL
  ORDER BY v.locale COLLATE "C" ASC`, docID)
 	if err != nil {
 		return nil, err
@@ -633,7 +634,7 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		return invalid("/documentId"), nil
 	}
 	var projectID string
-	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", docID).Scan(&projectID)
+	err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", docID).Scan(&projectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -720,12 +721,18 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		}
 	}
 
-	var exists bool
-	if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM document_variants WHERE document_id=$1 AND lower(locale)=lower($2))", docID, targetLocale).Scan(&exists); err != nil {
+	var existingLocale string
+	var existingDeletedAt *time.Time
+	err = s.tx.QueryRow(s.ctx, `SELECT locale,deleted_at FROM document_variants
+ WHERE document_id=$1 AND (locale=$2 OR lower(locale)=lower($2))
+ ORDER BY (locale=$2) DESC, locale COLLATE "C" ASC LIMIT 1 FOR UPDATE`, docID, targetLocale).Scan(&existingLocale, &existingDeletedAt)
+	if err == nil {
+		if existingDeletedAt == nil {
+			return problem("VARIANT_ALREADY_EXISTS"), nil
+		}
+		targetLocale = existingLocale
+	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
-	}
-	if exists {
-		return problem("VARIANT_ALREADY_EXISTS"), nil
 	}
 
 	var title, audience string
@@ -735,7 +742,7 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		var srcLocale string
 		var approvedRev *int
 		err = s.tx.QueryRow(s.ctx, `SELECT locale,approved_revision FROM document_variants
- WHERE document_id=$1 AND (locale=$2 OR lower(locale)=lower($2))
+ WHERE document_id=$1 AND deleted_at IS NULL AND (locale=$2 OR lower(locale)=lower($2))
  ORDER BY (locale=$2) DESC, locale COLLATE "C" ASC LIMIT 1`, docID, *copyFromLocale).Scan(&srcLocale, &approvedRev)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return invalid("/copyFromLocale"), nil
@@ -835,13 +842,28 @@ func (s *projectSession) createDocumentVariant(docID string) (*projectResponse, 
 		s.principal, docID, key); err != nil {
 		return nil, err
 	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
-		return nil, err
-	}
 	bodyJSON, _ := json.Marshal(docBody)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+	if existingDeletedAt != nil {
+		if _, err = s.tx.Exec(s.ctx, `UPDATE document_variants
+ SET deleted_at=NULL,deleted_by=NULL,editorial_state='draft',review_revision=NULL,approved_revision=NULL
+ WHERE document_id=$1 AND locale=$2`, docID, targetLocale); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
+ VALUES($1,$2,$3,$4,$5,$6)
+ ON CONFLICT (document_id,locale) DO UPDATE
+ SET version=excluded.version,title=excluded.title,audience=excluded.audience,body=excluded.body,updated_at=clock_timestamp()`,
+			docID, targetLocale, randomSecretToken(), title, audience, bodyJSON); err != nil {
+			return nil, err
+		}
+	} else {
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, docID, targetLocale); err != nil {
+			return nil, err
+		}
+		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,body)
  VALUES($1,$2,$3,$4,$5,$6)`, docID, targetLocale, randomSecretToken(), title, audience, bodyJSON); err != nil {
-		return nil, err
+			return nil, err
+		}
 	}
 	newMetaVersion := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1", docID, newMetaVersion); err != nil {

@@ -127,14 +127,17 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		}
 		var rows pgx.Rows
 		if e.Kind == "space" {
-			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
+			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1 AND deleted_at IS NULL", space)
 		} else {
 			rootNode, _ := e.RootNodeId.Get()
 			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
   SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
   UNION ALL
   SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
-) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
+) SELECT DISTINCT sub.document_id
+FROM sub
+JOIN documents d ON d.id=sub.document_id
+WHERE sub.document_id IS NOT NULL AND d.deleted_at IS NULL`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -195,7 +198,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	variants := map[string]map[string]docVariant{}
 	approved := map[string]map[string]approvedRevision{}
 	if len(ids) > 0 {
-		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id,slug FROM documents WHERE id = ANY($1)", ids)
+		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id,slug FROM documents WHERE id = ANY($1) AND deleted_at IS NULL", ids)
 		if e != nil {
 			return nil, e
 		}
@@ -214,7 +217,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			return nil, e
 		}
 		rows.Close()
-		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1)", ids)
+		rows, e = s.tx.Query(s.ctx, "SELECT document_id,locale,editorial_state,approved_revision FROM document_variants WHERE document_id = ANY($1) AND deleted_at IS NULL", ids)
 		if e != nil {
 			return nil, e
 		}
@@ -242,7 +245,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		rows.Close()
 		rows, e = s.tx.Query(s.ctx, `SELECT dr.document_id,dr.locale,dr.title,dr.audience FROM document_revisions dr
 		JOIN document_variants dv ON dv.document_id=dr.document_id AND dv.locale=dr.locale AND dv.approved_revision=dr.revision_no
-		WHERE dr.document_id = ANY($1)`, ids)
+		WHERE dr.document_id = ANY($1) AND dv.deleted_at IS NULL`, ids)
 		if e != nil {
 			return nil, e
 		}

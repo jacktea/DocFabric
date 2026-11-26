@@ -39,7 +39,7 @@ func (s *projectSession) validateInlineDocumentTargets(project string, body any,
 		if seen[link.DocumentID] {
 			continue
 		}
-		row, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3", link.DocumentID, s.principal, project))
+		row, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL", link.DocumentID, s.principal, project))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return invalid(pointer), nil
 		}

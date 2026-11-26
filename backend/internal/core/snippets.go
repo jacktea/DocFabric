@@ -544,7 +544,7 @@ func (s *projectSession) validateSnippetRefs(project, locale string, body any) (
 }
 func (s *projectSession) validateConsumerSnippetRefs(document, locale string, body any) (*projectResponse, error) {
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", document).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", document).Scan(&project); err != nil {
 		return nil, err
 	}
 	if reject, err := s.validateInlineDocumentTargets(project, body, "/body"); reject != nil || err != nil {
@@ -566,7 +566,7 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 	}
 	// Collect identities first, close the cursor, then apply the full policy before
 	// reading any bodies. No hidden titles, counts or locations enter the result.
-	rows, err := s.tx.Query(s.ctx, `SELECT id FROM documents WHERE project_id=$1 ORDER BY id COLLATE "C"`, n.ProjectId)
+	rows, err := s.tx.Query(s.ctx, `SELECT id FROM documents WHERE project_id=$1 AND deleted_at IS NULL ORDER BY id COLLATE "C"`, n.ProjectId)
 	if err != nil {
 		return nil, err
 	}
@@ -593,7 +593,7 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 		if deny != nil {
 			continue
 		}
-		bodies, e := s.tx.Query(s.ctx, `SELECT locale,'working_copy'::text,NULL::bigint,title,body FROM document_working_copies WHERE document_id=$1 UNION ALL SELECT locale,'revision'::text,revision_no,title,body FROM document_revisions WHERE document_id=$1`, id)
+		bodies, e := s.tx.Query(s.ctx, `SELECT w.locale,'working_copy'::text,NULL::bigint,w.title,w.body FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND v.deleted_at IS NULL UNION ALL SELECT r.locale,'revision'::text,r.revision_no,r.title,r.body FROM document_revisions r JOIN document_variants v USING(document_id,locale) WHERE r.document_id=$1 AND v.deleted_at IS NULL`, id)
 		if e != nil {
 			return nil, e
 		}

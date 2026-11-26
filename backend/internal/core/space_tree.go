@@ -542,7 +542,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 		return nil, nil, err
 	}
 
-	drows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.space_id=$1 ORDER BY d.id COLLATE "C"`, spaceID, s.principal)
+	drows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.space_id=$1 AND d.deleted_at IS NULL ORDER BY d.id COLLATE "C"`, spaceID, s.principal)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -575,7 +575,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  JOIN documents d ON d.id=v.document_id
- WHERE d.space_id=$1
+ WHERE d.space_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL
  ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceID)
 		if err != nil {
 			return nil, nil, err

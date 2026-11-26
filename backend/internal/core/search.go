@@ -261,7 +261,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	// Document-level exceptions: custom permission documents without explicit grant to this user
 	var forbiddenDocIDs []string
 	if userRole != "administrator" {
-		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.permission_mode='custom'
+		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.deleted_at IS NULL AND d.permission_mode='custom'
   AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
 			r.ProjectId, principal.UserID)
 		if err != nil {

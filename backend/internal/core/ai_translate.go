@@ -23,7 +23,7 @@ func (s *projectSession) translateDocumentVariant(docID string) (*projectRespons
 		return invalid("/documentId"), nil
 	}
 	var projectID string
-	err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id = $1`, docID).Scan(&projectID)
+	err := s.tx.QueryRow(s.ctx, `SELECT project_id FROM documents WHERE id = $1 AND deleted_at IS NULL`, docID).Scan(&projectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return problem("NOT_FOUND"), nil
 	}
@@ -126,7 +126,7 @@ func (s *projectSession) translateDocumentVariant(docID string) (*projectRespons
 	err = s.tx.QueryRow(s.ctx, `
 		SELECT locale, editorial_state, approved_revision
 		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
 		docID, rawSourceLocale,
@@ -180,7 +180,7 @@ func (s *projectSession) translateDocumentVariant(docID string) (*projectRespons
 	err = s.tx.QueryRow(s.ctx, `
 		SELECT locale, editorial_state
 		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
 		docID, rawTargetLocale,
@@ -392,7 +392,7 @@ func (s *projectSession) applyAiJob(jobID string) (*projectResponse, error) {
 	err = s.tx.QueryRow(s.ctx, `
 		SELECT editorial_state
 		FROM document_variants
-		WHERE document_id = $1 AND locale = $2
+		WHERE document_id = $1 AND locale = $2 AND deleted_at IS NULL
 		FOR UPDATE`, targetID, preview.TargetLocale,
 	).Scan(&variantState)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -786,7 +786,7 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	}
 
 	var projectID string
-	err = tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1`, docID).Scan(&projectID)
+	err = tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1 AND deleted_at IS NULL`, docID).Scan(&projectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, problem("NOT_FOUND"), nil
 	}
@@ -866,7 +866,7 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	err = tx.QueryRow(ctx, `
 		SELECT locale, editorial_state, approved_revision
 		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
 		docID, rawSourceLocale,
@@ -920,7 +920,7 @@ func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, w
 	err = tx.QueryRow(ctx, `
 		SELECT locale, editorial_state
 		FROM document_variants
-		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		WHERE document_id = $1 AND deleted_at IS NULL AND (locale = $2 OR lower(locale) = lower($2))
 		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
 		LIMIT 1`,
 		docID, rawTargetLocale,

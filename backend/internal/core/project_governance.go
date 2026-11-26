@@ -302,7 +302,7 @@ func (s *projectSession) governanceVariants(ids []string) (map[string][]coreapi.
 	}
 	rows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=ANY($1::text[])
+ WHERE v.document_id=ANY($1::text[]) AND v.deleted_at IS NULL
  ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, ids)
 	if err != nil {
 		return nil, err
@@ -341,7 +341,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 	contexts := map[string][]healthContextSource{}
 	rows, err := s.tx.Query(s.ctx, `SELECT w.document_id,w.locale,w.body,v.review_revision,v.approved_revision
  FROM document_working_copies w JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
- WHERE w.document_id=ANY($1::text[])
+ WHERE w.document_id=ANY($1::text[]) AND v.deleted_at IS NULL
  ORDER BY w.document_id COLLATE "C",w.locale COLLATE "C"`, ids)
 	if err != nil {
 		return err
@@ -370,7 +370,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 	}
 	revisions, err := s.tx.Query(s.ctx, `SELECT r.document_id,r.locale,r.revision_no,r.body
  FROM document_revisions r JOIN document_variants v ON v.document_id=r.document_id AND v.locale=r.locale
- WHERE r.document_id=ANY($1::text[]) AND (r.revision_no=v.review_revision OR r.revision_no=v.approved_revision)
+ WHERE r.document_id=ANY($1::text[]) AND v.deleted_at IS NULL AND (r.revision_no=v.review_revision OR r.revision_no=v.approved_revision)
  ORDER BY r.document_id COLLATE "C",r.locale COLLATE "C",r.revision_no`, ids)
 	if err != nil {
 		return err
@@ -459,7 +459,7 @@ func (s *projectSession) projectGovernance(project string, q url.Values) (*proje
 	}
 
 	todayText := today.Format(time.DateOnly)
-	rows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1 AND ($3='' OR d.space_id=$3) ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, filter.spaceID)
+	rows, err := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1 AND d.deleted_at IS NULL AND ($3='' OR d.space_id=$3) ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, filter.spaceID)
 	if err != nil {
 		return nil, err
 	}

@@ -193,6 +193,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "document-get" {
 		allowed["projectId"] = true
 	}
+	if operation == "document-delete-preflight" {
+		allowed["childrenStrategy"] = true
+	}
 	if operation == projectAnalyticsOperation {
 		allowed = map[string]bool{"siteId": true, "startDate": true, "endDate": true}
 	}
@@ -419,6 +422,24 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.duplicateDocument(id)
 	case "document-variant-create":
 		response, err = s.createDocumentVariant(id)
+	case "document-delete-preflight":
+		response, err = s.getDocumentDeletePreflight(id, query)
+	case "document-delete":
+		response, err = s.deleteDocument(id)
+	case "document-restore":
+		response, err = s.restoreDocument(id)
+	case "document-purge":
+		response, err = s.purgeDocument(id)
+	case "document-variant-delete":
+		response, err = s.deleteDocumentVariant(id, request.(string))
+	case "document-variant-restore":
+		response, err = s.restoreDocumentVariant(id, request.(string))
+	case "document-variant-purge":
+		response, err = s.purgeDocumentVariant(id, request.(string))
+	case "space-trash-list":
+		response, err = s.listSpaceTrash(id)
+	case "space-trash-empty":
+		response, err = s.emptySpaceTrash(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case projectAnalyticsOperation:

@@ -179,7 +179,7 @@ func newHealthResolver(s *projectSession, project string) *healthResolver {
 func (r *healthResolver) readableDocumentTitle(target, locale string) (string, error) {
 	var title string
 	if locale != "" {
-		err := r.s.tx.QueryRow(r.s.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, target, locale).Scan(&title)
+		err := r.s.tx.QueryRow(r.s.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND w.locale=$2 AND v.deleted_at IS NULL`, target, locale).Scan(&title)
 		if err == nil {
 			return title, nil
 		}
@@ -187,7 +187,7 @@ func (r *healthResolver) readableDocumentTitle(target, locale string) (string, e
 			return "", err
 		}
 	}
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 ORDER BY locale COLLATE "C" LIMIT 1`, target).Scan(&title)
+	err := r.s.tx.QueryRow(r.s.ctx, `SELECT w.title FROM document_working_copies w JOIN document_variants v USING(document_id,locale) WHERE w.document_id=$1 AND v.deleted_at IS NULL ORDER BY w.locale COLLATE "C" LIMIT 1`, target).Scan(&title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -204,7 +204,7 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 		return cached, nil
 	}
 	resolution := documentResolution{}
-	row, err := scanDocument(r.s.tx.QueryRow(r.s.ctx, selectDocument+" WHERE d.id=$1", target, r.s.principal))
+	row, err := scanDocument(r.s.tx.QueryRow(r.s.ctx, selectDocument+" WHERE d.id=$1 AND d.deleted_at IS NULL", target, r.s.principal))
 	if errors.Is(err, pgx.ErrNoRows) {
 		resolution.reason = coreapi.HealthIssueReasonTargetUnavailable
 		r.documents[key] = resolution
@@ -226,7 +226,7 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 	default:
 		var state string
 		var approved *int
-		err = r.s.tx.QueryRow(r.s.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2", target, locale).
+		err = r.s.tx.QueryRow(r.s.ctx, "SELECT editorial_state,approved_revision FROM document_variants WHERE document_id=$1 AND locale=$2 AND deleted_at IS NULL", target, locale).
 			Scan(&state, &approved)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
@@ -530,7 +530,7 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 		return invalid("/documentId"), nil
 	}
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", id).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}
@@ -584,7 +584,7 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 func (s *projectSession) healthSources(id string) ([]healthContextSource, error) {
 	rows, err := s.tx.Query(s.ctx, `SELECT w.locale,w.title,w.body,v.review_revision,v.approved_revision
  FROM document_working_copies w JOIN document_variants v USING(document_id,locale)
- WHERE w.document_id=$1 ORDER BY w.locale COLLATE "C"`, id)
+ WHERE w.document_id=$1 AND v.deleted_at IS NULL ORDER BY w.locale COLLATE "C"`, id)
 	if err != nil {
 		return nil, err
 	}

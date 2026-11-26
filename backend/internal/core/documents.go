@@ -23,6 +23,8 @@ type documentRow struct {
 	slug                                            *string
 	owner                                           *string
 	reviewDate, expirationDate                      *time.Time
+	deletedAt                                       *time.Time
+	deletedBy, deletedFromParent                    *string
 	id, project, space, version, docMode, spaceMode string
 	projectArchived, spaceArchived                  bool
 	memberRole, grantRole, docGrant                 string
@@ -63,7 +65,7 @@ const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d
      JOIN team_memberships tm ON tm.team_id=tg.team_id
     WHERE tg.space_id=d.space_id AND tm.user_id=$2
  ) sg),''),
- COALESCE(dg.role::text,''),d.slug
+ COALESCE(dg.role::text,''),d.slug,d.deleted_at,d.deleted_by,d.deleted_from_parent_node_id
  FROM documents d
  JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
  LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2`
@@ -71,7 +73,8 @@ const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d
 func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
 	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
-		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug)
+		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug,
+		&r.deletedAt, &r.deletedBy, &r.deletedFromParent)
 	return r, err
 }
 
@@ -109,9 +112,18 @@ func documentETag(d coreapi.Document, version string) string {
 	return `"` + digest(version+string(b)) + `"`
 }
 
-// loadDocument resolves one Document with its full ADR-010/ADR-039 role
-// inputs. The masked 404 covers absent, cross-Project and invisible targets.
+// loadDocument resolves one active Document with its full ADR-010/ADR-039 role
+// inputs. The masked 404 covers absent, trashed, cross-Project and invisible targets.
 func (s *projectSession) loadDocument(id string, write bool) (documentRow, *projectResponse, error) {
+	return s.loadDocumentFiltered(id, write, true)
+}
+
+// loadDocumentIncludingTrashed resolves one Document regardless of trash status.
+func (s *projectSession) loadDocumentIncludingTrashed(id string, write bool) (documentRow, *projectResponse, error) {
+	return s.loadDocumentFiltered(id, write, false)
+}
+
+func (s *projectSession) loadDocumentFiltered(id string, write, activeOnly bool) (documentRow, *projectResponse, error) {
 	var zero documentRow
 	if !idPattern.MatchString(id) {
 		return zero, invalid("/documentId"), nil
@@ -120,7 +132,11 @@ func (s *projectSession) loadDocument(id string, write bool) (documentRow, *proj
 	if write {
 		lock = " FOR UPDATE OF d"
 	}
-	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+" WHERE d.id=$1"+lock, id, s.principal))
+	where := " WHERE d.id=$1"
+	if activeOnly {
+		where += " AND d.deleted_at IS NULL"
+	}
+	r, err := scanDocument(s.tx.QueryRow(s.ctx, selectDocument+where+lock, id, s.principal))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, problem("NOT_FOUND"), nil
 	}
@@ -171,7 +187,7 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 	variants := []coreapi.VariantSummary{}
 	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
- WHERE v.document_id=$1 ORDER BY v.locale`, r.id)
+ WHERE v.document_id=$1 AND v.deleted_at IS NULL ORDER BY v.locale`, r.id)
 	if err != nil {
 		return coreapi.Document{}, err
 	}
@@ -199,7 +215,43 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 	if err != nil {
 		return coreapi.Document{}, err
 	}
-	return documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants), nil
+	doc := documentOf(r, organization, s.principal, parentNodeID, position, ancestors, variants)
+
+	drows, err := s.tx.Query(s.ctx, `SELECT v.locale,w.title,v.deleted_at,v.deleted_by,
+ (SELECT NULLIF(btrim(u.display_name),'')
+    FROM organization_memberships om
+    JOIN users u ON u.id=om.user_id
+   WHERE om.organization_id=$2 AND om.user_id=v.deleted_by)
+ FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ WHERE v.document_id=$1 AND v.deleted_at IS NOT NULL
+ ORDER BY v.deleted_at DESC,v.locale COLLATE "C" ASC`, r.id, organization)
+	if err != nil {
+		return coreapi.Document{}, err
+	}
+	var deletedVariants []coreapi.DeletedDocumentVariantSummary
+	for drows.Next() {
+		var dv coreapi.DeletedDocumentVariantSummary
+		var deletedByName *string
+		if err = drows.Scan(&dv.Locale, &dv.Title, &dv.DeletedAt, &dv.DeletedBy, &deletedByName); err != nil {
+			drows.Close()
+			return coreapi.Document{}, err
+		}
+		if deletedByName != nil {
+			dv.DeletedByName = nullable.NewNullableWithValue(*deletedByName)
+		} else {
+			dv.DeletedByName = nullable.NewNullNullable[string]()
+		}
+		deletedVariants = append(deletedVariants, dv)
+	}
+	err = drows.Err()
+	drows.Close()
+	if err != nil {
+		return coreapi.Document{}, err
+	}
+	if len(deletedVariants) > 0 {
+		doc.DeletedVariants = &deletedVariants
+	}
+	return doc, nil
 }
 
 // document serves getDocument (read). Owner Project/Space are resolved
@@ -209,7 +261,7 @@ func (s *projectSession) document(id string, expectedProject string) (*projectRe
 		return invalid("/documentId"), nil
 	}
 	var project string
-	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", id).Scan(&project); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1 AND deleted_at IS NULL", id).Scan(&project); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("NOT_FOUND"), nil
 		}
@@ -528,11 +580,13 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
 		  UNION ALL
 		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
-		) `+selectDocument+` WHERE d.project_id=$1
+		) `+selectDocument+` WHERE d.project_id=$1 AND d.deleted_at IS NULL
 		  AND ($3='' OR d.space_id=$3)
 		  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
 		  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
-		    SELECT 1 FROM document_working_copies w WHERE w.document_id=d.id
+		    SELECT 1 FROM document_working_copies w
+		    JOIN document_variants v ON v.document_id=w.document_id AND v.locale=w.locale
+		    WHERE w.document_id=d.id AND v.deleted_at IS NULL
 		    AND strpos(lower(w.title),lower($5))>0))
 		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, subtreeRoot, keyword)
 		if e != nil {

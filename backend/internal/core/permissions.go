@@ -51,7 +51,7 @@ func (s *projectSession) permissionScope(project string, q url.Values) (permissi
 	}
 	if scope.document != "" {
 		var parent string
-		err = s.tx.QueryRow(s.ctx, "SELECT space_id,permission_mode FROM documents WHERE id=$1 AND project_id=$2 FOR SHARE", scope.document, project).Scan(&parent, &scope.documentMode)
+		err = s.tx.QueryRow(s.ctx, "SELECT space_id,permission_mode FROM documents WHERE id=$1 AND project_id=$2 AND deleted_at IS NULL FOR SHARE", scope.document, project).Scan(&parent, &scope.documentMode)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return scope, problem("NOT_FOUND"), nil
 		}

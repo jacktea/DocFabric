@@ -6,42 +6,6 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
-func (a *API) ListSpaceTrash(_ context.Context, _ coreapi.ListSpaceTrashRequestObject) (coreapi.ListSpaceTrashResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) EmptySpaceTrash(_ context.Context, _ coreapi.EmptySpaceTrashRequestObject) (coreapi.EmptySpaceTrashResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) GetDocumentDeletePreflight(_ context.Context, _ coreapi.GetDocumentDeletePreflightRequestObject) (coreapi.GetDocumentDeletePreflightResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) DeleteDocument(_ context.Context, _ coreapi.DeleteDocumentRequestObject) (coreapi.DeleteDocumentResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) RestoreDocument(_ context.Context, _ coreapi.RestoreDocumentRequestObject) (coreapi.RestoreDocumentResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) PurgeDocument(_ context.Context, _ coreapi.PurgeDocumentRequestObject) (coreapi.PurgeDocumentResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) DeleteDocumentVariant(_ context.Context, _ coreapi.DeleteDocumentVariantRequestObject) (coreapi.DeleteDocumentVariantResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) RestoreDocumentVariant(_ context.Context, _ coreapi.RestoreDocumentVariantRequestObject) (coreapi.RestoreDocumentVariantResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-func (a *API) PurgeDocumentVariant(_ context.Context, _ coreapi.PurgeDocumentVariantRequestObject) (coreapi.PurgeDocumentVariantResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
 func (a *API) ListProjectFaqTrash(_ context.Context, _ coreapi.ListProjectFaqTrashRequestObject) (coreapi.ListProjectFaqTrashResponseObject, error) {
 	return nil, ErrNotImplemented
 }
