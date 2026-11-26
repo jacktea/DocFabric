@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"sync"
 	"time"
 
@@ -71,30 +72,57 @@ func (w *Worker) Stop() { w.stopOnce.Do(func() { close(w.stop) }) }
 // iteration errors are logged and retried after the poll interval; the loop
 // only returns on request, never on a transient failure.
 func (w *Worker) Run(ctx context.Context) {
+	concurrency := max(w.cfg.Concurrency, 1)
 	w.logger.Info("worker started",
 		"database", fmt.Sprintf("%s@%s:%s/%s", w.cfg.DatabaseUser, w.cfg.DatabaseHost,
 			w.cfg.DatabasePort, w.cfg.DatabaseName),
 		"poll_interval", w.cfg.PollInterval.String(),
 		"max_attempts", w.cfg.MaxAttempts,
 		"retry_backoff", w.cfg.RetryBackoff.String(),
+		"concurrency", concurrency,
 		"handlers", handlerTypes(w.handlers))
+	var wg sync.WaitGroup
+	for i := 0; i < concurrency; i++ {
+		wg.Add(1)
+		go func(slot int) {
+			defer wg.Done()
+			w.runLoop(ctx, slot)
+		}(i)
+	}
+	wg.Wait()
+	w.logger.Info("worker stopped")
+}
+
+func (w *Worker) runLoop(ctx context.Context, _ int) {
 	for {
-		if w.stopping() {
+		if w.stopping() || ctx.Err() != nil {
 			break
 		}
 		claimed, err := w.ProcessOne(ctx)
 		if err != nil {
 			w.logger.Error("outbox iteration failed", "error", err.Error())
-			if !w.sleep(ctx, w.cfg.PollInterval) {
+			if !w.sleep(ctx, jitteredPollInterval(w.cfg.PollInterval)) {
 				break
 			}
 			continue
 		}
-		if !claimed && !w.sleep(ctx, w.cfg.PollInterval) {
+		if !claimed && !w.sleep(ctx, jitteredPollInterval(w.cfg.PollInterval)) {
 			break
 		}
 	}
-	w.logger.Info("worker stopped")
+}
+
+func jitteredPollInterval(base time.Duration) time.Duration {
+	if base < 50*time.Millisecond {
+		return base
+	}
+	// +-15% jitter breaks retry phase-lock across multiple worker instances.
+	span := int64(base) * 30 / 100
+	if span <= 0 {
+		return base
+	}
+	offset := rand.Int64N(span) - span/2
+	return base + time.Duration(offset)
 }
 
 // ProcessOne claims at most one eligible event, processes it and commits the
@@ -138,8 +166,9 @@ func (w *Worker) ProcessOne(ctx context.Context) (bool, error) {
 	}
 
 	attempts := event.Attempts + 1
-	retryAt := time.Now().Add(NextBackoff(w.cfg.RetryBackoff, attempts))
-	if err := w.store.MarkFailed(ctx, tx, event.ID, errorMessage(handleErr), retryAt); err != nil {
+	backoff := NextBackoff(w.cfg.RetryBackoff, attempts)
+	retryAt := time.Now().Add(backoff)
+	if err := w.store.MarkFailedAfter(ctx, tx, event.ID, errorMessage(handleErr), backoff); err != nil {
 		return false, err
 	}
 	if attempts >= w.cfg.MaxAttempts {
@@ -231,6 +260,10 @@ func NewPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse libpq database configuration: %w", err)
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.ConnectTimeout
+	minConns := int32(max(cfg.Concurrency+cfg.AIConcurrency+6, 12))
+	if poolConfig.MaxConns < minConns {
+		poolConfig.MaxConns = minConns
+	}
 	if _, ok := poolConfig.ConnConfig.RuntimeParams["application_name"]; !ok {
 		poolConfig.ConnConfig.RuntimeParams["application_name"] = "docfabric-worker"
 	}

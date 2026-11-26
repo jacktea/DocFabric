@@ -5865,6 +5865,42 @@ func (s *Server) TranslateDocumentVariant(ctx context.Context, request coreapi.T
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) StreamTranslateDocumentVariant(ctx context.Context, request coreapi.StreamTranslateDocumentVariantRequestObject) (coreapi.StreamTranslateDocumentVariantResponseObject, error) {
+	e, err := prepare(ctx, "streamTranslateDocumentVariant", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.StreamTranslateDocumentVariant200TexteventStreamResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.StreamTranslateDocumentVariant400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.StreamTranslateDocumentVariant401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.StreamTranslateDocumentVariant403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.StreamTranslateDocumentVariant404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.StreamTranslateDocumentVariant409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.StreamTranslateDocumentVariant422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.StreamTranslateDocumentVariant429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.StreamTranslateDocumentVariant503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ApplyAiJob(ctx context.Context, request coreapi.ApplyAiJobRequestObject) (coreapi.ApplyAiJobResponseObject, error) {
 	e, err := prepare(ctx, "applyAiJob", request)
 	if err != nil {

@@ -66,6 +66,19 @@ func ReaderSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, log
 		if err != nil {
 			return err
 		}
+		// Serialize reader projections per Site across concurrent outbox workers so
+		// Head publication upserts/deletes never apply out of order.
+		if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "search_reader:"+siteID); err != nil {
+			return err
+		}
+		if err = tx.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM search_projection_inbox WHERE consumer=$1 AND event_id=$2)`,
+			search.ReaderSearchConsumer, event.ID).Scan(&done); err != nil {
+			return err
+		}
+		if done {
+			return nil
+		}
 		serving, err := search.LoadServingPublication(ctx, tx, siteID)
 		if err != nil {
 			return err

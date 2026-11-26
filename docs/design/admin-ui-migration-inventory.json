@@ -321,6 +321,14 @@
       "p9_t005_note": "Shared AI variant translation progress card built on @docfabric/ui Badge/ConsoleIcon/Progress with live elapsed timer, batch step label, and retry notice."
     },
     {
+      "path": "apps/admin-web/src/components/editor/DocumentAiModal.tsx",
+      "issue": "P9-T005",
+      "status": "Done",
+      "baseline_sha256": "pending",
+      "evidence": "docs/issues/evidence/P9-T005.md",
+      "p9_t005_note": "Whole-document AI authoring modal (rewrite/polish/expand/shorten/tone/fix_grammar/structurize/draft) built on @docfabric/ui ModalDialog/Tabs/Select/Switch/Textarea with streaming preview, KdocDiffView, and single-step undoable apply."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/VariantTranslationModal.tsx",
       "issue": "P9-T005",
       "status": "Done",

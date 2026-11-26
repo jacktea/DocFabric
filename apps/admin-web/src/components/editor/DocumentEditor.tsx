@@ -19,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Popover,
@@ -60,6 +61,7 @@ import {
   useState,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
+import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import {
   buildBlockLink,
   createAttachmentDisplayRef,
@@ -74,6 +76,7 @@ import {
 } from "@docfabric/kdoc-editor/core";
 import {
   KdocEditor,
+  type KdocAiAction,
   type KdocAssetRequest,
   type KdocEditorHandle,
 } from "@docfabric/kdoc-editor";
@@ -130,9 +133,15 @@ import {
   isAiVariantTranslationPreview,
   type AiJob,
   type AiService,
+  type AiVariantTranslationBasis,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
+import { DocumentAiModal, DOCUMENT_AI_ACTIONS } from "./DocumentAiModal.tsx";
+import {
+  consumePendingLiveTranslation,
+  type PendingLiveVariantTranslation,
+} from "./pendingVariantTranslation.ts";
 import { VariantTranslationModal } from "./VariantTranslationModal.tsx";
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
@@ -500,14 +509,6 @@ export function DocumentEditor({
               editorService={service}
               aiAuthoringEnabled={aiAuthoringEnabled}
               frozen={missingLocale.frozen}
-              aiService={effectiveAiService}
-              onAiStagedJob={(_job, newLocale) => {
-                setAddMissingVariantOpen(false);
-                setMissingLocale(null);
-                onDocumentMutated?.();
-                commitLocaleSwitch(newLocale);
-                setAttempt((x) => x + 1);
-              }}
               onClose={() => setAddMissingVariantOpen(false)}
               onCreated={(newLocale) => {
                 setAddMissingVariantOpen(false);
@@ -802,11 +803,34 @@ function EditorWorkspace({
     | "compare"
     | "add_variant"
     | "translate_variant"
+    | "document_ai"
     | "duplicate"
     | "edit_reference"
     | null
   >(null);
+  const [documentAiAction, setDocumentAiAction] =
+    useState<KdocAiAction>("rewrite");
   const [translationJob, setTranslationJob] = useState<AiJob | null>(null);
+  const [dismissedFailedJobId, setDismissedFailedJobId] = useState<
+    string | null
+  >(null);
+  const [pendingLiveTranslation, setPendingLiveTranslation] =
+    useState<PendingLiveVariantTranslation | null>(() =>
+      consumePendingLiveTranslation(
+        s.snapshot.draft.value.documentId,
+        s.snapshot.draft.value.locale,
+      ),
+    );
+  const [liveTranslation, setLiveTranslation] = useState<{
+    sourceLocale: string;
+    basis: AiVariantTranslationBasis;
+    status: "streaming" | "error";
+    progressCurrent: number;
+    progressTotal: number;
+    liveTitle?: string;
+    errorMessage?: string;
+  } | null>(null);
+  const [liveTranslationNotice, setLiveTranslationNotice] = useState("");
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
@@ -1163,6 +1187,7 @@ function EditorWorkspace({
   useEffect(() => {
     if (
       suspendAutoSave ||
+      liveTranslation?.status === "streaming" ||
       previewMode ||
       !s.dirty ||
       s.blocked ||
@@ -1247,11 +1272,10 @@ function EditorWorkspace({
     projectAiSettings?.organizationAiEnabled &&
     projectAiSettings?.authoringEnabled,
   );
+  const canDocumentAi =
+    aiAuthoringEnabled && s.writable && !s.snapshot.frozen && !previewMode;
   const canTranslateVariant =
-    aiAuthoringEnabled &&
-    s.writable &&
-    !s.snapshot.frozen &&
-    !previewMode &&
+    canDocumentAi &&
     s.snapshot.document.variants.some((v) => v.locale !== d.locale);
   const orderedVariants = useMemo(
     () =>
@@ -1295,32 +1319,62 @@ function EditorWorkspace({
   );
   useEffect(() => {
     setTranslationJob(null);
+    setDismissedFailedJobId(null);
     if (!aiAuthoringEnabled || !s.writable || s.snapshot.frozen) return;
     let live = true;
     const controller = new AbortController();
     aiService
-      .listProjectAiJobs(projectId, {
-        jobType: "translate_variant",
-        limit: 30,
-      })
+      .listProjectAiJobs(
+        projectId,
+        {
+          jobType: "translate_variant",
+          limit: 50,
+        },
+        controller.signal,
+      )
       .then((list) => {
         if (!live) return;
-        const matched =
-          list.items.find((job) => {
-            if (job.targetId !== d.documentId || job.appliedAt) return false;
-            if (
-              job.status === "succeeded" &&
-              isAiVariantTranslationPreview(job.resultPayload)
-            ) {
-              return job.resultPayload.targetLocale === d.locale;
-            }
-            if (job.status === "queued" || job.status === "running") {
-              const target = job.inputPayload?.targetLocale;
-              return typeof target === "string" ? target === d.locale : true;
-            }
-            return false;
-          }) ?? null;
-        setTranslationJob(matched);
+        const forTarget = list.items
+          .filter((job) => {
+            if (job.targetId !== d.documentId) return false;
+            const target =
+              typeof job.inputPayload?.targetLocale === "string"
+                ? job.inputPayload.targetLocale
+                : isAiVariantTranslationPreview(job.resultPayload)
+                  ? job.resultPayload.targetLocale
+                  : null;
+            return target ? target === d.locale : true;
+          })
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+        const activeJob =
+          forTarget.find(
+            (job) => job.status === "queued" || job.status === "running",
+          ) ?? null;
+        if (activeJob) {
+          setTranslationJob(activeJob);
+          return;
+        }
+        const newest = forTarget[0] ?? null;
+        if (
+          newest &&
+          newest.status === "succeeded" &&
+          !newest.appliedAt &&
+          isAiVariantTranslationPreview(newest.resultPayload)
+        ) {
+          setTranslationJob(newest);
+          return;
+        }
+        if (newest && newest.status === "failed") {
+          const updatedMs = Date.parse(newest.updatedAt || newest.createdAt);
+          if (
+            Number.isFinite(updatedMs) &&
+            Date.now() - updatedMs <= 30 * 60 * 1000
+          ) {
+            setTranslationJob(newest);
+            return;
+          }
+        }
+        setTranslationJob(null);
       })
       .catch(() => {
         /* 后台翻译任务列表读取失败不阻断文档编辑 */
@@ -1344,7 +1398,8 @@ function EditorWorkspace({
       ? translationJob.jobId
       : null;
   useEffect(() => {
-    if (!activeTranslationJobId) return;
+    // VariantTranslationModal 已自带 800ms 轮询并在更新时回调 onJobUpdated，避免重复请求。
+    if (!activeTranslationJobId || modal === "translate_variant") return;
     let live = true;
     let inFlight = false;
     const controller = new AbortController();
@@ -1369,7 +1424,305 @@ function EditorWorkspace({
       window.clearInterval(timer);
       controller.abort();
     };
-  }, [activeTranslationJobId, aiService]);
+  }, [activeTranslationJobId, aiService, modal]);
+
+  const liveTransRawRef = useRef("");
+  const liveTransTitleBufRef = useRef("");
+  const liveTransShownLenRef = useRef(0);
+  const liveTransRafRef = useRef(0);
+  const stopLiveTransTypewriter = useCallback((clearWidget = true) => {
+    if (liveTransRafRef.current) {
+      window.cancelAnimationFrame(liveTransRafRef.current);
+      liveTransRafRef.current = 0;
+    }
+    liveTransRawRef.current = "";
+    liveTransTitleBufRef.current = "";
+    liveTransShownLenRef.current = 0;
+    if (clearWidget) {
+      kdocRef.current?.setLiveStream(null);
+    }
+  }, []);
+
+  const scheduleLiveTransTick = useCallback(() => {
+    if (liveTransRafRef.current) return;
+    const step = () => {
+      liveTransRafRef.current = 0;
+      const target = liveTransRawRef.current;
+      const cur = liveTransShownLenRef.current;
+      if (cur >= target.length) return;
+      const remaining = target.length - cur;
+      const delta =
+        remaining <= 3 ? remaining : Math.max(2, Math.ceil(remaining / 5));
+      const nextLen = Math.min(target.length, cur + delta);
+      liveTransShownLenRef.current = nextLen;
+      kdocRef.current?.setLiveStream({
+        text: target.slice(0, nextLen),
+        streaming: true,
+      });
+      if (nextLen < target.length) {
+        liveTransRafRef.current = window.requestAnimationFrame(step);
+      }
+    };
+    liveTransRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  const stopLiveTranslation = useCallback(() => {
+    setPendingLiveTranslation(null);
+    stopLiveTransTypewriter(true);
+    setLiveTranslation(null);
+    setLiveTranslationNotice(
+      "已停止实时翻译，可继续手动编辑当前草稿或从「AI 文档助手」重新翻译。",
+    );
+  }, [stopLiveTransTypewriter]);
+
+  const retryLiveTranslation = useCallback(
+    (sourceLocale: string, basis: AiVariantTranslationBasis) => {
+      setPendingLiveTranslation({
+        documentId: d.documentId,
+        sourceLocale,
+        targetLocale: d.locale,
+        basis,
+        createdAtMs: Date.now(),
+      });
+    },
+    [d.documentId, d.locale],
+  );
+
+  const renderDocumentAiMenu = (placement: "bar" | "properties") => {
+    if (!canDocumentAi) return null;
+    const inProperties = placement === "properties";
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            size="xs"
+            variant={inProperties ? "outline" : "ghost"}
+            className={
+              inProperties
+                ? "w-full text-primary hover:bg-accent"
+                : "border border-border text-primary hover:bg-accent"
+            }
+            title="对整篇文档执行 AI 重写、改写、润色、扩写或翻译"
+            data-testid={
+              inProperties
+                ? "properties-ai-translate-btn"
+                : "ai-doc-actions-btn"
+            }
+          >
+            <ConsoleIcon name="snippet" size={13} />
+            AI 文档助手
+            <ConsoleIcon name="expand_more" size={13} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align={inProperties ? "end" : "start"}
+          className="w-56"
+        >
+          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+            整篇文档 AI 操作
+          </DropdownMenuLabel>
+          {DOCUMENT_AI_ACTIONS.map((item) => (
+            <DropdownMenuItem
+              key={item.action}
+              data-testid={
+                inProperties ? undefined : `ai-doc-menu-${item.action}`
+              }
+              onSelect={() => {
+                setDocumentAiAction(item.action);
+                setModal("document_ai");
+              }}
+            >
+              <ConsoleIcon name="snippet" size={13} />
+              <span>全文{item.label}</span>
+            </DropdownMenuItem>
+          ))}
+          {canTranslateVariant && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                多语言对照翻译
+              </DropdownMenuLabel>
+              <DropdownMenuItem
+                data-testid={
+                  inProperties ? undefined : "ai-translate-variant-btn"
+                }
+                onSelect={() => setModal("translate_variant")}
+              >
+                <ConsoleIcon name="translate" size={13} />
+                <span>从其他语言 AI 译入 {d.locale}</span>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  const liveTransDepsRef = useRef({
+    aiService,
+    onDocumentMutated,
+    refresh,
+    run,
+    s,
+  });
+  liveTransDepsRef.current = {
+    aiService,
+    onDocumentMutated,
+    refresh,
+    run,
+    s,
+  };
+
+  useEffect(() => {
+    if (!canDocumentAi || !pendingLiveTranslation) return;
+    const { sourceLocale, basis } = pendingLiveTranslation;
+    const { aiService: currentAiService } = liveTransDepsRef.current;
+    const controller = new AbortController();
+    stopLiveTransTypewriter(false);
+    liveTransTitleBufRef.current = "";
+    liveTransRawRef.current = "";
+    setLiveTranslationNotice("");
+    setLiveTranslation({
+      sourceLocale,
+      basis,
+      status: "streaming",
+      progressCurrent: 0,
+      progressTotal: 1,
+    });
+    kdocRef.current?.setLiveStream({ text: "", streaming: true });
+
+    void currentAiService
+      .streamTranslateDocumentVariant(
+        d.documentId,
+        { sourceLocale, targetLocale: d.locale, basis },
+        {
+          onDelta: (delta) => {
+            if (controller.signal.aborted) return;
+            let nextLiveTitle: string | undefined;
+            if (delta.title) {
+              liveTransTitleBufRef.current = delta.title;
+              nextLiveTitle = delta.title;
+            } else if (delta.titleDelta) {
+              liveTransTitleBufRef.current += delta.titleDelta;
+              nextLiveTitle = liveTransTitleBufRef.current;
+            }
+            if (delta.text) {
+              liveTransRawRef.current += delta.text;
+              scheduleLiveTransTick();
+            }
+            if (
+              nextLiveTitle !== undefined ||
+              delta.progressCurrent !== undefined ||
+              delta.progressTotal !== undefined
+            ) {
+              setLiveTranslation((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      ...(nextLiveTitle !== undefined
+                        ? { liveTitle: nextLiveTitle }
+                        : {}),
+                      progressCurrent:
+                        delta.progressCurrent ?? prev.progressCurrent,
+                      progressTotal: Math.max(
+                        1,
+                        delta.progressTotal ?? prev.progressTotal,
+                      ),
+                    }
+                  : prev,
+              );
+            }
+          },
+          onDone: (result) => {
+            if (controller.signal.aborted) return;
+            stopLiveTransTypewriter(true);
+            setPendingLiveTranslation(null);
+            const {
+              onDocumentMutated: notifyMutated,
+              refresh: refreshEditor,
+              run: runTask,
+              s: currentSession,
+            } = liveTransDepsRef.current;
+            const nextTitle = result.title.trim() || currentSession.draft.title;
+            const converted = kdocToTiptap(result.body);
+            if (!converted.ok) {
+              setLiveTranslation({
+                sourceLocale,
+                basis,
+                status: "error",
+                progressCurrent: 0,
+                progressTotal: 1,
+                errorMessage: "翻译结果未通过 KDoc V1 结构校验，请重试。",
+              });
+              return;
+            }
+            const replaced =
+              kdocRef.current?.replaceKdocDocument(result.body) ?? false;
+            if (!replaced) {
+              latestValueRef.current = converted.value;
+              setResetGeneration((g) => g + 1);
+            }
+            try {
+              currentSession.change(nextTitle, latestValueRef.current);
+            } catch {
+              /* ignore */
+            }
+            setLiveTranslation(null);
+            setLiveTranslationNotice(
+              `已完成「${sourceLocale} → ${d.locale}」实时结构化翻译并写入当前草稿（支持 Ctrl+Z 撤销）。`,
+            );
+            refreshEditor();
+            void runTask(async () => {
+              await currentSession.save();
+              if (!currentSession.dirty) notifyMutated?.();
+            });
+          },
+          onError: (err) => {
+            if (controller.signal.aborted) return;
+            stopLiveTransTypewriter(true);
+            setPendingLiveTranslation(null);
+            setLiveTranslation({
+              sourceLocale,
+              basis,
+              status: "error",
+              progressCurrent: 0,
+              progressTotal: 1,
+              errorMessage: err.message,
+            });
+          },
+        },
+        controller.signal,
+      )
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        stopLiveTransTypewriter(true);
+        setPendingLiveTranslation(null);
+        setLiveTranslation({
+          sourceLocale,
+          basis,
+          status: "error",
+          progressCurrent: 0,
+          progressTotal: 1,
+          errorMessage:
+            err instanceof Error && err.message
+              ? err.message
+              : "实时翻译请求失败，请重试。",
+        });
+      });
+
+    return () => {
+      controller.abort();
+      stopLiveTransTypewriter(true);
+    };
+  }, [
+    canDocumentAi,
+    d.documentId,
+    d.locale,
+    pendingLiveTranslation,
+    scheduleLiveTransTick,
+    stopLiveTransTypewriter,
+  ]);
   const inlineLinks = useInlineDocumentLinks(
     s.service,
     projectId,
@@ -2436,6 +2789,47 @@ function EditorWorkspace({
         !s.snapshot.frozen &&
         !previewMode &&
         translationJob &&
+        translationJob.status === "failed" &&
+        dismissedFailedJobId !== translationJob.jobId && (
+          <Alert
+            variant="destructive"
+            role="alert"
+            data-testid="variant-translation-failed-banner"
+            className="rounded-none border-x-0 border-t-0"
+          >
+            <ConsoleIcon name="warning" size={16} />
+            <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+              <span>
+                AI 翻译任务失败（
+                {translationJob.errorMessage ?? "后台任务未完成"}
+                ）。当前「{d.locale}」草稿未被修改。
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => setModal("translate_variant")}
+                data-testid="retry-failed-translation-btn"
+              >
+                查看原因并重试
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={() => setDismissedFailedJobId(translationJob.jobId)}
+                data-testid="dismiss-failed-translation-btn"
+              >
+                忽略
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+      {aiAuthoringEnabled &&
+        s.writable &&
+        !s.snapshot.frozen &&
+        !previewMode &&
+        translationJob &&
         translationJob.status === "succeeded" &&
         !translationJob.appliedAt &&
         isAiVariantTranslationPreview(translationJob.resultPayload) && (
@@ -2462,6 +2856,89 @@ function EditorWorkspace({
             </AlertDescription>
           </Alert>
         )}
+      {liveTranslation?.status === "streaming" && (
+        <Alert
+          role="status"
+          data-testid="live-variant-translation-banner"
+          className="rounded-none border-x-0 border-t-0 bg-info-surface text-info-surface-foreground"
+        >
+          <ConsoleIcon name="refresh" size={16} className="animate-spin" />
+          <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+            <span>
+              正在从「{liveTranslation.sourceLocale}」实时翻译至「{d.locale}
+              」（进度 {liveTranslation.progressCurrent}/
+              {liveTranslation.progressTotal || 1}），译文正实时输出到当前草稿…
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={stopLiveTranslation}
+              data-testid="stop-live-translation-btn"
+            >
+              停止翻译
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {liveTranslation?.status === "error" && (
+        <Alert
+          variant="destructive"
+          role="alert"
+          data-testid="live-variant-translation-error-banner"
+          className="rounded-none border-x-0 border-t-0"
+        >
+          <ConsoleIcon name="warning" size={16} />
+          <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+            <span>
+              实时翻译失败（
+              {liveTranslation.errorMessage ?? "模型服务暂不可用"}）。
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                retryLiveTranslation(
+                  liveTranslation.sourceLocale,
+                  liveTranslation.basis,
+                )
+              }
+              data-testid="retry-live-translation-btn"
+            >
+              重试实时翻译
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => setLiveTranslation(null)}
+            >
+              关闭
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {liveTranslationNotice && (
+        <Alert
+          role="status"
+          data-testid="live-variant-translation-done-banner"
+          className="rounded-none border-x-0 border-t-0 bg-success-surface text-success-surface-foreground"
+        >
+          <ConsoleIcon name="snippet" size={16} />
+          <AlertDescription className="flex flex-wrap items-center gap-2 text-xs">
+            <span>{liveTranslationNotice}</span>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => setLiveTranslationNotice("")}
+            >
+              关闭
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="editor-columns flex-1 flex min-h-0 overflow-hidden">
         <section
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
@@ -2515,20 +2992,7 @@ function EditorWorkspace({
                     添加语言
                   </Button>
                 )}
-                {canTranslateVariant && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    className="border border-border text-primary hover:bg-accent"
-                    title={`从当前文档的其他语言变体 AI 翻译，暂存并写入当前语言（${d.locale}）草稿`}
-                    onClick={() => setModal("translate_variant")}
-                    data-testid="ai-translate-variant-btn"
-                  >
-                    <ConsoleIcon name="snippet" size={13} />
-                    从其他语言 AI 译入 {d.locale}
-                  </Button>
-                )}
+                {renderDocumentAiMenu("bar")}
               </div>
               <div
                 className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-4"
@@ -2595,8 +3059,13 @@ function EditorWorkspace({
                 ref={titleRef}
                 aria-label="文档标题"
                 className="editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none"
-                value={s.draft.title}
-                disabled={disabled}
+                value={
+                  liveTranslation?.status === "streaming" &&
+                  liveTranslation.liveTitle !== undefined
+                    ? liveTranslation.liveTitle
+                    : s.draft.title
+                }
+                disabled={disabled || liveTranslation?.status === "streaming"}
                 onChange={(e) => {
                   try {
                     s.change(e.target.value, latestValueRef.current);
@@ -2750,20 +3219,7 @@ function EditorWorkspace({
                   >
                     + 添加语言变体
                   </Button>
-                  {canTranslateVariant && (
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      type="button"
-                      className="w-full text-primary hover:bg-accent"
-                      title={`从当前文档的其他语言变体 AI 翻译，暂存并写入当前语言（${d.locale}）草稿`}
-                      onClick={() => setModal("translate_variant")}
-                      data-testid="properties-ai-translate-btn"
-                    >
-                      <ConsoleIcon name="snippet" size={13} />
-                      从其他语言 AI 译入 {d.locale}
-                    </Button>
-                  )}
+                  {renderDocumentAiMenu("properties")}
                 </div>
               )}
             </div>
@@ -4097,23 +4553,60 @@ function EditorWorkspace({
           editorService={s.service}
           aiAuthoringEnabled={aiAuthoringEnabled}
           frozen={s.snapshot.frozen}
-          aiService={aiService}
-          onAiStagedJob={(nextJob, newLocale) => {
-            setModal(null);
-            onDocumentMutated?.();
-            if (newLocale === d.locale) {
-              setTranslationJob(nextJob);
-              setModal("translate_variant");
-            } else {
-              onSwitchLocale?.(newLocale);
-            }
-          }}
           onClose={() => setModal(null)}
           onCreated={(newLocale) => {
             setModal(null);
             onDocumentMutated?.();
             onSwitchLocale?.(newLocale);
           }}
+        />
+      )}
+      {modal === "document_ai" && (
+        <DocumentAiModal
+          projectId={projectId}
+          documentId={d.documentId}
+          locale={d.locale}
+          title={s.draft.title}
+          currentContent={kdocRef.current?.getJSON() ?? s.content()}
+          initialAction={documentAiAction}
+          frozen={s.snapshot.frozen}
+          offline={s.offline}
+          blocked={s.blocked}
+          aiService={aiService}
+          projectAiSettings={projectAiSettings}
+          assetService={assetService}
+          previewHost={previewHost}
+          onApply={(kdocPreview, mode) => {
+            const applied =
+              mode === "replace"
+                ? (kdocRef.current?.replaceKdocDocument(kdocPreview) ?? false)
+                : (kdocRef.current?.appendKdocDocument(kdocPreview) ?? false);
+            if (!applied) {
+              const converted = kdocToTiptap(kdocPreview);
+              if (converted.ok) {
+                const nextContent =
+                  mode === "append"
+                    ? {
+                        type: "doc",
+                        content: [
+                          ...(latestValueRef.current.content ?? []),
+                          ...(converted.value.content ?? []),
+                        ],
+                      }
+                    : converted.value;
+                latestValueRef.current = nextContent;
+                try {
+                  s.change(s.draft.title, nextContent);
+                } catch {
+                  /* report inline */
+                }
+                setResetGeneration((g) => g + 1);
+              }
+            }
+            setModal(null);
+            refresh();
+          }}
+          onClose={() => setModal(null)}
         />
       )}
       {modal === "translate_variant" && (
@@ -4134,7 +4627,12 @@ function EditorWorkspace({
           previewHost={previewHost}
           initialJob={translationJob}
           onClose={() => setModal(null)}
-          onJobUpdated={(nextJob) => setTranslationJob(nextJob)}
+          onJobUpdated={(nextJob) => {
+            if (nextJob && nextJob.jobId !== dismissedFailedJobId) {
+              setDismissedFailedJobId(null);
+            }
+            setTranslationJob(nextJob);
+          }}
           onRefreshDraftBasis={async () => {
             const fresh = await s.service.load(
               d.documentId,

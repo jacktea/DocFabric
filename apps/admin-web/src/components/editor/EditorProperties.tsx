@@ -9,13 +9,13 @@ import {
 
 const drawerQuery = "(max-width: 1279px)";
 
-export function useEditorProperties(available = true) {
+export function useEditorProperties(available = true, defaultOpen = false) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [compact, setCompact] = useState(
     () => window.matchMedia(drawerQuery).matches,
   );
-  const [inlineOpen, setInlineOpen] = useState(true);
+  const [inlineOpen, setInlineOpen] = useState(defaultOpen);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {

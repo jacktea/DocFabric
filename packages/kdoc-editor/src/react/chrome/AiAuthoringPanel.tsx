@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
+import { attachKdocTabs } from "@docfabric/kdoc-renderer";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Badge } from "@docfabric/ui/components/badge";
@@ -26,6 +27,8 @@ import {
   KDOC_AI_SELECTION_ACTIONS,
   KDOC_AI_STRUCTURIZE_HINTS,
   KDOC_AI_TONES,
+  renderKdocPreviewHtml,
+  renderStreamingMarkdownToHtml,
   resolveAiTargetLocaleOptions,
   resolveDefaultAiTargetLocale,
   type AiApplyMode,
@@ -35,17 +38,16 @@ import {
   type KdocAiTone,
   type KdocEditorAiAssistant,
 } from "../../core/aiAuthoring.ts";
-import { kdocBlockText } from "../../core/diff.ts";
+import { inlineTextDiff, kdocBlockText, lineDiff } from "../../core/diff.ts";
 import type { EditorBlockRestriction } from "../../core/extensions.ts";
 import { EditorIcon } from "./EditorIcon.tsx";
-import { KdocDiffView } from "./KdocDiffView.tsx";
 
 export interface AiAuthoringPanelProps {
   assistant: KdocEditorAiAssistant;
   anchor: CapturedAiAnchor;
   restriction?: EditorBlockRestriction;
   initialAction?: KdocAiAction;
-  styleAnchor?: { top: number; left: number };
+  styleAnchor?: { top: number; left: number; stageWidth?: number };
   onLiveStreamChange?: (
     state: { text: string; streaming: boolean } | null,
   ) => void;
@@ -61,6 +63,7 @@ export interface AiAuthoringPanelProps {
 }
 
 type PanelStatus = "idle" | "streaming" | "ready" | "error";
+type PreviewTab = "rendered" | "diff";
 
 export function AiAuthoringPanel({
   assistant,
@@ -111,6 +114,8 @@ export function AiAuthoringPanel({
   const [useProjectKnowledge, setUseProjectKnowledge] = useState(false);
 
   const [status, setStatus] = useState<PanelStatus>("idle");
+  const [controlsExpanded, setControlsExpanded] = useState(true);
+  const [previewTab, setPreviewTab] = useState<PreviewTab>("rendered");
   const [streamText, setStreamText] = useState("");
   const [kdocPreview, setKdocPreview] = useState<Record<
     string,
@@ -131,6 +136,7 @@ export function AiAuthoringPanel({
   const abortRef = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const instructionRef = useRef<HTMLTextAreaElement>(null);
+  const renderedPreviewRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const onApplyRef = useRef(onApply);
@@ -212,6 +218,7 @@ export function AiAuthoringPanel({
     abortRef.current?.abort();
     abortRef.current = null;
     stopTypewriterAndClearLive(true);
+    setControlsExpanded(true);
     setStatus((prev) => (prev === "streaming" ? "idle" : prev));
   }, [stopTypewriterAndClearLive]);
 
@@ -229,10 +236,33 @@ export function AiAuthoringPanel({
     return converted.value.content as JSONContent[];
   }, [kdocPreview]);
 
+  const renderedPreviewHtml = useMemo(() => {
+    if (!kdocPreview) return null;
+    return renderKdocPreviewHtml(kdocPreview);
+  }, [kdocPreview]);
+
+  const streamingPreviewHtml = useMemo(() => {
+    if (status !== "streaming" || isDirectInsertMode) return "";
+    return renderStreamingMarkdownToHtml(streamText, true);
+  }, [isDirectInsertMode, status, streamText]);
+
+  useEffect(() => {
+    if (
+      status !== "ready" ||
+      previewTab !== "rendered" ||
+      !renderedPreviewHtml ||
+      !renderedPreviewRef.current
+    ) {
+      return;
+    }
+    return attachKdocTabs(renderedPreviewRef.current);
+  }, [previewTab, renderedPreviewHtml, status]);
+
   const runGenerate = useCallback(
     async (overrideInstruction?: string) => {
       if (assistant.disabled) {
         setStatus("error");
+        setControlsExpanded(true);
         setErrorInfo({
           message:
             assistant.disabledReason ||
@@ -249,6 +279,7 @@ export function AiAuthoringPanel({
         !anchor.surroundingContext
       ) {
         setStatus("error");
+        setControlsExpanded(true);
         setErrorInfo({
           message: "请输入起草指令或提供上下文后再开始生成。",
         });
@@ -261,6 +292,8 @@ export function AiAuthoringPanel({
       abortRef.current = controller;
 
       setStatus("streaming");
+      setControlsExpanded(false);
+      setPreviewTab("rendered");
       setStreamText("");
       setKdocPreview(null);
       setContextMeta(null);
@@ -340,6 +373,7 @@ export function AiAuthoringPanel({
               }
               if (!latestPreview) {
                 stopTypewriterAndClearLive(true);
+                setControlsExpanded(true);
                 setStatus("error");
                 setErrorInfo({
                   message:
@@ -350,6 +384,7 @@ export function AiAuthoringPanel({
               const parsed = kdocToTiptap(latestPreview);
               if (!parsed.ok) {
                 stopTypewriterAndClearLive(true);
+                setControlsExpanded(true);
                 setStatus("error");
                 setErrorInfo({
                   message:
@@ -371,6 +406,7 @@ export function AiAuthoringPanel({
               if (controller.signal.aborted) return;
               sawError = true;
               stopTypewriterAndClearLive(true);
+              setControlsExpanded(true);
               setStatus("error");
               setErrorInfo(err);
             },
@@ -391,6 +427,7 @@ export function AiAuthoringPanel({
             }
           } else {
             stopTypewriterAndClearLive(true);
+            setControlsExpanded(true);
             setStatus((prev) => {
               if (prev !== "streaming") return prev;
               setErrorInfo({
@@ -403,6 +440,7 @@ export function AiAuthoringPanel({
       } catch (err) {
         if (controller.signal.aborted) return;
         stopTypewriterAndClearLive(true);
+        setControlsExpanded(true);
         setStatus("error");
         setErrorInfo({
           message:
@@ -447,6 +485,21 @@ export function AiAuthoringPanel({
       contextMeta.knowledgeRequested &&
       !contextMeta.knowledgeAvailable);
 
+  const actionLabel = useMemo(
+    () => actionOptions.find((item) => item.action === action)?.label ?? "改写",
+    [action, actionOptions],
+  );
+
+  const sourceCompareText = useMemo(() => {
+    if (anchor.mode === "selection" && anchor.selectedText) {
+      return anchor.selectedText;
+    }
+    return anchor.sourceBlocks
+      .map((node) => kdocBlockText(node))
+      .filter(Boolean)
+      .join("\n\n");
+  }, [anchor.mode, anchor.selectedText, anchor.sourceBlocks]);
+
   const previewSummaryText = useMemo(() => {
     if (!previewTiptapBlocks) return "";
     return previewTiptapBlocks
@@ -454,6 +507,36 @@ export function AiAuthoringPanel({
       .filter(Boolean)
       .join("\n\n");
   }, [previewTiptapBlocks]);
+
+  const inlineDiffSpans = useMemo(() => {
+    if (status !== "ready" || !canReplace || previewTab !== "diff") {
+      return null;
+    }
+    if (!sourceCompareText || !previewSummaryText) return null;
+    return inlineTextDiff(sourceCompareText, previewSummaryText);
+  }, [canReplace, previewSummaryText, previewTab, sourceCompareText, status]);
+
+  const fallbackDiffLines = useMemo(() => {
+    if (
+      status !== "ready" ||
+      !canReplace ||
+      previewTab !== "diff" ||
+      inlineDiffSpans !== null
+    ) {
+      return null;
+    }
+    return lineDiff(sourceCompareText, previewSummaryText);
+  }, [
+    canReplace,
+    inlineDiffSpans,
+    previewSummaryText,
+    previewTab,
+    sourceCompareText,
+    status,
+  ]);
+
+  const isWidePanel =
+    !isDirectInsertMode && (status === "streaming" || status === "ready");
 
   const panelStyle = useMemo(() => {
     if (!styleAnchor) return undefined;
@@ -469,11 +552,15 @@ export function AiAuthoringPanel({
         right: 8,
       };
     }
+    const targetWidth = isWidePanel ? 572 : 472;
+    const maxLeft = styleAnchor.stageWidth
+      ? Math.max(8, styleAnchor.stageWidth - targetWidth)
+      : styleAnchor.left;
     return {
       top: Math.max(8, styleAnchor.top),
-      left: Math.max(8, styleAnchor.left),
+      left: Math.max(8, Math.min(styleAnchor.left, maxLeft)),
     };
-  }, [isDirectInsertMode, status, styleAnchor]);
+  }, [isDirectInsertMode, isWidePanel, status, styleAnchor]);
 
   if (isDirectInsertMode && status === "streaming") {
     return (
@@ -529,11 +616,13 @@ export function AiAuthoringPanel({
       aria-modal="false"
       aria-label="AI 写作与改写浮层"
       data-testid="kdoc-ai-panel"
-      className="kdoc-ai-panel"
+      className={
+        isWidePanel ? "kdoc-ai-panel kdoc-ai-panel-wide" : "kdoc-ai-panel"
+      }
       style={panelStyle}
       onKeyDown={handlePanelKeyDown}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
+      <div className="kdoc-ai-panel-header flex items-center justify-between gap-2 border-b border-border pb-2.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
             <EditorIcon name="sparkles" size={14} />
@@ -559,267 +648,439 @@ export function AiAuthoringPanel({
         </Button>
       </div>
 
-      {anchor.selectedText && (
-        <div className="mt-2.5 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-          <span className="font-medium text-foreground">当前选区：</span>
-          <span className="line-clamp-2 break-words">
-            {anchor.selectedText}
-          </span>
-        </div>
-      )}
-
-      <div className="mt-2.5 space-y-2.5">
-        <div
-          className="flex flex-wrap gap-1"
-          role="group"
-          aria-label="AI 动作选择"
-        >
-          {actionOptions.map((item) => {
-            const active = action === item.action;
-            return (
-              <Button
-                key={item.action}
-                type="button"
-                variant={active ? "secondary" : "outline"}
-                size="xs"
-                aria-pressed={active}
-                data-testid={`kdoc-ai-action-${item.action}`}
-                disabled={status === "streaming"}
-                className={
-                  active
-                    ? "border-primary/40 bg-accent text-accent-foreground font-medium"
-                    : "text-xs"
-                }
-                onClick={() => setAction(item.action)}
+      <div className="kdoc-ai-panel-body">
+        {(status === "streaming" || status === "ready") && !controlsExpanded ? (
+          <div className="mt-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                  {actionLabel}
+                </Badge>
+                <span className="text-muted-foreground truncate">
+                  {instruction.trim()
+                    ? `指令：${instruction.trim()}`
+                    : anchor.selectedText
+                      ? `选区：${anchor.selectedText}`
+                      : "基于当前上下文生成"}
+                </span>
+              </div>
+              {status !== "streaming" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  data-testid="kdoc-ai-toggle-controls"
+                  className="h-6 shrink-0 px-2 text-[11px]"
+                  onClick={() => setControlsExpanded(true)}
+                >
+                  调整参数
+                </Button>
+              )}
+            </div>
+            {showKnowledgeFallbackNotice && (
+              <p
+                className="rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-[11px] leading-snug text-muted-foreground"
+                data-testid="kdoc-ai-knowledge-degraded"
               >
-                {item.label}
-              </Button>
-            );
-          })}
-        </div>
-
-        {action === "tone" && (
-          <div className="flex items-center gap-2">
-            <Label
-              htmlFor="kdoc-ai-tone-select"
-              className="text-xs text-muted-foreground shrink-0"
-            >
-              目标语气
-            </Label>
-            <Select
-              value={tone}
-              onValueChange={(v) => setTone(v as KdocAiTone)}
-              disabled={status === "streaming"}
-            >
-              <SelectTrigger
-                id="kdoc-ai-tone-select"
-                size="sm"
-                aria-label="目标语气"
-                className="w-44 text-xs"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KDOC_AI_TONES.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-
-        {action === "translate_selection" && (
-          <div className="flex items-center gap-2">
-            <Label
-              htmlFor="kdoc-ai-target-locale"
-              className="text-xs text-muted-foreground shrink-0"
-            >
-              翻译目标语言
-            </Label>
-            <Select
-              value={targetLocale}
-              onValueChange={setTargetLocale}
-              disabled={status === "streaming"}
-            >
-              <SelectTrigger
-                id="kdoc-ai-target-locale"
-                size="sm"
-                aria-label="翻译目标语言"
-                className="w-52 text-xs"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {localeOptions.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-
-        {action === "structurize" && structurizeHints.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-[11px] text-muted-foreground mr-1">
-              目标结构块：
-            </span>
-            {structurizeHints.map((hint) => (
-              <Button
-                key={hint.kind}
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={status === "streaming"}
-                className="h-6 px-2 text-[11px] border border-border"
-                onClick={() => setInstruction(hint.instruction)}
-              >
-                {hint.label}
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <div className="space-y-1">
-          <Label
-            htmlFor="kdoc-ai-instruction"
-            className="text-xs text-muted-foreground"
-          >
-            补充指令{action === "draft" ? "（起草建议必填）" : "（可选）"}
-          </Label>
-          <Textarea
-            ref={instructionRef}
-            id="kdoc-ai-instruction"
-            rows={2}
-            value={instruction}
-            disabled={status === "streaming"}
-            data-testid="kdoc-ai-instruction"
-            placeholder={
-              action === "draft"
-                ? "描述要起草的段落、步骤或结构化内容（Ctrl/Cmd + Enter 生成）…"
-                : "可选补充要求，例如：保持术语一致、控制在两段以内…"
-            }
-            className="min-h-14 text-xs"
-            onChange={(e) => setInstruction(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                void runGenerate();
-              }
-            }}
-          />
-        </div>
-
-        <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <Label
-              htmlFor="kdoc-ai-use-knowledge"
-              className="text-xs font-medium text-foreground cursor-pointer"
-            >
-              参考项目知识库
-            </Label>
-            <Switch
-              id="kdoc-ai-use-knowledge"
-              aria-label="参考项目知识库"
-              checked={useProjectKnowledge}
-              disabled={status === "streaming"}
-              onCheckedChange={setUseProjectKnowledge}
-            />
-          </div>
-          {showKnowledgeFallbackNotice && (
-            <p
-              className="text-[11px] leading-snug text-muted-foreground"
-              data-testid="kdoc-ai-knowledge-degraded"
-            >
-              {contextMeta?.knowledgeRequested &&
-              !contextMeta.knowledgeAvailable
-                ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
-                : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {errorInfo && (
-        <Alert
-          variant="destructive"
-          role="alert"
-          className="mt-2.5 py-2"
-          data-testid="kdoc-ai-error"
-        >
-          <AlertDescription className="text-xs">
-            {errorInfo.message}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {(status === "streaming" || status === "ready") && (
-        <div
-          className="mt-2.5 rounded-md border border-border bg-surface p-2.5 space-y-2"
-          aria-live="polite"
-          data-testid="kdoc-ai-preview"
-        >
-          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-            <span>
-              {status === "streaming"
-                ? "正在流式生成…"
-                : "已生成规范化 KDoc 预览（未写入正文）"}
-            </span>
-            {status === "ready" && previewTiptapBlocks && (
-              <Badge variant="success" className="text-[10px] px-1.5 py-0">
-                {previewTiptapBlocks.length} 个 KDoc 块已校验
-              </Badge>
+                {contextMeta?.knowledgeRequested &&
+                !contextMeta.knowledgeAvailable
+                  ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
+                  : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
+              </p>
             )}
           </div>
+        ) : (
+          <>
+            {anchor.selectedText && (
+              <div className="mt-2.5 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground">当前选区：</span>
+                <span className="line-clamp-2 break-words">
+                  {anchor.selectedText}
+                </span>
+              </div>
+            )}
 
-          {status === "streaming" && (
-            <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-xs text-foreground font-sans">
-              {streamText || "等待模型首字输出…"}
-            </pre>
-          )}
+            <div className="mt-2.5 space-y-2.5">
+              <div
+                className="flex flex-wrap gap-1"
+                role="group"
+                aria-label="AI 动作选择"
+              >
+                {actionOptions.map((item) => {
+                  const active = action === item.action;
+                  return (
+                    <Button
+                      key={item.action}
+                      type="button"
+                      variant={active ? "secondary" : "outline"}
+                      size="xs"
+                      aria-pressed={active}
+                      data-testid={`kdoc-ai-action-${item.action}`}
+                      disabled={status === "streaming"}
+                      className={
+                        active
+                          ? "border-primary/40 bg-accent text-accent-foreground font-medium"
+                          : "text-xs"
+                      }
+                      onClick={() => setAction(item.action)}
+                    >
+                      {item.label}
+                    </Button>
+                  );
+                })}
+              </div>
 
-          {status === "ready" && previewTiptapBlocks && (
-            <div className="max-h-56 overflow-y-auto space-y-2">
-              {canReplace ? (
-                <KdocDiffView
-                  left={{ label: "原文", blocks: anchor.sourceBlocks }}
-                  right={{
-                    label: "AI 建议（KDoc 预览）",
-                    blocks: previewTiptapBlocks,
+              {action === "tone" && (
+                <div className="flex items-center gap-2">
+                  <Label
+                    htmlFor="kdoc-ai-tone-select"
+                    className="text-xs text-muted-foreground shrink-0"
+                  >
+                    目标语气
+                  </Label>
+                  <Select
+                    value={tone}
+                    onValueChange={(v) => setTone(v as KdocAiTone)}
+                    disabled={status === "streaming"}
+                  >
+                    <SelectTrigger
+                      id="kdoc-ai-tone-select"
+                      size="sm"
+                      aria-label="目标语气"
+                      className="w-44 text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {KDOC_AI_TONES.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {action === "translate_selection" && (
+                <div className="flex items-center gap-2">
+                  <Label
+                    htmlFor="kdoc-ai-target-locale"
+                    className="text-xs text-muted-foreground shrink-0"
+                  >
+                    翻译目标语言
+                  </Label>
+                  <Select
+                    value={targetLocale}
+                    onValueChange={setTargetLocale}
+                    disabled={status === "streaming"}
+                  >
+                    <SelectTrigger
+                      id="kdoc-ai-target-locale"
+                      size="sm"
+                      aria-label="翻译目标语言"
+                      className="w-52 text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {localeOptions.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {action === "structurize" && structurizeHints.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="text-[11px] text-muted-foreground mr-1">
+                    目标结构块：
+                  </span>
+                  {structurizeHints.map((hint) => (
+                    <Button
+                      key={hint.kind}
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={status === "streaming"}
+                      className="h-6 px-2 text-[11px] border border-border"
+                      onClick={() => setInstruction(hint.instruction)}
+                    >
+                      {hint.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <Label
+                  htmlFor="kdoc-ai-instruction"
+                  className="text-xs text-muted-foreground"
+                >
+                  补充指令{action === "draft" ? "（起草建议必填）" : "（可选）"}
+                </Label>
+                <Textarea
+                  ref={instructionRef}
+                  id="kdoc-ai-instruction"
+                  rows={2}
+                  value={instruction}
+                  disabled={status === "streaming"}
+                  data-testid="kdoc-ai-instruction"
+                  placeholder={
+                    action === "draft"
+                      ? "描述要起草的段落、步骤或结构化内容（Ctrl/Cmd + Enter 生成）…"
+                      : "可选补充要求，例如：保持术语一致、控制在两段以内…"
+                  }
+                  className="min-h-14 text-xs"
+                  onChange={(e) => setInstruction(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      void runGenerate();
+                    }
                   }}
-                  emptyCopy="生成结果与原文相同。"
                 />
-              ) : (
-                <div className="rounded border border-border bg-muted/20 p-2 text-xs text-foreground whitespace-pre-wrap break-words">
-                  {previewSummaryText || "（空块）"}
+              </div>
+
+              <div className="rounded-md border border-border bg-muted/30 px-2.5 py-2 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="kdoc-ai-use-knowledge"
+                    className="text-xs font-medium text-foreground cursor-pointer"
+                  >
+                    参考项目知识库
+                  </Label>
+                  <Switch
+                    id="kdoc-ai-use-knowledge"
+                    aria-label="参考项目知识库"
+                    checked={useProjectKnowledge}
+                    disabled={status === "streaming"}
+                    onCheckedChange={setUseProjectKnowledge}
+                  />
+                </div>
+                {showKnowledgeFallbackNotice && (
+                  <p
+                    className="text-[11px] leading-snug text-muted-foreground"
+                    data-testid="kdoc-ai-knowledge-degraded"
+                  >
+                    {contextMeta?.knowledgeRequested &&
+                    !contextMeta.knowledgeAvailable
+                      ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
+                      : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
+                  </p>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {errorInfo && (
+          <Alert
+            variant="destructive"
+            role="alert"
+            className="mt-2.5 py-2"
+            data-testid="kdoc-ai-error"
+          >
+            <AlertDescription className="text-xs">
+              {errorInfo.message}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {(status === "streaming" || status === "ready") && (
+          <div
+            className="kdoc-ai-preview-card mt-2.5 rounded-md border border-border bg-surface p-2.5 space-y-2"
+            aria-live="polite"
+            data-testid="kdoc-ai-preview"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {status === "streaming"
+                  ? "正在实时生成内容…"
+                  : "生成结果预览（确认后写入正文）"}
+              </span>
+              {status === "ready" && canReplace && (
+                <div
+                  className="kdoc-ai-preview-tabs"
+                  role="group"
+                  aria-label="预览视图切换"
+                >
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={previewTab === "rendered" ? "secondary" : "ghost"}
+                    data-testid="kdoc-ai-preview-tab-rendered"
+                    aria-pressed={previewTab === "rendered"}
+                    className={
+                      previewTab === "rendered"
+                        ? "kdoc-ai-preview-tab is-active"
+                        : "kdoc-ai-preview-tab"
+                    }
+                    onClick={() => setPreviewTab("rendered")}
+                  >
+                    效果预览
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={previewTab === "diff" ? "secondary" : "ghost"}
+                    data-testid="kdoc-ai-preview-tab-diff"
+                    aria-pressed={previewTab === "diff"}
+                    className={
+                      previewTab === "diff"
+                        ? "kdoc-ai-preview-tab is-active"
+                        : "kdoc-ai-preview-tab"
+                    }
+                    onClick={() => setPreviewTab("diff")}
+                  >
+                    修改对比
+                  </Button>
                 </div>
               )}
             </div>
-          )}
 
-          {citations.length > 0 && (
-            <div className="border-t border-border pt-1.5 text-[11px] text-muted-foreground">
-              已参考 {citations.length} 条项目知识片段
-            </div>
-          )}
-        </div>
-      )}
+            {status === "streaming" && (
+              <div
+                className="kdoc-body kdoc-ai-rendered-preview"
+                dangerouslySetInnerHTML={{ __html: streamingPreviewHtml }}
+              />
+            )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+            {status === "ready" &&
+              previewTiptapBlocks &&
+              (!canReplace || previewTab === "rendered") &&
+              (renderedPreviewHtml ? (
+                <div
+                  ref={renderedPreviewRef}
+                  data-testid="kdoc-ai-rendered-preview"
+                  className="kdoc-body kdoc-ai-rendered-preview"
+                  dangerouslySetInnerHTML={{ __html: renderedPreviewHtml }}
+                />
+              ) : (
+                <div
+                  data-testid="kdoc-ai-rendered-preview"
+                  className="kdoc-body kdoc-ai-rendered-preview"
+                >
+                  <p className="kdoc-p">{previewSummaryText || "（空内容）"}</p>
+                </div>
+              ))}
+
+            {status === "ready" &&
+              previewTiptapBlocks &&
+              canReplace &&
+              previewTab === "diff" && (
+                <div
+                  className="kdoc-ai-diff-preview space-y-2"
+                  data-testid="kdoc-ai-diff-preview"
+                >
+                  {sourceCompareText === previewSummaryText ? (
+                    <p className="rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+                      生成文本与当前选区内容一致。
+                    </p>
+                  ) : (
+                    <>
+                      <div className="kdoc-ai-diff-card kdoc-ai-diff-highlight">
+                        <div className="kdoc-ai-diff-card-head">
+                          <span>差异高亮</span>
+                          <span className="kdoc-ai-diff-legend">
+                            <del className="kdoc-ai-diff-del">删除</del>
+                            <ins className="kdoc-ai-diff-add">新增</ins>
+                          </span>
+                        </div>
+                        <div className="kdoc-ai-diff-body">
+                          {inlineDiffSpans ? (
+                            inlineDiffSpans.map((span, idx) =>
+                              span.kind === "removed" ? (
+                                <del key={idx} className="kdoc-ai-diff-del">
+                                  {span.text}
+                                </del>
+                              ) : span.kind === "added" ? (
+                                <ins key={idx} className="kdoc-ai-diff-add">
+                                  {span.text}
+                                </ins>
+                              ) : (
+                                <span key={idx}>{span.text}</span>
+                              ),
+                            )
+                          ) : fallbackDiffLines ? (
+                            fallbackDiffLines.map((line, idx) => (
+                              <div
+                                key={idx}
+                                className={
+                                  line.kind === "local"
+                                    ? "kdoc-ai-diff-line is-added"
+                                    : line.kind === "server"
+                                      ? "kdoc-ai-diff-line is-removed"
+                                      : "kdoc-ai-diff-line"
+                                }
+                              >
+                                {line.kind === "local"
+                                  ? "+ "
+                                  : line.kind === "server"
+                                    ? "− "
+                                    : "  "}
+                                {line.text}
+                              </div>
+                            ))
+                          ) : (
+                            <span>
+                              内容较长，请参考下方原文与 AI 建议对照。
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="kdoc-ai-diff-card">
+                        <div className="kdoc-ai-diff-card-head">
+                          <span>原文</span>
+                        </div>
+                        <div className="kdoc-ai-diff-body text-muted-foreground">
+                          {sourceCompareText || "（空）"}
+                        </div>
+                      </div>
+
+                      <div className="kdoc-ai-diff-card kdoc-ai-diff-card-after">
+                        <div className="kdoc-ai-diff-card-head">
+                          <span>AI 建议</span>
+                        </div>
+                        <div className="kdoc-ai-diff-body">
+                          {previewSummaryText || "（空）"}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+            {citations.length > 0 && (
+              <div className="border-t border-border pt-1.5 text-[11px] text-muted-foreground">
+                已参考 {citations.length} 条项目知识片段
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="kdoc-ai-panel-footer mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {status === "idle" && (
+          {(status === "idle" || (status === "ready" && controlsExpanded)) && (
             <Button
               type="button"
               size="xs"
+              variant={status === "ready" ? "outline" : "default"}
               data-testid="kdoc-ai-generate"
               disabled={assistant.disabled}
               onClick={() => void runGenerate()}
             >
               <EditorIcon name="sparkles" size={13} />
-              {isDirectInsertMode ? "开始实时生成" : "开始生成"}
+              {status === "ready"
+                ? "重新生成"
+                : isDirectInsertMode
+                  ? "开始实时生成"
+                  : "开始生成"}
             </Button>
           )}
           {status === "streaming" && (

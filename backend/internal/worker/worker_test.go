@@ -61,3 +61,18 @@ func TestProbeEventTypeIsNotABusinessType(t *testing.T) {
 		t.Fatalf("probe event type renamed: %q", ProbeEventType)
 	}
 }
+
+func TestJitteredPollIntervalStaysWithinBounds(t *testing.T) {
+	if got := jitteredPollInterval(10 * time.Millisecond); got != 10*time.Millisecond {
+		t.Fatalf("sub-50ms interval should not be jittered: got %s", got)
+	}
+	base := 1 * time.Second
+	minWant := 850 * time.Millisecond
+	maxWant := 1150 * time.Millisecond
+	for i := 0; i < 64; i++ {
+		got := jitteredPollInterval(base)
+		if got < minWant || got > maxWant {
+			t.Fatalf("jitteredPollInterval(%s) = %s outside [%s, %s]", base, got, minWant, maxWant)
+		}
+	}
+}

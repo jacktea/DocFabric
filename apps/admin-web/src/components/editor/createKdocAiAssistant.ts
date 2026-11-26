@@ -74,6 +74,7 @@ export function buildKdocAiAssistant(
           entityId,
           locale,
           action: request.action,
+          scope: request.scope ?? null,
           instruction: request.instruction ?? null,
           selectedText: request.selectedText ?? null,
           selectedKdoc:

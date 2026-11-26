@@ -15,6 +15,7 @@ import {
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
   renderBlocks,
+  renderKdocHtml,
   type KDocMark,
   type KDocNode,
 } from "@docfabric/kdoc-renderer";
@@ -37,9 +38,11 @@ export type KdocAiAction =
   | "structurize";
 
 export type KdocAiTone = "formal" | "plain" | "technical";
+export type KdocAiScope = "selection" | "document";
 
 export interface KdocAiAuthoringRequest {
   action: KdocAiAction;
+  scope?: KdocAiScope;
   instruction?: string;
   selectedText?: string;
   selectedKdoc?: Record<string, unknown> | null;
@@ -1436,6 +1439,29 @@ export function renderStreamingMarkdownToHtml(
   return html;
 }
 
+/**
+ * 将已校验的 KDoc V1 `kdocPreview` 文档渲染为与编辑器/读者同源的只读 HTML 预览，
+ * 用于在用户确认「替换选区 / 插入下方」前直观查看最终排版效果。
+ */
+export function renderKdocPreviewHtml(kdocPreview: unknown): string | null {
+  const converted = kdocToTiptap(kdocPreview);
+  if (!converted.ok || !Array.isArray(converted.value.content)) {
+    return null;
+  }
+  const rawContent = (kdocPreview as { content?: unknown }).content;
+  if (!Array.isArray(rawContent) || rawContent.length === 0) {
+    return null;
+  }
+  const html = renderKdocHtml(rawContent as KDocNode[], {
+    emitIds: false,
+    emitBlockIds: false,
+  });
+  return html.replace(
+    /<details class="kdoc-details"/g,
+    '<details open class="kdoc-details"',
+  );
+}
+
 export interface AiLiveStreamState {
   anchor: CapturedAiAnchor;
   text: string;
@@ -1544,4 +1570,88 @@ export function setAiLiveStream(
     .setMeta(aiLiveStreamKey, payload)
     .setMeta("addToHistory", false);
   editor.view.dispatch(tr);
+}
+
+/**
+ * 在整篇文档/草稿内更新或清除实时流式输出装饰（用于新建语言变体后直接在草稿中实时输出译文）。
+ */
+export function setDocumentLiveStream(
+  editor: Editor | null | undefined,
+  live: { text: string; streaming: boolean } | null,
+): void {
+  if (!editor || editor.isDestroyed || !editor.view) return;
+  if (!live) {
+    setAiLiveStream(editor, null);
+    return;
+  }
+  const doc = editor.state.doc;
+  const firstNode = doc.childCount > 0 ? doc.child(0) : null;
+  const blockEnd = firstNode ? firstNode.nodeSize : 0;
+  const anchor: CapturedAiAnchor = {
+    mode: "insert",
+    from: 0,
+    to: 0,
+    blockPos: 0,
+    blockEnd,
+    lastBlockPos: 0,
+    blockCount: 1,
+    sourceBlockId:
+      typeof firstNode?.attrs?.id === "string" ? firstNode.attrs.id : null,
+    sourceBlockType: firstNode?.type.name ?? "paragraph",
+    isSingleTextblock: Boolean(firstNode?.isTextblock),
+    fullBlockSelected: false,
+    selectedText: "",
+    selectedKdoc: null,
+    sourceBlocks: [],
+    surroundingContext: "",
+  };
+  setAiLiveStream(editor, {
+    anchor,
+    text: live.text,
+    streaming: live.streaming,
+  });
+}
+
+/**
+ * 将已校验的整篇 KDoc 文档单步替换或追加到真实编辑器中（保留一次 Ctrl+Z 撤销能力）。
+ */
+export function applyWholeDocumentKdocToEditor(
+  editor: Editor,
+  kdocDoc: unknown,
+  mode: "replace" | "append" = "replace",
+): boolean {
+  if (editor.isDestroyed || !editor.view) return false;
+  const { doc, schema } = editor.state;
+  const usedIds =
+    mode === "replace" ? new Set<string>() : collectUsedBlockIds(doc, -1, -1);
+  const nodes = parseKdocPreviewToNodes(schema, kdocDoc, usedIds, null);
+  if (!nodes || nodes.length === 0) return false;
+
+  if (mode === "replace") {
+    const tr = editor.state.tr
+      .replaceWith(0, doc.content.size, nodes)
+      .setMeta(aiLiveStreamKey, null);
+    tr.setSelection(TextSelection.near(tr.doc.resolve(0), 1));
+    editor.view.dispatch(tr.scrollIntoView());
+    if (!editor.isDestroyed) editor.commands.focus();
+    return true;
+  }
+
+  const isSingleEmptyParagraph =
+    doc.childCount === 1 &&
+    doc.child(0).type.name === "paragraph" &&
+    doc.child(0).content.size === 0;
+  const from = isSingleEmptyParagraph ? 0 : doc.content.size;
+  const to = doc.content.size;
+  const tr = editor.state.tr
+    .replaceWith(from, to, nodes)
+    .setMeta(aiLiveStreamKey, null);
+  const endPos = Math.min(
+    from + nodes.reduce((sum, item) => sum + item.nodeSize, 0),
+    tr.doc.content.size,
+  );
+  tr.setSelection(TextSelection.near(tr.doc.resolve(endPos), -1));
+  editor.view.dispatch(tr.scrollIntoView());
+  if (!editor.isDestroyed) editor.commands.focus();
+  return true;
 }

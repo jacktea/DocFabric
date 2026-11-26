@@ -91,6 +91,19 @@ func AdminSearchProjectionHandler(pool *pgxpool.Pool, engine *search.Meili, logg
 			return err
 		}
 		defer tx.Rollback(ctx)
+		// Serialize projections for the same entity across concurrent outbox workers
+		// so Meilisearch never receives an older truth snapshot out of order.
+		if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "search_admin:"+envelope.Target.ID); err != nil {
+			return err
+		}
+		if err = tx.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM search_projection_inbox WHERE consumer=$1 AND event_id=$2)`,
+			search.AdminSearchConsumer, event.ID).Scan(&done); err != nil {
+			return err
+		}
+		if done {
+			return nil
+		}
 		// P5-T005: FAQ events address FAQ identities, Document events address
 		// documents. The two write paths target the same isolated admin index but
 		// never share a key family or a schema.

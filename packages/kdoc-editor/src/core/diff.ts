@@ -17,6 +17,11 @@ export interface DiffLine {
   text: string;
 }
 
+export interface InlineDiffSpan {
+  kind: "same" | "removed" | "added";
+  text: string;
+}
+
 const stable = (value: unknown): string =>
   JSON.stringify(value, (_key, inner) =>
     inner && typeof inner === "object" && !Array.isArray(inner)
@@ -133,6 +138,79 @@ export function lineDiff(left: string, right: string): DiffLine[] | null {
   }
   while (j < b.length) {
     out.push({ kind: "local", text: b[j] });
+    j += 1;
+  }
+  return out;
+}
+
+/**
+ * 将中英文混合文本切分为词/字级别 token，便于行内/字词级差异对比。
+ * - ASCII 连续词/数字保留为整词；
+ * - CJK 字符逐字切分；
+ * - 空白与标点单独成段，保证拼接后逐字符无损还原原文。
+ */
+export function tokenizeForDiff(text: string): string[] {
+  if (!text) return [];
+  return text.match(/[A-Za-z0-9_.-]+|[\r\n]+|[ \t]+|[\s\S]/g) ?? [];
+}
+
+/**
+ * 计算两段文本的字词级 LCS 差异并合并相邻同类型片段。
+ * 当 token 乘积超过 250,000 时返回 null，由调用方退回行级或双卡展示。
+ */
+export function inlineTextDiff(
+  before: string,
+  after: string,
+): InlineDiffSpan[] | null {
+  const a = tokenizeForDiff(before);
+  const b = tokenizeForDiff(after);
+  if (a.length * b.length > 250000) return null;
+
+  const cols = b.length + 1;
+  const table = new Int32Array((a.length + 1) * cols);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    const rowOffset = i * cols;
+    const nextRowOffset = (i + 1) * cols;
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      table[rowOffset + j] =
+        a[i] === b[j]
+          ? table[nextRowOffset + j + 1] + 1
+          : Math.max(table[nextRowOffset + j], table[rowOffset + j + 1]);
+    }
+  }
+
+  const out: InlineDiffSpan[] = [];
+  const pushSpan = (kind: InlineDiffSpan["kind"], text: string) => {
+    if (!text) return;
+    const last = out[out.length - 1];
+    if (last && last.kind === kind) {
+      last.text += text;
+    } else {
+      out.push({ kind, text });
+    }
+  };
+
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      pushSpan("same", a[i]);
+      i += 1;
+      j += 1;
+    } else if (table[(i + 1) * cols + j] >= table[i * cols + j + 1]) {
+      pushSpan("removed", a[i]);
+      i += 1;
+    } else {
+      pushSpan("added", b[j]);
+      j += 1;
+    }
+  }
+  while (i < a.length) {
+    pushSpan("removed", a[i]);
+    i += 1;
+  }
+  while (j < b.length) {
+    pushSpan("added", b[j]);
     j += 1;
   }
   return out;

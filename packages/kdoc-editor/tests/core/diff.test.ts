@@ -2,8 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   diffKdocBlocks,
+  inlineTextDiff,
   kdocBlockText,
   lineDiff,
+  tokenizeForDiff,
 } from "../../src/core/diff.ts";
 import type { JSONContent } from "@tiptap/core";
 
@@ -50,4 +52,29 @@ test("line diff marks both sides", () => {
   assert.ok(diff);
   const kinds = diff.map((line) => line.kind);
   assert.deepEqual(kinds, ["same", "server", "local", "same"]);
+});
+
+test("inlineTextDiff highlights word/character changes cleanly across Chinese and English text", () => {
+  const before = "领域是业务问题的边界，需要先划清范围再建模。";
+  const after = "领域是业务问题的核心边界，应先划清范围再开展建模。";
+  const spans = inlineTextDiff(before, after);
+  assert.ok(spans);
+  assert.equal(
+    spans
+      .filter((s) => s.kind !== "added")
+      .map((s) => s.text)
+      .join(""),
+    before,
+  );
+  assert.equal(
+    spans
+      .filter((s) => s.kind !== "removed")
+      .map((s) => s.text)
+      .join(""),
+    after,
+  );
+  assert.ok(spans.some((s) => s.kind === "added" && s.text.includes("核心")));
+  assert.ok(spans.some((s) => s.kind === "removed" && s.text === "需要"));
+  assert.ok(spans.some((s) => s.kind === "added" && s.text === "应"));
+  assert.ok(tokenizeForDiff("API 接口").includes("API"));
 });

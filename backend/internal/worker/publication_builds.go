@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"reflect"
 	"regexp"
 	"sort"
@@ -431,4 +432,87 @@ func finishDeadBuild(ctx context.Context, tx pgx.Tx, event Event) error {
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO publication_build_inbox(consumer,event_id,build_id) VALUES($1,$2,$3)`, buildConsumer, event.ID, id)
 	return err
+}
+
+// DefaultBuildStaleAfter bounds how long an uncompleted publication_build with no
+// active outbox event may remain non-terminal before watchdog recovery marks it failed.
+const DefaultBuildStaleAfter = 5 * time.Minute
+
+// RecoverStalePublicationBuilds marks orphaned queued/resolving/validating/building
+// publication builds whose outbox delivery is exhausted or absent as BUILD_INTERRUPTED.
+func RecoverStalePublicationBuilds(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, logger *slog.Logger) (int, error) {
+	if pool == nil || staleAfter <= 0 {
+		return 0, nil
+	}
+	if maxOutboxAttempts < 1 {
+		maxOutboxAttempts = DefaultMaxAttempts
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	rows, err := tx.Query(ctx, `
+		SELECT b.id
+		FROM publication_builds b
+		WHERE b.state IN ('queued', 'resolving', 'validating', 'building')
+		  AND b.updated_at < clock_timestamp() - ($1::bigint * interval '1 microsecond')
+		  AND NOT EXISTS (
+			SELECT 1 FROM publication_build_inbox i WHERE i.build_id = b.id
+		  )
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM outbox_events e
+			WHERE e.event_type = $2
+			  AND e.aggregate_id = b.id
+			  AND e.processed_at IS NULL
+			  AND e.attempts < $3
+		  )
+		FOR UPDATE OF b SKIP LOCKED`,
+		staleAfter.Microseconds(), CoreChangeEventType, maxOutboxAttempts)
+	if err != nil {
+		return 0, err
+	}
+	var staleIDs []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		staleIDs = append(staleIDs, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	rows.Close()
+
+	recovered := 0
+	for _, id := range staleIDs {
+		tag, err := tx.Exec(ctx, `
+			UPDATE publication_builds
+			SET state = 'failed',
+			    error = 'BUILD_INTERRUPTED',
+			    updated_at = clock_timestamp(),
+			    history = history || jsonb_build_array(jsonb_build_object('state', 'failed', 'at', clock_timestamp()))
+			WHERE id = $1 AND state IN ('queued', 'resolving', 'validating', 'building')`, id)
+		if err != nil {
+			return 0, err
+		}
+		if tag.RowsAffected() > 0 {
+			recovered++
+			if _, err := tx.Exec(ctx, `UPDATE publication_build_intents SET status = 'build_failed' WHERE id = $1 AND status = 'pending'`, id); err != nil {
+				return 0, err
+			}
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	if recovered > 0 && logger != nil {
+		logger.Warn("recovered stale publication builds", "count", recovered, "staleAfter", staleAfter.String())
+	}
+	return recovered, nil
 }

@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
@@ -466,4 +469,295 @@ func parseBatchTranslations(raw string) (map[string]string, error) {
 		out[k] = str
 	}
 	return out, nil
+}
+
+// TranslateBatchStreamWithChat streams a single TranslationBatch from an
+// OpenAI-Compatible Chat endpoint via SSE, invoking onUnitDelta with clean
+// unescaped text deltas per translation unit ID as tokens arrive, then validates
+// the final JSON response identically to TranslateBatchWithChat.
+func TranslateBatchStreamWithChat(
+	ctx context.Context,
+	client *Client,
+	ep ResolvedEndpoint,
+	sourceLocale string,
+	targetLocale string,
+	batch TranslationBatch,
+	onUnitDelta func(unitID, delta string) error,
+) (BatchTranslationResult, error) {
+	if client == nil {
+		return BatchTranslationResult{}, errors.New("ai client is nil")
+	}
+	if len(batch.Items) == 0 {
+		return BatchTranslationResult{Translations: map[string]string{}, Model: ep.Model}, nil
+	}
+	reqPayload := map[string]any{
+		"sourceLocale": sourceLocale,
+		"targetLocale": targetLocale,
+		"items":        batch.Items,
+	}
+	encodedPayload, err := json.Marshal(reqPayload)
+	if err != nil {
+		return BatchTranslationResult{}, err
+	}
+	sysPrompt := "You are DocFabric's technical documentation translator. " +
+		"Translate every item's \"text\" field from sourceLocale to targetLocale accurately while preserving technical accuracy, leading/trailing spacing where meaningful, and inline code identifiers when markTypes contains \"code\". " +
+		"Do NOT invent HTML tags, markdown wrappers, or change item IDs. " +
+		"Return ONLY a single JSON object with shape {\"translations\": {\"<id>\": \"<translated text>\"}} containing one string entry per input item id."
+	respFormat := "json_object"
+
+	allowedIDs := make(map[string]struct{}, len(batch.Items))
+	for _, item := range batch.Items {
+		allowedIDs[item.ID] = struct{}{}
+	}
+	extractor := newStreamingTranslationExtractor(allowedIDs, onUnitDelta)
+
+	resp, err := client.ChatCompletionStream(ctx, ep, ChatRequest{
+		Messages: []ChatMessage{
+			{Role: "system", Content: sysPrompt},
+			{Role: "user", Content: string(encodedPayload)},
+		},
+		Temperature:     ep.Temperature,
+		MaxOutputTokens: ep.MaxOutputTokens,
+		ResponseFormat:  &respFormat,
+	}, func(chunk ChatStreamChunk) error {
+		if chunk.Delta == "" {
+			return nil
+		}
+		return extractor.Feed(chunk.Delta)
+	})
+	if err != nil {
+		return BatchTranslationResult{Model: ep.Model, Usage: resp.Usage}, err
+	}
+	parsed, parseErr := parseBatchTranslations(resp.Content)
+	if parseErr != nil {
+		return BatchTranslationResult{Model: resp.Model, Usage: resp.Usage}, parseErr
+	}
+	return BatchTranslationResult{
+		Translations: parsed,
+		Model:        resp.Model,
+		Usage:        resp.Usage,
+	}, nil
+}
+
+type streamExtractorState int
+
+const (
+	extScan streamExtractorState = iota
+	extInString
+	extAfterKey
+	extExpectValue
+)
+
+type streamingTranslationExtractor struct {
+	allowedIDs map[string]struct{}
+	onDelta    func(unitID, delta string) error
+
+	state        streamExtractorState
+	braceDepth   int
+	inKeyString  bool
+	inValString  bool
+	currentKey   string
+	strBuf       strings.Builder
+	escapeNext   bool
+	unicodeCount int
+	unicodeHex   [4]byte
+	pendingHigh  rune
+	hasHigh      bool
+	utf8Carry    []byte
+}
+
+func newStreamingTranslationExtractor(allowedIDs map[string]struct{}, onDelta func(unitID, delta string) error) *streamingTranslationExtractor {
+	return &streamingTranslationExtractor{
+		allowedIDs: allowedIDs,
+		onDelta:    onDelta,
+		state:      extScan,
+	}
+}
+
+func (e *streamingTranslationExtractor) Feed(chunk string) error {
+	if e.onDelta == nil || chunk == "" {
+		return nil
+	}
+	var out strings.Builder
+	flushVal := func(force bool) error {
+		if len(e.utf8Carry) > 0 {
+			combined := make([]byte, 0, len(e.utf8Carry)+out.Len())
+			combined = append(combined, e.utf8Carry...)
+			combined = append(combined, out.String()...)
+			out.Reset()
+			e.utf8Carry = nil
+			out.Write(combined)
+		}
+		if out.Len() == 0 {
+			return nil
+		}
+		raw := out.String()
+		out.Reset()
+		if !force {
+			// Hold back an incomplete trailing UTF-8 sequence (max 3 bytes)
+			// until the next SSE chunk completes the rune.
+			hold := 0
+			for check := 1; check <= 3 && check <= len(raw); check++ {
+				tail := raw[len(raw)-check:]
+				b0 := tail[0]
+				if b0 >= 0x80 && !utf8.FullRuneInString(tail) {
+					hold = check
+					break
+				}
+			}
+			if hold > 0 {
+				e.utf8Carry = append([]byte(nil), raw[len(raw)-hold:]...)
+				raw = raw[:len(raw)-hold]
+			}
+		}
+		if raw == "" {
+			return nil
+		}
+		return e.onDelta(e.currentKey, raw)
+	}
+
+	for i := 0; i < len(chunk); i++ {
+		b := chunk[i]
+		if e.state == extInString {
+			if e.unicodeCount > 0 {
+				e.unicodeHex[4-e.unicodeCount] = b
+				e.unicodeCount--
+				if e.unicodeCount == 0 {
+					v, err := strconv.ParseUint(string(e.unicodeHex[:]), 16, 16)
+					if err == nil {
+						r := rune(v)
+						var decoded string
+						if e.hasHigh {
+							if utf16.IsSurrogate(r) && r >= 0xDC00 && r <= 0xDFFF {
+								decoded = string(utf16.DecodeRune(e.pendingHigh, r))
+								e.hasHigh = false
+							} else {
+								decoded = string(e.pendingHigh) + string(r)
+								e.hasHigh = false
+							}
+						} else if utf16.IsSurrogate(r) && r >= 0xD800 && r <= 0xDBFF {
+							e.pendingHigh = r
+							e.hasHigh = true
+						} else {
+							decoded = string(r)
+						}
+						if decoded != "" {
+							if e.inKeyString {
+								e.strBuf.WriteString(decoded)
+							} else if e.inValString {
+								out.WriteString(decoded)
+							}
+						}
+					}
+				}
+				continue
+			}
+			if e.escapeNext {
+				e.escapeNext = false
+				var decoded byte
+				hasByte := true
+				switch b {
+				case '"', '\\', '/':
+					decoded = b
+				case 'n':
+					decoded = '\n'
+				case 'r':
+					decoded = '\r'
+				case 't':
+					decoded = '\t'
+				case 'b':
+					decoded = '\b'
+				case 'f':
+					decoded = '\f'
+				case 'u':
+					e.unicodeCount = 4
+					hasByte = false
+				default:
+					decoded = b
+				}
+				if hasByte {
+					if e.inKeyString {
+						e.strBuf.WriteByte(decoded)
+					} else if e.inValString {
+						out.WriteByte(decoded)
+					}
+				}
+				continue
+			}
+			if b == '\\' {
+				e.escapeNext = true
+				continue
+			}
+			if b == '"' {
+				if e.hasHigh {
+					if e.inKeyString {
+						e.strBuf.WriteRune(e.pendingHigh)
+					} else if e.inValString {
+						out.WriteRune(e.pendingHigh)
+					}
+					e.hasHigh = false
+				}
+				if e.inKeyString {
+					e.currentKey = e.strBuf.String()
+					e.strBuf.Reset()
+					e.inKeyString = false
+					e.state = extAfterKey
+				} else if e.inValString {
+					if err := flushVal(true); err != nil {
+						return err
+					}
+					e.inValString = false
+					e.currentKey = ""
+					e.state = extScan
+				}
+				continue
+			}
+			if e.inKeyString {
+				e.strBuf.WriteByte(b)
+			} else if e.inValString {
+				out.WriteByte(b)
+			}
+			continue
+		}
+
+		// Outside string literals
+		switch b {
+		case ' ', '\t', '\r', '\n':
+			continue
+		case '{':
+			e.braceDepth++
+			e.state = extScan
+		case '}':
+			if e.braceDepth > 0 {
+				e.braceDepth--
+			}
+			e.state = extScan
+		case ':':
+			if e.state == extAfterKey {
+				e.state = extExpectValue
+			}
+		case ',':
+			e.state = extScan
+		case '"':
+			if e.state == extExpectValue {
+				if _, ok := e.allowedIDs[e.currentKey]; ok {
+					e.inValString = true
+				} else {
+					e.inValString = false
+				}
+				e.inKeyString = false
+				e.state = extInString
+			} else if e.braceDepth >= 1 {
+				e.strBuf.Reset()
+				e.inKeyString = true
+				e.inValString = false
+				e.state = extInString
+			}
+		default:
+			if e.state == extAfterKey || e.state == extExpectValue {
+				e.state = extScan
+			}
+		}
+	}
+	return flushVal(false)
 }

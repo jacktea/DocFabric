@@ -1552,8 +1552,12 @@
 .kdoc-ai-panel {
   position: absolute;
   z-index: 28;
+  display: flex;
+  flex-direction: column;
   width: min(460px, calc(100vw - 24px));
   max-width: calc(100% - 8px);
+  max-height: min(78vh, 660px);
+  overflow: hidden;
   padding: 12px;
   border-radius: 10px;
   border: 1px solid var(--border, #d8e1dc);
@@ -1563,12 +1567,132 @@
     0 12px 32px rgba(15, 23, 42, 0.14),
     0 2px 8px rgba(15, 23, 42, 0.06);
 }
+.kdoc-ai-panel.kdoc-ai-panel-wide {
+  width: min(560px, calc(100vw - 24px));
+}
+.kdoc-ai-panel-header,
+.kdoc-ai-panel-footer {
+  flex-shrink: 0;
+}
+.kdoc-ai-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.kdoc-ai-preview-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--muted, #f3f6f4);
+}
+.kdoc-ai-preview-tab {
+  height: 22px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 2px 8px;
+}
+.kdoc-ai-preview-tab:hover {
+  color: var(--foreground, #1a2821);
+}
+.kdoc-ai-preview-tab.is-active {
+  background: var(--card, #ffffff);
+  color: var(--foreground, #1a2821);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.kdoc-ai-rendered-preview {
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--card, #ffffff);
+  overflow-x: auto;
+}
+.kdoc-ai-rendered-preview > :first-child {
+  margin-top: 0;
+}
+.kdoc-ai-rendered-preview > :last-child {
+  margin-bottom: 0;
+}
+.kdoc-ai-diff-card {
+  border-radius: 7px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--card, #ffffff);
+  padding: 8px 10px;
+}
+.kdoc-ai-diff-card-after {
+  border-color: var(--success-border, #a7f3d0);
+  background: var(--success-surface, #ecfdf5);
+}
+.kdoc-ai-diff-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground, #64748b);
+}
+.kdoc-ai-diff-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.kdoc-ai-diff-body {
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--foreground, #1a2821);
+}
+.kdoc-ai-diff-del {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+  text-decoration: line-through;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.kdoc-ai-diff-add {
+  background: rgba(16, 185, 129, 0.16);
+  color: #065f46;
+  text-decoration: none;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+[data-console-appearance="dark"] .kdoc-ai-diff-del,
+[data-mode="dark"] .kdoc-ai-diff-del {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fca5a5;
+}
+[data-console-appearance="dark"] .kdoc-ai-diff-add,
+[data-mode="dark"] .kdoc-ai-diff-add {
+  background: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+}
+.kdoc-ai-diff-line.is-added {
+  color: #065f46;
+  background: rgba(16, 185, 129, 0.1);
+}
+.kdoc-ai-diff-line.is-removed {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.1);
+}
 @media (max-width: 640px) {
-  .kdoc-ai-panel {
+  .kdoc-ai-panel,
+  .kdoc-ai-panel.kdoc-ai-panel-wide {
     left: 4px !important;
     right: 4px;
     width: auto;
     max-width: calc(100vw - 24px);
+    max-height: min(82vh, 620px);
   }
 }
 /* 行内 AI 浮层开启期间保留选区/块选中视觉效果（即使焦点已移入浮层输入框）。 */

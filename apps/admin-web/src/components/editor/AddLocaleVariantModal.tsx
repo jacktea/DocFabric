@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -16,16 +16,10 @@ import {
   SelectValue,
 } from "@docfabric/ui";
 import { FormField, ModalDialog } from "../patterns/index.ts";
-import { TranslationProgressCard } from "./TranslationProgressCard.tsx";
+import { queuePendingLiveTranslation } from "./pendingVariantTranslation.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { localePattern } from "../spaces/SpaceMetadataFields.tsx";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
-import {
-  aiService as defaultAiService,
-  FixtureAiService,
-  type AiJob,
-  type AiService,
-} from "../../services/aiService.ts";
 import type {
   CreateDocumentVariantInput,
   EditorService,
@@ -44,8 +38,6 @@ interface AddLocaleVariantModalProps {
   editorService: EditorService;
   aiAuthoringEnabled?: boolean;
   frozen?: boolean;
-  aiService?: AiService;
-  onAiStagedJob?: (job: AiJob, targetLocale: string) => void;
   onClose: () => void;
   onCreated: (newLocale: string, updatedDocument: ReferenceDocument) => void;
 }
@@ -57,17 +49,9 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
   editorService,
   aiAuthoringEnabled = false,
   frozen = false,
-  aiService,
-  onAiStagedJob,
   onClose,
   onCreated,
 }) => {
-  const effectiveAiService = useMemo(
-    () =>
-      aiService ??
-      (editorService.demo ? new FixtureAiService() : defaultAiService),
-    [aiService, editorService.demo],
-  );
   const canAiTranslate =
     aiAuthoringEnabled && !frozen && document.variants.length > 0;
   const existingSet = useMemo(
@@ -126,16 +110,9 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     >) ?? "Customer",
   );
   const [submitting, setSubmitting] = useState(false);
-  const [cancellingJob, setCancellingJob] = useState(false);
-  const [translationJob, setTranslationJob] = useState<AiJob | null>(null);
   const [error, setError] = useState("");
   const titleInput = useRef<HTMLInputElement>(null);
   const lastRequest = useRef<{ body: string; key: string } | null>(null);
-  const lastAiRequest = useRef<{ body: string; key: string } | null>(null);
-  const onCreatedRef = useRef(onCreated);
-  onCreatedRef.current = onCreated;
-  const onAiStagedJobRef = useRef(onAiStagedJob);
-  onAiStagedJobRef.current = onAiStagedJob;
   useDialogFocus(titleInput);
 
   const targetLocale = selectedPreset;
@@ -144,75 +121,6 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     copyBasis === "approved_revision" && !sourceHasApproved
       ? "working_copy"
       : copyBasis;
-
-  const activeAiJobId =
-    translationJob &&
-    (translationJob.status === "queued" || translationJob.status === "running")
-      ? translationJob.jobId
-      : null;
-
-  useEffect(() => {
-    if (!activeAiJobId) return;
-    let live = true;
-    let inFlight = false;
-    const controller = new AbortController();
-    const poll = () => {
-      if (inFlight) return;
-      inFlight = true;
-      void effectiveAiService
-        .getAiJob(activeAiJobId, controller.signal)
-        .then(async (latest) => {
-          if (!live) return;
-          if (latest.status === "succeeded") {
-            let nextDoc = document;
-            try {
-              const docRes = await editorService.getDocument(
-                document.documentId,
-                { projectId: document.projectId },
-              );
-              nextDoc = docRes.value;
-            } catch {
-              /* 即使即时读取文档目录失败，仍继续切换并重新加载目标语种草稿 */
-            }
-            if (!live) return;
-            setTranslationJob(latest);
-            if (latest.appliedAt) {
-              onCreatedRef.current(targetLocale, nextDoc);
-            } else {
-              onAiStagedJobRef.current?.(latest, targetLocale);
-              onCreatedRef.current(targetLocale, nextDoc);
-            }
-            return;
-          }
-          setTranslationJob(latest);
-          if (latest.status === "failed") {
-            setError(
-              latest.errorMessage ||
-                "AI 结构化翻译失败，请检查模型配置后重试。",
-            );
-          }
-        })
-        .catch(() => {
-          /* transient poll error */
-        })
-        .finally(() => {
-          inFlight = false;
-        });
-    };
-    poll();
-    const timer = window.setInterval(poll, 500);
-    return () => {
-      live = false;
-      window.clearInterval(timer);
-      controller.abort();
-    };
-  }, [
-    activeAiJobId,
-    document,
-    editorService,
-    effectiveAiService,
-    targetLocale,
-  ]);
 
   const handleSourceLocaleChange = (nextLocale: string) => {
     setCopyFromLocale(nextLocale);
@@ -242,41 +150,50 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
         setError("当前不可使用 AI 翻译初始化");
         return;
       }
-      const aiPayload = {
-        sourceLocale: copyFromLocale,
-        targetLocale,
-        basis: effectiveBasis,
+      const initialTitle =
+        sourceVariant?.title?.trim() || `${targetLocale} 草稿`;
+      const payload: CreateDocumentVariantInput = {
+        locale: targetLocale,
+        title: initialTitle,
+        audience:
+          (sourceVariant?.audience as NonNullable<
+            CreateDocumentVariantInput["audience"]
+          >) ?? "Customer",
+        body: {
+          schema: "kdoc",
+          version: 1,
+          type: "document",
+          content: [
+            {
+              type: "paragraph",
+              id: `b_${Date.now().toString(36)}`,
+              content: [],
+            },
+          ],
+        },
       };
-      const aiBodyKey = JSON.stringify(aiPayload);
-      if (!lastAiRequest.current || lastAiRequest.current.body !== aiBodyKey) {
-        lastAiRequest.current = {
-          body: aiBodyKey,
-          key: crypto.randomUUID(),
-        };
+      const bodyKey = JSON.stringify({ ...payload, aiSource: copyFromLocale });
+      if (!lastRequest.current || lastRequest.current.body !== bodyKey) {
+        lastRequest.current = { body: bodyKey, key: crypto.randomUUID() };
       }
       setSubmitting(true);
       setError("");
       try {
-        const job = await effectiveAiService.translateDocumentVariant(
+        const res = await editorService.createVariant(
           document.documentId,
-          aiPayload,
-          lastAiRequest.current.key,
+          payload,
+          lastRequest.current.key,
         );
-        lastAiRequest.current = null;
-        setTranslationJob(job);
-        if (job.status === "succeeded") {
-          const docRes = await editorService.getDocument(document.documentId, {
-            projectId: document.projectId,
-          });
-          if (job.appliedAt === null) {
-            onAiStagedJob?.(job, targetLocale);
-          }
-          onCreated(targetLocale, docRes.value);
-        } else if (job.status === "failed") {
-          setError(job.errorMessage || "AI 翻译失败");
-        }
+        lastRequest.current = null;
+        queuePendingLiveTranslation(document.documentId, targetLocale, {
+          sourceLocale: copyFromLocale,
+          basis: effectiveBasis,
+        });
+        onCreated(targetLocale, res.value);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "发起 AI 翻译失败");
+        setError(
+          err instanceof Error ? err.message : "创建语言草稿并启动翻译失败",
+        );
       } finally {
         setSubmitting(false);
       }
@@ -337,25 +254,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
     }
   };
 
-  const jobRunning =
-    translationJob !== null &&
-    (translationJob.status === "queued" || translationJob.status === "running");
-  const busy = submitting || jobRunning;
-
-  const handleCancelAiJob = async () => {
-    if (!translationJob || cancellingJob) return;
-    setCancellingJob(true);
-    try {
-      const cancelled = await effectiveAiService.cancelAiJob(
-        translationJob.jobId,
-      );
-      setTranslationJob(cancelled);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "取消 AI 翻译任务失败");
-    } finally {
-      setCancellingJob(false);
-    }
-  };
+  const busy = submitting;
 
   return (
     <ModalDialog
@@ -453,7 +352,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                       </Badge>
                     </div>
                     <div className="text-muted-foreground">
-                      异步翻译标题与可译文本，严格保护代码块、图片/附件、文档与片段引用，绝不自动提审或发布。
+                      立即创建对应语言草稿并跳转进入，在草稿正文内实时输出结构化译文；严格保护代码块、图片/附件与引用，绝不自动提审或发布。
                     </div>
                   </div>
                 </label>
@@ -553,25 +452,6 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             </FormField>
           )}
 
-          {initMode === "ai_translate" && jobRunning && translationJob && (
-            <TranslationProgressCard
-              job={translationJob}
-              progressLabel="新增语言 AI 翻译进度"
-              testId="add-variant-ai-progress"
-              note={`翻译完成后将自动创建「${targetLocale}」草稿并切换到新语言编辑。`}
-            />
-          )}
-
-          {initMode === "ai_translate" &&
-            translationJob?.status === "cancelled" && (
-              <Alert variant="info" role="status">
-                <ConsoleIcon name="info" size={16} />
-                <AlertDescription className="text-xs">
-                  AI 翻译任务已取消，未创建新语言草稿。
-                </AlertDescription>
-              </Alert>
-            )}
-
           {initMode === "blank" && (
             <FormField id="add-variant-audience" label="受众分类">
               <Select
@@ -605,27 +485,15 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
             onClick={onClose}
             disabled={submitting}
           >
-            {jobRunning ? "后台运行并关闭" : "取消"}
+            取消
           </Button>
-          {jobRunning ? (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="add-variant-cancel-ai-job"
-              disabled={cancellingJob}
-              onClick={() => void handleCancelAiJob()}
-            >
-              {cancellingJob ? "正在取消…" : "取消 AI 翻译"}
-            </Button>
-          ) : (
-            <Button type="submit" disabled={busy}>
-              {submitting
-                ? "处理中…"
-                : initMode === "ai_translate"
-                  ? "开始 AI 翻译并创建草稿"
-                  : "创建语言变体"}
-            </Button>
-          )}
+          <Button type="submit" disabled={busy}>
+            {submitting
+              ? "创建草稿中…"
+              : initMode === "ai_translate"
+                ? "开始 AI 翻译并创建草稿"
+                : "创建语言变体"}
+          </Button>
         </DialogFooter>
       </form>
     </ModalDialog>

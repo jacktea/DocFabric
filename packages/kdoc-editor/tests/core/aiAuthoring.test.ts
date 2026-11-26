@@ -9,6 +9,7 @@ import {
   aiLiveStreamDecorations,
   aiLiveStreamKey,
   applyAiPreviewToEditor,
+  applyWholeDocumentKdocToEditor,
   captureAiAnchor,
   createFaqEditorExtensions,
   editorExtensions,
@@ -16,9 +17,11 @@ import {
   FAQ_ANSWER_RESTRICTION,
   KDOC_AI_DEFAULT_LOCALES,
   planAiApplyTransaction,
+  renderKdocPreviewHtml,
   renderStreamingMarkdownToHtml,
   resolveAiTargetLocaleOptions,
   resolveDefaultAiTargetLocale,
+  setDocumentLiveStream,
 } from "../../src/core/index.ts";
 
 const docSchema = getSchema(editorExtensions);
@@ -579,4 +582,147 @@ test("aiLiveStreamPlugin renders in-editor live widget on empty paragraph withou
   const afterDecos = aiLiveStreamDecorations(afterBlock).find();
   assert.equal(afterDecos.length, 1);
   assert.equal(afterDecos[0]?.from, base.doc.child(0).nodeSize);
+});
+
+test("renderKdocPreviewHtml renders validated KDoc preview safely without internal blockId labels", () => {
+  const html = renderKdocPreviewHtml({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "heading",
+        id: "ai_blk_1",
+        attrs: { level: 3 },
+        content: [{ type: "text", text: "领域对象" }],
+      },
+      {
+        type: "callout",
+        id: "ai_blk_2",
+        attrs: { kind: "tip" },
+        content: [
+          {
+            type: "paragraph",
+            id: "ai_blk_3",
+            content: [
+              { type: "text", text: "核心特征：" },
+              {
+                type: "text",
+                text: "内聚规则",
+                marks: [{ type: "bold" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(html);
+  assert.match(html, /<h3 class="kdoc-heading kdoc-h3">领域对象<\/h3>/);
+  assert.match(html, /<strong>内聚规则<\/strong>/);
+  assert.doesNotMatch(html, /ai_blk_1|ai_blk_2/);
+  assert.equal(renderKdocPreviewHtml({ invalid: true }), null);
+});
+
+test("applyWholeDocumentKdocToEditor replaces or appends whole document in one undoable transaction and setDocumentLiveStream anchors cleanly", () => {
+  const doc = docSchema.nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { id: "orig_1" },
+        content: [{ type: "text", text: "原始内容" }],
+      },
+    ],
+  });
+  let state = EditorState.create({
+    doc,
+    schema: docSchema,
+    plugins: editorStatePlugins(),
+  });
+  let focusCalled = false;
+  const fakeEditor = {
+    isDestroyed: false,
+    get state() {
+      return state;
+    },
+    view: {
+      dispatch(tr: Parameters<EditorState["apply"]>[0]) {
+        state = state.apply(tr);
+      },
+    },
+    commands: {
+      focus() {
+        focusCalled = true;
+      },
+    },
+  } as unknown as Parameters<typeof applyWholeDocumentKdocToEditor>[0];
+
+  setDocumentLiveStream(fakeEditor, { text: "实时翻译段落", streaming: true });
+  assert.ok(aiLiveStreamKey.getState(state));
+  assert.equal(aiLiveStreamKey.getState(state)?.text, "实时翻译段落");
+
+  const nextKdoc = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "heading",
+        id: "new_h1",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "新标题" }],
+      },
+      {
+        type: "paragraph",
+        id: "new_p1",
+        content: [{ type: "text", text: "新正文" }],
+      },
+    ],
+  };
+
+  assert.equal(
+    applyWholeDocumentKdocToEditor(fakeEditor, nextKdoc, "replace"),
+    true,
+  );
+  assert.equal(focusCalled, true);
+  assert.equal(aiLiveStreamKey.getState(state), null);
+  assert.equal(state.doc.childCount, 2);
+  assert.equal(state.doc.child(0).textContent, "新标题");
+  assert.equal(state.doc.child(1).textContent, "新正文");
+
+  // Single Ctrl+Z reverts the entire whole-document replacement.
+  assert.equal(
+    undo(state, (tr) => {
+      state = state.apply(tr);
+    }),
+    true,
+  );
+  assert.equal(state.doc.childCount, 1);
+  assert.equal(state.doc.child(0).textContent, "原始内容");
+
+  // Append mode adds blocks after existing content with unique block IDs.
+  assert.equal(
+    applyWholeDocumentKdocToEditor(
+      fakeEditor,
+      {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "orig_1",
+            content: [{ type: "text", text: "追加段落" }],
+          },
+        ],
+      },
+      "append",
+    ),
+    true,
+  );
+  assert.equal(state.doc.childCount, 2);
+  assert.equal(state.doc.child(0).textContent, "原始内容");
+  assert.equal(state.doc.child(1).textContent, "追加段落");
+  assert.notEqual(state.doc.child(1).attrs.id, "orig_1");
 });

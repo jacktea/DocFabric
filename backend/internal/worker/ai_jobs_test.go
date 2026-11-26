@@ -3,6 +3,8 @@ package worker
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -498,6 +500,9 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 	startedReq := make(chan struct{})
 	abortedReq := make(chan struct{})
 	slowLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Drain the request body so net/http calls startBackgroundRead and
+		// delivers client disconnect via r.Context().Done().
+		_, _ = io.Copy(io.Discard, r.Body)
 		close(startedReq)
 		select {
 		case <-r.Context().Done():
@@ -570,5 +575,264 @@ func TestAIJobLiveCancelAndRecoverStaleAIJobs(t *testing.T) {
 	}
 	if activeStatus != "queued" {
 		t.Fatalf("active job with pending outbox event was modified: %s", activeStatus)
+	}
+}
+
+func TestAIJobSchedulerDecouplesDeadOutboxAndReclaimsExpiredLease(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	for i := range secretKey {
+		secretKey[i] = byte(i + 3)
+	}
+	mockLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[" + input.TargetLocale + "] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+			"usage":   map[string]int{"prompt_tokens": 6, "completion_tokens": 4, "total_tokens": 10},
+		})
+	}))
+	defer mockLLM.Close()
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwsch"+suffix, mockLLM.URL, secretKey, "")
+	userID := orgID[:len(orgID)-4] + "-usr"
+	envAI := ai.EnvConfig{AllowLoopback: true, RequestTimeout: 5 * time.Second, ProbeTimeout: time.Second}
+	sched := NewAIJobScheduler(pool, AIJobConfig{
+		EnvAI:         envAI,
+		SecretKey:     secretKey,
+		RetryBackoff:  10 * time.Millisecond,
+		Concurrency:   2,
+		PollInterval:  20 * time.Millisecond,
+		LeaseDuration: 2 * time.Second,
+		Logger:        NewLogger("error"),
+	})
+
+	// Case 1: Dead-lettered outbox delivery must NOT strand a queued ai_jobs row.
+	deadOutboxJobID := "aij_sch_deadob_" + suffix
+	enqueueWorkerAIJob(t, pool, deadOutboxJobID, orgID, projID, docID, "en", "zh-CN")
+	if _, err := pool.Exec(context.Background(), `
+		UPDATE outbox_events
+		SET attempts = 5,
+		    last_error = 'no handler registered for event type "ai.job.v1"',
+		    available_at = clock_timestamp()
+		WHERE aggregate_id = $1 AND event_type = $2`,
+		deadOutboxJobID, AIJobEventType); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err := sched.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("scheduler failed to claim dead-outbox job: claimed=%v err=%v", claimed, err)
+	}
+	var st1 string
+	var att1 int
+	_ = pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, deadOutboxJobID).Scan(&st1, &att1)
+	if st1 != "succeeded" || att1 != 1 {
+		t.Fatalf("dead-outbox job = (%s, attempts=%d), want (succeeded, attempts=1)", st1, att1)
+	}
+
+	// Case 2: Expired 'running' lease with remaining attempts is reclaimed cleanly.
+	expiredRunningJobID := "aij_sch_reclaim_" + suffix
+	inFr, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "fr", "basis": "working_copy"})
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, attempts, max_attempts, available_at, updated_at)
+		VALUES ($1, $2, $3, $4, 'translate_variant', 'running', 'document_variant', $5, $6::jsonb, 1, 2, clock_timestamp() - interval '5 seconds', clock_timestamp() - interval '5 seconds')`,
+		expiredRunningJobID, orgID, projID, userID, docID, string(inFr)); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err = sched.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("scheduler failed to reclaim expired running lease: claimed=%v err=%v", claimed, err)
+	}
+	var st2 string
+	var att2 int
+	_ = pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, expiredRunningJobID).Scan(&st2, &att2)
+	if st2 != "succeeded" || att2 != 2 {
+		t.Fatalf("reclaimed job = (%s, attempts=%d), want (succeeded, attempts=2)", st2, att2)
+	}
+
+	// Case 3: Expired 'running' lease with exhausted attempts finalizes as JOB_INTERRUPTED.
+	exhaustedRunningJobID := "aij_sch_exh_" + suffix
+	inJa, _ := json.Marshal(map[string]any{"sourceLocale": "en", "targetLocale": "ja", "basis": "working_copy"})
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO ai_jobs (id, organization_id, project_id, created_by_user_id, job_type, status, target_kind, target_id, input_payload, attempts, max_attempts, available_at, updated_at)
+		VALUES ($1, $2, $3, $4, 'translate_variant', 'running', 'document_variant', $5, $6::jsonb, 2, 2, clock_timestamp() - interval '5 seconds', clock_timestamp() - interval '5 seconds')`,
+		exhaustedRunningJobID, orgID, projID, userID, docID, string(inJa)); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err = sched.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("scheduler failed to finalize exhausted running lease: claimed=%v err=%v", claimed, err)
+	}
+	var st3, errCode3 string
+	_ = pool.QueryRow(context.Background(), `SELECT status, COALESCE(error_code, '') FROM ai_jobs WHERE id = $1`, exhaustedRunningJobID).Scan(&st3, &errCode3)
+	if st3 != "failed" || errCode3 != "JOB_INTERRUPTED" {
+		t.Fatalf("exhausted job = (%s, %s), want (failed, JOB_INTERRUPTED)", st3, errCode3)
+	}
+}
+
+func TestAIJobSchedulerShutdownRequeuesWithoutConsumingAttempt(t *testing.T) {
+	pool := requireDatabase(t)
+	secretKey := make([]byte, 32)
+	for i := range secretKey {
+		secretKey[i] = byte(i + 5)
+	}
+	var callNum atomic.Int32
+	firstStarted := make(chan struct{})
+	slowLLM := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := callNum.Add(1)
+		if n == 1 {
+			_, _ = io.Copy(io.Discard, r.Body)
+			close(firstStarted)
+			select {
+			case <-r.Context().Done():
+			case <-time.After(5 * time.Second):
+				t.Errorf("first LLM call did not observe client abort on shutdown")
+			}
+			return
+		}
+		var req struct {
+			Messages []ai.ChatMessage `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var input struct {
+			TargetLocale string               `json:"targetLocale"`
+			Items        []ai.TranslationUnit `json:"items"`
+		}
+		_ = json.Unmarshal([]byte(req.Messages[1].Content), &input)
+		out := map[string]string{}
+		for _, item := range input.Items {
+			out[item.ID] = "[OK] " + item.Text
+		}
+		raw, _ := json.Marshal(map[string]any{"translations": out})
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"model":   "mock-worker-translate",
+			"choices": []map[string]any{{"message": map[string]string{"content": string(raw)}, "finish_reason": "stop"}},
+			"usage":   map[string]int{"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8},
+		})
+	}))
+	defer slowLLM.Close()
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	docID, orgID, projID := seedAIJobFixture(t, pool, "aiwrq"+suffix, slowLLM.URL, secretKey, "")
+	jobID := "aij_sch_rq_" + suffix
+	enqueueWorkerAIJob(t, pool, jobID, orgID, projID, docID, "en", "de")
+
+	sched := NewAIJobScheduler(pool, AIJobConfig{
+		EnvAI:         ai.EnvConfig{AllowLoopback: true, RequestTimeout: 10 * time.Second, ProbeTimeout: time.Second},
+		SecretKey:     secretKey,
+		RetryBackoff:  10 * time.Millisecond,
+		Concurrency:   1,
+		PollInterval:  20 * time.Millisecond,
+		LeaseDuration: 5 * time.Second,
+		Logger:        NewLogger("error"),
+	})
+
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	doneCh := make(chan error, 1)
+	go func() {
+		_, err := sched.ProcessOne(runCtx)
+		doneCh <- err
+	}()
+	select {
+	case <-firstStarted:
+	case <-time.After(5 * time.Second):
+		cancelRun()
+		t.Fatal("timed out waiting for first LLM call to start")
+	}
+	cancelRun()
+	select {
+	case <-doneCh:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for scheduler ProcessOne shutdown")
+	}
+
+	var statusAfterShutdown string
+	var attemptsAfterShutdown int
+	_ = pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&statusAfterShutdown, &attemptsAfterShutdown)
+	if statusAfterShutdown != "queued" || attemptsAfterShutdown != 0 {
+		t.Fatalf("after worker shutdown = (%s, attempts=%d), want (queued, attempts=0)", statusAfterShutdown, attemptsAfterShutdown)
+	}
+
+	claimed, err := sched.ProcessOne(context.Background())
+	if err != nil || !claimed {
+		t.Fatalf("scheduler retry after shutdown failed: claimed=%v err=%v", claimed, err)
+	}
+	var finalStatus string
+	var finalAttempts int
+	_ = pool.QueryRow(context.Background(), `SELECT status, attempts FROM ai_jobs WHERE id = $1`, jobID).Scan(&finalStatus, &finalAttempts)
+	if finalStatus != "succeeded" || finalAttempts != 1 {
+		t.Fatalf("final status = (%s, attempts=%d), want (succeeded, attempts=1)", finalStatus, finalAttempts)
+	}
+}
+
+func TestRecoverStalePublicationBuildsMarksDeadOutboxOrphansFailed(t *testing.T) {
+	pool := requireDatabase(t)
+	ctx := context.Background()
+	tag := fmt.Sprintf("prb_%d", time.Now().UnixNano())
+	orgID := tag + "-org"
+	userID := tag + "-usr"
+	projID := tag + "-proj"
+	siteID := tag + "-site"
+	pubID := tag + "-pub"
+	staleBuildID := tag + "-b1"
+	activeBuildID := tag + "-b2"
+
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `UPDATE outbox_events SET processed_at = COALESCE(processed_at, clock_timestamp()) WHERE project_id = $1`, projID)
+	})
+
+	mustExec := func(sql string, args ...any) {
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("seed publication build sql failed (%s): %v", sql, err)
+		}
+	}
+	mustExec(`INSERT INTO organizations (id, name) VALUES ($1, $2)`, orgID, tag)
+	mustExec(`INSERT INTO users (id, display_name) VALUES ($1, 'Build Recovery Tester')`, userID)
+	mustExec(`INSERT INTO projects (id, organization_id, name, default_locale, metadata_version) VALUES ($1, $2, $3, 'en', 'mv1')`, projID, orgID, tag)
+	mustExec(`INSERT INTO sites (id, project_id, organization_id, owner_user_id, slug, draft, metadata_version) VALUES ($1, $2, $3, $4, $5, '{"name":"Recovery Site"}'::jsonb, 'smv1')`,
+		siteID, projID, orgID, userID, "recovery-"+fmt.Sprintf("%d", time.Now().UnixNano()))
+	mustExec(`INSERT INTO publications (id, site_id, project_id, manifest, effective_theme, summary, created_by, metadata_version) VALUES ($1, $2, $3, '{"publicationId":"p"}'::jsonb, '{}'::jsonb, '{}'::jsonb, $4, 'pmv1')`,
+		pubID, siteID, projID, userID)
+	mustExec(`INSERT INTO publication_builds (id, publication_id, site_id, project_id, created_by, metadata_version, state, updated_at, history) VALUES ($1, $2, $3, $4, $5, 'bmv1', 'queued', clock_timestamp() - interval '10 minutes', jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`,
+		staleBuildID, pubID, siteID, projID, userID)
+	mustExec(`INSERT INTO publication_builds (id, publication_id, site_id, project_id, created_by, metadata_version, state, updated_at, history) VALUES ($1, $2, $3, $4, $5, 'bmv2', 'queued', clock_timestamp() - interval '10 minutes', jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`,
+		activeBuildID, pubID, siteID, projID, userID)
+
+	mustExec(`INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload, attempts, last_error) VALUES ($1, $2, $3, $4, '{}'::jsonb, 5, 'exhausted')`,
+		tag+"-evt-stale", projID, CoreChangeEventType, staleBuildID)
+	mustExec(`INSERT INTO outbox_events (id, project_id, event_type, aggregate_id, payload, attempts) VALUES ($1, $2, $3, $4, '{}'::jsonb, 0)`,
+		tag+"-evt-active", projID, CoreChangeEventType, activeBuildID)
+
+	recovered, err := RecoverStalePublicationBuilds(ctx, pool, 5*time.Minute, 5, NewLogger("error"))
+	if err != nil {
+		t.Fatalf("RecoverStalePublicationBuilds failed: %v", err)
+	}
+	if recovered < 1 {
+		t.Fatalf("expected at least 1 recovered stale build, got %d", recovered)
+	}
+	var staleState, staleErr, activeState string
+	_ = pool.QueryRow(ctx, `SELECT state, COALESCE(error, '') FROM publication_builds WHERE id = $1`, staleBuildID).Scan(&staleState, &staleErr)
+	_ = pool.QueryRow(ctx, `SELECT state FROM publication_builds WHERE id = $1`, activeBuildID).Scan(&activeState)
+	if staleState != "failed" || staleErr != "BUILD_INTERRUPTED" {
+		t.Fatalf("stale build = (%s, %s), want (failed, BUILD_INTERRUPTED)", staleState, staleErr)
+	}
+	if activeState != "queued" {
+		t.Fatalf("active build with pending outbox event was modified: %s", activeState)
 	}
 }

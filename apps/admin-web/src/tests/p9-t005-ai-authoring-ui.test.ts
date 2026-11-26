@@ -11,9 +11,14 @@ import {
   describeAiProblem,
   isAiVariantTranslationPreview,
   parseAiAuthoringSseStream,
+  parseVariantTranslationSseStream,
   type ProjectAiSettings,
 } from "../services/aiService.ts";
 import { buildKdocAiAssistant } from "../components/editor/createKdocAiAssistant.ts";
+import {
+  consumePendingLiveTranslation,
+  queuePendingLiveTranslation,
+} from "../components/editor/pendingVariantTranslation.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../../../..");
@@ -522,6 +527,19 @@ test("P9-T005 helpers & UI contracts: isAiVariantTranslationPreview, describeAiP
   assert.match(docEditorSrc, /orderedVariants/);
   assert.match(docEditorSrc, /从其他语言 AI 译入/);
   assert.match(docEditorSrc, /properties-locale-list/);
+  assert.match(docEditorSrc, /variant-translation-failed-banner/);
+  assert.match(docEditorSrc, /dismiss-failed-translation-btn/);
+  assert.match(docEditorSrc, /modal === "translate_variant"/);
+
+  const progressSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/TranslationProgressCard.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(progressSrc, /Worker 已接管/);
+  assert.match(progressSrc, /等待 Worker 调度中/);
 
   const faqSrc = fs.readFileSync(
     path.join(repoRoot, "apps/admin-web/src/components/faqs/FaqEditorView.tsx"),
@@ -530,4 +548,153 @@ test("P9-T005 helpers & UI contracts: isAiVariantTranslationPreview, describeAiP
   assert.match(faqSrc, /aiAssistant=\{kdocAiAssistant\}/);
   assert.match(faqSrc, /projectRole !== "viewer"/);
   assert.match(faqSrc, /!projectArchived/);
+});
+
+test("parseVariantTranslationSseStream, pending live translation queue, whole-document AI modal, and closed-by-default properties contracts", async () => {
+  const translatedBody = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "tr_1",
+        content: [{ type: "text", text: "Translated paragraph" }],
+      },
+    ],
+  };
+  const sseStream = makeSseStream([
+    'event: delta\ndata: {"titleDelta":"Hello","progressCurrent":0,"progressTotal":2}\n\n',
+    'event: delta\ndata: {"text":"Translated ","title":"Hello World","progressCurrent":1,"progressTotal":2}\n\n',
+    'event: delta\ndata: {"text":"paragraph","progressCurrent":2,"progressTotal":2}\n\n',
+    `event: done\ndata: {"finishReason":"stop","title":"Hello World","body":${JSON.stringify(translatedBody)}}\n\n`,
+  ]);
+
+  let streamedText = "";
+  let latestTitle = "";
+  let doneTitle = "";
+  let doneBody: Record<string, unknown> | null = null;
+  let errCalled = false;
+
+  await parseVariantTranslationSseStream(sseStream, {
+    onDelta: (d) => {
+      if (d.text) streamedText += d.text;
+      if (d.title) latestTitle = d.title;
+    },
+    onDone: (res) => {
+      doneTitle = res.title;
+      doneBody = res.body;
+    },
+    onError: () => {
+      errCalled = true;
+    },
+  });
+
+  assert.equal(errCalled, false);
+  assert.equal(streamedText, "Translated paragraph");
+  assert.equal(latestTitle, "Hello World");
+  assert.equal(doneTitle, "Hello World");
+  assert.deepEqual(doneBody, translatedBody);
+
+  // FixtureAiService supports both document-scope authoring and live variant translation streaming.
+  const fixtureAi = new FixtureAiService();
+  const projSettings = await fixtureAi.getProjectAiSettings("proj-1");
+  await fixtureAi.replaceProjectAiSettings(
+    "proj-1",
+    { authoringEnabled: true, knowledgeAssistantEnabled: false },
+    projSettings.etag,
+  );
+  let docScopePreview: Record<string, unknown> | null = null;
+  await fixtureAi.streamProjectAiAuthoring(
+    "proj-1",
+    {
+      targetType: "document",
+      entityId: "doc-1",
+      locale: "zh-CN",
+      action: "polish",
+      scope: "document",
+      selectedText: "原始正文内容",
+    },
+    {
+      onDelta: () => {},
+      onKdocPreview: (k) => {
+        docScopePreview = k;
+      },
+      onDone: () => {},
+      onError: (e) => assert.fail(e.message),
+    },
+  );
+  assert.ok(docScopePreview);
+
+  let liveStreamed = "";
+  let liveDoneBody: Record<string, unknown> | null = null;
+  await fixtureAi.streamTranslateDocumentVariant(
+    "doc-1",
+    { sourceLocale: "zh-CN", targetLocale: "en-US", basis: "working_copy" },
+    {
+      onDelta: (d) => {
+        if (d.text) liveStreamed += d.text;
+      },
+      onDone: (r) => {
+        liveDoneBody = r.body;
+      },
+      onError: (e) => assert.fail(e.message),
+    },
+  );
+  assert.match(liveStreamed, /en-US/);
+  assert.ok(liveDoneBody);
+
+  // Pending live-translation handoff queue is consumed once per document+locale.
+  queuePendingLiveTranslation("doc-1", "en-US", {
+    sourceLocale: "zh-CN",
+    basis: "working_copy",
+  });
+  const consumed = consumePendingLiveTranslation("doc-1", "en-US");
+  assert.ok(consumed);
+  assert.equal(consumed.sourceLocale, "zh-CN");
+  assert.equal(consumePendingLiveTranslation("doc-1", "en-US"), null);
+
+  // UI contracts: properties closed by default, AddLocaleVariantModal creates draft & queues live translation, DocumentEditor exposes whole-doc AI actions.
+  const propsSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/EditorProperties.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(propsSrc, /defaultOpen = false/);
+
+  const addVariantSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/AddLocaleVariantModal.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(addVariantSrc, /queuePendingLiveTranslation/);
+  assert.match(addVariantSrc, /createVariant/);
+  assert.doesNotMatch(addVariantSrc, /TranslationProgressCard/);
+
+  const docAiModalSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/DocumentAiModal.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(docAiModalSrc, /scope: "document"/);
+  assert.match(docAiModalSrc, /KdocDiffView/);
+  assert.doesNotMatch(docAiModalSrc, /flushBody/);
+
+  const docEditorSrc = fs.readFileSync(
+    path.join(
+      repoRoot,
+      "apps/admin-web/src/components/editor/DocumentEditor.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(docEditorSrc, /ai-doc-actions-btn/);
+  assert.match(docEditorSrc, /DocumentAiModal/);
+  assert.match(docEditorSrc, /consumePendingLiveTranslation/);
+  assert.match(docEditorSrc, /live-variant-translation-banner/);
 });

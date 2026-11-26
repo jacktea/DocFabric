@@ -30,6 +30,7 @@ export type AiJobStatus = Schemas["AiJobStatus"];
 export type AiJobType = Schemas["AiJobType"];
 export type AiAuthoringTargetType = Schemas["AiAuthoringTargetType"];
 export type AiAuthoringAction = Schemas["AiAuthoringAction"];
+export type AiAuthoringScope = Schemas["AiAuthoringScope"];
 export type AiAuthoringTone = Schemas["AiAuthoringTone"];
 export type AiAuthoringStreamRequest = Schemas["AiAuthoringStreamRequest"];
 export type AiVariantTranslationBasis = Schemas["AiVariantTranslationBasis"];
@@ -283,6 +284,167 @@ export async function parseAiAuthoringSseStream(
   }
 }
 
+export interface AiVariantTranslationStreamDelta {
+  text?: string;
+  titleDelta?: string;
+  title?: string;
+  progressCurrent?: number;
+  progressTotal?: number;
+}
+
+export interface AiVariantTranslationStreamHandlers {
+  onDelta: (delta: AiVariantTranslationStreamDelta) => void;
+  onDone: (result: {
+    title: string;
+    body: Record<string, unknown>;
+    finishReason?: string;
+  }) => void;
+  onError: (err: { code?: string; status?: number; message: string }) => void;
+}
+
+/**
+ * 解析 POST /documents/{documentId}/ai/translate-variant/stream 的 SSE 响应。
+ */
+export async function parseVariantTranslationSseStream(
+  body: ReadableStream<Uint8Array>,
+  handlers: AiVariantTranslationStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let doneReceived = false;
+  let errorReceived = false;
+
+  const dispatchChunk = (rawChunk: string) => {
+    const trimmed = rawChunk.trim();
+    if (!trimmed) return;
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of trimmed.split("\n")) {
+      if (line.startsWith(":")) continue;
+      if (line.startsWith("event:")) {
+        eventName = line.slice("event:".length).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice("data:".length).trimStart());
+      }
+    }
+    if (dataLines.length === 0) return;
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (eventName === "delta") {
+      handlers.onDelta({
+        text: typeof payload.text === "string" ? payload.text : undefined,
+        titleDelta:
+          typeof payload.titleDelta === "string"
+            ? payload.titleDelta
+            : undefined,
+        title: typeof payload.title === "string" ? payload.title : undefined,
+        progressCurrent:
+          typeof payload.progressCurrent === "number"
+            ? payload.progressCurrent
+            : undefined,
+        progressTotal:
+          typeof payload.progressTotal === "number"
+            ? payload.progressTotal
+            : undefined,
+      });
+      return;
+    }
+
+    if (eventName === "done") {
+      doneReceived = true;
+      const resultBody =
+        payload.body &&
+        typeof payload.body === "object" &&
+        !Array.isArray(payload.body)
+          ? (payload.body as Record<string, unknown>)
+          : null;
+      if (!resultBody) {
+        handlers.onError({
+          status: 503,
+          code: "AI_UNAVAILABLE",
+          message: "AI 实时翻译未返回有效的 KDoc 正文。",
+        });
+        return;
+      }
+      handlers.onDone({
+        title: typeof payload.title === "string" ? payload.title : "",
+        body: resultBody,
+        finishReason:
+          typeof payload.finishReason === "string"
+            ? payload.finishReason
+            : undefined,
+      });
+      return;
+    }
+
+    if (eventName === "error") {
+      errorReceived = true;
+      const status = typeof payload.status === "number" ? payload.status : 503;
+      const code =
+        typeof payload.code === "string" ? payload.code : "AI_UNAVAILABLE";
+      const message =
+        code === "AI_RATE_LIMITED" || status === 429
+          ? "AI 请求过于频繁（429 限流），请稍后再试。"
+          : code === "AI_UNAVAILABLE" || status === 503
+            ? "AI 模型服务当前不可用（503），请检查组织 AI 模型配置或稍后重试。"
+            : typeof payload.message === "string" && payload.message
+              ? payload.message
+              : describeAiProblem(status, {
+                  type: "urn:docfabric:problem:ai",
+                  title: code,
+                  status,
+                  code,
+                  traceId: "sse",
+                });
+      handlers.onError({ status, code, message });
+    }
+  };
+
+  try {
+    while (true) {
+      if (signal?.aborted) break;
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let sep = buffer.indexOf("\n\n");
+      while (sep !== -1) {
+        const chunk = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        dispatchChunk(chunk);
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode().replace(/\r\n/g, "\n");
+    if (!signal?.aborted && buffer.trim()) {
+      dispatchChunk(buffer);
+    }
+  } catch (err) {
+    if (signal?.aborted) return;
+    throw err;
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!signal?.aborted && !doneReceived && !errorReceived) {
+    handlers.onError({
+      status: 503,
+      code: "AI_UNAVAILABLE",
+      message: "实时翻译连接意外中断，请重试。",
+    });
+  }
+}
+
 export interface AiService {
   readonly demo: boolean;
   getOrganizationAiSettings(
@@ -342,6 +504,12 @@ export interface AiService {
     idempotencyKey: string,
     signal?: AbortSignal,
   ): Promise<AiJob>;
+  streamTranslateDocumentVariant(
+    documentId: string,
+    body: TranslateDocumentVariantRequest,
+    handlers: AiVariantTranslationStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void>;
   getAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob>;
   listProjectAiJobs(
     projectId: string,
@@ -623,6 +791,51 @@ export class HttpAiService implements AiService {
       },
     );
     return requireJson(data, error as AiProblemBody | undefined, response);
+  }
+
+  async streamTranslateDocumentVariant(
+    documentId: string,
+    body: TranslateDocumentVariantRequest,
+    handlers: AiVariantTranslationStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const { error, response } = await this.client.POST(
+      "/documents/{documentId}/ai/translate-variant/stream",
+      {
+        params: { path: { documentId } },
+        body,
+        parseAs: "stream",
+        signal,
+      },
+    );
+    if (!response.ok) {
+      let problem: AiProblemBody | undefined =
+        error && typeof error === "object"
+          ? (error as AiProblemBody)
+          : undefined;
+      if (!problem && !response.bodyUsed) {
+        try {
+          problem = (await response.json()) as AiProblemBody;
+        } catch {
+          problem = undefined;
+        }
+      }
+      handlers.onError({
+        status: response.status,
+        code: problem?.code,
+        message: describeAiProblem(response.status, problem),
+      });
+      return;
+    }
+    if (!response.body) {
+      handlers.onError({
+        status: 503,
+        code: "AI_UNAVAILABLE",
+        message: "AI 实时翻译响应体为空，请重试。",
+      });
+      return;
+    }
+    await parseVariantTranslationSseStream(response.body, handlers, signal);
   }
 
   async getAiJob(jobId: string, signal?: AbortSignal): Promise<AiJob> {
@@ -1104,6 +1317,54 @@ export class FixtureAiService implements AiService {
       body.selectedText?.trim() ||
       body.instruction?.trim() ||
       "这是基于当前上下文生成的结构化示例内容。";
+    if (body.scope === "document") {
+      const actionTag: Record<string, string> = {
+        rewrite: "AI 全文改写",
+        polish: "AI 全文润色",
+        expand: "AI 全文扩写",
+        shorten: "AI 全文精简",
+        tone: `AI 语气调整（${body.tone ?? "technical"}）`,
+        fix_grammar: "AI 全文语法纠错",
+        structurize: "AI 全文结构化排版",
+        draft: "AI 按指令重写",
+      };
+      const tag = actionTag[body.action] ?? "AI 文档优化";
+      const summary =
+        body.action === "shorten"
+          ? baseText.slice(0, Math.max(40, Math.floor(baseText.length / 2)))
+          : `${baseText}\n\n（${tag}演示结果）`;
+      const markdown = `## ${tag}\n\n${summary}`;
+      handlers.onDelta(markdown);
+      handlers.onKdocPreview({
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "heading",
+            id: "ai_doc_h1",
+            attrs: { level: 2 },
+            content: [{ type: "text", text: tag }],
+          },
+          {
+            type: "paragraph",
+            id: "ai_doc_p1",
+            content: [{ type: "text", text: summary }],
+          },
+        ],
+      });
+      handlers.onDone({
+        finishReason: "stop",
+        contextMeta: {
+          knowledgeRequested: Boolean(body.useProjectKnowledge),
+          knowledgeAvailable: false,
+          degradedReason: body.useProjectKnowledge
+            ? "project_knowledge_unavailable"
+            : null,
+        },
+      });
+      return;
+    }
     const resultText =
       body.action === "translate_selection"
         ? `[${body.targetLocale ?? "en-US"}] ${baseText}`
@@ -1129,6 +1390,69 @@ export class FixtureAiService implements AiService {
         degradedReason: body.useProjectKnowledge
           ? "project_knowledge_unavailable"
           : null,
+      },
+    });
+  }
+
+  async streamTranslateDocumentVariant(
+    _documentId: string,
+    body: TranslateDocumentVariantRequest,
+    handlers: AiVariantTranslationStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (this.archived) {
+      handlers.onError({
+        status: 409,
+        code: "ARCHIVED",
+        message: describeAiProblem(409, {
+          type: "urn:docfabric:problem:archived",
+          title: "ARCHIVED",
+          status: 409,
+          code: "ARCHIVED",
+          traceId: "fixture",
+        }),
+      });
+      return;
+    }
+    if (signal?.aborted) return;
+    const translatedTitle = `[${body.targetLocale}] 翻译示例标题`;
+    const samplePara = `由 ${body.sourceLocale} 实时翻译至 ${body.targetLocale} 的示例正文段落。`;
+    const chunks = [
+      `## ${translatedTitle}\n\n`,
+      samplePara.slice(0, 12),
+      samplePara.slice(12),
+    ];
+    for (let i = 0; i < chunks.length; i += 1) {
+      if (signal?.aborted) return;
+      handlers.onDelta({
+        text: chunks[i],
+        title: i === 0 ? translatedTitle : undefined,
+        progressCurrent: i + 1,
+        progressTotal: chunks.length,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    if (signal?.aborted) return;
+    handlers.onDone({
+      finishReason: "stop",
+      title: translatedTitle,
+      body: {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "heading",
+            id: "ai_tr_h1",
+            attrs: { level: 2 },
+            content: [{ type: "text", text: translatedTitle }],
+          },
+          {
+            type: "paragraph",
+            id: "ai_tr_1",
+            content: [{ type: "text", text: samplePara }],
+          },
+        ],
       },
     });
   }

@@ -38,15 +38,18 @@ export const TranslationProgressCard: React.FC<
     Math.floor((nowMs - parseCreatedAtMs(job.createdAt)) / 1000),
   );
 
-  let statusHeadline = "任务已入队，等待 Worker 调度…";
+  let statusHeadline = "任务已入队，等待 Worker 认领…";
   if (job.status === "queued") {
     if (job.attempts > 0 && job.errorMessage) {
       statusHeadline = `上游波动，正在自动重试（第 ${job.attempts + 1}/${job.maxAttempts} 次）…`;
     } else if (elapsedSec >= 15) {
-      statusHeadline = "仍在排队等待调度（若长时间未推进可取消后重试）…";
+      statusHeadline =
+        "仍在排队等待调度（若后台队列繁忙或 Worker 未就绪，可取消后重试）…";
     }
   } else if (job.status === "running") {
-    if (current < total) {
+    if (current === 0) {
+      statusHeadline = `Worker 已接管，正在准备并处理第 1 / ${total} 批…`;
+    } else if (current < total) {
       statusHeadline = `正在结构化翻译第 ${current + 1} / ${total} 批…`;
     } else {
       statusHeadline = "正在校验 KDoc 结构并写入译文…";
@@ -86,10 +89,20 @@ export const TranslationProgressCard: React.FC<
           aria-label={progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuetext="正在处理中"
-          className="relative h-2 w-full overflow-hidden rounded-full bg-primary/20"
+          aria-valuetext={
+            job.status === "running"
+              ? "Worker 已接管，正在翻译第 1 批"
+              : "等待 Worker 调度中"
+          }
+          className="relative h-2 w-full overflow-hidden rounded-full bg-primary/15"
         >
-          <div className="h-full w-2/5 rounded-full bg-primary/80 animate-pulse" />
+          <div
+            className={
+              job.status === "running"
+                ? "h-full w-1/3 rounded-full bg-primary/80 animate-pulse"
+                : "h-full w-1/5 rounded-full bg-muted-foreground/45 animate-pulse"
+            }
+          />
         </div>
       )}
       {job.attempts > 0 && job.errorMessage && (

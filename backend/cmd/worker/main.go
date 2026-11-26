@@ -80,14 +80,20 @@ func main() {
 		logger.Error("worker search engine configuration error", "error", err.Error())
 		os.Exit(1)
 	}
+	aiJobCfg := worker.AIJobConfig{
+		EnvAI:        cfg.AI,
+		SecretKey:    cfg.OIDCSecretKey,
+		RetryBackoff: cfg.RetryBackoff,
+		Concurrency:  cfg.AIConcurrency,
+		PollInterval: cfg.PollInterval,
+		Logger:       logger,
+	}
+	aiScheduler := worker.NewAIJobScheduler(pool, aiJobCfg)
+	aiJobCfg.Scheduler = aiScheduler
+
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
 		worker.ProbeEventType: worker.ProbeHandler(logger),
-		worker.AIJobEventType: worker.AIJobHandler(pool, worker.AIJobConfig{
-			EnvAI:        cfg.AI,
-			SecretKey:    cfg.OIDCSecretKey,
-			RetryBackoff: cfg.RetryBackoff,
-			Logger:       logger,
-		}),
+		worker.AIJobEventType: worker.AIJobHandler(pool, aiJobCfg),
 		worker.CoreChangeEventType: worker.RouteCoreChange(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
@@ -95,6 +101,11 @@ func main() {
 		),
 	})
 	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	aiJobsDone := make(chan struct{})
+	go func() {
+		defer close(aiJobsDone)
+		aiScheduler.Run(cleanupCtx)
+	}()
 	cleanupDone := make(chan struct{})
 	go func() {
 		defer close(cleanupDone)
@@ -121,7 +132,7 @@ func main() {
 	aiWatchdogDone := make(chan struct{})
 	go func() {
 		defer close(aiWatchdogDone)
-		worker.RunAIJobWatchdog(cleanupCtx, pool, worker.DefaultAIJobStaleAfter, cfg.MaxAttempts, worker.DefaultAIJobWatchdogInterval, logger)
+		worker.RunJobWatchdogs(cleanupCtx, pool, worker.DefaultAIJobStaleAfter, worker.DefaultBuildStaleAfter, cfg.MaxAttempts, worker.DefaultAIJobWatchdogInterval, logger)
 	}()
 	done := make(chan struct{})
 	go func() {
@@ -161,6 +172,7 @@ func main() {
 			"timeout", cfg.ShutdownWait.String())
 		os.Exit(1)
 	}
+	<-aiJobsDone
 	<-cleanupDone
 	<-previewDone
 	<-retentionDone

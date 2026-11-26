@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -491,4 +492,505 @@ func parseApplyAiJobRequest(body map[string]json.RawMessage) (hasExpected bool, 
 		return false, expected, invalid("/expectedApprovedRevision")
 	}
 	return true, nullable.NewNullableWithValue(int(number)), nil
+}
+
+type preparedTranslateStream struct {
+	orgID        string
+	projectID    string
+	actorID      string
+	documentID   string
+	sourceLocale string
+	targetLocale string
+	basis        string
+	srcTitle     string
+	srcBody      any
+	endpoint     ai.ResolvedEndpoint
+}
+
+func (a *API) streamTranslateDocumentVariantHTTP(ctx context.Context, w http.ResponseWriter, docID string, wire *projectWire) {
+	if a.db == nil {
+		_ = problem("INTERNAL_ERROR").write(w)
+		return
+	}
+	prepared, reject, err := a.prepareTranslateVariantStream(ctx, docID, wire)
+	if err != nil {
+		_ = problem("INTERNAL_ERROR").write(w)
+		return
+	}
+	if reject != nil {
+		_ = reject.write(w)
+		return
+	}
+
+	plan, planErr := ai.ExtractKDocTranslationPlan(prepared.srcBody)
+	if planErr != nil {
+		_ = problem("VALIDATION_FAILED").write(w)
+		return
+	}
+	batches := plan.BuildBatches(prepared.srcTitle, ai.DefaultTranslateBatchSize)
+
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	rc := http.NewResponseController(w)
+	_ = rc.Flush()
+
+	writeSSE := func(eventName string, payload any) error {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", eventName, encoded); err != nil {
+			return err
+		}
+		_ = rc.Flush()
+		return nil
+	}
+
+	recordStreamUsage := func(model string, usage ai.TokenUsage, latencyMs int, status ai.UsageStatus, errCode *string) {
+		if model == "" {
+			model = "unconfigured"
+		}
+		recCtx, cancel := context.WithTimeout(context.Background(), aiUsageRecordingTimeout)
+		defer cancel()
+		projCopy := prepared.projectID
+		actorCopy := prepared.actorID
+		ai.RecordBestEffort(recCtx, a.aiUsage, ai.UsageEvent{
+			OrganizationID:   prepared.orgID,
+			ProjectID:        &projCopy,
+			ActorUserID:      &actorCopy,
+			Feature:          "translate_variant",
+			Model:            model,
+			PromptTokens:     max(usage.PromptTokens, 0),
+			CompletionTokens: max(usage.CompletionTokens, 0),
+			LatencyMs:        max(latencyMs, 0),
+			Status:           status,
+			ErrorCode:        errCode,
+			CreatedAt:        time.Now().UTC(),
+		})
+	}
+
+	if len(batches) == 0 {
+		_ = writeSSE("done", map[string]any{
+			"finishReason": "stop",
+			"title":        prepared.srcTitle,
+			"body":         prepared.srcBody,
+		})
+		recordStreamUsage(prepared.endpoint.Model, ai.TokenUsage{}, 0, ai.UsageStatusSucceeded, nil)
+		return
+	}
+
+	started := time.Now()
+	totalBatches := len(batches)
+	if err := writeSSE("delta", map[string]any{
+		"text":            "",
+		"progressCurrent": 0,
+		"progressTotal":   totalBatches,
+	}); err != nil {
+		errCode := "CLIENT_CANCELLED"
+		recordStreamUsage(prepared.endpoint.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &errCode)
+		return
+	}
+	allTranslations := make(map[string]string)
+	var totalUsage ai.TokenUsage
+	usedModel := prepared.endpoint.Model
+	var lastStreamedUnitID string
+	var lastStreamedBlockID string
+	hasEmittedBody := false
+	var writeErr error
+
+	for idx, batch := range batches {
+		if ctx.Err() != nil {
+			errCode := "CLIENT_CANCELLED"
+			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
+			return
+		}
+		unitMap := make(map[string]ai.TranslationUnit, len(batch.Items))
+		for _, item := range batch.Items {
+			unitMap[item.ID] = item
+		}
+
+		res, batchErr := ai.TranslateBatchStreamWithChat(
+			ctx,
+			a.aiHTTPClient(),
+			prepared.endpoint,
+			prepared.sourceLocale,
+			prepared.targetLocale,
+			batch,
+			func(unitID, delta string) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if delta == "" {
+					return nil
+				}
+				if unitID == "__title__" {
+					if err := writeSSE("delta", map[string]any{
+						"titleDelta":      delta,
+						"progressCurrent": idx,
+						"progressTotal":   totalBatches,
+					}); err != nil {
+						writeErr = err
+						return err
+					}
+					return nil
+				}
+				unit, ok := unitMap[unitID]
+				if !ok {
+					return nil
+				}
+				// Skip non-body attribute metadata from live editor body stream;
+				// plan.Apply restores them accurately in the final KDoc payload.
+				if unit.Kind == ai.UnitImageAltText || unit.Kind == ai.UnitTabLabel || unit.Kind == ai.UnitDetailsSummary {
+					return nil
+				}
+				var prefix string
+				if unitID != lastStreamedUnitID {
+					blockKey := unit.BlockID
+					if blockKey == "" {
+						blockKey = unitID
+					}
+					if blockKey != lastStreamedBlockID {
+						if hasEmittedBody {
+							prefix = "\n\n"
+						}
+						switch unit.NodeType {
+						case "heading":
+							prefix += "## "
+						case "blockquote", "callout":
+							prefix += "> "
+						}
+						lastStreamedBlockID = blockKey
+					}
+					lastStreamedUnitID = unitID
+					hasEmittedBody = true
+				}
+				if err := writeSSE("delta", map[string]any{
+					"text":            prefix + delta,
+					"progressCurrent": idx,
+					"progressTotal":   totalBatches,
+				}); err != nil {
+					writeErr = err
+					return err
+				}
+				return nil
+			},
+		)
+
+		totalUsage.PromptTokens += res.Usage.PromptTokens
+		totalUsage.CompletionTokens += res.Usage.CompletionTokens
+		totalUsage.TotalTokens += res.Usage.TotalTokens
+		if res.Model != "" {
+			usedModel = res.Model
+		}
+
+		if ctx.Err() != nil || errors.Is(batchErr, context.Canceled) || writeErr != nil {
+			errCode := "CLIENT_CANCELLED"
+			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
+			return
+		}
+		if batchErr != nil {
+			diagCode := "AI_UNAVAILABLE"
+			msg := "upstream AI provider unavailable"
+			var uErr *ai.UpstreamError
+			if errors.As(batchErr, &uErr) && uErr.DiagnosticCode != "" {
+				diagCode = uErr.DiagnosticCode
+				if uErr.Message != "" {
+					msg = uErr.Message
+				}
+			}
+			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusFailed, &diagCode)
+			_ = writeSSE("error", map[string]any{
+				"code":    "AI_UNAVAILABLE",
+				"message": msg,
+				"status":  http.StatusServiceUnavailable,
+			})
+			return
+		}
+
+		for k, v := range res.Translations {
+			allTranslations[k] = v
+		}
+
+		progressPayload := map[string]any{
+			"text":            "",
+			"progressCurrent": idx + 1,
+			"progressTotal":   totalBatches,
+		}
+		if translatedTitle := strings.TrimSpace(res.Translations["__title__"]); translatedTitle != "" {
+			progressPayload["title"] = translatedTitle
+		}
+		if err := writeSSE("delta", progressPayload); err != nil {
+			errCode := "CLIENT_CANCELLED"
+			recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
+			return
+		}
+	}
+
+	finalTitle, finalBody, applyErr := plan.Apply(prepared.srcTitle, allTranslations)
+	if applyErr != nil {
+		errCode := "KDOC_VALIDATION_FAILED"
+		recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusFailed, &errCode)
+		_ = writeSSE("error", map[string]any{
+			"code":    "AI_UNAVAILABLE",
+			"message": "failed to validate translated content as KDoc V1",
+			"status":  http.StatusServiceUnavailable,
+		})
+		return
+	}
+
+	if err := writeSSE("done", map[string]any{
+		"finishReason": "stop",
+		"title":        finalTitle,
+		"body":         finalBody,
+		"usage": map[string]any{
+			"promptTokens":     totalUsage.PromptTokens,
+			"completionTokens": totalUsage.CompletionTokens,
+		},
+	}); err != nil {
+		errCode := "CLIENT_CANCELLED"
+		recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusCancelled, &errCode)
+		return
+	}
+	recordStreamUsage(usedModel, totalUsage, int(time.Since(started).Milliseconds()), ai.UsageStatusSucceeded, nil)
+}
+
+func (a *API) prepareTranslateVariantStream(ctx context.Context, docID string, wire *projectWire) (preparedTranslateStream, *projectResponse, error) {
+	var out preparedTranslateStream
+	if len(wire.request.URL.Query()) > 0 {
+		return out, problem("MALFORMED_REQUEST"), nil
+	}
+	if !idPattern.MatchString(docID) {
+		return out, invalid("/documentId"), nil
+	}
+
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return out, nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, true)
+	if reject != nil || err != nil {
+		return out, reject, err
+	}
+	if auth.Method != "bearer" {
+		if rej := a.csrfReject(wire.request); rej != nil {
+			return out, rej, nil
+		}
+	}
+	if auth.MustChangePassword {
+		return out, problem("PASSWORD_CHANGE_REQUIRED"), nil
+	}
+
+	var projectID string
+	err = tx.QueryRow(ctx, `SELECT project_id FROM documents WHERE id = $1`, docID).Scan(&projectID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return out, nil, err
+	}
+
+	s := &projectSession{
+		ctx:       ctx,
+		tx:        tx,
+		principal: auth.UserID,
+		auth:      auth,
+		wire:      wire,
+		api:       a,
+	}
+
+	proj, _, reject, err := s.loadProject(projectID, false)
+	if reject != nil || err != nil {
+		return out, reject, err
+	}
+	docRow, reject, err := s.loadDocument(docID, false)
+	if reject != nil || err != nil {
+		return out, reject, err
+	}
+	if !slices.Contains(actionsFor(docRow.role()), coreapi.PermissionAction("edit")) {
+		return out, problem("FORBIDDEN"), nil
+	}
+	if proj.Lifecycle == "archived" || docRow.projectArchived || docRow.spaceArchived {
+		return out, problem("ARCHIVED"), nil
+	}
+	orgRow, err := s.loadOrgAISettings(proj.OrganizationId, false)
+	if err != nil {
+		return out, nil, err
+	}
+	projRow, err := s.loadProjectAISettings(projectID, proj.OrganizationId, false)
+	if err != nil {
+		return out, nil, err
+	}
+	if !orgRow.enabled || !projRow.authoringEnabled {
+		return out, problem("AI_FEATURE_DISABLED"), nil
+	}
+
+	body := wire.body
+	if len(body) == 0 {
+		return out, invalid(""), nil
+	}
+	for k := range body {
+		if k != "sourceLocale" && k != "targetLocale" && k != "basis" {
+			return out, invalid(""), nil
+		}
+	}
+	rawSourceLocale, reject := parseRequiredLocale(body["sourceLocale"], "/sourceLocale")
+	if reject != nil {
+		return out, reject, nil
+	}
+	rawTargetLocale, reject := parseRequiredLocale(body["targetLocale"], "/targetLocale")
+	if reject != nil {
+		return out, reject, nil
+	}
+	basis := "working_copy"
+	if rawBasis, hasBasis := body["basis"]; hasBasis {
+		if rawBasis == nil || string(rawBasis) == "null" {
+			return out, invalid("/basis"), nil
+		}
+		var parsedBasis string
+		if json.Unmarshal(rawBasis, &parsedBasis) != nil || (parsedBasis != "working_copy" && parsedBasis != "approved_revision") {
+			return out, invalid("/basis"), nil
+		}
+		basis = parsedBasis
+	}
+	if strings.EqualFold(rawSourceLocale, rawTargetLocale) {
+		return out, invalid("/targetLocale"), nil
+	}
+
+	var srcLocale, srcState string
+	var srcApprovedRev *int
+	err = tx.QueryRow(ctx, `
+		SELECT locale, editorial_state, approved_revision
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1`,
+		docID, rawSourceLocale,
+	).Scan(&srcLocale, &srcState, &srcApprovedRev)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, invalid("/sourceLocale"), nil
+	}
+	if err != nil {
+		return out, nil, err
+	}
+	if srcState == "archived" {
+		return out, problem("ARCHIVED"), nil
+	}
+
+	var srcTitle string
+	var srcRawBody []byte
+	if basis == "approved_revision" {
+		if srcApprovedRev == nil {
+			return out, invalid("/basis"), nil
+		}
+		err = tx.QueryRow(ctx, `
+			SELECT title, body
+			FROM document_revisions
+			WHERE document_id = $1 AND locale = $2 AND revision_no = $3`,
+			docID, srcLocale, *srcApprovedRev,
+		).Scan(&srcTitle, &srcRawBody)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return out, invalid("/basis"), nil
+		}
+	} else {
+		err = tx.QueryRow(ctx, `
+			SELECT title, body
+			FROM document_working_copies
+			WHERE document_id = $1 AND locale = $2`,
+			docID, srcLocale,
+		).Scan(&srcTitle, &srcRawBody)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return out, problem("NOT_FOUND"), nil
+		}
+	}
+	if err != nil {
+		return out, nil, err
+	}
+	var srcBodyAny any
+	if err = json.Unmarshal(srcRawBody, &srcBodyAny); err != nil {
+		return out, nil, err
+	}
+
+	targetLocale := normalizeLocale(rawTargetLocale)
+	var existingTargetLocale, targetState string
+	err = tx.QueryRow(ctx, `
+		SELECT locale, editorial_state
+		FROM document_variants
+		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
+		ORDER BY (locale = $2) DESC, locale COLLATE "C" ASC
+		LIMIT 1`,
+		docID, rawTargetLocale,
+	).Scan(&existingTargetLocale, &targetState)
+	if err == nil {
+		if targetState == "archived" {
+			return out, problem("ARCHIVED"), nil
+		}
+		targetLocale = existingTargetLocale
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return out, nil, err
+	}
+	if strings.EqualFold(srcLocale, targetLocale) {
+		return out, invalid("/targetLocale"), nil
+	}
+
+	orgCfg, err := a.buildOrgAIConfig(orgRow)
+	if err != nil {
+		return out, nil, err
+	}
+	ep, epErr := ai.ResolveCapability(orgCfg, a.aiConfig, ai.CapabilityChat, false)
+	if epErr != nil && !errors.Is(epErr, ai.ErrProviderUnconfigured) {
+		if errors.Is(epErr, ai.ErrOrganizationDisabled) {
+			return out, problem("AI_FEATURE_DISABLED"), nil
+		}
+		return out, nil, epErr
+	}
+
+	rpmLimit := a.aiMaxRateLimitRPM()
+	decision := a.aiLimiter.Allow("translate:"+projectID+":"+auth.UserID, rpmLimit)
+	if !decision.Allowed {
+		modelName := ep.Model
+		if modelName == "" {
+			modelName = s.resolveChatModelLabel(orgRow)
+		}
+		errCode := "AI_RATE_LIMITED"
+		projCopy := projectID
+		actorCopy := auth.UserID
+		_ = tx.Rollback(ctx)
+		ai.RecordBestEffort(context.Background(), a.aiUsage, ai.UsageEvent{
+			OrganizationID: proj.OrganizationId,
+			ProjectID:      &projCopy,
+			ActorUserID:    &actorCopy,
+			Feature:        "translate_variant",
+			Model:          modelName,
+			Status:         ai.UsageStatusRateLimited,
+			ErrorCode:      &errCode,
+			CreatedAt:      time.Now().UTC(),
+		})
+		return out, rateLimitedResponse(decision), nil
+	}
+
+	if ep.Source == ai.SourceUnconfigured || ep.BaseURL == "" || ep.Model == "" {
+		return out, problem("AI_UNAVAILABLE"), nil
+	}
+	if _, err := ai.ValidateEndpointURLSSRF(ep.BaseURL, a.aiConfig.AllowLoopback, a.aiConfig.AllowPrivate); err != nil {
+		return out, problem("AI_UNAVAILABLE"), nil
+	}
+
+	out = preparedTranslateStream{
+		orgID:        proj.OrganizationId,
+		projectID:    projectID,
+		actorID:      auth.UserID,
+		documentID:   docID,
+		sourceLocale: srcLocale,
+		targetLocale: targetLocale,
+		basis:        basis,
+		srcTitle:     srcTitle,
+		srcBody:      srcBodyAny,
+		endpoint:     ep,
+	}
+	return out, nil, nil
 }

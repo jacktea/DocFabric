@@ -10,9 +10,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jacktea/DocFabric/backend/internal/ai"
@@ -22,15 +24,25 @@ import (
 // asynchronous AI job (such as DocumentVariant structured translation).
 const AIJobEventType = "ai.job.v1"
 
-// AIJobConfig configures the asynchronous ai_jobs outbox consumer.
+// AIJobConfig configures the asynchronous ai_jobs scheduler and outbox consumer.
 type AIJobConfig struct {
-	EnvAI        ai.EnvConfig
-	SecretKey    []byte
-	Client       *ai.Client
-	Usage        ai.UsageWriter
-	RetryBackoff time.Duration
-	BatchSize    int
-	Logger       *slog.Logger
+	EnvAI         ai.EnvConfig
+	SecretKey     []byte
+	Client        *ai.Client
+	Usage         ai.UsageWriter
+	RetryBackoff  time.Duration
+	BatchSize     int
+	Concurrency   int
+	PollInterval  time.Duration
+	LeaseDuration time.Duration
+	Scheduler     *AIJobScheduler
+	Logger        *slog.Logger
+}
+
+type aiDB interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 type aiJobOutboxPayload struct {
@@ -65,11 +77,133 @@ type storedOrgAISlot struct {
 	MaxOutputTokens *int     `json:"maxOutputTokens,omitempty"`
 }
 
-// AIJobHandler processes asynchronous ai.job.v1 outbox notifications by
-// claiming the referenced ai_jobs row, executing batched KDoc-preserving
-// translation with cancellation and progress checks, and committing either
-// a new draft DocumentVariant or a staged result_payload preview.
-func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
+// AIJobScheduler claims due ai_jobs directly with FOR UPDATE SKIP LOCKED and
+// short lease transactions, eliminating outbox head-of-line blocking and
+// single-point-of-failure stranding when an outbox event is delayed or dead.
+type AIJobScheduler struct {
+	pool         *pgxpool.Pool
+	cfg          AIJobConfig
+	client       *ai.Client
+	usageWriter  ai.UsageWriter
+	logger       *slog.Logger
+	batchSize    int
+	retryBase    time.Duration
+	concurrency  int
+	pollInterval time.Duration
+	lease        time.Duration
+	wakeCh       chan struct{}
+}
+
+// NewAIJobScheduler constructs a concurrent lease-based ai_jobs scheduler.
+func NewAIJobScheduler(pool *pgxpool.Pool, cfg AIJobConfig) *AIJobScheduler {
+	client, usageWriter, logger, batchSize, retryBase, lease := resolveAIJobRuntime(pool, cfg)
+	concurrency := max(cfg.Concurrency, 1)
+	pollInterval := cfg.PollInterval
+	if pollInterval <= 0 {
+		pollInterval = DefaultPollInterval
+	}
+	return &AIJobScheduler{
+		pool:         pool,
+		cfg:          cfg,
+		client:       client,
+		usageWriter:  usageWriter,
+		logger:       logger,
+		batchSize:    batchSize,
+		retryBase:    retryBase,
+		concurrency:  concurrency,
+		pollInterval: pollInterval,
+		lease:        lease,
+		wakeCh:       make(chan struct{}, max(concurrency, 4)),
+	}
+}
+
+// Notify wakes an idle AI job worker slot immediately after enqueue.
+func (s *AIJobScheduler) Notify() {
+	if s == nil {
+		return
+	}
+	select {
+	case s.wakeCh <- struct{}{}:
+	default:
+	}
+}
+
+// Run runs the configured concurrent AI job worker pool until ctx ends.
+func (s *AIJobScheduler) Run(ctx context.Context) {
+	if s == nil || s.pool == nil {
+		return
+	}
+	s.logger.Info("ai job scheduler started",
+		"concurrency", s.concurrency,
+		"poll_interval", s.pollInterval.String(),
+		"lease", s.lease.String(),
+	)
+	var wg sync.WaitGroup
+	for i := 0; i < s.concurrency; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			s.runLoop(ctx)
+		}()
+	}
+	wg.Wait()
+	s.logger.Info("ai job scheduler stopped")
+}
+
+func (s *AIJobScheduler) runLoop(ctx context.Context) {
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		claimed, err := s.ProcessOne(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			s.logger.Error("ai job scheduler iteration failed", "error", err.Error())
+			if !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+				return
+			}
+			continue
+		}
+		if !claimed && !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+			return
+		}
+	}
+}
+
+func (s *AIJobScheduler) wait(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-s.wakeCh:
+		return true
+	case <-timer.C:
+		return true
+	}
+}
+
+// ProcessOne claims at most one due ai_jobs row (queued or expired running lease)
+// in a short transaction, then executes it outside the claim transaction.
+func (s *AIJobScheduler) ProcessOne(ctx context.Context) (bool, error) {
+	job, claimed, err := claimNextAIJob(ctx, s.pool, s.lease)
+	if err != nil || !claimed {
+		return claimed, err
+	}
+	if job == nil {
+		// Claimed an expired running job that already exhausted max_attempts and
+		// finalized it as JOB_INTERRUPTED in the claim transaction.
+		return true, nil
+	}
+	if err := executeClaimedAIJob(ctx, s.pool, s.client, s.usageWriter, s.cfg, s.batchSize, s.retryBase, s.lease, *job, false); err != nil {
+		return true, err
+	}
+	return true, nil
+}
+
+func resolveAIJobRuntime(pool *pgxpool.Pool, cfg AIJobConfig) (*ai.Client, ai.UsageWriter, *slog.Logger, int, time.Duration, time.Duration) {
 	client := cfg.Client
 	if client == nil {
 		client = ai.NewClient(cfg.EnvAI)
@@ -90,6 +224,97 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 	if retryBase <= 0 {
 		retryBase = DefaultRetryBackoff
 	}
+	lease := cfg.LeaseDuration
+	if lease <= 0 {
+		lease = DefaultAIJobLease
+		if cfg.EnvAI.RequestTimeout > 0 && cfg.EnvAI.RequestTimeout*2 > lease {
+			lease = cfg.EnvAI.RequestTimeout * 2
+		}
+	}
+	return client, usageWriter, logger, batchSize, retryBase, lease
+}
+
+func claimNextAIJob(ctx context.Context, pool *pgxpool.Pool, lease time.Duration) (*aiJobRecord, bool, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var rec aiJobRecord
+	err = tx.QueryRow(ctx, `
+		SELECT id, organization_id, project_id, created_by_user_id,
+		       job_type, status, target_kind, target_id, input_payload,
+		       attempts, max_attempts
+		FROM ai_jobs
+		WHERE (status = 'queued' AND available_at <= clock_timestamp())
+		   OR (status = 'running' AND available_at <= clock_timestamp())
+		ORDER BY available_at ASC, created_at ASC, id ASC
+		LIMIT 1
+		FOR UPDATE SKIP LOCKED`,
+	).Scan(
+		&rec.id, &rec.organizationID, &rec.projectID, &rec.createdByUserID,
+		&rec.jobType, &rec.status, &rec.targetKind, &rec.targetID, &rec.inputRaw,
+		&rec.attempts, &rec.maxAttempts,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+
+	if rec.attempts >= rec.maxAttempts {
+		if _, err := tx.Exec(ctx, `
+			UPDATE ai_jobs
+			SET status = 'failed',
+			    error_code = COALESCE(error_code, 'JOB_INTERRUPTED'),
+			    error_message = COALESCE(error_message, 'translation job exceeded max attempts after worker interruption'),
+			    updated_at = clock_timestamp()
+			WHERE id = $1 AND status IN ('queued', 'running')`, rec.id,
+		); err != nil {
+			return nil, false, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, false, err
+		}
+		return nil, true, nil
+	}
+
+	err = tx.QueryRow(ctx, `
+		UPDATE ai_jobs
+		SET status = 'running',
+		    attempts = attempts + 1,
+		    progress_current = 0,
+		    error_code = NULL,
+		    error_message = NULL,
+		    available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status IN ('queued', 'running')
+		RETURNING attempts, max_attempts`,
+		rec.id, lease.Microseconds(),
+	).Scan(&rec.attempts, &rec.maxAttempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	rec.status = "running"
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, false, err
+	}
+	return &rec, true, nil
+}
+
+// AIJobHandler processes asynchronous ai.job.v1 outbox notifications. When an
+// AIJobScheduler is attached, it wakes the dedicated pool immediately and
+// acknowledges the outbox row so long LLM jobs never block core.change.v1.
+// When Scheduler is nil (e.g. direct unit/integration calls), it claims and
+// runs the job inline.
+func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
+	client, usageWriter, logger, batchSize, retryBase, lease := resolveAIJobRuntime(pool, cfg)
 
 	return func(ctx context.Context, event Event) error {
 		var payload aiJobOutboxPayload
@@ -100,6 +325,11 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 		}
 		if jobID == "" {
 			return errors.New("ai.job.v1 missing jobId")
+		}
+
+		if cfg.Scheduler != nil {
+			cfg.Scheduler.Notify()
+			return nil
 		}
 
 		conn, err := pool.Acquire(ctx)
@@ -133,7 +363,6 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 			return markAIJobFailed(ctx, conn, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
 		}
 
-		var claimedAttempts, maxAttempts int
 		err = conn.QueryRow(ctx, `
 			UPDATE ai_jobs
 			SET status = 'running',
@@ -141,10 +370,11 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 			    progress_current = 0,
 			    error_code = NULL,
 			    error_message = NULL,
+			    available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
 			    updated_at = clock_timestamp()
 			WHERE id = $1 AND status IN ('queued', 'running')
-			RETURNING attempts, max_attempts`, jobID,
-		).Scan(&claimedAttempts, &maxAttempts)
+			RETURNING attempts, max_attempts`, jobID, lease.Microseconds(),
+		).Scan(&job.attempts, &job.maxAttempts)
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Concurrent cancellation transitioned status to 'cancelled'.
 			return nil
@@ -152,192 +382,253 @@ func AIJobHandler(pool *pgxpool.Pool, cfg AIJobConfig) Handler {
 		if err != nil {
 			return err
 		}
+		job.status = "running"
 
-		var input translateJobInput
-		if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
-			strings.TrimSpace(input.SourceLocale) == "" ||
-			strings.TrimSpace(input.TargetLocale) == "" {
-			return markAIJobFailed(ctx, conn, jobID, "INVALID_JOB_INPUT", "malformed translate_variant job input")
-		}
-		if input.Basis == "" {
-			input.Basis = "working_copy"
-		}
+		return executeClaimedAIJob(ctx, pool, client, usageWriter, AIJobConfig{
+			EnvAI:        cfg.EnvAI,
+			SecretKey:    cfg.SecretKey,
+			RetryBackoff: retryBase,
+			BatchSize:    batchSize,
+			Logger:       logger,
+		}, batchSize, retryBase, lease, job, true)
+	}
+}
 
-		recordUsage := func(model string, usage ai.TokenUsage, latencyMs int, status ai.UsageStatus, errCode *string) {
-			if model == "" {
-				model = "unconfigured"
-			}
-			recCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			defer cancel()
-			ai.RecordBestEffort(recCtx, usageWriter, ai.UsageEvent{
-				OrganizationID:   job.organizationID,
-				ProjectID:        job.projectID,
-				ActorUserID:      job.createdByUserID,
-				Feature:          "translate_variant",
-				Model:            model,
-				PromptTokens:     max(usage.PromptTokens, 0),
-				CompletionTokens: max(usage.CompletionTokens, 0),
-				LatencyMs:        max(latencyMs, 0),
-				Status:           status,
-				ErrorCode:        errCode,
-				CreatedAt:        time.Now().UTC(),
-			})
-		}
+func executeClaimedAIJob(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	client *ai.Client,
+	usageWriter ai.UsageWriter,
+	cfg AIJobConfig,
+	batchSize int,
+	retryBase time.Duration,
+	lease time.Duration,
+	job aiJobRecord,
+	inlineOutboxMode bool,
+) error {
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	jobID := job.id
+	if job.jobType != "translate_variant" || job.targetKind != "document_variant" || job.projectID == nil {
+		return markAIJobFailed(ctx, pool, jobID, "UNSUPPORTED_JOB_TYPE", "unsupported asynchronous AI job type or target")
+	}
 
-		failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
-			if err := markAIJobFailed(ctx, conn, jobID, code, msg); err != nil {
-				return err
-			}
-			recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
-			return nil
-		}
+	var input translateJobInput
+	if err := json.Unmarshal(job.inputRaw, &input); err != nil ||
+		strings.TrimSpace(input.SourceLocale) == "" ||
+		strings.TrimSpace(input.TargetLocale) == "" {
+		return markAIJobFailed(ctx, pool, jobID, "INVALID_JOB_INPUT", "malformed translate_variant job input")
+	}
+	if input.Basis == "" {
+		input.Basis = "working_copy"
+	}
 
-		ep, epCode, epMsg, err := resolveWorkerChatEndpoint(ctx, conn, job.organizationID, *job.projectID, cfg)
-		if err != nil {
+	recordUsage := func(model string, usage ai.TokenUsage, latencyMs int, status ai.UsageStatus, errCode *string) {
+		if model == "" {
+			model = "unconfigured"
+		}
+		recCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		ai.RecordBestEffort(recCtx, usageWriter, ai.UsageEvent{
+			OrganizationID:   job.organizationID,
+			ProjectID:        job.projectID,
+			ActorUserID:      job.createdByUserID,
+			Feature:          "translate_variant",
+			Model:            model,
+			PromptTokens:     max(usage.PromptTokens, 0),
+			CompletionTokens: max(usage.CompletionTokens, 0),
+			LatencyMs:        max(latencyMs, 0),
+			Status:           status,
+			ErrorCode:        errCode,
+			CreatedAt:        time.Now().UTC(),
+		})
+	}
+
+	failPermanent := func(code, msg, model string, usage ai.TokenUsage, latencyMs int) error {
+		if err := markAIJobFailed(ctx, pool, jobID, code, msg); err != nil {
 			return err
 		}
-		if epCode != "" {
-			return failPermanent(epCode, epMsg, ep.Model, ai.TokenUsage{}, 0)
-		}
+		recordUsage(model, usage, latencyMs, ai.UsageStatusFailed, &code)
+		return nil
+	}
 
-		src, srcCode, srcMsg, err := loadTranslationSource(ctx, conn, job.targetID, input)
-		if err != nil {
-			return err
-		}
-		if srcCode != "" {
-			return failPermanent(srcCode, srcMsg, ep.Model, ai.TokenUsage{}, 0)
-		}
+	ep, epCode, epMsg, err := resolveWorkerChatEndpoint(ctx, pool, job.organizationID, *job.projectID, cfg)
+	if err != nil {
+		return err
+	}
+	if epCode != "" {
+		return failPermanent(epCode, epMsg, ep.Model, ai.TokenUsage{}, 0)
+	}
 
-		plan, err := ai.ExtractKDocTranslationPlan(src.body)
-		if err != nil {
-			return failPermanent("INVALID_SOURCE_KDOC", err.Error(), ep.Model, ai.TokenUsage{}, 0)
-		}
-		batches := plan.BuildBatches(src.title, batchSize)
-		totalSteps := max(len(batches), 1)
+	src, srcCode, srcMsg, err := loadTranslationSource(ctx, pool, job.targetID, input)
+	if err != nil {
+		return err
+	}
+	if srcCode != "" {
+		return failPermanent(srcCode, srcMsg, ep.Model, ai.TokenUsage{}, 0)
+	}
 
-		tag, err := conn.Exec(ctx, `
-			UPDATE ai_jobs
-			SET progress_total = $2, progress_current = 0, updated_at = clock_timestamp()
-			WHERE id = $1 AND status = 'running'`, jobID, totalSteps)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			cancelCode := "JOB_CANCELLED"
-			recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
-			return nil
-		}
+	plan, err := ai.ExtractKDocTranslationPlan(src.body)
+	if err != nil {
+		return failPermanent("INVALID_SOURCE_KDOC", err.Error(), ep.Model, ai.TokenUsage{}, 0)
+	}
+	batches := plan.BuildBatches(src.title, batchSize)
+	totalSteps := max(len(batches), 1)
 
-		started := time.Now()
-		var totalUsage ai.TokenUsage
-		usedModel := ep.Model
-		allTranslations := make(map[string]string)
+	tag, err := pool.Exec(ctx, `
+		UPDATE ai_jobs
+		SET progress_total = $2, progress_current = 0, updated_at = clock_timestamp()
+		WHERE id = $1 AND status = 'running'`, jobID, totalSteps)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		cancelCode := "JOB_CANCELLED"
+		recordUsage(ep.Model, ai.TokenUsage{}, 0, ai.UsageStatusCancelled, &cancelCode)
+		return nil
+	}
 
-		for idx, batch := range batches {
-			cancelled, checkErr := isAIJobCancelled(ctx, conn, jobID)
-			if checkErr != nil {
-				return checkErr
+	started := time.Now()
+	var totalUsage ai.TokenUsage
+	usedModel := ep.Model
+	allTranslations := make(map[string]string)
+
+	for idx, batch := range batches {
+		cancelled, checkErr := isAIJobCancelled(ctx, pool, jobID)
+		if checkErr != nil {
+			if ctx.Err() != nil {
+				requeueInterruptedAIJob(pool, jobID)
 			}
-			if cancelled {
-				cancelCode := "JOB_CANCELLED"
-				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
-				return nil
-			}
-
-			res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, client, ep, src.locale, input.TargetLocale, batch)
-			totalUsage.PromptTokens += res.Usage.PromptTokens
-			totalUsage.CompletionTokens += res.Usage.CompletionTokens
-			totalUsage.TotalTokens += res.Usage.TotalTokens
-			if res.Model != "" {
-				usedModel = res.Model
-			}
-
-			if batchErr != nil {
-				if cancelled, checkErr := isAIJobCancelled(ctx, conn, jobID); checkErr == nil && cancelled {
-					cancelCode := "JOB_CANCELLED"
-					recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
-					return nil
-				}
-				if ctx.Err() != nil {
-					_, _ = conn.Exec(context.Background(), `
-						UPDATE ai_jobs SET status = 'queued', updated_at = clock_timestamp()
-						WHERE id = $1 AND status = 'running'`, jobID)
-					return batchErr
-				}
-				errCode, errMsg, retryable := classifyTranslationError(batchErr)
-				if retryable && claimedAttempts < maxAttempts {
-					retryAt := time.Now().Add(NextBackoff(retryBase, claimedAttempts))
-					_, updErr := conn.Exec(ctx, `
-						UPDATE ai_jobs
-						SET status = 'queued',
-						    error_code = $2,
-						    error_message = $3,
-						    available_at = $4,
-						    updated_at = clock_timestamp()
-						WHERE id = $1 AND status = 'running'`,
-						jobID, errCode, truncateErrorMessage(errMsg, 1000), retryAt)
-					if updErr != nil {
-						return updErr
-					}
-					return batchErr
-				}
-				return failPermanent(errCode, errMsg, usedModel, totalUsage, elapsedMs(started))
-			}
-
-			for k, v := range res.Translations {
-				allTranslations[k] = v
-			}
-
-			updTag, err := conn.Exec(ctx, `
-				UPDATE ai_jobs
-				SET progress_current = $2, updated_at = clock_timestamp()
-				WHERE id = $1 AND status = 'running'`, jobID, idx+1)
-			if err != nil {
-				return err
-			}
-			if updTag.RowsAffected() == 0 {
-				cancelCode := "JOB_CANCELLED"
-				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
-				return nil
-			}
+			return checkErr
 		}
-
-		translatedTitle, translatedBody, applyErr := plan.Apply(src.title, allTranslations)
-		if applyErr != nil {
-			return failPermanent("KDOC_VALIDATION_FAILED", applyErr.Error(), usedModel, totalUsage, elapsedMs(started))
-		}
-
-		outcomeCode, outcomeMsg, cancelledInTx, err := commitTranslationOutcome(
-			ctx, conn, job, src, input, totalSteps, translatedTitle, translatedBody,
-		)
-		if err != nil {
-			return err
-		}
-		if cancelledInTx {
+		if cancelled {
 			cancelCode := "JOB_CANCELLED"
 			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
 			return nil
 		}
-		if outcomeCode != "" {
-			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
-			logger.Warn("ai translate_variant failed in commit", "jobId", jobID, "code", outcomeCode, "message", outcomeMsg)
-			return nil
+
+		res, batchErr := translateBatchWithCancelAndHeartbeat(ctx, pool, jobID, lease, client, ep, src.locale, input.TargetLocale, batch)
+		totalUsage.PromptTokens += res.Usage.PromptTokens
+		totalUsage.CompletionTokens += res.Usage.CompletionTokens
+		totalUsage.TotalTokens += res.Usage.TotalTokens
+		if res.Model != "" {
+			usedModel = res.Model
 		}
 
-		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
-		logger.Info("ai translate_variant completed",
-			"jobId", jobID,
-			"organizationId", job.organizationID,
-			"projectId", derefStr(job.projectID),
-			"documentId", job.targetID,
-			"sourceLocale", src.locale,
-			"targetLocale", input.TargetLocale,
-			"model", usedModel,
-			"promptTokens", totalUsage.PromptTokens,
-			"completionTokens", totalUsage.CompletionTokens,
-		)
+		if batchErr != nil {
+			if cancelled, checkErr := isAIJobCancelled(context.Background(), pool, jobID); checkErr == nil && cancelled {
+				cancelCode := "JOB_CANCELLED"
+				recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+				return nil
+			}
+			if ctx.Err() != nil {
+				requeueInterruptedAIJob(pool, jobID)
+				return batchErr
+			}
+			errCode, errMsg, retryable := classifyTranslationError(batchErr)
+			if retryable && job.attempts < job.maxAttempts {
+				backoff := NextBackoff(retryBase, job.attempts)
+				_, updErr := pool.Exec(ctx, `
+					UPDATE ai_jobs
+					SET status = 'queued',
+					    error_code = $2,
+					    error_message = $3,
+					    available_at = clock_timestamp() + ($4::bigint * interval '1 microsecond'),
+					    updated_at = clock_timestamp()
+					WHERE id = $1 AND status = 'running'`,
+					jobID, errCode, truncateErrorMessage(errMsg, 1000), backoff.Microseconds())
+				if updErr != nil {
+					return updErr
+				}
+				if inlineOutboxMode {
+					return batchErr
+				}
+				logger.Warn("ai translate_variant retry scheduled",
+					"jobId", jobID, "attempt", job.attempts, "maxAttempts", job.maxAttempts,
+					"backoff", backoff.String(), "errorCode", errCode)
+				return nil
+			}
+			return failPermanent(errCode, errMsg, usedModel, totalUsage, elapsedMs(started))
+		}
+
+		for k, v := range res.Translations {
+			allTranslations[k] = v
+		}
+
+		updTag, err := pool.Exec(ctx, `
+			UPDATE ai_jobs
+			SET progress_current = $2,
+			    available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond'),
+			    updated_at = clock_timestamp()
+			WHERE id = $1 AND status = 'running'`, jobID, idx+1, lease.Microseconds())
+		if err != nil {
+			if ctx.Err() != nil {
+				requeueInterruptedAIJob(pool, jobID)
+			}
+			return err
+		}
+		if updTag.RowsAffected() == 0 {
+			cancelCode := "JOB_CANCELLED"
+			recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
+			return nil
+		}
+	}
+
+	translatedTitle, translatedBody, applyErr := plan.Apply(src.title, allTranslations)
+	if applyErr != nil {
+		return failPermanent("KDOC_VALIDATION_FAILED", applyErr.Error(), usedModel, totalUsage, elapsedMs(started))
+	}
+
+	outcomeCode, outcomeMsg, cancelledInTx, err := commitTranslationOutcome(
+		ctx, pool, job, src, input, totalSteps, translatedTitle, translatedBody,
+	)
+	if err != nil {
+		if ctx.Err() != nil {
+			requeueInterruptedAIJob(pool, jobID)
+		}
+		return err
+	}
+	if cancelledInTx {
+		cancelCode := "JOB_CANCELLED"
+		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusCancelled, &cancelCode)
 		return nil
 	}
+	if outcomeCode != "" {
+		recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusFailed, &outcomeCode)
+		logger.Warn("ai translate_variant failed in commit", "jobId", jobID, "code", outcomeCode, "message", outcomeMsg)
+		return nil
+	}
+
+	recordUsage(usedModel, totalUsage, elapsedMs(started), ai.UsageStatusSucceeded, nil)
+	logger.Info("ai translate_variant completed",
+		"jobId", jobID,
+		"organizationId", job.organizationID,
+		"projectId", derefStr(job.projectID),
+		"documentId", job.targetID,
+		"sourceLocale", src.locale,
+		"targetLocale", input.TargetLocale,
+		"model", usedModel,
+		"promptTokens", totalUsage.PromptTokens,
+		"completionTokens", totalUsage.CompletionTokens,
+	)
+	return nil
+}
+
+func requeueInterruptedAIJob(pool *pgxpool.Pool, jobID string) {
+	if pool == nil {
+		return
+	}
+	rqCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, _ = pool.Exec(rqCtx, `
+		UPDATE ai_jobs
+		SET status = 'queued',
+		    attempts = GREATEST(0, attempts - 1),
+		    available_at = clock_timestamp(),
+		    updated_at = clock_timestamp()
+		WHERE id = $1 AND status = 'running'`, jobID)
 }
 
 type translationSource struct {
@@ -350,9 +641,9 @@ type translationSource struct {
 	sourceBasisName string
 }
 
-func loadAIJobRecord(ctx context.Context, conn *pgxpool.Conn, jobID string) (aiJobRecord, bool, error) {
+func loadAIJobRecord(ctx context.Context, db aiDB, jobID string) (aiJobRecord, bool, error) {
 	var rec aiJobRecord
-	err := conn.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT id, organization_id, project_id, created_by_user_id,
 		       job_type, status, target_kind, target_id, input_payload,
 		       attempts, max_attempts
@@ -369,10 +660,10 @@ func loadAIJobRecord(ctx context.Context, conn *pgxpool.Conn, jobID string) (aiJ
 	return rec, err == nil, err
 }
 
-func resolveWorkerChatEndpoint(ctx context.Context, conn *pgxpool.Conn, orgID, projectID string, cfg AIJobConfig) (ai.ResolvedEndpoint, string, string, error) {
+func resolveWorkerChatEndpoint(ctx context.Context, db aiDB, orgID, projectID string, cfg AIJobConfig) (ai.ResolvedEndpoint, string, string, error) {
 	var orgEnabled bool
 	var chatRaw, chatKeyEnc []byte
-	err := conn.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT enabled, chat_config, chat_api_key_encrypted
 		FROM organization_ai_settings
 		WHERE organization_id = $1`, orgID,
@@ -384,7 +675,7 @@ func resolveWorkerChatEndpoint(ctx context.Context, conn *pgxpool.Conn, orgID, p
 		return ai.ResolvedEndpoint{}, "", "", err
 	}
 	var authoringEnabled bool
-	err = conn.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		SELECT authoring_enabled
 		FROM project_ai_settings
 		WHERE project_id = $1`, projectID,
@@ -435,11 +726,11 @@ func resolveWorkerChatEndpoint(ctx context.Context, conn *pgxpool.Conn, orgID, p
 	return ep, "", "", nil
 }
 
-func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string, input translateJobInput) (translationSource, string, string, error) {
+func loadTranslationSource(ctx context.Context, db aiDB, docID string, input translateJobInput) (translationSource, string, string, error) {
 	var out translationSource
 	out.sourceBasisName = input.Basis
 	var projLifecycle, spaceLifecycle string
-	err := conn.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT p.lifecycle::text, s.lifecycle::text
 		FROM documents d
 		JOIN projects p ON p.id = d.project_id
@@ -458,7 +749,7 @@ func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string
 
 	var srcState string
 	var approvedRev *int
-	err = conn.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		SELECT locale, editorial_state::text, approved_revision
 		FROM document_variants
 		WHERE document_id = $1 AND (locale = $2 OR lower(locale) = lower($2))
@@ -481,7 +772,7 @@ func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string
 			return out, "SOURCE_NOT_FOUND", "source locale has no approved revision", nil
 		}
 		var srcWCVersion string
-		err = conn.QueryRow(ctx, `
+		err = db.QueryRow(ctx, `
 			SELECT title, audience::text, body, source_working_copy_version
 			FROM document_revisions
 			WHERE document_id = $1 AND locale = $2 AND revision_no = $3`,
@@ -499,7 +790,7 @@ func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string
 		}
 	} else {
 		var wcVersion string
-		err = conn.QueryRow(ctx, `
+		err = db.QueryRow(ctx, `
 			SELECT version, title, audience::text, body
 			FROM document_working_copies
 			WHERE document_id = $1 AND locale = $2`,
@@ -521,7 +812,7 @@ func loadTranslationSource(ctx context.Context, conn *pgxpool.Conn, docID string
 
 func commitTranslationOutcome(
 	ctx context.Context,
-	conn *pgxpool.Conn,
+	db aiDB,
 	job aiJobRecord,
 	src translationSource,
 	input translateJobInput,
@@ -529,7 +820,7 @@ func commitTranslationOutcome(
 	translatedTitle string,
 	translatedBody map[string]any,
 ) (failCode, failMsg string, cancelled bool, err error) {
-	tx, err := conn.Begin(ctx)
+	tx, err := db.Begin(ctx)
 	if err != nil {
 		return "", "", false, err
 	}
@@ -682,14 +973,16 @@ func commitTranslationOutcome(
 const (
 	aiJobCancelCheckInterval     = 1 * time.Second
 	aiJobHeartbeatInterval       = 5 * time.Second
+	DefaultAIJobLease            = 2 * time.Minute
 	DefaultAIJobStaleAfter       = 3 * time.Minute
-	DefaultAIJobWatchdogInterval = 1 * time.Minute
+	DefaultAIJobWatchdogInterval = 30 * time.Second
 )
 
 func translateBatchWithCancelAndHeartbeat(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	jobID string,
+	lease time.Duration,
 	client *ai.Client,
 	ep ai.ResolvedEndpoint,
 	sourceLocale string,
@@ -719,7 +1012,11 @@ func translateBatchWithCancelAndHeartbeat(
 				}
 			case <-heartbeatTicker.C:
 				hCtx, hCancel := context.WithTimeout(batchCtx, 2*time.Second)
-				_, _ = pool.Exec(hCtx, `UPDATE ai_jobs SET updated_at = clock_timestamp() WHERE id = $1 AND status = 'running'`, jobID)
+				_, _ = pool.Exec(hCtx, `
+					UPDATE ai_jobs
+					SET available_at = clock_timestamp() + ($2::bigint * interval '1 microsecond'),
+					    updated_at = clock_timestamp()
+					WHERE id = $1 AND status = 'running'`, jobID, lease.Microseconds())
 				hCancel()
 			}
 		}
@@ -741,7 +1038,6 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 	if maxOutboxAttempts < 1 {
 		maxOutboxAttempts = DefaultMaxAttempts
 	}
-	cutoff := time.Now().Add(-staleAfter)
 	tag, err := pool.Exec(ctx, `
 		UPDATE ai_jobs j
 		SET status = 'failed',
@@ -749,7 +1045,7 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 		    error_message = COALESCE(j.error_message, 'translation job stalled without an active worker event; please retry'),
 		    updated_at = clock_timestamp()
 		WHERE j.status IN ('queued', 'running')
-		  AND j.updated_at < $1
+		  AND j.updated_at < clock_timestamp() - ($1::bigint * interval '1 microsecond')
 		  AND NOT EXISTS (
 			SELECT 1
 			FROM outbox_events e
@@ -757,7 +1053,7 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 			  AND e.aggregate_id = j.id
 			  AND e.processed_at IS NULL
 			  AND e.attempts < $3
-		  )`, cutoff, AIJobEventType, maxOutboxAttempts)
+		  )`, staleAfter.Microseconds(), AIJobEventType, maxOutboxAttempts)
 	if err != nil {
 		return 0, err
 	}
@@ -770,13 +1066,29 @@ func RecoverStaleAIJobs(ctx context.Context, pool *pgxpool.Pool, staleAfter time
 
 // RunAIJobWatchdog periodically recovers orphaned/stalled ai_jobs until ctx ends.
 func RunAIJobWatchdog(ctx context.Context, pool *pgxpool.Pool, staleAfter time.Duration, maxOutboxAttempts int, interval time.Duration, logger *slog.Logger) {
-	if staleAfter <= 0 {
-		staleAfter = DefaultAIJobStaleAfter
+	RunJobWatchdogs(ctx, pool, staleAfter, 0, maxOutboxAttempts, interval, logger)
+}
+
+// RunJobWatchdogs periodically recovers stalled ai_jobs and (when buildStaleAfter > 0)
+// orphaned publication_builds until ctx ends.
+func RunJobWatchdogs(ctx context.Context, pool *pgxpool.Pool, aiStaleAfter, buildStaleAfter time.Duration, maxOutboxAttempts int, interval time.Duration, logger *slog.Logger) {
+	if aiStaleAfter <= 0 {
+		aiStaleAfter = DefaultAIJobStaleAfter
 	}
 	if interval <= 0 {
 		interval = DefaultAIJobWatchdogInterval
 	}
-	_, _ = RecoverStaleAIJobs(ctx, pool, staleAfter, maxOutboxAttempts, logger)
+	runSweep := func() {
+		if _, err := RecoverStaleAIJobs(ctx, pool, aiStaleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
+			logger.Warn("ai job watchdog failed", "error", err.Error())
+		}
+		if buildStaleAfter > 0 {
+			if _, err := RecoverStalePublicationBuilds(ctx, pool, buildStaleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
+				logger.Warn("publication build watchdog failed", "error", err.Error())
+			}
+		}
+	}
+	runSweep()
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -784,16 +1096,14 @@ func RunAIJobWatchdog(ctx context.Context, pool *pgxpool.Pool, staleAfter time.D
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if _, err := RecoverStaleAIJobs(ctx, pool, staleAfter, maxOutboxAttempts, logger); err != nil && logger != nil && ctx.Err() == nil {
-				logger.Warn("ai job watchdog failed", "error", err.Error())
-			}
+			runSweep()
 		}
 	}
 }
 
-func isAIJobCancelled(ctx context.Context, conn *pgxpool.Conn, jobID string) (bool, error) {
+func isAIJobCancelled(ctx context.Context, db aiDB, jobID string) (bool, error) {
 	var status string
-	err := conn.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
+	err := db.QueryRow(ctx, `SELECT status FROM ai_jobs WHERE id = $1`, jobID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, nil
 	}
@@ -803,8 +1113,8 @@ func isAIJobCancelled(ctx context.Context, conn *pgxpool.Conn, jobID string) (bo
 	return status == "cancelled", nil
 }
 
-func markAIJobFailed(ctx context.Context, conn *pgxpool.Conn, jobID, code, msg string) error {
-	_, err := conn.Exec(ctx, `
+func markAIJobFailed(ctx context.Context, db aiDB, jobID, code, msg string) error {
+	_, err := db.Exec(ctx, `
 		UPDATE ai_jobs
 		SET status = 'failed',
 		    error_code = $2,

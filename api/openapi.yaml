@@ -8449,6 +8449,41 @@ paths:
           { $ref: "#/components/responses/TranslateDocumentVariantConflict" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/AiTooManyRequests" }
+  /documents/{documentId}/ai/translate-variant/stream:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [AI]
+      operationId: streamTranslateDocumentVariant
+      summary: Stream structured Document Locale variant translation as SSE
+      description: >-
+        Requires Editor or higher permission on the Document, active AI
+        authoring toggles, and unarchived Project/Space/source/target variants.
+        Streams controlled `text/event-stream` frames (`delta`, `done`, `error`)
+        while preserving KDoc structure, block IDs, code blocks, and entity
+        references. Does not persist prompt or body text in `ai_usage_events`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/TranslateDocumentVariantRequest" }
+      responses:
+        "200":
+          description: Controlled Server-Sent Events variant translation stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/AiTooManyRequests" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
   /ai/jobs/{jobId}/apply:
     parameters:
       - { $ref: "#/components/parameters/JobId" }
@@ -18090,6 +18125,9 @@ components:
     AiAuthoringTone:
       type: string
       enum: [formal, plain, technical]
+    AiAuthoringScope:
+      type: string
+      enum: [selection, document]
     AiAuthoringStreamRequest:
       type: object
       additionalProperties: false
@@ -18099,13 +18137,17 @@ components:
         entityId: { $ref: "#/components/schemas/Id" }
         locale: { $ref: "#/components/schemas/Locale" }
         action: { $ref: "#/components/schemas/AiAuthoringAction" }
+        scope:
+          anyOf:
+            - { $ref: "#/components/schemas/AiAuthoringScope" }
+            - { type: "null" }
         instruction:
           anyOf:
             - { type: string, minLength: 1, maxLength: 2000 }
             - { type: "null" }
         selectedText:
           anyOf:
-            - { type: string, minLength: 1, maxLength: 8000 }
+            - { type: string, minLength: 1, maxLength: 32000 }
             - { type: "null" }
         selectedKdoc:
           description: Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites.

@@ -48,7 +48,7 @@ func (s *OutboxStore) ClaimNext(ctx context.Context, tx pgx.Tx, maxAttempts int)
 	err := tx.QueryRow(ctx, `
 SELECT id, project_id, event_type, aggregate_id, payload, occurred_at, available_at, attempts
 FROM outbox_events
-WHERE processed_at IS NULL AND available_at <= now() AND attempts < $1
+WHERE processed_at IS NULL AND available_at <= clock_timestamp() AND attempts < $1
 ORDER BY available_at, id
 LIMIT 1
 FOR UPDATE SKIP LOCKED`, maxAttempts).
@@ -68,7 +68,7 @@ FOR UPDATE SKIP LOCKED`, maxAttempts).
 // this transaction locked.
 func (s *OutboxStore) MarkProcessed(ctx context.Context, tx pgx.Tx, id string) error {
 	tag, err := tx.Exec(ctx,
-		`UPDATE outbox_events SET processed_at = now(), last_error = NULL
+		`UPDATE outbox_events SET processed_at = clock_timestamp(), last_error = NULL
 WHERE id = $1 AND processed_at IS NULL`, id)
 	if err != nil {
 		return fmt.Errorf("mark outbox event processed: %w", err)
@@ -88,6 +88,25 @@ func (s *OutboxStore) MarkFailed(ctx context.Context, tx pgx.Tx, id, failure str
 		`UPDATE outbox_events
 SET attempts = attempts + 1, last_error = $2, available_at = $3
 WHERE id = $1 AND processed_at IS NULL`, id, failure, retryAt)
+	if err != nil {
+		return fmt.Errorf("mark outbox event failed: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("mark outbox event failed: event %s no longer pending", id)
+	}
+	return nil
+}
+
+// MarkFailedAfter records one failed attempt using PostgreSQL clock_timestamp()
+// plus the retry backoff so host-vs-database clock skew cannot delay or skew retries.
+func (s *OutboxStore) MarkFailedAfter(ctx context.Context, tx pgx.Tx, id, failure string, backoff time.Duration) error {
+	if backoff < 0 {
+		backoff = 0
+	}
+	tag, err := tx.Exec(ctx,
+		`UPDATE outbox_events
+SET attempts = attempts + 1, last_error = $2, available_at = clock_timestamp() + ($3::bigint * interval '1 microsecond')
+WHERE id = $1 AND processed_at IS NULL`, id, failure, backoff.Microseconds())
 	if err != nil {
 		return fmt.Errorf("mark outbox event failed: %w", err)
 	}

@@ -19,6 +19,10 @@ const (
 	DefaultLogLevel       = "info"
 	DefaultDatabasePort   = "5432"
 	DefaultConnectTimeout = 5 * time.Second
+	DefaultConcurrency    = 4
+	DefaultAIConcurrency  = 4
+	MaxWorkerConcurrency  = 32
+	MaxAIConcurrency      = 16
 	// DefaultAnalyticsRetentionInterval is the P8-T004 aggregate + 90-day purge
 	// cadence. The worker also runs once at startup.
 	DefaultAnalyticsRetentionInterval = time.Hour
@@ -40,7 +44,14 @@ type Config struct {
 	// ShutdownWait bounds how long a stop request may wait for the in-flight
 	// event to finish before the process reports a shutdown failure.
 	ShutdownWait time.Duration
-	LogLevel     string
+	// Concurrency bounds how many outbox claim loops run concurrently in this
+	// worker process. Zero falls back to 1 inside Worker.New for unit tests;
+	// LoadConfig defaults to DefaultConcurrency.
+	Concurrency int
+	// AIConcurrency bounds how many asynchronous ai_jobs run concurrently via
+	// the direct lease scheduler.
+	AIConcurrency int
+	LogLevel      string
 	// ConnectTimeout bounds each database connection attempt.
 	ConnectTimeout time.Duration
 	// DatabaseHost/Port/User/Name mirror the libpq variables for startup
@@ -157,6 +168,16 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.ShutdownWait = shutdownWait
+	concurrency, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_CONCURRENCY", DefaultConcurrency, 1, MaxWorkerConcurrency)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Concurrency = concurrency
+	aiConcurrency, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_AI_CONCURRENCY", DefaultAIConcurrency, 1, MaxAIConcurrency)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.AIConcurrency = aiConcurrency
 	retentionInterval, err := durationOrDefault(getenv, "DOCFABRIC_ANALYTICS_RETENTION_INTERVAL", DefaultAnalyticsRetentionInterval)
 	if err != nil {
 		return cfg, err
@@ -227,4 +248,19 @@ func durationOrDefault(getenv func(string) (string, bool), name string, def time
 		return 0, fmt.Errorf("%s %s must be positive", name, duration)
 	}
 	return duration, nil
+}
+
+func intInRangeOrDefault(getenv func(string) (string, bool), name string, def, minVal, maxVal int) (int, error) {
+	raw, ok := optionalEnv(getenv, name)
+	if !ok {
+		return def, nil
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s %q is not a number: %w", name, raw, err)
+	}
+	if v < minVal || v > maxVal {
+		return 0, fmt.Errorf("%s %d must be between %d and %d", name, v, minVal, maxVal)
+	}
+	return v, nil
 }

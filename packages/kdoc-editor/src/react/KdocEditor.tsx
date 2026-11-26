@@ -29,6 +29,7 @@ import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import { shortId } from "../core/shortId.ts";
 import {
   applyAiPreviewToEditor,
+  applyWholeDocumentKdocToEditor,
   blockAlignOf,
   blockContent,
   blockHighlightKey,
@@ -77,6 +78,7 @@ import {
   selectionBlockPos,
   setAiAnchorHighlight,
   setAiLiveStream,
+  setDocumentLiveStream,
   setAlign,
   setTableBorder,
   slashInsertTarget,
@@ -139,6 +141,7 @@ export type {
   KdocAiAction,
   KdocAiAuthoringRequest,
   KdocAiContextMeta,
+  KdocAiScope,
   KdocAiStreamHandlers,
   KdocAiTone,
   KdocEditorAiAssistant,
@@ -249,6 +252,10 @@ export interface KdocEditorHandle {
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   scrollToBlock(blockId: string): boolean;
+  setLiveStream(live: { text: string; streaming: boolean } | null): void;
+  replaceKdocDocument(kdocDoc: unknown): boolean;
+  appendKdocDocument(kdocDoc: unknown): boolean;
+  getJSON(): JSONContent | null;
   focus(): void;
   undo(): void;
   redo(): void;
@@ -362,8 +369,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     } | null>(null);
     const [aiSession, setAiSession] = useState<{
       anchor: CapturedAiAnchor;
-      styleAnchor: { top: number; left: number };
+      styleAnchor: { top: number; left: number; stageWidth?: number };
       initialAction?: KdocAiAction;
+    } | null>(null);
+    const hadAiSessionRef = useRef(false);
+    const externalLiveStreamRef = useRef<{
+      text: string;
+      streaming: boolean;
     } | null>(null);
     const aiRestoreFocusRef = useRef<HTMLElement | null>(null);
     const [slash, setSlash] = useState<{ open: boolean; index: number } | null>(
@@ -698,6 +710,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           syncContextual(e);
           scheduleFloating(e);
           syncToc(e);
+          if (externalLiveStreamRef.current) {
+            setDocumentLiveStream(e, externalLiveStreamRef.current);
+          }
         },
         onUpdate: ({ editor: e, transaction }) => {
           if (!transaction.docChanged) return;
@@ -1428,20 +1443,30 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setSlashAnchor(null);
       setAiSession({
         anchor,
-        styleAnchor: { top: Math.max(8, rawTop), left: clampedLeft },
+        styleAnchor: {
+          top: Math.max(8, rawTop),
+          left: clampedLeft,
+          stageWidth: pageWidth,
+        },
         initialAction: opts?.initialAction,
       });
     };
 
     useEffect(() => {
       if (!editor) return;
+      const hadSession = hadAiSessionRef.current;
+      hadAiSessionRef.current = Boolean(aiSession);
       setAiAnchorHighlight(editor, aiSession?.anchor ?? null);
-      if (!aiSession) {
+      if (!aiSession && hadSession) {
         setAiLiveStream(editor, null);
+      } else if (!aiSession && externalLiveStreamRef.current) {
+        setDocumentLiveStream(editor, externalLiveStreamRef.current);
       }
       return () => {
         setAiAnchorHighlight(editor, null);
-        setAiLiveStream(editor, null);
+        if (hadAiSessionRef.current) {
+          setAiLiveStream(editor, null);
+        }
       };
     }, [editor, aiSession]);
 
@@ -2026,6 +2051,39 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             scrollHighlightTimerRef.current = 0;
           }, 2600);
           return true;
+        },
+        setLiveStream(live) {
+          externalLiveStreamRef.current = live;
+          setDocumentLiveStream(editor, live);
+          if (live?.streaming && editor && !editor.isDestroyed && editor.view) {
+            requestAnimationFrame(() => {
+              if (!editor || editor.isDestroyed || !editor.view) return;
+              const caret = editor.view.dom.querySelector<HTMLElement>(
+                '[data-testid="kdoc-ai-live-stream"] .kdoc-ai-stream-caret',
+              );
+              if (!caret) return;
+              const rect = caret.getBoundingClientRect();
+              const container = findScrollParent(rootRef.current);
+              const viewBottom = container
+                ? container.getBoundingClientRect().bottom
+                : window.innerHeight;
+              if (rect.bottom > viewBottom - 24) {
+                caret.scrollIntoView({ block: "nearest" });
+              }
+            });
+          }
+        },
+        replaceKdocDocument(kdocDoc) {
+          if (!editor) return false;
+          return applyWholeDocumentKdocToEditor(editor, kdocDoc, "replace");
+        },
+        appendKdocDocument(kdocDoc) {
+          if (!editor) return false;
+          return applyWholeDocumentKdocToEditor(editor, kdocDoc, "append");
+        },
+        getJSON() {
+          if (!editor || editor.isDestroyed) return null;
+          return editorJSON(editor);
         },
         focus() {
           if (editor && !editor.isDestroyed) editor.chain().focus().run();

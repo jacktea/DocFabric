@@ -215,6 +215,24 @@ func (e AiAuthoringAction) Valid() bool {
 	}
 }
 
+// Defines values for AiAuthoringScope.
+const (
+	AiAuthoringScopeDocument  AiAuthoringScope = "document"
+	AiAuthoringScopeSelection AiAuthoringScope = "selection"
+)
+
+// Valid indicates whether the value is a known member of the AiAuthoringScope enum.
+func (e AiAuthoringScope) Valid() bool {
+	switch e {
+	case AiAuthoringScopeDocument:
+		return true
+	case AiAuthoringScopeSelection:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiAuthoringTargetType.
 const (
 	AiAuthoringTargetTypeDocument AiAuthoringTargetType = "document"
@@ -6603,6 +6621,9 @@ type ActivationConflictProblemType string
 // AiAuthoringAction defines model for AiAuthoringAction.
 type AiAuthoringAction string
 
+// AiAuthoringScope defines model for AiAuthoringScope.
+type AiAuthoringScope string
+
 // AiAuthoringStreamRequest defines model for AiAuthoringStreamRequest.
 type AiAuthoringStreamRequest struct {
 	Action      AiAuthoringAction         `json:"action"`
@@ -6610,7 +6631,8 @@ type AiAuthoringStreamRequest struct {
 	Instruction nullable.Nullable[string] `json:"instruction,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
-	Locale Locale `json:"locale"`
+	Locale Locale                              `json:"locale"`
+	Scope  nullable.Nullable[AiAuthoringScope] `json:"scope,omitempty"`
 
 	// SelectedKdoc Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites.
 	SelectedKdoc        nullable.Nullable[EditorialKDoc]   `json:"selectedKdoc,omitempty"`
@@ -13690,6 +13712,9 @@ type SwitchAuthOrganizationJSONRequestBody = SwitchAuthOrganizationRequest
 // TranslateDocumentVariantJSONRequestBody defines body for TranslateDocumentVariant for application/json ContentType.
 type TranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
 
+// StreamTranslateDocumentVariantJSONRequestBody defines body for StreamTranslateDocumentVariant for application/json ContentType.
+type StreamTranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
+
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
 
@@ -19995,6 +20020,9 @@ type ServerInterface interface {
 	// TranslateDocumentVariant Enqueue asynchronous structured translation for a Document Locale variant
 	// (POST /documents/{documentId}/ai/translate-variant)
 	TranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId, params TranslateDocumentVariantParams)
+	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
+	// (POST /documents/{documentId}/ai/translate-variant/stream)
+	StreamTranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetWorkingCopyParams)
@@ -21663,6 +21691,32 @@ func (siw *ServerInterfaceWrapper) TranslateDocumentVariant(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TranslateDocumentVariant(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StreamTranslateDocumentVariant operation middleware
+func (siw *ServerInterfaceWrapper) StreamTranslateDocumentVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StreamTranslateDocumentVariant(w, r, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30421,6 +30475,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant", wrapper.TranslateDocumentVariant)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant/stream", wrapper.StreamTranslateDocumentVariant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
@@ -34919,6 +34974,205 @@ func (response TranslateDocumentVariant429ApplicationProblemPlusJSONResponse) Vi
 	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
 	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
 	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariantRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *StreamTranslateDocumentVariantJSONRequestBody
+}
+
+type StreamTranslateDocumentVariantResponseObject interface {
+	VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error
+}
+
+type StreamTranslateDocumentVariant200ResponseHeaders struct {
+	CacheControl string
+}
+
+type StreamTranslateDocumentVariant200TexteventStreamResponse struct {
+	Body          io.Reader
+	Headers       StreamTranslateDocumentVariant200ResponseHeaders
+	ContentLength int64
+}
+
+func (response StreamTranslateDocumentVariant200TexteventStreamResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type StreamTranslateDocumentVariant400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant400ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant401ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant403ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant404ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant409ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant422ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant429ApplicationProblemPlusJSONResponse struct {
+	AiTooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant429ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamTranslateDocumentVariant503ApplicationProblemPlusJSONResponse struct {
+	AiUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response StreamTranslateDocumentVariant503ApplicationProblemPlusJSONResponse) VisitStreamTranslateDocumentVariantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57600,6 +57854,9 @@ type StrictServerInterface interface {
 	// TranslateDocumentVariant Enqueue asynchronous structured translation for a Document Locale variant
 	// (POST /documents/{documentId}/ai/translate-variant)
 	TranslateDocumentVariant(ctx context.Context, request TranslateDocumentVariantRequestObject) (TranslateDocumentVariantResponseObject, error)
+	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
+	// (POST /documents/{documentId}/ai/translate-variant/stream)
+	StreamTranslateDocumentVariant(ctx context.Context, request StreamTranslateDocumentVariantRequestObject) (StreamTranslateDocumentVariantResponseObject, error)
 	// GetWorkingCopy Read the exact Locale WorkingCopy and approved comparison basis
 	// (GET /documents/{documentId}/draft)
 	GetWorkingCopy(ctx context.Context, request GetWorkingCopyRequestObject) (GetWorkingCopyResponseObject, error)
@@ -59084,6 +59341,39 @@ func (sh *strictHandler) TranslateDocumentVariant(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TranslateDocumentVariantResponseObject); ok {
 		if err := validResponse.VisitTranslateDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StreamTranslateDocumentVariant operation middleware
+func (sh *strictHandler) StreamTranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request StreamTranslateDocumentVariantRequestObject
+
+	request.DocumentId = documentId
+
+	var body StreamTranslateDocumentVariantJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StreamTranslateDocumentVariant(ctx, request.(StreamTranslateDocumentVariantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StreamTranslateDocumentVariant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StreamTranslateDocumentVariantResponseObject); ok {
+		if err := validResponse.VisitStreamTranslateDocumentVariantResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

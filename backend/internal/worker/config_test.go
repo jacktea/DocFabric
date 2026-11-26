@@ -41,7 +41,8 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.PollInterval != DefaultPollInterval || cfg.MaxAttempts != DefaultMaxAttempts ||
 		cfg.RetryBackoff != DefaultRetryBackoff || cfg.ShutdownWait != DefaultShutdownWait ||
 		cfg.LogLevel != DefaultLogLevel || cfg.DatabasePort != DefaultDatabasePort ||
-		cfg.ConnectTimeout != DefaultConnectTimeout {
+		cfg.ConnectTimeout != DefaultConnectTimeout || cfg.Concurrency != DefaultConcurrency ||
+		cfg.AIConcurrency != DefaultAIConcurrency {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 	if cfg.DatabaseHost != "db.local" || cfg.DatabaseUser != "postgres" || cfg.DatabaseName != "docfabric" {
@@ -78,6 +79,8 @@ func TestLoadConfigOverrides(t *testing.T) {
 		"DOCFABRIC_WORKER_MAX_ATTEMPTS", "3",
 		"DOCFABRIC_WORKER_RETRY_BACKOFF", "2s",
 		"DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT", "45s",
+		"DOCFABRIC_WORKER_CONCURRENCY", "6",
+		"DOCFABRIC_WORKER_AI_CONCURRENCY", "3",
 		"DOCFABRIC_LOG_LEVEL", "WARN",
 	))
 	if err != nil {
@@ -85,6 +88,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	}
 	if cfg.PollInterval != 250*time.Millisecond || cfg.MaxAttempts != 3 ||
 		cfg.RetryBackoff != 2*time.Second || cfg.ShutdownWait != 45*time.Second ||
+		cfg.Concurrency != 6 || cfg.AIConcurrency != 3 ||
 		cfg.LogLevel != "warn" || cfg.DatabasePort != "6543" ||
 		cfg.ConnectTimeout != 9*time.Second {
 		t.Fatalf("overrides not applied: %+v", cfg)
@@ -121,6 +125,10 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_WORKER_MAX_ATTEMPTS", "0"},
 		{"DOCFABRIC_WORKER_RETRY_BACKOFF", "0s"},
 		{"DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT", "-5s"},
+		{"DOCFABRIC_WORKER_CONCURRENCY", "0"},
+		{"DOCFABRIC_WORKER_CONCURRENCY", "33"},
+		{"DOCFABRIC_WORKER_AI_CONCURRENCY", "0"},
+		{"DOCFABRIC_WORKER_AI_CONCURRENCY", "17"},
 		{"DOCFABRIC_LOG_LEVEL", "chatty"},
 	}
 	for _, pair := range cases {

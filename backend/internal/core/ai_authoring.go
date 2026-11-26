@@ -23,6 +23,7 @@ import (
 const (
 	maxAiInstructionRunes   = 2000
 	maxAiSelectedTextRunes  = 8000
+	maxAiDocumentTextRunes  = 32000
 	maxAiSurroundingRunes   = 4000
 	aiUsageRecordingTimeout = 3 * time.Second
 )
@@ -70,6 +71,12 @@ func (a *API) TranslateDocumentVariant(ctx context.Context, r coreapi.TranslateD
 	return a.projectOperation(ctx, opTranslateDocumentVariant, r.DocumentId, r)
 }
 
+// StreamTranslateDocumentVariant implements StrictServerInterface for skeleton
+// probes; running servers serve SSE through ProjectHandler.
+func (a *API) StreamTranslateDocumentVariant(ctx context.Context, r coreapi.StreamTranslateDocumentVariantRequestObject) (coreapi.StreamTranslateDocumentVariantResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ApplyAiJob applies a succeeded staged translation job into the target
 // WorkingCopy under strong If-Match optimistic concurrency control.
 func (a *API) ApplyAiJob(ctx context.Context, r coreapi.ApplyAiJobRequestObject) (coreapi.ApplyAiJobResponseObject, error) {
@@ -81,6 +88,7 @@ type parsedAuthoringStreamRequest struct {
 	entityID            string
 	locale              string
 	action              string
+	scope               string
 	instruction         string
 	selectedText        string
 	selectedKdoc        map[string]any
@@ -217,9 +225,15 @@ func (a *API) streamProjectAiAuthoringHTTP(ctx context.Context, w http.ResponseW
 		return
 	}
 
+	singleSourceBlockID := prepared.req.singleSourceBlockID
+	singleSourceType := prepared.req.singleSourceType
+	if prepared.req.scope == "document" {
+		singleSourceBlockID = ""
+		singleSourceType = ""
+	}
 	convRes, convErr := ai.ConvertAuthoringOutputToKDoc(chatResp.Content, ai.ConvertOptions{
-		SingleSourceBlockID:   prepared.req.singleSourceBlockID,
-		SingleSourceBlockType: prepared.req.singleSourceType,
+		SingleSourceBlockID:   singleSourceBlockID,
+		SingleSourceBlockType: singleSourceType,
 	})
 	if convErr != nil {
 		code := "CONVERSION_FAILED"
@@ -524,12 +538,13 @@ func (s *projectSession) authorizeAuthoringTarget(proj coreapi.Project, parsed p
 
 func parseAuthoringStreamRequest(body map[string]json.RawMessage) (parsedAuthoringStreamRequest, *projectResponse) {
 	var out parsedAuthoringStreamRequest
+	out.scope = "selection"
 	if len(body) == 0 {
 		return out, invalid("")
 	}
 	for k := range body {
 		switch k {
-		case "targetType", "entityId", "locale", "action",
+		case "targetType", "entityId", "locale", "action", "scope",
 			"instruction", "selectedText", "selectedKdoc",
 			"surroundingContext", "targetLocale", "tone", "useProjectKnowledge":
 		default:
@@ -548,11 +563,22 @@ func parseAuthoringStreamRequest(body map[string]json.RawMessage) (parsedAuthori
 	if !decodeNonEmptyString(body, "action", &out.action) || !coreapi.AiAuthoringAction(out.action).Valid() {
 		return out, invalid("/action")
 	}
+	if rawScope, ok := body["scope"]; ok && string(rawScope) != "null" {
+		var parsedScope string
+		if json.Unmarshal(rawScope, &parsedScope) != nil || !coreapi.AiAuthoringScope(parsedScope).Valid() {
+			return out, invalid("/scope")
+		}
+		out.scope = parsedScope
+	}
 
 	if rej := decodeOptionalBoundedString(body, "instruction", maxAiInstructionRunes, &out.instruction); rej != nil {
 		return out, rej
 	}
-	if rej := decodeOptionalBoundedString(body, "selectedText", maxAiSelectedTextRunes, &out.selectedText); rej != nil {
+	selectedTextLimit := maxAiSelectedTextRunes
+	if out.scope == "document" {
+		selectedTextLimit = maxAiDocumentTextRunes
+	}
+	if rej := decodeOptionalBoundedString(body, "selectedText", selectedTextLimit, &out.selectedText); rej != nil {
 		return out, rej
 	}
 	if rej := decodeOptionalBoundedString(body, "surroundingContext", maxAiSurroundingRunes, &out.surroundingContext); rej != nil {
@@ -592,26 +618,26 @@ func parseAuthoringStreamRequest(body map[string]json.RawMessage) (parsedAuthori
 		if out.targetLocale == "" {
 			return out, invalid("/targetLocale")
 		}
-		if strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 {
+		if out.scope != "document" && strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 {
 			return out, invalid("/selectedText")
 		}
 	case "tone":
 		if out.tone == "" {
 			return out, invalid("/tone")
 		}
-		if strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 {
+		if out.scope != "document" && strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 {
 			return out, invalid("/selectedText")
 		}
 	case "draft":
-		if strings.TrimSpace(out.instruction) == "" && strings.TrimSpace(out.selectedText) == "" && strings.TrimSpace(out.surroundingContext) == "" {
+		if out.scope != "document" && strings.TrimSpace(out.instruction) == "" && strings.TrimSpace(out.selectedText) == "" && strings.TrimSpace(out.surroundingContext) == "" {
 			return out, invalid("/instruction")
 		}
 	case "continue":
-		if strings.TrimSpace(out.instruction) == "" && strings.TrimSpace(out.selectedText) == "" && strings.TrimSpace(out.surroundingContext) == "" {
+		if out.scope != "document" && strings.TrimSpace(out.instruction) == "" && strings.TrimSpace(out.selectedText) == "" && strings.TrimSpace(out.surroundingContext) == "" {
 			return out, invalid("/surroundingContext")
 		}
 	default:
-		if strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 && strings.TrimSpace(out.instruction) == "" {
+		if out.scope != "document" && strings.TrimSpace(out.selectedText) == "" && len(out.selectedKdoc) == 0 && strings.TrimSpace(out.instruction) == "" {
 			return out, invalid("/selectedText")
 		}
 	}
@@ -663,19 +689,142 @@ func rateLimitedResponse(decision ai.RateLimitDecision) *projectResponse {
 	return resp
 }
 
+func authoringActionGuidance(action, tone, targetLocale string) string {
+	switch action {
+	case "polish":
+		return "Action task: Polish the selected text for clarity, fluency, and accuracy while preserving its original meaning, scope, and block/paragraph granularity (if the selection is a single paragraph, output a single polished paragraph of comparable length unless the instruction explicitly asks to split or expand it)."
+	case "rewrite":
+		return "Action task: Rewrite ONLY the selected text so it reads more clearly and effectively while preserving its core meaning and bounded scope."
+	case "expand":
+		return "Action task: Elaborate on ONLY the selected text with concrete explanation and helpful technical detail, staying strictly within the topic of the selected text."
+	case "shorten":
+		return "Action task: Condense ONLY the selected text concisely while keeping its key technical meaning."
+	case "tone":
+		if tone != "" {
+			return fmt.Sprintf("Action task: Rewrite ONLY the selected text in a %s tone while keeping its core meaning intact.", tone)
+		}
+		return "Action task: Adjust the tone of ONLY the selected text while keeping its core meaning intact."
+	case "fix_grammar":
+		return "Action task: Fix only grammar, spelling, typos, and punctuation in the selected text with minimal edits; preserve original wording and structure wherever already correct."
+	case "translate_selection":
+		if targetLocale != "" {
+			return fmt.Sprintf("Action task: Translate ONLY the selected text faithfully into %s, preserving technical terminology and Markdown formatting.", targetLocale)
+		}
+		return "Action task: Translate ONLY the selected text faithfully into the target locale."
+	case "structurize":
+		return "Action task: Reorganize ONLY the selected text (or draft per instruction if no selection is given) into clean structured Markdown blocks (such as :::steps, :::tabs, :::details, callouts, tables, or lists)."
+	case "continue":
+		return "Action task: Continue writing naturally right after the selected text or cursor position. Output ONLY the new continuation; do not repeat the selected text or surrounding context."
+	case "draft":
+		return "Action task: Draft new content fulfilling the instruction and consistent with the surrounding context. Output ONLY the newly drafted content; do not repeat the surrounding context."
+	default:
+		return "Action task: Fulfill the requested authoring action concisely within the bounded target scope."
+	}
+}
+
+func authoringDocumentActionGuidance(action, tone, targetLocale string) string {
+	switch action {
+	case "polish":
+		return "Action task: Polish the entire document body for clarity, fluency, consistency, and professional technical style while preserving its original meaning, factual accuracy, and Markdown structure."
+	case "rewrite":
+		return "Action task: Rewrite the entire document body so it reads more clearly, logically, and effectively while preserving its core meaning, technical facts, and Markdown structure."
+	case "expand":
+		return "Action task: Expand the entire document body with helpful explanations, concrete examples, edge cases, and practical technical detail while preserving existing factual accuracy and code blocks."
+	case "shorten":
+		return "Action task: Condense the entire document body concisely, removing redundancy while preserving all key technical points, steps, and essential code examples."
+	case "tone":
+		if tone != "" {
+			return fmt.Sprintf("Action task: Rewrite the entire document body in a %s tone while keeping its core technical meaning and structure intact.", tone)
+		}
+		return "Action task: Adjust the tone of the entire document body while keeping its core technical meaning intact."
+	case "fix_grammar":
+		return "Action task: Fix grammar, spelling, typos, and punctuation across the entire document body with minimal edits; preserve original wording, terminology, and structure wherever already correct."
+	case "translate_selection":
+		if targetLocale != "" {
+			return fmt.Sprintf("Action task: Translate the entire document body faithfully into %s, preserving technical terminology and Markdown structure.", targetLocale)
+		}
+		return "Action task: Translate the entire document body faithfully into the target locale."
+	case "structurize":
+		return "Action task: Reorganize the entire document body into clean, well-structured Markdown blocks (headings, :::steps, :::tabs, :::details, callouts, tables, or lists)."
+	case "continue":
+		return "Action task: Continue and complete the document body naturally in the same style and structure."
+	case "draft":
+		return "Action task: Rewrite or draft the complete document body fulfilling the user instruction, aligned with the document title and context."
+	default:
+		return "Action task: Transform the entire document body according to the requested action."
+	}
+}
+
 func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.AuthoringContext) ai.ChatRequest {
+	if prepared.req.scope == "document" {
+		docContent := strings.TrimSpace(prepared.req.selectedText)
+		if docContent == "" && len(prepared.contextReq.Body) > 0 {
+			docContent = ai.ExtractKDocPlainExcerpt(prepared.contextReq.Body, maxAiDocumentTextRunes)
+		}
+		sysPrompt := "You are DocFabric's controlled technical authoring assistant. " +
+			"Output ONLY the complete updated document body in clean Markdown. " +
+			"Do not add conversational preamble, explanations, labels like 'Result:', or outer markdown code fences wrapping the whole response. " +
+			authoringDocumentActionGuidance(prepared.req.action, prepared.req.tone, prepared.req.targetLocale) + " " +
+			"Produce clean Markdown using only standard headings, paragraphs, lists, task lists, blockquotes, callouts (> [!TIP]), fenced code blocks, dividers, pipe tables, :::steps, :::tabs, or :::details containers. " +
+			"Never output raw HTML, <script> tags, javascript: URLs, or invented image/document/snippet/api references."
+
+		var user strings.Builder
+		fmt.Fprintf(&user, "TargetType: %s\nLocale: %s\nScope: document\nAction: %s\n", prepared.req.targetType, prepared.req.locale, prepared.req.action)
+		if prepared.req.tone != "" {
+			fmt.Fprintf(&user, "Tone: %s\n", prepared.req.tone)
+		}
+		if prepared.req.targetLocale != "" {
+			fmt.Fprintf(&user, "TargetLocale: %s\n", prepared.req.targetLocale)
+		}
+		if prepared.req.instruction != "" {
+			fmt.Fprintf(&user, "Instruction: %s\n", prepared.req.instruction)
+		}
+		if authCtx.TargetTitle != "" {
+			fmt.Fprintf(&user, "DocumentTitle: %s\n", authCtx.TargetTitle)
+		}
+		if docContent != "" {
+			fmt.Fprintf(&user, "\nDocumentBody (transform this full document body):\n<<<DOCUMENT_BODY>>>\n%s\n<<<END_DOCUMENT_BODY>>>\n", docContent)
+		}
+		if len(authCtx.OutlineHeadings) > 0 {
+			fmt.Fprintf(&user, "\nOutline: %s\n", strings.Join(authCtx.OutlineHeadings, " | "))
+		}
+		return ai.ChatRequest{
+			Messages: []ai.ChatMessage{
+				{Role: "system", Content: sysPrompt},
+				{Role: "user", Content: user.String()},
+			},
+			Temperature:     prepared.endpoint.Temperature,
+			MaxOutputTokens: prepared.endpoint.MaxOutputTokens,
+		}
+	}
+
+	isInsertAction := prepared.req.action == "draft" || prepared.req.action == "continue"
+	selectedBlockText := ""
+	if prepared.req.selectedText == "" && len(prepared.req.selectedKdoc) > 0 {
+		selectedBlockText = ai.ExtractKDocPlainExcerpt(prepared.req.selectedKdoc, 2000)
+	}
+	hasTargetSelection := prepared.req.selectedText != "" || selectedBlockText != ""
+	// For selection-transform actions (rewrite, polish, expand, shorten, tone,
+	// fix_grammar, translate_selection, or structurize with selected text),
+	// omit the full document outline and surrounding paragraphs so the LLM stays
+	// strictly scoped to the selected text instead of rewriting the whole doc.
+	includeOutlineAndExcerpt := isInsertAction || !hasTargetSelection
+
+	scopeRule := "Output ONLY the direct replacement for SelectedText. "
+	if isInsertAction {
+		scopeRule = "Output ONLY the new content to insert. "
+	}
+
 	sysPrompt := "You are DocFabric's controlled technical authoring assistant. " +
+		scopeRule +
+		"Never repeat, summarize, or rewrite ReferenceContext (Title, Outline, or SurroundingContext), and never generate extra sections or headings unless explicitly requested. " +
+		"Do not add conversational preamble, explanations, labels like 'Result:', or outer markdown code fences wrapping the whole response. " +
+		authoringActionGuidance(prepared.req.action, prepared.req.tone, prepared.req.targetLocale) + " " +
 		"Produce clean Markdown using only standard headings, paragraphs, lists, task lists, blockquotes, callouts (> [!TIP]), fenced code blocks, dividers, pipe tables, :::steps, :::tabs, or :::details containers. " +
 		"Never output raw HTML, <script> tags, javascript: URLs, or invented image/document/snippet/api references."
 
 	var user strings.Builder
 	fmt.Fprintf(&user, "TargetType: %s\nLocale: %s\nAction: %s\n", prepared.req.targetType, prepared.req.locale, prepared.req.action)
-	if authCtx.TargetTitle != "" {
-		fmt.Fprintf(&user, "Title: %s\n", authCtx.TargetTitle)
-	}
-	if len(authCtx.OutlineHeadings) > 0 {
-		fmt.Fprintf(&user, "Outline: %s\n", strings.Join(authCtx.OutlineHeadings, " | "))
-	}
 	if prepared.req.tone != "" {
 		fmt.Fprintf(&user, "Tone: %s\n", prepared.req.tone)
 	}
@@ -686,14 +835,24 @@ func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.Auth
 		fmt.Fprintf(&user, "Instruction: %s\n", prepared.req.instruction)
 	}
 	if prepared.req.selectedText != "" {
-		fmt.Fprintf(&user, "SelectedText:\n%s\n", prepared.req.selectedText)
-	} else if len(prepared.req.selectedKdoc) > 0 {
-		if txt := ai.ExtractKDocPlainExcerpt(prepared.req.selectedKdoc, 2000); txt != "" {
-			fmt.Fprintf(&user, "SelectedBlockText:\n%s\n", txt)
-		}
+		fmt.Fprintf(&user, "\nSelectedText (transform this target text only):\n<<<SELECTED_TEXT>>>\n%s\n<<<END_SELECTED_TEXT>>>\n", prepared.req.selectedText)
+	} else if selectedBlockText != "" {
+		fmt.Fprintf(&user, "\nSelectedBlockText (transform this target block only):\n<<<SELECTED_TEXT>>>\n%s\n<<<END_SELECTED_TEXT>>>\n", selectedBlockText)
 	}
-	if authCtx.LocalExcerpt != "" {
-		fmt.Fprintf(&user, "SurroundingContext:\n%s\n", authCtx.LocalExcerpt)
+	hasReferenceContext := authCtx.TargetTitle != "" ||
+		(includeOutlineAndExcerpt && (len(authCtx.OutlineHeadings) > 0 || authCtx.LocalExcerpt != ""))
+	if hasReferenceContext {
+		user.WriteString("\nReferenceContext (read-only background; DO NOT copy, summarize, or generate sections for this):\n<<<REFERENCE_CONTEXT>>>\n")
+		if authCtx.TargetTitle != "" {
+			fmt.Fprintf(&user, "Title: %s\n", authCtx.TargetTitle)
+		}
+		if includeOutlineAndExcerpt && len(authCtx.OutlineHeadings) > 0 {
+			fmt.Fprintf(&user, "Outline: %s\n", strings.Join(authCtx.OutlineHeadings, " | "))
+		}
+		if includeOutlineAndExcerpt && authCtx.LocalExcerpt != "" {
+			fmt.Fprintf(&user, "SurroundingContext:\n%s\n", authCtx.LocalExcerpt)
+		}
+		user.WriteString("<<<END_REFERENCE_CONTEXT>>>\n")
 	}
 	return ai.ChatRequest{
 		Messages: []ai.ChatMessage{

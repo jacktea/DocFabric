@@ -681,3 +681,91 @@ func TestTranslateBatchWithChatMockServer(t *testing.T) {
 		t.Fatalf("translated invalid: %v", issues)
 	}
 }
+
+func TestStreamingTranslationExtractorAndStreamChat(t *testing.T) {
+	allowed := map[string]struct{}{"__title__": {}, "u0": {}, "u1": {}}
+	got := map[string]string{}
+	ext := newStreamingTranslationExtractor(allowed, func(unitID, delta string) error {
+		got[unitID] += delta
+		return nil
+	})
+	payload := `{"translations":{"__title__":"User Guide","u0":"Line 1\nLine \"2\"","u1":"Unicode \u4e2d\u6587 \ud83d\ude00"}}`
+	// Feed in tiny chunks splitting escape sequences and surrogate pairs.
+	for i := 0; i < len(payload); i += 3 {
+		end := i + 3
+		if end > len(payload) {
+			end = len(payload)
+		}
+		if err := ext.Feed(payload[i:end]); err != nil {
+			t.Fatalf("Feed error: %v", err)
+		}
+	}
+	if got["__title__"] != "User Guide" {
+		t.Fatalf("title = %q", got["__title__"])
+	}
+	if got["u0"] != "Line 1\nLine \"2\"" {
+		t.Fatalf("u0 = %q", got["u0"])
+	}
+	if got["u1"] != "Unicode 中文 😀" {
+		t.Fatalf("u1 = %q", got["u1"])
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		chunks := []string{
+			`{"translations":{"__title__":"Hello`,
+			` World","u0":"Translated`,
+			` body"}}`,
+		}
+		for _, c := range chunks {
+			data, _ := json.Marshal(map[string]any{
+				"model": "mock-stream",
+				"choices": []map[string]any{
+					{"delta": map[string]string{"content": c}},
+				},
+			})
+			_, _ = w.Write([]byte("data: " + string(data) + "\n\n"))
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+		_, _ = w.Write([]byte("data: [DONE]\n\n"))
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}))
+	defer srv.Close()
+
+	client := NewClient(EnvConfig{
+		AllowLoopback:  true,
+		RequestTimeout: 5 * time.Second,
+		ProbeTimeout:   time.Second,
+	})
+	ep := ResolvedEndpoint{
+		Capability: CapabilityChat,
+		Source:     SourceOrganization,
+		BaseURL:    srv.URL + "/v1",
+		Model:      "mock-stream",
+	}
+	streamed := map[string]string{}
+	res, err := TranslateBatchStreamWithChat(context.Background(), client, ep, "zh-CN", "en-US", TranslationBatch{
+		Index: 0,
+		Items: []TranslationUnit{
+			{ID: "__title__", Kind: UnitTitle, NodeType: "document", Text: "你好世界"},
+			{ID: "u0", Kind: UnitInlineText, NodeType: "paragraph", Text: "正文"},
+		},
+	}, func(unitID, delta string) error {
+		streamed[unitID] += delta
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("TranslateBatchStreamWithChat failed: %v", err)
+	}
+	if res.Translations["__title__"] != "Hello World" || streamed["__title__"] != "Hello World" {
+		t.Fatalf("title mismatch: res=%q streamed=%q", res.Translations["__title__"], streamed["__title__"])
+	}
+	if res.Translations["u0"] != "Translated body" || streamed["u0"] != "Translated body" {
+		t.Fatalf("u0 mismatch: res=%q streamed=%q", res.Translations["u0"], streamed["u0"])
+	}
+}

@@ -3164,6 +3164,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/ai/translate-variant/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stream structured Document Locale variant translation as SSE
+     * @description Requires Editor or higher permission on the Document, active AI authoring toggles, and unarchived Project/Space/source/target variants. Streams controlled `text/event-stream` frames (`delta`, `done`, `error`) while preserving KDoc structure, block IDs, code blocks, and entity references. Does not persist prompt or body text in `ai_usage_events`.
+     */
+    post: operations["streamTranslateDocumentVariant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/ai/jobs/{jobId}/apply": {
     parameters: {
       query?: never;
@@ -6981,11 +7003,14 @@ export interface components {
       | "structurize";
     /** @enum {string} */
     AiAuthoringTone: "formal" | "plain" | "technical";
+    /** @enum {string} */
+    AiAuthoringScope: "selection" | "document";
     AiAuthoringStreamRequest: {
       targetType: components["schemas"]["AiAuthoringTargetType"];
       entityId: components["schemas"]["Id"];
       locale: components["schemas"]["Locale"];
       action: components["schemas"]["AiAuthoringAction"];
+      scope?: components["schemas"]["AiAuthoringScope"] | null;
       instruction?: string | null;
       selectedText?: string | null;
       /** @description Optional selected KDoc V1 document fragment used to preserve compatible blockId on single-block rewrites. */
@@ -15106,6 +15131,41 @@ export interface operations {
       409: components["responses"]["TranslateDocumentVariantConflict"];
       422: components["responses"]["Invalid"];
       429: components["responses"]["AiTooManyRequests"];
+    };
+  };
+  streamTranslateDocumentVariant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TranslateDocumentVariantRequest"];
+      };
+    };
+    responses: {
+      /** @description Controlled Server-Sent Events variant translation stream */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["AiTooManyRequests"];
+      503: components["responses"]["AiUnavailable"];
     };
   };
   applyAiJob: {
