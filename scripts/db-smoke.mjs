@@ -74,8 +74,10 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "130");
+  assert.equal(tableCount, "132");
   const expectedTables = [
+    "ai_chunk_embedding_cache",
+    "ai_chunk_projection_inbox",
     "organization_ai_settings",
     "project_ai_settings",
     "site_ai_settings",
@@ -1076,8 +1078,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   `);
   const outboxBefore63 = u63Query("SELECT count(*) FROM outbox_events;");
   const auditBefore63 = u63Query("SELECT count(*) FROM core_change_audit;");
-  apply63Upgrade(migrations);
-  apply63Upgrade(migrations);
+  apply63Upgrade(migrations.slice(0, 63));
+  apply63Upgrade(migrations.slice(0, 63));
   assert.equal(u63Query("SELECT max(version) FROM schema_migrations;"), "63");
   assert.equal(
     u63Query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
@@ -1138,6 +1140,118 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   console.log(
     "PASS: 0062 -> 0063 upgrade adds soft-delete columns/indexes, partial unique slugs, controlled purge triggers, preserves historical rows/events/API payloads, and supports idempotent replay.",
   );
+
+  // P9-T007: 0062 -> 0064 and 0063 -> 0064 lossless upgrade verification.
+  const runUpgrade64Probe = (
+    /** @type {string} */ probeDB,
+    /** @type {number} */ startVersion,
+  ) => {
+    docker([
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      `CREATE DATABASE ${probeDB};`,
+    ]);
+    const prefix = migrations.slice(0, startVersion);
+    assert.equal(prefix.at(-1)?.version, startVersion);
+    /** @param {string} sql @param {boolean} [success] */
+    const q = (sql, success = true) => {
+      const result = spawnSync(
+        "docker",
+        [
+          "exec",
+          "-i",
+          container,
+          "psql",
+          "-U",
+          "postgres",
+          "-XAt",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-d",
+          probeDB,
+        ],
+        { input: sql, encoding: "utf8" },
+      );
+      assert.equal(
+        result.status === 0,
+        success,
+        result.stderr || result.stdout,
+      );
+      return (success ? result.stdout : result.stderr).trim();
+    };
+    /** @param {ReturnType<typeof loadMigrations>} set */
+    const applySet = (set) => {
+      const result = spawnSync(
+        "docker",
+        [
+          "exec",
+          "-i",
+          container,
+          "psql",
+          "-U",
+          "postgres",
+          "-XAt",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-d",
+          probeDB,
+        ],
+        { input: migrationSQL(set), encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+    };
+    applySet(prefix);
+    q(`
+      INSERT INTO organizations(id,name) VALUES ('org64','Org 64');
+      INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+        VALUES ('proj64','org64','Project 64','en-US','pm64');
+      INSERT INTO organization_ai_settings(organization_id,enabled,metadata_version)
+        VALUES ('org64',true,'oai64');
+    `);
+    const outboxBefore = q("SELECT count(*) FROM outbox_events;");
+    const auditBefore = q("SELECT count(*) FROM core_change_audit;");
+    applySet(migrations);
+    applySet(migrations);
+    assert.equal(q("SELECT max(version) FROM schema_migrations;"), "64");
+    assert.equal(
+      q("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
+      "132",
+    );
+    assert.equal(q("SELECT count(*) FROM outbox_events;"), outboxBefore);
+    assert.equal(q("SELECT count(*) FROM core_change_audit;"), auditBefore);
+    q(`
+      INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector)
+        VALUES ('org64','embed:d3:abc',repeat('a',64),3,ARRAY[0.1,0.2,0.3]::real[]);
+      INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,processed_at)
+        VALUES ('admin-chunk-projection-v1','evt64_1','proj64',clock_timestamp());
+    `);
+    assert.equal(q("SELECT count(*) FROM ai_chunk_embedding_cache;"), "1");
+    assert.equal(q("SELECT count(*) FROM ai_chunk_projection_inbox;"), "1");
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org64','embed:d3:abc',repeat('b',64),4,ARRAY[0.1,0.2,0.3]::real[]);`,
+        /ai_chunk_embedding_cache_check/,
+      ],
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org64','embed:d3:abc','bad-hash',3,ARRAY[0.1,0.2,0.3]::real[]);`,
+        /ai_chunk_embedding_cache_content_hash_check/,
+      ],
+    ])) {
+      assert.match(q(sql, false), err);
+    }
+    console.log(
+      `PASS: ${String(startVersion).padStart(4, "0")} -> 0064 upgrade adds ai_chunk_embedding_cache + ai_chunk_projection_inbox (132 total), preserves existing rows/events, enforces checks, and supports idempotent replay.`,
+    );
+  };
+  runUpgrade64Probe("docfabric_upgrade_0062_0064_probe", 62);
+  runUpgrade64Probe("docfabric_upgrade_0063_0064_probe", 63);
 
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, retired product version schema, retained Asset/Snippet history with rotated Asset basis.`,

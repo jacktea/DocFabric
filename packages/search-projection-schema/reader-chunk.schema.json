@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/reader-chunk.schema.json",
+  "title": "DocFabric Reader Chunk Search Projection V1",
+  "description": "One reader semantic chunk projection document (P9-T007 / ADR-059 D6). Derived only from an exact Site Active Publication manifest and digest-verified payloads into docfabric_reader_chunks_v1 with optional userProvided vector payloads; carries no editorial state, working copy, Space ownership, or permission snapshot. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "chunkKey",
+    "kind",
+    "siteId",
+    "publicationId",
+    "entityId",
+    "revision",
+    "locale",
+    "actualLocale",
+    "localeFallback",
+    "title",
+    "headingPath",
+    "bodyText",
+    "route",
+    "audience",
+    "startBlockId",
+    "blockIds",
+    "chunkIndex",
+    "contentHash",
+    "embeddingModelKey"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "reader_chunk"
+    },
+    "chunkKey": {
+      "type": "string",
+      "pattern": "^rdrc:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:(document|faq|api_contract):[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*:[0-9]+$"
+    },
+    "indexId": {
+      "type": "string",
+      "description": "Optional engine primary key: bijective length-prefixed encoding of chunkKey (rdrc-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<kind>-<len(entityId)>-<entityId>-<locale>-<chunkIndex>).",
+      "pattern": "^rdrc-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-(document|faq|api_contract)-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*-[0-9]+$"
+    },
+    "kind": {
+      "enum": ["document", "faq", "api_contract"]
+    },
+    "siteId": {
+      "$ref": "#/$defs/id"
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "documentId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "faqId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "apiDefinitionId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "entityId": {
+      "$ref": "#/$defs/id"
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "actualLocale": {
+      "$ref": "#/$defs/locale"
+    },
+    "localeFallback": {
+      "type": "boolean"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "headingPath": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "route": {
+      "$ref": "#/$defs/route"
+    },
+    "audience": {
+      "$ref": "#/$defs/audience"
+    },
+    "faqCategoryKeys": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^cat-[0-9a-f]{12}$"
+      },
+      "uniqueItems": true
+    },
+    "startBlockId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "blockIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "chunkIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "embeddingModelKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "_vectors": {
+      "$ref": "#/$defs/vectors"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private"]
+    },
+    "vectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "patternProperties": {
+        "^vec_d(384|512|768|1024|1536|3072)$": {
+          "type": "array",
+          "minItems": 384,
+          "maxItems": 3072,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

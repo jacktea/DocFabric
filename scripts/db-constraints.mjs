@@ -1881,7 +1881,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b130\b/, // 0060 retires 3 tables to 125; 0062 adds 5 AI foundation tables to 130.
+      /\b132\b/, // 0060 retires 3 tables to 125; 0062 adds 5 AI foundation tables to 130; 0064 adds 2 chunk tables to 132.
     );
     assert.equal(
       query(
@@ -2966,6 +2966,43 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       ),
       "0|1|publications|1|1|1",
     );
+
+    // P9-T007: ai_chunk_embedding_cache & ai_chunk_projection_inbox constraints.
+    query(
+      db,
+      `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector)
+         VALUES ('org','model:d4:abc',repeat('a',64),4,ARRAY[0.1,0.2,0.3,0.4]::real[]);
+       INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,attempts,last_error,processed_at)
+         VALUES ('admin-chunk-projection-v1','nonexistent-outbox-evt','project',0,NULL,clock_timestamp());`,
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org','model:d4:abc',repeat('a',64),4,ARRAY[0.1,0.2,0.3,0.4]::real[])`,
+        /ai_chunk_embedding_cache_pkey/,
+      ],
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org','model:d4:abc',repeat('b',64),4,ARRAY[0.1,0.2]::real[])`,
+        /ai_chunk_embedding_cache_check/,
+      ],
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org','model:d4:abc','not-sha256',4,ARRAY[0.1,0.2,0.3,0.4]::real[])`,
+        /ai_chunk_embedding_cache_content_hash_check/,
+      ],
+      [
+        `INSERT INTO ai_chunk_embedding_cache(organization_id,embedding_model_key,content_hash,dimensions,vector) VALUES ('org','   ',repeat('c',64),4,ARRAY[0.1,0.2,0.3,0.4]::real[])`,
+        /ai_chunk_embedding_cache_embedding_model_key_check/,
+      ],
+      [
+        `INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,attempts) VALUES ('admin-chunk-projection-v1','nonexistent-outbox-evt','project',0)`,
+        /ai_chunk_projection_inbox_pkey/,
+      ],
+      [
+        `INSERT INTO ai_chunk_projection_inbox(consumer,event_id,project_id,attempts) VALUES ('admin-chunk-projection-v1','evt-neg','project',-1)`,
+        /ai_chunk_projection_inbox_attempts_check/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
 
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.`,

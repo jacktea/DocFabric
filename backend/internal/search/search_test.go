@@ -45,7 +45,7 @@ func TestSharedFixtureMatrix(t *testing.T) {
 	if err := json.Unmarshal(matrixBytes, &matrix); err != nil {
 		t.Fatalf("parse cases.json: %v", err)
 	}
-	adminEntries, readerEntries := 0, 0
+	adminEntries, readerEntries, adminChunkEntries, readerChunkEntries := 0, 0, 0, 0
 	for _, entry := range matrix.Entries {
 		var verdict string
 		var issues []Issue
@@ -54,6 +54,10 @@ func TestSharedFixtureMatrix(t *testing.T) {
 			adminEntries++
 		case "reader":
 			readerEntries++
+		case "admin_chunk":
+			adminChunkEntries++
+		case "reader_chunk":
+			readerChunkEntries++
 		default:
 			t.Fatalf("%s: unknown projection %q", entry.File, entry.Projection)
 		}
@@ -65,10 +69,15 @@ func TestSharedFixtureMatrix(t *testing.T) {
 		if err := json.Unmarshal(documentBytes, &document); err != nil {
 			t.Fatalf("parse fixture %s: %v", entry.File, err)
 		}
-		if entry.Projection == "admin" {
+		switch entry.Projection {
+		case "admin":
 			verdict, issues = ValidateAdmin(document)
-		} else {
+		case "reader":
 			verdict, issues = ValidateReader(document)
+		case "admin_chunk":
+			verdict, issues = ValidateAdminChunk(document)
+		case "reader_chunk":
+			verdict, issues = ValidateReaderChunk(document)
 		}
 		if verdict != entry.Expect {
 			t.Fatalf("%s as %s: verdict %s, want %s (%v)", entry.File, entry.Projection, verdict, entry.Expect, issues)
@@ -92,8 +101,8 @@ func TestSharedFixtureMatrix(t *testing.T) {
 			t.Fatalf("%s: validation mutated the input", entry.File)
 		}
 	}
-	if adminEntries == 0 || readerEntries == 0 {
-		t.Fatalf("shared matrix must cover both projections: admin=%d reader=%d", adminEntries, readerEntries)
+	if adminEntries == 0 || readerEntries == 0 || adminChunkEntries == 0 || readerChunkEntries == 0 {
+		t.Fatalf("shared matrix must cover all projections: admin=%d reader=%d admin_chunk=%d reader_chunk=%d", adminEntries, readerEntries, adminChunkEntries, readerChunkEntries)
 	}
 }
 

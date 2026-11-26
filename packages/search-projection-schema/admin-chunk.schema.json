@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/search-projection/v1/admin-chunk.schema.json",
+  "title": "DocFabric Admin Chunk Search Projection V1",
+  "description": "One administrative semantic chunk projection document (P9-T007 / ADR-059 D6). Projects Core accessible WorkingCopy/FAQ/API content across all editorial states into docfabric_admin_chunks_v1 with optional userProvided vector payloads; carries no publication binding, reader route, or permission snapshot. Closed object: unknown fields fail.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projection",
+    "chunkKey",
+    "kind",
+    "projectId",
+    "entityId",
+    "locale",
+    "title",
+    "headingPath",
+    "bodyText",
+    "startBlockId",
+    "blockIds",
+    "chunkIndex",
+    "contentHash",
+    "embeddingModelKey",
+    "updatedAt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "search-projection"
+    },
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "const": "admin_chunk"
+    },
+    "chunkKey": {
+      "type": "string",
+      "pattern": "^admc:[A-Za-z0-9][A-Za-z0-9_-]{0,127}:(document|faq|api_contract):[A-Za-z0-9][A-Za-z0-9_-]{0,127}:[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*:[0-9]+$"
+    },
+    "indexId": {
+      "type": "string",
+      "description": "Optional engine primary key: bijective length-prefixed encoding of chunkKey (admc-<len(projectId)>-<projectId>-<kind>-<len(entityId)>-<entityId>-<locale>-<chunkIndex>).",
+      "pattern": "^admc-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-(document|faq|api_contract)-[0-9]{1,3}-[A-Za-z0-9][A-Za-z0-9_-]{0,127}-[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*-[0-9]+$"
+    },
+    "kind": {
+      "enum": ["document", "faq", "api_contract"]
+    },
+    "projectId": {
+      "$ref": "#/$defs/id"
+    },
+    "spaceId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "documentId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "faqId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "apiDefinitionId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "entityId": {
+      "$ref": "#/$defs/id"
+    },
+    "locale": {
+      "$ref": "#/$defs/locale"
+    },
+    "editorialState": {
+      "enum": ["draft", "in_review", "approved", "archived", null]
+    },
+    "audience": {
+      "enum": ["Public", "Customer", "Partner", "Internal", "Private", null]
+    },
+    "faqCategoryIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "lifecycle": {
+      "enum": ["active", "archived", null]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "headingPath": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "bodyText": {
+      "type": "string"
+    },
+    "startBlockId": {
+      "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+    },
+    "blockIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "chunkIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "embeddingModelKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/time"
+    },
+    "_vectors": {
+      "$ref": "#/$defs/vectors"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    },
+    "vectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "patternProperties": {
+        "^vec_d(384|512|768|1024|1536|3072)$": {
+          "type": "array",
+          "minItems": 384,
+          "maxItems": 3072,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

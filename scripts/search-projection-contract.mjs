@@ -16,9 +16,11 @@ export const searchProjectionFiles = [
   "packages/search-projection-schema/admin-document.schema.json",
   "packages/search-projection-schema/admin-faq-document.schema.json",
   "packages/search-projection-schema/admin-api-document.schema.json",
+  "packages/search-projection-schema/admin-chunk.schema.json",
   "packages/search-projection-schema/reader-document.schema.json",
   "packages/search-projection-schema/reader-faq-document.schema.json",
   "packages/search-projection-schema/reader-api-document.schema.json",
+  "packages/search-projection-schema/reader-chunk.schema.json",
   "scripts/search-projection-contract.mjs",
 ];
 
@@ -68,13 +70,13 @@ const load = (/** @type {string} */ name) =>
  * @property {string} schema
  * @property {number} version
  * @property {string} description
- * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, faqIndexWriteDeliveredIn?:string, apiIndexWriteDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
- * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string, reader:string}}} isolation
+ * @property {{indexWrite:{admin:boolean, reader:boolean}, queryHandler:{admin:boolean, reader:boolean}|boolean, consumers:string[], adminIndexWriteDeliveredIn:string, adminQueryHandlerDeliveredIn?:string, readerIndexWriteDeliveredIn?:string, readerQueryHandlerDeliveredIn?:string, faqIndexWriteDeliveredIn?:string, apiIndexWriteDeliveredIn?:string, chunkIndexWrite?:{admin:boolean, reader:boolean}, chunkConsumers?:string[], chunkIndexWriteDeliveredIn?:string, deferredTo:Record<string,string[]>}} delivery
+ * @property {{sharedIndex:boolean, sharedDocumentSchema:boolean, sharedQueryEntry:boolean, crossIndexWrites:string, keyNamespaces:{admin:string[], reader:string[]}, chunkSharedIndex?:boolean, chunkSharedDocumentSchema?:boolean, chunkKeyNamespaces?:{admin:string[], reader:string[]}}} isolation
  * @property {{direct:boolean, gateway:string, credentials:string, scannedRoots:string[], scannedExtensions:string[], forbiddenPatterns:string[], exemptPrefixes:string[]}} browserAccess
  * @property {ProjectionContract[]} projections
  */
 /** @typedef {{path:string, code:string, message:string}} Issue */
-/** @typedef {{file:string, projection:"admin"|"reader", expect:"valid"|"invalid", issues?:Issue[]}} MatrixEntry */
+/** @typedef {{file:string, projection:"admin"|"reader"|"admin_chunk"|"reader_chunk", expect:"valid"|"invalid", issues?:Issue[]}} MatrixEntry */
 /** @returns {IsolationManifest} */
 const loadManifest = () =>
   /** @type {IsolationManifest} */ (load("manifest.json"));
@@ -98,6 +100,9 @@ export function compileDocuments() {
   // Publication on the reader side.
   const adminApi = load("admin-api-document.schema.json");
   const readerApi = load("reader-api-document.schema.json");
+  // P9-T007 adds physically isolated semantic chunk schemas for both ends.
+  const adminChunk = load("admin-chunk.schema.json");
+  const readerChunk = load("reader-chunk.schema.json");
   return {
     admin: ajv.compile(admin),
     reader: ajv.compile(reader),
@@ -105,7 +110,18 @@ export function compileDocuments() {
     readerFaq: ajv.compile(readerFaq),
     adminApi: ajv.compile(adminApi),
     readerApi: ajv.compile(readerApi),
-    schemas: { admin, reader, adminFaq, readerFaq, adminApi, readerApi },
+    adminChunk: ajv.compile(adminChunk),
+    readerChunk: ajv.compile(readerChunk),
+    schemas: {
+      admin,
+      reader,
+      adminFaq,
+      readerFaq,
+      adminApi,
+      readerApi,
+      adminChunk,
+      readerChunk,
+    },
   };
 }
 
@@ -164,16 +180,44 @@ export function readerEngineKey(documentKey) {
   return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3].length}-${parts[3]}-${parts[4]}`;
 }
 
+/**
+ * The admin chunk engine key: bijective length-prefixed encoding of
+ * admc:<projectId>:<kind>:<entityId>:<locale>:<chunkIndex>.
+ * @param {string} chunkKey
+ */
+export function adminChunkEngineKey(chunkKey) {
+  const parts = String(chunkKey).split(":");
+  return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2]}-${parts[3].length}-${parts[3]}-${parts[4]}-${parts[5]}`;
+}
+
+/**
+ * The reader chunk engine key: bijective length-prefixed encoding of
+ * rdrc:<siteId>:<publicationId>:<kind>:<entityId>:<locale>:<chunkIndex>.
+ * @param {string} chunkKey
+ */
+export function readerChunkEngineKey(chunkKey) {
+  const parts = String(chunkKey).split(":");
+  return `${parts[0]}-${parts[1].length}-${parts[1]}-${parts[2].length}-${parts[2]}-${parts[3]}-${parts[4].length}-${parts[4]}-${parts[5]}-${parts[6]}`;
+}
+
 export function createSearchProjectionValidator() {
-  const { admin, reader, adminFaq, readerFaq, adminApi, readerApi } =
-    compileDocuments();
+  const {
+    admin,
+    reader,
+    adminFaq,
+    readerFaq,
+    adminApi,
+    readerApi,
+    adminChunk,
+    readerChunk,
+  } = compileDocuments();
   const manifest = loadManifest();
   // Admin covers every declared editorial state; the set is read from the
   // manifest so a state that leaves the contract fails this check.
   const adminStates = manifest.projections[0]?.editorialStates ?? [];
-  let count = { admin: 0, reader: 0 };
+  let count = { admin: 0, reader: 0, admin_chunk: 0, reader_chunk: 0 };
 
-  /** @param {unknown} input @param {"admin"|"reader"} projection */
+  /** @param {unknown} input @param {"admin"|"reader"|"admin_chunk"|"reader_chunk"} projection */
   function validate(input, projection) {
     /** @type {{path:string, code:string, message:string}[]} */
     const issues = [];
@@ -191,17 +235,21 @@ export function createSearchProjectionValidator() {
       !Array.isArray(input) &&
       /** @type {any} */ (input).kind === "api_contract";
     const schema =
-      projection === "admin"
-        ? apiDocument
-          ? adminApi
-          : faqDocument
-            ? adminFaq
-            : admin
-        : apiDocument
-          ? readerApi
-          : faqDocument
-            ? readerFaq
-            : reader;
+      projection === "admin_chunk"
+        ? adminChunk
+        : projection === "reader_chunk"
+          ? readerChunk
+          : projection === "admin"
+            ? apiDocument
+              ? adminApi
+              : faqDocument
+                ? adminFaq
+                : admin
+            : apiDocument
+              ? readerApi
+              : faqDocument
+                ? readerFaq
+                : reader;
     count[projection]++;
     // The declared projection is an exact discriminator. A document bound to one
     // index is a contract violation at the other index; one deterministic
@@ -233,6 +281,151 @@ export function createSearchProjectionValidator() {
     }
     // The closed schema has established structure before cross-field access.
     const doc = /** @type {any} */ (input);
+    if (projection === "admin_chunk") {
+      const parts = String(doc.chunkKey).split(":");
+      if (parts[1] !== doc.projectId)
+        issue("/chunkKey/projectId", "key projectId differs from the body");
+      if (parts[2] !== doc.kind)
+        issue("/chunkKey/kind", "key kind differs from the body");
+      if (parts[3] !== doc.entityId)
+        issue("/chunkKey/entityId", "key entityId differs from the body");
+      if (parts[4] !== doc.locale)
+        issue("/chunkKey/locale", "key locale differs from the body");
+      if (parts[5] !== String(doc.chunkIndex))
+        issue("/chunkKey/chunkIndex", "key chunkIndex differs from the body");
+      if (doc.kind === "document") {
+        if (!doc.spaceId) issue("/spaceId", "document chunk requires spaceId");
+        if (doc.documentId !== doc.entityId)
+          issue(
+            "/documentId",
+            "document chunk requires documentId matching entityId",
+          );
+        if (!doc.editorialState)
+          issue("/editorialState", "document chunk requires editorialState");
+        if (!doc.audience)
+          issue("/audience", "document chunk requires audience");
+      } else if (doc.kind === "faq") {
+        if (doc.faqId !== doc.entityId)
+          issue("/faqId", "faq chunk requires faqId matching entityId");
+        if (!doc.editorialState)
+          issue("/editorialState", "faq chunk requires editorialState");
+        if (!doc.audience) issue("/audience", "faq chunk requires audience");
+        if (doc.spaceId !== undefined && doc.spaceId !== null)
+          issue("/spaceId", "faq chunk must not carry spaceId");
+      } else if (doc.kind === "api_contract") {
+        if (doc.apiDefinitionId !== doc.entityId)
+          issue(
+            "/apiDefinitionId",
+            "api_contract chunk requires apiDefinitionId matching entityId",
+          );
+        if (doc.locale !== "und")
+          issue("/locale", "api_contract admin chunk must use locale 'und'");
+        if (!doc.lifecycle)
+          issue("/lifecycle", "api_contract chunk requires lifecycle");
+        if (doc.spaceId !== undefined && doc.spaceId !== null)
+          issue("/spaceId", "api_contract chunk must not carry spaceId");
+        if (doc.editorialState !== undefined && doc.editorialState !== null)
+          issue(
+            "/editorialState",
+            "api_contract chunk must not carry editorialState",
+          );
+      }
+      if (doc.blockIds.length === 0 && doc.startBlockId !== null)
+        issue(
+          "/startBlockId",
+          "startBlockId must be null when blockIds is empty",
+        );
+      if (doc.blockIds.length > 0 && doc.startBlockId !== doc.blockIds[0])
+        issue("/startBlockId", "startBlockId must equal blockIds[0]");
+      if (
+        doc.indexId !== undefined &&
+        doc.indexId !== adminChunkEngineKey(doc.chunkKey)
+      )
+        issue(
+          "/indexId",
+          "indexId must be the canonical engine key of chunkKey",
+        );
+      if (doc._vectors) {
+        for (const [embedder, vector] of Object.entries(doc._vectors)) {
+          const expectedDim = Number(embedder.slice(5));
+          if (Array.isArray(vector) && vector.length !== expectedDim) {
+            issue(
+              "/_vectors/" + embedder,
+              `vector length must match embedder dimension ${expectedDim}`,
+            );
+          }
+        }
+      }
+      return {
+        verdict: issues.length ? "invalid" : "valid",
+        issues: sortIssues(issues),
+      };
+    }
+    if (projection === "reader_chunk") {
+      const parts = String(doc.chunkKey).split(":");
+      if (parts[1] !== doc.siteId)
+        issue("/chunkKey/siteId", "key siteId differs from the body");
+      if (parts[2] !== doc.publicationId)
+        issue(
+          "/chunkKey/publicationId",
+          "key publicationId differs from the body",
+        );
+      if (parts[3] !== doc.kind)
+        issue("/chunkKey/kind", "key kind differs from the body");
+      if (parts[4] !== doc.entityId)
+        issue("/chunkKey/entityId", "key entityId differs from the body");
+      if (parts[5] !== doc.locale)
+        issue("/chunkKey/locale", "key locale differs from the body");
+      if (parts[6] !== String(doc.chunkIndex))
+        issue("/chunkKey/chunkIndex", "key chunkIndex differs from the body");
+      if (doc.localeFallback !== (doc.actualLocale !== doc.locale))
+        issue(
+          "/localeFallback",
+          "localeFallback must match whether the actual locale differs",
+        );
+      if (doc.kind === "document" && doc.documentId !== doc.entityId)
+        issue(
+          "/documentId",
+          "document chunk requires documentId matching entityId",
+        );
+      if (doc.kind === "faq" && doc.faqId !== doc.entityId)
+        issue("/faqId", "faq chunk requires faqId matching entityId");
+      if (doc.kind === "api_contract" && doc.apiDefinitionId !== doc.entityId)
+        issue(
+          "/apiDefinitionId",
+          "api_contract chunk requires apiDefinitionId matching entityId",
+        );
+      if (doc.blockIds.length === 0 && doc.startBlockId !== null)
+        issue(
+          "/startBlockId",
+          "startBlockId must be null when blockIds is empty",
+        );
+      if (doc.blockIds.length > 0 && doc.startBlockId !== doc.blockIds[0])
+        issue("/startBlockId", "startBlockId must equal blockIds[0]");
+      if (
+        doc.indexId !== undefined &&
+        doc.indexId !== readerChunkEngineKey(doc.chunkKey)
+      )
+        issue(
+          "/indexId",
+          "indexId must be the canonical engine key of chunkKey",
+        );
+      if (doc._vectors) {
+        for (const [embedder, vector] of Object.entries(doc._vectors)) {
+          const expectedDim = Number(embedder.slice(5));
+          if (Array.isArray(vector) && vector.length !== expectedDim) {
+            issue(
+              "/_vectors/" + embedder,
+              `vector length must match embedder dimension ${expectedDim}`,
+            );
+          }
+        }
+      }
+      return {
+        verdict: issues.length ? "invalid" : "valid",
+        issues: sortIssues(issues),
+      };
+    }
     // The schema pattern has already fixed the namespace and segment count
     // (adm:<projectId>:<documentId>:<locale>, rdr:<siteId>:<publicationId>:<documentId>:<locale>),
     // so one projection's key can never be parsed as the other's. The remaining
@@ -365,7 +558,7 @@ export function createSearchProjectionValidator() {
     validate,
     counts: () => ({ ...count }),
     resetCounts: () => {
-      count = { admin: 0, reader: 0 };
+      count = { admin: 0, reader: 0, admin_chunk: 0, reader_chunk: 0 };
     },
   };
 }
@@ -834,9 +1027,100 @@ export function validateManifest() {
       "permission",
       "permission event must stay outside the index: " + kind,
     );
+  // P9-T007 chunk projections isolation invariants.
+  assert.deepEqual(manifest.delivery.chunkIndexWrite, {
+    admin: true,
+    reader: true,
+  });
+  assert.deepEqual(manifest.delivery.chunkConsumers, [
+    "admin-chunk-projection-v1",
+    "reader-chunk-projection-v1",
+  ]);
+  assert.equal(manifest.delivery.chunkIndexWriteDeliveredIn, "P9-T007");
+  assert.equal(manifest.isolation.chunkSharedIndex, false);
+  assert.equal(manifest.isolation.chunkSharedDocumentSchema, false);
+  assert.deepEqual(manifest.isolation.chunkKeyNamespaces, {
+    admin: ["admc"],
+    reader: ["rdrc"],
+  });
+  const chunkProjections = /** @type {any[]} */ (
+    /** @type {any} */ (manifest).chunkProjections
+  );
+  assert(
+    Array.isArray(chunkProjections) && chunkProjections.length === 2,
+    "exactly two chunk projections are contracted",
+  );
+  const [adminChunk, readerChunk] = chunkProjections;
+  assert.equal(adminChunk.projection, "admin_chunk");
+  assert.equal(readerChunk.projection, "reader_chunk");
+  assert.equal(adminChunk.index.uid, "docfabric_admin_chunks_v1");
+  assert.equal(readerChunk.index.uid, "docfabric_reader_chunks_v1");
+  assert.notEqual(adminChunk.index.uid, admin.index.uid);
+  assert.notEqual(readerChunk.index.uid, reader.index.uid);
+  assert.notEqual(adminChunk.index.uid, readerChunk.index.uid);
+  assert.equal(adminChunk.index.primaryKey, "indexId");
+  assert.equal(adminChunk.index.logicalKey, "chunkKey");
+  assert.equal(readerChunk.index.primaryKey, "indexId");
+  assert.equal(readerChunk.index.logicalKey, "chunkKey");
+  const expectedEmbedders = [
+    "vec_d384",
+    "vec_d512",
+    "vec_d768",
+    "vec_d1024",
+    "vec_d1536",
+    "vec_d3072",
+  ];
+  assert.deepEqual(adminChunk.index.embedders, expectedEmbedders);
+  assert.deepEqual(readerChunk.index.embedders, expectedEmbedders);
+  assert(existsSync(join(schemaRoot, adminChunk.index.chunkSchema)));
+  assert(existsSync(join(schemaRoot, readerChunk.index.chunkSchema)));
+  assert.equal(
+    adminChunkEngineKey("admc:airplm:document:getting-started:en:0"),
+    "admc-6-airplm-document-15-getting-started-en-0",
+  );
+  assert.equal(
+    readerChunkEngineKey(
+      "rdrc:airplm-help-center:airplm-v1-normal:document:getting-started:en:0",
+    ),
+    "rdrc-18-airplm-help-center-16-airplm-v1-normal-document-15-getting-started-en-0",
+  );
+  for (const table of adminChunk.rebuild.tables)
+    assert(tables.has(table), "unknown admin_chunk rebuild table: " + table);
+  for (const table of readerChunk.rebuild.tables)
+    assert(tables.has(table), "unknown reader_chunk rebuild table: " + table);
+  for (const table of [
+    ...adminChunk.rebuild.neverReads,
+    ...readerChunk.rebuild.neverReads,
+  ])
+    assert(tables.has(table), "unknown chunk never-reads table: " + table);
+  const adminChunkSources = new Set(adminChunk.rebuild.tables);
+  for (const table of readerChunk.rebuild.tables)
+    assert(
+      !adminChunkSources.has(table),
+      "chunk rebuild sources must stay disjoint: " + table,
+    );
+  assert(
+    adminChunk.rebuild.neverReads.includes("publications"),
+    "admin_chunk rebuild must not read publication snapshots",
+  );
+  for (const table of ["document_working_copies", "document_variants"])
+    assert(
+      readerChunk.rebuild.neverReads.includes(table),
+      "reader_chunk rebuild must not read " + table,
+    );
+  for (const gate of [
+    readerChunk.sourceOfTruth.activationGate,
+    readerChunk.accessContext.activationGate,
+    readerChunk.accessContext.servingStateGate,
+  ]) {
+    assert.match(String(gate), /serving_state='serving'/);
+    assert.doesNotMatch(String(gate), /serving_state='active'/);
+  }
   return {
     projections: projections.map((projection) => projection.projection),
     indexes: projections.map((projection) => projection.index.uid),
+    chunkProjections: chunkProjections.map((p) => p.projection),
+    chunkIndexes: chunkProjections.map((p) => p.index.uid),
     coreKinds: vocabulary.kinds.length,
     coreOperations: vocabulary.operations.length,
     adminTables: admin.rebuild.tables.length,
@@ -923,15 +1207,33 @@ export function runMatrix(directory = fixtureRoot) {
     });
   }
   const kinds = new Set(results.map((result) => result.projection));
-  assert.deepEqual([...kinds].sort(), ["admin", "reader"]);
-  assert.deepEqual(Object.values(validator.counts()), [
-    matrix.entries.filter((entry) => entry.projection === "admin").length,
-    matrix.entries.filter((entry) => entry.projection === "reader").length,
+  assert.deepEqual([...kinds].sort(), [
+    "admin",
+    "admin_chunk",
+    "reader",
+    "reader_chunk",
   ]);
+  assert.deepEqual(validator.counts(), {
+    admin: matrix.entries.filter((entry) => entry.projection === "admin")
+      .length,
+    reader: matrix.entries.filter((entry) => entry.projection === "reader")
+      .length,
+    admin_chunk: matrix.entries.filter(
+      (entry) => entry.projection === "admin_chunk",
+    ).length,
+    reader_chunk: matrix.entries.filter(
+      (entry) => entry.projection === "reader_chunk",
+    ).length,
+  });
   return {
     entries: results.length,
     admin: results.filter((result) => result.projection === "admin").length,
     reader: results.filter((result) => result.projection === "reader").length,
+    admin_chunk: results.filter((result) => result.projection === "admin_chunk")
+      .length,
+    reader_chunk: results.filter(
+      (result) => result.projection === "reader_chunk",
+    ).length,
   };
 }
 

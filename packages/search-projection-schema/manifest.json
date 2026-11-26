@@ -18,6 +18,15 @@
     "readerQueryHandlerDeliveredIn": "P4-T005",
     "faqIndexWriteDeliveredIn": "P5-T005",
     "apiIndexWriteDeliveredIn": "P6-T007",
+    "chunkIndexWrite": {
+      "admin": true,
+      "reader": true
+    },
+    "chunkConsumers": [
+      "admin-chunk-projection-v1",
+      "reader-chunk-projection-v1"
+    ],
+    "chunkIndexWriteDeliveredIn": "P9-T007",
     "deferredTo": {
       "admin": [],
       "reader": []
@@ -31,6 +40,12 @@
     "keyNamespaces": {
       "admin": ["adm", "admf", "adma"],
       "reader": ["rdr", "rdrf", "rdra"]
+    },
+    "chunkSharedIndex": false,
+    "chunkSharedDocumentSchema": false,
+    "chunkKeyNamespaces": {
+      "admin": ["admc"],
+      "reader": ["rdrc"]
     }
   },
   "browserAccess": {
@@ -702,6 +717,172 @@
         "staleIndexNeverAuthorizes": true,
         "audienceAuthorizes": false,
         "restrictedSites": "phase-7-not-delivered"
+      },
+      "rebuild": {
+        "unit": "site-publication",
+        "locator": "siteId+publicationId",
+        "tables": [
+          "sites",
+          "site_activation_heads",
+          "publications",
+          "publication_builds",
+          "publication_build_artifacts",
+          "publication_faq_payloads",
+          "publication_api_payloads"
+        ],
+        "requiresQueryTimePermission": false,
+        "neverReads": [
+          "document_working_copies",
+          "document_variants",
+          "document_revisions",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_revisions",
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
+        ]
+      }
+    }
+  ],
+  "chunkProjections": [
+    {
+      "projection": "admin_chunk",
+      "index": {
+        "uid": "docfabric_admin_chunks_v1",
+        "primaryKey": "indexId",
+        "logicalKey": "chunkKey",
+        "engineKeyDerivation": "indexId = admc-<len(projectId)>-<projectId>-<kind>-<len(entityId)>-<entityId>-<locale>-<chunkIndex>. Bijective length-prefixed encoding added in P9-T007 (Meilisearch v1.55 primaryKey allows only [A-Za-z0-9_-]).",
+        "chunkSchema": "admin-chunk.schema.json",
+        "embedders": [
+          "vec_d384",
+          "vec_d512",
+          "vec_d768",
+          "vec_d1024",
+          "vec_d1536",
+          "vec_d3072"
+        ]
+      },
+      "documentTypes": ["document", "faq", "api_contract"],
+      "editorialStates": ["draft", "in_review", "approved", "archived"],
+      "sourceOfTruth": {
+        "kind": "core-accessible-content",
+        "unit": "project",
+        "scopeFields": ["projectId"],
+        "tables": [
+          "documents",
+          "document_variants",
+          "document_working_copies",
+          "document_revisions",
+          "document_editorial_decisions",
+          "spaces",
+          "space_nodes",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
+        ]
+      },
+      "permissionReindex": false,
+      "accessContext": {
+        "kind": "core-effective-permissions",
+        "resolvedAt": "query-time",
+        "tables": [
+          "project_memberships",
+          "space_role_grants",
+          "document_role_grants"
+        ],
+        "filterFields": [
+          "projectId",
+          "spaceId",
+          "documentId",
+          "faqId",
+          "apiDefinitionId",
+          "entityId",
+          "kind",
+          "locale",
+          "editorialState",
+          "faqCategoryIds",
+          "lifecycle",
+          "embeddingModelKey"
+        ],
+        "denialLeaksCounts": false,
+        "staleIndexNeverAuthorizes": true,
+        "audienceAuthorizes": false
+      },
+      "rebuild": {
+        "unit": "project",
+        "locator": "projectId",
+        "tables": [
+          "documents",
+          "document_variants",
+          "document_working_copies",
+          "document_revisions",
+          "document_editorial_decisions",
+          "spaces",
+          "space_nodes",
+          "faqs",
+          "faq_variants",
+          "faq_working_copies",
+          "faq_category_assignments",
+          "api_definitions",
+          "api_definition_revisions"
+        ],
+        "requiresQueryTimePermission": true,
+        "neverReads": [
+          "publications",
+          "publication_builds",
+          "site_activation_heads",
+          "publication_faq_payloads",
+          "publication_api_payloads"
+        ]
+      }
+    },
+    {
+      "projection": "reader_chunk",
+      "index": {
+        "uid": "docfabric_reader_chunks_v1",
+        "primaryKey": "indexId",
+        "logicalKey": "chunkKey",
+        "engineKeyDerivation": "indexId = rdrc-<len(siteId)>-<siteId>-<len(publicationId)>-<publicationId>-<kind>-<len(entityId)>-<entityId>-<locale>-<chunkIndex>. Bijective length-prefixed encoding added in P9-T007.",
+        "chunkSchema": "reader-chunk.schema.json",
+        "embedders": [
+          "vec_d384",
+          "vec_d512",
+          "vec_d768",
+          "vec_d1024",
+          "vec_d1536",
+          "vec_d3072"
+        ]
+      },
+      "documentTypes": ["document", "faq", "api_contract"],
+      "sourceOfTruth": {
+        "kind": "site-active-publication",
+        "unit": "site-publication",
+        "scopeFields": ["siteId", "publicationId"],
+        "tables": [
+          "sites",
+          "site_activation_heads",
+          "publications",
+          "publication_builds",
+          "publication_build_artifacts",
+          "publication_faq_payloads",
+          "publication_api_payloads"
+        ],
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'"
+      },
+      "permissionReindex": false,
+      "accessContext": {
+        "kind": "site-active-publication",
+        "resolvedAt": "query-time",
+        "activationGate": "site_activation_heads.build_id 属于 sites.current_publication_id 的精确快照，且 sites.serving_state='serving'",
+        "servingStateGate": "sites.serving_state='serving'",
+        "denialLeaksCounts": false,
+        "staleIndexNeverAuthorizes": true,
+        "audienceAuthorizes": false
       },
       "rebuild": {
         "unit": "site-publication",

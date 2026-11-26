@@ -10,7 +10,9 @@
 - [reader-document.schema.json](reader-document.schema.json)：读者投影 Document 文档（`projection: "reader"`）
 - [reader-faq-document.schema.json](reader-faq-document.schema.json)：读者投影 FAQ 文档（`kind: "faq"`，P5-T005）
 - [reader-api-document.schema.json](reader-api-document.schema.json)：读者投影 API 定义文档（`kind: "api_contract"`，P6-T007）
-- [fixtures/cases.json](fixtures/cases.json)：42 条共享用例（22 admin / 20 reader），每条钉住完整诊断
+- [admin-chunk.schema.json](admin-chunk.schema.json)：管理投影语义分块文档（`projection: "admin_chunk"`，键前缀 `admc:`，P9-T007）
+- [reader-chunk.schema.json](reader-chunk.schema.json)：读者投影语义分块文档（`projection: "reader_chunk"`，键前缀 `rdrc:`，P9-T007）
+- [fixtures/cases.json](fixtures/cases.json)：共享用例矩阵，每条钉住完整诊断
 
 契约背后的决策见 [ADR-030](../../docs/adr/ADR-030-search-projection-isolation.md)，
 上游冻结方向见 [ADR-005](../../docs/adr/ADR-005-search-projection.md) 与

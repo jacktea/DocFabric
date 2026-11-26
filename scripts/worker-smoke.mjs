@@ -352,6 +352,7 @@ try {
     "TestAIJobTranslateVariantCreatesDraftVariant",
     "TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite",
     "TestAIJobTranslateVariantRetriesAndCancelsSafely",
+    "TestChunkProjectionDeduplicatesCacheAndSkipsUnconfigured",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(

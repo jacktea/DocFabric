@@ -90,17 +90,32 @@ func main() {
 	}
 	aiScheduler := worker.NewAIJobScheduler(pool, aiJobCfg)
 	aiJobCfg.Scheduler = aiScheduler
+	chunkCfg := worker.ChunkProjectionConfig{
+		EnvAI:        cfg.AI,
+		SecretKey:    cfg.OIDCSecretKey,
+		RetryBackoff: cfg.RetryBackoff,
+		MaxAttempts:  cfg.MaxAttempts,
+		PollInterval: cfg.PollInterval,
+		Logger:       logger,
+	}
 
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
 		worker.ProbeEventType: worker.ProbeHandler(logger),
 		worker.AIJobEventType: worker.AIJobHandler(pool, aiJobCfg),
-		worker.CoreChangeEventType: worker.RouteCoreChange(
+		worker.CoreChangeEventType: worker.RouteCoreChangeWithChunks(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
 			worker.ReaderSearchProjectionHandler(pool, engine, logger),
+			worker.NonBlockingChunkConsumer(pool, search.AdminChunkConsumer, chunkCfg, worker.AdminChunkProjectionHandler(pool, engine, chunkCfg)),
+			worker.NonBlockingChunkConsumer(pool, search.ReaderChunkConsumer, chunkCfg, worker.ReaderChunkProjectionHandler(pool, engine, chunkCfg)),
 		),
 	})
 	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	chunkRetryDone := make(chan struct{})
+	go func() {
+		defer close(chunkRetryDone)
+		worker.RunChunkProjectionRetry(cleanupCtx, pool, engine, chunkCfg)
+	}()
 	aiJobsDone := make(chan struct{})
 	go func() {
 		defer close(aiJobsDone)
@@ -172,6 +187,7 @@ func main() {
 			"timeout", cfg.ShutdownWait.String())
 		os.Exit(1)
 	}
+	<-chunkRetryDone
 	<-aiJobsDone
 	<-cleanupDone
 	<-previewDone

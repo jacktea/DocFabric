@@ -392,6 +392,168 @@
           "message": "must NOT have additional properties"
         }
       ]
+    },
+    {
+      "file": "admin-chunk-document.json",
+      "projection": "admin_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-chunk-faq.json",
+      "projection": "admin_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-chunk-api.json",
+      "projection": "admin_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-chunk-document.json",
+      "projection": "reader_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-chunk-faq.json",
+      "projection": "reader_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "reader-chunk-api.json",
+      "projection": "reader_chunk",
+      "expect": "valid"
+    },
+    {
+      "file": "admin-chunk-document.json",
+      "projection": "reader_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin_chunk' but is validated as 'reader_chunk'"
+        }
+      ]
+    },
+    {
+      "file": "reader-chunk-document.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'reader_chunk' but is validated as 'admin_chunk'"
+        }
+      ]
+    },
+    {
+      "file": "admin-chunk-document.json",
+      "projection": "admin",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin_chunk' but is validated as 'admin'"
+        }
+      ]
+    },
+    {
+      "file": "admin-draft.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/projection",
+          "code": "isolation",
+          "message": "document declares projection 'admin' but is validated as 'admin_chunk'"
+        }
+      ]
+    },
+    {
+      "file": "admin-chunk-key-mismatch.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/chunkKey/projectId",
+          "code": "isolation",
+          "message": "key projectId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "admin-chunk-engine-key-mismatch.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/indexId",
+          "code": "isolation",
+          "message": "indexId must be the canonical engine key of chunkKey"
+        }
+      ]
+    },
+    {
+      "file": "admin-chunk-vector-dim-mismatch.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/_vectors/vec_d512",
+          "code": "isolation",
+          "message": "vector length must match embedder dimension 512"
+        }
+      ]
+    },
+    {
+      "file": "admin-chunk-start-block-mismatch.json",
+      "projection": "admin_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/startBlockId",
+          "code": "isolation",
+          "message": "startBlockId must equal blockIds[0]"
+        }
+      ]
+    },
+    {
+      "file": "reader-chunk-key-mismatch.json",
+      "projection": "reader_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/chunkKey/publicationId",
+          "code": "isolation",
+          "message": "key publicationId differs from the body"
+        }
+      ]
+    },
+    {
+      "file": "reader-chunk-with-editorial-state.json",
+      "projection": "reader_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/editorialState",
+          "code": "schema",
+          "message": "must NOT have additional properties"
+        }
+      ]
+    },
+    {
+      "file": "reader-chunk-locale-fallback-mismatch.json",
+      "projection": "reader_chunk",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/localeFallback",
+          "code": "isolation",
+          "message": "localeFallback must match whether the actual locale differs"
+        }
+      ]
     }
   ]
 }

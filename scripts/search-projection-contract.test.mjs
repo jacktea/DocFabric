@@ -331,9 +331,15 @@ test("validation reports exact boundary values and never mutates input", () => {
 
 test("the shared fixture matrix pins every verdict on both projections", () => {
   const report = runMatrix();
-  assert.equal(report.entries, 42);
-  assert.deepEqual([report.admin, report.reader], [22, 20]);
-  assert.equal(report.admin + report.reader, report.entries);
+  assert.equal(report.entries, 59);
+  assert.deepEqual(
+    [report.admin, report.reader, report.admin_chunk, report.reader_chunk],
+    [23, 20, 9, 7],
+  );
+  assert.equal(
+    report.admin + report.reader + report.admin_chunk + report.reader_chunk,
+    report.entries,
+  );
 });
 
 test("an unregistered fixture file fails instead of being silently ignored", () => {
@@ -417,9 +423,11 @@ test("the manifest and the fixtures are the only owned contract content", () => 
     "admin-document.schema.json",
     "admin-faq-document.schema.json",
     "admin-api-document.schema.json",
+    "admin-chunk.schema.json",
     "reader-document.schema.json",
     "reader-faq-document.schema.json",
     "reader-api-document.schema.json",
+    "reader-chunk.schema.json",
     ...searchProjectionFixtureFiles.map((p) =>
       p.replace("packages/search-projection-schema/", ""),
     ),
@@ -453,8 +461,39 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
   assert.equal(first.coreOperations, 84);
-  // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
-  assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
+  assert.deepEqual(first.matrix, {
+    entries: 59,
+    admin: 23,
+    reader: 20,
+    admin_chunk: 9,
+    reader_chunk: 7,
+  });
+  assert.deepEqual(first.chunkIndexes, [
+    "docfabric_admin_chunks_v1",
+    "docfabric_reader_chunks_v1",
+  ]);
+});
+
+test("chunk schemas reject unknown embedders and cross-projection writes", () => {
+  const validator = createSearchProjectionValidator();
+  const sample = read("admin-chunk-document.json");
+  const badEmbedder = validator.validate(
+    { ...sample, _vectors: { vec_d999: [0.1, 0.2] } },
+    "admin_chunk",
+  );
+  assert.equal(badEmbedder.verdict, "invalid");
+  assert.equal(badEmbedder.issues[0].code, "schema");
+
+  const cross = validator.validate(sample, "reader_chunk");
+  assert.equal(cross.verdict, "invalid");
+  assert.deepEqual(cross.issues, [
+    {
+      path: "/projection",
+      code: "isolation",
+      message:
+        "document declares projection 'admin_chunk' but is validated as 'reader_chunk'",
+    },
+  ]);
   // The Core event vocabulary is read from the frozen event contract.
   assert.equal(coreEventVocabulary().kinds.length, 40);
   // Every declared rebuild table exists in the frozen migrations.

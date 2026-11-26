@@ -25,6 +25,12 @@ func IsPublicationBuildCommand(event Event) bool {
 // Core Events V1 vocabulary fails honestly through the search consumers'
 // classification and dead-letters after the bounded attempts.
 func RouteCoreChange(build, admin, reader Handler) Handler {
+	return RouteCoreChangeWithChunks(build, admin, reader, nil, nil)
+}
+
+// RouteCoreChangeWithChunks composes the P3/P4 Core change consumers together with
+// the P9-T007 admin and reader semantic chunk consumers.
+func RouteCoreChangeWithChunks(build, admin, reader, adminChunk, readerChunk Handler) Handler {
 	return func(ctx context.Context, event Event) error {
 		var failures []error
 		if IsPublicationBuildCommand(event) {
@@ -37,6 +43,16 @@ func RouteCoreChange(build, admin, reader Handler) Handler {
 		}
 		if err := reader(ctx, event); err != nil {
 			failures = append(failures, fmt.Errorf("reader search projection: %w", err))
+		}
+		if adminChunk != nil {
+			if err := adminChunk(ctx, event); err != nil {
+				failures = append(failures, fmt.Errorf("admin chunk projection: %w", err))
+			}
+		}
+		if readerChunk != nil {
+			if err := readerChunk(ctx, event); err != nil {
+				failures = append(failures, fmt.Errorf("reader chunk projection: %w", err))
+			}
 		}
 		return errors.Join(failures...)
 	}

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -37,9 +38,11 @@ const (
 // Task completion is awaited because an acknowledged event must mean the
 // index change is durable, not merely queued.
 type Meili struct {
-	endpoint *url.URL
-	apiKey   string
-	http     *http.Client
+	endpoint            *url.URL
+	apiKey              string
+	http                *http.Client
+	chunkEnsureMu       sync.Mutex
+	ensuredChunkIndexes map[string]bool
 }
 
 // NewMeili validates the endpoint without contacting the engine; failures
