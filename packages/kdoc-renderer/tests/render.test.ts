@@ -242,6 +242,9 @@ test("code block keeps the language bar, highlights known languages, and escapes
     ),
   );
   assert.ok(!html.includes("<script>"));
+  // The horizontally scrollable code area must be keyboard reachable
+  // (axe `scrollable-region-focusable`): overflow-x containers need a focus stop.
+  assert.ok(html.includes('<pre class="kdoc-code-scroll" tabindex="0">'));
 });
 
 test("code block highlights go, json, yaml, bash, sql, html, css and tsx safely", () => {

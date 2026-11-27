@@ -556,10 +556,13 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   gap: 0.4rem;
   min-height: 34px;
   padding: 0.3rem 0.72rem;
-  border: 1px solid var(--reader-selection-line);
+  border: 1px solid var(--reader-brand);
   border-radius: var(--reader-radius-sm);
-  background: var(--reader-selected);
-  color: var(--reader-brand);
+  /* The dark template palettes use light brand accents that only pass WCAG AA
+     as *fills* (on the paired on-solid ink) rather than as text on a dark
+     surface, so the AI trigger is a solid brand chip in both color modes. */
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -580,8 +583,8 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 
 .qa-header-trigger:hover,
 .qa-header-trigger[aria-expanded="true"] {
-  border-color: var(--reader-brand);
-  background: var(--reader-brand);
+  border-color: var(--reader-brand-strong);
+  background: var(--reader-brand-strong);
   color: var(--reader-brand-on-solid);
 }
 

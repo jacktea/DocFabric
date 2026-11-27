@@ -289,11 +289,18 @@ export const ProjectKnowledgeDrawer: React.FC<ProjectKnowledgeDrawerProps> = ({
           <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="xs"
               data-testid="knowledge-drawer-clear"
-              disabled={Boolean(streamingId) || messages.length === 0}
-              onClick={handleClear}
+              // `aria-disabled` keeps the label at full contrast while a
+              // stream is running; a native `disabled` halves the opacity and
+              // drops the label under WCAG AA (axe color-contrast).
+              aria-disabled={Boolean(streamingId) || messages.length === 0}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+              onClick={() => {
+                if (streamingId || messages.length === 0) return;
+                handleClear();
+              }}
             >
               清空
             </Button>

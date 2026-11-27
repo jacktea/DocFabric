@@ -1,5 +1,8 @@
 # P9-T010 Next Session Handoff — Phase 9 AI 全栈真实环境联合验收与 `0061→0064` 无损升级演练
 
+> **已消费（2026-11-27）**：本交接是 `P9-T009` 收口时为 `P9-T010` 生成的启动交接，任务已执行完毕并置 `Done / self_review_passed`。
+> 当前批次后续候选见 [P9-T010-closeout-next-session.md](./P9-T010-closeout-next-session.md)。
+
 - 生成时间：2026-11-27
 - 上一任务：[P9-T009](../phase-9/P9-T009.md)（已在 [registry.json](../registry.json) 中标记 **Done / self_review_passed**，证据见 [P9-T009.md](../evidence/P9-T009.md)）
 - 下一待授权候选任务：[P9-T010](../phase-9/P9-T010.md)（当前在 [registry.json](../registry.json) 中保持 **Planned**，须用户明确授权后再认领进入 `In Progress`）

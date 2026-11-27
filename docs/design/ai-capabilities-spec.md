@@ -1,6 +1,6 @@
 # Phase 9 AI 能力（写作、结构化翻译与双端知识问答体系）— 功能规格（Spec）
 
-- 状态：**Planned（批次 `P9-E02`～`P9-E04` 已立项，共 10 项任务待逐项授权开工；2026-11-25）**
+- 状态：**Delivered — Phase 9 AI 本批已交付（`P9-E02`～`P9-E04`，`P9-T001`～`P9-T010` 全部 Done / `self_review_passed`，2026-11-27；联合验收见 [P9-T010 证据](../issues/evidence/P9-T010.md)）。仅 `P9-E01` 实时协同（Yjs）保持 Deferred；二期「跨实体知识生成」未立项、待用户调度。**
 - 关联决策：[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md)
 - 实施计划：[ai-capabilities-plan.md](../plans/ai-capabilities-plan.md)
 - 交付顺序：**阶段 A（`P9-E02` + `P9-E03`：底座 + AI 写作与整篇变体翻译，`P9-T001`～`P9-T006`）** → **阶段 B（`P9-E04`：双端语义检索与 RAG 知识问答体系，`P9-T007`～`P9-T010`）**

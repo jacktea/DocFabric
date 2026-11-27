@@ -724,12 +724,28 @@ func TestAiRagAndHybridSearchIntegration(t *testing.T) {
 		t.Fatalf("admin hybrid search failed: st=%d body=%v", st, adminHyb)
 	}
 	adminItems := adminHyb["items"].([]any)
-	firstAdminItem := adminItems[0].(map[string]any)
-	if firstAdminItem["blockId"] == nil || firstAdminItem["blockId"] == "" {
-		t.Fatalf("expected non-empty blockId in admin hybrid hit, got %v", firstAdminItem)
+	// FAQ chunks are one-chunk-per-FAQ records with an intentionally empty
+	// headingPath (spec §5.1), so ranking order decides whether the first hit is
+	// a document chunk or a FAQ chunk. Pick the first anchored document hit and
+	// assert the anchor pair there, while every hit still carries a blockId.
+	var anchoredAdminItem map[string]any
+	for _, raw := range adminItems {
+		item, _ := raw.(map[string]any)
+		if item == nil {
+			continue
+		}
+		if item["blockId"] == nil || item["blockId"] == "" {
+			t.Fatalf("expected non-empty blockId in admin hybrid hit, got %v", item)
+		}
+		if anchoredAdminItem != nil {
+			continue
+		}
+		if hp, ok := item["headingPath"].([]any); ok && len(hp) > 0 && item["kind"] == "document" {
+			anchoredAdminItem = item
+		}
 	}
-	if hp, ok := firstAdminItem["headingPath"].([]any); !ok || len(hp) == 0 {
-		t.Fatalf("expected non-empty headingPath in admin hybrid hit, got %v", firstAdminItem)
+	if anchoredAdminItem == nil {
+		t.Fatalf("expected at least one admin document hybrid hit with a non-empty headingPath, got %v", adminItems)
 	}
 
 	// Cross-space & custom-doc ACL trimming for rag-viewer:

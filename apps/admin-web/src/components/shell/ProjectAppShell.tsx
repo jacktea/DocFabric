@@ -430,6 +430,9 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               variant={knowledgeOpen ? "secondary" : "outline"}
               size="sm"
               data-testid="topbar-knowledge-assistant-btn"
+              // The visible label collapses below sm, so the icon-only state
+              // still needs an accessible name (axe button-name).
+              aria-label="知识助手"
               aria-haspopup="dialog"
               aria-controls="project-knowledge-drawer"
               aria-expanded={knowledgeOpen}

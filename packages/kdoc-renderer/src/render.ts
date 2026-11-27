@@ -383,7 +383,7 @@ function renderBlock(
         language ? ` data-language="${escapeHtml(language)}"` : ""
       }><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
         language || "代码",
-      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="复制代码">复制</button></figcaption><pre class="kdoc-code-scroll"><code class="kdoc-code-text">${highlightCode(
+      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="复制代码">复制</button></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
         codeText(node),
         language,
       )}</code></pre></figure>`;

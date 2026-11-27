@@ -1,7 +1,7 @@
 # Phase 9 AI 能力（写作、结构化翻译与双端知识问答体系）— 实施计划
 
-- 日期：2026-11-25（2026-11-26 排期修订：阶段 A `P9-T001`～`P9-T006` 已全部 Done；阶段 B `P9-E04` 推后至 [`P2-E20`](content-deletion-and-trash-plan.md) 内容两级删除与回收站完成并合并回 `codex/phase-9-ai` 之后启动，迁移号顺延至 `0064`、OpenAPI 顺延至 `0.85.0`）
-- 状态：**Stage A Done / Stage B Deferred behind `P2-E20`（`P9-T001`～`P9-T006` 已完成；`P9-T007`～`P9-T010` 保持 `Planned`，待 `P2-E20` 合入后重启）**
+- 日期：2026-11-27（2026-11-26 排期修订：阶段 A `P9-T001`～`P9-T006` 已全部 Done；阶段 B `P9-E04` 推后至 [`P2-E20`](content-deletion-and-trash-plan.md) 完成并合并回 `codex/phase-9-ai` 后启动，迁移号顺延至 `0064`、OpenAPI 顺延至 `0.85.0`；2026-11-27 阶段 B 与联合验收 `P9-T010` 一并收口）
+- 状态：**Batch delivered — Stage A `P9-T001`～`P9-T006` Done；Stage B `P9-T007`～`P9-T010` Done；联合验收 [P9-T010](../issues/evidence/P9-T010.md) 连续两轮全绿并完成根级全量门禁。剩余仅为 Deferred 的 `P9-E01`（Yjs）与未立项的二期跨实体知识生成。**
 - 关联文档：[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [功能规格](../design/ai-capabilities-spec.md) · [Phase 9 目录](../issues/phase-9/README.md)
 - 拟定批次：`P9-E02`（AI 统一底座与治理：`P9-T001`～`P9-T002`）、`P9-E03`（AI 写作与整篇变体翻译：`P9-T003`～`P9-T006`）、`P9-E04`（双端语义检索与 RAG 知识问答：`P9-T007`～`P9-T010`）。注：既有 `P9-E01` 保留为「实时协同（Yjs）— Deferred」，不重开 Phase 0～8 历史 Gate，不改写 V1 发布就绪独立评估口径。
 

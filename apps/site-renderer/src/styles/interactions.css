@@ -475,19 +475,19 @@ html:not([data-os="mac"]) .search-kbd-mac {
 }
 
 .quick-search-mode-pill[data-search-mode="hybrid"] {
-  border-color: var(--reader-selection-line);
-  background: var(--reader-selected);
-  color: var(--reader-brand);
+  border-color: var(--reader-brand);
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
 }
 
 .quick-search-ask-ai {
   display: inline-flex;
   align-items: center;
   padding: 0.25rem 0.6rem;
-  border: 1px solid var(--reader-selection-line);
+  border: 1px solid var(--reader-brand);
   border-radius: var(--reader-radius-sm);
-  background: var(--reader-selected);
-  color: var(--reader-brand);
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -500,8 +500,8 @@ html:not([data-os="mac"]) .search-kbd-mac {
 }
 
 .quick-search-ask-ai:hover {
-  border-color: var(--reader-brand);
-  background: var(--reader-brand);
+  border-color: var(--reader-brand-strong);
+  background: var(--reader-brand-strong);
   color: var(--reader-brand-on-solid);
 }
 
@@ -751,8 +751,11 @@ html:not([data-os="mac"]) .search-kbd-mac {
 .reader-qa-citation-badge {
   padding: 0.08rem 0.38rem;
   border-radius: 4px;
-  background: var(--reader-selected);
-  color: var(--reader-brand);
+  /* Brand text on the pale "selected" tint fails AA for several templates; the
+     solid brand background with its on-solid token keeps the badge readable in
+     both light and dark modes. */
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
   font-size: 0.6875rem;
   font-weight: 600;
 }
