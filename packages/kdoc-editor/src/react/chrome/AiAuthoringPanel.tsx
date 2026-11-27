@@ -677,16 +677,28 @@ export function AiAuthoringPanel({
                 </Button>
               )}
             </div>
-            {showKnowledgeFallbackNotice && (
+            {showKnowledgeFallbackNotice ? (
               <p
                 className="rounded-md border border-border bg-muted/30 px-2.5 py-1.5 text-[11px] leading-snug text-muted-foreground"
                 data-testid="kdoc-ai-knowledge-degraded"
               >
                 {contextMeta?.knowledgeRequested &&
                 !contextMeta.knowledgeAvailable
-                  ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
-                  : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
+                  ? "项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
+                  : "需组织 Embedding 就绪且项目开启知识问答后生效；未就绪时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
               </p>
+            ) : (
+              useProjectKnowledge && (
+                <p
+                  className="rounded-md border border-primary/25 bg-accent/40 px-2.5 py-1.5 text-[11px] leading-snug text-primary"
+                  data-testid="kdoc-ai-knowledge-ready"
+                >
+                  已结合项目知识库生成
+                  {citations.length > 0
+                    ? `（参考 ${citations.length} 条片段）`
+                    : ""}
+                </p>
+              )
             )}
           </div>
         ) : (
@@ -861,15 +873,26 @@ export function AiAuthoringPanel({
                     onCheckedChange={setUseProjectKnowledge}
                   />
                 </div>
-                {showKnowledgeFallbackNotice && (
+                {showKnowledgeFallbackNotice ? (
                   <p
                     className="text-[11px] leading-snug text-muted-foreground"
                     data-testid="kdoc-ai-knowledge-degraded"
                   >
                     {contextMeta?.knowledgeRequested &&
                     !contextMeta.knowledgeAvailable
-                      ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
-                      : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
+                      ? "项目知识库检索暂不可用，本次已自动降级为当前文档大纲与局部上下文生成。"
+                      : "需组织 Embedding 就绪且项目开启知识问答后生效；未就绪时开启本项将优雅降级为当前文档大纲与局部上下文，不阻断写作。"}
+                  </p>
+                ) : (
+                  <p
+                    className="text-[11px] leading-snug text-primary"
+                    data-testid="kdoc-ai-knowledge-ready"
+                  >
+                    项目知识库已就绪（按当前成员 Space 权限检索参考片段）
+                    {citations.length > 0
+                      ? ` · 已参考 ${citations.length} 条来源`
+                      : ""}
+                    。
                   </p>
                 )}
               </div>

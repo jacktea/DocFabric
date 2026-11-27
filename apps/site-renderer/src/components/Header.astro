@@ -20,6 +20,7 @@ interface Props {
   currentDocument?: PublicationDocument;
   hideNav?: boolean;
   isHome?: boolean;
+  qaEnabled?: boolean;
 }
 
 const {
@@ -30,6 +31,7 @@ const {
   currentDocument,
   hideNav = false,
   isHome = false,
+  qaEnabled = false,
 } = Astro.props;
 
 const siteName = manifest.site.name;
@@ -276,6 +278,30 @@ const apiLocaleAlternative = (
         </span>
         <span class="search-name">搜索文档</span>
       </a>
+
+      {qaEnabled && (
+        <button
+          type="button"
+          class="qa-header-trigger"
+          data-qa-open
+          data-test="qa-header-trigger"
+          aria-haspopup="dialog"
+          aria-controls="reader-qa-drawer"
+          aria-expanded="false"
+          title="向 AI 提问"
+        >
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M10 2.5 11.7 7l4.8 1.7-4.8 1.7L10 15l-1.7-4.6L3.5 8.7 8.3 7 10 2.5Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            ></path>
+          </svg>
+          <span class="qa-trigger-label">向 AI 提问</span>
+          <span class="qa-trigger-name">向 AI 提问</span>
+        </button>
+      )}
 
       <button
         type="button"

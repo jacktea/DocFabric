@@ -24,7 +24,7 @@ import { publicationManifestProblem } from "./loader.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
 
-/** Internal runtime resolution contract (OpenAPI 0.72.0). */
+/** Internal runtime resolution contract (OpenAPI 0.85.0). */
 export interface RuntimeEntrypoint {
   entrypointId: string;
   siteId: string;
@@ -35,6 +35,7 @@ export interface RuntimeEntrypoint {
   activePublicationId: string | null;
   activeBuildId: string | null;
   canonicalBaseUrl: string;
+  readerQaEnabled: boolean;
 }
 
 export type RuntimeResolution =
@@ -132,6 +133,7 @@ function parseResolution(payload: unknown): RuntimeResolution {
       activePublicationId,
       activeBuildId,
       canonicalBaseUrl: record.canonicalBaseUrl as string,
+      readerQaEnabled: record.readerQaEnabled === true,
     },
   };
 }
@@ -739,6 +741,7 @@ export function materializedReaderSource(
     payloads: publication.payloads,
     mountPrefix: entrypoint.mountPrefix,
     managed: true,
+    readerQaEnabled: entrypoint.readerQaEnabled,
   };
 }
 
@@ -840,13 +843,15 @@ export function publicPageHeaders(
   buildId: string,
   innerPath: string,
   rendererRevision = "",
+  readerQaEnabled = false,
 ): {
   etag: string;
   "cache-control": string;
 } {
   const prefix = rendererRevision ? `${rendererRevision}:` : "";
+  const qaFlag = readerQaEnabled ? ":qa1" : "";
   return {
-    etag: `"${prefix}${buildId}:${innerPath}"`,
+    etag: `"${prefix}${buildId}${qaFlag}:${innerPath}"`,
     "cache-control": "public, max-age=0, must-revalidate",
   };
 }

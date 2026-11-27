@@ -15,8 +15,12 @@ import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
 import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
-import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
+import {
+  gatewayAiAskEndpoint,
+  gatewayAnalyticsEndpoint,
+} from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
+import type { ReaderQaConfig } from "../lib/readerQa";
 import { navCollapseStorageKey, restoreNavCollapse } from "../lib/navTree";
 import { readerQuickSearchConfig } from "../lib/quickSearchServer";
 import "@docfabric/kdoc-renderer/styles.css";
@@ -113,6 +117,19 @@ const navStorageKey = navCollapseStorageKey(mountPrefix || "/");
 const restoreNavScript = `(${restoreNavCollapse.toString()})(document, ${JSON.stringify(navStorageKey)});`;
 const quickSearch = readerQuickSearchConfig(source, currentLocale);
 const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
+const qaEnabled = Boolean(
+  !disableAnalytics && source.managed && source.readerQaEnabled,
+);
+const qaConfig: ReaderQaConfig | null = qaEnabled
+  ? {
+      askEndpoint: gatewayAiAskEndpoint(mountPrefix),
+      feedbackEndpoint: gatewayAnalyticsEndpoint(mountPrefix),
+      mountPrefix,
+      locale: currentLocale,
+      scope: mountPrefix || "/",
+    }
+  : null;
+const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
 ---
 
 <!doctype html>
@@ -222,6 +239,7 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
       currentDocument={currentDocument}
       hideNav={!hasDocTree}
       isHome={isHome}
+      qaEnabled={qaEnabled}
     />
 
     {/* 滚动外壳：公告与头部固定在顶部，滚动条只出现在下面的正文区，
@@ -473,18 +491,107 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
             <kbd class="kbd">↓</kbd> 选择 · <kbd class="kbd">Enter</kbd> 打开 ·{" "}
             <kbd class="kbd">Esc</kbd> 关闭
           </span>
-          {quickSearch.searchUrl && (
-            <a
-              href={quickSearch.searchUrl}
-              class="quick-search-full"
-              data-quick-search-full
-            >
-              完整检索页 →
-            </a>
-          )}
+          <div class="quick-search-footer-actions">
+            <span
+              class="quick-search-mode-pill"
+              data-quick-search-mode
+              hidden
+            />
+            {qaEnabled && (
+              <button
+                type="button"
+                class="quick-search-ask-ai"
+                data-quick-ask-ai
+                data-test="quick-search-ask-ai"
+              >
+                向 AI 提问
+              </button>
+            )}
+            {quickSearch.searchUrl && (
+              <a
+                href={quickSearch.searchUrl}
+                class="quick-search-full"
+                data-quick-search-full
+              >
+                完整检索页 →
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </dialog>
+
+    {qaEnabled && (
+      <>
+        <div class="reader-qa-backdrop" data-qa-backdrop hidden></div>
+        <aside
+          id="reader-qa-drawer"
+          class="reader-qa-drawer"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="reader-qa-title"
+          data-test="reader-qa-drawer"
+          hidden
+        >
+          <div class="reader-qa-header">
+            <div class="reader-qa-heading">
+              <span class="reader-qa-badge" aria-hidden="true">
+                AI
+              </span>
+              <h2 id="reader-qa-title" class="reader-qa-title">
+                AI 知识问答
+              </h2>
+            </div>
+            <div class="reader-qa-header-actions">
+              <button
+                type="button"
+                class="reader-qa-icon-btn"
+                data-qa-clear
+                disabled
+              >
+                清空
+              </button>
+              <button
+                type="button"
+                class="reader-qa-icon-btn"
+                data-qa-close
+                aria-label="关闭 AI 问答"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+          <div class="reader-qa-messages" data-qa-messages aria-live="polite" />
+          <p class="sr-only" role="status" data-qa-status />
+          <form class="reader-qa-form" data-qa-form>
+            <label for="reader-qa-input" class="sr-only">
+              输入你的问题
+            </label>
+            <textarea
+              id="reader-qa-input"
+              class="reader-qa-input"
+              data-qa-input
+              rows="2"
+              maxlength="1000"
+              placeholder="基于当前站点内容提问…（Enter 发送，Shift+Enter 换行）"
+            />
+            <div class="reader-qa-form-actions">
+              <button
+                type="button"
+                class="reader-qa-stop-btn"
+                data-qa-stop
+                hidden
+              >
+                停止生成
+              </button>
+              <button type="submit" class="reader-qa-submit-btn" data-qa-submit>
+                发送提问
+              </button>
+            </div>
+          </form>
+        </aside>
+      </>
+    )}
 
     <dialog
       id="reader-lightbox"
@@ -514,6 +621,13 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
       data-quick-search-config
       set:html={quickSearchJson}
     />
+    {qaConfig && (
+      <script
+        type="application/json"
+        data-reader-qa-config
+        set:html={qaConfigJson}
+      />
+    )}
     {analyticsConfig && (
       <script
         type="application/json"
@@ -543,11 +657,13 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
       } from "../lib/readerAnalytics";
       import { navCollapseStorageKey } from "../lib/navTree";
       import type { QuickSearchConfig } from "../lib/quickSearch";
+      import type { ReaderQaConfig } from "../lib/readerQa";
       import {
         mountHeadingAnchors,
         mountLightbox,
         mountNavToggles,
         mountQuickSearch,
+        mountReaderQaDrawer,
         mountScrollspy,
       } from "../lib/readerInteractions";
 
@@ -748,6 +864,34 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
         }
       });
 
+      const qaConfigElement = document.querySelector<HTMLScriptElement>(
+        "[data-reader-qa-config]",
+      );
+      let qaConfig: ReaderQaConfig | null = null;
+      try {
+        qaConfig = JSON.parse(qaConfigElement?.textContent ?? "null");
+      } catch {
+        qaConfig = null;
+      }
+      const routeElementForQa = document.querySelector<HTMLScriptElement>(
+        "[data-reader-route]",
+      );
+      let currentRouteForQa = "/";
+      if (routeElementForQa?.textContent?.trim()) {
+        try {
+          const parsed = JSON.parse(routeElementForQa.textContent.trim());
+          if (typeof parsed === "string" && parsed) currentRouteForQa = parsed;
+        } catch {
+          // Ignore malformed route.
+        }
+      }
+      const qaController = qaConfig
+        ? mountReaderQaDrawer(document, qaConfig, {
+            reveal: revealKdocAnchor,
+            currentRoute: currentRouteForQa,
+          })
+        : null;
+
       // P3-T041 reading interactions (ADR-058 §D6.2–D6.4). Each one is a
       // progressive enhancement of markup that is already on the page.
       const quickSearchConfigElement =
@@ -765,6 +909,9 @@ const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
         // a followed `#blockId` link.
         mountQuickSearch(document, quickSearchConfig, {
           reveal: revealKdocAnchor,
+          onAskAi: qaController
+            ? (q) => qaController.openWithQuery(q)
+            : undefined,
         });
       }
       mountNavToggles(document, navCollapseStorageKey(scope));

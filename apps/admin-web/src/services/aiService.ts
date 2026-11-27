@@ -41,6 +41,25 @@ export type AiVariantTranslationPreview =
 export type ApplyAiJobRequest = Schemas["ApplyAiJobRequest"];
 export type AiWorkingCopy = Schemas["WorkingCopy"];
 export type AiDraftConflictContext = Schemas["ConflictContext"];
+export type AiAskRequest = Schemas["AiAskRequest"];
+export type AiAskHistoryTurn = Schemas["AiAskHistoryTurn"];
+export type AiCitation = Schemas["AiCitation"];
+export type AiAskFinishReason =
+  "stop" | "length" | "cancelled" | "grounded_refusal";
+
+export interface AiAskError {
+  status?: number;
+  code?: string;
+  message: string;
+  retryAfterSeconds?: number;
+}
+
+export interface AiAskStreamHandlers {
+  onDelta: (text: string) => void;
+  onCitations: (citations: AiCitation[]) => void;
+  onDone: (meta?: { finishReason?: AiAskFinishReason }) => void;
+  onError: (err: AiAskError) => void;
+}
 
 export interface TaggedAi<T> {
   value: T;
@@ -79,10 +98,13 @@ export class AiServiceError extends Error {
 export function describeAiProblem(
   status: number,
   problem: AiProblemBody | undefined,
+  retryAfterSeconds?: number,
 ): string {
   const pointer = problem?.errors?.[0]?.pointer ?? "";
   if (status === 429 || problem?.code === "AI_RATE_LIMITED") {
-    return "AI 请求过于频繁（429 限流），请稍后再试。";
+    return retryAfterSeconds && retryAfterSeconds > 0
+      ? `AI 请求过于频繁（429 限流），请在 ${retryAfterSeconds} 秒后再试。`
+      : "AI 请求过于频繁（429 限流），请稍后再试。";
   }
   if (status === 503 || problem?.code === "AI_UNAVAILABLE") {
     return "AI 模型服务当前不可用（503），请检查组织 AI 模型配置或稍后重试。";
@@ -281,6 +303,150 @@ export async function parseAiAuthoringSseStream(
 
   if (!signal?.aborted && !doneReceived && !errorReceived) {
     handlers.onDone();
+  }
+}
+
+function normalizeAskCitations(raw: unknown): AiCitation[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AiCitation[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const kind =
+      rec.kind === "faq" || rec.kind === "api_contract" ? rec.kind : "document";
+    const id = typeof rec.id === "string" ? rec.id : "";
+    const title = typeof rec.title === "string" ? rec.title.trim() : "";
+    if (!id || !title) continue;
+    out.push({
+      index:
+        typeof rec.index === "number" && Number.isInteger(rec.index)
+          ? rec.index
+          : out.length + 1,
+      kind,
+      id,
+      title,
+      headingPath: Array.isArray(rec.headingPath)
+        ? rec.headingPath.filter((s): s is string => typeof s === "string")
+        : [],
+      blockId: typeof rec.blockId === "string" ? rec.blockId : null,
+      route: typeof rec.route === "string" ? rec.route : null,
+      snippet: typeof rec.snippet === "string" ? rec.snippet : "",
+    });
+  }
+  return out;
+}
+
+/**
+ * 解析 POST /projects/{projectId}/ai/ask 的 text/event-stream 响应。
+ * 消费 delta / citations / done / error，支持 grounded_refusal 与中止。
+ */
+export async function parseProjectAiAskSseStream(
+  body: ReadableStream<Uint8Array>,
+  handlers: AiAskStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let doneReceived = false;
+  let errorReceived = false;
+
+  const dispatchChunk = (rawChunk: string) => {
+    const trimmed = rawChunk.trim();
+    if (!trimmed) return;
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of trimmed.split("\n")) {
+      if (line.startsWith(":")) continue;
+      if (line.startsWith("event:")) {
+        eventName = line.slice("event:".length).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice("data:".length).trimStart());
+      }
+    }
+    if (dataLines.length === 0) return;
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (eventName === "delta") {
+      if (typeof payload.text === "string" && payload.text.length > 0) {
+        handlers.onDelta(payload.text);
+      }
+      return;
+    }
+
+    if (eventName === "citations") {
+      handlers.onCitations(normalizeAskCitations(payload.citations));
+      return;
+    }
+
+    if (eventName === "done") {
+      doneReceived = true;
+      const reason = payload.finishReason;
+      const finishReason: AiAskFinishReason =
+        reason === "grounded_refusal" ||
+        reason === "length" ||
+        reason === "cancelled"
+          ? reason
+          : "stop";
+      handlers.onDone({ finishReason });
+      return;
+    }
+
+    if (eventName === "error") {
+      errorReceived = true;
+      const status = typeof payload.status === "number" ? payload.status : 503;
+      const code =
+        typeof payload.code === "string" ? payload.code : "AI_UNAVAILABLE";
+      const message =
+        typeof payload.message === "string" && payload.message.trim()
+          ? payload.message.trim()
+          : describeAiProblem(status, {
+              type: "urn:docfabric:problem:ai",
+              title: code,
+              status,
+              code,
+              traceId: "sse",
+            });
+      handlers.onError({ status, code, message });
+    }
+  };
+
+  try {
+    while (true) {
+      if (signal?.aborted) break;
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let sep = buffer.indexOf("\n\n");
+      while (sep !== -1) {
+        const chunk = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        dispatchChunk(chunk);
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode().replace(/\r\n/g, "\n");
+    if (!signal?.aborted && buffer.trim()) {
+      dispatchChunk(buffer);
+    }
+  } catch (err) {
+    if (signal?.aborted) return;
+    throw err;
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!signal?.aborted && !doneReceived && !errorReceived) {
+    handlers.onDone({ finishReason: "stop" });
   }
 }
 
@@ -496,6 +662,12 @@ export interface AiService {
     projectId: string,
     body: AiAuthoringStreamRequest,
     handlers: KdocAiStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  askProjectAi(
+    projectId: string,
+    body: AiAskRequest,
+    handlers: AiAskStreamHandlers,
     signal?: AbortSignal,
   ): Promise<void>;
   translateDocumentVariant(
@@ -771,6 +943,60 @@ export class HttpAiService implements AiService {
       return;
     }
     await parseAiAuthoringSseStream(response.body, handlers, signal);
+  }
+
+  async askProjectAi(
+    projectId: string,
+    body: AiAskRequest,
+    handlers: AiAskStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const { error, response } = await this.client.POST(
+      "/projects/{projectId}/ai/ask",
+      {
+        params: { path: { projectId } },
+        body,
+        parseAs: "stream",
+        signal,
+      },
+    );
+    if (!response.ok) {
+      let problem: AiProblemBody | undefined =
+        error && typeof error === "object"
+          ? (error as AiProblemBody)
+          : undefined;
+      if (!problem && !response.bodyUsed) {
+        try {
+          problem = (await response.json()) as AiProblemBody;
+        } catch {
+          problem = undefined;
+        }
+      }
+      const retryHeader = response.headers.get("Retry-After");
+      const retryParsed = retryHeader
+        ? Number.parseInt(retryHeader.trim(), 10)
+        : NaN;
+      const retryAfterSeconds =
+        Number.isFinite(retryParsed) && retryParsed > 0
+          ? retryParsed
+          : undefined;
+      handlers.onError({
+        status: response.status,
+        code: problem?.code,
+        retryAfterSeconds,
+        message: describeAiProblem(response.status, problem, retryAfterSeconds),
+      });
+      return;
+    }
+    if (!response.body) {
+      handlers.onError({
+        status: 503,
+        code: "AI_UNAVAILABLE",
+        message: "AI 知识问答响应体为空，请重试。",
+      });
+      return;
+    }
+    await parseProjectAiAskSseStream(response.body, handlers, signal);
   }
 
   async translateDocumentVariant(
@@ -1353,14 +1579,35 @@ export class FixtureAiService implements AiService {
           },
         ],
       });
+      const knowledgeReady = Boolean(
+        body.useProjectKnowledge &&
+        settings.knowledgeAssistantEnabled &&
+        this.orgSettings.enabled &&
+        (this.orgSettings.embedding !== null ||
+          this.orgSettings.envEmbeddingConfigured),
+      );
+      if (knowledgeReady) {
+        handlers.onCitations?.([
+          {
+            index: 1,
+            kind: "document",
+            id: "doc-architecture",
+            title: "项目架构说明",
+            headingPath: ["核心概念", "写作规范"],
+            blockId: "blk_overview",
+            snippet: "文档与站点解耦，正文通过受控 KDoc 结构存储与演化。",
+          },
+        ]);
+      }
       handlers.onDone({
         finishReason: "stop",
         contextMeta: {
           knowledgeRequested: Boolean(body.useProjectKnowledge),
-          knowledgeAvailable: false,
-          degradedReason: body.useProjectKnowledge
-            ? "project_knowledge_unavailable"
-            : null,
+          knowledgeAvailable: knowledgeReady,
+          degradedReason:
+            body.useProjectKnowledge && !knowledgeReady
+              ? "project_knowledge_unavailable"
+              : null,
         },
       });
       return;
@@ -1382,16 +1629,111 @@ export class FixtureAiService implements AiService {
         },
       ],
     });
+    const knowledgeReady = Boolean(
+      body.useProjectKnowledge &&
+      settings.knowledgeAssistantEnabled &&
+      this.orgSettings.enabled &&
+      (this.orgSettings.embedding !== null ||
+        this.orgSettings.envEmbeddingConfigured),
+    );
+    if (knowledgeReady) {
+      handlers.onCitations?.([
+        {
+          index: 1,
+          kind: "document",
+          id: "doc-architecture",
+          title: "项目架构说明",
+          headingPath: ["核心概念", "写作规范"],
+          blockId: "blk_overview",
+          snippet: "文档与站点解耦，正文通过受控 KDoc 结构存储与演化。",
+        },
+      ]);
+    }
     handlers.onDone({
       finishReason: "stop",
       contextMeta: {
         knowledgeRequested: Boolean(body.useProjectKnowledge),
-        knowledgeAvailable: false,
-        degradedReason: body.useProjectKnowledge
-          ? "project_knowledge_unavailable"
-          : null,
+        knowledgeAvailable: knowledgeReady,
+        degradedReason:
+          body.useProjectKnowledge && !knowledgeReady
+            ? "project_knowledge_unavailable"
+            : null,
       },
     });
+  }
+
+  async askProjectAi(
+    projectId: string,
+    body: AiAskRequest,
+    handlers: AiAskStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const settings = (await this.getProjectAiSettings(projectId)).value;
+    if (!this.orgSettings.enabled || !settings.knowledgeAssistantEnabled) {
+      handlers.onError({
+        status: 403,
+        code: "AI_FEATURE_DISABLED",
+        message: "当前项目未开启知识库问答（knowledge_assistant_enabled）。",
+      });
+      return;
+    }
+    if (signal?.aborted) return;
+    if (body.query.trim() === "rate-limit") {
+      handlers.onError({
+        status: 429,
+        code: "AI_RATE_LIMITED",
+        retryAfterSeconds: 12,
+        message: describeAiProblem(
+          429,
+          {
+            type: "urn:docfabric:problem:ai-rate-limited",
+            title: "AI_RATE_LIMITED",
+            status: 429,
+            code: "AI_RATE_LIMITED",
+            traceId: "fixture",
+          },
+          12,
+        ),
+      });
+      return;
+    }
+
+    const q = body.query.trim();
+    if (/不存在|火星|未知/.test(q)) {
+      handlers.onCitations([]);
+      handlers.onDelta(
+        "根据当前有权限访问的项目资料，尚未找到与该问题直接相关的依据。",
+      );
+      handlers.onDone({ finishReason: "grounded_refusal" });
+      return;
+    }
+
+    handlers.onCitations([
+      {
+        index: 1,
+        kind: "document",
+        id: "doc-install",
+        title: "快速安装与初始化",
+        headingPath: ["入门指南", "环境准备"],
+        blockId: "blk_env_req",
+        route: "/zh-CN/getting-started/install",
+        snippet: "准备 Go 工具链与 pnpm 工作区，完成后可启用站点预览。",
+      },
+      {
+        index: 2,
+        kind: "faq",
+        id: "faq-auth-scope",
+        title: "Space 权限与 Site 访问模式有何区别？",
+        headingPath: [],
+        blockId: null,
+        route: "/zh-CN/faq",
+        snippet: "管理搜索按 Space 权限检索全部编校状态；读者只检索当前发布。",
+      },
+    ]);
+    handlers.onDelta(
+      `基于项目已授权资料整理如下 [1][2]：\n\n关于「${q}」，文档编校在所属 Space 内完成 [1]，随后再发布到对应 Site 供读者检索 [2]。`,
+    );
+    handlers.onDone({ finishReason: "stop" });
   }
 
   async streamTranslateDocumentVariant(

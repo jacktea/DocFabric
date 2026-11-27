@@ -19,6 +19,7 @@ export function projectSearchHitHref(
       projectId,
       documentId: hit.documentId,
       locale: hit.locale,
+      blockId: hit.blockId ?? undefined,
       demo,
     });
     return `#${route}`;

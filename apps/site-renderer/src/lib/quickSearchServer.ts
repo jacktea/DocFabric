@@ -184,6 +184,7 @@ export function readerQuickSearchConfig(
       suggestions,
       endpoint: gatewaySearchEndpoint(mountPrefix),
       searchUrl: searchPage,
+      ...(source.readerQaEnabled ? { qaEnabled: true } : {}),
     };
   }
   const crossOriginExport =

@@ -41,9 +41,11 @@ import { handleAuthGateway, privateLoginResponse } from "./lib/authGateway";
 import { isRenderableReaderPath, stripMountPrefix } from "./lib/routes";
 import { multiSiteConfig, rendererMode } from "./lib/runtime";
 import {
+  GATEWAY_AI_ASK_PATH,
   GATEWAY_SEARCH_PATH,
   analyticsGatewaySuffix,
   isSameOriginGatewayPath,
+  proxyReaderAiAsk,
   proxyReaderAnalytics,
   proxyReaderSearch,
   type ReaderAccessMode,
@@ -165,8 +167,14 @@ function decoratePublicResponse(
   response: Response,
   buildId: string,
   innerPath: string,
+  readerQaEnabled = false,
 ): Response {
-  const headers = publicPageHeaders(buildId, innerPath, rendererRevision);
+  const headers = publicPageHeaders(
+    buildId,
+    innerPath,
+    rendererRevision,
+    readerQaEnabled,
+  );
   const etag = headers.etag;
   if (ifNoneMatchMatches(context.request.headers.get("if-none-match"), etag)) {
     return new Response(null, { status: 304, headers });
@@ -188,6 +196,7 @@ async function handlePrivateRequest(
   next: MiddlewareNext,
   config: PrivateReaderConfig,
   mountPrefix: string,
+  readerQaEnabled = false,
 ): Promise<Response> {
   // A missing adapter-owned asset must not reach the [...slug] catch-all.
   if (isAstroAssetPath(context.url.pathname)) return genericStatusResponse(404);
@@ -217,6 +226,7 @@ async function handlePrivateRequest(
   }
   if (isSameOriginGatewayPath(innerPath)) {
     if (innerPath === GATEWAY_SEARCH_PATH) return proxyReaderSearch(gateway);
+    if (innerPath === GATEWAY_AI_ASK_PATH) return proxyReaderAiAsk(gateway);
     const suffix = analyticsGatewaySuffix(innerPath);
     if (suffix) return proxyReaderAnalytics(gateway, suffix);
     return genericStatusResponse(404);
@@ -333,6 +343,7 @@ async function handlePrivateRequest(
       envelope,
       payloads,
       mountPrefix,
+      readerQaEnabled,
     );
     context.locals.privateMode = true;
     context.locals.multiSite = {
@@ -405,6 +416,7 @@ async function multiSiteRequest(
       response,
       resolved.buildId,
       resolved.innerPath,
+      Boolean(context.locals.source?.readerQaEnabled),
     );
   }
 
@@ -438,6 +450,7 @@ async function multiSiteRequest(
   // an ordinary unknown route and fails closed.
   if (isSameOriginGatewayPath(innerPath)) {
     if (innerPath === GATEWAY_SEARCH_PATH) return proxyReaderSearch(gateway);
+    if (innerPath === GATEWAY_AI_ASK_PATH) return proxyReaderAiAsk(gateway);
     const suffix = analyticsGatewaySuffix(innerPath);
     if (suffix) return proxyReaderAnalytics(gateway, suffix);
     return genericStatusResponse(404);
@@ -454,6 +467,7 @@ async function multiSiteRequest(
           entrypoint.canonicalBaseUrl,
         ),
         entrypoint.mountPrefix,
+        entrypoint.readerQaEnabled,
       );
     }
     return genericStatusResponse(404);
@@ -535,6 +549,7 @@ async function multiSiteRequest(
         entrypoint.canonicalBaseUrl,
       ),
       entrypoint.mountPrefix,
+      entrypoint.readerQaEnabled,
     );
   }
 
@@ -576,6 +591,7 @@ async function multiSiteRequest(
     response,
     publication.buildId,
     innerPath,
+    entrypoint.readerQaEnabled,
   );
 }
 

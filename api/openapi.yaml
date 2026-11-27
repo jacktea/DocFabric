@@ -18417,6 +18417,7 @@ components:
         activePublicationId: { $ref: "#/components/schemas/NullableId" }
         activeBuildId: { $ref: "#/components/schemas/NullableId" }
         canonicalBaseUrl: { type: string, minLength: 1, maxLength: 2048 }
+        readerQaEnabled: { type: boolean }
     DefaultRuntimeRequiredProblem:
       type: object
       additionalProperties: false

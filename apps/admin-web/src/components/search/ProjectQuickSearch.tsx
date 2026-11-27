@@ -70,6 +70,9 @@ function hitMetaSummary(hit: ProjectSearchHit): string {
     return parts.join(" · ");
   }
   const parts = [hit.kind === "faq" ? "项目 FAQ" : kind.label];
+  if (hit.headingPath && hit.headingPath.length > 0) {
+    parts.push(hit.headingPath.join(" › "));
+  }
   if (hit.locale) parts.push(hit.locale);
   if (hit.spaceId) parts.push(hit.spaceId);
   return parts.join(" · ");
@@ -607,13 +610,25 @@ function QuickSearchResultsBody({
         </p>
       )}
       {state.result.total > 0 && (
-        <a
-          href={projectSearchHref(project.id, state.query, demo)}
-          onClick={closeOnNavigation}
-          className="shrink-0 border-t border-border px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-        >
-          查看全部 {state.result.total} 条结果
-        </a>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-2.5">
+          <a
+            href={projectSearchHref(project.id, state.query, demo)}
+            onClick={closeOnNavigation}
+            className="text-sm font-medium text-primary transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            查看全部 {state.result.total} 条结果
+          </a>
+          {state.result.searchMode && (
+            <StatusBadge
+              tone={state.result.searchMode === "hybrid" ? "info" : "neutral"}
+              data-testid="quick-search-mode-badge"
+            >
+              {state.result.searchMode === "hybrid"
+                ? "混合语义检索"
+                : "关键词回退"}
+            </StatusBadge>
+          )}
+        </div>
       )}
     </>
   );

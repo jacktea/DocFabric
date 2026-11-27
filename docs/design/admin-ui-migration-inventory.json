@@ -28,6 +28,14 @@
       "p9_t002_note": "Zero-content Organization/Project AI usage summary cards and feature/model breakdown tables built on @docfabric/ui Card/Table/ConsoleIcon and patterns Section/AsyncState/StatusBadge."
     },
     {
+      "path": "apps/admin-web/src/components/ai/ProjectKnowledgeDrawer.tsx",
+      "issue": "P9-T009",
+      "status": "Done",
+      "baseline_sha256": "65387d093c1a9ff5e043af1b483b19bbd47a4570145781e0a93b92a42cde5098",
+      "evidence": "docs/issues/evidence/P9-T009.md",
+      "p9_t009_note": "Project-scoped right-hand Grounded RAG knowledge assistant drawer integrated in TopBar & ProjectAppShell, consuming POST /projects/{projectId}/ai/ask SSE with 5-turn sessionStorage persistence and citation links to Document editor (#blockId), FAQ, and API views."
+    },
+    {
       "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
       "issue": "P2-T060",
       "status": "Done",

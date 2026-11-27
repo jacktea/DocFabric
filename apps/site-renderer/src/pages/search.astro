@@ -31,6 +31,7 @@ const appearance = resolveSiteAppearance(manifest);
 const targetLocale = manifest.locales.default;
 const siteName = manifest.site.name;
 const remote = remoteReaderConfig();
+const qaEnabled = Boolean(source.managed && source.readerQaEnabled);
 // P5-T005: category names for the opaque facet keys come from the same frozen
 // FAQ payloads the engine family is built from. The union across Locales is
 // keyed by the opaque cat- hash; internal category ids never enter the HTML.
@@ -71,6 +72,7 @@ const config = source.managed
       // Client-side result/filter/pagination links are Site-internal manifest
       // routes, so the managed mount prefix must reach the browser too.
       mountPrefix,
+      qaEnabled,
       categoryNames,
       categoryTotals: faqCategoryTotals,
     }
@@ -254,9 +256,21 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           </p>
           <p class="search-state-title">未找到相关内容</p>
           <p class="search-state-desc">请尝试更换关键词或清除筛选。</p>
-          <button type="button" class="search-state-action" data-search-reset>
-            重置所有筛选
-          </button>
+          <div class="search-state-actions">
+            <button type="button" class="search-state-action" data-search-reset>
+              重置所有筛选
+            </button>
+            {qaEnabled && (
+              <button
+                type="button"
+                class="search-state-action search-state-action-ai"
+                data-qa-open
+                data-search-empty-qa
+              >
+                直接向 AI 提问
+              </button>
+            )}
+          </div>
         </div>
 
         <div class="search-state" data-state="error" data-search-error hidden>
@@ -357,6 +371,8 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       actualLocale: string;
       localeFallback: boolean;
       title: string;
+      headingPath?: string[];
+      blockId?: string | null;
       bodySnippet: string;
       highlights: { title: string; bodyText: string };
       route: string;
@@ -366,6 +382,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       total: number;
       offset: number;
       limit: number;
+      searchMode?: "hybrid" | "keyword_fallback";
       items: SearchHit[];
       facets: {
         kinds: Record<string, number>;
@@ -382,6 +399,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       siteId?: string;
       coreBaseUrl?: string;
       mountPrefix?: string;
+      qaEnabled?: boolean;
       categoryNames: Record<string, string>;
       categoryTotals: Record<string, number>;
     } | null = null;
@@ -448,6 +466,16 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         if (element) element.hidden = key !== name;
       }
       if (body) body.classList.toggle("search-busy", name === "loading");
+      if (name === "empty") {
+        const emptyQa = document.querySelector<HTMLElement>(
+          "[data-search-empty-qa]",
+        );
+        const query = parseSearchUrl(window.location.search).query;
+        if (emptyQa) {
+          if (query) emptyQa.setAttribute("data-qa-prefill", query);
+          else emptyQa.removeAttribute("data-qa-prefill");
+        }
+      }
     }
 
     function filterItem(
@@ -654,10 +682,31 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       }
       setState("live");
       status.replaceChildren();
+      const headMain = document.createElement("div");
+      headMain.className = "search-results-head-main";
       const heading = document.createElement("h2");
       heading.className = "search-results-title";
       heading.textContent = `为您找到 ${response.total} 条有效内容`;
-      status.appendChild(heading);
+      headMain.appendChild(heading);
+      if (response.searchMode) {
+        const modeBadge = document.createElement("span");
+        modeBadge.className = `search-mode-badge search-mode-${response.searchMode}`;
+        modeBadge.setAttribute("data-test", "search-mode-badge");
+        modeBadge.textContent =
+          response.searchMode === "hybrid" ? "混合语义检索" : "关键词回退检索";
+        headMain.appendChild(modeBadge);
+      }
+      status.appendChild(headMain);
+      if (config?.qaEnabled) {
+        const askBtn = document.createElement("button");
+        askBtn.type = "button";
+        askBtn.className = "search-ask-ai-btn";
+        askBtn.setAttribute("data-qa-open", "");
+        const currentQuery = parseSearchUrl(window.location.search).query;
+        if (currentQuery) askBtn.setAttribute("data-qa-prefill", currentQuery);
+        askBtn.textContent = "向 AI 提问";
+        status.appendChild(askBtn);
+      }
       const cards = response.items.map((hit) => {
         const item = document.createElement("li");
         item.className = "search-hit";
@@ -677,7 +726,11 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         const link = document.createElement("a");
         // Managed runtimes serve every Site below its registered mount prefix
         // (`/s/<slug>` by default); the frozen manifest route is Site-internal.
-        link.href = withMountPrefix(mountPrefix, hit.route);
+        const routeWithAnchor =
+          hit.blockId && !hit.route.includes("#")
+            ? `${hit.route}#${encodeURIComponent(hit.blockId)}`
+            : hit.route;
+        link.href = withMountPrefix(mountPrefix, routeWithAnchor);
         link.innerHTML = escapeHighlightHtml(hit.highlights.title || hit.title);
         title.appendChild(link);
         item.appendChild(title);
@@ -689,6 +742,12 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         item.appendChild(snippet);
         const meta = document.createElement("p");
         meta.className = "search-hit-meta";
+        if (hit.headingPath && hit.headingPath.length > 0) {
+          const pathChip = document.createElement("span");
+          pathChip.className = "search-hit-heading-path";
+          pathChip.textContent = hit.headingPath.join(" / ");
+          meta.appendChild(pathChip);
+        }
         const localeChip = document.createElement("span");
         localeChip.className = "search-hit-locale";
         localeChip.textContent = hit.localeFallback

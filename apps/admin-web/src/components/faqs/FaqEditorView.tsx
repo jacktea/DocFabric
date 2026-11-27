@@ -113,6 +113,7 @@ import {
   aiService as defaultAiService,
   FixtureAiService,
   type AiService,
+  type OrganizationAiSettings,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
 import type { Project } from "../../types.ts";
@@ -249,15 +250,29 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   );
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
+  const [orgAiSettings, setOrgAiSettings] =
+    useState<OrganizationAiSettings | null>(null);
   useEffect(() => {
     let live = true;
     effectiveAiService
       .getProjectAiSettings(projectId)
-      .then((settings) => {
-        if (live) setProjectAiSettings(settings.value);
+      .then(async (settings) => {
+        if (!live) return;
+        setProjectAiSettings(settings.value);
+        try {
+          const orgRes = await effectiveAiService.getOrganizationAiSettings(
+            settings.value.organizationId,
+          );
+          if (live) setOrgAiSettings(orgRes.value);
+        } catch {
+          if (live) setOrgAiSettings(null);
+        }
       })
       .catch(() => {
-        if (live) setProjectAiSettings(null);
+        if (live) {
+          setProjectAiSettings(null);
+          setOrgAiSettings(null);
+        }
       });
     return () => {
       live = false;
@@ -404,6 +419,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         locale,
         aiService: effectiveAiService,
         projectAiSettings,
+        orgAiSettings,
         writable,
         previewMode,
       }),
@@ -413,6 +429,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       locale,
       effectiveAiService,
       projectAiSettings,
+      orgAiSettings,
       writable,
       previewMode,
     ],

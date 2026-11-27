@@ -184,6 +184,7 @@ export function privateReaderSource(
   envelope: PublicationEnvelope,
   payloads: Map<string, Buffer>,
   mountPrefix: string = process.env.DOCFABRIC_MANAGED_PREFIX ?? "",
+  readerQaEnabled: boolean = false,
 ): ReaderSource {
   return {
     mode: "private",
@@ -195,6 +196,7 @@ export function privateReaderSource(
     payloads,
     mountPrefix,
     managed: true,
+    readerQaEnabled,
   };
 }
 

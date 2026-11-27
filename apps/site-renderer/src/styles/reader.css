@@ -320,6 +320,13 @@ a:hover {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: clip;
+  transition: padding-inline-end 0.2s var(--reader-ease);
+}
+
+@media (min-width: 1024px) {
+  html.reader-qa-open .reader-shell {
+    padding-inline-end: 420px;
+  }
 }
 
 /* 滚动外壳内的锚点贴外壳可视上沿（= 头部下沿），不再为旧的 sticky 头部预留
@@ -541,6 +548,41 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 
 .search-box .search-label {
   white-space: nowrap;
+}
+
+.qa-header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0.3rem 0.72rem;
+  border: 1px solid var(--reader-selection-line);
+  border-radius: var(--reader-radius-sm);
+  background: var(--reader-selected);
+  color: var(--reader-brand);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--reader-ease),
+    background-color 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease);
+}
+
+.qa-header-trigger svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.qa-header-trigger:hover,
+.qa-header-trigger[aria-expanded="true"] {
+  border-color: var(--reader-brand);
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
 }
 
 .sr-only,
@@ -851,6 +893,18 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   background: var(--reader-selected);
 }
 
+.search-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.search-state-action-ai {
+  background: var(--reader-selected);
+  border-color: var(--reader-selection-line);
+}
+
 .search-skeleton {
   display: grid;
   gap: 0.75rem;
@@ -875,11 +929,80 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   }
 }
 
+.search-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.9rem;
+}
+
+.search-results-head-main {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
 .search-results-title {
   font-size: 0.9375rem;
   font-weight: 600;
-  margin: 0 0 0.9rem;
+  margin: 0;
   color: var(--reader-text);
+}
+
+.search-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--reader-border);
+  background: var(--reader-container);
+  color: var(--reader-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.search-mode-hybrid {
+  border-color: var(--reader-selection-line);
+  background: var(--reader-selected);
+  color: var(--reader-brand);
+}
+
+.search-ask-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: var(--reader-radius-sm);
+  border: 1px solid var(--reader-selection-line);
+  background: var(--reader-selected);
+  color: var(--reader-brand);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease),
+    border-color 0.15s var(--reader-ease);
+}
+
+.search-ask-ai-btn:hover {
+  border-color: var(--reader-brand);
+  background: var(--reader-brand);
+  color: var(--reader-brand-on-solid);
+}
+
+.search-hit-heading-path {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: var(--reader-container);
+  color: var(--reader-secondary);
+  font-size: 0.75rem;
 }
 
 .search-hit-list {
@@ -2209,6 +2332,14 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   }
 
   .search-box .search-label {
+    display: none;
+  }
+
+  .qa-header-trigger {
+    padding: 0.3rem 0.48rem;
+  }
+
+  .qa-header-trigger .qa-trigger-label {
     display: none;
   }
 

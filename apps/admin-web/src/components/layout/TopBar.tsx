@@ -11,6 +11,7 @@ interface TopBarProps {
   pageTitle?: string;
   onNavigateToHub: () => void;
   search?: ReactNode;
+  actions?: ReactNode;
   /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
   onOpenNavDrawer?: () => void;
   onBeforeLogout?: () => boolean;
@@ -24,6 +25,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   pageTitle = "当前页面",
   onNavigateToHub,
   search,
+  actions,
   onOpenNavDrawer,
   onBeforeLogout,
 }) => {
@@ -115,8 +117,9 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {search}
 
-      {/* Right: User Account & Theme Menu */}
-      <div className="flex shrink-0 items-center gap-1">
+      {/* Right: Actions + User Account & Theme Menu */}
+      <div className="flex shrink-0 items-center gap-1.5">
+        {actions}
         <UserMenu user={user} onBeforeLogout={onBeforeLogout} />
       </div>
     </header>

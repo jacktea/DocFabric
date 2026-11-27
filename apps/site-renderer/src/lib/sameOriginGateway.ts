@@ -7,6 +7,8 @@
 import {
   coreApiUrl,
   coreRequest,
+  coreStreamRequest,
+  type CoreStreamResponse,
   type CoreTransportResponse,
 } from "./coreTransport.ts";
 import { withMountPrefix } from "./routes.ts";
@@ -15,6 +17,7 @@ export type ReaderAccessMode = "public" | "restricted";
 
 export const GATEWAY_SEARCH_PATH = "/_gateway/search";
 export const GATEWAY_ANALYTICS_PATH = "/_gateway/analytics";
+export const GATEWAY_AI_ASK_PATH = "/_gateway/ai/ask";
 
 export interface ReaderGatewayContext {
   coreBaseUrl: string;
@@ -35,6 +38,10 @@ export function gatewayAnalyticsEndpoint(mountPrefix: string): string {
   return withMountPrefix(mountPrefix, GATEWAY_ANALYTICS_PATH);
 }
 
+export function gatewayAiAskEndpoint(mountPrefix: string): string {
+  return withMountPrefix(mountPrefix, GATEWAY_AI_ASK_PATH);
+}
+
 /** One `_gateway` analytics suffix; anything else is outside the gateway. */
 export function analyticsGatewaySuffix(innerPath: string): string | null {
   if (innerPath === `${GATEWAY_ANALYTICS_PATH}/page-views`) return "page-views";
@@ -45,6 +52,7 @@ export function analyticsGatewaySuffix(innerPath: string): string | null {
 export function isSameOriginGatewayPath(innerPath: string): boolean {
   return (
     innerPath === GATEWAY_SEARCH_PATH ||
+    innerPath === GATEWAY_AI_ASK_PATH ||
     analyticsGatewaySuffix(innerPath) !== null
   );
 }
@@ -185,5 +193,190 @@ export async function proxyReaderAnalytics(
   return new Response(response.status === 204 ? null : responseBody(response), {
     status: response.status,
     headers: gatewayHeaders(context, headerValue(response, "content-type")),
+  });
+}
+
+function streamHeaderValue(
+  response: CoreStreamResponse,
+  name: string,
+): string | null {
+  const value = response.headers[name];
+  if (Array.isArray(value)) return value.join(", ");
+  return value ?? null;
+}
+
+const MAX_AI_ASK_BODY_BYTES = 64 * 1024;
+
+/** Forward one reader RAG Q&A POST (`/_gateway/ai/ask`) as a streaming SSE
+ * response. Public mode strips credentials; restricted mode forwards Cookie /
+ * Authorization and forces `Cache-Control: no-store, private` + `Vary`.
+ * Preserves 429 `Retry-After` and returns 401/403 problems without leaking
+ * site content. */
+export async function proxyReaderAiAsk(
+  context: ReaderGatewayContext,
+): Promise<Response> {
+  if (context.request.method !== "POST") {
+    const headers = gatewayHeaders(context, "application/problem+json");
+    headers.set("allow", "POST");
+    return new Response(
+      JSON.stringify({
+        type: "urn:docfabric:problem:method-not-allowed",
+        title: "Method not allowed",
+        status: 405,
+        code: "METHOD_NOT_ALLOWED",
+      }),
+      { status: 405, headers },
+    );
+  }
+
+  const declaredLength = Number.parseInt(
+    context.request.headers.get("content-length") ?? "0",
+    10,
+  );
+  if (
+    Number.isFinite(declaredLength) &&
+    declaredLength > MAX_AI_ASK_BODY_BYTES
+  ) {
+    return new Response(
+      JSON.stringify({
+        type: "urn:docfabric:problem:invalid",
+        title: "Request body too large",
+        status: 422,
+        code: "VALIDATION_FAILED",
+      }),
+      {
+        status: 422,
+        headers: {
+          "content-type": "application/problem+json",
+          "cache-control":
+            context.accessMode === "restricted"
+              ? "no-store, private"
+              : "no-store",
+          ...(context.accessMode === "restricted"
+            ? { vary: "Cookie, Authorization" }
+            : {}),
+          "x-content-type-options": "nosniff",
+        },
+      },
+    );
+  }
+
+  const bytes = Buffer.from(await context.request.arrayBuffer());
+  if (bytes.length > MAX_AI_ASK_BODY_BYTES) {
+    return new Response(
+      JSON.stringify({
+        type: "urn:docfabric:problem:invalid",
+        title: "Request body too large",
+        status: 422,
+        code: "VALIDATION_FAILED",
+      }),
+      {
+        status: 422,
+        headers: {
+          "content-type": "application/problem+json",
+          "cache-control":
+            context.accessMode === "restricted"
+              ? "no-store, private"
+              : "no-store",
+          ...(context.accessMode === "restricted"
+            ? { vary: "Cookie, Authorization" }
+            : {}),
+          "x-content-type-options": "nosniff",
+        },
+      },
+    );
+  }
+
+  const requestHeaders: Record<string, string> = {
+    accept: "text/event-stream, application/json, application/problem+json",
+    "content-type":
+      context.request.headers.get("content-type") || "application/json",
+    ...forwardedCredentialHeaders(context),
+  };
+  const anonSession = context.request.headers.get(
+    "x-docfabric-anonymous-session",
+  );
+  if (anonSession) {
+    requestHeaders["x-docfabric-anonymous-session"] = anonSession;
+  }
+  const forwardedFor = context.request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    requestHeaders["x-forwarded-for"] = forwardedFor;
+  }
+
+  let response: CoreStreamResponse;
+  try {
+    response = await coreStreamRequest({
+      url: coreApiUrl(
+        context.coreBaseUrl,
+        `/public/sites/${context.siteId}/ai/ask${context.requestUrl.search}`,
+      ),
+      method: "POST",
+      headers: requestHeaders,
+      body: bytes,
+      signal: context.request.signal,
+    });
+  } catch {
+    const unavailable = genericGatewayUnavailable();
+    if (context.accessMode === "restricted") {
+      unavailable.headers.set("cache-control", "no-store, private");
+      unavailable.headers.set("vary", "Cookie, Authorization");
+    }
+    return unavailable;
+  }
+
+  const mediaType =
+    streamHeaderValue(response, "content-type") ??
+    (response.status >= 400
+      ? "application/problem+json"
+      : "text/event-stream; charset=utf-8");
+  const headers = gatewayHeaders(context, mediaType);
+  if (context.accessMode === "restricted") {
+    headers.set("cache-control", "no-store, private");
+    headers.set("vary", "Cookie, Authorization");
+  }
+  if (response.status === 401 || response.status === 403) {
+    let code = response.status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN";
+    if (response.body) {
+      try {
+        const raw = await new Response(response.body).text();
+        const parsed = JSON.parse(raw) as { code?: unknown };
+        if (parsed?.code === "AI_FEATURE_DISABLED") {
+          code = "AI_FEATURE_DISABLED";
+        }
+      } catch {
+        // Ignore upstream body errors; never leak raw upstream details on 401/403.
+      }
+    }
+    headers.set("content-type", "application/problem+json");
+    return new Response(
+      JSON.stringify({
+        type: `urn:docfabric:problem:${code.toLowerCase()}`,
+        title: response.status === 401 ? "Unauthenticated" : "Forbidden",
+        status: response.status,
+        code,
+      }),
+      { status: response.status, headers },
+    );
+  }
+  if (mediaType.toLowerCase().includes("text/event-stream")) {
+    headers.set("x-accel-buffering", "no");
+  }
+  const retryAfter = streamHeaderValue(response, "retry-after");
+  if (retryAfter) {
+    headers.set("retry-after", retryAfter);
+  }
+  for (const rlHeader of [
+    "x-ratelimit-limit",
+    "x-ratelimit-remaining",
+    "x-ratelimit-reset",
+  ]) {
+    const val = streamHeaderValue(response, rlHeader);
+    if (val) headers.set(rlHeader, val);
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    headers,
   });
 }

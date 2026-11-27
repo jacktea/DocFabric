@@ -7121,6 +7121,7 @@ export interface components {
       activePublicationId: components["schemas"]["NullableId"];
       activeBuildId: components["schemas"]["NullableId"];
       canonicalBaseUrl: string;
+      readerQaEnabled?: boolean;
     };
     DefaultRuntimeRequiredProblem: {
       /** @constant */

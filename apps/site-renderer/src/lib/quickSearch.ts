@@ -293,9 +293,20 @@ const HIT_KINDS: Record<string, QuickSearchKind> = {
   api_contract: "api",
 };
 
+const VALID_BLOCK_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+export type ReaderSearchMode = "hybrid" | "keyword_fallback";
+
+export function searchResponseMode(payload: unknown): ReaderSearchMode | null {
+  const mode = (payload as { searchMode?: unknown } | null)?.searchMode;
+  return mode === "hybrid" || mode === "keyword_fallback" ? mode : null;
+}
+
 /**
  * Reader Search hits as palette rows. Unknown kinds and anything but a
  * Site-internal route are dropped; the engine order is kept for `orderQuickItems`.
+ * Hybrid hits carrying `blockId`/`headingPath` route straight to `#blockId` and
+ * surface the section path in the subtitle.
  */
 export function itemsFromSearchResponse(payload: unknown): QuickSearchItem[] {
   const source = payload as { items?: unknown } | null;
@@ -309,11 +320,31 @@ export function itemsFromSearchResponse(payload: unknown): QuickSearchItem[] {
     if (!kind) continue;
     if (typeof record.title !== "string" || !record.title.trim()) continue;
     if (!isSiteInternalRoute(record.route)) continue;
+    let route = record.route;
+    if (
+      typeof record.blockId === "string" &&
+      VALID_BLOCK_ID.test(record.blockId) &&
+      !route.includes("#")
+    ) {
+      route = `${route}#${record.blockId}`;
+    }
+    const headingPath = Array.isArray(record.headingPath)
+      ? record.headingPath.filter(
+          (seg): seg is string => typeof seg === "string" && seg.trim() !== "",
+        )
+      : [];
+    const snippet = snippetOf(record.bodySnippet);
+    const subtitle =
+      headingPath.length > 0 && snippet
+        ? `${headingPath.join(" › ")} · ${snippet}`
+        : headingPath.length > 0
+          ? headingPath.join(" › ")
+          : snippet;
     items.push({
       kind,
       title: record.title.trim(),
-      subtitle: snippetOf(record.bodySnippet),
-      route: record.route,
+      subtitle,
+      route,
       locale: typeof record.locale === "string" ? record.locale : "",
     });
   }
@@ -381,6 +412,8 @@ export interface QuickSearchConfig {
   indexUrl?: string;
   /** The full search page, when it has a search service behind it. */
   searchUrl?: string;
+  /** P9-T009: true only on managed sites where reader_qa_enabled is active. */
+  qaEnabled?: boolean;
 }
 
 /** Destination of one row, kept inside the managed entrypoint prefix. */

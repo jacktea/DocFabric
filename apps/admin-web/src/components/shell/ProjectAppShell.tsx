@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Button, ConsoleIcon } from "@docfabric/ui";
 import type {
   OperatorUser,
   Organization,
@@ -54,6 +55,13 @@ import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { NavigationDrawer } from "../layout/NavigationDrawer.tsx";
 import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
+import { ProjectKnowledgeDrawer } from "../ai/ProjectKnowledgeDrawer.tsx";
+import {
+  aiService as defaultAiService,
+  FixtureAiService,
+  type AiService,
+  type ProjectAiSettings,
+} from "../../services/aiService.ts";
 
 interface ProjectAppShellProps {
   demo: boolean;
@@ -349,6 +357,37 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
+  const knowledgeTriggerRef = useRef<HTMLButtonElement>(null);
+  const [projectAiSettings, setProjectAiSettings] =
+    useState<ProjectAiSettings | null>(null);
+  const projectAiService = React.useMemo<AiService>(
+    () => (demo ? new FixtureAiService() : defaultAiService),
+    [demo],
+  );
+  useEffect(() => {
+    setKnowledgeOpen(false);
+    if (!projectId) {
+      setProjectAiSettings(null);
+      return;
+    }
+    let alive = true;
+    projectAiService
+      .getProjectAiSettings(projectId)
+      .then((res) => {
+        if (alive) setProjectAiSettings(res.value);
+      })
+      .catch(() => {
+        if (alive) setProjectAiSettings(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [projectAiService, projectId]);
+  const knowledgeAssistantEnabled = Boolean(
+    projectAiSettings?.organizationAiEnabled &&
+    projectAiSettings?.knowledgeAssistantEnabled,
+  );
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   useEffect(() => {
     if (activeRoute !== "search") setSearchFocusRequest(0);
@@ -382,6 +421,25 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               demo={demo}
             />
           )
+        }
+        actions={
+          knowledgeAssistantEnabled ? (
+            <Button
+              ref={knowledgeTriggerRef}
+              type="button"
+              variant={knowledgeOpen ? "secondary" : "outline"}
+              size="sm"
+              data-testid="topbar-knowledge-assistant-btn"
+              aria-haspopup="dialog"
+              aria-controls="project-knowledge-drawer"
+              aria-expanded={knowledgeOpen}
+              onClick={() => setKnowledgeOpen((prev) => !prev)}
+              className="gap-1.5"
+            >
+              <ConsoleIcon name="snippet" size={15} />
+              <span className="hidden sm:inline">知识助手</span>
+            </Button>
+          ) : undefined
         }
         onOpenNavDrawer={() => setNavDrawerOpen(true)}
         pageTitle={
@@ -474,6 +532,19 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           onSyncRouteFromHash={onSyncRouteFromHash}
         />
       </div>
+
+      {knowledgeAssistantEnabled && projectId && (
+        <ProjectKnowledgeDrawer
+          open={knowledgeOpen}
+          projectId={projectId}
+          projectName={currentProject.name}
+          defaultLocale={currentProject.defaultLocale || "zh-CN"}
+          demo={demo}
+          aiService={projectAiService}
+          triggerRef={knowledgeTriggerRef}
+          onClose={() => setKnowledgeOpen(false)}
+        />
+      )}
     </div>
   );
 };

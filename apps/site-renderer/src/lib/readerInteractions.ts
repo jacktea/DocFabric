@@ -19,11 +19,34 @@ import {
   quickSearchGatewayUrl,
   quickSearchHref,
   searchQuickIndex,
+  searchResponseMode,
   suggestQuickItems,
   type QuickSearchConfig,
   type QuickSearchFailure,
   type QuickSearchItem,
 } from "./quickSearch.ts";
+import {
+  cookieVisitorValue,
+  ensureVisitorSession,
+  submitFeedback,
+  visitorCookie,
+} from "./readerAnalytics.ts";
+import {
+  READER_QA_MAX_QUERY_CHARS,
+  buildAskHistory,
+  citationHref,
+  citationKindLabel,
+  clearQaSession,
+  describeReaderQaHttpError,
+  loadQaSession,
+  parseReaderQaSseStream,
+  parseRetryAfterSeconds,
+  saveQaSession,
+  trimQaMessages,
+  type ReaderQaCitation,
+  type ReaderQaConfig,
+  type ReaderQaMessage,
+} from "./readerQa.ts";
 
 /** Distance below the sticky header where a heading starts to count. */
 const SCROLLSPY_OFFSET = 24;
@@ -603,6 +626,8 @@ export interface QuickSearchOptions {
   reveal?: (target: HTMLElement) => void;
   /** Re-login path of a restricted Site; tests observe it. */
   reload?: () => void;
+  /** P9-T009: open the reader AI Q&A drawer, optionally seeding the query. */
+  onAskAi?: (query: string) => void;
 }
 
 type PaletteState =
@@ -690,6 +715,8 @@ export function mountQuickSearch(
   const fullLink = doc.querySelector<HTMLAnchorElement>(
     "[data-quick-search-full]",
   );
+  const askAiBtn = doc.querySelector<HTMLButtonElement>("[data-quick-ask-ai]");
+  const modePill = doc.querySelector<HTMLElement>("[data-quick-search-mode]");
   if (!view || !dialog || !input || !list) return;
   const fetchImpl =
     options.fetchImpl ??
@@ -730,6 +757,27 @@ export function mountQuickSearch(
     if (config.searchUrl) fullLink.href = config.searchUrl;
     else fullLink.remove();
   }
+  const syncAskAiLabel = (): void => {
+    if (!askAiBtn) return;
+    if (!config.qaEnabled || !options.onAskAi) {
+      askAiBtn.hidden = true;
+      return;
+    }
+    askAiBtn.hidden = false;
+    const q = query();
+    askAiBtn.textContent = q ? `向 AI 提问：“${q}”` : "向 AI 提问";
+  };
+  const setSearchModeLabel = (mode: "hybrid" | "keyword_fallback" | null) => {
+    if (!modePill) return;
+    if (!mode) {
+      modePill.hidden = true;
+      modePill.textContent = "";
+      return;
+    }
+    modePill.hidden = false;
+    modePill.textContent =
+      mode === "hybrid" ? "混合语义检索" : "关键词回退检索";
+  };
 
   const modal: Modal = { dialog, locked: false, opener: null };
   let items: QuickSearchItem[] = [];
@@ -741,6 +789,8 @@ export function mountQuickSearch(
 
   const query = (): string =>
     input.value.trim().slice(0, QUICK_SEARCH_MAX_QUERY);
+  syncAskAiLabel();
+  setSearchModeLabel(null);
 
   /** The static index is fetched once per page and shared by every search. */
   const loadIndex = (): Promise<QuickSearchItem[] | null> => {
@@ -902,6 +952,8 @@ export function mountQuickSearch(
 
   /** Nothing typed yet: the reading Locale's documents in nav order. */
   const showSuggestions = (): void => {
+    setSearchModeLabel(null);
+    syncAskAiLabel();
     const suggestions = suggestQuickItems(config.suggestions, config.locale);
     if (suggestions.length === 0) {
       renderState("hint");
@@ -913,16 +965,24 @@ export function mountQuickSearch(
   };
 
   /** Dismiss: pending work is cancelled and the focus returns to the opener. */
-  const close = (): void => {
+  const close = (restore = true): void => {
     view.clearTimeout(timer);
     timer = 0;
     sequence += 1;
     controller?.abort();
     controller = null;
     input.setAttribute("aria-expanded", "false");
-    closeModal(doc, modal, true);
+    closeModal(doc, modal, restore);
     syncTriggers();
   };
+
+  const askAi = (): void => {
+    if (!config.qaEnabled || !options.onAskAi) return;
+    const q = query();
+    close(false);
+    options.onAskAi(q);
+  };
+  askAiBtn?.addEventListener("click", askAi);
 
   const submitFullSearch = (): void => {
     const q = query();
@@ -1008,11 +1068,14 @@ export function mountQuickSearch(
         // A denied answer is never turned into rows: it only picks the notice.
         const failure = gatewayFailure(response.status);
         if (failure) {
+          setSearchModeLabel(null);
           renderState(failure, q);
           return;
         }
-        const hits = itemsFromSearchResponse(await response.json());
+        const payload = await response.json();
+        const hits = itemsFromSearchResponse(payload);
         if (runId !== sequence) return;
+        setSearchModeLabel(searchResponseMode(payload));
         items = orderQuickItems(hits, config.locale);
         active = 0;
         renderResults(q, `找到 ${items.length} 条结果`);
@@ -1046,11 +1109,13 @@ export function mountQuickSearch(
 
   // An IME commits a composition as a whole; pinyin keystrokes are not queries.
   input.addEventListener("input", (event) => {
+    syncAskAiLabel();
     if ((event as InputEvent).isComposing) return;
     active = 0;
     schedule();
   });
   input.addEventListener("compositionend", () => {
+    syncAskAiLabel();
     active = 0;
     schedule();
   });
@@ -1111,7 +1176,7 @@ export function mountQuickSearch(
   });
   doc
     .querySelector("[data-quick-search-close]")
-    ?.addEventListener("click", close);
+    ?.addEventListener("click", () => close());
   // A close that bypassed `close()` (for example a `method="dialog"` submit)
   // must still release the page scroll and return the focus.
   dialog.addEventListener("close", () => {
@@ -1147,4 +1212,572 @@ export function mountQuickSearch(
     event.preventDefault();
     open();
   });
+}
+
+// ---------------------------------------------------------------------------
+// P9-T009: Reader Grounded RAG Q&A drawer
+// ---------------------------------------------------------------------------
+
+export interface ReaderQaDrawerOptions {
+  fetchImpl?: typeof fetch;
+  navigate?: (href: string) => void;
+  reveal?: (target: HTMLElement) => void;
+  reload?: () => void;
+  currentRoute?: string;
+}
+
+export interface ReaderQaController {
+  open: (opener?: HTMLElement | null) => void;
+  openWithQuery: (query: string, opener?: HTMLElement | null) => void;
+  close: (restoreFocus?: boolean) => void;
+}
+
+export function mountReaderQaDrawer(
+  doc: Document,
+  config: ReaderQaConfig,
+  options: ReaderQaDrawerOptions = {},
+): ReaderQaController | null {
+  const view = doc.defaultView;
+  const drawer = doc.getElementById("reader-qa-drawer");
+  const backdrop = doc.querySelector<HTMLElement>("[data-qa-backdrop]");
+  const messagesEl = doc.querySelector<HTMLElement>("[data-qa-messages]");
+  const form = doc.querySelector<HTMLFormElement>("[data-qa-form]");
+  const input = doc.querySelector<HTMLTextAreaElement>("[data-qa-input]");
+  const submitBtn = doc.querySelector<HTMLButtonElement>("[data-qa-submit]");
+  const stopBtn = doc.querySelector<HTMLButtonElement>("[data-qa-stop]");
+  const clearBtn = doc.querySelector<HTMLButtonElement>("[data-qa-clear]");
+  const closeBtn = doc.querySelector<HTMLButtonElement>("[data-qa-close]");
+  const statusEl = doc.querySelector<HTMLElement>("[data-qa-status]");
+  if (!view || !drawer || !messagesEl || !form || !input) return null;
+
+  const fetchImpl =
+    options.fetchImpl ??
+    ((req: RequestInfo | URL, init?: RequestInit) => view.fetch(req, init));
+  const navigate =
+    options.navigate ??
+    ((href: string) => {
+      view.location.assign(href);
+    });
+  const reveal =
+    options.reveal ??
+    ((target: HTMLElement) => {
+      target.scrollIntoView?.({ block: "start" });
+    });
+  const reload =
+    options.reload ??
+    (() => {
+      view.location.reload();
+    });
+
+  const sessionStore = (() => {
+    try {
+      return view.sessionStorage;
+    } catch {
+      return null;
+    }
+  })();
+
+  const visitorSession = ensureVisitorSession({
+    cookieValue: cookieVisitorValue(doc.cookie),
+    setCookie: (value) => {
+      doc.cookie = visitorCookie(value, view.location.protocol === "https:");
+    },
+    sessionStore,
+  });
+
+  let messages: ReaderQaMessage[] = loadQaSession(sessionStore, config.scope);
+  let opener: HTMLElement | null = null;
+  let controller: AbortController | null = null;
+  let streamingId: string | null = null;
+
+  const triggers = Array.from(
+    doc.querySelectorAll<HTMLElement>("[data-qa-open]"),
+  );
+
+  const syncOpenState = (isOpen: boolean): void => {
+    doc.documentElement.classList.toggle("reader-qa-open", isOpen);
+    for (const trigger of triggers) {
+      trigger.setAttribute("aria-expanded", String(isOpen));
+    }
+    if (backdrop) {
+      if (isOpen) backdrop.removeAttribute("hidden");
+      else backdrop.setAttribute("hidden", "");
+    }
+    if (isOpen) drawer.removeAttribute("hidden");
+    else drawer.setAttribute("hidden", "");
+  };
+
+  const syncStreamingUi = (): void => {
+    const busy = streamingId !== null;
+    if (submitBtn) submitBtn.disabled = busy;
+    if (stopBtn) stopBtn.hidden = !busy;
+    if (clearBtn) clearBtn.disabled = busy || messages.length === 0;
+  };
+
+  const say = (text: string): void => {
+    if (statusEl) statusEl.textContent = text;
+  };
+
+  const persist = (): void => {
+    messages = trimQaMessages(messages);
+    saveQaSession(sessionStore, config.scope, messages);
+  };
+
+  const renderCitationCard = (citation: ReaderQaCitation): HTMLElement => {
+    const href = citationHref(config.mountPrefix, citation);
+    const card = doc.createElement(href ? "a" : "div");
+    card.className = "reader-qa-citation";
+    card.setAttribute("data-qa-citation", "");
+    if (href && card instanceof view.HTMLAnchorElement) {
+      card.href = href;
+    }
+    const top = doc.createElement("div");
+    top.className = "reader-qa-citation-head";
+    const badge = doc.createElement("span");
+    badge.className = "reader-qa-citation-badge";
+    badge.textContent = `[${citation.index}] ${citationKindLabel(citation.kind)}`;
+    top.appendChild(badge);
+    const title = doc.createElement("span");
+    title.className = "reader-qa-citation-title";
+    title.textContent = citation.title;
+    top.appendChild(title);
+    if (citation.blockId) {
+      const anchor = doc.createElement("span");
+      anchor.className = "reader-qa-citation-anchor";
+      anchor.textContent = `#${citation.blockId}`;
+      top.appendChild(anchor);
+    }
+    card.appendChild(top);
+    if (citation.headingPath.length > 0) {
+      const pathEl = doc.createElement("div");
+      pathEl.className = "reader-qa-citation-path";
+      pathEl.textContent = citation.headingPath.join(" › ");
+      card.appendChild(pathEl);
+    }
+    if (citation.snippet) {
+      const snippet = doc.createElement("p");
+      snippet.className = "reader-qa-citation-snippet";
+      snippet.textContent = citation.snippet;
+      card.appendChild(snippet);
+    }
+    return card;
+  };
+
+  const submitMessageFeedback = async (
+    msgId: string,
+    helpful: boolean,
+  ): Promise<void> => {
+    const msg = messages.find((m) => m.id === msgId);
+    if (!msg) return;
+    const voteRoute =
+      msg.citations?.find((c) => c.route)?.route || options.currentRoute || "/";
+    const tally = await submitFeedback(
+      { analyticsEndpoint: config.feedbackEndpoint },
+      voteRoute,
+      helpful,
+      visitorSession,
+      fetchImpl,
+    );
+    if (tally) {
+      msg.feedback = helpful ? "helpful" : "not_helpful";
+      persist();
+      renderMessages();
+      say("感谢反馈，已记录你的评价");
+    } else {
+      announce(doc, "反馈暂时无法记录，请稍后重试");
+    }
+  };
+
+  const renderMessages = (): void => {
+    const frag = doc.createDocumentFragment();
+    if (messages.length === 0) {
+      const empty = doc.createElement("div");
+      empty.className = "reader-qa-empty";
+      empty.setAttribute("data-qa-empty", "");
+      const heading = doc.createElement("p");
+      heading.className = "reader-qa-empty-title";
+      heading.textContent = "向站点知识库提问";
+      const desc = doc.createElement("p");
+      desc.className = "reader-qa-empty-desc";
+      desc.textContent =
+        "仅基于当前已发布内容作答并附带段落级引用；跨页面跳转会为您保留最近 5 轮对话。";
+      empty.appendChild(heading);
+      empty.appendChild(desc);
+      frag.appendChild(empty);
+      messagesEl.replaceChildren(frag);
+      syncStreamingUi();
+      return;
+    }
+
+    for (const msg of messages) {
+      const item = doc.createElement("article");
+      item.className = `reader-qa-msg reader-qa-msg-${msg.role}`;
+      item.setAttribute("data-qa-msg-role", msg.role);
+      item.setAttribute("data-qa-msg-id", msg.id);
+
+      const roleLabel = doc.createElement("div");
+      roleLabel.className = "reader-qa-msg-label";
+      roleLabel.textContent = msg.role === "user" ? "你的问题" : "AI 回答";
+      item.appendChild(roleLabel);
+
+      if (msg.role === "assistant" && msg.finishReason === "grounded_refusal") {
+        const refusalBadge = doc.createElement("div");
+        refusalBadge.className = "reader-qa-refusal-badge";
+        refusalBadge.setAttribute("data-qa-refusal", "true");
+        refusalBadge.textContent = "未找到足够依据 · 诚实拒答";
+        item.appendChild(refusalBadge);
+      }
+
+      if (msg.error) {
+        const errBox = doc.createElement("div");
+        errBox.className = "reader-qa-error";
+        errBox.setAttribute("role", "alert");
+        errBox.setAttribute(
+          "data-qa-error-status",
+          String(msg.error.status ?? 503),
+        );
+        const errText = doc.createElement("p");
+        errText.textContent = msg.error.message;
+        errBox.appendChild(errText);
+        if (msg.error.status === 401) {
+          const loginBtn = doc.createElement("button");
+          loginBtn.type = "button";
+          loginBtn.className = "reader-qa-action-btn";
+          loginBtn.setAttribute("data-qa-login", "");
+          loginBtn.textContent = "前往登录";
+          loginBtn.addEventListener("click", () => reload());
+          errBox.appendChild(loginBtn);
+        }
+        item.appendChild(errBox);
+      } else {
+        const body = doc.createElement("div");
+        body.className = "reader-qa-msg-body";
+        body.textContent =
+          msg.content || (streamingId === msg.id ? "正在检索并生成回答…" : "");
+        item.appendChild(body);
+      }
+
+      if (
+        msg.role === "assistant" &&
+        msg.citations &&
+        msg.citations.length > 0
+      ) {
+        const citeWrap = doc.createElement("div");
+        citeWrap.className = "reader-qa-citations";
+        citeWrap.setAttribute("data-qa-citations", "");
+        const citeLabel = doc.createElement("div");
+        citeLabel.className = "reader-qa-citations-title";
+        citeLabel.textContent = `参考来源（${msg.citations.length}）`;
+        citeWrap.appendChild(citeLabel);
+        for (const citation of msg.citations) {
+          citeWrap.appendChild(renderCitationCard(citation));
+        }
+        item.appendChild(citeWrap);
+      }
+
+      if (
+        msg.role === "assistant" &&
+        !msg.error &&
+        streamingId !== msg.id &&
+        msg.finishReason &&
+        msg.finishReason !== "grounded_refusal" &&
+        msg.content.trim().length > 0
+      ) {
+        const fbBar = doc.createElement("div");
+        fbBar.className = "reader-qa-feedback";
+        fbBar.setAttribute("role", "group");
+        fbBar.setAttribute("aria-label", "回答是否有帮助");
+        const upBtn = doc.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "reader-qa-fb-btn";
+        upBtn.setAttribute("data-qa-feedback", "helpful");
+        upBtn.setAttribute("aria-pressed", String(msg.feedback === "helpful"));
+        upBtn.textContent = "有帮助";
+        upBtn.addEventListener(
+          "click",
+          () => void submitMessageFeedback(msg.id, true),
+        );
+        const downBtn = doc.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "reader-qa-fb-btn";
+        downBtn.setAttribute("data-qa-feedback", "not_helpful");
+        downBtn.setAttribute(
+          "aria-pressed",
+          String(msg.feedback === "not_helpful"),
+        );
+        downBtn.textContent = "无帮助";
+        downBtn.addEventListener(
+          "click",
+          () => void submitMessageFeedback(msg.id, false),
+        );
+        fbBar.appendChild(upBtn);
+        fbBar.appendChild(downBtn);
+        item.appendChild(fbBar);
+      }
+
+      frag.appendChild(item);
+    }
+
+    messagesEl.replaceChildren(frag);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    syncStreamingUi();
+  };
+
+  const stopGeneration = (markCancelled = true): void => {
+    if (!controller) return;
+    controller.abort();
+    controller = null;
+    if (streamingId) {
+      const target = messages.find((m) => m.id === streamingId);
+      if (target && markCancelled) {
+        target.finishReason = "cancelled";
+        if (!target.content.trim()) {
+          target.content = "已停止生成。";
+        }
+      }
+      streamingId = null;
+      persist();
+      renderMessages();
+      say("已停止生成");
+    }
+  };
+
+  const askQuestion = async (rawQuery: string): Promise<void> => {
+    const queryText = rawQuery.trim().slice(0, READER_QA_MAX_QUERY_CHARS);
+    if (!queryText) return;
+    if (streamingId) stopGeneration(true);
+
+    const history = buildAskHistory(messages);
+    const userMsg: ReaderQaMessage = {
+      id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      role: "user",
+      content: queryText,
+    };
+    const assistantMsg: ReaderQaMessage = {
+      id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      role: "assistant",
+      content: "",
+    };
+    messages = trimQaMessages([...messages, userMsg, assistantMsg]);
+    streamingId = assistantMsg.id;
+    input.value = "";
+    persist();
+    renderMessages();
+    say("正在检索站点内容并生成回答");
+
+    const reqController = new AbortController();
+    controller = reqController;
+
+    try {
+      const response = await fetchImpl(config.askEndpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "content-type": "application/json",
+          accept:
+            "text/event-stream, application/json, application/problem+json",
+          "x-docfabric-anonymous-session": visitorSession,
+        },
+        body: JSON.stringify({
+          query: queryText,
+          history,
+          locale: config.locale || undefined,
+          anonymousSessionId: visitorSession,
+        }),
+        signal: reqController.signal,
+      });
+
+      if (!response.ok) {
+        let code: string | undefined;
+        try {
+          const problem = (await response.json()) as { code?: unknown };
+          if (typeof problem?.code === "string") code = problem.code;
+        } catch {
+          code = undefined;
+        }
+        const retryAfter = parseRetryAfterSeconds(
+          response.headers.get("retry-after"),
+        );
+        assistantMsg.error = describeReaderQaHttpError(
+          response.status,
+          code,
+          retryAfter,
+        );
+        streamingId = null;
+        controller = null;
+        persist();
+        renderMessages();
+        say(assistantMsg.error.message);
+        return;
+      }
+
+      if (!response.body) {
+        assistantMsg.error = describeReaderQaHttpError(503, "AI_UNAVAILABLE");
+        streamingId = null;
+        controller = null;
+        persist();
+        renderMessages();
+        say(assistantMsg.error.message);
+        return;
+      }
+
+      await parseReaderQaSseStream(
+        response.body,
+        {
+          onDelta: (chunk) => {
+            assistantMsg.content += chunk;
+            renderMessages();
+          },
+          onCitations: (citations) => {
+            assistantMsg.citations = citations;
+            renderMessages();
+          },
+          onDone: (finishReason) => {
+            assistantMsg.finishReason = finishReason;
+            streamingId = null;
+            controller = null;
+            persist();
+            renderMessages();
+            say(
+              finishReason === "grounded_refusal"
+                ? "未找到足够依据"
+                : "回答已生成完成",
+            );
+          },
+          onError: (err) => {
+            assistantMsg.error = err;
+            streamingId = null;
+            controller = null;
+            persist();
+            renderMessages();
+            say(err.message);
+          },
+        },
+        reqController.signal,
+      );
+    } catch {
+      if (reqController.signal.aborted) return;
+      assistantMsg.error = describeReaderQaHttpError(503, "AI_UNAVAILABLE");
+      streamingId = null;
+      controller = null;
+      persist();
+      renderMessages();
+      say(assistantMsg.error.message);
+    }
+  };
+
+  const open = (trigger?: HTMLElement | null): void => {
+    opener = trigger ?? focusable(doc.activeElement) ?? triggers[0] ?? null;
+    syncOpenState(true);
+    renderMessages();
+    input.focus(FOCUS_OPTIONS);
+  };
+
+  const openWithQuery = (
+    queryText: string,
+    trigger?: HTMLElement | null,
+  ): void => {
+    open(trigger);
+    const trimmed = queryText.trim();
+    if (trimmed) {
+      input.value = trimmed;
+      void askQuestion(trimmed);
+    }
+  };
+
+  const close = (restore = true): void => {
+    stopGeneration(true);
+    syncOpenState(false);
+    if (restore) {
+      restoreFocus(doc, opener, triggers[0] ?? null);
+    }
+    opener = null;
+  };
+
+  renderMessages();
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void askQuestion(input.value);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void askQuestion(input.value);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      close(true);
+    }
+  });
+  stopBtn?.addEventListener("click", () => stopGeneration(true));
+  clearBtn?.addEventListener("click", () => {
+    stopGeneration(false);
+    messages = [];
+    clearQaSession(sessionStore, config.scope);
+    renderMessages();
+    say("已清空会话");
+    input.focus(FOCUS_OPTIONS);
+  });
+  closeBtn?.addEventListener("click", () => close(true));
+  backdrop?.addEventListener("click", () => close(true));
+
+  messagesEl.addEventListener("click", (event) => {
+    const link = asElement(event.target)?.closest<HTMLAnchorElement>(
+      "a[data-qa-citation]",
+    );
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href) return;
+    const target = new URL(href, view.location.href);
+    const samePage =
+      target.pathname === view.location.pathname &&
+      target.search === view.location.search;
+    if (samePage && target.hash.length > 1) {
+      let targetEl: HTMLElement | null = null;
+      try {
+        targetEl = doc.getElementById(decodeURIComponent(target.hash.slice(1)));
+      } catch {
+        targetEl = null;
+      }
+      if (targetEl) {
+        event.preventDefault();
+        if (view.location.hash !== target.hash) {
+          view.location.hash = target.hash;
+        }
+        reveal(targetEl);
+        if (view.innerWidth <= 1023) {
+          close(false);
+        }
+      }
+    } else {
+      event.preventDefault();
+      navigate(href);
+    }
+  });
+
+  doc.addEventListener("click", (event) => {
+    const trigger = asElement(event.target)?.closest<HTMLElement>(
+      "[data-qa-open]",
+    );
+    if (!trigger) return;
+    event.preventDefault();
+    if (drawer.getAttribute("hidden") === null) {
+      close(true);
+    } else {
+      const prefill = trigger.getAttribute("data-qa-prefill");
+      if (prefill) openWithQuery(prefill, trigger);
+      else open(trigger);
+    }
+  });
+
+  doc.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (drawer.getAttribute("hidden") === null) {
+      event.preventDefault();
+      close(true);
+    }
+  });
+
+  return { open, openWithQuery, close };
 }

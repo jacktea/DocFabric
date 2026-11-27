@@ -40,7 +40,12 @@ import {
   TabsTrigger,
   Textarea,
 } from "@docfabric/ui";
-import type { AiService, ProjectAiSettings } from "../../services/aiService.ts";
+import type {
+  AiService,
+  OrganizationAiSettings,
+  ProjectAiSettings,
+} from "../../services/aiService.ts";
+import { isOrgEmbeddingReady } from "./createKdocAiAssistant.ts";
 import {
   FixtureAssetService,
   type AssetService,
@@ -149,6 +154,7 @@ export interface DocumentAiModalProps {
   blocked?: boolean;
   aiService: AiService;
   projectAiSettings: ProjectAiSettings | null;
+  orgAiSettings?: OrganizationAiSettings | null;
   assetService?: AssetService;
   previewHost?: KdocPreviewHostRef;
   onApply: (
@@ -172,6 +178,7 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
   blocked = false,
   aiService,
   projectAiSettings,
+  orgAiSettings,
   assetService,
   previewHost,
   onApply,
@@ -234,8 +241,12 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     () => hasSpecialReferenceBlocks(currentBlocks),
     [currentBlocks],
   );
+  const embeddingReady =
+    orgAiSettings === undefined ? true : isOrgEmbeddingReady(orgAiSettings);
   const knowledgeAssistantEnabled = Boolean(
-    projectAiSettings?.knowledgeAssistantEnabled,
+    projectAiSettings?.organizationAiEnabled &&
+    projectAiSettings?.knowledgeAssistantEnabled &&
+    embeddingReady,
   );
 
   const previewTiptap = useMemo(
@@ -625,15 +636,28 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
               onCheckedChange={setUseProjectKnowledge}
             />
           </div>
-          {(!knowledgeAssistantEnabled ||
-            (contextMeta !== null &&
-              contextMeta.knowledgeRequested &&
-              !contextMeta.knowledgeAvailable)) && (
+          {knowledgeAssistantEnabled &&
+          !(
+            contextMeta !== null &&
+            contextMeta.knowledgeRequested &&
+            !contextMeta.knowledgeAvailable
+          ) ? (
+            <p
+              data-testid="doc-ai-knowledge-ready"
+              className="text-[11px] leading-snug text-primary"
+            >
+              项目知识库已就绪（按成员 Space 权限召回引用）
+              {citations.length > 0
+                ? ` · 本次已参考 ${citations.length} 条来源`
+                : ""}
+              。
+            </p>
+          ) : (
             <p className="text-[11px] leading-snug text-muted-foreground">
               {contextMeta?.knowledgeRequested &&
               !contextMeta.knowledgeAvailable
-                ? "测试阶段提示：项目知识库检索暂不可用，本次已自动降级为当前文档大纲与全文上下文生成。"
-                : "测试阶段提示：需启用项目知识库检索后生效；未启用时开启本项将优雅降级为当前文档上下文，不阻断写作。"}
+                ? "项目知识库检索暂不可用，本次已自动降级为当前文档大纲与全文上下文生成。"
+                : "需组织 Embedding 就绪且项目开启知识问答后生效；未就绪时将优雅降级为当前文档上下文。"}
             </p>
           )}
         </div>

@@ -124,6 +124,7 @@ function resolutionFor(
     mountPrefix: "/s/public-help",
     servingState: "serving",
     accessMode: "public",
+    readerQaEnabled: false,
     activePublicationId: "pub_1",
     activeBuildId: "bld_1",
     canonicalBaseUrl: "http://localhost:4321/s/public-help",

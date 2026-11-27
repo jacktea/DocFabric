@@ -11535,6 +11535,7 @@ type RuntimeEntrypointResolution struct {
 	Matched             RuntimeEntrypointResolutionMatched    `json:"matched"`
 	MountPrefix         string                                `json:"mountPrefix"`
 	OrganizationId      Id                                    `json:"organizationId"`
+	ReaderQaEnabled     *bool                                 `json:"readerQaEnabled,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`

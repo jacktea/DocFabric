@@ -363,6 +363,19 @@ func (s *projectSession) organizationAiSettings(orgID string, write bool) (*proj
 		"hasEmbedding", parsed.embedding != nil,
 		"hasVision", parsed.vision != nil,
 	)
+	if orgSites, qErr := s.tx.Query(s.ctx, `SELECT id FROM sites WHERE organization_id = $1 AND serving_state = 'serving'`, orgID); qErr == nil {
+		var siteIDs []string
+		for orgSites.Next() {
+			var sid string
+			if orgSites.Scan(&sid) == nil && sid != "" {
+				siteIDs = append(siteIDs, sid)
+			}
+		}
+		orgSites.Close()
+		for _, sid := range siteIDs {
+			s.scheduleSiteInvalidation(sid, "org-ai-settings")
+		}
+	}
 
 	nextRow := orgAISettingsRow{
 		exists:       true,
@@ -1287,6 +1300,7 @@ func (s *projectSession) siteAiSettings(siteID string, write bool) (*projectResp
 		"readerQaEnabled", readerQAEnabled,
 		"rateLimitRpm", rateLimitRPM,
 	)
+	s.scheduleSiteInvalidation(siteID, "site-ai-settings")
 
 	nextRow := siteAISettingsRow{
 		hybridSearchEnabled: hybridEnabled,

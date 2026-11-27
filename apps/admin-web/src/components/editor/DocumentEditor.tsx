@@ -139,6 +139,7 @@ import {
   type AiJob,
   type AiService,
   type AiVariantTranslationBasis,
+  type OrganizationAiSettings,
   type ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { buildKdocAiAssistant } from "./createKdocAiAssistant.ts";
@@ -376,16 +377,30 @@ export function DocumentEditor({
     useState<LocaleSwitchLocate | null>(null);
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
+  const [orgAiSettings, setOrgAiSettings] =
+    useState<OrganizationAiSettings | null>(null);
 
   useEffect(() => {
     let live = true;
     effectiveAiService
       .getProjectAiSettings(projectId)
-      .then((settings) => {
-        if (live) setProjectAiSettings(settings.value);
+      .then(async (settings) => {
+        if (!live) return;
+        setProjectAiSettings(settings.value);
+        try {
+          const orgRes = await effectiveAiService.getOrganizationAiSettings(
+            settings.value.organizationId,
+          );
+          if (live) setOrgAiSettings(orgRes.value);
+        } catch {
+          if (live) setOrgAiSettings(null);
+        }
       })
       .catch(() => {
-        if (live) setProjectAiSettings(null);
+        if (live) {
+          setProjectAiSettings(null);
+          setOrgAiSettings(null);
+        }
       });
     return () => {
       live = false;
@@ -588,6 +603,7 @@ export function DocumentEditor({
             writableSpaces={writableSpaces}
             aiService={effectiveAiService}
             projectAiSettings={projectAiSettings}
+            orgAiSettings={orgAiSettings}
             snippetService={snippetService}
             assetService={assetService}
             teamService={teamService}
@@ -642,6 +658,7 @@ function EditorWorkspace({
   writableSpaces,
   aiService,
   projectAiSettings,
+  orgAiSettings,
   snippetService,
   assetService,
   teamService,
@@ -668,6 +685,7 @@ function EditorWorkspace({
   writableSpaces?: SpaceItem[];
   aiService: AiService;
   projectAiSettings: ProjectAiSettings | null;
+  orgAiSettings?: OrganizationAiSettings | null;
   snippetService: SnippetService;
   assetService: AssetService;
   teamService: TeamService;
@@ -1363,6 +1381,7 @@ function EditorWorkspace({
         locale: d.locale,
         aiService,
         projectAiSettings,
+        orgAiSettings,
         writable: s.writable && !disabled,
         previewMode,
         disabled: s.offline || s.blocked,
@@ -1378,6 +1397,7 @@ function EditorWorkspace({
       d.locale,
       aiService,
       projectAiSettings,
+      orgAiSettings,
       s.writable,
       disabled,
       previewMode,
@@ -4870,6 +4890,7 @@ function EditorWorkspace({
           blocked={s.blocked}
           aiService={aiService}
           projectAiSettings={projectAiSettings}
+          orgAiSettings={orgAiSettings}
           assetService={assetService}
           previewHost={previewHost}
           onApply={(kdocPreview, mode) => {

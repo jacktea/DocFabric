@@ -7,9 +7,19 @@ import type {
   AiAuthoringStreamRequest,
   AiAuthoringTargetType,
   AiService,
+  OrganizationAiSettings,
   ProjectAiSettings,
 } from "../../services/aiService.ts";
 import { LOCALE_PRESETS } from "../common/localeCatalog.ts";
+
+export function isOrgEmbeddingReady(
+  orgAiSettings?: OrganizationAiSettings | null,
+): boolean {
+  if (!orgAiSettings || !orgAiSettings.enabled) return false;
+  return Boolean(
+    orgAiSettings.embedding !== null || orgAiSettings.envEmbeddingConfigured,
+  );
+}
 
 export interface BuildKdocAiAssistantOptions {
   projectId: string;
@@ -18,6 +28,7 @@ export interface BuildKdocAiAssistantOptions {
   locale: string;
   aiService: AiService;
   projectAiSettings: ProjectAiSettings | null;
+  orgAiSettings?: OrganizationAiSettings | null;
   writable: boolean;
   previewMode?: boolean;
   disabled?: boolean;
@@ -27,7 +38,7 @@ export interface BuildKdocAiAssistantOptions {
 /**
  * 为 Document 与 FAQ 编辑器构造统一的受控 KdocEditorAiAssistant。
  * 当组织或项目 authoringEnabled=false、只读角色、归档冻结或预览模式时，
- * 返回 undefined（使编辑器保持零 AI UI 入口）。
+ * 返回 undefined（使编辑器保持零 AI UI 变化）。
  */
 export function buildKdocAiAssistant(
   opts: BuildKdocAiAssistantOptions,
@@ -39,6 +50,7 @@ export function buildKdocAiAssistant(
     locale,
     aiService,
     projectAiSettings,
+    orgAiSettings,
     writable,
     previewMode = false,
     disabled = false,
@@ -53,6 +65,11 @@ export function buildKdocAiAssistant(
     return undefined;
   }
 
+  // 当未显式传入 orgAiSettings 时（向后兼容旧调用），保持按 projectAiSettings 判定，
+  // 若已读取 orgAiSettings，则要求组织 Embedding 已就绪才点亮「参考项目知识库」。
+  const embeddingReady =
+    orgAiSettings === undefined ? true : isOrgEmbeddingReady(orgAiSettings);
+
   return {
     enabled: true,
     disabled,
@@ -60,7 +77,7 @@ export function buildKdocAiAssistant(
     locale,
     targetLocales: LOCALE_PRESETS,
     knowledgeAssistantEnabled: Boolean(
-      projectAiSettings?.knowledgeAssistantEnabled,
+      projectAiSettings?.knowledgeAssistantEnabled && embeddingReady,
     ),
     stream: (
       request: KdocAiAuthoringRequest,

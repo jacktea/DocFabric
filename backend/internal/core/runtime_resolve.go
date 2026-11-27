@@ -119,7 +119,11 @@ func (a *API) resolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRun
 	rows, err := a.db.Query(ctx, `
 		SELECT e.id, e.site_id, s.organization_id, e.scheme, e.host, e.base_path,
 		       s.serving_state, s.current_publication_id, h.build_id,
-		       COALESCE(p.manifest->'site'->'access'->>'mode', s.draft->'access'->>'mode', s.draft->>'accessMode', 'public')
+		       COALESCE(p.manifest->'site'->'access'->>'mode', s.draft->'access'->>'mode', s.draft->>'accessMode', 'public'),
+		       (
+		         COALESCE((SELECT enabled FROM organization_ai_settings WHERE organization_id = s.organization_id), false)
+		         AND COALESCE((SELECT reader_qa_enabled FROM site_ai_settings WHERE site_id = s.id), false)
+		       ) AS reader_qa_enabled
 		FROM site_entrypoints e
 		JOIN sites s ON s.id = e.site_id
 		LEFT JOIN site_activation_heads h ON h.site_id = s.id
@@ -135,7 +139,8 @@ func (a *API) resolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRun
 	for rows.Next() {
 		var entrypointID, siteID, orgID, scheme, rowHost, basePath, servingState, accessMode string
 		var pubID, buildID *string
-		if err := rows.Scan(&entrypointID, &siteID, &orgID, &scheme, &rowHost, &basePath, &servingState, &pubID, &buildID, &accessMode); err != nil {
+		var readerQaEnabled bool
+		if err := rows.Scan(&entrypointID, &siteID, &orgID, &scheme, &rowHost, &basePath, &servingState, &pubID, &buildID, &accessMode, &readerQaEnabled); err != nil {
 			return nil, err
 		}
 		if !matchEntrypointPrefix(basePath, reqPath) {
@@ -161,6 +166,7 @@ func (a *API) resolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRun
 			ActivePublicationId: activePub,
 			ActiveBuildId:       activeBuild,
 			CanonicalBaseUrl:    entrypointURL(scheme, rowHost, basePath),
+			ReaderQaEnabled:     &readerQaEnabled,
 		}
 		return &projectResponse{status: 200, body: out}, nil
 	}

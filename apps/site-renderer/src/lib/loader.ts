@@ -350,6 +350,9 @@ export interface ReaderSource {
   /** P3-T022: served by the managed runtime, so the reader page uses the
    * same-origin `_gateway`/`_auth` endpoints and no Core identity in HTML. */
   managed?: boolean;
+  /** P9-T009: resolved from Core runtime (`organization_ai_settings.enabled &&
+   * site_ai_settings.reader_qa_enabled`), never serialized in static exports. */
+  readerQaEnabled?: boolean;
 }
 
 /** Deployment-supplied managed prefix; it must match the entrypoint registry. */

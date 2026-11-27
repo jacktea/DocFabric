@@ -389,6 +389,19 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
         </Card>
       ) : result ? (
         <div className="space-y-3">
+          {result.searchMode && (
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>当前检索方式</span>
+              <StatusBadge
+                tone={result.searchMode === "hybrid" ? "info" : "neutral"}
+                data-testid="search-mode-badge"
+              >
+                {result.searchMode === "hybrid"
+                  ? "混合语义检索"
+                  : "关键词回退检索"}
+              </StatusBadge>
+            </div>
+          )}
           {result.items.map((hit) => (
             <HitCard
               key={hit.documentKey}
@@ -487,6 +500,23 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
             </Button>
           )}
         </div>
+
+        {hit.headingPath && hit.headingPath.length > 0 && (
+          <div
+            data-testid="search-hit-heading-path"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <span>章节:</span>
+            <span className="rounded bg-muted px-1.5 py-0.5 text-foreground">
+              {hit.headingPath.join(" › ")}
+            </span>
+            {hit.blockId && (
+              <span className="font-mono text-[11px] text-muted-foreground">
+                #{hit.blockId}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Metadata attributes row. API definitions are Project-owned and
             locale-neutral, so they never borrow Space/locale/audience fields. */}
