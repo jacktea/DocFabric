@@ -173,6 +173,24 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AiAskHistoryRole.
+const (
+	AiAskHistoryRoleAssistant AiAskHistoryRole = "assistant"
+	AiAskHistoryRoleUser      AiAskHistoryRole = "user"
+)
+
+// Valid indicates whether the value is a known member of the AiAskHistoryRole enum.
+func (e AiAskHistoryRole) Valid() bool {
+	switch e {
+	case AiAskHistoryRoleAssistant:
+		return true
+	case AiAskHistoryRoleUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiAuthoringAction.
 const (
 	AiAuthoringActionContinue           AiAuthoringAction = "continue"
@@ -5465,6 +5483,24 @@ func (e RuntimeEntrypointResolutionMatched) Valid() bool {
 	}
 }
 
+// Defines values for SearchMode.
+const (
+	Hybrid          SearchMode = "hybrid"
+	KeywordFallback SearchMode = "keyword_fallback"
+)
+
+// Valid indicates whether the value is a known member of the SearchMode enum.
+func (e SearchMode) Valid() bool {
+	switch e {
+	case Hybrid:
+		return true
+	case KeywordFallback:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchUnavailableProblemCode.
 const (
 	SEARCHUNAVAILABLE SearchUnavailableProblemCode = "SEARCH_UNAVAILABLE"
@@ -6812,6 +6848,23 @@ type ActivationConflictProblemTitle string
 
 // ActivationConflictProblemType defines model for ActivationConflictProblem.Type.
 type ActivationConflictProblemType string
+
+// AiAskHistoryRole defines model for AiAskHistoryRole.
+type AiAskHistoryRole string
+
+// AiAskHistoryTurn defines model for AiAskHistoryTurn.
+type AiAskHistoryTurn struct {
+	Content string           `json:"content"`
+	Role    AiAskHistoryRole `json:"role"`
+}
+
+// AiAskRequest defines model for AiAskRequest.
+type AiAskRequest struct {
+	AnonymousSessionId nullable.Nullable[ReaderAnalyticsSession] `json:"anonymousSessionId,omitempty"`
+	History            *[]AiAskHistoryTurn                       `json:"history,omitempty"`
+	Locale             nullable.Nullable[Locale]                 `json:"locale,omitempty"`
+	Query              string                                    `json:"query"`
+}
 
 // AiAuthoringAction defines model for AiAuthoringAction.
 type AiAuthoringAction string
@@ -10755,6 +10808,7 @@ type ProjectSearchHit struct {
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience    *Audience `json:"audience,omitempty"`
+	BlockId     *Id       `json:"blockId,omitempty"`
 	BodySnippet string    `json:"bodySnippet"`
 
 	// DefinitionRevision Exact revision for this Document/Locale, or null when none
@@ -10771,6 +10825,7 @@ type ProjectSearchHit struct {
 	// FaqCategoryNames FAQ-only: human-readable Project category names hydrated by Core.
 	FaqCategoryNames *[]string               `json:"faqCategoryNames,omitempty"`
 	FaqId            *Id                     `json:"faqId,omitempty"`
+	HeadingPath      *[]string               `json:"headingPath,omitempty"`
 	Highlights       ProjectSearchHighlights `json:"highlights"`
 
 	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions).
@@ -10816,7 +10871,10 @@ type ProjectSearchResult struct {
 	Items  []ProjectSearchHit  `json:"items"`
 	Limit  int                 `json:"limit"`
 	Offset int                 `json:"offset"`
-	Total  int                 `json:"total"`
+
+	// SearchMode Search execution mode reported by Project and Site search results (P9-T008).
+	SearchMode *SearchMode `json:"searchMode,omitempty"`
+	Total      int         `json:"total"`
 }
 
 // PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1/V2 for historical snapshots, V3 for new snapshots without productVersion). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
@@ -11511,6 +11569,9 @@ type SaveWorkingCopy struct {
 	Title                    Name                                      `json:"title"`
 }
 
+// SearchMode Search execution mode reported by Project and Site search results (P9-T008).
+type SearchMode string
+
 // SearchUnavailableProblem defines model for SearchUnavailableProblem.
 type SearchUnavailableProblem struct {
 	Code    SearchUnavailableProblemCode   `json:"code"`
@@ -12020,10 +12081,12 @@ type SiteSearchHit struct {
 	ApiDefinitionId *Id    `json:"apiDefinitionId,omitempty"`
 
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
-	Audience    Audience `json:"audience"`
-	BodySnippet string   `json:"bodySnippet"`
-	DocumentId  *Id      `json:"documentId,omitempty"`
-	FaqId       *Id      `json:"faqId,omitempty"`
+	Audience    Audience  `json:"audience"`
+	BlockId     *Id       `json:"blockId,omitempty"`
+	BodySnippet string    `json:"bodySnippet"`
+	DocumentId  *Id       `json:"documentId,omitempty"`
+	FaqId       *Id       `json:"faqId,omitempty"`
+	HeadingPath *[]string `json:"headingPath,omitempty"`
 
 	// Highlights Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering.
 	Highlights SiteSearchHighlights `json:"highlights"`
@@ -12049,7 +12112,10 @@ type SiteSearchResult struct {
 	Items  []SiteSearchHit  `json:"items"`
 	Limit  int              `json:"limit"`
 	Offset int              `json:"offset"`
-	Total  int              `json:"total"`
+
+	// SearchMode Search execution mode reported by Project and Site search results (P9-T008).
+	SearchMode *SearchMode `json:"searchMode,omitempty"`
+	Total      int         `json:"total"`
 }
 
 // SiteSlug defines model for SiteSlug.
@@ -14506,6 +14572,9 @@ type CreateProjectJSONRequestBody = CreateProject
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = UpdateProject
 
+// AskProjectAiJSONRequestBody defines body for AskProjectAi for application/json ContentType.
+type AskProjectAiJSONRequestBody = AiAskRequest
+
 // StreamProjectAiAuthoringJSONRequestBody defines body for StreamProjectAiAuthoring for application/json ContentType.
 type StreamProjectAiAuthoringJSONRequestBody = AiAuthoringStreamRequest
 
@@ -14553,6 +14622,9 @@ type CreateSnippetJSONRequestBody = CreateSnippet
 
 // CreateSpaceJSONRequestBody defines body for CreateSpace for application/json ContentType.
 type CreateSpaceJSONRequestBody = CreateSpace
+
+// AskPublicSiteAiJSONRequestBody defines body for AskPublicSiteAi for application/json ContentType.
+type AskPublicSiteAiJSONRequestBody = AiAskRequest
 
 // SubmitSiteFeedbackJSONRequestBody defines body for SubmitSiteFeedback for application/json ContentType.
 type SubmitSiteFeedbackJSONRequestBody = ReaderAnalyticsFeedback
@@ -21939,6 +22011,9 @@ type ServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectParams)
+	// AskProjectAi Stream grounded Project knowledge Q&A answer as SSE (P9-T008)
+	// (POST /projects/{projectId}/ai/ask)
+	AskProjectAi(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
 	// (POST /projects/{projectId}/ai/authoring/stream)
 	StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -22068,6 +22143,9 @@ type ServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateSpaceParams)
+	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
+	// (POST /public/sites/{siteId}/ai/ask)
+	AskPublicSiteAi(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetSiteFeedback Reader helpful-vote tally of the current active publication (P8-T004)
 	// (GET /public/sites/{siteId}/analytics/feedback)
 	GetSiteFeedback(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteFeedbackParams)
@@ -27266,6 +27344,32 @@ func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// AskProjectAi operation middleware
+func (siw *ServerInterfaceWrapper) AskProjectAi(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskProjectAi(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // StreamProjectAiAuthoring operation middleware
 func (siw *ServerInterfaceWrapper) StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request) {
 
@@ -29778,6 +29882,32 @@ func (siw *ServerInterfaceWrapper) CreateSpace(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateSpace(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskPublicSiteAi operation middleware
+func (siw *ServerInterfaceWrapper) AskPublicSiteAi(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskPublicSiteAi(w, r, siteId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33429,6 +33559,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/ask", wrapper.AskProjectAi)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/authoring/stream", wrapper.StreamProjectAiAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/jobs", wrapper.ListProjectAiJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.GetProjectAiSettings)
@@ -33472,6 +33603,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/space-owner-candidates", wrapper.ListSpaceOwnerCandidates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/ai/ask", wrapper.AskPublicSiteAi)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.GetSiteFeedback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.SubmitSiteFeedback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/page-views", wrapper.RecordSitePageView)
@@ -48548,6 +48680,188 @@ func (response UpdateProject428ApplicationProblemPlusJSONResponse) VisitUpdatePr
 	return err
 }
 
+type AskProjectAiRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *AskProjectAiJSONRequestBody
+}
+
+type AskProjectAiResponseObject interface {
+	VisitAskProjectAiResponse(w http.ResponseWriter) error
+}
+
+type AskProjectAi200ResponseHeaders struct {
+	CacheControl string
+}
+
+type AskProjectAi200TexteventStreamResponse struct {
+	Body          io.Reader
+	Headers       AskProjectAi200ResponseHeaders
+	ContentLength int64
+}
+
+func (response AskProjectAi200TexteventStreamResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type AskProjectAi400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi400ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi401ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi403ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi404ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi422ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi429ApplicationProblemPlusJSONResponse struct {
+	AiTooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi429ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskProjectAi503ApplicationProblemPlusJSONResponse struct {
+	AiUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response AskProjectAi503ApplicationProblemPlusJSONResponse) VisitAskProjectAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type StreamProjectAiAuthoringRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Body      *StreamProjectAiAuthoringJSONRequestBody
@@ -54115,6 +54429,188 @@ func (response CreateSpace422ApplicationProblemPlusJSONResponse) VisitCreateSpac
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAiRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Body   *AskPublicSiteAiJSONRequestBody
+}
+
+type AskPublicSiteAiResponseObject interface {
+	VisitAskPublicSiteAiResponse(w http.ResponseWriter) error
+}
+
+type AskPublicSiteAi200ResponseHeaders struct {
+	CacheControl string
+}
+
+type AskPublicSiteAi200TexteventStreamResponse struct {
+	Body          io.Reader
+	Headers       AskPublicSiteAi200ResponseHeaders
+	ContentLength int64
+}
+
+func (response AskPublicSiteAi200TexteventStreamResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type AskPublicSiteAi400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi400ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi401ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi403ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi404ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi422ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi429ApplicationProblemPlusJSONResponse struct {
+	AiTooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi429ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPublicSiteAi503ApplicationProblemPlusJSONResponse struct {
+	AiUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response AskPublicSiteAi503ApplicationProblemPlusJSONResponse) VisitAskPublicSiteAiResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64573,6 +65069,9 @@ type StrictServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// AskProjectAi Stream grounded Project knowledge Q&A answer as SSE (P9-T008)
+	// (POST /projects/{projectId}/ai/ask)
+	AskProjectAi(ctx context.Context, request AskProjectAiRequestObject) (AskProjectAiResponseObject, error)
 	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
 	// (POST /projects/{projectId}/ai/authoring/stream)
 	StreamProjectAiAuthoring(ctx context.Context, request StreamProjectAiAuthoringRequestObject) (StreamProjectAiAuthoringResponseObject, error)
@@ -64702,6 +65201,9 @@ type StrictServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(ctx context.Context, request CreateSpaceRequestObject) (CreateSpaceResponseObject, error)
+	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
+	// (POST /public/sites/{siteId}/ai/ask)
+	AskPublicSiteAi(ctx context.Context, request AskPublicSiteAiRequestObject) (AskPublicSiteAiResponseObject, error)
 	// GetSiteFeedback Reader helpful-vote tally of the current active publication (P8-T004)
 	// (GET /public/sites/{siteId}/analytics/feedback)
 	GetSiteFeedback(ctx context.Context, request GetSiteFeedbackRequestObject) (GetSiteFeedbackResponseObject, error)
@@ -68190,6 +68692,39 @@ func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, p
 	}
 }
 
+// AskProjectAi operation middleware
+func (sh *strictHandler) AskProjectAi(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request AskProjectAiRequestObject
+
+	request.ProjectId = projectId
+
+	var body AskProjectAiJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AskProjectAi(ctx, request.(AskProjectAiRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskProjectAi")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskProjectAiResponseObject); ok {
+		if err := validResponse.VisitAskProjectAiResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // StreamProjectAiAuthoring operation middleware
 func (sh *strictHandler) StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
 	var request StreamProjectAiAuthoringRequestObject
@@ -69448,6 +69983,39 @@ func (sh *strictHandler) CreateSpace(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSpaceResponseObject); ok {
 		if err := validResponse.VisitCreateSpaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskPublicSiteAi operation middleware
+func (sh *strictHandler) AskPublicSiteAi(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request AskPublicSiteAiRequestObject
+
+	request.SiteId = siteId
+
+	var body AskPublicSiteAiJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AskPublicSiteAi(ctx, request.(AskPublicSiteAiRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskPublicSiteAi")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskPublicSiteAiResponseObject); ok {
+		if err := validResponse.VisitAskPublicSiteAiResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

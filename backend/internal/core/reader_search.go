@@ -10,6 +10,9 @@ package core
 // and a credential without access answers the generic 403, with no titles,
 // snippets, highlights, facets, counts or suggestions in either body. Engine
 // and gate integrity failures are the honest 503 SEARCH_UNAVAILABLE.
+// P9-T008 adds Hybrid Search over docfabric_reader_chunks_v1 (routed to the
+// organization's vec_d<N> embedder) with transparent fallback to BM25
+// (searchMode: "keyword_fallback") when Embedding is unconfigured/unavailable.
 import (
 	"context"
 	"encoding/json"
@@ -171,8 +174,7 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 
 	// The engine filter pins the database's current head; the index's own
 	// publicationId field is never trusted. A failed delete-others task may
-	// leave an old family behind, but it can never match this filter. P5-T005
-	// adds the document/FAQ type and the opaque FAQ category narrowing.
+	// leave an old family behind, but it can never match this filter.
 	filter := fmt.Sprintf("siteId = %q AND publicationId = %q", site, serving.PublicationID)
 	if r.Params.Locale != nil {
 		filter += fmt.Sprintf(" AND locale = %q", string(*r.Params.Locale))
@@ -182,6 +184,14 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	}
 	if r.Params.Category != nil {
 		filter += fmt.Sprintf(" AND faqCategoryKeys = %q", *r.Params.Category)
+	}
+
+	// P9-T008: Attempt hybrid search on docfabric_reader_chunks_v1 when site
+	// hybrid search is enabled and Embedding is configured & healthy.
+	if chunkClient, ok := a.search.(ChunkSearchClient); ok {
+		if resp, handled := a.tryHybridSearchSite(ctx, chunkClient, site, serving, r, filter, q, offset, limit); handled {
+			return resp, nil
+		}
 	}
 
 	result, err := a.search.SearchReader(ctx, search.SearchQueryParams{
@@ -260,8 +270,6 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 			localesMap[k] = v
 		}
 	}
-	// P5-T005: category counts come from the same frozen payloads that fed the
-	// exact publication family, and only opaque keys are exposed.
 	faqCategoriesMap := map[string]int{}
 	if m, ok := result.FacetDistribution["faqCategoryKeys"]; ok {
 		for k, v := range m {
@@ -277,10 +285,227 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 		total = len(items)
 	}
 
-	// Record only the served query, after the response total is fixed. The
-	// reader row binds the database head observed by the query-time gate, not
-	// any index field; the write is best-effort and never changes the response
-	// (ADR-031).
+	a.recordSearchMetric(ctx, search.SearchMetric{
+		Surface:       search.MetricSurfaceReader,
+		SiteID:        site,
+		PublicationID: serving.PublicationID,
+		QueryText:     q,
+		LocaleFilter:  optionalMetricFilter(r.Params.Locale),
+		ResultTotal:   total,
+	})
+
+	modeFallback := coreapi.KeywordFallback
+	return &coreapi.SearchSite200JSONResponse{
+		Headers: coreapi.SearchSite200ResponseHeaders{CacheControl: "no-store"},
+		Body: coreapi.SiteSearchResult{
+			Items:      items,
+			Total:      total,
+			Offset:     offset,
+			Limit:      limit,
+			SearchMode: &modeFallback,
+			Facets: coreapi.SiteSearchFacets{
+				Kinds:         kindsMap,
+				Locales:       localesMap,
+				FaqCategories: &faqCategoriesMap,
+			},
+		},
+	}, nil
+}
+
+func (a *API) tryHybridSearchSite(
+	ctx context.Context,
+	chunkClient ChunkSearchClient,
+	site string,
+	serving *search.ReaderServing,
+	r coreapi.SearchSiteRequestObject,
+	filter, q string,
+	offset, limit int,
+) (coreapi.SearchSiteResponseObject, bool) {
+	var orgID string
+	var orgEnabled, hybridEnabled bool
+	err := a.db.QueryRow(ctx, `
+		SELECT p.organization_id,
+		       COALESCE((SELECT enabled FROM organization_ai_settings WHERE organization_id = p.organization_id), false),
+		       COALESCE((SELECT hybrid_search_enabled FROM site_ai_settings WHERE site_id = $2), false)
+		FROM projects p
+		WHERE p.id = $1`,
+		serving.ProjectID, site,
+	).Scan(&orgID, &orgEnabled, &hybridEnabled)
+	if err != nil || !orgEnabled || !hybridEnabled {
+		return nil, false
+	}
+
+	embCfg, embOK := a.resolveOrgEmbeddingQuery(ctx, a.db, orgID)
+	if !embOK {
+		return nil, false
+	}
+
+	projCopy := serving.ProjectID
+	siteCopy := site
+	var actorCopy *string
+	if principal, ok := publicReaderPrincipalFrom(ctx); ok {
+		uid := principal.UserID
+		actorCopy = &uid
+	}
+	vec, vecOK := a.embedQueryVector(ctx, orgID, &projCopy, &siteCopy, actorCopy, nil, "search_embedding", embCfg, q)
+	if !vecOK {
+		return nil, false
+	}
+
+	fetchLimit := max(200, offset+limit*4)
+	if fetchLimit > 400 {
+		fetchLimit = 400
+	}
+	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
+	chunkRes, err := chunkClient.SearchReaderChunks(ctx, search.HybridChunkQueryParams{
+		Q:                     q,
+		Filter:                chunkFilter,
+		Offset:                0,
+		Limit:                 fetchLimit,
+		Embedder:              embCfg.Embedder,
+		Vector:                vec,
+		SemanticRatio:         0.7,
+		AttributesToHighlight: []string{"title", "bodyText"},
+		AttributesToCrop:      []string{"bodyText"},
+		CropLength:            searchSiteCropLength,
+	})
+	if err != nil {
+		return nil, false
+	}
+
+	modeHybrid := coreapi.Hybrid
+	if len(chunkRes.Hits) == 0 {
+		hasChunks, hcErr := chunkClient.HasReaderChunks(ctx, site, serving.PublicationID, embCfg.ModelKey)
+		if hcErr != nil || !hasChunks {
+			return nil, false
+		}
+		a.recordSearchMetric(ctx, search.SearchMetric{
+			Surface:       search.MetricSurfaceReader,
+			SiteID:        site,
+			PublicationID: serving.PublicationID,
+			QueryText:     q,
+			LocaleFilter:  optionalMetricFilter(r.Params.Locale),
+			ResultTotal:   0,
+		})
+		emptyCats := map[string]int{}
+		return &coreapi.SearchSite200JSONResponse{
+			Headers: coreapi.SearchSite200ResponseHeaders{CacheControl: "no-store"},
+			Body: coreapi.SiteSearchResult{
+				Items:      []coreapi.SiteSearchHit{},
+				Total:      0,
+				Offset:     offset,
+				Limit:      limit,
+				SearchMode: &modeHybrid,
+				Facets: coreapi.SiteSearchFacets{
+					Kinds:         map[string]int{"document": 0, "faq": 0, "api_contract": 0},
+					Locales:       map[string]int{},
+					FaqCategories: &emptyCats,
+				},
+			},
+		}, true
+	}
+
+	type dedupKey struct{ kind, entityID, locale string }
+	seen := make(map[dedupKey]bool, len(chunkRes.Hits))
+	allItems := make([]coreapi.SiteSearchHit, 0, len(chunkRes.Hits))
+	kindsMap := map[string]int{"document": 0, "faq": 0, "api_contract": 0}
+	localesMap := map[string]int{}
+	faqCategoriesMap := map[string]int{}
+
+	for _, hit := range chunkRes.Hits {
+		dk := dedupKey{hit.Kind, hit.EntityID, hit.Locale}
+		if seen[dk] {
+			continue
+		}
+		seen[dk] = true
+
+		highTitle := hit.Title
+		highBody := ""
+		bodySnippet := hit.BodyText
+		if len(bodySnippet) > searchSiteCropLength {
+			bodySnippet = bodySnippet[:searchSiteCropLength] + "..."
+		}
+		if hit.Formatted != nil {
+			if hit.Formatted.Title != "" {
+				highTitle = hit.Formatted.Title
+			}
+			if hit.Formatted.BodyText != "" {
+				highBody = hit.Formatted.BodyText
+				bodySnippet = hit.Formatted.BodyText
+			}
+		}
+
+		var documentID, faqID, apiDefinitionID *coreapi.Id
+		switch hit.Kind {
+		case "document":
+			id := coreapi.Id(hit.EntityID)
+			documentID = &id
+		case "faq":
+			id := coreapi.Id(hit.EntityID)
+			faqID = &id
+		case "api_contract":
+			id := coreapi.Id(hit.EntityID)
+			apiDefinitionID = &id
+		}
+
+		var blockID *coreapi.Id
+		if hit.StartBlockID != nil && *hit.StartBlockID != "" {
+			bid := coreapi.Id(*hit.StartBlockID)
+			blockID = &bid
+		}
+		var headingPath *[]string
+		if len(hit.HeadingPath) > 0 {
+			hp := make([]string, len(hit.HeadingPath))
+			copy(hp, hit.HeadingPath)
+			headingPath = &hp
+		}
+
+		aud := coreapi.Audience("Public")
+		if hit.Audience != nil && *hit.Audience != "" {
+			aud = coreapi.Audience(*hit.Audience)
+		}
+		actualLoc := hit.ActualLocale
+		if actualLoc == "" {
+			actualLoc = hit.Locale
+		}
+
+		kindsMap[hit.Kind]++
+		localesMap[hit.Locale]++
+		for _, ck := range hit.FaqCategoryKeys {
+			if ck != "" {
+				faqCategoriesMap[ck]++
+			}
+		}
+
+		allItems = append(allItems, coreapi.SiteSearchHit{
+			DocumentId:      documentID,
+			FaqId:           faqID,
+			ApiDefinitionId: apiDefinitionID,
+			Revision:        coreapi.RevisionNumber(hit.Revision),
+			Kind:            coreapi.SiteSearchHitKind(hit.Kind),
+			Locale:          coreapi.Locale(hit.Locale),
+			ActualLocale:    coreapi.Locale(actualLoc),
+			LocaleFallback:  hit.LocaleFallback,
+			Title:           hit.Title,
+			BodySnippet:     bodySnippet,
+			Highlights: coreapi.SiteSearchHighlights{
+				Title:    highTitle,
+				BodyText: highBody,
+			},
+			Route:       coreapi.NavigationRoute(hit.Route),
+			Audience:    aud,
+			BlockId:     blockID,
+			HeadingPath: headingPath,
+		})
+	}
+
+	total := len(allItems)
+	paged := []coreapi.SiteSearchHit{}
+	if offset < total {
+		end := min(offset+limit, total)
+		paged = allItems[offset:end]
+	}
+
 	a.recordSearchMetric(ctx, search.SearchMetric{
 		Surface:       search.MetricSurfaceReader,
 		SiteID:        site,
@@ -293,15 +518,16 @@ func (a *API) SearchSite(ctx context.Context, r coreapi.SearchSiteRequestObject)
 	return &coreapi.SearchSite200JSONResponse{
 		Headers: coreapi.SearchSite200ResponseHeaders{CacheControl: "no-store"},
 		Body: coreapi.SiteSearchResult{
-			Items:  items,
-			Total:  total,
-			Offset: offset,
-			Limit:  limit,
+			Items:      paged,
+			Total:      total,
+			Offset:     offset,
+			Limit:      limit,
+			SearchMode: &modeHybrid,
 			Facets: coreapi.SiteSearchFacets{
 				Kinds:         kindsMap,
 				Locales:       localesMap,
 				FaqCategories: &faqCategoriesMap,
 			},
 		},
-	}, nil
+	}, true
 }

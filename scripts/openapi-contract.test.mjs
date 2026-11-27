@@ -58,18 +58,65 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P9-T001 (0.82.0) additively introduces Phase 9 AI foundation operations and schemas.
   // P9-T003 (0.83.0) adds AI authoring SSE stream and variant translation/apply contracts.
   // P2-T086 (0.84.0) adds content two-stage deletion, trash, preflight, and FAQ variant contracts.
-  assert.equal(report.operations, 225);
-  assert.equal(report.cases, 714);
+  // P9-T008 (0.85.0) adds hybrid search searchMode/anchors, AiAskRequest/AiCitation, and askProjectAi/askPublicSiteAi.
+  assert.equal(report.operations, 227);
+  assert.equal(report.cases, 722);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    196,
+    198,
+  );
+});
+
+test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.85.0");
+  for (const name of [
+    "SearchMode",
+    "AiAskHistoryRole",
+    "AiAskHistoryTurn",
+    "AiAskRequest",
+    "AiCitation",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.deepEqual(api.components.schemas.SearchMode.enum, [
+    "hybrid",
+    "keyword_fallback",
+  ]);
+  for (const searchSchema of ["ProjectSearchResult", "SiteSearchResult"]) {
+    assert.ok(
+      api.components.schemas[searchSchema].properties.searchMode,
+      `${searchSchema} missing searchMode`,
+    );
+  }
+  for (const hitSchema of ["ProjectSearchHit", "SiteSearchHit"]) {
+    assert.ok(
+      api.components.schemas[hitSchema].properties.blockId,
+      `${hitSchema} missing blockId`,
+    );
+    assert.ok(
+      api.components.schemas[hitSchema].properties.headingPath,
+      `${hitSchema} missing headingPath`,
+    );
+  }
+  assert.ok(api.paths["/projects/{projectId}/ai/ask"]?.post);
+  assert.ok(
+    api.paths["/projects/{projectId}/ai/ask"].post.responses["200"]?.content?.[
+      "text/event-stream"
+    ],
+  );
+  assert.ok(api.paths["/public/sites/{siteId}/ai/ask"]?.post);
+  assert.ok(
+    api.paths["/public/sites/{siteId}/ai/ask"].post.responses["200"]?.content?.[
+      "text/event-stream"
+    ],
   );
 });
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -124,7 +171,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -167,7 +214,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -227,7 +274,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -308,7 +355,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -332,7 +379,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.84.0");
+  assert.equal(api.info.version, "0.85.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

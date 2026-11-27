@@ -100,3 +100,55 @@ func TestBuildAuthoringChatRequest_DocumentScopeTargetsWholeDocument(t *testing.
 		t.Fatalf("expected document outline in context, got: %s", usr)
 	}
 }
+
+func TestBuildAuthoringChatRequest_InjectsProjectKnowledgeContext(t *testing.T) {
+	chunks := []ai.AuthoringCitationSnippet{
+		{
+			Kind:        "document",
+			ID:          "doc-auth-01",
+			Title:       "Token Auth Guide",
+			HeadingPath: []string{"API Security", "Bearer Tokens"},
+			BlockID:     "blk-token-9",
+			Snippet:     "Always exchange refresh tokens before expiration.",
+		},
+	}
+
+	// Selection / insert scope
+	selReq := buildAuthoringChatRequest(preparedAuthoringStream{
+		req: parsedAuthoringStreamRequest{
+			targetType:   "document",
+			locale:       "en",
+			action:       "draft",
+			instruction:  "Add token rotation warning",
+			selectedText: "Rotate tokens regularly.",
+		},
+	}, ai.AuthoringContext{
+		TargetTitle:     "Auth Overview",
+		OutlineHeadings: []string{"Overview"},
+		KnowledgeChunks: chunks,
+	})
+	if !strings.Contains(selReq.Messages[1].Content, "<<<PROJECT_KNOWLEDGE>>>") ||
+		!strings.Contains(selReq.Messages[1].Content, "#blk-token-9") ||
+		!strings.Contains(selReq.Messages[1].Content, "Always exchange refresh tokens before expiration.") {
+		t.Fatalf("expected project knowledge block in selection prompt, got: %s", selReq.Messages[1].Content)
+	}
+
+	// Document scope
+	docReq := buildAuthoringChatRequest(preparedAuthoringStream{
+		req: parsedAuthoringStreamRequest{
+			targetType:   "document",
+			locale:       "en",
+			action:       "polish",
+			scope:        "document",
+			selectedText: "# Overview\n\nRotate tokens regularly.",
+		},
+	}, ai.AuthoringContext{
+		TargetTitle:     "Auth Overview",
+		OutlineHeadings: []string{"Overview"},
+		KnowledgeChunks: chunks,
+	})
+	if !strings.Contains(docReq.Messages[1].Content, "<<<PROJECT_KNOWLEDGE>>>") ||
+		!strings.Contains(docReq.Messages[1].Content, "Token Auth Guide | API Security > Bearer Tokens #blk-token-9") {
+		t.Fatalf("expected project knowledge block in document prompt, got: %s", docReq.Messages[1].Content)
+	}
+}

@@ -30,7 +30,7 @@ const (
 
 func (a *API) authoringContextProvider() ai.AuthoringContextProvider {
 	if a.authoringCtx == nil {
-		return ai.DefaultAuthoringContextProvider{}
+		return newCoreAuthoringContextProvider(a)
 	}
 	return a.authoringCtx
 }
@@ -39,10 +39,12 @@ func (a *API) authoringContextProvider() ai.AuthoringContextProvider {
 // (Phase A uses DefaultAuthoringContextProvider; P9-T008 injects RAG context).
 func (a *API) WithAuthoringContextProvider(provider ai.AuthoringContextProvider) *API {
 	if provider == nil {
-		a.authoringCtx = ai.DefaultAuthoringContextProvider{}
+		a.authoringCtx = newCoreAuthoringContextProvider(a)
+		a.authoringCtxCustom = false
 		return a
 	}
 	a.authoringCtx = provider
+	a.authoringCtxCustom = true
 	return a
 }
 
@@ -788,6 +790,7 @@ func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.Auth
 		if len(authCtx.OutlineHeadings) > 0 {
 			fmt.Fprintf(&user, "\nOutline: %s\n", strings.Join(authCtx.OutlineHeadings, " | "))
 		}
+		appendAuthoringKnowledgeContext(&user, authCtx.KnowledgeChunks)
 		return ai.ChatRequest{
 			Messages: []ai.ChatMessage{
 				{Role: "system", Content: sysPrompt},
@@ -854,6 +857,7 @@ func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.Auth
 		}
 		user.WriteString("<<<END_REFERENCE_CONTEXT>>>\n")
 	}
+	appendAuthoringKnowledgeContext(&user, authCtx.KnowledgeChunks)
 	return ai.ChatRequest{
 		Messages: []ai.ChatMessage{
 			{Role: "system", Content: sysPrompt},
@@ -886,4 +890,23 @@ func (a *API) recordAuthoringUsage(prepared preparedAuthoringStream, latencyMs i
 		ErrorCode:        errorCode,
 		CreatedAt:        time.Now().UTC(),
 	})
+}
+
+func appendAuthoringKnowledgeContext(user *strings.Builder, chunks []ai.AuthoringCitationSnippet) {
+	if len(chunks) == 0 {
+		return
+	}
+	user.WriteString("\nProjectKnowledgeContext (read-only authorized project references; use for factual accuracy without copying verbatim structure):\n<<<PROJECT_KNOWLEDGE>>>\n")
+	for idx, c := range chunks {
+		heading := strings.Join(c.HeadingPath, " > ")
+		if heading == "" {
+			heading = "(root)"
+		}
+		anchor := ""
+		if c.BlockID != "" {
+			anchor = " #" + c.BlockID
+		}
+		fmt.Fprintf(user, "[%d] (%s) %s | %s%s\n%s\n\n", idx+1, c.Kind, c.Title, heading, anchor, c.Snippet)
+	}
+	user.WriteString("<<<END_PROJECT_KNOWLEDGE>>>\n")
 }

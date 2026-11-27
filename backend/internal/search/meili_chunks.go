@@ -297,37 +297,67 @@ func (m *Meili) ListReaderChunkSiteKeys(ctx context.Context, siteID string, igno
 
 // HybridChunkQueryParams configures a hybrid semantic+keyword chunk search request.
 type HybridChunkQueryParams struct {
-	Q             string
-	Filter        string
-	Offset        int
-	Limit         int
-	Embedder      string
-	Vector        []float32
-	SemanticRatio float64
+	Q                     string
+	Filter                string
+	Offset                int
+	Limit                 int
+	Embedder              string
+	Vector                []float32
+	SemanticRatio         float64
+	Facets                []string
+	AttributesToHighlight []string
+	AttributesToCrop      []string
+	CropLength            int
+}
+
+// ChunkFormatted holds highlighted or cropped attributes returned by Meilisearch for chunk hits.
+type ChunkFormatted struct {
+	Title    string `json:"title,omitempty"`
+	BodyText string `json:"bodyText,omitempty"`
 }
 
 // HybridChunkHit represents a hit returned from either chunk index.
 type HybridChunkHit struct {
-	ChunkKey          string   `json:"chunkKey"`
-	IndexID           string   `json:"indexId"`
-	Kind              string   `json:"kind"`
-	EntityID          string   `json:"entityId"`
-	Locale            string   `json:"locale"`
-	Title             string   `json:"title"`
-	HeadingPath       []string `json:"headingPath"`
-	BodyText          string   `json:"bodyText"`
-	StartBlockID      *string  `json:"startBlockId"`
-	BlockIDs          []string `json:"blockIds"`
-	ChunkIndex        int      `json:"chunkIndex"`
-	EmbeddingModelKey string   `json:"embeddingModelKey"`
-	RankingScore      float64  `json:"_rankingScore,omitempty"`
+	ChunkKey          string          `json:"chunkKey"`
+	IndexID           string          `json:"indexId"`
+	Kind              string          `json:"kind"`
+	ProjectID         string          `json:"projectId,omitempty"`
+	SpaceID           *string         `json:"spaceId,omitempty"`
+	SiteID            string          `json:"siteId,omitempty"`
+	PublicationID     string          `json:"publicationId,omitempty"`
+	DocumentID        *string         `json:"documentId,omitempty"`
+	FaqID             *string         `json:"faqId,omitempty"`
+	APIDefinitionID   *string         `json:"apiDefinitionId,omitempty"`
+	EntityID          string          `json:"entityId"`
+	Revision          int64           `json:"revision,omitempty"`
+	Locale            string          `json:"locale"`
+	ActualLocale      string          `json:"actualLocale,omitempty"`
+	LocaleFallback    bool            `json:"localeFallback,omitempty"`
+	EditorialState    *string         `json:"editorialState,omitempty"`
+	Audience          *string         `json:"audience,omitempty"`
+	FaqCategoryIDs    []string        `json:"faqCategoryIds,omitempty"`
+	FaqCategoryKeys   []string        `json:"faqCategoryKeys,omitempty"`
+	Lifecycle         *string         `json:"lifecycle,omitempty"`
+	Route             string          `json:"route,omitempty"`
+	Title             string          `json:"title"`
+	HeadingPath       []string        `json:"headingPath"`
+	BodyText          string          `json:"bodyText"`
+	StartBlockID      *string         `json:"startBlockId"`
+	BlockIDs          []string        `json:"blockIds"`
+	ChunkIndex        int             `json:"chunkIndex"`
+	EmbeddingModelKey string          `json:"embeddingModelKey"`
+	UpdatedAt         string          `json:"updatedAt,omitempty"`
+	RankingScore      float64         `json:"_rankingScore,omitempty"`
+	Formatted         *ChunkFormatted `json:"_formatted,omitempty"`
 }
 
 // HybridChunkSearchResult represents Meilisearch hybrid chunk search output.
 type HybridChunkSearchResult struct {
-	Hits               []HybridChunkHit `json:"hits"`
-	Query              string           `json:"query"`
-	EstimatedTotalHits int              `json:"estimatedTotalHits"`
+	Hits               []HybridChunkHit          `json:"hits"`
+	Query              string                    `json:"query"`
+	EstimatedTotalHits int                       `json:"estimatedTotalHits"`
+	TotalHits          int                       `json:"totalHits"`
+	FacetDistribution  map[string]map[string]int `json:"facetDistribution"`
 }
 
 func (m *Meili) searchChunks(ctx context.Context, indexUID string, params HybridChunkQueryParams) (*HybridChunkSearchResult, error) {
@@ -343,6 +373,20 @@ func (m *Meili) searchChunks(ctx context.Context, indexUID string, params Hybrid
 	}
 	if params.Filter != "" {
 		body["filter"] = params.Filter
+	}
+	if len(params.Facets) > 0 {
+		body["facets"] = params.Facets
+	}
+	if len(params.AttributesToHighlight) > 0 {
+		body["attributesToHighlight"] = params.AttributesToHighlight
+		body["highlightPreTag"] = "<mark>"
+		body["highlightPostTag"] = "</mark>"
+	}
+	if len(params.AttributesToCrop) > 0 {
+		body["attributesToCrop"] = params.AttributesToCrop
+		if params.CropLength > 0 {
+			body["cropLength"] = params.CropLength
+		}
 	}
 	if params.Embedder != "" && len(params.Vector) > 0 {
 		ratio := params.SemanticRatio
@@ -370,4 +414,41 @@ func (m *Meili) SearchAdminChunks(ctx context.Context, params HybridChunkQueryPa
 // SearchReaderChunks queries docfabric_reader_chunks_v1.
 func (m *Meili) SearchReaderChunks(ctx context.Context, params HybridChunkQueryParams) (*HybridChunkSearchResult, error) {
 	return m.searchChunks(ctx, ReaderChunkIndexUID, params)
+}
+
+func (m *Meili) hasChunks(ctx context.Context, indexUID, filter string) (bool, error) {
+	res, err := m.searchChunks(ctx, indexUID, HybridChunkQueryParams{
+		Q:      "",
+		Filter: filter,
+		Offset: 0,
+		Limit:  1,
+	})
+	if err != nil {
+		var api *MeiliError
+		if errors.As(err, &api) && api.Code == "index_not_found" {
+			return false, nil
+		}
+		return false, err
+	}
+	return len(res.Hits) > 0 || res.EstimatedTotalHits > 0 || res.TotalHits > 0, nil
+}
+
+// HasAdminChunks reports whether docfabric_admin_chunks_v1 holds at least one chunk
+// for the given project and active embeddingModelKey.
+func (m *Meili) HasAdminChunks(ctx context.Context, projectID, modelKey string) (bool, error) {
+	filter := fmt.Sprintf("projectId = %q", projectID)
+	if modelKey != "" {
+		filter += fmt.Sprintf(" AND embeddingModelKey = %q", modelKey)
+	}
+	return m.hasChunks(ctx, AdminChunkIndexUID, filter)
+}
+
+// HasReaderChunks reports whether docfabric_reader_chunks_v1 holds at least one chunk
+// for the given site, serving publication, and active embeddingModelKey.
+func (m *Meili) HasReaderChunks(ctx context.Context, siteID, publicationID, modelKey string) (bool, error) {
+	filter := fmt.Sprintf("siteId = %q AND publicationId = %q", siteID, publicationID)
+	if modelKey != "" {
+		filter += fmt.Sprintf(" AND embeddingModelKey = %q", modelKey)
+	}
+	return m.hasChunks(ctx, ReaderChunkIndexUID, filter)
 }

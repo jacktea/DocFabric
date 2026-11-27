@@ -47,9 +47,14 @@ export function checkResponseSemantics(operation, status, input) {
   ) => {
     if (!condition) errors.push(message);
   };
-  if (status === 200 && operation === "streamProjectAiAuthoring") {
+  if (
+    status === 200 &&
+    (operation === "streamProjectAiAuthoring" ||
+      operation === "askProjectAi" ||
+      operation === "askPublicSiteAi")
+  ) {
     if (typeof input.body !== "string" || input.body.trim().length === 0) {
-      errors.push("SSE authoring response must be non-empty text/event-stream");
+      errors.push("SSE AI response must be non-empty text/event-stream");
       return errors;
     }
     /** @type {string} */
@@ -59,8 +64,10 @@ export function checkResponseSemantics(operation, status, input) {
       .split("\n\n")
       .map((chunk) => chunk.trim())
       .filter((chunk) => chunk.length > 0 && !chunk.startsWith(":"));
-    fail(rawFrames.length > 0, "SSE authoring stream missing event frames");
+    fail(rawFrames.length > 0, "SSE AI stream missing event frames");
     let lastEvent = "";
+    let citationsCount = 0;
+    let doneFinishReason = "";
     for (const rawFrame of rawFrames) {
       let eventName = "";
       /** @type {string[]} */
@@ -107,6 +114,23 @@ export function checkResponseSemantics(operation, status, input) {
           Array.isArray(payload.citations),
           "SSE citations frame must carry citations array",
         );
+        if (Array.isArray(payload.citations)) {
+          citationsCount += payload.citations.length;
+          for (const cite of payload.citations) {
+            fail(
+              cite &&
+                typeof cite === "object" &&
+                ["document", "faq", "api_contract"].includes(cite.kind) &&
+                typeof cite.id === "string" &&
+                cite.id.length > 0 &&
+                typeof cite.title === "string" &&
+                cite.title.length > 0 &&
+                Array.isArray(cite.headingPath) &&
+                typeof cite.snippet === "string",
+              "SSE citation item missing required fields",
+            );
+          }
+        }
       } else if (eventName === "done") {
         fail(
           ["stop", "grounded_refusal", "cancelled"].includes(
@@ -114,6 +138,7 @@ export function checkResponseSemantics(operation, status, input) {
           ),
           "SSE done invalid finishReason",
         );
+        doneFinishReason = payload.finishReason;
         fail(
           payload.usage &&
             Number.isInteger(payload.usage.promptTokens) &&
@@ -143,6 +168,15 @@ export function checkResponseSemantics(operation, status, input) {
         );
       }
       lastEvent = eventName;
+    }
+    if (
+      (operation === "askProjectAi" || operation === "askPublicSiteAi") &&
+      doneFinishReason === "grounded_refusal"
+    ) {
+      fail(
+        citationsCount === 0,
+        "grounded_refusal must not emit any citations",
+      );
     }
     fail(
       lastEvent === "done" || lastEvent === "error",

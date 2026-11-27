@@ -6600,6 +6600,72 @@ func (s *Server) StreamProjectAiAuthoring(ctx context.Context, request coreapi.S
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) AskProjectAi(ctx context.Context, request coreapi.AskProjectAiRequestObject) (coreapi.AskProjectAiResponseObject, error) {
+	e, err := prepare(ctx, "askProjectAi", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.AskProjectAi200TexteventStreamResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.AskProjectAi400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.AskProjectAi401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.AskProjectAi403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.AskProjectAi404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.AskProjectAi422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.AskProjectAi429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.AskProjectAi503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) AskPublicSiteAi(ctx context.Context, request coreapi.AskPublicSiteAiRequestObject) (coreapi.AskPublicSiteAiResponseObject, error) {
+	e, err := prepare(ctx, "askPublicSiteAi", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.AskPublicSiteAi200TexteventStreamResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.AskPublicSiteAi400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.AskPublicSiteAi401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.AskPublicSiteAi403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.AskPublicSiteAi404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.AskPublicSiteAi422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.AskPublicSiteAi429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.AskPublicSiteAi503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) TranslateDocumentVariant(ctx context.Context, request coreapi.TranslateDocumentVariantRequestObject) (coreapi.TranslateDocumentVariantResponseObject, error) {
 	e, err := prepare(ctx, "translateDocumentVariant", request)
 	if err != nil {

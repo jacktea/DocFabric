@@ -3564,6 +3564,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/ai/ask": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stream grounded Project knowledge Q&A answer as SSE (P9-T008)
+     * @description Requires live Project membership, active Organization AI toggle (`enabled=true`), and Project `knowledgeAssistantEnabled=true` (`403 AI_FEATURE_DISABLED` otherwise). Performs query contextualization over bounded conversation history and retrieves Top-K chunks strictly trimmed by real-time Space and Document permissions (FAQs and API definitions remain visible to Project members). Streams `text/event-stream` frames (`delta`, `citations`, `done`, `error`); emits `finishReason: "grounded_refusal"` with zero citations when supporting evidence is absent or below relevance threshold. Never persists prompt or answer body text in `ai_usage_events`.
+     */
+    post: operations["askProjectAi"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/sites/{siteId}/ai/ask": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stream grounded Site reader Q&A answer as SSE (P9-T008)
+     * @description Reader-facing Grounded RAG SSE endpoint pinned to the exact active Publication resolved from the database on every request (`LoadServingPublication`). Unknown, deactivated, or unactivated Sites return the anonymous 404 body without existence disclosure. Restricted-mode Publications (`manifest.site.access.mode=restricted`) require a valid bearer token or `docfabric_session` cookie and effective Project membership (`401` or generic `403` with zero disclosure). Requires active Organization AI toggle (`enabled=true`) and Site `readerQaEnabled=true` (`403 AI_FEATURE_DISABLED` otherwise). Enforces sliding-window rate limiting configured by `rateLimitRpm` (`429` with `Retry-After`). Streams `text/event-stream` frames (`delta`, `citations`, `done`, `error`) using only the physically isolated reader index for the current active Publication.
+     */
+    post: operations["askPublicSiteAi"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/documents/{documentId}/ai/translate-variant": {
     parameters: {
       query?: never;
@@ -5998,6 +6042,8 @@ export interface components {
       validationState?: "valid" | "warning" | "invalid";
       /** Format: date-time */
       updatedAt: string;
+      blockId?: components["schemas"]["Id"];
+      headingPath?: string[];
     } & (unknown & unknown & unknown & unknown);
     ProjectSearchFacets: {
       kinds: {
@@ -6019,6 +6065,7 @@ export interface components {
       limit: number;
       items: components["schemas"]["ProjectSearchHit"][];
       facets: components["schemas"]["ProjectSearchFacets"];
+      searchMode?: components["schemas"]["SearchMode"];
     };
     /** @description Highlight snippets with <mark> tags; only these two tags are ever engine-inserted and clients must escape everything else before rendering. */
     SiteSearchHighlights: {
@@ -6044,6 +6091,8 @@ export interface components {
       highlights: components["schemas"]["SiteSearchHighlights"];
       route: components["schemas"]["NavigationRoute"];
       audience: components["schemas"]["Audience"];
+      blockId?: components["schemas"]["Id"];
+      headingPath?: string[];
     } & (unknown & unknown & unknown);
     /** @description Facet counts over the exact queried publication family. kinds carries document, faq and api_contract; locales carries the target locales present in the family; faqCategories carries opaque cat- filter keys derived from the Publication-selected FAQ categories inside the same frozen payloads. */
     SiteSearchFacets: {
@@ -6064,6 +6113,7 @@ export interface components {
       limit: number;
       items: components["schemas"]["SiteSearchHit"][];
       facets: components["schemas"]["SiteSearchFacets"];
+      searchMode?: components["schemas"]["SearchMode"];
     };
     /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
     FaqWorkingCopy: {
@@ -7744,6 +7794,35 @@ export interface components {
     EmptyProjectApiDefinitionTrashResult: {
       projectId: components["schemas"]["Id"];
       purgedCount: number;
+    };
+    /**
+     * @description Search execution mode reported by Project and Site search results (P9-T008).
+     * @enum {string}
+     */
+    SearchMode: "hybrid" | "keyword_fallback";
+    /** @enum {string} */
+    AiAskHistoryRole: "user" | "assistant";
+    AiAskHistoryTurn: {
+      role: components["schemas"]["AiAskHistoryRole"];
+      content: string;
+    };
+    AiAskRequest: {
+      query: string;
+      history?: components["schemas"]["AiAskHistoryTurn"][];
+      locale?: components["schemas"]["Locale"] | null;
+      anonymousSessionId?:
+        components["schemas"]["ReaderAnalyticsSession"] | null;
+    };
+    AiCitation: {
+      index: number;
+      /** @enum {string} */
+      kind: "document" | "faq" | "api_contract";
+      id: components["schemas"]["Id"];
+      title: string;
+      headingPath: string[];
+      blockId?: components["schemas"]["Id"] | null;
+      route?: components["schemas"]["NavigationRoute"] | null;
+      snippet: string;
     };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
@@ -16722,6 +16801,74 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["AiTooManyRequests"];
+      503: components["responses"]["AiUnavailable"];
+    };
+  };
+  askProjectAi: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiAskRequest"];
+      };
+    };
+    responses: {
+      /** @description Grounded Server-Sent Events Project Q&A stream */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["AiTooManyRequests"];
+      503: components["responses"]["AiUnavailable"];
+    };
+  };
+  askPublicSiteAi: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiAskRequest"];
+      };
+    };
+    responses: {
+      /** @description Grounded Server-Sent Events Site reader Q&A stream */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
       429: components["responses"]["AiTooManyRequests"];
       503: components["responses"]["AiUnavailable"];

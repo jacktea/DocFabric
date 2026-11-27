@@ -112,7 +112,8 @@ func publicReaderCORS(next http.Handler) http.Handler {
 		}
 		analyticsWrite := r.Method == http.MethodPost &&
 			(strings.HasSuffix(r.URL.Path, "/analytics/page-views") ||
-				strings.HasSuffix(r.URL.Path, "/analytics/feedback"))
+				strings.HasSuffix(r.URL.Path, "/analytics/feedback") ||
+				strings.HasSuffix(r.URL.Path, "/ai/ask"))
 		// The wildcard origin is anonymous-only (P7-T004): a restricted reader
 		// request carries credentials and must not be exposed to any origin.
 		if !credentialed && strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") &&

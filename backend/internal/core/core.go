@@ -39,6 +39,15 @@ type SearchClient interface {
 	SearchReader(ctx context.Context, params search.SearchQueryParams) (*search.ReaderSearchResult, error)
 }
 
+// ChunkSearchClient is an optional extension of SearchClient (implemented by
+// *search.Meili) for physically isolated hybrid vector+keyword chunk queries.
+type ChunkSearchClient interface {
+	SearchAdminChunks(ctx context.Context, params search.HybridChunkQueryParams) (*search.HybridChunkSearchResult, error)
+	SearchReaderChunks(ctx context.Context, params search.HybridChunkQueryParams) (*search.HybridChunkSearchResult, error)
+	HasAdminChunks(ctx context.Context, projectID, modelKey string) (bool, error)
+	HasReaderChunks(ctx context.Context, siteID, publicationID, modelKey string) (bool, error)
+}
+
 // API adapts the generated Core strict server interface to the Knowledge
 // Core module. PostgreSQL owns identity, project and durable protocol state;
 // the object store owns immutable Asset version bytes only.
@@ -66,12 +75,13 @@ type API struct {
 	rendererHTTPClient *http.Client
 	// aiConfig, aiClient, aiUsage, aiLimiter, and authoringCtx provide the
 	// Phase 9 AI foundation and authoring runtime (P9-T002/P9-T003/ADR-059).
-	aiConfig     ai.EnvConfig
-	aiClient     *ai.Client
-	aiUsage      ai.UsageWriter
-	aiLimiter    *ai.SlidingWindowLimiter
-	authoringCtx ai.AuthoringContextProvider
-	aiLogger     *slog.Logger
+	aiConfig           ai.EnvConfig
+	aiClient           *ai.Client
+	aiUsage            ai.UsageWriter
+	aiLimiter          *ai.SlidingWindowLimiter
+	authoringCtx       ai.AuthoringContextProvider
+	authoringCtxCustom bool
+	aiLogger           *slog.Logger
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the
@@ -141,10 +151,9 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 func New(pools ...*pgxpool.Pool) *API {
 	defaultAI := ai.DefaultEnvConfig()
 	api := &API{
-		aiConfig:     defaultAI,
-		aiClient:     ai.NewClient(defaultAI),
-		aiLimiter:    ai.NewSlidingWindowLimiter(),
-		authoringCtx: ai.DefaultAuthoringContextProvider{},
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
 	}
 	if len(pools) > 0 {
 		api.db = pools[0]
@@ -152,6 +161,7 @@ func New(pools ...*pgxpool.Pool) *API {
 		api.events = analytics.NewPostgresWriter(pools[0])
 		api.aiUsage = ai.NewPostgresUsageWriter(pools[0])
 	}
+	api.authoringCtx = newCoreAuthoringContextProvider(api)
 	return api
 }
 
@@ -159,34 +169,36 @@ func New(pools ...*pgxpool.Pool) *API {
 // configured S3-compatible object store.
 func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 	defaultAI := ai.DefaultEnvConfig()
-	return &API{
-		db:           pool,
-		storage:      store,
-		metrics:      search.NewPostgresMetricWriter(pool),
-		events:       analytics.NewPostgresWriter(pool),
-		aiConfig:     defaultAI,
-		aiClient:     ai.NewClient(defaultAI),
-		aiUsage:      ai.NewPostgresUsageWriter(pool),
-		aiLimiter:    ai.NewSlidingWindowLimiter(),
-		authoringCtx: ai.DefaultAuthoringContextProvider{},
+	api := &API{
+		db:        pool,
+		storage:   store,
+		metrics:   search.NewPostgresMetricWriter(pool),
+		events:    analytics.NewPostgresWriter(pool),
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiUsage:   ai.NewPostgresUsageWriter(pool),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
 	}
+	api.authoringCtx = newCoreAuthoringContextProvider(api)
+	return api
 }
 
 // NewWithStorageAndSearch constructs the API with both storage and search engine clients.
 func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient SearchClient) *API {
 	defaultAI := ai.DefaultEnvConfig()
-	return &API{
-		db:           pool,
-		storage:      store,
-		search:       searchClient,
-		metrics:      search.NewPostgresMetricWriter(pool),
-		events:       analytics.NewPostgresWriter(pool),
-		aiConfig:     defaultAI,
-		aiClient:     ai.NewClient(defaultAI),
-		aiUsage:      ai.NewPostgresUsageWriter(pool),
-		aiLimiter:    ai.NewSlidingWindowLimiter(),
-		authoringCtx: ai.DefaultAuthoringContextProvider{},
+	api := &API{
+		db:        pool,
+		storage:   store,
+		search:    searchClient,
+		metrics:   search.NewPostgresMetricWriter(pool),
+		events:    analytics.NewPostgresWriter(pool),
+		aiConfig:  defaultAI,
+		aiClient:  ai.NewClient(defaultAI),
+		aiUsage:   ai.NewPostgresUsageWriter(pool),
+		aiLimiter: ai.NewSlidingWindowLimiter(),
 	}
+	api.authoringCtx = newCoreAuthoringContextProvider(api)
+	return api
 }
 
 // WithAI configures the deployment-level AI fallback, SSRF policy, and HTTP client.

@@ -6,11 +6,194 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/oapi-codegen/nullable"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 )
+
+type adminSearchScope struct {
+	allowedSpaces     []string
+	targetSingleSpace string
+	forbiddenDocIDs   []string
+	provablyEmpty     bool
+	filter            string
+}
+
+func resolveAdminSearchScope(
+	ctx context.Context,
+	tx pgx.Tx,
+	projectID, userID, userRole, targetSingleSpace string,
+	categoryID *coreapi.Id,
+	kind *coreapi.SearchProjectParamsKind,
+	locale, editorialState string,
+) (adminSearchScope, *projectResponse, error) {
+	scope := adminSearchScope{targetSingleSpace: targetSingleSpace}
+
+	if userRole == "administrator" {
+		if targetSingleSpace != "" {
+			var exists bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM spaces WHERE id=$1 AND project_id=$2)`, targetSingleSpace, projectID).Scan(&exists); err != nil {
+				return scope, nil, err
+			}
+			if !exists {
+				return scope, problem("NOT_FOUND"), nil
+			}
+			scope.allowedSpaces = []string{targetSingleSpace}
+		}
+	} else {
+		rows, err := tx.Query(ctx, `SELECT s.id FROM spaces s WHERE s.project_id=$1
+  AND (s.permission_mode = 'inherit'
+    OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2)
+    OR EXISTS(SELECT 1 FROM space_team_role_grants g JOIN team_memberships tm ON tm.team_id=g.team_id
+      WHERE g.space_id=s.id AND tm.user_id=$2))`,
+			projectID, userID)
+		if err != nil {
+			return scope, nil, err
+		}
+		defer rows.Close()
+
+		spaceSet := make(map[string]bool)
+		for rows.Next() {
+			var sid string
+			if err := rows.Scan(&sid); err != nil {
+				return scope, nil, err
+			}
+			spaceSet[sid] = true
+			scope.allowedSpaces = append(scope.allowedSpaces, sid)
+		}
+		if rows.Err() != nil {
+			return scope, nil, rows.Err()
+		}
+
+		if targetSingleSpace != "" {
+			if !spaceSet[targetSingleSpace] {
+				return scope, problem("NOT_FOUND"), nil
+			}
+			scope.allowedSpaces = []string{targetSingleSpace}
+		} else if len(scope.allowedSpaces) == 0 {
+			if kind != nil {
+				switch string(*kind) {
+				case "document", "snippet":
+					scope.provablyEmpty = true
+					return scope, nil, nil
+				case "faq":
+					var hasFaq bool
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)`, projectID).Scan(&hasFaq); err != nil {
+						return scope, nil, err
+					}
+					if !hasFaq {
+						scope.provablyEmpty = true
+						return scope, nil, nil
+					}
+				case "api_contract":
+					var hasApi bool
+					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, projectID).Scan(&hasApi); err != nil {
+						return scope, nil, err
+					}
+					if !hasApi {
+						scope.provablyEmpty = true
+						return scope, nil, nil
+					}
+				}
+			} else {
+				var hasProjectContent bool
+				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)
+  OR EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, projectID).Scan(&hasProjectContent); err != nil {
+					return scope, nil, err
+				}
+				if !hasProjectContent {
+					scope.provablyEmpty = true
+					return scope, nil, nil
+				}
+			}
+		}
+	}
+
+	if userRole != "administrator" {
+		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.deleted_at IS NULL AND d.permission_mode='custom'
+  AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
+			projectID, userID)
+		if err != nil {
+			return scope, nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var docID string
+			if err := rows.Scan(&docID); err != nil {
+				return scope, nil, err
+			}
+			scope.forbiddenDocIDs = append(scope.forbiddenDocIDs, docID)
+		}
+		if rows.Err() != nil {
+			return scope, nil, rows.Err()
+		}
+	}
+
+	baseClause := fmt.Sprintf("projectId = %q", projectID)
+	sharedClauses := []string{baseClause}
+	if locale != "" {
+		sharedClauses = append(sharedClauses, fmt.Sprintf("locale = %q", locale))
+	}
+	if editorialState != "" {
+		sharedClauses = append(sharedClauses, fmt.Sprintf("editorialState = %q", editorialState))
+	}
+
+	faqClause := "kind = \"faq\""
+	if categoryID != nil {
+		faqClause += fmt.Sprintf(" AND faqCategoryIds = %q", string(*categoryID))
+	}
+	apiClause := "kind = \"api_contract\""
+
+	documentClause := "kind = \"document\""
+	visibleDocuments := userRole == "administrator" || len(scope.allowedSpaces) > 0
+	if targetSingleSpace != "" {
+		documentClause += fmt.Sprintf(" AND spaceId = %q", targetSingleSpace)
+	} else if userRole != "administrator" && len(scope.allowedSpaces) > 0 {
+		escaped := make([]string, len(scope.allowedSpaces))
+		for i, id := range scope.allowedSpaces {
+			escaped[i] = fmt.Sprintf("%q", id)
+		}
+		documentClause += fmt.Sprintf(" AND spaceId IN [%s]", strings.Join(escaped, ", "))
+	}
+	if len(scope.forbiddenDocIDs) > 0 {
+		escaped := make([]string, len(scope.forbiddenDocIDs))
+		for i, id := range scope.forbiddenDocIDs {
+			escaped[i] = fmt.Sprintf("%q", id)
+		}
+		documentClause += fmt.Sprintf(" AND documentId NOT IN [%s]", strings.Join(escaped, ", "))
+	}
+
+	var scopeClause string
+	switch {
+	case kind != nil && string(*kind) == "faq":
+		scopeClause = faqClause
+	case kind != nil && string(*kind) == "api_contract":
+		scopeClause = apiClause
+	case kind != nil && string(*kind) == "document":
+		if visibleDocuments {
+			scopeClause = documentClause
+		}
+	case kind != nil:
+		scopeClause = fmt.Sprintf("kind = %q", string(*kind))
+	case targetSingleSpace != "" || categoryID != nil:
+		if categoryID != nil {
+			scopeClause = faqClause
+		} else {
+			scopeClause = documentClause
+		}
+	default:
+		parts := []string{faqClause, apiClause}
+		if visibleDocuments {
+			parts = append(parts, documentClause)
+		}
+		scopeClause = "(" + strings.Join(parts, ") OR (") + ")"
+	}
+	filterClauses := append(sharedClauses, "("+scopeClause+")")
+	scope.filter = strings.Join(filterClauses, " AND ")
+	return scope, nil, nil
+}
 
 func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
 	if a.db == nil {
@@ -121,29 +304,31 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
 
-	s := &projectSession{ctx: ctx, tx: tx, principal: principal.UserID, auth: principal, wire: wire, storage: a.storage}
+	s := &projectSession{ctx: ctx, tx: tx, principal: principal.UserID, auth: principal, wire: wire, storage: a.storage, api: a}
 	p, _, reject, err := s.loadProject(r.ProjectId, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
 
-	// Check caller's project membership role
 	userRole := string(p.Authorization.Role)
 	if userRole == "" {
 		return problem("NOT_FOUND"), nil
 	}
 
-	var allowedSpaces []string
 	var targetSingleSpace string
 	if r.Params.SpaceId != nil {
 		targetSingleSpace = *r.Params.SpaceId
 	}
+	var localeStr string
+	if r.Params.Locale != nil {
+		localeStr = string(*r.Params.Locale)
+	}
+	var editorialStateStr string
+	if r.Params.EditorialState != nil {
+		editorialStateStr = string(*r.Params.EditorialState)
+	}
 
-	// A viewer with no accessible Space can still see Project FAQs, so an
-	// empty document scope is only a provable empty answer when the Project
-	// has no FAQ identity at all (or the caller explicitly asked for a
-	// non-FAQ kind). This is a real authorized zero-result search and enters
-	// the frozen rule-10 denominator (ADR-031).
+	modeKeywordFallback := coreapi.KeywordFallback
 	emptyAuthorizedSearch := func() (*projectResponse, error) {
 		a.recordSearchMetric(ctx, search.SearchMetric{
 			Surface:              search.MetricSurfaceAdmin,
@@ -158,10 +343,11 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return &projectResponse{
 			status: 200,
 			body: coreapi.ProjectSearchResult{
-				Items:  []coreapi.ProjectSearchHit{},
-				Total:  0,
-				Offset: offset,
-				Limit:  limit,
+				Items:      []coreapi.ProjectSearchHit{},
+				Total:      0,
+				Offset:     offset,
+				Limit:      limit,
+				SearchMode: &modeKeywordFallback,
 				Facets: coreapi.ProjectSearchFacets{
 					Kinds:           map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0},
 					EditorialStates: map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0},
@@ -173,111 +359,27 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 
 	// 4. Real-time permission trimming (ADR-030)
-	if userRole == "administrator" {
-		if targetSingleSpace != "" {
-			var exists bool
-			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM spaces WHERE id=$1 AND project_id=$2)`, targetSingleSpace, r.ProjectId).Scan(&exists)
-			if err != nil {
-				return nil, err
-			}
-			if !exists {
-				return problem("NOT_FOUND"), nil
-			}
-			allowedSpaces = []string{targetSingleSpace}
-		}
-	} else {
-		// Non-administrator: resolve accessible spaces
-		rows, err := tx.Query(ctx, `SELECT s.id FROM spaces s WHERE s.project_id=$1
-  AND (s.permission_mode = 'inherit'
-    OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2)
-    OR EXISTS(SELECT 1 FROM space_team_role_grants g JOIN team_memberships tm ON tm.team_id=g.team_id
-      WHERE g.space_id=s.id AND tm.user_id=$2))`,
-			r.ProjectId, principal.UserID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-
-		spaceSet := make(map[string]bool)
-		for rows.Next() {
-			var sid string
-			if err := rows.Scan(&sid); err != nil {
-				return nil, err
-			}
-			spaceSet[sid] = true
-			allowedSpaces = append(allowedSpaces, sid)
-		}
-		if rows.Err() != nil {
-			return nil, rows.Err()
-		}
-
-		if targetSingleSpace != "" {
-			if !spaceSet[targetSingleSpace] {
-				// Zero-leakage: unpermitted or non-existent space returns identical 404
-				return problem("NOT_FOUND"), nil
-			}
-			allowedSpaces = []string{targetSingleSpace}
-		} else if len(allowedSpaces) == 0 {
-			// An explicit non-FAQ kind is only provably empty when it cannot be
-			// visible through another Project-owned family. API definitions are
-			// visible to every current Project member, so their path must reach
-			// the engine whenever the Project has definitions.
-			if r.Params.Kind != nil {
-				switch string(*r.Params.Kind) {
-				case "document", "snippet":
-					return emptyAuthorizedSearch()
-				case "faq":
-					var hasFaq bool
-					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasFaq); err != nil {
-						return nil, err
-					}
-					if !hasFaq {
-						return emptyAuthorizedSearch()
-					}
-				case "api_contract":
-					var hasApi bool
-					if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasApi); err != nil {
-						return nil, err
-					}
-					if !hasApi {
-						return emptyAuthorizedSearch()
-					}
-				}
-			} else {
-				// The all-types path is only provably empty when neither FAQ nor
-				// API identities exist.
-				var hasProjectContent bool
-				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM faqs WHERE project_id=$1 AND deleted_at IS NULL)
-  OR EXISTS(SELECT 1 FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL)`, r.ProjectId).Scan(&hasProjectContent); err != nil {
-					return nil, err
-				}
-				if !hasProjectContent {
-					return emptyAuthorizedSearch()
-				}
-			}
-		}
+	scope, scopeReject, err := resolveAdminSearchScope(ctx, tx, r.ProjectId, principal.UserID, userRole, targetSingleSpace, r.Params.CategoryId, r.Params.Kind, localeStr, editorialStateStr)
+	if err != nil {
+		return nil, err
+	}
+	if scopeReject != nil {
+		return scopeReject, nil
 	}
 
-	// Document-level exceptions: custom permission documents without explicit grant to this user
-	var forbiddenDocIDs []string
-	if userRole != "administrator" {
-		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.deleted_at IS NULL AND d.permission_mode='custom'
-  AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
-			r.ProjectId, principal.UserID)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var docID string
-			if err := rows.Scan(&docID); err != nil {
-				return nil, err
-			}
-			forbiddenDocIDs = append(forbiddenDocIDs, docID)
-		}
-		if rows.Err() != nil {
-			return nil, rows.Err()
-		}
+	var orgRow orgAISettingsRow
+	var projRow projectAISettingsRow
+	var orgErr, projErr error
+	if !scope.provablyEmpty && qStr != "" && (r.Params.Kind == nil || string(*r.Params.Kind) != "snippet") {
+		orgRow, orgErr = s.loadOrgAISettings(p.OrganizationId, false)
+		projRow, projErr = s.loadProjectAISettings(r.ProjectId, p.OrganizationId, false)
+	}
+	// Release read-only transaction (and organizations FOR UPDATE lock from s.organization)
+	// before performing external Meilisearch / Embedding HTTP calls or inserting usage telemetry.
+	_ = tx.Rollback(ctx)
+
+	if scope.provablyEmpty {
+		return emptyAuthorizedSearch()
 	}
 
 	// 5. Verify search engine availability
@@ -285,86 +387,31 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("SEARCH_UNAVAILABLE"), nil
 	}
 
-	// 6. Build Meilisearch filter clauses. Documents and FAQs live in one
-	// isolated admin index but obey different visibility rules: a Document is
-	// scoped by its Space and custom Document exception, while a Project FAQ is
-	// visible to every current Project member and has no Space. The clauses are
-	// therefore combined explicitly instead of relying on one shared space
-	// filter that would silently drop every FAQ.
-	baseClause := fmt.Sprintf("projectId = %q", r.ProjectId)
-	sharedClauses := []string{baseClause}
-	if r.Params.Locale != nil {
-		sharedClauses = append(sharedClauses, fmt.Sprintf("locale = %q", string(*r.Params.Locale)))
-	}
-	if r.Params.EditorialState != nil {
-		sharedClauses = append(sharedClauses, fmt.Sprintf("editorialState = %q", string(*r.Params.EditorialState)))
+	// 6. Attempt Hybrid Search on docfabric_admin_chunks_v1 when enabled and ready.
+	if qStr != "" && (r.Params.Kind == nil || string(*r.Params.Kind) != "snippet") {
+		if chunkClient, ok := a.search.(ChunkSearchClient); ok {
+			if orgErr == nil && projErr == nil && orgRow.enabled && projRow.knowledgeAssistantEnabled {
+				if embCfg, embOK := a.resolveOrgEmbeddingFromRow(orgRow); embOK {
+					projCopy := r.ProjectId
+					actorCopy := principal.UserID
+					if vec, vecOK := a.embedQueryVector(ctx, p.OrganizationId, &projCopy, nil, &actorCopy, nil, "search_embedding", embCfg, qStr); vecOK {
+						hybridResult, handled, hErr := a.tryHybridSearchProject(ctx, a.db, chunkClient, r, p.OrganizationId, scope.filter, qStr, embCfg, vec, offset, limit, targetSingleSpace)
+						if hErr != nil {
+							return nil, hErr
+						}
+						if handled {
+							return hybridResult, nil
+						}
+					}
+				}
+			}
+		}
 	}
 
-	faqClause := "kind = \"faq\""
-	if r.Params.CategoryId != nil {
-		faqClause += fmt.Sprintf(" AND faqCategoryIds = %q", string(*r.Params.CategoryId))
-	}
-	// P6-T007: API definitions carry only Project identity and are visible to
-	// every current Project member, so their clause needs no Space trimming.
-	apiClause := "kind = \"api_contract\""
-
-	documentClause := "kind = \"document\""
-	visibleDocuments := userRole == "administrator" || len(allowedSpaces) > 0
-	if targetSingleSpace != "" {
-		documentClause += fmt.Sprintf(" AND spaceId = %q", targetSingleSpace)
-	} else if userRole != "administrator" && len(allowedSpaces) > 0 {
-		escaped := make([]string, len(allowedSpaces))
-		for i, id := range allowedSpaces {
-			escaped[i] = fmt.Sprintf("%q", id)
-		}
-		documentClause += fmt.Sprintf(" AND spaceId IN [%s]", strings.Join(escaped, ", "))
-	}
-	if len(forbiddenDocIDs) > 0 {
-		escaped := make([]string, len(forbiddenDocIDs))
-		for i, id := range forbiddenDocIDs {
-			escaped[i] = fmt.Sprintf("%q", id)
-		}
-		documentClause += fmt.Sprintf(" AND documentId NOT IN [%s]", strings.Join(escaped, ", "))
-	}
-
-	var scopeClause string
-	switch {
-	case r.Params.Kind != nil && string(*r.Params.Kind) == "faq":
-		scopeClause = faqClause
-	case r.Params.Kind != nil && string(*r.Params.Kind) == "api_contract":
-		scopeClause = apiClause
-	case r.Params.Kind != nil && string(*r.Params.Kind) == "document":
-		if visibleDocuments {
-			scopeClause = documentClause
-		}
-	case r.Params.Kind != nil:
-		// snippet is a contract-visible kind with no delivered content yet; it
-		// answers zero without inventing a projection.
-		scopeClause = fmt.Sprintf("kind = %q", string(*r.Params.Kind))
-	case r.Params.SpaceId != nil || r.Params.CategoryId != nil:
-		// A Space or FAQ category filter is a single-type scope.
-		if r.Params.CategoryId != nil {
-			scopeClause = faqClause
-		} else {
-			scopeClause = documentClause
-		}
-	default:
-		parts := []string{faqClause, apiClause}
-		if visibleDocuments {
-			parts = append(parts, documentClause)
-		}
-		scopeClause = "(" + strings.Join(parts, ") OR (") + ")"
-	}
-	// The scope carries OR branches. Meilisearch binds AND tighter than OR, so
-	// the whole scope must be one parenthesized clause: otherwise the project
-	// scope would apply to the FAQ branch only and a Document branch could
-	// match documents of another Project.
-	filterClauses := append(sharedClauses, "("+scopeClause+")")
-
-	// 7. Query Meilisearch
+	// 7. Fallback / standard BM25 Meilisearch query on docfabric_admin_v1.
 	queryParams := search.SearchQueryParams{
 		Q:                     qStr,
-		Filter:                strings.Join(filterClauses, " AND "),
+		Filter:                scope.filter,
 		Offset:                offset,
 		Limit:                 limit,
 		Facets:                []string{"kind", "editorialState", "locale", "spaceId"},
@@ -379,8 +426,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 
 	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories)
-	// within the active Core transaction after permission-scoped Meilisearch
-	// filtering, then assemble response.
 	spaceNames := map[string]string{}
 	apiNames := map[string]string{}
 	categoryNames := map[string]string{}
@@ -400,38 +445,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			}
 		}
 	}
-	mapKeys := func(m map[string]bool) []string {
-		out := make([]string, 0, len(m))
-		for k := range m {
-			out = append(out, k)
-		}
-		return out
-	}
-	loadPairs := func(query string, ids []string, target map[string]string) error {
-		if len(ids) == 0 {
-			return nil
-		}
-		rows, qErr := tx.Query(ctx, query, r.ProjectId, ids)
-		if qErr != nil {
-			return qErr
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id, label string
-			if qErr = rows.Scan(&id, &label); qErr != nil {
-				return qErr
-			}
-			target[id] = label
-		}
-		return rows.Err()
-	}
-	if err = loadPairs(`SELECT id,name FROM spaces WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(spaceIDSet), spaceNames); err != nil {
-		return nil, err
-	}
-	if err = loadPairs(`SELECT id,name FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL AND id=ANY($2::text[])`, mapKeys(apiIDSet), apiNames); err != nil {
-		return nil, err
-	}
-	if err = loadPairs(`SELECT id,name FROM faq_categories WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(categoryIDSet), categoryNames); err != nil {
+	if err = loadAdminSearchMetadataNames(ctx, a.db, r.ProjectId, spaceIDSet, apiIDSet, categoryIDSet, spaceNames, apiNames, categoryNames); err != nil {
 		return nil, err
 	}
 
@@ -475,14 +489,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			ownerUser = nullable.NewNullNullable[coreapi.NullableId]()
 		}
 
-		var updatedAt time.Time
-		if hit.UpdatedAt != "" {
-			if parsed, e := time.Parse(time.RFC3339Nano, hit.UpdatedAt); e == nil {
-				updatedAt = parsed
-			} else if parsed, e := time.Parse("2006-01-02T15:04:05.000000Z", hit.UpdatedAt); e == nil {
-				updatedAt = parsed
-			}
-		}
+		updatedAt := parseSearchUpdatedAt(hit.UpdatedAt)
 
 		var spaceID, documentID, faqID, apiDefinitionID *coreapi.Id
 		var spaceName, apiDefinitionName nullable.Nullable[string]
@@ -527,8 +534,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 			faqCategoryNames = &names
 		}
 
-		// P6-T007: API hits are locale-neutral and carry revision metadata
-		// instead of the Document/FAQ editorial fields.
 		var locale *coreapi.Locale
 		var editorialState *coreapi.ProjectSearchHitEditorialState
 		var workingCopyVersion *string
@@ -538,9 +543,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		var lifecycle *coreapi.ProjectSearchHitLifecycle
 		var validationState *coreapi.ProjectSearchHitValidationState
 		if hit.Kind == "api_contract" {
-			// API definitions have no Document/FAQ editorial fields; leave the
-			// nullable editorial values unspecified so they are omitted rather
-			// than emitted as nulls.
 			approvedRev = nullable.Nullable[coreapi.NullableRevisionNumber]{}
 			reviewRev = nullable.Nullable[coreapi.NullableRevisionNumber]{}
 			ownerUser = nullable.Nullable[coreapi.NullableId]{}
@@ -650,10 +652,11 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 
 	result := coreapi.ProjectSearchResult{
-		Items:  items,
-		Total:  total,
-		Offset: offset,
-		Limit:  limit,
+		Items:      items,
+		Total:      total,
+		Offset:     offset,
+		Limit:      limit,
+		SearchMode: &modeKeywordFallback,
 		Facets: coreapi.ProjectSearchFacets{
 			Kinds:           kindsMap,
 			EditorialStates: editorialStatesMap,
@@ -662,8 +665,6 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		},
 	}
 
-	// Record only the real answered search, after the response total is fixed.
-	// The write is best-effort and never changes this response (ADR-031).
 	a.recordSearchMetric(ctx, search.SearchMetric{
 		Surface:              search.MetricSurfaceAdmin,
 		ProjectID:            r.ProjectId,
@@ -679,4 +680,540 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		status: 200,
 		body:   result,
 	}, nil
+}
+
+type searchQueryRunner interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func (a *API) tryHybridSearchProject(
+	ctx context.Context,
+	tx searchQueryRunner,
+	chunkClient ChunkSearchClient,
+	r coreapi.SearchProjectRequestObject,
+	orgID, filter, qStr string,
+	embCfg resolvedOrgEmbedding,
+	vec []float32,
+	offset, limit int,
+	targetSingleSpace string,
+) (*projectResponse, bool, error) {
+	_ = orgID
+	fetchLimit := max(200, offset+limit*4)
+	if fetchLimit > 400 {
+		fetchLimit = 400
+	}
+	chunkFilter := filter + fmt.Sprintf(" AND embeddingModelKey = %q", embCfg.ModelKey)
+	chunkRes, err := chunkClient.SearchAdminChunks(ctx, search.HybridChunkQueryParams{
+		Q:                     qStr,
+		Filter:                chunkFilter,
+		Offset:                0,
+		Limit:                 fetchLimit,
+		Embedder:              embCfg.Embedder,
+		Vector:                vec,
+		SemanticRatio:         0.7,
+		AttributesToHighlight: []string{"title", "bodyText"},
+		AttributesToCrop:      []string{"bodyText"},
+		CropLength:            160,
+	})
+	if err != nil {
+		return nil, false, nil
+	}
+	if len(chunkRes.Hits) == 0 {
+		hasChunks, hcErr := chunkClient.HasAdminChunks(ctx, r.ProjectId, embCfg.ModelKey)
+		if hcErr != nil || !hasChunks {
+			return nil, false, nil
+		}
+		modeHybrid := coreapi.Hybrid
+		a.recordSearchMetric(ctx, search.SearchMetric{
+			Surface:              search.MetricSurfaceAdmin,
+			ProjectID:            r.ProjectId,
+			QueryText:            qStr,
+			LocaleFilter:         optionalMetricFilter(r.Params.Locale),
+			KindFilter:           optionalMetricFilter(r.Params.Kind),
+			EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
+			SpaceFilter:          targetSingleSpace,
+			ResultTotal:          0,
+		})
+		return &projectResponse{
+			status: 200,
+			body: coreapi.ProjectSearchResult{
+				Items:      []coreapi.ProjectSearchHit{},
+				Total:      0,
+				Offset:     offset,
+				Limit:      limit,
+				SearchMode: &modeHybrid,
+				Facets: coreapi.ProjectSearchFacets{
+					Kinds:           map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0},
+					EditorialStates: map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0},
+					Locales:         map[string]int{},
+					Spaces:          map[string]int{},
+				},
+			},
+		}, true, nil
+	}
+
+	type dedupKey struct{ kind, entityID, locale string }
+	seen := make(map[dedupKey]bool, len(chunkRes.Hits))
+	dedupHits := make([]search.HybridChunkHit, 0, len(chunkRes.Hits))
+	docIDs := map[string]bool{}
+	faqIDs := map[string]bool{}
+	apiIDSet := map[string]bool{}
+	spaceIDSet := map[string]bool{}
+	categoryIDSet := map[string]bool{}
+
+	for _, h := range chunkRes.Hits {
+		k := dedupKey{h.Kind, h.EntityID, h.Locale}
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		dedupHits = append(dedupHits, h)
+		switch h.Kind {
+		case "document":
+			docIDs[h.EntityID] = true
+			if h.SpaceID != nil && *h.SpaceID != "" {
+				spaceIDSet[*h.SpaceID] = true
+			}
+		case "faq":
+			faqIDs[h.EntityID] = true
+			for _, cid := range h.FaqCategoryIDs {
+				if cid != "" {
+					categoryIDSet[cid] = true
+				}
+			}
+		case "api_contract":
+			apiIDSet[h.EntityID] = true
+		}
+	}
+
+	type docMeta struct {
+		wcVersion   string
+		approvedRev *int64
+		reviewRev   *int64
+		ownerUserID *string
+	}
+	docMetas := map[dedupKey]docMeta{}
+	if len(docIDs) > 0 {
+		ids := mapKeysSet(docIDs)
+		rows, qErr := tx.Query(ctx, `
+			SELECT d.id, v.locale, w.version, v.approved_revision, v.review_revision, d.owner_user_id
+			FROM documents d
+			JOIN document_variants v ON v.document_id = d.id
+			JOIN document_working_copies w ON w.document_id = v.document_id AND w.locale = v.locale
+			WHERE d.project_id = $1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL AND d.id = ANY($2::text[])`,
+			r.ProjectId, ids,
+		)
+		if qErr != nil {
+			return nil, false, qErr
+		}
+		for rows.Next() {
+			var did, loc, wc string
+			var appRev, revRev *int64
+			var owner *string
+			if sErr := rows.Scan(&did, &loc, &wc, &appRev, &revRev, &owner); sErr != nil {
+				rows.Close()
+				return nil, false, sErr
+			}
+			docMetas[dedupKey{"document", did, loc}] = docMeta{wc, appRev, revRev, owner}
+		}
+		if rows.Err() != nil {
+			rows.Close()
+			return nil, false, rows.Err()
+		}
+		rows.Close()
+	}
+
+	type faqMeta struct {
+		wcVersion   string
+		approvedRev *int64
+		reviewRev   *int64
+	}
+	faqMetas := map[dedupKey]faqMeta{}
+	if len(faqIDs) > 0 {
+		ids := mapKeysSet(faqIDs)
+		rows, qErr := tx.Query(ctx, `
+			SELECT f.id, v.locale, w.version, v.approved_revision, v.review_revision
+			FROM faqs f
+			JOIN faq_variants v ON v.faq_id = f.id
+			JOIN faq_working_copies w ON w.faq_id = v.faq_id AND w.locale = v.locale
+			WHERE f.project_id = $1 AND f.deleted_at IS NULL AND v.deleted_at IS NULL AND f.id = ANY($2::text[])`,
+			r.ProjectId, ids,
+		)
+		if qErr != nil {
+			return nil, false, qErr
+		}
+		for rows.Next() {
+			var fid, loc, wc string
+			var appRev, revRev *int64
+			if sErr := rows.Scan(&fid, &loc, &wc, &appRev, &revRev); sErr != nil {
+				rows.Close()
+				return nil, false, sErr
+			}
+			faqMetas[dedupKey{"faq", fid, loc}] = faqMeta{wc, appRev, revRev}
+		}
+		if rows.Err() != nil {
+			rows.Close()
+			return nil, false, rows.Err()
+		}
+		rows.Close()
+	}
+
+	type apiMeta struct {
+		rev             *int64
+		apiVersion      *string
+		openapiVersion  *string
+		validationState *string
+	}
+	apiMetas := map[string]apiMeta{}
+	if len(apiIDSet) > 0 {
+		ids := mapKeysSet(apiIDSet)
+		rows, qErr := tx.Query(ctx, `
+			SELECT d.id, r.revision_no, r.api_version, r.openapi_version, (r.validation->>'state')
+			FROM api_definitions d
+			LEFT JOIN LATERAL (
+				SELECT revision_no, api_version, openapi_version, validation
+				FROM api_definition_revisions
+				WHERE api_definition_id = d.id
+				ORDER BY revision_no DESC
+				LIMIT 1
+			) r ON true
+			WHERE d.project_id = $1 AND d.deleted_at IS NULL AND d.id = ANY($2::text[])`,
+			r.ProjectId, ids,
+		)
+		if qErr != nil {
+			return nil, false, qErr
+		}
+		for rows.Next() {
+			var aid string
+			var m apiMeta
+			if sErr := rows.Scan(&aid, &m.rev, &m.apiVersion, &m.openapiVersion, &m.validationState); sErr != nil {
+				rows.Close()
+				return nil, false, sErr
+			}
+			apiMetas[aid] = m
+		}
+		if rows.Err() != nil {
+			rows.Close()
+			return nil, false, rows.Err()
+		}
+		rows.Close()
+	}
+
+	spaceNames := map[string]string{}
+	apiNames := map[string]string{}
+	categoryNames := map[string]string{}
+	if err := loadAdminSearchMetadataNames(ctx, tx, r.ProjectId, spaceIDSet, apiIDSet, categoryIDSet, spaceNames, apiNames, categoryNames); err != nil {
+		return nil, false, err
+	}
+
+	kindsMap := map[string]int{"api_contract": 0, "document": 0, "faq": 0, "snippet": 0}
+	editorialStatesMap := map[string]int{"draft": 0, "in_review": 0, "approved": 0, "archived": 0}
+	localesMap := map[string]int{}
+	spacesMap := map[string]int{}
+
+	allItems := make([]coreapi.ProjectSearchHit, 0, len(dedupHits))
+	for _, h := range dedupHits {
+		highTitle := h.Title
+		highBody := ""
+		bodySnippet := h.BodyText
+		if len(bodySnippet) > 160 {
+			bodySnippet = bodySnippet[:160] + "..."
+		}
+		if h.Formatted != nil {
+			if h.Formatted.Title != "" {
+				highTitle = h.Formatted.Title
+			}
+			if h.Formatted.BodyText != "" {
+				highBody = h.Formatted.BodyText
+				bodySnippet = h.Formatted.BodyText
+			}
+		}
+
+		var blockID *coreapi.Id
+		if h.StartBlockID != nil && *h.StartBlockID != "" {
+			bid := coreapi.Id(*h.StartBlockID)
+			blockID = &bid
+		}
+		var headingPath *[]string
+		if len(h.HeadingPath) > 0 {
+			hp := make([]string, len(h.HeadingPath))
+			copy(hp, h.HeadingPath)
+			headingPath = &hp
+		}
+
+		updatedAt := parseSearchUpdatedAt(h.UpdatedAt)
+		dk := dedupKey{h.Kind, h.EntityID, h.Locale}
+
+		switch h.Kind {
+		case "document":
+			dm, exists := docMetas[dk]
+			if !exists {
+				continue
+			}
+			var spaceID *coreapi.Id
+			var spaceName nullable.Nullable[string]
+			if h.SpaceID != nil && *h.SpaceID != "" {
+				sid := coreapi.Id(*h.SpaceID)
+				spaceID = &sid
+				if name, ok := spaceNames[*h.SpaceID]; ok && name != "" {
+					spaceName = nullable.NewNullableWithValue(name)
+				}
+				spacesMap[*h.SpaceID]++
+			}
+			docID := coreapi.Id(h.EntityID)
+			loc := coreapi.Locale(h.Locale)
+			localesMap[h.Locale]++
+			var edState *coreapi.ProjectSearchHitEditorialState
+			if h.EditorialState != nil && *h.EditorialState != "" {
+				v := coreapi.ProjectSearchHitEditorialState(*h.EditorialState)
+				edState = &v
+				editorialStatesMap[*h.EditorialState]++
+			}
+			var aud *coreapi.Audience
+			if h.Audience != nil && *h.Audience != "" {
+				v := coreapi.Audience(*h.Audience)
+				aud = &v
+			}
+			appRev := nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if dm.approvedRev != nil {
+				appRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*dm.approvedRev)))
+			}
+			revRev := nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if dm.reviewRev != nil {
+				revRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*dm.reviewRev)))
+			}
+			owner := nullable.NewNullNullable[coreapi.NullableId]()
+			if dm.ownerUserID != nil {
+				owner = nullable.NewNullableWithValue(coreapi.NullableId(*dm.ownerUserID))
+			}
+			wcVer := dm.wcVersion
+			kindsMap["document"]++
+			allItems = append(allItems, coreapi.ProjectSearchHit{
+				DocumentKey:        search.DocumentKeyFormat(r.ProjectId, h.EntityID, h.Locale),
+				IndexId:            search.IndexKeyFormat(r.ProjectId, h.EntityID, h.Locale),
+				Kind:               coreapi.ProjectSearchHitKind("document"),
+				ProjectId:          coreapi.Id(r.ProjectId),
+				SpaceId:            spaceID,
+				SpaceName:          spaceName,
+				DocumentId:         &docID,
+				Locale:             &loc,
+				EditorialState:     edState,
+				WorkingCopyVersion: &wcVer,
+				ApprovedRevision:   appRev,
+				ReviewRevision:     revRev,
+				Audience:           aud,
+				OwnerUserId:        owner,
+				Title:              h.Title,
+				BodySnippet:        bodySnippet,
+				Highlights:         coreapi.ProjectSearchHighlights{Title: highTitle, BodyText: highBody},
+				UpdatedAt:          updatedAt,
+				BlockId:            blockID,
+				HeadingPath:        headingPath,
+			})
+
+		case "faq":
+			fm, exists := faqMetas[dk]
+			if !exists {
+				continue
+			}
+			fid := coreapi.Id(h.EntityID)
+			loc := coreapi.Locale(h.Locale)
+			localesMap[h.Locale]++
+			var edState *coreapi.ProjectSearchHitEditorialState
+			if h.EditorialState != nil && *h.EditorialState != "" {
+				v := coreapi.ProjectSearchHitEditorialState(*h.EditorialState)
+				edState = &v
+				editorialStatesMap[*h.EditorialState]++
+			}
+			var aud *coreapi.Audience
+			if h.Audience != nil && *h.Audience != "" {
+				v := coreapi.Audience(*h.Audience)
+				aud = &v
+			}
+			ids := make([]coreapi.Id, len(h.FaqCategoryIDs))
+			names := make([]string, len(h.FaqCategoryIDs))
+			for i, category := range h.FaqCategoryIDs {
+				ids[i] = coreapi.Id(category)
+				if name, ok := categoryNames[category]; ok && name != "" {
+					names[i] = name
+				} else {
+					names[i] = category
+				}
+			}
+			appRev := nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if fm.approvedRev != nil {
+				appRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*fm.approvedRev)))
+			}
+			revRev := nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if fm.reviewRev != nil {
+				revRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*fm.reviewRev)))
+			}
+			owner := nullable.NewNullNullable[coreapi.NullableId]()
+			wcVer := fm.wcVersion
+			kindsMap["faq"]++
+			allItems = append(allItems, coreapi.ProjectSearchHit{
+				DocumentKey:        search.AdminFaqDocumentKeyFormat(r.ProjectId, h.EntityID, h.Locale),
+				IndexId:            search.AdminFaqIndexKeyFormat(r.ProjectId, h.EntityID, h.Locale),
+				Kind:               coreapi.ProjectSearchHitKind("faq"),
+				ProjectId:          coreapi.Id(r.ProjectId),
+				FaqId:              &fid,
+				FaqCategoryIds:     &ids,
+				FaqCategoryNames:   &names,
+				Locale:             &loc,
+				EditorialState:     edState,
+				WorkingCopyVersion: &wcVer,
+				ApprovedRevision:   appRev,
+				ReviewRevision:     revRev,
+				Audience:           aud,
+				OwnerUserId:        owner,
+				Title:              h.Title,
+				BodySnippet:        bodySnippet,
+				Highlights:         coreapi.ProjectSearchHighlights{Title: highTitle, BodyText: highBody},
+				UpdatedAt:          updatedAt,
+				BlockId:            blockID,
+				HeadingPath:        headingPath,
+			})
+
+		case "api_contract":
+			am, exists := apiMetas[h.EntityID]
+			if !exists {
+				continue
+			}
+			aid := coreapi.Id(h.EntityID)
+			var apiDefName nullable.Nullable[string]
+			if name, ok := apiNames[h.EntityID]; ok && name != "" {
+				apiDefName = nullable.NewNullableWithValue(name)
+			} else if h.Title != "" {
+				apiDefName = nullable.NewNullableWithValue(h.Title)
+			}
+			defRev := nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
+			if am.rev != nil {
+				defRev = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(int(*am.rev)))
+			}
+			var lifecycle *coreapi.ProjectSearchHitLifecycle
+			if h.Lifecycle != nil && *h.Lifecycle != "" {
+				v := coreapi.ProjectSearchHitLifecycle(*h.Lifecycle)
+				lifecycle = &v
+			}
+			var valState *coreapi.ProjectSearchHitValidationState
+			if am.validationState != nil && *am.validationState != "" {
+				v := coreapi.ProjectSearchHitValidationState(*am.validationState)
+				valState = &v
+			}
+			kindsMap["api_contract"]++
+			allItems = append(allItems, coreapi.ProjectSearchHit{
+				DocumentKey:        search.AdminAPIDocumentKeyFormat(r.ProjectId, h.EntityID),
+				IndexId:            search.AdminAPIIndexKeyFormat(r.ProjectId, h.EntityID),
+				Kind:               coreapi.ProjectSearchHitKind("api_contract"),
+				ProjectId:          coreapi.Id(r.ProjectId),
+				ApiDefinitionId:    &aid,
+				ApiDefinitionName:  apiDefName,
+				DefinitionRevision: defRev,
+				ApiVersion:         am.apiVersion,
+				OpenapiVersion:     am.openapiVersion,
+				Lifecycle:          lifecycle,
+				ValidationState:    valState,
+				Title:              h.Title,
+				BodySnippet:        bodySnippet,
+				Highlights:         coreapi.ProjectSearchHighlights{Title: highTitle, BodyText: highBody},
+				UpdatedAt:          updatedAt,
+				BlockId:            blockID,
+				HeadingPath:        headingPath,
+			})
+		}
+	}
+
+	total := len(allItems)
+	paged := []coreapi.ProjectSearchHit{}
+	if offset < total {
+		end := min(offset+limit, total)
+		paged = allItems[offset:end]
+	}
+
+	modeHybrid := coreapi.Hybrid
+	a.recordSearchMetric(ctx, search.SearchMetric{
+		Surface:              search.MetricSurfaceAdmin,
+		ProjectID:            r.ProjectId,
+		QueryText:            qStr,
+		LocaleFilter:         optionalMetricFilter(r.Params.Locale),
+		KindFilter:           optionalMetricFilter(r.Params.Kind),
+		EditorialStateFilter: optionalMetricFilter(r.Params.EditorialState),
+		SpaceFilter:          targetSingleSpace,
+		ResultTotal:          total,
+	})
+
+	return &projectResponse{
+		status: 200,
+		body: coreapi.ProjectSearchResult{
+			Items:      paged,
+			Total:      total,
+			Offset:     offset,
+			Limit:      limit,
+			SearchMode: &modeHybrid,
+			Facets: coreapi.ProjectSearchFacets{
+				Kinds:           kindsMap,
+				EditorialStates: editorialStatesMap,
+				Locales:         localesMap,
+				Spaces:          spacesMap,
+			},
+		},
+	}, true, nil
+}
+
+func mapKeysSet(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
+
+func loadAdminSearchMetadataNames(
+	ctx context.Context,
+	tx searchQueryRunner,
+	projectID string,
+	spaceIDSet, apiIDSet, categoryIDSet map[string]bool,
+	spaceNames, apiNames, categoryNames map[string]string,
+) error {
+	loadPairs := func(query string, ids []string, target map[string]string) error {
+		if len(ids) == 0 {
+			return nil
+		}
+		rows, qErr := tx.Query(ctx, query, projectID, ids)
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id, label string
+			if qErr = rows.Scan(&id, &label); qErr != nil {
+				return qErr
+			}
+			target[id] = label
+		}
+		return rows.Err()
+	}
+	if err := loadPairs(`SELECT id,name FROM spaces WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeysSet(spaceIDSet), spaceNames); err != nil {
+		return err
+	}
+	if err := loadPairs(`SELECT id,name FROM api_definitions WHERE project_id=$1 AND deleted_at IS NULL AND id=ANY($2::text[])`, mapKeysSet(apiIDSet), apiNames); err != nil {
+		return err
+	}
+	if err := loadPairs(`SELECT id,name FROM faq_categories WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeysSet(categoryIDSet), categoryNames); err != nil {
+		return err
+	}
+	return nil
+}
+
+func parseSearchUpdatedAt(raw string) time.Time {
+	if raw == "" {
+		return time.Time{}
+	}
+	if parsed, e := time.Parse(time.RFC3339Nano, raw); e == nil {
+		return parsed
+	}
+	if parsed, e := time.Parse("2006-01-02T15:04:05.000000Z", raw); e == nil {
+		return parsed
+	}
+	return time.Time{}
 }

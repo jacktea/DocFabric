@@ -45,6 +45,10 @@ func publicForbiddenProblem() coreapi.ForbiddenProblem {
 	return coreapi.ForbiddenProblem{Code: "FORBIDDEN", Status: 403, Title: "Action denied", TraceId: newTraceID(), Type: "urn:docfabric:problem:forbidden"}
 }
 
+func isPublicAskPath(path string) bool {
+	return strings.HasSuffix(path, "/ai/ask")
+}
+
 // PublicReaderHandler resolves optional reader credentials before the generated
 // public reader handlers run. It never rejects a request: public-mode Sites
 // keep ignoring invalid credentials, while a restricted-mode publication
@@ -52,11 +56,11 @@ func publicForbiddenProblem() coreapi.ForbiddenProblem {
 // Authorization header fails closed instead of falling back to the cookie.
 func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// P8-T004: the two analytics POSTs are reader-scoped too, so a
-		// restricted Site can authorize them with the same live credential.
-		// Only GET and the two analytics write paths reach the resolver.
-		analyticsWrite := r.Method == http.MethodPost && isAnalyticsPath(r.URL.Path)
-		if a.db == nil || (!analyticsWrite && r.Method != http.MethodGet) || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
+		// P8-T004/P9-T008: reader analytics POSTs and reader RAG ask POSTs are
+		// reader-scoped too, so a restricted Site can authorize them with the
+		// same live credential.
+		readerPost := r.Method == http.MethodPost && (isAnalyticsPath(r.URL.Path) || isPublicAskPath(r.URL.Path))
+		if a.db == nil || (!readerPost && r.Method != http.MethodGet) || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
 			next.ServeHTTP(w, r)
 			return
 		}

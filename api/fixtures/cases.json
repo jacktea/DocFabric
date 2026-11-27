@@ -19395,6 +19395,206 @@
         "body": {}
       },
       "expect": "invalid"
+    },
+    {
+      "id": "searchProject-hybrid-response",
+      "operationId": "searchProject",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "total": 1,
+          "offset": 0,
+          "limit": 20,
+          "searchMode": "hybrid",
+          "items": [
+            {
+              "documentKey": "adm:project-1:doc-1:en",
+              "indexId": "adm-9-project-1-5-doc-1-en",
+              "kind": "document",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "spaceName": "Guides",
+              "documentId": "doc-1",
+              "locale": "en",
+              "editorialState": "approved",
+              "title": "Authentication Tokens",
+              "bodySnippet": "Generate scoped <mark>bearer</mark> tokens for CI integrations.",
+              "highlights": {
+                "title": "Authentication Tokens",
+                "bodyText": "Generate scoped <mark>bearer</mark> tokens for CI integrations."
+              },
+              "workingCopyVersion": "wc-1",
+              "approvedRevision": 1,
+              "reviewRevision": null,
+              "audience": "Public",
+              "ownerUserId": "user-1",
+              "updatedAt": "2026-11-27T07:00:00Z",
+              "blockId": "blk-auth-2",
+              "headingPath": ["Authentication", "Bearer Tokens"]
+            }
+          ],
+          "facets": {
+            "kinds": {
+              "document": 1,
+              "faq": 0,
+              "api_contract": 0,
+              "snippet": 0
+            },
+            "editorialStates": {
+              "draft": 0,
+              "in_review": 0,
+              "approved": 1,
+              "archived": 0
+            },
+            "locales": { "en": 1 },
+            "spaces": { "space-1": 1 }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "searchSite-hybrid-response",
+      "operationId": "searchSite",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "total": 1,
+          "offset": 0,
+          "limit": 20,
+          "searchMode": "hybrid",
+          "items": [
+            {
+              "documentId": "doc-1",
+              "revision": 1,
+              "kind": "document",
+              "locale": "en",
+              "actualLocale": "en",
+              "localeFallback": false,
+              "title": "Authentication Tokens",
+              "bodySnippet": "Generate scoped <mark>bearer</mark> tokens for CI integrations.",
+              "highlights": {
+                "title": "Authentication Tokens",
+                "bodyText": "Generate scoped <mark>bearer</mark> tokens for CI integrations."
+              },
+              "route": "/en/auth",
+              "audience": "Public",
+              "blockId": "blk-auth-2",
+              "headingPath": ["Authentication", "Bearer Tokens"]
+            }
+          ],
+          "facets": {
+            "kinds": { "document": 1, "faq": 0, "api_contract": 0 },
+            "locales": { "en": 1 },
+            "faqCategories": {}
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "askProjectAi-request",
+      "operationId": "askProjectAi",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "query": "How do I rotate a bearer token?",
+          "history": [
+            { "role": "user", "content": "Where are tokens managed?" },
+            {
+              "role": "assistant",
+              "content": "Tokens are managed under Organization API Tokens."
+            }
+          ],
+          "locale": "en"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "askProjectAi-response",
+      "operationId": "askProjectAi",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/event-stream",
+          "cache-control": "no-store"
+        },
+        "body": "event: delta\ndata: {\"text\":\"Rotate bearer tokens from Organization API Tokens [1].\"}\n\nevent: citations\ndata: {\"citations\":[{\"index\":1,\"kind\":\"document\",\"id\":\"doc-1\",\"title\":\"Authentication Tokens\",\"headingPath\":[\"Authentication\",\"Bearer Tokens\"],\"blockId\":\"blk-auth-2\",\"snippet\":\"Generate and rotate scoped bearer tokens.\"}]}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":48,\"completionTokens\":16}}\n\n"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "askProjectAi-invalid-empty-query",
+      "operationId": "askProjectAi",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "query": ""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "askPublicSiteAi-request",
+      "operationId": "askPublicSiteAi",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "query": "How do I authenticate API requests?",
+          "locale": "en",
+          "anonymousSessionId": "anon-session-fixture-0001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "askPublicSiteAi-response",
+      "operationId": "askPublicSiteAi",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/event-stream",
+          "cache-control": "no-store"
+        },
+        "body": "event: delta\ndata: {\"text\":\"Include your bearer token in the Authorization header [1].\"}\n\nevent: citations\ndata: {\"citations\":[{\"index\":1,\"kind\":\"document\",\"id\":\"doc-1\",\"title\":\"Authentication Tokens\",\"headingPath\":[\"Authentication\",\"Bearer Tokens\"],\"blockId\":\"blk-auth-2\",\"route\":\"/en/auth\",\"snippet\":\"Include your bearer token in Authorization.\"}]}\n\nevent: done\ndata: {\"finishReason\":\"stop\",\"usage\":{\"promptTokens\":52,\"completionTokens\":18}}\n\n"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "askPublicSiteAi-invalid-oversized-query",
+      "operationId": "askPublicSiteAi",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "query": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

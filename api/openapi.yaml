@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.84.0
+  version: 0.85.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -100,7 +100,11 @@ info:
     POST /ai/jobs/{jobId}/apply for P9-T004 asynchronous variant translation. P2-T086
     (ADR-060) additively introduces two-stage content deletion (Trash -> Purge),
     single-variant removal and Re-open, delete preflight and atomic Site unbinding,
-    and Space/FAQ/API trash endpoints across Document, FAQ, and API Definition. See
+    and Space/FAQ/API trash endpoints across Document, FAQ, and API Definition.
+    P9-T008 additively extends searchProject/searchSite with optional
+    searchMode (hybrid/keyword_fallback) and blockId/headingPath hit anchors,
+    adds AiAskRequest/AiCitation, and introduces grounded RAG SSE endpoints
+    POST /projects/{projectId}/ai/ask and POST /public/sites/{siteId}/ai/ask. See
     api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059/060
     for implemented scope and credential semantics.
 servers:
@@ -9195,6 +9199,89 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/AiTooManyRequests" }
         "503": { $ref: "#/components/responses/AiUnavailable" }
+  /projects/{projectId}/ai/ask:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [AI]
+      operationId: askProjectAi
+      summary: Stream grounded Project knowledge Q&A answer as SSE (P9-T008)
+      description: >-
+        Requires live Project membership, active Organization AI toggle
+        (`enabled=true`), and Project `knowledgeAssistantEnabled=true` (`403
+        AI_FEATURE_DISABLED` otherwise). Performs query contextualization over
+        bounded conversation history and retrieves Top-K chunks strictly trimmed
+        by real-time Space and Document permissions (FAQs and API definitions
+        remain visible to Project members). Streams `text/event-stream` frames
+        (`delta`, `citations`, `done`, `error`); emits `finishReason:
+        "grounded_refusal"` with zero citations when supporting evidence is
+        absent or below relevance threshold. Never persists prompt or answer
+        body text in `ai_usage_events`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiAskRequest" }
+      responses:
+        "200":
+          description: Grounded Server-Sent Events Project Q&A stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/AiTooManyRequests" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
+  /public/sites/{siteId}/ai/ask:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    post:
+      tags: [AI, Sites]
+      operationId: askPublicSiteAi
+      security: [{}, { bearerAuth: [] }, { cookieAuth: [] }]
+      summary: Stream grounded Site reader Q&A answer as SSE (P9-T008)
+      description: >-
+        Reader-facing Grounded RAG SSE endpoint pinned to the exact active
+        Publication resolved from the database on every request (`LoadServingPublication`).
+        Unknown, deactivated, or unactivated Sites return the anonymous 404 body
+        without existence disclosure. Restricted-mode Publications
+        (`manifest.site.access.mode=restricted`) require a valid bearer token or
+        `docfabric_session` cookie and effective Project membership (`401` or
+        generic `403` with zero disclosure). Requires active Organization AI
+        toggle (`enabled=true`) and Site `readerQaEnabled=true` (`403
+        AI_FEATURE_DISABLED` otherwise). Enforces sliding-window rate limiting
+        configured by `rateLimitRpm` (`429` with `Retry-After`). Streams
+        `text/event-stream` frames (`delta`, `citations`, `done`, `error`) using
+        only the physically isolated reader index for the current active
+        Publication.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiAskRequest" }
+      responses:
+        "200":
+          description: Grounded Server-Sent Events Site reader Q&A stream
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/AiTooManyRequests" }
+        "503": { $ref: "#/components/responses/AiUnavailable" }
   /documents/{documentId}/ai/translate-variant:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -15700,6 +15787,8 @@ components:
                 "description": "API-only: the latest revision's import-time validation result. An invalid revision is never persisted, so this describes the exact indexed revision.",
               },
             "updatedAt": { "type": "string", "format": "date-time" },
+            "blockId": { "$ref": "#/components/schemas/Id" },
+            "headingPath": { "type": "array", "items": { "type": "string" } },
           },
         "allOf":
           [
@@ -15885,6 +15974,7 @@ components:
                 "items": { "$ref": "#/components/schemas/ProjectSearchHit" },
               },
             "facets": { "$ref": "#/components/schemas/ProjectSearchFacets" },
+            "searchMode": { "$ref": "#/components/schemas/SearchMode" },
           },
       }
     SiteSearchHighlights:
@@ -15935,6 +16025,8 @@ components:
               { "$ref": "#/components/schemas/SiteSearchHighlights" },
             "route": { "$ref": "#/components/schemas/NavigationRoute" },
             "audience": { "$ref": "#/components/schemas/Audience" },
+            "blockId": { "$ref": "#/components/schemas/Id" },
+            "headingPath": { "type": "array", "items": { "type": "string" } },
           },
         "allOf":
           [
@@ -16023,6 +16115,7 @@ components:
                 "items": { "$ref": "#/components/schemas/SiteSearchHit" },
               },
             "facets": { "$ref": "#/components/schemas/SiteSearchFacets" },
+            "searchMode": { "$ref": "#/components/schemas/SearchMode" },
           },
       }
 
@@ -19546,3 +19639,58 @@ components:
       properties:
         projectId: { $ref: "#/components/schemas/Id" }
         purgedCount: { type: integer, minimum: 0, maximum: 2147483647 }
+    SearchMode:
+      type: string
+      enum: [hybrid, keyword_fallback]
+      description: Search execution mode reported by Project and Site search results (P9-T008).
+    AiAskHistoryRole:
+      type: string
+      enum: [user, assistant]
+    AiAskHistoryTurn:
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role: { $ref: "#/components/schemas/AiAskHistoryRole" }
+        content: { type: string, minLength: 1, maxLength: 4000 }
+    AiAskRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: { type: string, minLength: 1, maxLength: 1000 }
+        history:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AiAskHistoryTurn" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        anonymousSessionId:
+          anyOf:
+            - { $ref: "#/components/schemas/ReaderAnalyticsSession" }
+            - { type: "null" }
+    AiCitation:
+      type: object
+      additionalProperties: false
+      required: [index, kind, id, title, headingPath, snippet]
+      properties:
+        index: { type: integer, minimum: 1 }
+        kind:
+          type: string
+          enum: [document, faq, api_contract]
+        id: { $ref: "#/components/schemas/Id" }
+        title: { type: string, minLength: 1 }
+        headingPath:
+          type: array
+          items: { type: string }
+        blockId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        route:
+          anyOf:
+            - { $ref: "#/components/schemas/NavigationRoute" }
+            - { type: "null" }
+        snippet: { type: string }

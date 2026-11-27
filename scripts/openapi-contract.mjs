@@ -434,6 +434,9 @@ export const routes = {
     "post",
   ],
   applyAiJob: ["/ai/jobs/{jobId}/apply", "post"],
+  // P9-T008 Phase 9 Grounded RAG Q&A SSE endpoints.
+  askProjectAi: ["/projects/{projectId}/ai/ask", "post"],
+  askPublicSiteAi: ["/public/sites/{siteId}/ai/ask", "post"],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -471,10 +474,13 @@ const privateReaderOperations = new Set([
   "recordSitePageView",
   "getSiteFeedback",
   "submitSiteFeedback",
+  // P9-T008 reader RAG Q&A: anonymous public or restricted-reader credential.
+  "askPublicSiteAi",
 ]);
 const privateReaderWriteOperations = new Set([
   "recordSitePageView",
   "submitSiteFeedback",
+  "askPublicSiteAi",
 ]);
 const rendererTokenOperations = new Set(["resolveRuntimeEntrypoint"]);
 

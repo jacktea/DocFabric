@@ -1,5 +1,17 @@
 # Core HTTP protocol — P0-T010
 
+## P9-T008 — 双端混合检索与 Grounded RAG 问答契约（0.85.0）
+
+OpenAPI `0.85.0` additively extends search responses and introduces dual-end Grounded RAG SSE endpoints (ADR-030, ADR-041, ADR-059 D3/D6/D7):
+
+- **双端混合检索与平滑降级（`searchProject` / `searchSite`）**：
+  - `ProjectSearchResult` 与 `SiteSearchResult` 增量新增可选 `searchMode`（`hybrid` / `keyword_fallback`）；`ProjectSearchHit` 与 `SiteSearchHit` 增量新增可选 `blockId` 与 `headingPath` 锚点定位字段，未携带时完全向后兼容既有客户端。
+  - 当组织 AI 总开关、对应项目 `knowledgeAssistantEnabled` 或站点 `hybridSearchEnabled` 开启且 Embedding 模型与 `docfabric_*_chunks_v1`（按组织维度路由至 `vec_d<N>`）就绪时执行混合检索并返回 `searchMode: "hybrid"`；若未配置、模型重建中或 Embedding 上游故障/超时，无感回退既有 BM25 索引返回 `200` 与 `searchMode: "keyword_fallback"`。
+- **Grounded RAG 多轮问答 SSE（`askProjectAi` / `askPublicSiteAi`）**：
+  - 管理端 `POST /projects/{projectId}/ai/ask`（`askProjectAi`）要求有效 Project 成员、组织 `enabled=true` 与项目 `knowledgeAssistantEnabled=true`（关闭返回 `403 AI_FEATURE_DISABLED`），严格按查询期 Space/Document 权限裁剪召回 Chunk（Project FAQ 与 API 定义对当前 Project 成员可见）。
+  - 读者端 `POST /public/sites/{siteId}/ai/ask`（`askPublicSiteAi`）接受匿名公开或受限站可选凭证（`[{}, {bearerAuth}, {cookieAuth}]`）：每请求复用 `LoadServingPublication` 绑定数据库当前激活 head，未知/停用/未激活站点统一匿名 `404` 零泄露；受限站点实时鉴权（无凭证 `401`、无 Project 角色通用 `403`，零标题/零计数）；公开站点按 `rateLimitRpm` 实施滑动窗口限流（`429 AI_RATE_LIMITED` + `Retry-After`）。
+  - 请求体 `AiAskRequest` 包含 `query`（`1..1000` 字符）、可选 `history`（服务端截断最近轮数与字符预算）、可选 `locale` 与可选 `anonymousSessionId`；SSE 响应复用 `delta` / `citations`（`AiCitation` 含 `index`、`kind`、`id`、`title`、`headingPath`、`blockId`、`route`、`snippet`） / `done` / `error` 帧，零依据或低相关度时返回 `finishReason: "grounded_refusal"` 且零引用，`ai_usage_events` 仅记录零正文元数据。
+
 ## P9-T003 — AI 写作 SSE 引擎与翻译预检契约（0.83.0）
 
 OpenAPI `0.83.0`（201 操作）additively introduces the author-side AI authoring SSE stream and declares the variant translation & draft application routes completed in `P9-T004`:
