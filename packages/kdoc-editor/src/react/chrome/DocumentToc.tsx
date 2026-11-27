@@ -8,21 +8,29 @@ import {
   type CSSProperties,
 } from "react";
 import type { Editor } from "@tiptap/core";
-import { activeTocIdByScroll, type DocumentTocItem } from "../../core/toc.ts";
+import {
+  activeTocIdByScroll,
+  computeTocFloatingLayout,
+  type DocumentTocItem,
+  type TocFloatingLayout,
+} from "../../core/toc.ts";
 import { revealTabSection } from "../../core/tabsNodeView.ts";
 import { Button } from "@docfabric/ui/components/button";
 import { EditorIcon } from "./EditorIcon.tsx";
 
-interface FloatingLayout {
-  top: number;
-  right: number;
-  maxHeight: number;
-  maxWidth: number;
-  wide: boolean;
-}
-
 function resolveStage(stageElement: HTMLElement | null): HTMLElement | null {
   return stageElement?.closest<HTMLElement>(".editor-canvas") ?? stageElement;
+}
+
+function resolvePageElement(
+  stageElement: HTMLElement | null,
+  stage: HTMLElement | null,
+): HTMLElement | null {
+  return (
+    stageElement?.closest<HTMLElement>(".editor-page") ??
+    stage?.querySelector<HTMLElement>(".editor-page") ??
+    null
+  );
 }
 
 function resolveHeadingElement(
@@ -48,8 +56,8 @@ function resolveHeadingElement(
 }
 
 function sameLayout(
-  a: FloatingLayout | null,
-  b: FloatingLayout | null,
+  a: TocFloatingLayout | null,
+  b: TocFloatingLayout | null,
 ): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -58,7 +66,9 @@ function sameLayout(
     a.right === b.right &&
     a.maxHeight === b.maxHeight &&
     a.maxWidth === b.maxWidth &&
-    a.wide === b.wide
+    a.wide === b.wide &&
+    a.rightGutter === b.rightGutter &&
+    a.overlay === b.overlay
   );
 }
 
@@ -72,6 +82,7 @@ export function DocumentToc({
   items: readonly DocumentTocItem[];
 }) {
   const navId = useId();
+  const asideRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const manualActiveUntilRef = useRef(0);
 
@@ -80,7 +91,7 @@ export function DocumentToc({
   const [activeId, setActiveId] = useState<string | null>(
     () => items[0]?.id ?? null,
   );
-  const [layout, setLayout] = useState<FloatingLayout | null>(null);
+  const [layout, setLayout] = useState<TocFloatingLayout | null>(null);
 
   const updateCollapsed = useCallback((next: boolean) => {
     setCollapsed(next);
@@ -92,33 +103,20 @@ export function DocumentToc({
       setLayout(null);
       return;
     }
+    const pageEl = resolvePageElement(stageElement, stage);
 
     let raf = 0;
     const place = () => {
       const rect = stage.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) {
-        setLayout((prev) => (prev === null ? prev : null));
-        return;
-      }
-      const isCanvas = stage.classList.contains("editor-canvas");
-      const contentWidth = stage.clientWidth || rect.width;
-      const contentRight = isCanvas ? rect.left + contentWidth : rect.right;
-      const top = Math.max(8, Math.round(rect.top + 14));
-      const right = Math.max(
-        8,
-        Math.round(window.innerWidth - contentRight + 14),
-      );
-      const visibleBottom = Math.min(rect.bottom, window.innerHeight);
-      const maxHeight = Math.max(
-        160,
-        Math.min(440, Math.round(visibleBottom - top - 14)),
-      );
-      const maxWidth = Math.max(
-        180,
-        Math.min(236, Math.round(contentWidth - 24)),
-      );
-      const wide = contentWidth >= 768;
-      const next: FloatingLayout = { top, right, maxHeight, maxWidth, wide };
+      const pageRect = pageEl ? pageEl.getBoundingClientRect() : null;
+      const next = computeTocFloatingLayout({
+        stageRect: rect,
+        clientWidth: stage.clientWidth,
+        isCanvas: stage.classList.contains("editor-canvas"),
+        pageRect,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      });
       setLayout((prev) => (sameLayout(prev, next) ? prev : next));
     };
 
@@ -134,6 +132,9 @@ export function DocumentToc({
     const observer = new ResizeObserver(schedulePlace);
     observer.observe(stage);
     if (stageElement && stageElement !== stage) observer.observe(stageElement);
+    if (pageEl && pageEl !== stage && pageEl !== stageElement) {
+      observer.observe(pageEl);
+    }
     window.addEventListener("resize", schedulePlace);
     document.addEventListener("scroll", schedulePlace, true);
 
@@ -144,6 +145,23 @@ export function DocumentToc({
       document.removeEventListener("scroll", schedulePlace, true);
     };
   }, [editor, stageElement]);
+
+  useEffect(() => {
+    if (collapsed || !layout?.overlay) return;
+    const handleOutsidePointer = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && asideRef.current?.contains(target)) {
+        return;
+      }
+      updateCollapsed(true);
+    };
+    document.addEventListener("pointerdown", handleOutsidePointer, true);
+    document.addEventListener("mousedown", handleOutsidePointer, true);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointer, true);
+      document.removeEventListener("mousedown", handleOutsidePointer, true);
+    };
+  }, [collapsed, layout?.overlay, updateCollapsed]);
 
   const syncActive = useCallback(() => {
     if (Date.now() < manualActiveUntilRef.current) return;
@@ -207,17 +225,21 @@ export function DocumentToc({
     manualActiveUntilRef.current = Date.now() + 650;
     setActiveId(item.id);
     const target = resolveHeadingElement(editor, item);
-    if (!target) return;
-    // 标题落在折叠块或隐藏页签面板里时先展开，否则滚动定位无效。
-    revealTabSection(target);
-    for (
-      let parent = target.parentElement;
-      parent && parent !== editor.view.dom;
-      parent = parent.parentElement
-    ) {
-      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    if (target) {
+      // 标题落在折叠块或隐藏页签面板里时先展开，否则滚动定位无效。
+      revealTabSection(target);
+      for (
+        let parent = target.parentElement;
+        parent && parent !== editor.view.dom;
+        parent = parent.parentElement
+      ) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (layout?.overlay) {
+      updateCollapsed(true);
+    }
   };
 
   if (!layout) return null;
@@ -231,9 +253,11 @@ export function DocumentToc({
 
   return (
     <aside
+      ref={asideRef}
       className="editor-toc"
       data-testid="editor-toc"
       data-toc-collapsed={collapsed ? "true" : "false"}
+      data-toc-overlay={layout.overlay ? "true" : "false"}
       aria-label="文档内容目录"
       style={style}
     >

@@ -664,7 +664,7 @@ function EditorWorkspace({
   teamService,
   apiDefinitionService,
   reviewIntent = false,
-  embeddedInWorkspace: _embeddedInWorkspace = false,
+  embeddedInWorkspace = false,
   initialReviewMode = false,
   initialLocate = null,
   suspendAutoSave = false,
@@ -862,7 +862,8 @@ function EditorWorkspace({
     },
   };
   const [focus, setFocus] = useState(false);
-  const properties = useEditorProperties(!focus);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const properties = useEditorProperties(!focus, false, workspaceRef);
   const [modal, setModal] = useState<
     | "submit"
     | "archive"
@@ -1603,10 +1604,7 @@ function EditorWorkspace({
             <ConsoleIcon name="expand_more" size={13} />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align={inProperties ? "end" : "start"}
-          className="w-56"
-        >
+        <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="text-[11px] text-muted-foreground">
             整篇文档 AI 操作
           </DropdownMenuLabel>
@@ -2527,7 +2525,10 @@ function EditorWorkspace({
     );
   }
   return (
-    <div className="editor-workspace console-palette flex min-h-0 flex-1 flex-col">
+    <div
+      ref={workspaceRef}
+      className="editor-workspace console-palette flex min-h-0 flex-1 flex-col"
+    >
       {reviewIntentNotice && (
         <div
           role="status"
@@ -3044,164 +3045,225 @@ function EditorWorkspace({
           aria-label="文档编辑区域"
         >
           <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
-            <header className="mb-8 border-b border-border pb-6">
-              {/* 文档顶部多语言切换条 */}
-              <TooltipProvider delayDuration={150}>
-                <div
-                  className="mb-4 flex flex-wrap items-center gap-1.5"
-                  data-testid="editor-locale-bar"
-                >
-                  <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <ConsoleIcon name="translate" size={14} />
-                    语言：
-                  </span>
-                  {orderedVariants.map((v) => {
-                    const active = v.locale === d.locale;
-                    const canDeleteLocale =
-                      s.writable &&
-                      !previewMode &&
-                      !s.offline &&
-                      orderedVariants.length > 1;
-                    const deleteLocaleReason =
-                      orderedVariants.length <= 1
-                        ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
-                        : !s.writable
-                          ? "只读或已归档状态不可删除语种"
-                          : `删除语言 ${v.locale}`;
-                    return (
-                      <div
-                        key={v.locale}
-                        className="inline-flex items-center gap-0.5 rounded-md"
-                      >
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant={active ? "default" : "outline"}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => {
-                            if (!active) onSwitchLocale?.(v.locale);
-                          }}
-                          className={
-                            active
-                              ? "font-semibold cursor-default shadow-xs hover:bg-primary"
-                              : "text-xs"
-                          }
-                          data-testid={`locale-tab-${v.locale}`}
-                        >
-                          {v.locale} · {stateNames[v.editorialState]}
-                          {v.approvedRevision ? ` #${v.approvedRevision}` : ""}
-                        </Button>
-                        {s.snapshot.actions.includes("edit") &&
-                          !previewMode && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex">
-                                  <Button
-                                    type="button"
-                                    size="icon-xs"
-                                    variant="ghost"
-                                    disabled={!canDeleteLocale}
-                                    aria-label={`删除语言 ${v.locale}`}
-                                    data-testid={`bar-delete-locale-${v.locale}`}
-                                    className="text-muted-foreground hover:text-destructive"
-                                    onClick={() =>
-                                      setDeleteVariantTarget({
-                                        locale: v.locale,
-                                        title: v.title,
-                                        editorialState: v.editorialState,
-                                        approvedRevision: v.approvedRevision,
-                                        reviewRevision: v.reviewRevision,
-                                      })
-                                    }
-                                  >
-                                    <ConsoleIcon name="delete" size={12} />
-                                  </Button>
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {deleteLocaleReason}
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                      </div>
-                    );
-                  })}
-                  {s.writable && !previewMode && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      className="border border-dashed border-border text-primary hover:bg-accent"
-                      onClick={() => setModal("add_variant")}
-                      data-testid="header-add-locale-btn"
-                    >
-                      <ConsoleIcon name="add" size={13} />
-                      添加语言
-                    </Button>
-                  )}
-                  {renderDocumentAiMenu("bar")}
-                </div>
-              </TooltipProvider>
+            <header className="mb-5 border-b border-border pb-4">
+              {/* 文档顶部单行紧凑元信息栏：语种下拉 + 状态与基线 + AI 入口 */}
               <div
-                className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-4"
-                aria-live="polite"
+                className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground"
+                data-testid="editor-locale-bar"
               >
-                <StatusBadge
-                  tone={
-                    s.snapshot.editorial.value.editorialState === "approved"
-                      ? "success"
-                      : s.snapshot.editorial.value.editorialState ===
-                          "in_review"
-                        ? "info"
-                        : s.snapshot.editorial.value.editorialState === "draft"
-                          ? "warning"
-                          : "neutral"
-                  }
-                >
-                  {stateNames[s.snapshot.editorial.value.editorialState]}
-                </StatusBadge>
-                {!previewMode && (
-                  <>
-                    <span>·</span>
-                    <span data-testid="save-status">
-                      {s.busy
-                        ? "处理中…"
-                        : s.savingDraft
-                          ? "正在保存…"
-                          : s.blocked
-                            ? "保存已暂停"
-                            : s.dirty
-                              ? "未保存"
-                              : "已保存"}
-                    </span>
-                  </>
-                )}
-                <span>
-                  · {previewMode ? "预览为当前草稿内容" : "基于批准修订"}{" "}
-                  {!previewMode &&
-                    (s.draft.expectedApprovedRevision
-                      ? `#${s.draft.expectedApprovedRevision}`
-                      : "无")}
-                </span>
-                {s.isInReview && (
-                  <>
-                    <span>·</span>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      type="button"
-                      onClick={() => {
-                        setSelectedReviewRev(s.reviewRevision ?? undefined);
-                        // Keep the historical diff default for this entry.
-                        setSelectedReviewView("diff");
-                        setViewMode("review");
-                      }}
-                      className="text-xs text-primary hover:underline font-semibold"
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                  {(() => {
+                    const activeVariant = orderedVariants.find(
+                      (v) => v.locale === d.locale,
+                    );
+                    const activeState =
+                      activeVariant?.editorialState ??
+                      s.snapshot.editorial.value.editorialState;
+                    return (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            className="h-7 gap-1.5 font-medium text-foreground"
+                            aria-label={`切换文档语言（当前 ${d.locale}）`}
+                            data-testid="locale-dropdown-trigger"
+                          >
+                            <ConsoleIcon name="translate" size={13} />
+                            <span>
+                              {d.locale} · {stateNames[activeState]}
+                              {activeVariant?.approvedRevision
+                                ? ` #${activeVariant.approvedRevision}`
+                                : ""}
+                            </span>
+                            <ConsoleIcon name="expand_more" size={13} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-72">
+                          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                            文档语言变体（{orderedVariants.length}）
+                          </DropdownMenuLabel>
+                          <TooltipProvider delayDuration={150}>
+                            {orderedVariants.map((v) => {
+                              const active = v.locale === d.locale;
+                              const canDeleteLocale =
+                                s.writable &&
+                                !previewMode &&
+                                !s.offline &&
+                                orderedVariants.length > 1;
+                              const deleteLocaleReason =
+                                orderedVariants.length <= 1
+                                  ? "至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」"
+                                  : !s.writable
+                                    ? "只读或已归档状态不可删除语种"
+                                    : `删除语言 ${v.locale}`;
+                              return (
+                                <div
+                                  key={v.locale}
+                                  className="flex items-center gap-1"
+                                >
+                                  <DropdownMenuItem
+                                    className={
+                                      active
+                                        ? "min-w-0 flex-1 font-semibold text-foreground"
+                                        : "min-w-0 flex-1"
+                                    }
+                                    aria-current={active ? "page" : undefined}
+                                    data-testid={`locale-tab-${v.locale}`}
+                                    onSelect={() => {
+                                      if (!active) onSwitchLocale?.(v.locale);
+                                    }}
+                                  >
+                                    <ConsoleIcon
+                                      name="check"
+                                      size={13}
+                                      className={
+                                        active
+                                          ? "text-primary opacity-100"
+                                          : "opacity-0"
+                                      }
+                                    />
+                                    <span className="truncate">
+                                      {v.locale} ·{" "}
+                                      {stateNames[v.editorialState]}
+                                      {v.approvedRevision
+                                        ? ` #${v.approvedRevision}`
+                                        : ""}
+                                    </span>
+                                  </DropdownMenuItem>
+                                  {s.snapshot.actions.includes("edit") &&
+                                    !previewMode && (
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <span className="inline-flex shrink-0">
+                                            <DropdownMenuItem
+                                              disabled={!canDeleteLocale}
+                                              aria-label={`删除语言 ${v.locale}`}
+                                              title={deleteLocaleReason}
+                                              data-testid={`bar-delete-locale-${v.locale}`}
+                                              className="px-1.5 text-muted-foreground focus:bg-destructive-surface focus:text-destructive-surface-foreground"
+                                              onSelect={() =>
+                                                setDeleteVariantTarget({
+                                                  locale: v.locale,
+                                                  title: v.title,
+                                                  editorialState:
+                                                    v.editorialState,
+                                                  approvedRevision:
+                                                    v.approvedRevision,
+                                                  reviewRevision:
+                                                    v.reviewRevision,
+                                                })
+                                              }
+                                            >
+                                              <ConsoleIcon
+                                                name="delete"
+                                                size={13}
+                                              />
+                                            </DropdownMenuItem>
+                                          </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          {deleteLocaleReason}
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    )}
+                                </div>
+                              );
+                            })}
+                          </TooltipProvider>
+                          {orderedVariants.length <= 1 &&
+                            s.snapshot.actions.includes("edit") &&
+                            !previewMode && (
+                              <p
+                                className="px-2 py-1 text-[11px] text-muted-foreground"
+                                data-testid="locale-last-variant-hint"
+                              >
+                                至少保留 1
+                                个活跃语种，如需移除整篇请使用「删除文档」
+                              </p>
+                            )}
+                          {s.writable && !previewMode && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-primary focus:text-primary"
+                                onSelect={() => setModal("add_variant")}
+                                data-testid="header-add-locale-btn"
+                              >
+                                <ConsoleIcon name="add" size={13} />
+                                <span>添加语言</span>
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    );
+                  })()}
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    aria-live="polite"
+                  >
+                    <StatusBadge
+                      tone={
+                        s.snapshot.editorial.value.editorialState === "approved"
+                          ? "success"
+                          : s.snapshot.editorial.value.editorialState ===
+                              "in_review"
+                            ? "info"
+                            : s.snapshot.editorial.value.editorialState ===
+                                "draft"
+                              ? "warning"
+                              : "neutral"
+                      }
                     >
-                      待审修订 #{s.reviewRevision} (审阅差异)
-                    </Button>
-                  </>
-                )}
+                      {stateNames[s.snapshot.editorial.value.editorialState]}
+                    </StatusBadge>
+                    {!previewMode && (
+                      <>
+                        <span>·</span>
+                        <span data-testid="save-status">
+                          {s.busy
+                            ? "处理中…"
+                            : s.savingDraft
+                              ? "正在保存…"
+                              : s.blocked
+                                ? "保存已暂停"
+                                : s.dirty
+                                  ? "未保存"
+                                  : "已保存"}
+                        </span>
+                      </>
+                    )}
+                    <span>
+                      · {previewMode ? "预览为当前草稿内容" : "基于批准修订"}{" "}
+                      {!previewMode &&
+                        (s.draft.expectedApprovedRevision
+                          ? `#${s.draft.expectedApprovedRevision}`
+                          : "无")}
+                    </span>
+                    {s.isInReview && (
+                      <>
+                        <span>·</span>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          type="button"
+                          onClick={() => {
+                            setSelectedReviewRev(s.reviewRevision ?? undefined);
+                            // Keep the historical diff default for this entry.
+                            setSelectedReviewView("diff");
+                            setViewMode("review");
+                          }}
+                          className="text-xs text-primary hover:underline font-semibold"
+                        >
+                          待审修订 #{s.reviewRevision} (审阅差异)
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                {renderDocumentAiMenu("bar")}
               </div>
               <Input
                 ref={titleRef}
@@ -3223,14 +3285,19 @@ function EditorWorkspace({
                   refresh();
                 }}
               />
-              <p className="text-xs text-muted-foreground mt-4">
-                {s.snapshot.spaceName} /{" "}
-                {s.snapshot.document.ancestorPath?.length
-                  ? s.snapshot.document.ancestorPath
-                      .map((ancestor) => ancestor.title)
-                      .join(" / ")
-                  : "空间根目录"}
-              </p>
+              {!embeddedInWorkspace && (
+                <p
+                  className="mt-3 text-xs text-muted-foreground"
+                  data-testid="editor-header-breadcrumb"
+                >
+                  {s.snapshot.spaceName} /{" "}
+                  {s.snapshot.document.ancestorPath?.length
+                    ? s.snapshot.document.ancestorPath
+                        .map((ancestor) => ancestor.title)
+                        .join(" / ")
+                    : "空间根目录"}
+                </p>
+              )}
             </header>
             <KdocEditor
               {...inlineLinks.editorProps}

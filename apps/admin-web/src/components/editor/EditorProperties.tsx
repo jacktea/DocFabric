@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Button } from "@docfabric/ui/components/button";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
 import {
@@ -6,33 +13,47 @@ import {
   SheetContent,
   SheetTitle,
 } from "@docfabric/ui/components/sheet";
+import {
+  INLINE_INSPECTOR_MIN_WIDTH,
+  useContainerBreakpoint,
+} from "../layout/useContainerBreakpoint.ts";
 
-const drawerQuery = "(max-width: 1279px)";
-
-export function useEditorProperties(available = true, defaultOpen = false) {
+export function useEditorProperties(
+  available = true,
+  defaultOpen = false,
+  containerRef?: RefObject<HTMLElement | null>,
+) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [compact, setCompact] = useState(
-    () => window.matchMedia(drawerQuery).matches,
+  const compact = useContainerBreakpoint(
+    containerRef,
+    INLINE_INSPECTOR_MIN_WIDTH,
   );
   const [inlineOpen, setInlineOpen] = useState(defaultOpen);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia(drawerQuery);
-    const change = () => {
-      setCompact(media.matches);
-      setDrawerOpen(false);
+    setDrawerOpen(false);
+  }, [compact]);
+
+  const restoreTriggerFocus = () => {
+    const focusTrigger = () => {
+      trigger.current?.focus({ preventScroll: true });
     };
-    media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, []);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(focusTrigger);
+    } else {
+      focusTrigger();
+    }
+  };
 
   const open = available && (compact ? drawerOpen : inlineOpen);
   const drawer = open && compact;
   function close() {
-    if (compact) setDrawerOpen(false);
-    else {
+    if (compact) {
+      setDrawerOpen(false);
+      restoreTriggerFocus();
+    } else {
       setInlineOpen(false);
       trigger.current?.focus({ preventScroll: true });
     }
@@ -42,7 +63,7 @@ export function useEditorProperties(available = true, defaultOpen = false) {
     else setInlineOpen(!inlineOpen);
   }
 
-  return { id, trigger, open, drawer, close, toggle };
+  return { id, trigger, open, drawer, compact, close, toggle };
 }
 
 type PropertiesState = ReturnType<typeof useEditorProperties>;
@@ -55,6 +76,7 @@ export function EditorPropertiesToggle({ panel }: { panel: PropertiesState }) {
       size="xs"
       aria-expanded={panel.open}
       aria-controls={panel.open ? panel.id : undefined}
+      data-testid="editor-properties-toggle"
       onClick={panel.toggle}
       ref={panel.trigger}
     >
@@ -82,6 +104,7 @@ export function EditorProperties({
         variant="ghost"
         size="icon-sm"
         aria-label={`收起${title}`}
+        data-testid="editor-properties-close"
         onClick={panel.close}
       >
         <ConsoleIcon name="close" size={16} />
@@ -104,6 +127,10 @@ export function EditorProperties({
           className="editor-properties"
           data-drawer=""
           aria-labelledby={`${panel.id}-title`}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            panel.trigger.current?.focus({ preventScroll: true });
+          }}
         >
           <SheetTitle className="sr-only">{title}</SheetTitle>
           {header}

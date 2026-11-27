@@ -1379,6 +1379,9 @@
   align-items: flex-end;
   pointer-events: none;
 }
+.editor-toc[data-toc-overlay="true"] {
+  z-index: 24;
+}
 .editor-toc-pill,
 .editor-toc-panel {
   pointer-events: auto;
@@ -1387,6 +1390,10 @@
   backdrop-filter: blur(10px);
   color: var(--console-ink, #1a2821);
   box-shadow: 0 6px 20px rgb(15 23 42 / 0.08);
+}
+.editor-toc[data-toc-overlay="true"] .editor-toc-panel {
+  background: rgb(var(--console-surface-channels, 255 255 255) / 0.98);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.16);
 }
 .editor-toc-pill {
   display: inline-flex;

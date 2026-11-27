@@ -169,6 +169,68 @@ export function tocItemsEqual(
   return true;
 }
 
+/** Minimum right-side outer gutter (px) needed to dock the expanded TOC outside `.editor-page`. */
+export const TOC_OUTER_GUTTER_MIN_WIDTH = 244;
+
+export interface TocFloatingLayout {
+  top: number;
+  right: number;
+  maxHeight: number;
+  maxWidth: number;
+  wide: boolean;
+  rightGutter: number;
+  overlay: boolean;
+}
+
+/**
+ * Compute floating TOC viewport coordinates and whether it must switch into
+ * overlay mode (`rightGutter < 244px`) to avoid overlapping `.editor-page` content.
+ */
+export function computeTocFloatingLayout(input: {
+  stageRect: {
+    top: number;
+    left: number;
+    right: number;
+    bottom: number;
+    width: number;
+    height: number;
+  };
+  clientWidth: number;
+  isCanvas: boolean;
+  pageRect: { right: number; width: number } | null;
+  viewportWidth: number;
+  viewportHeight: number;
+}): TocFloatingLayout | null {
+  const {
+    stageRect,
+    clientWidth,
+    isCanvas,
+    pageRect,
+    viewportWidth,
+    viewportHeight,
+  } = input;
+  if (stageRect.width <= 0 || stageRect.height <= 0) return null;
+  const contentWidth = clientWidth || stageRect.width;
+  const contentRight = isCanvas
+    ? stageRect.left + contentWidth
+    : stageRect.right;
+  const top = Math.max(8, Math.round(stageRect.top + 14));
+  const right = Math.max(8, Math.round(viewportWidth - contentRight + 14));
+  const visibleBottom = Math.min(stageRect.bottom, viewportHeight);
+  const maxHeight = Math.max(
+    160,
+    Math.min(440, Math.round(visibleBottom - top - 14)),
+  );
+  const maxWidth = Math.max(180, Math.min(236, Math.round(contentWidth - 24)));
+  const wide = contentWidth >= 768;
+  const rightGutter =
+    pageRect && pageRect.width > 0
+      ? Math.round(contentRight - pageRect.right)
+      : 0;
+  const overlay = rightGutter < TOC_OUTER_GUTTER_MIN_WIDTH;
+  return { top, right, maxHeight, maxWidth, wide, rightGutter, overlay };
+}
+
 /** Determine the active TOC heading ID from viewport-relative heading tops. */
 export function activeTocIdByScroll(
   entries: ReadonlyArray<{ id: string; top: number }>,
