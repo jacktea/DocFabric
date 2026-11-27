@@ -24,6 +24,10 @@ import {
   OrgSidebar,
   type OrgNavCounts,
 } from "./components/layout/OrgSidebar.tsx";
+import {
+  LayoutPreferenceProvider,
+  useLayoutPreferences,
+} from "./components/layout/layoutPreferences.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
@@ -141,10 +145,12 @@ async function pageTotal<T>(
 export const App: React.FC = () => (
   <ThemeProvider>
     <TooltipProvider>
-      <AuthProvider>
-        <AuthGate />
-      </AuthProvider>
-      <Toaster />
+      <LayoutPreferenceProvider>
+        <AuthProvider>
+          <AuthGate />
+        </AuthProvider>
+        <Toaster />
+      </LayoutPreferenceProvider>
     </TooltipProvider>
   </ThemeProvider>
 );
@@ -195,6 +201,8 @@ const AuthGate: React.FC = () => {
 const AppRoot: React.FC = () => {
   const auth = useAuth();
   const demo = auth.demo;
+  const { effectiveSidebarCollapsed, setInSpaceWorkspace, toggleSidebar } =
+    useLayoutPreferences();
   const service = useMemo<ProjectService>(
     () => (demo ? defaultProjectService : new HttpProjectService()),
     [demo],
@@ -237,7 +245,8 @@ const AppRoot: React.FC = () => {
   const [orgDrawerOpen, setOrgDrawerOpen] = useState(false);
   useEffect(() => {
     if (activeScope === "project") setOrgDrawerOpen(false);
-  }, [activeScope]);
+    if (activeScope === "org") setInSpaceWorkspace(false);
+  }, [activeScope, setInSpaceWorkspace]);
   const [activeProjectRoute, setActiveProjectRoute] =
     useState<string>("overview");
   const [activeOrgNav, setActiveOrgNav] = useState(() => {
@@ -632,13 +641,18 @@ const AppRoot: React.FC = () => {
           onBeforeLogout={() => organizationSettingsLeave.current?.() !== false}
         />
         <div className="flex flex-1 overflow-hidden">
-          <OrgSidebar {...sidebarProps} className="hidden lg:flex" />
+          <OrgSidebar
+            {...sidebarProps}
+            collapsed={effectiveSidebarCollapsed}
+            onToggleCollapse={toggleSidebar}
+            className="hidden lg:flex"
+          />
           <NavigationDrawer
             label="组织导航"
             open={orgDrawerOpen}
             onClose={() => setOrgDrawerOpen(false)}
           >
-            <OrgSidebar {...sidebarProps} className="flex" />
+            <OrgSidebar {...sidebarProps} collapsed={false} className="flex" />
           </NavigationDrawer>
           {activeOrgNav === "settings" ? (
             <OrganizationSettings

@@ -322,6 +322,10 @@ const NATIVE_SVG_WHITELIST = new Map([
 
 const CONTENTEDITABLE_WHITELIST = new Map([
   [
+    "apps/admin-web/src/components/layout/layoutPreferenceModel.ts",
+    "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global Cmd/Ctrl+\\ shortcut while editing.",
+  ],
+  [
     "packages/kdoc-editor/src/core/extensions.ts",
     "Tiptap/ProseMirror editable document surface & non-editable atom wrappers.",
   ],

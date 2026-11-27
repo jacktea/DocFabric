@@ -52,6 +52,7 @@ import {
 } from "../../utils/navCounts.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
+import { useLayoutPreferencesOptional } from "../layout/layoutPreferences.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { NavigationDrawer } from "../layout/NavigationDrawer.tsx";
 import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
@@ -404,6 +405,26 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const activeSpaceId = parsedRoute?.spaceId ?? initialSpaceId ?? null;
   const activeSpaceName =
     activeSpaceId && spacesList.find((s) => s.id === activeSpaceId)?.name;
+  const activeSpaceTab = parsedRoute?.spaceTab ?? initialSpaceTab;
+  const inSpaceWorkspace =
+    activeRoute === "spaces" &&
+    Boolean(activeSpaceId) &&
+    activeSpaceTab === "workspace";
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const setInSpaceWorkspace = layoutPrefs?.setInSpaceWorkspace;
+
+  useEffect(() => {
+    setInSpaceWorkspace?.(inSpaceWorkspace);
+  }, [inSpaceWorkspace, setInSpaceWorkspace]);
+
+  useEffect(() => {
+    return () => {
+      setInSpaceWorkspace?.(false);
+    };
+  }, [setInSpaceWorkspace]);
+
+  const desktopSidebarCollapsed =
+    layoutPrefs?.effectiveSidebarCollapsed ?? false;
 
   return (
     <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
@@ -487,6 +508,8 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           user={user}
           activeRoute={activeRoute}
           initialSwitcherOpen={initialSwitcherOpen}
+          collapsed={desktopSidebarCollapsed}
+          onToggleCollapse={layoutPrefs?.toggleSidebar}
           onSelectRoute={openRoute}
           onSelectProject={onSelectProject}
           onNavigateToHub={onNavigateToHub}
@@ -506,6 +529,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             currentOrg={currentOrg}
             user={user}
             activeRoute={activeRoute}
+            collapsed={false}
             onSelectRoute={openRoute}
             onSelectProject={(project) => {
               onSelectProject(project);

@@ -505,6 +505,13 @@
       "p2_t057_note": "Migrated to @docfabric/ui Popover + Dialog and patterns FormField with decoupled Popover->Dialog focus transition, onBeforeLogout guard preservation, and Esc trigger focus return."
     },
     {
+      "path": "apps/admin-web/src/components/layout/layoutPreferences.tsx",
+      "issue": "P2-T091",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T091.md",
+      "p2_t091_note": "Added LayoutPreferenceProvider and useLayoutPreferences context for shell layout persistence (docfabric.admin.layout.v1), workspace sidebar auto-collapse session override, and Cmd/Ctrl+\\ shortcut."
+    },
+    {
       "path": "apps/admin-web/src/components/members/MembersPermissionsView.tsx",
       "issue": "P2-T058",
       "status": "Done",
