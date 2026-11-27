@@ -13,6 +13,7 @@ import {
   Progress,
   Sheet,
   SheetContent,
+  SheetTitle,
   Table,
   TableHead,
   TableHeader,
@@ -59,6 +60,11 @@ import {
   PaginationBar,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
+import { useLayoutPreferencesOptional } from "../layout/layoutPreferences.tsx";
+import {
+  INLINE_INSPECTOR_MIN_WIDTH,
+  useContainerBreakpoint,
+} from "../layout/useContainerBreakpoint.ts";
 import {
   errorStatus,
   viewErrorFrom,
@@ -309,85 +315,70 @@ const ProjectAssetLibrary: React.FC<
     !moveSelectionChanged;
 
   // Selected Asset & Inspector（翻页后仍保留所选素材及其精确版本）
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [localFolderCollapsed, setLocalFolderCollapsed] = useState(false);
+  const folderCollapsed =
+    layoutPrefs?.assetFolderCollapsed ?? localFolderCollapsed;
+  const setFolderCollapsed =
+    layoutPrefs?.setAssetFolderCollapsed ?? setLocalFolderCollapsed;
+  const folderCollapseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const folderExpandBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const compactInspector = useContainerBreakpoint(
+    containerRef,
+    INLINE_INSPECTOR_MIN_WIDTH,
+  );
+  const showInlineInspector = !compactInspector;
+
   const [selectedAsset, setSelectedAsset] = useState<AssetQueryItem | null>(
     null,
   );
-  const [showInlineInspector, setShowInlineInspector] = useState(
-    () =>
-      typeof window === "undefined" ||
-      window.matchMedia("(min-width: 1280px)").matches,
-  );
-  const [inspectorOpen, setInspectorOpen] = useState(showInlineInspector);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1280px)");
-    const resize = () => {
-      setShowInlineInspector(desktop.matches);
-      setInspectorOpen(desktop.matches);
-    };
-    desktop.addEventListener("change", resize);
-    return () => desktop.removeEventListener("change", resize);
-  }, []);
-  const closeInspector = () => setInspectorOpen(false);
-  const drawerOpen = !showInlineInspector && inspectorOpen && !!selectedAsset;
+    if (compactInspector) {
+      setInspectorOpen(false);
+    }
+  }, [compactInspector]);
+
   const asideRef = useRef<HTMLElement | null>(null);
   /** 窄屏文件夹抽屉的首个控件：打开时接收初始焦点。 */
   const folderSheetCloseRef = useRef<HTMLButtonElement | null>(null);
-  // 窄屏详情抽屉（无 Portal 的固定 aside）：Esc 关闭、Tab 焦点圈定在抽屉内，
-  // 关闭后归还打开前焦点（与共享浮层栈语义一致；桌面内联面板不受影响）。
-  const drawerOpenerRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const active = document.activeElement;
-    drawerOpenerRef.current =
-      active instanceof HTMLElement && !asideRef.current?.contains(active)
-        ? active
-        : null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      closeInspector();
-    };
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      const host = asideRef.current;
-      if (!host) return;
-      const focusables = Array.from(
-        host.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter(
-        (el) =>
-          !el.closest('[aria-hidden="true"]') &&
-          el.getAttribute("aria-hidden") !== "true" &&
-          el.offsetParent !== null,
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables.at(-1)!;
-      const current = document.activeElement;
-      if (event.shiftKey && (current === first || !host.contains(current))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && current === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (!host.contains(current)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown, true);
-    document.addEventListener("keyup", onKeyUp, true);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
-      document.removeEventListener("keyup", onKeyUp, true);
-      const opener = drawerOpenerRef.current;
-      drawerOpenerRef.current = null;
-      if (opener?.isConnected && opener !== document.body) {
+  const inspectorOpenerRef = useRef<HTMLElement | null>(null);
+  const restoreInspectorFocus = () => {
+    const opener = inspectorOpenerRef.current;
+    inspectorOpenerRef.current = null;
+    if (opener?.isConnected && opener !== document.body) {
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => opener.focus({ preventScroll: true }));
+      } else {
         opener.focus({ preventScroll: true });
       }
-    };
-  }, [drawerOpen]);
+    }
+  };
+  const openAssetInspector = (
+    item: AssetQueryItem,
+    triggerEl?: HTMLElement | null,
+  ) => {
+    const active =
+      triggerEl ??
+      (document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
+    if (active && !asideRef.current?.contains(active)) {
+      inspectorOpenerRef.current = active;
+    }
+    setSelectedAsset(item);
+    setInspectorOpen(true);
+  };
+  const closeInspector = () => {
+    const wasDrawer = !showInlineInspector && inspectorOpen && !!selectedAsset;
+    setInspectorOpen(false);
+    if (wasDrawer) {
+      restoreInspectorFocus();
+    }
+  };
+  const drawerOpen = !showInlineInspector && inspectorOpen && !!selectedAsset;
   const [citations, setCitations] = useState<AssetCitation[]>([]);
   const [citationCounts, setCitationCounts] = useState<Record<string, number>>(
     {},
@@ -1539,18 +1530,42 @@ const ProjectAssetLibrary: React.FC<
   );
 
   return (
-    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
+    <div
+      ref={containerRef}
+      data-testid="asset-workspace-root"
+      className="console-page console-management flex flex-1 h-full overflow-hidden"
+    >
       {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。
           桌面侧栏与窄屏 Sheet 按 matchMedia 互斥渲染，属性只在活动表面存在。 */}
-      {desktopNav && (
+      {desktopNav && !folderCollapsed && (
         <aside
           aria-label="素材库文件夹导航"
+          data-testid="asset-folder-sidebar"
           className="console-sidebar flex flex-col w-52 flex-shrink-0 border-r"
         >
           <div className="h-11 px-3 border-b border-border flex items-center justify-between flex-shrink-0">
             <span className="text-xs font-semibold text-foreground">
               素材导航
             </span>
+            <Button
+              ref={folderCollapseBtnRef}
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              data-testid="asset-folder-collapse-btn"
+              aria-label="收起文件夹栏"
+              title="收起文件夹栏"
+              onClick={() => {
+                setFolderCollapsed(true);
+                if (typeof requestAnimationFrame === "function") {
+                  requestAnimationFrame(() =>
+                    folderExpandBtnRef.current?.focus({ preventScroll: true }),
+                  );
+                }
+              }}
+            >
+              <ConsoleIcon name="panel_left_close" size={16} />
+            </Button>
           </div>
           {folderNav}
         </aside>
@@ -1595,12 +1610,39 @@ const ProjectAssetLibrary: React.FC<
       </Sheet>
 
       {/* Center Main Canvas */}
-      <main className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-border">
+      <main
+        data-testid="asset-main-canvas"
+        className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-border"
+      >
         {/* Sub-header & Action Controls */}
         <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-border flex-shrink-0 bg-[var(--console-surface)]">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2 flex-wrap">
+                {desktopNav && folderCollapsed && (
+                  <Button
+                    ref={folderExpandBtnRef}
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid="asset-folder-expand-btn"
+                    aria-label="展开文件夹栏"
+                    title="展开文件夹栏"
+                    onClick={() => {
+                      setFolderCollapsed(false);
+                      if (typeof requestAnimationFrame === "function") {
+                        requestAnimationFrame(() =>
+                          folderCollapseBtnRef.current?.focus({
+                            preventScroll: true,
+                          }),
+                        );
+                      }
+                    }}
+                  >
+                    <ConsoleIcon name="panel_left_open" size={14} />
+                    <span>文件夹</span>
+                  </Button>
+                )}
                 <h1 className="console-page-title break-words">素材库</h1>
                 <Button
                   type="button"
@@ -1933,16 +1975,14 @@ const ProjectAssetLibrary: React.FC<
                     tabIndex={0}
                     data-asset-card={item.assetId}
                     data-asset-card-selected={isSelected ? "true" : "false"}
-                    onClick={() => {
-                      setSelectedAsset(item);
-                      setInspectorOpen(true);
-                    }}
+                    onClick={(event) =>
+                      openAssetInspector(item, event.currentTarget)
+                    }
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
                       if (event.target !== event.currentTarget) return;
                       event.preventDefault();
-                      setSelectedAsset(item);
-                      setInspectorOpen(true);
+                      openAssetInspector(item, event.currentTarget);
                     }}
                     className={`group relative bg-card rounded-lg overflow-hidden transition-colors cursor-pointer ${
                       isSelected
@@ -2025,12 +2065,12 @@ const ProjectAssetLibrary: React.FC<
                     {/* Card Body */}
                     <div className="p-3 pointer-events-none">
                       <div className="flex items-start justify-between gap-1 mb-1">
-                        <h3
+                        <h2
                           className="text-xs font-semibold text-foreground truncate"
                           title={item.name}
                         >
                           {item.name}
-                        </h3>
+                        </h2>
                       </div>
                       {showLocation && (
                         <div className="flex items-center gap-1 mb-1.5 min-w-0">
@@ -2141,10 +2181,9 @@ const ProjectAssetLibrary: React.FC<
                           data-asset-row-selected={
                             isSelected ? "true" : "false"
                           }
-                          onClick={() => {
-                            setSelectedAsset(item);
-                            setInspectorOpen(true);
-                          }}
+                          onClick={(event) =>
+                            openAssetInspector(item, event.currentTarget)
+                          }
                           className={`hover:bg-secondary/40 cursor-pointer border-b border-border/40 last:border-b-0 ${
                             isSelected ? "bg-accent/60" : ""
                           }`}
@@ -2174,8 +2213,7 @@ const ProjectAssetLibrary: React.FC<
                               aria-label={`打开素材详情：${item.name}`}
                               onClick={(event) => {
                                 event.stopPropagation();
-                                setSelectedAsset(item);
-                                setInspectorOpen(true);
+                                openAssetInspector(item, event.currentTarget);
                               }}
                               className="flex items-center gap-2 text-left cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                             >
@@ -2284,237 +2322,240 @@ const ProjectAssetLibrary: React.FC<
         </div>
       </main>
 
-      {/* RIGHT INSPECTOR PANEL (288px / w-72, aligned with other inspector views) */}
-      {inspectorOpen && selectedAsset && (
-        <aside
-          ref={asideRef}
-          role={drawerOpen ? "dialog" : "complementary"}
-          aria-modal={drawerOpen || undefined}
-          aria-label="素材详情面板"
-          className="console-inspector max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl h-full flex flex-col z-20"
-        >
-          {/* Inspector Header */}
-          <div className="h-11 px-4 border-b border-border flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
-            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <ConsoleIcon name="info" size={16} className="text-primary" />
-              素材详情与引用快照
-            </span>
-            <button
-              type="button"
-              onClick={closeInspector}
-              className="text-muted-foreground hover:text-foreground p-1 rounded"
-              aria-label="关闭面板"
-            >
-              <ConsoleIcon name="close" size={16} />
-            </button>
-          </div>
+      {/* RIGHT INSPECTOR PANEL (288px / w-72, container-adaptive: inline >= 1120px, Sheet drawer < 1120px) */}
+      {(() => {
+        if (!selectedAsset) return null;
+        if (showInlineInspector && !inspectorOpen) return null;
+        const inspectorInner = (
+          <>
+            {/* Inspector Header */}
+            <div className="h-11 px-4 border-b border-border flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
+              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <ConsoleIcon name="info" size={16} className="text-primary" />
+                素材详情与引用快照
+              </span>
+              <button
+                type="button"
+                data-testid="asset-inspector-close-btn"
+                onClick={closeInspector}
+                className="text-muted-foreground hover:text-foreground p-1 rounded"
+                aria-label="关闭面板"
+              >
+                <ConsoleIcon name="close" size={16} />
+              </button>
+            </div>
 
-          {/* Inspector Content */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-            {/* Preview — 精确当前版本的衍生大图（P2-T038）：只在
+            {/* Inspector Content */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+              {/* Preview — 精确当前版本的衍生大图（P2-T038）：只在
                 previewState=ready 时读 large，远端字节不外泄原件。 */}
-            <div className="relative rounded-lg border border-border overflow-hidden bg-secondary/40 group">
-              <div className="w-full h-44 flex items-center justify-center text-muted-foreground">
-                <AssetPreview
-                  key={`${selectedAsset.assetId}:${selectedVersion}`}
-                  assetId={selectedAsset.assetId}
-                  version={selectedVersion}
-                  mediaType={displayedVersion?.mediaType}
-                  image={imageInfo}
-                  alt={selectedAsset.defaultAltText || selectedAsset.name}
-                  variant="large"
-                  loadPreview={(signal) =>
-                    service.getAssetVersionPreview(
-                      selectedAsset.assetId,
-                      selectedVersion,
-                      "large",
-                      signal,
-                    )
-                  }
-                  loadVector={(signal) =>
-                    service.getAssetVersionContent(
-                      selectedAsset.assetId,
-                      selectedVersion,
-                      signal,
-                    )
-                  }
-                  imageClassName="w-full h-full object-contain"
-                  iconClassName="text-muted-foreground"
-                  iconSize={54}
-                />
-              </div>
-              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/85 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
-                {describeSourceDimensions(imageInfo)}
-              </span>
-              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-primary text-primary-foreground rounded text-[10px] font-semibold shadow-xs">
-                {viewingHistorical
-                  ? `查看: v${selectedVersion} · 历史版本`
-                  : `当前: v${selectedVersion}`}
-                {imageInfo
-                  ? imageInfo.inspection.canInsertImage
-                    ? " · 可插图"
-                    : " · 仅附件"
-                  : ""}
-              </span>
-              {canViewFullscreen && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setViewerTarget({
-                      assetId: selectedAsset.assetId,
-                      version: selectedVersion,
-                      mediaType: displayedVersion?.mediaType,
-                      name: selectedAsset.name,
-                      alt: selectedAsset.defaultAltText || selectedAsset.name,
-                      image: imageInfo,
-                      latestVersion: currentVersionNumber,
-                    })
-                  }
-                  data-asset-viewer-trigger={selectedAsset.assetId}
-                  aria-label="查看大图"
-                  className="absolute bottom-2 left-2 h-7 px-2 rounded bg-card/90 hover:bg-card text-foreground text-[11px] font-medium shadow-xs flex items-center gap-1 cursor-pointer"
-                >
-                  <ConsoleIcon name="open_in_full" size={14} />
-                  查看大图
-                </button>
-              )}
-            </div>
-
-            {/* Metadata Specification Table */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  元数据属性
-                </h4>
-                <button
-                  type="button"
-                  onClick={() => setModal("versions")}
-                  className="text-primary hover:underline text-[11px] font-medium"
-                >
-                  版本历史 (v{selectedVersion})
-                </button>
-              </div>
-
-              <div className="bg-secondary/40 rounded-lg p-2.5 border border-border space-y-2 text-xs">
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-muted-foreground shrink-0">
-                    文件名:
-                  </span>
-                  <span
-                    className="font-mono font-medium text-foreground truncate max-w-[156px]"
-                    title={selectedAsset.name}
+              <div className="relative rounded-lg border border-border overflow-hidden bg-secondary/40 group">
+                <div className="w-full h-44 flex items-center justify-center text-muted-foreground">
+                  <AssetPreview
+                    key={`${selectedAsset.assetId}:${selectedVersion}`}
+                    assetId={selectedAsset.assetId}
+                    version={selectedVersion}
+                    mediaType={displayedVersion?.mediaType}
+                    image={imageInfo}
+                    alt={selectedAsset.defaultAltText || selectedAsset.name}
+                    variant="large"
+                    loadPreview={(signal) =>
+                      service.getAssetVersionPreview(
+                        selectedAsset.assetId,
+                        selectedVersion,
+                        "large",
+                        signal,
+                      )
+                    }
+                    loadVector={(signal) =>
+                      service.getAssetVersionContent(
+                        selectedAsset.assetId,
+                        selectedVersion,
+                        signal,
+                      )
+                    }
+                    imageClassName="w-full h-full object-contain"
+                    iconClassName="text-muted-foreground"
+                    iconSize={54}
+                  />
+                </div>
+                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/85 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
+                  {describeSourceDimensions(imageInfo)}
+                </span>
+                <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-primary text-primary-foreground rounded text-[10px] font-semibold shadow-xs">
+                  {viewingHistorical
+                    ? `查看: v${selectedVersion} · 历史版本`
+                    : `当前: v${selectedVersion}`}
+                  {imageInfo
+                    ? imageInfo.inspection.canInsertImage
+                      ? " · 可插图"
+                      : " · 仅附件"
+                    : ""}
+                </span>
+                {canViewFullscreen && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewerTarget({
+                        assetId: selectedAsset.assetId,
+                        version: selectedVersion,
+                        mediaType: displayedVersion?.mediaType,
+                        name: selectedAsset.name,
+                        alt: selectedAsset.defaultAltText || selectedAsset.name,
+                        image: imageInfo,
+                        latestVersion: currentVersionNumber,
+                      })
+                    }
+                    data-asset-viewer-trigger={selectedAsset.assetId}
+                    aria-label="查看大图"
+                    className="absolute bottom-2 left-2 h-7 px-2 rounded bg-card/90 hover:bg-card text-foreground text-[11px] font-medium shadow-xs flex items-center gap-1 cursor-pointer"
                   >
-                    {selectedAsset.name}
-                  </span>
+                    <ConsoleIcon name="open_in_full" size={14} />
+                    查看大图
+                  </button>
+                )}
+              </div>
+
+              {/* Metadata Specification Table */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    元数据属性
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setModal("versions")}
+                    className="text-primary hover:underline text-[11px] font-medium"
+                  >
+                    版本历史 (v{selectedVersion})
+                  </button>
                 </div>
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-muted-foreground shrink-0">
-                    尺寸与比例:
-                  </span>
-                  <span className="text-foreground font-mono truncate">
-                    {describeDimensionsDetailed(imageInfo)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-muted-foreground shrink-0">
-                    格式与大小:
-                  </span>
-                  <span className="text-foreground font-mono truncate">
-                    {displayedVersion?.mediaType ?? "未提供"} ·{" "}
-                    {formatByteSize(displayedVersion?.byteSize)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center gap-2">
-                  <span className="text-muted-foreground shrink-0">
-                    SHA-256:
-                  </span>
-                  {displayedSha ? (
-                    <CopyableId value={displayedSha} label="当前版本 SHA-256" />
-                  ) : (
-                    <span className="text-muted-foreground font-mono text-[10px]">
-                      读取中…
+
+                <div className="bg-secondary/40 rounded-lg p-2.5 border border-border space-y-2 text-xs">
+                  <div className="flex justify-between items-baseline gap-2">
+                    <span className="text-muted-foreground shrink-0">
+                      文件名:
                     </span>
-                  )}
-                </div>
-                <div className="pt-1.5 border-t border-border/80">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-muted-foreground font-medium">
-                      替代文本 (Alt Text 默认值):
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setModal("edit_alt")}
-                      className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
+                    <span
+                      className="font-mono font-medium text-foreground truncate max-w-[156px]"
+                      title={selectedAsset.name}
                     >
-                      [编辑]
-                    </button>
+                      {selectedAsset.name}
+                    </span>
                   </div>
-                  <p className="text-[11px] text-foreground bg-card p-1.5 rounded border border-border leading-relaxed italic">
-                    “{selectedAsset.defaultAltText || "未设置默认 AltText"}”
-                  </p>
-                  <span className="text-[10px] text-muted-foreground block mt-1">
-                    在素材库维护全局默认值，文档引用节点可按上下文独立覆写
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline pt-1 border-t border-border/80 text-[11px]">
-                  <span className="text-muted-foreground">上传者:</span>
-                  <span className="text-foreground font-medium">
-                    {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
-                    {displayedVersion?.createdAt
-                      ? `版本创建 ${new Date(displayedVersion.createdAt).toLocaleDateString()}`
-                      : "版本创建时间未提供"}
-                  </span>
+                  <div className="flex justify-between items-baseline gap-2">
+                    <span className="text-muted-foreground shrink-0">
+                      尺寸与比例:
+                    </span>
+                    <span className="text-foreground font-mono truncate">
+                      {describeDimensionsDetailed(imageInfo)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline gap-2">
+                    <span className="text-muted-foreground shrink-0">
+                      格式与大小:
+                    </span>
+                    <span className="text-foreground font-mono truncate">
+                      {displayedVersion?.mediaType ?? "未提供"} ·{" "}
+                      {formatByteSize(displayedVersion?.byteSize)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="text-muted-foreground shrink-0">
+                      SHA-256:
+                    </span>
+                    {displayedSha ? (
+                      <CopyableId
+                        value={displayedSha}
+                        label="当前版本 SHA-256"
+                      />
+                    ) : (
+                      <span className="text-muted-foreground font-mono text-[10px]">
+                        读取中…
+                      </span>
+                    )}
+                  </div>
+                  <div className="pt-1.5 border-t border-border/80">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-muted-foreground font-medium">
+                        替代文本 (Alt Text 默认值):
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setModal("edit_alt")}
+                        className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
+                      >
+                        [编辑]
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-foreground bg-card p-1.5 rounded border border-border leading-relaxed italic">
+                      “{selectedAsset.defaultAltText || "未设置默认 AltText"}”
+                    </p>
+                    <span className="text-[10px] text-muted-foreground block mt-1">
+                      在素材库维护全局默认值，文档引用节点可按上下文独立覆写
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline pt-1 border-t border-border/80 text-[11px]">
+                    <span className="text-muted-foreground">上传者:</span>
+                    <span className="text-foreground font-medium">
+                      {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
+                      {displayedVersion?.createdAt
+                        ? `版本创建 ${new Date(displayedVersion.createdAt).toLocaleDateString()}`
+                        : "版本创建时间未提供"}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* 站点与文档引用 (Citations) */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    站点与文档引用
-                  </h4>
-                  <span className="text-[11px] text-foreground font-medium">
-                    {capabilities.citations
-                      ? `(共 ${citations.length} 处 / 展示 ${
-                          citationsExpanded
-                            ? citations.length
-                            : Math.min(4, citations.length)
-                        } 处)`
-                      : "（契约未提供引用聚合）"}
-                  </span>
+              {/* 站点与文档引用 (Citations) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                      站点与文档引用
+                    </h3>
+                    <span className="text-[11px] text-foreground font-medium">
+                      {capabilities.citations
+                        ? `(共 ${citations.length} 处 / 展示 ${
+                            citationsExpanded
+                              ? citations.length
+                              : Math.min(4, citations.length)
+                          } 处)`
+                        : "（契约未提供引用聚合）"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded font-mono">
+                      不可变锁定
+                    </span>
+                    {citations.length > 4 && (
+                      <button
+                        type="button"
+                        onClick={() => setCitationsExpanded(!citationsExpanded)}
+                        className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
+                      >
+                        {citationsExpanded
+                          ? "收起"
+                          : `查看全部 (${citations.length})`}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded font-mono">
-                    不可变锁定
-                  </span>
-                  {citations.length > 4 && (
-                    <button
-                      type="button"
-                      onClick={() => setCitationsExpanded(!citationsExpanded)}
-                      className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
-                    >
-                      {citationsExpanded
-                        ? "收起"
-                        : `查看全部 (${citations.length})`}
-                    </button>
-                  )}
-                </div>
-              </div>
 
-              {!capabilities.citations ? (
-                <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs">
-                  引用信息未开放：正式契约没有素材引用聚合操作，此处不显示推测的文档或站点引用。
-                </div>
-              ) : citations.length === 0 ? (
-                <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs italic">
-                  当前素材未在任何文档或站点中被引用
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {(citationsExpanded ? citations : citations.slice(0, 4)).map(
-                    (cit) => (
+                {!capabilities.citations ? (
+                  <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs">
+                    引用信息未开放：正式契约没有素材引用聚合操作，此处不显示推测的文档或站点引用。
+                  </div>
+                ) : citations.length === 0 ? (
+                  <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs italic">
+                    当前素材未在任何文档或站点中被引用
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(citationsExpanded
+                      ? citations
+                      : citations.slice(0, 4)
+                    ).map((cit) => (
                       <div
                         key={cit.id}
                         className="p-2 rounded-lg border border-border bg-card hover:border-primary/40 transition-colors flex items-center justify-between text-xs"
@@ -2544,105 +2585,140 @@ const ProjectAssetLibrary: React.FC<
                           锁定快照: v{cit.lockedVersion}
                         </span>
                       </div>
-                    ),
-                  )}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Inspector Footer Actions */}
-          <div className="p-4 border-t border-border bg-card space-y-2 flex-shrink-0">
-            {historicalVersion && (
+            {/* Inspector Footer Actions */}
+            <div className="p-4 border-t border-border bg-card space-y-2 flex-shrink-0">
+              {historicalVersion && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setViewedVersion(null)}
+                  className="w-full border-primary/30 bg-accent hover:bg-accent/80 text-accent-foreground"
+                >
+                  <ConsoleIcon name="history_toggle_off" size={16} />
+                  <span>回到当前版本 v{currentVersionNumber}</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  replaceRequest.current = null;
+                  setReplaceError(null);
+                  setReplaceProgress(null);
+                  const currentType = (
+                    currentVersion?.mediaType ?? "image/png"
+                  ).toLowerCase();
+                  setReplaceMediaType(
+                    replaceAllowedMediaTypes.find(
+                      (type) => type === currentType,
+                    ) ?? replaceAllowedMediaTypes[0],
+                  );
+                  setModal("replace");
+                }}
+                disabled={viewingHistorical}
+                title={
+                  viewingHistorical
+                    ? "正在查看历史版本；请先回到当前版本再替换"
+                    : undefined
+                }
+                className="w-full"
+              >
+                <ConsoleIcon name="published_with_changes" size={16} />
+                <span>替换此素材 (生成 v{currentVersionNumber + 1} 版本)</span>
+              </Button>
+              <p className="text-[11px] text-muted-foreground leading-tight text-center">
+                替换为 v{currentVersionNumber + 1}{" "}
+                版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
+              </p>
+
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setViewedVersion(null)}
-                className="w-full border-primary/30 bg-accent hover:bg-accent/80 text-accent-foreground"
+                onClick={() => void handleDownload()}
+                className="w-full"
               >
-                <ConsoleIcon name="history_toggle_off" size={16} />
-                <span>回到当前版本 v{currentVersionNumber}</span>
+                <ConsoleIcon
+                  name="download"
+                  size={16}
+                  className="text-muted-foreground"
+                />
+                <span>下载 v{inspectedVersion} 精确版本源文件</span>
               </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                replaceRequest.current = null;
-                setReplaceError(null);
-                setReplaceProgress(null);
-                const currentType = (
-                  currentVersion?.mediaType ?? "image/png"
-                ).toLowerCase();
-                setReplaceMediaType(
-                  replaceAllowedMediaTypes.find(
-                    (type) => type === currentType,
-                  ) ?? replaceAllowedMediaTypes[0],
-                );
-                setModal("replace");
-              }}
-              disabled={viewingHistorical}
-              title={
-                viewingHistorical
-                  ? "正在查看历史版本；请先回到当前版本再替换"
-                  : undefined
-              }
-              className="w-full"
-            >
-              <ConsoleIcon name="published_with_changes" size={16} />
-              <span>替换此素材 (生成 v{currentVersionNumber + 1} 版本)</span>
-            </Button>
-            <p className="text-[11px] text-muted-foreground leading-tight text-center">
-              替换为 v{currentVersionNumber + 1}{" "}
-              版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
-            </p>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void handleDownload()}
-              className="w-full"
-            >
-              <ConsoleIcon
-                name="download"
-                size={16}
-                className="text-muted-foreground"
-              />
-              <span>下载 v{inspectedVersion} 精确版本源文件</span>
-            </Button>
-
-            <div className="pt-1">
-              <button
-                type="button"
-                disabled={!demo}
-                title={
-                  demo
-                    ? undefined
-                    : "正式契约没有素材归档操作；旧版本按不可变规则保留"
-                }
-                onClick={() => {
-                  if (!demo) return;
-                  setFeedbackMsg(
-                    "素材已标记归档（遵循不可变性原则，历史已发布引用持续只读可用）",
-                  );
-                  setTimeout(() => setFeedbackMsg(null), 4000);
-                }}
-                className="w-full h-7 text-destructive hover:bg-destructive-surface rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <ConsoleIcon name="archive" size={15} />
-                <span>{demo ? "归档此素材" : "素材归档未开放"}</span>
-              </button>
-              <p className="text-[10px] text-muted-foreground text-center mt-0.5">
-                {demo
-                  ? "严谨标注: 仅归档，杜绝物理硬删除破坏历史引用"
-                  : "正式契约没有素材归档操作；版本不可变，旧引用按精确版本保留。"}
-              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  disabled={!demo}
+                  title={
+                    demo
+                      ? undefined
+                      : "正式契约没有素材归档操作；旧版本按不可变规则保留"
+                  }
+                  onClick={() => {
+                    if (!demo) return;
+                    setFeedbackMsg(
+                      "素材已标记归档（遵循不可变性原则，历史已发布引用持续只读可用）",
+                    );
+                    setTimeout(() => setFeedbackMsg(null), 4000);
+                  }}
+                  className="w-full h-7 text-destructive hover:bg-destructive-surface rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ConsoleIcon name="archive" size={15} />
+                  <span>{demo ? "归档此素材" : "素材归档未开放"}</span>
+                </button>
+                <p className="text-[10px] text-muted-foreground text-center mt-0.5">
+                  {demo
+                    ? "严谨标注: 仅归档，杜绝物理硬删除破坏历史引用"
+                    : "正式契约没有素材归档操作；版本不可变，旧引用按精确版本保留。"}
+                </p>
+              </div>
             </div>
-          </div>
-        </aside>
-      )}
+          </>
+        );
+        if (showInlineInspector) {
+          return (
+            <aside
+              ref={asideRef}
+              role="complementary"
+              aria-label="素材详情面板"
+              className="console-inspector h-full flex flex-col z-20"
+            >
+              {inspectorInner}
+            </aside>
+          );
+        }
+        return (
+          <Sheet
+            open={drawerOpen}
+            onOpenChange={(open) => {
+              if (!open) closeInspector();
+            }}
+          >
+            <SheetContent
+              side="right"
+              showCloseButton={false}
+              aria-label="素材详情面板"
+              data-testid="asset-inspector-drawer"
+              className="console-inspector flex h-full w-72 max-w-full flex-col gap-0 p-0 sm:max-w-sm"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                restoreInspectorFocus();
+              }}
+            >
+              <SheetTitle className="sr-only">素材详情与引用快照</SheetTitle>
+              {inspectorInner}
+            </SheetContent>
+          </Sheet>
+        );
+      })()}
 
       {/* Upload New Asset Modal */}
       {modal === "upload" && (

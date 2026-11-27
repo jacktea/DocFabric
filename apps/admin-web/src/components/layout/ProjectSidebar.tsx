@@ -85,7 +85,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
         data-testid={`sidebar-nav-${item.id}`}
         onClick={() => onSelectRoute(item.id)}
         aria-current={isActive ? "page" : undefined}
-        aria-label={item.label}
+        aria-label={collapsed ? item.label : undefined}
         className={cn(
           "relative flex min-h-9 w-full items-center rounded-lg text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
           collapsed
@@ -149,7 +149,11 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     <button
       type="button"
       title={collapsed ? undefined : "切换项目 (组织内)"}
-      aria-label={`${currentProject.name} · 切换项目`}
+      aria-label={
+        collapsed
+          ? `${currentProject.code} · ${currentProject.name} · 切换项目`
+          : undefined
+      }
       aria-expanded={switcherOpen}
       aria-haspopup="dialog"
       className={cn(
@@ -300,6 +304,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           <Tooltip>
             <TooltipTrigger asChild>
               <div
+                role="img"
                 aria-label="帮助与文档"
                 className="flex size-8 items-center justify-center rounded-lg text-muted-foreground"
               >

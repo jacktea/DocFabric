@@ -160,7 +160,10 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         />
 
         {/* Global Org Stats */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-[13px] tabular-nums text-muted-foreground">
+        <div
+          data-testid="hub-org-stats"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-[13px] tabular-nums text-muted-foreground"
+        >
           <div className="flex items-center gap-1.5">
             <span>
               <strong className="font-mono font-semibold text-foreground">
@@ -169,46 +172,45 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
               个项目
             </span>
           </div>
-          <span aria-hidden="true" className="text-border">
-            ·
-          </span>
-          <div className="flex items-center gap-1.5">
-            <ConsoleIcon name="menu_book" size={16} />
-            <span>
-              <strong className="font-mono font-semibold text-foreground">
-                {totalContents ?? "未提供"}
-              </strong>{" "}
-              项知识内容
-            </span>
-          </div>
-          <span aria-hidden="true" className="text-border">
-            ·
-          </span>
-          <div className="flex items-center gap-1.5">
-            <ConsoleIcon name="public" size={16} />
-            <span>
-              <strong className="font-mono font-semibold text-foreground">
-                {totalSites ?? "未提供"}
-              </strong>{" "}
-              个发布站点
-            </span>
-          </div>
-          <span aria-hidden="true" className="text-border">
-            ·
-          </span>
-          <div className="flex items-center gap-1.5">
-            <ConsoleIcon name="groups" size={16} />
-            <span>
-              <strong className="font-mono font-semibold text-foreground">
-                {totalMembers ?? "未提供"}
-              </strong>{" "}
-              位成员
-            </span>
-          </div>
-          {!demo && (
-            <span className="text-xs text-muted-foreground">
-              内容、站点及成员统计暂不可用
-            </span>
+          {demo && (
+            <>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <div className="flex items-center gap-1.5">
+                <ConsoleIcon name="menu_book" size={16} />
+                <span>
+                  <strong className="font-mono font-semibold text-foreground">
+                    {totalContents ?? "—"}
+                  </strong>{" "}
+                  项知识内容
+                </span>
+              </div>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <div className="flex items-center gap-1.5">
+                <ConsoleIcon name="public" size={16} />
+                <span>
+                  <strong className="font-mono font-semibold text-foreground">
+                    {totalSites ?? "—"}
+                  </strong>{" "}
+                  个发布站点
+                </span>
+              </div>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <div className="flex items-center gap-1.5">
+                <ConsoleIcon name="groups" size={16} />
+                <span>
+                  <strong className="font-mono font-semibold text-foreground">
+                    {totalMembers ?? "—"}
+                  </strong>{" "}
+                  位成员
+                </span>
+              </div>
+            </>
           )}
         </div>
       </div>

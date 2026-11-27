@@ -9,10 +9,20 @@ import {
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { viewErrorFrom } from "../common/listStates.ts";
-import { Button, ConsoleIcon, Input } from "@docfabric/ui";
+import {
+  Button,
+  ConsoleIcon,
+  Input,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@docfabric/ui";
 import {
   AsyncState,
   CopyableId,
+  OverlayFocusRestorer,
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
@@ -112,6 +122,8 @@ export function SiteNavigationTab({
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [availableOpen, setAvailableOpen] = useState(false);
+  const availableTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [treeNodesBySpace, setTreeNodesBySpace] = useState<
     Record<string, SpaceSubtreeOption[]>
   >({});
@@ -168,6 +180,14 @@ export function SiteNavigationTab({
   const conflicts = useMemo(() => conflictsByNode(resolution), [resolution]);
   const lost = useMemo(() => lostByNode(resolution), [resolution]);
   const palette = useMemo(() => paletteDocuments(resolution), [resolution]);
+  const availableCount = useMemo(
+    () =>
+      resolution?.available.reduce(
+        (sum, entry) => sum + entry.documents.length,
+        0,
+      ) ?? 0,
+    [resolution],
+  );
   const scopes = useMemo(
     () => subtreeScopes(resolution, treeNodesBySpace),
     [resolution, treeNodesBySpace],
@@ -409,6 +429,19 @@ export function SiteNavigationTab({
         actions={
           <>
             <Button
+              ref={availableTriggerRef}
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="site-nav-available-btn"
+              aria-haspopup="dialog"
+              aria-expanded={availableOpen}
+              onClick={() => setAvailableOpen(true)}
+            >
+              <ConsoleIcon name="description" size={14} />
+              <span>可用内容 ({availableCount})</span>
+            </Button>
+            <Button
               type="button"
               variant="outline"
               size="sm"
@@ -488,53 +521,11 @@ export function SiteNavigationTab({
             <li className="list-none">修复以上问题后才能保存。</li>
           </ul>
         )}
-        <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_270px]">
-          <aside className="rounded-xl border border-border bg-surface p-3 text-sm">
-            <h3 className="text-xs font-semibold text-muted-foreground">
-              可用内容
-            </h3>
-            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-              来自当前站点已配置的内容来源；同一文档可在多处引用，不产生重复副本。
-            </p>
-            <ul className="mt-2 space-y-1">
-              {resolution.available.length === 0 && (
-                <li className="text-xs text-muted-foreground">
-                  尚未配置内容来源，请先在「内容来源」页添加。
-                </li>
-              )}
-              {resolution.available.map((entry) => (
-                <li
-                  key={`${entry.kind}:${entry.spaceId}:${entry.rootNodeId ?? "root"}`}
-                >
-                  <span className="text-xs font-medium text-secondary-foreground">
-                    {entry.label}
-                    {entry.archivedSpace ? "（已归档 · 排除）" : ""}
-                  </span>
-                  <ul className="mt-1 ml-2 space-y-0.5">
-                    {entry.documents.map((d) => (
-                      <li
-                        key={d.documentId}
-                        className="flex items-center justify-between gap-1 text-xs text-secondary-foreground"
-                      >
-                        <span className="truncate">{d.label}</span>
-                        <PublishBadge
-                          publishable={d.publishable}
-                          fallback={d.fallback}
-                          reason={d.unusableReason ?? null}
-                        />
-                      </li>
-                    ))}
-                    {entry.documents.length === 0 && (
-                      <li className="text-[11px] text-muted-foreground">
-                        无候选文档
-                      </li>
-                    )}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          </aside>
-          <div className="rounded-xl border border-border bg-surface p-2">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_288px]">
+          <div
+            data-testid="site-nav-tree-pane"
+            className="min-w-0 rounded-xl border border-border bg-surface p-2"
+          >
             <ul role="tree" aria-label="站点导航树">
               <li role="treeitem" aria-level={1} aria-selected={false}>
                 <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
@@ -979,6 +970,67 @@ export function SiteNavigationTab({
           </aside>
         </div>
       </Section>
+
+      <Sheet open={availableOpen} onOpenChange={setAvailableOpen}>
+        <SheetContent
+          side="right"
+          aria-label="可用内容列表"
+          className="flex w-80 max-w-full flex-col gap-0 p-0 sm:max-w-sm"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            availableTriggerRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <OverlayFocusRestorer />
+          <SheetHeader className="border-b border-border px-4 py-3 text-left">
+            <SheetTitle className="text-sm font-semibold">
+              可用内容 ({availableCount})
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              来自当前站点已配置的内容来源；同一文档可在多处引用，不产生重复副本。
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4 text-sm">
+            <ul className="space-y-3">
+              {resolution.available.length === 0 && (
+                <li className="text-xs text-muted-foreground">
+                  尚未配置内容来源，请先在「内容来源」页添加。
+                </li>
+              )}
+              {resolution.available.map((entry) => (
+                <li
+                  key={`${entry.kind}:${entry.spaceId}:${entry.rootNodeId ?? "root"}`}
+                >
+                  <span className="text-xs font-medium text-secondary-foreground">
+                    {entry.label}
+                    {entry.archivedSpace ? "（已归档 · 排除）" : ""}
+                  </span>
+                  <ul className="mt-1.5 ml-2 space-y-1">
+                    {entry.documents.map((d) => (
+                      <li
+                        key={d.documentId}
+                        className="flex items-center justify-between gap-2 text-xs text-secondary-foreground"
+                      >
+                        <span className="truncate">{d.label}</span>
+                        <PublishBadge
+                          publishable={d.publishable}
+                          fallback={d.fallback}
+                          reason={d.unusableReason ?? null}
+                        />
+                      </li>
+                    ))}
+                    {entry.documents.length === 0 && (
+                      <li className="text-[11px] text-muted-foreground">
+                        无候选文档
+                      </li>
+                    )}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

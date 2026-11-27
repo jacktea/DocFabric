@@ -355,6 +355,7 @@ export function ApiDefinitionDetailView({
         projectName: currentProject.name,
         parentLabel: "API 定义",
         currentLabel: definitionValue.name,
+        hideBreadcrumb: true,
         onBack,
         backLabel: "返回 API 定义列表",
         icon: "api",

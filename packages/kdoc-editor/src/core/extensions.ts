@@ -864,7 +864,7 @@ export const createEditorExtensions = (
               ],
               [
                 "pre",
-                { class: "kdoc-code-scroll" },
+                { class: "kdoc-code-scroll", tabindex: "0" },
                 ["code", { class: "kdoc-code-text" }, 0],
               ],
             ];

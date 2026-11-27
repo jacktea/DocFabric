@@ -103,6 +103,7 @@ export interface DetailHeaderProps {
   projectName: React.ReactNode;
   parentLabel: React.ReactNode;
   currentLabel: React.ReactNode;
+  hideBreadcrumb?: boolean;
   onBack: () => void;
   backLabel: string;
   backDisabled?: boolean;
@@ -213,6 +214,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
   projectName,
   parentLabel,
   currentLabel,
+  hideBreadcrumb = false,
   onBack,
   backLabel,
   backDisabled = false,
@@ -226,32 +228,34 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
   actions,
 }) => (
   <header className="space-y-3.5">
-    <nav
-      aria-label="面包屑导航"
-      className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
-    >
-      <span className="font-medium text-secondary-foreground">
-        {projectName}
-      </span>
-      <span aria-hidden="true">/</span>
-      <Button
-        type="button"
-        variant="link"
-        size="xs"
-        disabled={backDisabled}
-        onClick={onBack}
-        className="h-auto p-0 text-xs font-medium text-secondary-foreground hover:text-primary"
+    {!hideBreadcrumb && (
+      <nav
+        aria-label="面包屑导航"
+        className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
       >
-        {parentLabel}
-      </Button>
-      <span aria-hidden="true">/</span>
-      <span
-        aria-current="page"
-        className="max-w-[320px] truncate font-medium text-primary"
-      >
-        {currentLabel}
-      </span>
-    </nav>
+        <span className="font-medium text-secondary-foreground">
+          {projectName}
+        </span>
+        <span aria-hidden="true">/</span>
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          disabled={backDisabled}
+          onClick={onBack}
+          className="h-auto p-0 text-xs font-medium text-secondary-foreground hover:text-primary"
+        >
+          {parentLabel}
+        </Button>
+        <span aria-hidden="true">/</span>
+        <span
+          aria-current="page"
+          className="max-w-[320px] truncate font-medium text-primary"
+        >
+          {currentLabel}
+        </span>
+      </nav>
+    )}
 
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3.5">

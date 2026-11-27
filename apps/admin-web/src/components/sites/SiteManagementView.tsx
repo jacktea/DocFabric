@@ -1445,6 +1445,7 @@ export function SiteManagementView({
           projectName: currentProject.name,
           parentLabel: "发布站点",
           currentLabel: selected.value.draft.name,
+          hideBreadcrumb: true,
           onBack: handleBackToList,
           backLabel: "返回发布站点列表",
           backDisabled: busy,

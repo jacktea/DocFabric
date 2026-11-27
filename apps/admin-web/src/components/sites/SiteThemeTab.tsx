@@ -177,6 +177,8 @@ export function SiteThemeTab({
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
   const [previewPage, setPreviewPage] = useState<"home" | "doc">("home");
+  const [expandedPreviewOpen, setExpandedPreviewOpen] = useState(false);
+  const expandTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const [pendingTemplateSwitch, setPendingTemplateSwitch] =
     useState<SiteTemplateKey | null>(null);
@@ -687,7 +689,7 @@ export function SiteThemeTab({
             </div>
           </div>
           <div
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"
             role="group"
             aria-label="站点模板预设"
           >
@@ -1816,6 +1818,19 @@ export function SiteThemeTab({
                     </Button>
                   ))}
                 </div>
+                <Button
+                  ref={expandTriggerRef}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  data-testid="theme-preview-expand-btn"
+                  aria-haspopup="dialog"
+                  aria-expanded={expandedPreviewOpen}
+                  onClick={() => setExpandedPreviewOpen(true)}
+                >
+                  <ConsoleIcon name="open_in_full" size={14} />
+                  <span>放大预览</span>
+                </Button>
               </div>
             </div>
             <ThemePreview
@@ -1987,6 +2002,123 @@ export function SiteThemeTab({
       </Section>
 
       {/* 切换模板时的自定义配色确认弹窗 */}
+      {expandedPreviewOpen && (
+        <Dialog
+          open={expandedPreviewOpen}
+          onOpenChange={setExpandedPreviewOpen}
+        >
+          <DialogContent
+            layout="panel"
+            size="4xl"
+            className="sm:max-w-[min(94vw,1160px)]"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              expandTriggerRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>
+                放大预览：{activePreset.zhLabel}（{site.value.draft.name}）
+              </DialogTitle>
+              <DialogDescription>
+                以完整桌面或移动端比例检视站点头部导航、Hero
+                区域与正文排版（草稿实时渲染，未激活发布）。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="space-y-3 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="group"
+                    aria-label="放大预览页面"
+                    className="flex gap-1 rounded-lg border border-border p-1"
+                  >
+                    {(
+                      [
+                        ["home", "首页"],
+                        ["doc", "正文"],
+                      ] as const
+                    ).map(([page, label]) => (
+                      <Button
+                        key={page}
+                        type="button"
+                        size="xs"
+                        variant={previewPage === page ? "secondary" : "ghost"}
+                        aria-pressed={previewPage === page}
+                        onClick={() => setPreviewPage(page)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="放大预览明暗"
+                    className="flex gap-1 rounded-lg border border-border p-1"
+                  >
+                    {(
+                      [
+                        ["light", "浅色"],
+                        ["dark", "深色"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <Button
+                        key={mode}
+                        type="button"
+                        size="xs"
+                        variant={previewMode === mode ? "secondary" : "ghost"}
+                        aria-pressed={previewMode === mode}
+                        onClick={() => setPreviewMode(mode)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="放大预览设备"
+                    className="flex gap-1 rounded-lg border border-border p-1"
+                  >
+                    {(["desktop", "mobile"] as const).map((mode) => (
+                      <Button
+                        key={mode}
+                        type="button"
+                        size="xs"
+                        variant={device === mode ? "secondary" : "ghost"}
+                        aria-pressed={device === mode}
+                        onClick={() => setDevice(mode)}
+                      >
+                        {mode === "desktop" ? "桌面" : "移动"}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <ThemePreview
+                expanded
+                device={device}
+                mode={previewMode}
+                page={previewPage}
+                presetKey={draftPresetKey}
+                presetSubtitle={activePreset.defaultSubtitle}
+                siteName={site.value.draft.name}
+                tokens={previewTokens}
+                appearance={draftAppearance}
+                navLabels={navLabels}
+                logoUrl={
+                  previewMode === "dark"
+                    ? (boundAssets.darkLogoAssetId?.previewDataUrl ??
+                      boundAssets.logoAssetId?.previewDataUrl)
+                    : boundAssets.logoAssetId?.previewDataUrl
+                }
+                faviconUrl={boundAssets.faviconAssetId?.previewDataUrl}
+              />
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {pendingTemplateSwitch && (
         <Dialog
           open={Boolean(pendingTemplateSwitch)}
@@ -2220,6 +2352,7 @@ function ThemePreview({
   navLabels,
   logoUrl,
   faviconUrl,
+  expanded = false,
 }: {
   device: "desktop" | "mobile";
   mode: "light" | "dark";
@@ -2232,6 +2365,7 @@ function ThemePreview({
   navLabels: string[];
   logoUrl?: string;
   faviconUrl?: string;
+  expanded?: boolean;
 }) {
   const effectivePage =
     page === "home" && appearance.homeMode === "first-doc" ? "doc" : page;
@@ -2790,6 +2924,16 @@ function ThemePreview({
   );
 
   if (device === "desktop") {
+    if (expanded) {
+      return (
+        <div
+          className="h-[640px] w-full overflow-hidden rounded-xl border border-border"
+          data-testid="theme-preview-expanded-desktop"
+        >
+          {chrome}
+        </div>
+      );
+    }
     return (
       <div className="overflow-hidden rounded-xl border border-border">
         <div className="h-[462px] w-full overflow-hidden">
@@ -2804,6 +2948,19 @@ function ThemePreview({
           >
             {chrome}
           </div>
+        </div>
+      </div>
+    );
+  }
+  if (expanded) {
+    return (
+      <div className="flex justify-center overflow-hidden rounded-xl border border-border py-4">
+        <div
+          className="h-[640px] overflow-hidden"
+          style={{ width: 390 }}
+          data-testid="theme-preview-expanded-mobile"
+        >
+          {chrome}
         </div>
       </div>
     );

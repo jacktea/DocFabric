@@ -1031,97 +1031,100 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       {/* 空间顶部页头：workspace 态折叠为 44px 单行紧凑栏，其余 4 个 Tab 保留完整 DetailHeader + DetailTabs；专注模式下全链路隐藏 */}
       {!zenMode &&
         (activeTab === "workspace" ? (
-          <header
-            data-testid="space-compact-header"
-            className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 lg:px-4"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="返回知识空间"
-                title="返回知识空间"
-                onClick={handleBackToListWithGuard}
-                data-testid="workspace-back-btn"
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-              >
-                <ConsoleIcon name="arrow_back" size={15} />
-              </Button>
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-md border",
-                  isArchived
-                    ? "border-border bg-secondary text-muted-foreground"
-                    : "border-primary/25 bg-accent text-primary",
-                )}
-              >
-                <ConsoleIcon name={spaceIcon} size={14} />
-              </div>
-              <h1
-                ref={headingRef}
-                tabIndex={-1}
-                title={space.name}
-                className="min-w-0 truncate text-sm font-semibold text-foreground outline-none"
-              >
-                {space.name}
-              </h1>
-              {isArchived ? (
-                <StatusBadge tone="neutral" className="shrink-0">
-                  已归档
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="success" className="shrink-0">
-                  活跃
-                </StatusBadge>
-              )}
-            </div>
-
-            <nav
-              aria-label="知识空间工作区切换"
-              data-testid="space-compact-tabs"
-              className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:shrink-0"
+          <section aria-label="空间工作区导航栏" className="shrink-0">
+            <header
+              data-testid="space-compact-header"
+              className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-surface px-3 py-1.5 sm:h-11 sm:flex-nowrap sm:py-0 lg:px-4"
             >
-              {workspaceTabs.map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <Button
-                    key={tab.id}
-                    type="button"
-                    variant={active ? "secondary" : "ghost"}
-                    size="xs"
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => handleTabChangeWithGuard(tab.id)}
-                    data-testid={`space-tab-${tab.id}`}
-                    className={cn(
-                      "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
-                      active
-                        ? "bg-surface font-semibold text-primary shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
-                    <span>{tab.label}</span>
-                    {tab.count !== undefined && (
-                      <StatusBadge
-                        tone={active ? "accent" : "neutral"}
-                        className="px-1 py-0 font-mono text-[10px] leading-4"
-                      >
-                        {tab.count}
-                      </StatusBadge>
-                    )}
-                  </Button>
-                );
-              })}
-            </nav>
-          </header>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="返回知识空间"
+                  title="返回知识空间"
+                  onClick={handleBackToListWithGuard}
+                  data-testid="workspace-back-btn"
+                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <ConsoleIcon name="arrow_back" size={15} />
+                </Button>
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-md border",
+                    isArchived
+                      ? "border-border bg-secondary text-muted-foreground"
+                      : "border-primary/25 bg-accent text-primary",
+                  )}
+                >
+                  <ConsoleIcon name={spaceIcon} size={14} />
+                </div>
+                <h1
+                  ref={headingRef}
+                  tabIndex={-1}
+                  title={space.name}
+                  className="min-w-0 truncate text-sm font-semibold text-foreground outline-none"
+                >
+                  {space.name}
+                </h1>
+                {isArchived ? (
+                  <StatusBadge tone="neutral" className="shrink-0">
+                    已归档
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge tone="success" className="shrink-0">
+                    活跃
+                  </StatusBadge>
+                )}
+              </div>
+
+              <nav
+                aria-label="知识空间工作区切换"
+                data-testid="space-compact-tabs"
+                className="flex w-full min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:w-auto sm:shrink-0"
+              >
+                {workspaceTabs.map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <Button
+                      key={tab.id}
+                      type="button"
+                      variant={active ? "secondary" : "ghost"}
+                      size="xs"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => handleTabChangeWithGuard(tab.id)}
+                      data-testid={`space-tab-${tab.id}`}
+                      className={cn(
+                        "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
+                        active
+                          ? "bg-surface font-semibold text-primary shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
+                      <span>{tab.label}</span>
+                      {tab.count !== undefined && (
+                        <StatusBadge
+                          tone={active ? "accent" : "neutral"}
+                          className="px-1 py-0 font-mono text-[10px] leading-4"
+                        >
+                          {tab.count}
+                        </StatusBadge>
+                      )}
+                    </Button>
+                  );
+                })}
+              </nav>
+            </header>
+          </section>
         ) : (
           <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
             <DetailHeader
               projectName={currentProject.name}
               parentLabel="知识空间"
               currentLabel={space.name}
+              hideBreadcrumb
               onBack={handleBackToListWithGuard}
               backLabel="返回知识空间"
               icon={spaceIcon}

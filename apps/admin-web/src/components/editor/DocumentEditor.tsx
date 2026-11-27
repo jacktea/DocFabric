@@ -490,8 +490,9 @@ export function DocumentEditor({
       live = false;
     };
   }, [service, documentId, currentLocale, projectId, attempt, demo, scenario]);
+  const RootTag = embeddedInWorkspace ? "div" : "main";
   return (
-    <main className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-background text-foreground">
+    <RootTag className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-background text-foreground">
       {!session && leftToolbarSlot && (
         <div className="editor-actionbar">{leftToolbarSlot}</div>
       )}
@@ -654,7 +655,7 @@ export function DocumentEditor({
           setPendingLocaleSwitch(null);
         }}
       />
-    </main>
+    </RootTag>
   );
 }
 
@@ -3137,6 +3138,11 @@ function EditorWorkspace({
                     const activeState =
                       activeVariant?.editorialState ??
                       s.snapshot.editorial.value.editorialState;
+                    const localeSummaryLabel = `${d.locale} · ${stateNames[activeState]}${
+                      activeVariant?.approvedRevision
+                        ? ` #${activeVariant.approvedRevision}`
+                        : ""
+                    }`;
                     return (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -3145,16 +3151,12 @@ function EditorWorkspace({
                             size="xs"
                             variant="outline"
                             className="h-7 gap-1.5 font-medium text-foreground"
-                            aria-label={`切换文档语言（当前 ${d.locale}）`}
+                            title={`切换文档语言（当前 ${d.locale}）`}
+                            aria-label={`${localeSummaryLabel} · 切换文档语言`}
                             data-testid="locale-dropdown-trigger"
                           >
                             <ConsoleIcon name="translate" size={13} />
-                            <span>
-                              {d.locale} · {stateNames[activeState]}
-                              {activeVariant?.approvedRevision
-                                ? ` #${activeVariant.approvedRevision}`
-                                : ""}
-                            </span>
+                            <span>{localeSummaryLabel}</span>
                             <ConsoleIcon name="expand_more" size={13} />
                           </Button>
                         </DropdownMenuTrigger>

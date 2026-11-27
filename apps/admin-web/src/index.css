@@ -113,7 +113,7 @@ body {
   }
 
   .console-container {
-    @apply mx-auto w-full max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6 xl:px-8;
+    @apply mx-auto w-full max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6 2xl:px-8;
   }
 
   .console-page-title {
@@ -326,6 +326,11 @@ body {
 
 .editor-workspace .editor-canvas .editor-page[data-width="full"] {
   max-width: none;
+}
+
+/* Ensure muted text inside the light editor canvas meets WCAG AA (>= 4.5:1) over canvas & snippet surfaces. */
+.document-editor .editor-page .kdoc-body {
+  --preview-muted: #475569;
 }
 
 /* Bridge the console's dark canvas to the shared KDoc content tokens. */

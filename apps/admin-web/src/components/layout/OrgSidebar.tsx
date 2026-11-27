@@ -119,7 +119,11 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
     <button
       type="button"
       title={collapsed ? undefined : "切换企业与组织"}
-      aria-label={`${currentOrg.fullName} · 切换组织`}
+      aria-label={
+        collapsed
+          ? `${orgInitials} · ${currentOrg.fullName} · 切换组织`
+          : undefined
+      }
       aria-expanded={orgSwitcherOpen}
       aria-haspopup="dialog"
       className={cn(
@@ -254,7 +258,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
                 onClick={() => onSelectNav(item.id)}
                 type="button"
                 aria-current={isActive ? "page" : undefined}
-                aria-label={item.label}
+                aria-label={collapsed ? item.label : undefined}
                 className={cn(
                   "relative flex min-h-9 w-full items-center rounded-lg text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   collapsed

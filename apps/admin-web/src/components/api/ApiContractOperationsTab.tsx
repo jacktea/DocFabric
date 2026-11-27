@@ -12,6 +12,7 @@ import {
   typeLabel,
 } from "./apiContract.ts";
 import { AsyncState, StatusBadge, type StatusTone } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import { Input } from "@docfabric/ui";
 
 const METHOD_TONES: Record<string, StatusTone> = {
@@ -55,51 +56,54 @@ export function ApiContractOperationsTab({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface xl:flex-row">
-      <aside className="space-y-3 border-b border-border bg-muted/30 p-4 xl:w-56 xl:border-b-0 xl:border-r">
-        <label
-          className="block text-xs font-medium text-muted-foreground"
-          htmlFor="contract-operation-search"
-        >
-          搜索接口
-        </label>
-        <Input
-          id="contract-operation-search"
-          size="sm"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSelectedId(null);
-          }}
-          placeholder="路径、方法、operationId 或摘要"
-        />
-        <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            按 Tag 过滤
-          </p>
-          <div className="flex flex-wrap gap-1.5 xl:flex-col">
-            <TagFilterButton
-              active={tag === ""}
-              label={`全部接口（${contract.operations.length}）`}
-              onClick={() => {
-                setTag("");
+      <aside
+        aria-label="接口列表与筛选"
+        className="flex shrink-0 flex-col border-b border-border bg-muted/30 xl:w-72 xl:border-b-0 xl:border-r"
+      >
+        <div className="space-y-2.5 border-b border-border p-3.5">
+          <div className="space-y-1">
+            <label
+              className="block text-xs font-medium text-muted-foreground"
+              htmlFor="contract-operation-search"
+            >
+              搜索接口
+            </label>
+            <Input
+              id="contract-operation-search"
+              size="sm"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
                 setSelectedId(null);
               }}
+              placeholder="路径、方法、operationId 或摘要"
             />
-            {contract.tags.map((entry) => (
-              <TagFilterButton
-                key={entry.name}
-                active={tag === entry.name}
-                label={`${entry.name}（${entry.operationCount}）`}
-                onClick={() => {
-                  setTag(entry.name);
-                  setSelectedId(null);
-                }}
-              />
-            ))}
+          </div>
+          <div className="space-y-1">
+            <span className="block text-xs font-medium text-muted-foreground">
+              按 Tag 过滤
+            </span>
+            <SelectControl
+              aria-label="按 Tag 过滤"
+              size="sm"
+              value={tag}
+              onChange={(val) => {
+                setTag(val);
+                setSelectedId(null);
+              }}
+              options={[
+                {
+                  value: "",
+                  label: `全部接口（${contract.operations.length}）`,
+                },
+                ...contract.tags.map((entry) => ({
+                  value: entry.name,
+                  label: `${entry.name}（${entry.operationCount}）`,
+                })),
+              ]}
+            />
           </div>
         </div>
-      </aside>
-      <div className="shrink-0 border-b border-border xl:w-80 xl:border-b-0 xl:border-r">
         {visible.length === 0 ? (
           <div className="p-6">
             <AsyncState
@@ -117,12 +121,12 @@ export function ApiContractOperationsTab({
             />
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-border bg-surface">
             {groups.map((group) => (
               <section key={group.tag} className="py-3">
-                <h3 className="px-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <h2 className="px-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {group.tag}
-                </h3>
+                </h2>
                 <ul className="mt-1">
                   {group.operations.map((operation) => {
                     const key = operationKey(operation);
@@ -139,10 +143,22 @@ export function ApiContractOperationsTab({
                         >
                           <MethodBadge method={operation.method} />
                           <span className="min-w-0">
-                            <span className="block truncate text-xs font-medium text-secondary-foreground">
+                            <span
+                              className={`block truncate text-xs font-medium ${
+                                isActive
+                                  ? "text-accent-foreground"
+                                  : "text-secondary-foreground"
+                              }`}
+                            >
                               {operation.path}
                             </span>
-                            <span className="block truncate text-[11px] text-muted-foreground">
+                            <span
+                              className={`block truncate text-[11px] ${
+                                isActive
+                                  ? "text-secondary-foreground"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
                               {operation.summary ??
                                 operation.operationId ??
                                 "未命名操作"}
@@ -165,8 +181,8 @@ export function ApiContractOperationsTab({
             ))}
           </div>
         )}
-      </div>
-      <div className="min-w-0 flex-1 p-5">
+      </aside>
+      <div data-testid="api-operation-detail" className="min-w-0 flex-1 p-5">
         {active ? (
           <OperationDetail contract={contract} operation={active} />
         ) : (
@@ -176,31 +192,6 @@ export function ApiContractOperationsTab({
         )}
       </div>
     </div>
-  );
-}
-
-function TagFilterButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`rounded-lg border px-2 py-1.5 text-left text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-background text-muted-foreground hover:bg-muted/60"
-      }`}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -244,12 +235,12 @@ function OperationDetail({
       </header>
 
       <section aria-labelledby="operation-parameters">
-        <h4
+        <h3
           id="operation-parameters"
           className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           请求参数（{operation.parameters.length}）
-        </h4>
+        </h3>
         {operation.parameters.length === 0 ? (
           <p className="text-[11px] text-muted-foreground">
             该操作未声明参数。
@@ -299,12 +290,12 @@ function OperationDetail({
       </section>
 
       <section aria-labelledby="operation-request-body">
-        <h4
+        <h3
           id="operation-request-body"
           className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           请求体
-        </h4>
+        </h3>
         {!operation.requestBody ? (
           <p className="text-[11px] text-muted-foreground">该操作无请求体。</p>
         ) : (
@@ -331,12 +322,12 @@ function OperationDetail({
       </section>
 
       <section aria-labelledby="operation-responses">
-        <h4
+        <h3
           id="operation-responses"
           className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           响应（{operation.responses.length}）
-        </h4>
+        </h3>
         {operation.responses.length === 0 ? (
           <p className="text-[11px] text-muted-foreground">
             该操作未声明响应。
@@ -384,12 +375,12 @@ function OperationDetail({
       </section>
 
       <section aria-labelledby="operation-security">
-        <h4
+        <h3
           id="operation-security"
           className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           安全要求
-        </h4>
+        </h3>
         <div className="rounded-xl border border-border p-3 text-xs text-muted-foreground">
           {effective.requirements.length === 0 ? (
             <p>

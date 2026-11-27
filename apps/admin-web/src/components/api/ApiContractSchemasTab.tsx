@@ -73,105 +73,125 @@ export function ApiContractSchemasTab({
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:flex-row">
-      <aside className="shrink-0 space-y-3 border-b border-border bg-muted/30 p-4 lg:w-72 lg:border-b-0 lg:border-r">
-        <label
-          className="block text-xs font-medium text-muted-foreground"
-          htmlFor="contract-schema-search"
-        >
-          搜索数据模型
-        </label>
-        <Input
-          id="contract-schema-search"
-          size="sm"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSelectedName(null);
-          }}
-          placeholder="模型名、描述或属性"
-        />
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_LABELS.map((entry) => (
-            <button
-              key={entry.key}
-              type="button"
-              aria-pressed={category === entry.key}
-              onClick={() => {
-                setCategory(entry.key);
-                setSelectedName(null);
-              }}
-              className={`rounded-lg border px-2 py-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                category === entry.key
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:bg-muted/60"
-              }`}
-            >
-              {entry.label}（{categoryCounts[entry.key]}）
-            </button>
-          ))}
-        </div>
-        {visible.length === 0 ? (
-          <AsyncState
-            state="no-results"
-            title="没有匹配的模型"
-            description="请调整搜索关键字或模型分类。"
-            primaryAction={{
-              label: "清除筛选条件",
-              onClick: () => {
-                setQuery("");
-                setCategory("all");
-                setSelectedName(null);
-              },
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface xl:flex-row">
+      <aside
+        aria-label="数据模型列表与筛选"
+        className="flex shrink-0 flex-col border-b border-border bg-muted/30 xl:w-72 xl:border-b-0 xl:border-r"
+      >
+        <div className="space-y-2.5 border-b border-border p-3.5">
+          <label
+            className="block text-xs font-medium text-muted-foreground"
+            htmlFor="contract-schema-search"
+          >
+            搜索数据模型
+          </label>
+          <Input
+            id="contract-schema-search"
+            size="sm"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelectedName(null);
             }}
+            placeholder="模型名、描述或属性"
           />
-        ) : (
-          <ul className="space-y-1">
-            {visible.map((schema) => (
-              <li key={schema.name}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedName(schema.name)}
-                  aria-current={
-                    active?.name === schema.name ? "true" : undefined
-                  }
-                  className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    active?.name === schema.name
-                      ? "border-primary/30 bg-accent"
-                      : "border-transparent hover:bg-muted/60"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-medium text-secondary-foreground">
-                      {schema.name}
-                    </span>
-                    {schema.cycle && (
-                      <StatusBadge
-                        tone="accent"
-                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
-                      >
-                        循环
-                      </StatusBadge>
-                    )}
-                    {schema.deprecated && (
-                      <StatusBadge
-                        tone="warning"
-                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
-                      >
-                        已弃用
-                      </StatusBadge>
-                    )}
-                  </span>
-                  <span className="block truncate text-[11px] text-muted-foreground">
-                    {schema.type} · {schema.properties.length} 个属性
-                  </span>
-                </button>
-              </li>
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORY_LABELS.map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                aria-pressed={category === entry.key}
+                onClick={() => {
+                  setCategory(entry.key);
+                  setSelectedName(null);
+                }}
+                className={`rounded-lg border px-2 py-1 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  category === entry.key
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted/60"
+                }`}
+              >
+                {entry.label}（{categoryCounts[entry.key]}）
+              </button>
             ))}
-          </ul>
-        )}
+          </div>
+        </div>
+        <div className="p-2">
+          {visible.length === 0 ? (
+            <AsyncState
+              state="no-results"
+              title="没有匹配的模型"
+              description="请调整搜索关键字或模型分类。"
+              primaryAction={{
+                label: "清除筛选条件",
+                onClick: () => {
+                  setQuery("");
+                  setCategory("all");
+                  setSelectedName(null);
+                },
+              }}
+            />
+          ) : (
+            <ul className="space-y-1">
+              {visible.map((schema) => {
+                const isActive = active?.name === schema.name;
+                return (
+                  <li key={schema.name}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedName(schema.name)}
+                      aria-current={isActive ? "true" : undefined}
+                      className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        isActive
+                          ? "border-primary/30 bg-accent"
+                          : "border-transparent hover:bg-muted/60"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className={`truncate text-xs font-medium ${
+                            isActive
+                              ? "text-accent-foreground"
+                              : "text-secondary-foreground"
+                          }`}
+                        >
+                          {schema.name}
+                        </span>
+                        {schema.cycle && (
+                          <StatusBadge
+                            tone="accent"
+                            className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
+                          >
+                            循环
+                          </StatusBadge>
+                        )}
+                        {schema.deprecated && (
+                          <StatusBadge
+                            tone="warning"
+                            className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
+                          >
+                            已弃用
+                          </StatusBadge>
+                        )}
+                      </span>
+                      <span
+                        className={`block truncate text-[11px] ${
+                          isActive
+                            ? "text-secondary-foreground"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {schema.type} · {schema.properties.length} 个属性
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </aside>
-      <div className="min-w-0 flex-1 p-5">
+      <div data-testid="api-schema-detail" className="min-w-0 flex-1 p-5">
         {active ? (
           <SchemaDetail
             contract={contract}
@@ -203,9 +223,9 @@ function SchemaDetail({
     <article className="space-y-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             {schema.name}
-          </h3>
+          </h2>
           <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
             {schema.type}
           </span>
@@ -240,12 +260,12 @@ function SchemaDetail({
       </header>
 
       <section aria-labelledby="schema-properties">
-        <h4
+        <h3
           id="schema-properties"
           className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           属性（{schema.properties.length}）
-        </h4>
+        </h3>
         {schema.properties.length === 0 ? (
           <p className="text-[11px] text-muted-foreground">
             该模型未声明属性。
@@ -337,12 +357,12 @@ function SchemaDetail({
         schema.oneOf.length > 0 ||
         schema.anyOf.length > 0) && (
         <section aria-labelledby="schema-composition" className="space-y-1">
-          <h4
+          <h3
             id="schema-composition"
             className="text-xs font-semibold text-muted-foreground"
           >
             组合模型
-          </h4>
+          </h3>
           {schema.allOf.length > 0 && (
             <CompositionRow label="allOf" refs={schema.allOf} />
           )}
@@ -357,9 +377,9 @@ function SchemaDetail({
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-border p-3">
-          <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
+          <h3 className="mb-1 text-xs font-semibold text-muted-foreground">
             引用此模型的接口（{operations.length}）
-          </h4>
+          </h3>
           {operations.length === 0 ? (
             <p className="text-[11px] text-muted-foreground">
               没有接口引用该模型。
@@ -378,9 +398,9 @@ function SchemaDetail({
           )}
         </div>
         <div className="rounded-xl border border-border p-3">
-          <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
+          <h3 className="mb-1 text-xs font-semibold text-muted-foreground">
             跨模型引用
-          </h4>
+          </h3>
           <p className="text-[11px] text-muted-foreground">
             Inbound：
             {references.inbound.length === 0

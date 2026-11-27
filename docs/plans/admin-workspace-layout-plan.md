@@ -1,7 +1,7 @@
 # 管理端工作区空间优化与布局治理 — 实施计划
 
 - 日期：2026-11-27
-- 状态：**Planned（`P2-E21` 五项 `P2-T091`～`P2-T095` 已立项登记于分支 `codex/admin-workspace-layout`，待用户逐项调度执行）**
+- 状态：**Done（`P2-E21` 五项 `P2-T091`～`P2-T095` 已在分支 `codex/admin-workspace-layout` 全部完成并自审通过，联合验收 56 项 0 溢出 / 0 axe 违规；本地收口未 push）**
 - 关联文档：[功能与布局规格](../design/admin-workspace-layout-spec.md) · [Phase 2 目录](../issues/phase-2/README.md) · [空间统一树规格](../design/space-unified-tree-spec.md) · [管理端 UI 规范](../design/admin-ui-system-spec.md)
 - 拟定批次：`P2-E21`（`P2-T091`～`P2-T095`，共 5 项，属 Phase 2 退出后前端体验与布局治理增补；**零后端 / 零 OpenAPI 契约 / 零数据库迁移变更**；不重开已关闭的 Phase 0～8 历史 Gate，不改写 V1 发布就绪独立评估口径）
 
@@ -65,4 +65,4 @@
 1. 每次仅执行用户明确指定的单个 Issue；开始前在 [registry.json](../issues/registry.json) 与目标 Issue 正文更新状态为 `In Progress`。
 2. 第一批 3 项（`P2-T091`～`P2-T093`）完成后建议在 `1280×800` / `1440×900` 跑一次快速浏览器抽检，确认文档编辑空间核心指标达标，再推进第二批。
 3. 每项收尾先标记 `Review`，完成自审（注明“自审，非独立审查”）后再标记 `Done`，同步 `Execution Record`、`registry.json`、`docs/issues/evidence/<ID>.md` 与下一项交接文件 `docs/issues/handoffs/<NEXT-ID>-next-session.md`，本地 `commit` 且不自动启动下一项、不向远端 `push`。
-4. 首项可执行候选为 [`P2-T091`](../issues/phase-2/P2-T091.md)（交接提示词见 [`P2-T091-next-session.md`](../issues/handoffs/P2-T091-next-session.md)）。
+4. 批次五项任务 `P2-T091`～`P2-T095` 已全部收口（联合验收证据见 [`P2-T095.md`](../issues/evidence/P2-T095.md) 与 [`P2-T095-layout-report.json`](../issues/evidence/P2-T095-layout-report.json)），后续分支合并或新批次规划由用户调度。

@@ -169,7 +169,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               <div
                 className={cn(
                   "mt-0.5 font-mono text-sm font-semibold",
-                  project.risksCount > 0 ? "text-warning" : "text-success",
+                  project.risksCount > 0
+                    ? "text-warning-surface-foreground"
+                    : "text-success-surface-foreground",
                 )}
               >
                 {project.risksCount} 项
