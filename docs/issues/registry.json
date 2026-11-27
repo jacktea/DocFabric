@@ -4476,27 +4476,35 @@
       "phase": 2,
       "epic": "P2-E21",
       "title": "空间工作台紧凑顶栏与可调宽目录树（持久化与无障碍拖拽）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T091"
       ],
-      "owner": null,
+      "owner": "Antigravity (gemini-4-hydrogen)",
+      "baseline": "codex/admin-workspace-layout@9c05748b",
+      "started_at": "2026-11-27",
+      "completed_at": "2026-11-27",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T092.md"
+      ],
       "path": "phase-2/P2-T092.md",
-      "handoff": "handoffs/P2-T092-next-session.md"
+      "handoff": "handoffs/P2-T093-next-session.md"
     },
     {
       "id": "P2-T093",
       "phase": 2,
       "epic": "P2-E21",
       "title": "属性栏容器自适应抽屉、文档头部减负与 TOC 智能避让",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T091"
       ],
       "owner": null,
-      "path": "phase-2/P2-T093.md"
+      "path": "phase-2/P2-T093.md",
+      "handoff": "handoffs/P2-T093-next-session.md"
     },
     {
       "id": "P2-T094",

@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Alert,
   AlertDescription,
@@ -16,6 +22,15 @@ import {
   TooltipTrigger,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
+import {
+  clampSpaceTreeWidth,
+  computeDraggedSpaceTreeWidth,
+  computeSteppedSpaceTreeWidth,
+  DEFAULT_SPACE_TREE_WIDTH,
+  MAX_SPACE_TREE_WIDTH,
+  MIN_SPACE_TREE_WIDTH,
+  useLayoutPreferencesOptional,
+} from "../layout/layoutPreferences.tsx";
 import { StatusBadge } from "../patterns/index.ts";
 import type { EditorialState, SpaceTreeNodeItem } from "../../types.ts";
 import {
@@ -79,6 +94,14 @@ interface SpaceTreePanelProps {
   onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
   trashCount?: number;
   onOpenTrash?: () => void;
+  /** 受控面板宽度（px）；缺省时从 LayoutPreferenceProvider 读取（默认 256px）。 */
+  width?: number;
+  /** 拖拽松手/双击复位/键盘调节后提交持久化宽度。 */
+  onWidthChange?: (width: number) => void;
+  /** 桌面端右缘是否启用无障碍拖拽分隔条。 */
+  resizable?: boolean;
+  /** 移动端抽屉内强制撑满容器宽度（w-full），不应用固定像素宽。 */
+  fullWidth?: boolean;
   className?: string;
 }
 
@@ -106,8 +129,104 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onCopyDocumentLink,
   trashCount = 0,
   onOpenTrash,
+  width,
+  onWidthChange,
+  resizable = false,
+  fullWidth = false,
   className = "",
 }) => {
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [uncontrolledWidth, setUncontrolledWidth] = useState(
+    DEFAULT_SPACE_TREE_WIDTH,
+  );
+  const persistedWidth = clampSpaceTreeWidth(
+    width ?? layoutPrefs?.spaceTreeWidth ?? uncontrolledWidth,
+  );
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const effectiveWidth = dragWidth ?? persistedWidth;
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
+
+  const commitWidth = useCallback(
+    (nextWidth: number) => {
+      const clamped = clampSpaceTreeWidth(nextWidth);
+      if (onWidthChange) {
+        onWidthChange(clamped);
+      } else if (layoutPrefs) {
+        layoutPrefs.setSpaceTreeWidth(clamped);
+      } else {
+        setUncontrolledWidth(clamped);
+      }
+    },
+    [onWidthChange, layoutPrefs],
+  );
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (fullWidth || !resizable) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    dragCleanupRef.current?.();
+
+    const startX = e.clientX;
+    const startWidth = effectiveWidth;
+    let latestWidth = startWidth;
+
+    const prevUserSelect = document.body.style.userSelect;
+    const prevCursor = document.body.style.cursor;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+    setIsResizing(true);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const next = computeDraggedSpaceTreeWidth(
+        startWidth,
+        moveEvent.clientX - startX,
+      );
+      latestWidth = next;
+      setDragWidth(next);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onFinish);
+      window.removeEventListener("pointercancel", onFinish);
+      document.body.style.userSelect = prevUserSelect;
+      document.body.style.cursor = prevCursor;
+      dragCleanupRef.current = null;
+    };
+
+    const onFinish = () => {
+      cleanup();
+      setIsResizing(false);
+      setDragWidth(null);
+      commitWidth(latestWidth);
+    };
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onFinish);
+    window.addEventListener("pointercancel", onFinish);
+  };
+
+  const handleResizeDoubleClick = () => {
+    if (fullWidth || !resizable) return;
+    commitWidth(DEFAULT_SPACE_TREE_WIDTH);
+  };
+
+  const handleResizeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (fullWidth || !resizable) return;
+    const nextWidth = computeSteppedSpaceTreeWidth(effectiveWidth, e.key);
+    if (nextWidth === null) return;
+    e.preventDefault();
+    commitWidth(nextWidth);
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const initial = new Set<string>();
@@ -278,8 +397,10 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
     <aside
       aria-label="空间目录树"
       data-testid="space-tree-panel"
+      style={fullWidth ? undefined : { width: `${effectiveWidth}px` }}
       className={cn(
-        "flex h-full w-full lg:w-72 shrink-0 flex-col border-r border-border bg-muted/25 select-none",
+        "relative flex h-full shrink-0 flex-col border-r border-border bg-muted/25 select-none",
+        fullWidth && "w-full",
         className,
       )}
     >
@@ -872,6 +993,35 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
               </StatusBadge>
             )}
           </Button>
+        </div>
+      )}
+
+      {!fullWidth && resizable && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="调整空间目录树宽度"
+          aria-valuemin={MIN_SPACE_TREE_WIDTH}
+          aria-valuemax={MAX_SPACE_TREE_WIDTH}
+          aria-valuenow={effectiveWidth}
+          tabIndex={0}
+          title="拖拽调整目录树宽度，双击恢复默认 256px，或按左右方向键微调"
+          data-testid="space-tree-resize-handle"
+          data-resizing={isResizing ? "true" : "false"}
+          onPointerDown={handleResizePointerDown}
+          onDoubleClick={handleResizeDoubleClick}
+          onKeyDown={handleResizeKeyDown}
+          className="group absolute inset-y-0 -right-1.5 z-10 flex w-3 cursor-col-resize touch-none items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-full w-1 transition-colors",
+              isResizing
+                ? "bg-primary/60"
+                : "bg-transparent group-hover:bg-primary/40 group-focus-visible:bg-primary/60",
+            )}
+          />
         </div>
       )}
     </aside>

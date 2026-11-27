@@ -3,6 +3,7 @@ export const LAYOUT_PREFERENCES_STORAGE_KEY = "docfabric.admin.layout.v1";
 export const MIN_SPACE_TREE_WIDTH = 200;
 export const MAX_SPACE_TREE_WIDTH = 380;
 export const DEFAULT_SPACE_TREE_WIDTH = 256;
+export const SPACE_TREE_KEYBOARD_STEP = 16;
 
 export type EditorWidthMode = "standard" | "wide" | "full";
 export type WorkspaceSidebarOverride = "expanded" | "collapsed" | null;
@@ -39,6 +40,35 @@ export function clampSpaceTreeWidth(width: number): number {
     MAX_SPACE_TREE_WIDTH,
     Math.max(MIN_SPACE_TREE_WIDTH, Math.round(width)),
   );
+}
+
+/** Compute clamped space tree width during pointer drag. */
+export function computeDraggedSpaceTreeWidth(
+  startWidth: number,
+  deltaX: number,
+): number {
+  if (!Number.isFinite(deltaX)) return clampSpaceTreeWidth(startWidth);
+  return clampSpaceTreeWidth(startWidth + deltaX);
+}
+
+/** Compute next clamped space tree width for keyboard separator navigation, or null for unhandled keys. */
+export function computeSteppedSpaceTreeWidth(
+  currentWidth: number,
+  key: string,
+): number | null {
+  if (key === "ArrowLeft") {
+    return clampSpaceTreeWidth(currentWidth - SPACE_TREE_KEYBOARD_STEP);
+  }
+  if (key === "ArrowRight") {
+    return clampSpaceTreeWidth(currentWidth + SPACE_TREE_KEYBOARD_STEP);
+  }
+  if (key === "Home") {
+    return MIN_SPACE_TREE_WIDTH;
+  }
+  if (key === "End") {
+    return MAX_SPACE_TREE_WIDTH;
+  }
+  return null;
 }
 
 /** Parse serialized layout preferences with per-field validation and safe fallback. */

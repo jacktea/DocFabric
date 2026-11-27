@@ -254,8 +254,13 @@ test("space and site secondary pages share unified detail header, tabs, settings
 
   assert.match(assetView, /\bconsole-inspector\b/);
   assert.doesNotMatch(assetView, /\bw-\[340px\]/);
-  assert.match(spaceTreePanel, /\blg:w-72\b/);
+  // P2-T092: SpaceTreePanel upgrades from fixed lg:w-72 to persisted [200, 380]px controlled width (default 256px) and accessible separator.
+  assert.doesNotMatch(spaceTreePanel, /\blg:w-72\b/);
   assert.doesNotMatch(spaceTreePanel, /\blg:w-80\b/);
+  assert.match(spaceTreePanel, /\bMIN_SPACE_TREE_WIDTH\b/);
+  assert.match(spaceTreePanel, /\bMAX_SPACE_TREE_WIDTH\b/);
+  assert.match(spaceTreePanel, /\bDEFAULT_SPACE_TREE_WIDTH\b/);
+  assert.match(spaceTreePanel, /role="separator"/);
   assert.doesNotMatch(siteMgmt, /xl:grid-cols-\[2fr_1fr\]/);
 });
 

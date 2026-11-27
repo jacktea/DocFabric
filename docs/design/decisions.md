@@ -421,3 +421,9 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
    - 基于 `codex/phase-9-ai` 新建 `codex/content-deletion-trash` 优先实施，完成后合并回 `codex/phase-9-ai`；Phase 9 阶段 B RAG 任务（`P9-E04`）推后至本批次收口之后。
 
 技术承接见 [ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md)、[功能规格](content-deletion-and-trash-spec.md) 与 [实施计划](../plans/content-deletion-and-trash-plan.md)，批次 `P2-E20`（`P2-T086`～`P2-T090`），`P2-T086` 为 `Ready` 待授权开工。
+
+### Addendum 2026-11-27 — 空间工作台紧凑顶栏与可调宽目录树增补（P2-T092 / APPROVED）
+
+围绕 [管理端工作区空间优化与布局密度规范](admin-workspace-layout-spec.md)（批次 `P2-E21`），对 2026-11-22 冻结的「空间左树右编工作台」与 2026-11-23 增补条款做以下布局密度修订（不改变任何单父级树、ACL 隔离、Dirty Guard 与零 Collection 产品语义）：
+1. **空间工作台双态页头**：仅在 `文档工作区（workspace）` 页签下将原 `DetailHeader + DetailTabs` 折叠为 `44px`（`h-11`）单行紧凑空间栏（左侧返回按钮 + `24px` 图标 + 单行截断 `<h1>` + 状态徽标；右侧紧凑分段页签切换），去除重复面包屑与大段元数据以释放首屏垂直写作高度；「概览 / 权限 / 设置 / 回收站」页签保持完整 `DetailHeader + DetailTabs`。所有返回与页签切换均继续受 Dirty Guard 与设置离开校验保护。
+2. **左树可调宽与折叠状态持久化**：桌面端空间目录树默认宽度调整为 `256px`（替代固定 `272px`），右缘提供 `4px` 视觉宽（`12px` 热区）的无障碍垂直分隔条（支持 `[200, 380]` px 指针拖拽实时夹取、双击复位 `256px`、`ArrowLeft`/`ArrowRight` 16px 键盘微调）；目录树宽度与折叠态统一持久化至 `LayoutPreferenceProvider`（`docfabric.admin.layout.v1`），移动端抽屉内保持 `w-full`；工作区左上角目录树折叠按钮维持原地锚定。

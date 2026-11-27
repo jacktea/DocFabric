@@ -16,6 +16,11 @@ import {
   SheetTitle,
   toast,
 } from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
+import {
+  DEFAULT_SPACE_TREE_WIDTH,
+  useLayoutPreferencesOptional,
+} from "../layout/layoutPreferences.tsx";
 import type {
   DocumentItem,
   Project,
@@ -260,8 +265,24 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     null,
   );
 
-  // 桌面端左侧栏折叠状态（默认展开）与窄屏 Drawer 开关
-  const [treeCollapsed, setTreeCollapsed] = useState(false);
+  // 桌面端左侧栏折叠与宽度（接入 LayoutPreferenceProvider 持久化，无 Provider 时安全降级为局部状态）
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [fallbackTreeCollapsed, setFallbackTreeCollapsed] = useState(false);
+  const [fallbackTreeWidth, setFallbackTreeWidth] = useState(
+    DEFAULT_SPACE_TREE_WIDTH,
+  );
+  const treeCollapsed = layoutPrefs
+    ? layoutPrefs.spaceTreeCollapsed
+    : fallbackTreeCollapsed;
+  const setTreeCollapsed = layoutPrefs
+    ? layoutPrefs.setSpaceTreeCollapsed
+    : setFallbackTreeCollapsed;
+  const spaceTreeWidth = layoutPrefs
+    ? layoutPrefs.spaceTreeWidth
+    : fallbackTreeWidth;
+  const setSpaceTreeWidth = layoutPrefs
+    ? layoutPrefs.setSpaceTreeWidth
+    : setFallbackTreeWidth;
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
   const [treeConflict, setTreeConflict] = useState<TreeConflictBanner | null>(
     null,
@@ -811,7 +832,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     }
   };
 
-  const renderTreePanel = (panelClassName?: string) => (
+  const renderTreePanel = (options?: {
+    className?: string;
+    fullWidth?: boolean;
+    resizable?: boolean;
+  }) => (
     <SpaceTreePanel
       nodes={treeNodes}
       selectedNodeId={activeNodeId}
@@ -911,7 +936,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           });
         }
       }}
-      className={panelClassName}
+      width={options?.fullWidth ? undefined : spaceTreeWidth}
+      onWidthChange={options?.fullWidth ? undefined : setSpaceTreeWidth}
+      fullWidth={options?.fullWidth ?? false}
+      resizable={options?.resizable ?? true}
+      className={options?.className}
     />
   );
 
@@ -937,7 +966,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         aria-pressed={!treeCollapsed}
         aria-label={treeCollapsed ? "展开目录树" : "收起目录树"}
         title={treeCollapsed ? "展开目录树" : "收起目录树"}
-        onClick={() => setTreeCollapsed((c) => !c)}
+        onClick={() => setTreeCollapsed(!treeCollapsed)}
         data-testid="workspace-toggle-tree-btn"
       >
         <ConsoleIcon
@@ -948,88 +977,182 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     </>
   );
 
+  const handleBackToListWithGuard = () => {
+    requestWithDirtyGuard("返回知识空间", () => {
+      if (settingsLeaveCheck.current?.() !== false) onBackToList();
+    });
+  };
+
+  const handleTabChangeWithGuard = (tab: SpaceWorkspaceTab) => {
+    if (tab === activeTab) return;
+    requestWithDirtyGuard(`切换到「${tab}」`, () => {
+      if (settingsLeaveCheck.current?.() !== false) {
+        onSelectTab(tab);
+      }
+    });
+  };
+
+  const workspaceTabs = [
+    {
+      id: "workspace" as const,
+      label: "文档工作区",
+      icon: "account_tree",
+      count: treeNodes.length,
+    },
+    { id: "overview" as const, label: "概览", icon: "space_dashboard" },
+    { id: "permissions" as const, label: "权限", icon: "shield" },
+    { id: "settings" as const, label: "设置", icon: "settings" },
+    {
+      id: "trash" as const,
+      label: "回收站",
+      icon: "delete",
+      count: trashCount,
+    },
+  ];
+
   return (
     <div className="console-page console-management flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      {/* 空间顶部页头与视图切换条 */}
-      <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
-        <DetailHeader
-          projectName={currentProject.name}
-          parentLabel="知识空间"
-          currentLabel={space.name}
-          onBack={() => {
-            requestWithDirtyGuard("返回知识空间", () => {
-              if (settingsLeaveCheck.current?.() !== false) onBackToList();
-            });
-          }}
-          backLabel="返回知识空间"
-          icon={spaceIcon}
-          archived={isArchived}
-          title={space.name}
-          headingRef={headingRef}
-          badges={
-            <>
-              {isArchived ? (
-                <StatusBadge tone="neutral">已归档</StatusBadge>
-              ) : (
-                <StatusBadge tone="success">活跃</StatusBadge>
+      {/* 空间顶部页头：workspace 态折叠为 44px 单行紧凑栏，其余 4 个 Tab 保留完整 DetailHeader + DetailTabs */}
+      {activeTab === "workspace" ? (
+        <header
+          data-testid="space-compact-header"
+          className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 lg:px-4"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="返回知识空间"
+              title="返回知识空间"
+              onClick={handleBackToListWithGuard}
+              data-testid="workspace-back-btn"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <ConsoleIcon name="arrow_back" size={15} />
+            </Button>
+            <div
+              aria-hidden="true"
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center rounded-md border",
+                isArchived
+                  ? "border-border bg-secondary text-muted-foreground"
+                  : "border-primary/25 bg-accent text-primary",
               )}
-              <CopyableId value={space.id} label="空间 ID" />
-            </>
-          }
-          description={space.description || undefined}
-          meta={
-            <>
-              <span>{stats.totalDocs} 篇文档</span>
-              <span aria-hidden="true">·</span>
-              <span>{stats.folderCount} 个文件夹</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                默认语言：
-                {space.defaultLocale ??
-                  (space.defaultLocale === null ? "跟随项目" : "—")}
-              </span>
-            </>
-          }
-        />
+            >
+              <ConsoleIcon name={spaceIcon} size={14} />
+            </div>
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              title={space.name}
+              className="min-w-0 truncate text-sm font-semibold text-foreground outline-none"
+            >
+              {space.name}
+            </h1>
+            {isArchived ? (
+              <StatusBadge tone="neutral" className="shrink-0">
+                已归档
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="success" className="shrink-0">
+                活跃
+              </StatusBadge>
+            )}
+          </div>
 
-        <DetailTabs
-          ariaLabel="知识空间工作区切换"
-          activeTab={activeTab}
-          onChange={(tab) => {
-            if (tab === activeTab) return;
-            requestWithDirtyGuard(`切换到「${tab}」`, () => {
-              if (settingsLeaveCheck.current?.() !== false) {
-                onSelectTab(tab);
-              }
-            });
-          }}
-          tabs={[
-            {
-              id: "workspace",
-              label: "文档工作区",
-              icon: "account_tree",
-              count: treeNodes.length,
-            },
-            { id: "overview", label: "概览", icon: "space_dashboard" },
-            { id: "permissions", label: "权限", icon: "shield" },
-            { id: "settings", label: "设置", icon: "settings" },
-            {
-              id: "trash",
-              label: "回收站",
-              icon: "delete",
-              count: trashCount,
-            },
-          ]}
-        />
-      </div>
+          <nav
+            aria-label="知识空间工作区切换"
+            data-testid="space-compact-tabs"
+            className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:shrink-0"
+          >
+            {workspaceTabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <Button
+                  key={tab.id}
+                  type="button"
+                  variant={active ? "secondary" : "ghost"}
+                  size="xs"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => handleTabChangeWithGuard(tab.id)}
+                  data-testid={`space-tab-${tab.id}`}
+                  className={cn(
+                    "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
+                    active
+                      ? "bg-surface font-semibold text-primary shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <StatusBadge
+                      tone={active ? "accent" : "neutral"}
+                      className="px-1 py-0 font-mono text-[10px] leading-4"
+                    >
+                      {tab.count}
+                    </StatusBadge>
+                  )}
+                </Button>
+              );
+            })}
+          </nav>
+        </header>
+      ) : (
+        <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
+          <DetailHeader
+            projectName={currentProject.name}
+            parentLabel="知识空间"
+            currentLabel={space.name}
+            onBack={handleBackToListWithGuard}
+            backLabel="返回知识空间"
+            icon={spaceIcon}
+            archived={isArchived}
+            title={space.name}
+            headingRef={headingRef}
+            badges={
+              <>
+                {isArchived ? (
+                  <StatusBadge tone="neutral">已归档</StatusBadge>
+                ) : (
+                  <StatusBadge tone="success">活跃</StatusBadge>
+                )}
+                <CopyableId value={space.id} label="空间 ID" />
+              </>
+            }
+            description={space.description || undefined}
+            meta={
+              <>
+                <span>{stats.totalDocs} 篇文档</span>
+                <span aria-hidden="true">·</span>
+                <span>{stats.folderCount} 个文件夹</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  默认语言：
+                  {space.defaultLocale ??
+                    (space.defaultLocale === null ? "跟随项目" : "—")}
+                </span>
+              </>
+            }
+          />
+
+          <DetailTabs
+            ariaLabel="知识空间工作区切换"
+            activeTab={activeTab}
+            onChange={handleTabChangeWithGuard}
+            tabs={workspaceTabs}
+          />
+        </div>
+      )}
 
       {/* 主内容区 */}
       {activeTab === "workspace" ? (
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          {/* >=1024px 桌面端可折叠左树 */}
+          {/* >=1024px 桌面端可折叠且可调宽左树 */}
           {!treeCollapsed && (
             <div className="hidden lg:flex h-full min-h-0 shrink-0">
-              {renderTreePanel()}
+              {renderTreePanel({ resizable: true })}
             </div>
           )}
 
@@ -1058,7 +1181,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 </Button>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
-                {renderTreePanel("w-full lg:w-full border-r-0")}
+                {renderTreePanel({
+                  fullWidth: true,
+                  resizable: false,
+                  className: "w-full border-r-0",
+                })}
               </div>
             </SheetContent>
           </Sheet>

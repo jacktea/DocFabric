@@ -84,6 +84,9 @@ Organization（组织）
 
 - **目录树折叠开关位置**：固定放在右侧主工作区顶部条最左端（紧邻左树分割线与 `撤销/重做` 左侧；文件夹视图、审校视图与空态同样在右侧顶栏最左端对齐放置），折叠或展开时按钮原地不动，避免放在右上角造成跨屏操作。
 - **窄屏降级**：`< 1024px` 时左树收起为 Sheet 抽屉，同一左上角位置展示打开目录树按钮。
+- **2026-11-27 增补（P2-T092 / [admin-workspace-layout-spec.md](admin-workspace-layout-spec.md) §4.2）**：
+  - **双态空间页头**：在 `文档工作区（workspace）` 页签下，顶部折叠为 `44px`（`h-11`）单行紧凑空间栏（左侧返回按钮 + `24px` 图标 + 单行截断 `<h1>` + 活跃/已归档 `StatusBadge`；右侧紧凑分段页签切换，保持 Dirty Guard 与设置未保存拦截；移除重复面包屑、大段描述、统计栏与 `CopyableId`）。切换至「概览 / 权限 / 设置 / 回收站」4 个辅助管理页签时，维持完整 `DetailHeader + DetailTabs`。
+  - **可调宽与持久化左树**：桌面端默认宽度由固定 `272px`（`lg:w-72`）调整为 **`256px`**，并在左树右缘提供 `4px` 视觉宽（`12px` 热区）无障碍拖拽分隔条（`role="separator"`、`aria-orientation="vertical"`、`aria-label="调整空间目录树宽度"`、`aria-valuemin={200}`、`aria-valuemax={380}`、`aria-valuenow`、`tabIndex={0}`），支持指针拖拽实时夹取 `[200, 380]` px、双击复位 `256px`、键盘 `ArrowLeft`/`ArrowRight` 按 `16px` 步进微调；宽度与折叠状态均持久化至 `LayoutPreferenceProvider`（`docfabric.admin.layout.v1`）。移动端 `< 1024px` `Sheet` 抽屉保持 `w-full`，不受拖拽宽度影响。
 
 ### 3.2 左侧空间树交互细则
 
