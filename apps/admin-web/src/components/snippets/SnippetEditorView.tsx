@@ -47,7 +47,13 @@ import {
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import {
+  createPreviewHost,
+  openSnippetInNewTab,
+} from "../../editor/previewHost.ts";
+import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
+import {
   HttpEditorService,
+  type EditorService,
   type Tagged,
 } from "../../services/editorService.ts";
 import {
@@ -66,8 +72,10 @@ import {
   type AttachmentActions,
   type AttachmentDisplayRef,
   type ImageDisplayRef,
+  type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
+import { SnippetPickerModal } from "./SnippetPickerModal.tsx";
 import type {
   CoreSnippet,
   CoreSnippetDraft,
@@ -235,6 +243,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const kdocRef = useRef<KdocEditorHandle>(null);
   const [assetPickerRequest, setAssetPickerRequest] =
     useState<KdocAssetRequest | null>(null);
+  const [snippetPickerOpen, setSnippetPickerOpen] = useState(false);
+  const editorService = useMemo<EditorService>(
+    () =>
+      contractMode
+        ? new HttpEditorService(DEFAULT_API_BASE_URL, "")
+        : new FixtureEditorService(),
+    [contractMode],
+  );
+  const previewHost = useMemo<KdocPreviewHostRef>(
+    () => ({ current: null }),
+    [],
+  );
   // 块链接深链的定位目标：编辑器滚动到该块并短暂高亮。
   const highlightBlockId = useMemo(
     () => parseBlockId(window.location.hash),
@@ -458,6 +478,36 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     display?.lifecycle !== "archived" &&
     (saveState !== "error" || retiredAsset) &&
     !busy;
+
+  previewHost.current = createPreviewHost({
+    locale,
+    projectId,
+    assetService,
+    editorService,
+    snippetService: service,
+    onOpenSnippet: (targetSnippetId, targetLocale) => {
+      openSnippetInNewTab({
+        projectId,
+        snippetId: targetSnippetId,
+        locale: targetLocale,
+        demo: service.demo,
+      });
+    },
+    onDetachSnippetRef:
+      writable && !previewMode
+        ? (blockId, _targetId, _revision, resolvedBody) => {
+            const res = kdocRef.current?.detachSnippetRef(
+              blockId,
+              resolvedBody,
+            );
+            if (res?.inserted) {
+              setNotice("已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。");
+            } else if (res?.error) {
+              setNotice(res.error);
+            }
+          }
+        : undefined,
+  });
 
   const handleBodyChange = useCallback(
     (nextBody: SnippetBody | null, invalid: string) => {
@@ -986,6 +1036,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                     body={previewBody}
                     imageDisplay={imageDisplay}
                     attachmentDisplay={attachmentDisplay}
+                    previewHost={previewHost}
                   />
                 )}
               </div>
@@ -998,11 +1049,15 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 assetService={assetService}
                 imageDisplay={imageDisplay}
                 attachmentDisplay={attachmentDisplay}
+                previewHost={previewHost}
                 real={contractMode}
                 editable={writable && !previewMode}
                 highlightBlockId={highlightBlockId}
                 onBodyChange={handleBodyChange}
                 onRequestAsset={setAssetPickerRequest}
+                onRequestSnippetRef={() => {
+                  if (writable && !previewMode) setSnippetPickerOpen(true);
+                }}
                 attachmentActions={attachmentActionsRef}
                 onCopyBlockLink={(blockId) => void copyBlockLink(blockId)}
                 onDownloadAttachment={(assetId) =>
@@ -1640,6 +1695,35 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           onClose={() => setAssetPickerRequest(null)}
         />
       )}
+      {snippetPickerOpen && writable && !previewMode && (
+        <SnippetPickerModal
+          projectId={projectId}
+          locale={locale}
+          snippetService={service}
+          assetService={assetService}
+          allowLinkedRef
+          excludeSnippetId={snippetId}
+          onInsertCopy={(pickedBody, meta) => {
+            const res = kdocRef.current?.insertSnippetCopy(pickedBody);
+            setSnippetPickerOpen(false);
+            if (res?.inserted) {
+              setNotice(
+                `已将「${meta.snippetName}」作为可编辑内容插入，可按 Cmd/Ctrl+Z 撤销。`,
+              );
+            } else if (res?.error) {
+              setNotice(res.error);
+            }
+          }}
+          onInsertRef={(targetSnippetId, revision, meta) => {
+            kdocRef.current?.insertSnippetRef(targetSnippetId, revision);
+            setSnippetPickerOpen(false);
+            setNotice(
+              `已插入「${meta.snippetName}」的嵌套关联引用（修订 #${revision}）。`,
+            );
+          }}
+          onClose={() => setSnippetPickerOpen(false)}
+        />
+      )}
       <ConfirmAction
         open={pendingNavConfirm !== null}
         onOpenChange={(open) => {
@@ -1738,12 +1822,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
 };
 
 /**
- * 复用内容插入项：默认全集，但不开放新建嵌套 snippetRef——真正的片段选择器
- * 尚未接线（文档编辑器目前取首个已批准片段），避免在片段里静默引用任意片段。
+ * 复用内容插入项：开放全量插入目录（含复用内容双模式选择器，运行时排除自身 snippetId）。
  */
-const SNIPPET_INSERT_KINDS = insertKinds.filter(
-  ([kind]) => kind !== "snippetRef",
-);
+const SNIPPET_INSERT_KINDS = insertKinds;
 
 /**
  * Tiptap surface mounted only after the exact WorkingCopy has loaded; creating
@@ -1760,11 +1841,13 @@ const SnippetEditorSurface = forwardRef<
     assetService: AssetService;
     imageDisplay: ImageDisplayRef;
     attachmentDisplay: AttachmentDisplayRef;
+    previewHost: KdocPreviewHostRef;
     real: boolean;
     editable: boolean;
     highlightBlockId: string | null;
     onBodyChange: (body: SnippetBody | null, invalid: string) => void;
     onRequestAsset: (request: KdocAssetRequest) => void;
+    onRequestSnippetRef: () => void;
     attachmentActions: { current: AttachmentActions | null };
     onCopyBlockLink: (blockId: string) => void;
     onDownloadAttachment: (assetId: string) => void;
@@ -1776,11 +1859,13 @@ const SnippetEditorSurface = forwardRef<
     assetService,
     imageDisplay,
     attachmentDisplay,
+    previewHost,
     real,
     editable,
     highlightBlockId,
     onBodyChange,
     onRequestAsset,
+    onRequestSnippetRef,
     attachmentActions,
     onCopyBlockLink,
     onDownloadAttachment,
@@ -1809,7 +1894,6 @@ const SnippetEditorSurface = forwardRef<
     draft.locale,
     editable && real,
   );
-  const previewHost = useRef(null);
   return (
     <div className="snippet-editor">
       <KdocEditor
@@ -1826,6 +1910,7 @@ const SnippetEditorSurface = forwardRef<
         insertKinds={SNIPPET_INSERT_KINDS}
         uploadImage={(file) => uploadEditorImage(assetService, projectId, file)}
         onRequestAsset={onRequestAsset}
+        onRequestSnippetRef={onRequestSnippetRef}
         onCopyBlockLink={onCopyBlockLink}
         onDownloadAttachment={onDownloadAttachment}
         highlightBlockId={highlightBlockId}

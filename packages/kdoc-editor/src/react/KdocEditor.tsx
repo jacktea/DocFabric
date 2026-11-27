@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@docfabric/ui/components/select";
 import type { Editor, JSONContent } from "@tiptap/core";
+import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { closeHistory, undo, redo } from "@tiptap/pm/history";
@@ -71,6 +72,8 @@ import {
   newBlockId,
   normalizeIndent,
   planBlockConvert,
+  planSnippetCopyInsertTransaction,
+  planSnippetDetachTransaction,
   resolveDefaultInsertWidth,
   safeNodeAt,
   sameBlock,
@@ -107,6 +110,7 @@ import {
   type KdocAiAction,
   type KdocEditorAiAssistant,
   type KdocPreviewHostRef,
+  type SnippetCopyResult,
 } from "../core/index.ts";
 import { AiAuthoringPanel } from "./chrome/AiAuthoringPanel.tsx";
 import {
@@ -137,6 +141,7 @@ import {
   type DocumentLinkRequest,
 } from "../core/documentLinks.ts";
 export type { DocumentLinkRequest } from "../core/documentLinks.ts";
+export type { SnippetCopyResult } from "../core/snippetCopy.ts";
 export type {
   KdocAiAction,
   KdocAiAuthoringRequest,
@@ -208,6 +213,13 @@ export interface KdocEditorProps {
   documentLinkProject?: string;
   onRequestDocumentLink?: (request: DocumentLinkRequest) => void;
   onRequestSnippetRef?: (blockId: string) => void;
+  onDetachSnippetRef?: (
+    blockId: string,
+    snippetId: string,
+    revision: number,
+    body: KDocDocument,
+  ) => void;
+  onOpenSnippet?: (snippetId: string, locale: string) => void;
   onCopyBlockLink?: (blockId: string) => void;
   onDownloadAttachment?: (assetId: string) => void;
 
@@ -245,6 +257,11 @@ export interface KdocEditorHandle {
     sizeHint?: ImageAssetSizeHint,
   ): void;
   insertSnippetRef(snippetId: string, revision: number): void;
+  insertSnippetCopy(body: KDocDocument | unknown): SnippetCopyResult;
+  detachSnippetRef(
+    blockId: string,
+    body: KDocDocument | unknown,
+  ): SnippetCopyResult;
   insertDocumentRef(documentId: string, blockId: string): void;
   changeDocumentRef(
     referenceId: string,
@@ -299,6 +316,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       documentLinkProject,
       onRequestDocumentLink,
       onRequestSnippetRef,
+      onDetachSnippetRef,
+      onOpenSnippet,
       onCopyBlockLink,
       onDownloadAttachment,
       resetKey,
@@ -332,6 +351,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestAsset,
       onRequestDocumentRef,
       onRequestSnippetRef,
+      onDetachSnippetRef,
+      onOpenSnippet,
       onCopyBlockLink,
       onDownloadAttachment,
     });
@@ -340,9 +361,47 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestAsset,
       onRequestDocumentRef,
       onRequestSnippetRef,
+      onDetachSnippetRef,
+      onOpenSnippet,
       onCopyBlockLink,
       onDownloadAttachment,
     };
+    const previewHostPropRef = useRef(previewHost);
+    previewHostPropRef.current = previewHost;
+    const detachSnippetRefFnRef = useRef<
+      (blockId: string, body: unknown) => SnippetCopyResult
+    >(() => ({
+      inserted: false,
+      degradedKinds: [],
+      error: "编辑器未就绪",
+    }));
+    const effectivePreviewHostRef = useMemo<KdocPreviewHostRef>(
+      () => ({
+        get current() {
+          const base = previewHostPropRef.current.current;
+          if (!base) return null;
+          const hostDetach =
+            base.onDetachSnippetRef ?? callbacksRef.current.onDetachSnippetRef;
+          const hostOpen =
+            base.onOpenSnippet ?? callbacksRef.current.onOpenSnippet;
+          return {
+            ...base,
+            onDetachSnippetRef:
+              hostDetach ??
+              ((blockId, _snippetId, _revision, body) => {
+                const res = detachSnippetRefFnRef.current(blockId, body);
+                if (res.inserted) {
+                  setNotice("已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销");
+                } else if (res.error) {
+                  setNotice(res.error);
+                }
+              }),
+            ...(hostOpen ? { onOpenSnippet: hostOpen } : {}),
+          };
+        },
+      }),
+      [],
+    );
     const uploadRef = useRef(uploadImage);
     uploadRef.current = uploadImage;
 
@@ -671,7 +730,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         imageDisplay,
         attachmentDisplay,
         attachmentActions,
-        previewHost,
+        previewHost: effectivePreviewHostRef,
         restriction,
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
@@ -1852,6 +1911,21 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       closeMenu();
     };
 
+    detachSnippetRefFnRef.current = (blockId, body) => {
+      if (!editor || editor.isDestroyed || !editor.isEditable) {
+        return {
+          inserted: false,
+          degradedKinds: [],
+          error: "编辑器当前不可编辑",
+        };
+      }
+      const planned = planSnippetDetachTransaction(editor.state, blockId, body);
+      if (!planned.tr) return planned.result;
+      editor.view.dispatch(planned.tr.scrollIntoView());
+      if (!editor.isDestroyed) editor.commands.focus();
+      return planned.result;
+    };
+
     useImperativeHandle(
       ref,
       () => ({
@@ -1938,7 +2012,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           keepScroll();
         },
         insertSnippetRef(snippetId, revision) {
-          if (!editor) return;
+          if (!editor || !editor.isEditable || !editor.schema.nodes.snippetRef)
+            return;
           const anchor = pendingInsertAnchor.current;
           const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
@@ -1951,6 +2026,32 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             },
             forceAfter,
           );
+        },
+        insertSnippetCopy(body) {
+          const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
+          pendingInsertAnchor.current = null;
+          pendingInsertForceAfter.current = false;
+          if (!editor || editor.isDestroyed || !editor.isEditable) {
+            return {
+              inserted: false,
+              degradedKinds: [],
+              error: "编辑器当前不可编辑",
+            };
+          }
+          const planned = planSnippetCopyInsertTransaction(
+            editor.state,
+            insertAnchorPos(anchor),
+            body,
+            forceAfter,
+          );
+          if (!planned.tr) return planned.result;
+          editor.view.dispatch(planned.tr.scrollIntoView());
+          if (!editor.isDestroyed) editor.commands.focus();
+          return planned.result;
+        },
+        detachSnippetRef(blockId, body) {
+          return detachSnippetRefFnRef.current(blockId, body);
         },
         insertDocumentRef(documentId, blockId) {
           if (!editor?.isEditable || !blockId) return;

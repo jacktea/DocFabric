@@ -4572,33 +4572,51 @@
       "phase": 2,
       "epic": "P2-E22",
       "title": "kdoc-editor 复用内容展开底座、块 ID 重映射与 snippetRef 解除关联能力",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T010",
         "P2-T034",
         "P2-T094"
       ],
-      "path": "phase-2/P2-T096.md"
+      "owner": "Antigravity (gemini-4-hydrogen)",
+      "baseline": "codex/admin-workspace-layout@b8fef2d7",
+      "started_at": "2026-11-27",
+      "completed_at": "2026-11-27",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T096.md"
+      ],
+      "path": "phase-2/P2-T096.md",
+      "handoff": "handoffs/P2-T097-next-session.md"
     },
     {
       "id": "P2-T097",
       "phase": 2,
       "epic": "P2-E22",
       "title": "管理端「复用内容选择器」与 Document / FAQ / Snippet 三类编辑器接入",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T096"
       ],
-      "path": "phase-2/P2-T097.md"
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/admin-workspace-layout@b8fef2d7+P2-T096",
+      "started_at": "2026-11-27",
+      "completed_at": "2026-11-27",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T097.md"
+      ],
+      "path": "phase-2/P2-T097.md",
+      "handoff": "handoffs/P2-T098-next-session.md"
     },
     {
       "id": "P2-T098",
       "phase": 2,
       "epic": "P2-E22",
       "title": "复用内容双模式插入与解除关联真实栈端到端验收（多编辑器 + Chromium/axe）",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T097"

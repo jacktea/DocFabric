@@ -3,6 +3,7 @@
 // 宿主在组件边界创建适配器并通过 props / ref 注入。
 
 import type { KDocNode } from "@docfabric/kdoc-renderer";
+import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 
 export interface KdocAssetVersionContent {
   mediaType: string;
@@ -40,6 +41,8 @@ export interface KdocDocumentTitleResolver {
 
 export interface KdocSnippetRevision {
   body: { content: unknown[] };
+  /** 可选源片段名称（供画布块头展示）。 */
+  name?: string;
 }
 
 export interface KdocSnippetResolver {
@@ -48,6 +51,8 @@ export interface KdocSnippetResolver {
     locale: string,
     revision: number,
   ): Promise<KdocSnippetRevision | null>;
+  /** 可选片段名称读取（未在 revision 中返回时按 snippetId 兜底解析）。 */
+  getSnippetName?(snippetId: string): Promise<string | null> | string | null;
 }
 
 export interface KdocDocumentReferenceExcerpt {
@@ -71,6 +76,15 @@ export interface KdocPreviewHost {
   assetService: KdocAssetService;
   documentTitles: KdocDocumentTitleResolver;
   snippets: KdocSnippetResolver;
+  /** 编辑态点击「转为可编辑内容」时将指定 snippetRef 替换为展开后的普通块。 */
+  onDetachSnippetRef?: (
+    blockId: string,
+    snippetId: string,
+    revision: number,
+    body: KDocDocument,
+  ) => void;
+  /** 编辑态点击「查看源片段」时由宿主打开对应片段编辑页。 */
+  onOpenSnippet?: (snippetId: string, locale: string) => void;
   documentReferences?: {
     refreshMs: number;
     resolve(

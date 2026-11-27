@@ -6,6 +6,7 @@
 
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import {
   isInsideKdocPopover,
   positionKdocPopover,
@@ -31,28 +32,54 @@ const missingCard = (text: string): HTMLElement => {
   return card;
 };
 
+const toKdocDocument = (body: { content: unknown[] }): KDocDocument => {
+  const raw = body as Partial<KDocDocument>;
+  return {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: (Array.isArray(raw.content)
+      ? raw.content
+      : []) as KDocDocument["content"],
+  };
+};
+
 /** KDoc snippetRef: canonical frame + expanded pinned revision body. */
 export class SnippetRefNodeView {
   dom: HTMLElement;
   private node: ProseMirrorNode;
+  private view?: EditorView;
   private hostRef: KdocPreviewHostRef;
+  private header: HTMLElement;
   private body: HTMLElement;
+  private titleEl: HTMLElement | null = null;
+  private revisionEl: HTMLElement | null = null;
+  private detachBtn: HTMLButtonElement | null = null;
+  private openBtn: HTMLButtonElement | null = null;
+  private resolvedBody: KDocDocument | null = null;
+  private resolvedName = "";
+  private resolveFailed = false;
   private generation = 0;
   private release: (() => void) | null = null;
 
-  constructor(props: { node: ProseMirrorNode }, hostRef: KdocPreviewHostRef) {
+  constructor(
+    props: { node: ProseMirrorNode; view?: EditorView },
+    hostRef: KdocPreviewHostRef,
+  ) {
     this.node = props.node;
+    this.view = props.view;
     this.hostRef = hostRef;
     this.dom = document.createElement("div");
     this.dom.className = "kdoc-snippet";
     this.dom.setAttribute("contenteditable", "false");
     this.applyBlockId();
-    const label = document.createElement("div");
-    label.className = "kdoc-snippet-label";
-    label.textContent = "引用内容";
+
+    this.header = document.createElement("div");
     this.body = document.createElement("div");
     this.body.className = "kdoc-snippet-body";
-    this.dom.append(label, this.body);
+    this.dom.append(this.header, this.body);
+    this.syncHeader();
+
     // Expanded content is a preview inside the document; never navigate away.
     this.dom.addEventListener("click", (event) => {
       if ((event.target as HTMLElement | null)?.closest("a"))
@@ -61,16 +88,119 @@ export class SnippetRefNodeView {
     void this.resolve();
   }
 
+  private isEditable(): boolean {
+    return Boolean(this.view?.editable);
+  }
+
   private applyBlockId() {
     const id = this.node.attrs.id;
     if (typeof id === "string") this.dom.setAttribute("data-block-id", id);
     else this.dom.removeAttribute("data-block-id");
   }
 
+  private syncHeader() {
+    const editable = this.isEditable();
+    if (!editable) {
+      this.header.className = "kdoc-snippet-label";
+      this.header.textContent = "引用内容";
+      this.titleEl = null;
+      this.revisionEl = null;
+      this.detachBtn = null;
+      this.openBtn = null;
+      return;
+    }
+
+    if (!this.titleEl || !this.revisionEl || !this.detachBtn || !this.openBtn) {
+      this.header.textContent = "";
+      this.header.className = "kdoc-snippet-label kdoc-snippet-header";
+
+      const meta = document.createElement("div");
+      meta.className = "kdoc-snippet-meta";
+
+      const badge = document.createElement("span");
+      badge.className = "kdoc-snippet-badge";
+      badge.textContent = "关联引用";
+
+      this.titleEl = document.createElement("span");
+      this.titleEl.className = "kdoc-snippet-title";
+
+      this.revisionEl = document.createElement("span");
+      this.revisionEl.className = "kdoc-snippet-revision";
+
+      meta.append(badge, this.titleEl, this.revisionEl);
+
+      const actions = document.createElement("div");
+      actions.className = "kdoc-snippet-actions";
+
+      this.detachBtn = document.createElement("button");
+      this.detachBtn.type = "button";
+      this.detachBtn.className = "kdoc-snippet-action";
+      this.detachBtn.setAttribute("data-action", "detach");
+      this.detachBtn.textContent = "转为可编辑内容";
+      this.detachBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!this.isEditable() || !this.resolvedBody) return;
+        const blockId = attrString(this.node.attrs, "id");
+        const snippetId = attrString(this.node.attrs, "snippetId");
+        const revision = attrNumber(this.node.attrs, "revision");
+        if (!blockId || !snippetId || revision === null) return;
+        this.hostRef.current?.onDetachSnippetRef?.(
+          blockId,
+          snippetId,
+          revision,
+          this.resolvedBody,
+        );
+      });
+
+      this.openBtn = document.createElement("button");
+      this.openBtn.type = "button";
+      this.openBtn.className = "kdoc-snippet-action";
+      this.openBtn.setAttribute("data-action", "open-source");
+      this.openBtn.textContent = "查看源片段";
+      this.openBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!this.isEditable()) return;
+        const snippetId = attrString(this.node.attrs, "snippetId");
+        const host = this.hostRef.current;
+        if (!snippetId || !host?.onOpenSnippet) return;
+        host.onOpenSnippet(snippetId, host.locale);
+      });
+
+      actions.append(this.detachBtn, this.openBtn);
+      this.header.append(meta, actions);
+    }
+
+    const revision = attrNumber(this.node.attrs, "revision");
+    this.titleEl.textContent = this.resolvedName || "片段";
+    this.revisionEl.textContent =
+      revision !== null ? `修订 #${revision}` : "修订未知";
+
+    const canDetach = Boolean(this.resolvedBody) && !this.resolveFailed;
+    this.detachBtn.disabled = !canDetach;
+    if (!canDetach) {
+      this.detachBtn.title = this.resolveFailed
+        ? "固定修订正文不可用，无法转为可编辑内容"
+        : "正在读取片段正文…";
+    } else {
+      this.detachBtn.removeAttribute("title");
+    }
+
+    const hasOpenHandler =
+      typeof this.hostRef.current?.onOpenSnippet === "function";
+    this.openBtn.hidden = !hasOpenHandler;
+  }
+
   private async resolve() {
     const generation = ++this.generation;
     this.release?.();
     this.release = null;
+    this.resolvedBody = null;
+    this.resolvedName = "";
+    this.resolveFailed = false;
+    this.syncHeader();
+
     this.body.textContent = "";
     const loading = document.createElement("div");
     loading.className = "kdoc-missing";
@@ -81,24 +211,38 @@ export class SnippetRefNodeView {
     const snippetId = attrString(this.node.attrs, "snippetId");
     const revision = attrNumber(this.node.attrs, "revision");
     if (!host || !snippetId || revision === null) {
+      this.resolveFailed = true;
+      this.syncHeader();
       this.body.textContent = "";
       this.body.append(missingCard("固定引用不可用。"));
       return;
     }
     try {
-      const snippet = await host.snippets.getSnippetRevision(
-        snippetId,
-        host.locale,
-        revision,
-      );
+      const namePromise = host.snippets.getSnippetName
+        ? Promise.resolve(host.snippets.getSnippetName(snippetId)).catch(
+            () => null,
+          )
+        : Promise.resolve(null);
+      const [snippet, lookedUpName] = await Promise.all([
+        host.snippets.getSnippetRevision(snippetId, host.locale, revision),
+        namePromise,
+      ]);
       if (generation !== this.generation) return;
-      if (!snippet) {
+      if (typeof snippet?.name === "string" && snippet.name.trim()) {
+        this.resolvedName = snippet.name.trim();
+      } else if (typeof lookedUpName === "string" && lookedUpName.trim()) {
+        this.resolvedName = lookedUpName.trim();
+      }
+      if (!snippet || !Array.isArray(snippet.body?.content)) {
+        this.resolveFailed = true;
+        this.syncHeader();
         this.body.textContent = "";
         this.body.append(missingCard("固定引用不可用。"));
         return;
       }
+      const normalizedDoc = toKdocDocument(snippet.body);
       const prepared = await prepareKdocPreview(
-        snippet.body.content as KDocNode[],
+        normalizedDoc.content as KDocNode[],
         host,
       );
       if (generation !== this.generation) {
@@ -106,9 +250,16 @@ export class SnippetRefNodeView {
         return;
       }
       this.release = prepared.release;
+      this.resolvedBody =
+        normalizedDoc.content.length > 0 ? normalizedDoc : null;
+      this.resolveFailed = this.resolvedBody === null;
+      this.syncHeader();
       this.body.innerHTML = prepared.html;
     } catch {
       if (generation !== this.generation) return;
+      this.resolvedBody = null;
+      this.resolveFailed = true;
+      this.syncHeader();
       this.body.textContent = "";
       this.body.append(missingCard("固定引用不可用。"));
     }
@@ -121,6 +272,7 @@ export class SnippetRefNodeView {
       node.attrs.revision !== this.node.attrs.revision;
     this.node = node;
     this.applyBlockId();
+    this.syncHeader();
     if (changed) void this.resolve();
     return true;
   }
@@ -132,8 +284,18 @@ export class SnippetRefNodeView {
   }
 
   stopEvent(event: Event): boolean {
-    // Links inside the expanded body are visual references, not navigation.
-    return (event.target as HTMLElement | null)?.closest("a") !== null;
+    const target = event.target as HTMLElement | null;
+    if (!target) return false;
+    // Links inside the expanded body are visual references, not navigation;
+    // header action buttons own their own pointer/click interaction.
+    return (
+      target.closest("a") !== null ||
+      target.closest(".kdoc-snippet-actions") !== null
+    );
+  }
+
+  ignoreMutation(): boolean {
+    return true;
   }
 }
 

@@ -9,6 +9,7 @@ import {
   editorExtensions,
   type AttachmentDisplayRef,
   type ImageDisplayRef,
+  type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
 import "@docfabric/kdoc-editor/styles.css";
 
@@ -33,11 +34,14 @@ export const SnippetBodyPreview: React.FC<{
    */
   imageDisplay?: ImageDisplayRef;
   attachmentDisplay?: AttachmentDisplayRef;
+  /** 可选宿主解析上下文，用于真实展开嵌套 snippetRef / documentRef。 */
+  previewHost?: KdocPreviewHostRef;
 }> = ({
   body,
   ariaLabel = "片段内容预览",
   imageDisplay,
   attachmentDisplay,
+  previewHost,
 }) => {
   const content = useMemo(() => {
     try {
@@ -49,14 +53,18 @@ export const SnippetBodyPreview: React.FC<{
       return { ok: false as const, message: (e as Error).message };
     }
   }, [body]);
-  // 有显示上下文时走与编辑器相同的扩展集（图片/附件真实渲染），
+  // 有显示上下文时走与编辑器相同的扩展集（图片/附件/嵌套引用真实渲染），
   // 否则退回纯文本占位集（离线/无素材服务的场景）。
   const extensions = useMemo(
     () =>
-      imageDisplay || attachmentDisplay
-        ? createEditorExtensions({ imageDisplay, attachmentDisplay })
+      imageDisplay || attachmentDisplay || previewHost
+        ? createEditorExtensions({
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          })
         : editorExtensions,
-    [imageDisplay, attachmentDisplay],
+    [imageDisplay, attachmentDisplay, previewHost],
   );
   const editor = useEditor(
     {

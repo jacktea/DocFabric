@@ -15,4 +15,5 @@ export type {
   KdocEditorMode,
   KdocEditorProps,
   KdocInsertKind,
+  SnippetCopyResult,
 } from "./react/KdocEditor.tsx";

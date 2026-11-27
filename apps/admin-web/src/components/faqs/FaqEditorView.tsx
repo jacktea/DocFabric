@@ -62,6 +62,7 @@ import {
 } from "../trash/trashFormatters.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { getSchema } from "@tiptap/core";
 import { errorStatus } from "../common/listStates.ts";
 import {
   tiptapToKdoc,
@@ -69,7 +70,9 @@ import {
   type TiptapDocument,
 } from "@docfabric/kdoc-tiptap";
 import {
+  analyzeSnippetSchemaCompatibility,
   createAttachmentDisplayRef,
+  createFaqEditorExtensions,
   createImageDisplayRef,
   newBlockId,
   FAQ_ANSWER_RESTRICTION,
@@ -95,6 +98,8 @@ import {
   HttpSnippetService,
 } from "../../services/snippetService.ts";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
+import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
+import { formatDegradedKinds } from "../snippets/snippetPickerModel.ts";
 import type {
   CoreEditorialAction,
   CoreFaq,
@@ -140,8 +145,8 @@ const AUDIENCES = [
 
 /**
  * FAQ 答案插入项：由 FAQ_ANSWER_RESTRICTION 推导，不放宽允许块集合。
- * 2026-11-23 用户直报：与文档编辑器同一套可写块，仅保留 Snippet、文档
- * 段落摘录（documentRef 只承接既有内容）与 API 引用不入目录。
+ * 2026-11-27 P2-T097：新增「复用内容 (Snippet)」入口，但仅开放可编辑副本模式；
+ * 文档摘录（documentRef 只承接既有内容）与 API 引用仍不入目录。
  */
 const FAQ_INSERT_KINDS = [
   ["paragraph", "正文文本"],
@@ -161,6 +166,7 @@ const FAQ_INSERT_KINDS = [
   ["image", "图片引用 (Asset)"],
   ["image-upload", "上传图片…"],
   ["attachment", "附件 (Asset)"],
+  ["snippetRef", "复用内容 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
 
@@ -402,6 +408,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [addLocaleTarget, setAddLocaleTarget] = useState<string | null>(null);
   const [assetPickerRequest, setAssetPickerRequest] =
     useState<KdocAssetRequest | null>(null);
+  const [snippetPickerOpen, setSnippetPickerOpen] = useState(false);
+  const faqSchema = useMemo(() => getSchema(createFaqEditorExtensions()), []);
   const [compareOpen, setCompareOpen] = useState(false);
   const [conflict, setConflict] = useState<FaqConflictContext | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
@@ -532,6 +540,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       setReloadToken((t) => t + 1);
       previewHost.current = createPreviewHost({
         locale,
+        projectId,
         assetService,
         editorService,
         snippetService,
@@ -1585,7 +1594,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               答案（ANSWER · 结构化内容）
             </div>
             <p className="text-[10px] text-muted-foreground mb-2">
-              支持文档同款内容块；暂不支持复用内容、文档摘录与 API 引用。
+              支持文档同款内容块与插入复用内容（可编辑副本）；暂不支持关联引用、文档摘录与
+              API 引用。
             </p>
             {parsedAnswer.ok ? (
               <div
@@ -1634,6 +1644,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     uploadEditorImage(assetService, projectId, file)
                   }
                   onRequestAsset={(request) => setAssetPickerRequest(request)}
+                  onRequestSnippetRef={() => {
+                    if (writable && !previewMode) setSnippetPickerOpen(true);
+                  }}
                 />
               </div>
             ) : (
@@ -2804,6 +2817,35 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             else handle?.replaceAsset(request.blockId, result.assetId);
           }}
           onClose={() => setAssetPickerRequest(null)}
+        />
+      )}
+
+      {snippetPickerOpen && writable && !previewMode && (
+        <SnippetPickerModal
+          projectId={projectId}
+          locale={locale}
+          snippetService={snippetService}
+          assetService={assetService}
+          allowLinkedRef={false}
+          schemaCompatibilityCheck={(body) =>
+            analyzeSnippetSchemaCompatibility(faqSchema, body)
+          }
+          onInsertCopy={(body, meta) => {
+            const res = kdocRef.current?.insertSnippetCopy(body);
+            setSnippetPickerOpen(false);
+            if (res?.inserted) {
+              if (res.degradedKinds.length > 0) {
+                setNotice(
+                  `已将「${meta.snippetName}」作为可编辑内容插入；以下受限块已自动转换/降级以符合 FAQ 格式：${formatDegradedKinds(res.degradedKinds)}。`,
+                );
+              } else {
+                setNotice(`已将「${meta.snippetName}」作为可编辑内容插入。`);
+              }
+            } else if (res?.error) {
+              setNotice(res.error);
+            }
+          }}
+          onClose={() => setSnippetPickerOpen(false)}
         />
       )}
 

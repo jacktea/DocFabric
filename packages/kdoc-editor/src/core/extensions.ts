@@ -1018,9 +1018,10 @@ export const createEditorExtensions = (
           : {}),
         ...(name === "snippetRef" && previewHost
           ? {
-              // P2-T034：按精确修订展开片段正文，框架/排版与读者端一致。
-              addNodeView: () => (props: { node: ProseMirrorNode }) =>
-                new SnippetRefNodeView(props, previewHost),
+              // P2-T034 / P2-T096：按精确修订展开片段正文；编辑态提供解绑/查看源动作。
+              addNodeView:
+                () => (props: { node: ProseMirrorNode; view: EditorView }) =>
+                  new SnippetRefNodeView(props, previewHost),
             }
           : {}),
         ...(name === "documentRef" && previewHost
@@ -1595,7 +1596,7 @@ export const insertKinds = [
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
   ["details", "折叠块 Details"],
-  ["snippetRef", "复用片段 (Snippet)"],
+  ["snippetRef", "复用内容 (Snippet)"],
   ["horizontalRule", "分隔线"],
 ] as const;
 export function createTableContent(rows = 2, cols = 2): JSONContent {

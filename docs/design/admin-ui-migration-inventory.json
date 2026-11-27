@@ -883,6 +883,13 @@
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
+      "path": "apps/admin-web/src/components/snippets/SnippetPickerModal.tsx",
+      "issue": "P2-T097",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T097.md",
+      "p2_t097_note": "Shared dual-mode snippet picker modal built on @docfabric/ui and patterns ModalDialog/StatusBadge/AsyncState with default editable copy, explicit approved-only linked ref, draft fallback, archived & self exclusion, and FAQ restricted-block compatibility alert."
+    },
+    {
       "path": "apps/admin-web/src/components/spaces/ArchiveSpaceModal.tsx",
       "issue": "P2-T060",
       "status": "Done",

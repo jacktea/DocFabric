@@ -94,7 +94,10 @@ import {
 } from "@docfabric/kdoc-editor";
 import { EditorIcon, type EditorIconName } from "@docfabric/kdoc-editor/react";
 import { EditorSession } from "../../editor/editorSession.ts";
-import { createPreviewHost } from "../../editor/previewHost.ts";
+import {
+  createPreviewHost,
+  openSnippetInNewTab,
+} from "../../editor/previewHost.ts";
 import {
   extractBodyBlockIds,
   extractDocumentPreviewExcerpt,
@@ -174,6 +177,7 @@ import {
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
+import { SnippetPickerModal } from "../snippets/SnippetPickerModal.tsx";
 import {
   FixtureApiDefinitionService,
   HttpApiDefinitionService,
@@ -940,6 +944,9 @@ function EditorWorkspace({
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
+  const [snippetPickerOpen, setSnippetPickerOpen] = useState(false);
+  const [snippetNotice, setSnippetNotice] = useState("");
+  const [detachingBlockId, setDetachingBlockId] = useState<string | null>(null);
   // P8-T003 governance review intent: open the existing submit confirmation
   // once, or state exactly why this context cannot start a review. No service
   // call happens before the user confirms in the dialog.
@@ -2342,6 +2349,28 @@ function EditorWorkspace({
       assetService,
       editorService: s.service,
       snippetService,
+      onOpenSnippet: (snippetId, targetLocale) => {
+        openSnippetInNewTab({
+          projectId,
+          snippetId,
+          locale: targetLocale,
+          demo: s.service.demo,
+        });
+      },
+      onDetachSnippetRef:
+        !disabled && !previewMode
+          ? (blockId, _snippetId, _revision, body) => {
+              const res = kdocRef.current?.detachSnippetRef(blockId, body);
+              if (res?.inserted) {
+                setSnippetNotice(
+                  "已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。",
+                );
+                toast.success("已将关联引用转为可编辑内容");
+              } else if (res?.error) {
+                setSnippetNotice(res.error);
+              }
+            }
+          : undefined,
     }),
     documentReferences: {
       refreshMs: referenceRefreshMs,
@@ -2420,44 +2449,48 @@ function EditorWorkspace({
     }
     setAssetPickerMode(null);
   };
-  /** 引用片段：项目内取第一个带已批准修订的片段，固定到精确修订。 */
-  const pickSnippetRef = () => {
-    void (async () => {
-      let chosen: { snippetId: string; revision: number } | null = null;
-      try {
-        const { items } = await snippetService.listSnippets(
-          s.snapshot.document.projectId,
-          { limit: 100 },
-        );
-        for (const candidate of items) {
-          const revisions = await snippetService.listSnippetRevisions(
-            candidate.snippetId,
-            s.snapshot.draft.value.locale,
-          );
-          const approved = revisions
-            .filter((r) => r.approvedAt !== null)
-            .map((r) => r.revision);
-          if (approved.length > 0) {
-            chosen = {
-              snippetId: candidate.snippetId,
-              revision: Math.max(...approved),
-            };
-            break;
-          }
-        }
-      } catch {
-        /* treated as no referencable snippet below */
-      }
-      if (!chosen) {
-        setNotice("项目中暂无可引用的复用内容（需要至少一个已批准修订）");
-        return;
-      }
-      kdocRef.current?.insertSnippetRef(chosen.snippetId, chosen.revision);
-    })();
-  };
   /** 显式升级：只改本 WorkingCopy 内该 snippetRef 的修订号。 */
   const updateSnippetRefRevision = (blockId: unknown, revision: number) => {
     kdocRef.current?.updateSnippetRevision(blockId, revision);
+  };
+  /** 右侧引用面板原地解绑：按精确修订号读取源片段正文并单步展开为普通块。 */
+  const handleDetachSnippetRefFromPanel = (
+    blockId: string,
+    snippetId: string,
+    revision: number,
+  ) => {
+    if (disabled || previewMode || !blockId || !snippetId) return;
+    setDetachingBlockId(blockId);
+    void (async () => {
+      try {
+        const rev = await snippetService.getSnippetRevision(
+          snippetId,
+          d.locale,
+          revision,
+        );
+        if (!rev || !Array.isArray(rev.body?.content)) {
+          setSnippetNotice("无法读取该固定修订的正文，暂无法转为可编辑内容。");
+          return;
+        }
+        const res = kdocRef.current?.detachSnippetRef(blockId, rev.body);
+        if (res?.inserted) {
+          setSnippetNotice(
+            "已将关联引用转为可编辑内容，可按 Cmd/Ctrl+Z 撤销。",
+          );
+          toast.success("已将关联引用转为可编辑内容");
+        } else if (res?.error) {
+          setSnippetNotice(res.error);
+        }
+      } catch (err) {
+        setSnippetNotice(
+          err instanceof Error && err.message
+            ? err.message
+            : "读取源片段修订失败，无法转为可编辑内容。",
+        );
+      } finally {
+        setDetachingBlockId((prev) => (prev === blockId ? null : prev));
+      }
+    })();
   };
   const requestAsset = (request: KdocAssetRequest) => {
     if (request.mode === "insert") {
@@ -3124,6 +3157,27 @@ function EditorWorkspace({
           </AlertDescription>
         </Alert>
       )}
+      {snippetNotice && (
+        <Alert
+          role="status"
+          data-testid="snippet-action-notice"
+          className="rounded-none border-x-0 border-t-0 bg-accent/40 text-foreground"
+        >
+          <ConsoleIcon name="info" size={16} />
+          <AlertDescription className="flex w-full items-start justify-between gap-3 text-xs">
+            <span>{snippetNotice}</span>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="关闭提示"
+              onClick={() => setSnippetNotice("")}
+            >
+              <ConsoleIcon name="close" size={15} />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="editor-columns flex-1 flex min-h-0 overflow-hidden">
         <section
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
@@ -3497,7 +3551,9 @@ function EditorWorkspace({
               }
               onRequestAsset={requestAsset}
               onRequestDocumentRef={() => setReferencePicker({})}
-              onRequestSnippetRef={() => pickSnippetRef()}
+              onRequestSnippetRef={() => {
+                if (!disabled && !previewMode) setSnippetPickerOpen(true);
+              }}
               onCopyBlockLink={copyBlockLink}
               onDownloadAttachment={downloadAttachment}
               highlightBlockId={highlightBlockId}
@@ -4443,7 +4499,29 @@ function EditorWorkspace({
                                 打开目标
                               </Button>
                             )}
-                            {targetHref && (
+                            {!masked &&
+                              ref?.kind === "snippetRef" &&
+                              ref.targetId && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  data-testid={`snippet-open-${ref.blockId}`}
+                                  className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline"
+                                  onClick={() =>
+                                    openSnippetInNewTab({
+                                      projectId,
+                                      snippetId: ref.targetId,
+                                      locale: d.locale,
+                                      demo: s.service.demo,
+                                    })
+                                  }
+                                >
+                                  <ConsoleIcon name="open_in_new" size={12} />
+                                  查看源片段
+                                </Button>
+                              )}
+                            {targetHref && ref?.kind !== "snippetRef" && (
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -4459,8 +4537,7 @@ function EditorWorkspace({
                                 }
                               >
                                 <ConsoleIcon name="open_in_new" size={12} />
-                                {entry.kind === "snippetRef" ||
-                                entry.kind === "snippet_reference"
+                                {entry.kind === "snippet_reference"
                                   ? "查看片段"
                                   : entry.kind === "apiRef" ||
                                       entry.kind === "api_reference"
@@ -4509,42 +4586,67 @@ function EditorWorkspace({
                                 </Button>
                               </>
                             )}
-                            {s.writable && ref?.kind === "snippetRef" && (
-                              <>
-                                {snippetUpgradeable &&
-                                  snippetLatest !== null && (
-                                    <Button
-                                      variant="ghost"
-                                      size="xs"
-                                      type="button"
-                                      disabled={s.busy}
-                                      data-testid={`snippet-upgrade-${ref.blockId}`}
-                                      className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline disabled:opacity-40"
-                                      onClick={() =>
-                                        updateSnippetRefRevision(
-                                          ref.blockId,
-                                          snippetLatest,
-                                        )
-                                      }
-                                    >
-                                      升级到 #{snippetLatest}
-                                    </Button>
-                                  )}
-                                <Button
-                                  variant="ghost"
-                                  size="xs"
-                                  type="button"
-                                  disabled={s.busy}
-                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                  onClick={() => {
-                                    setSelectedRef(ref.rawNode);
-                                    setModal("edit_reference");
-                                  }}
-                                >
-                                  切换修订
-                                </Button>
-                              </>
-                            )}
+                            {s.writable &&
+                              !previewMode &&
+                              ref?.kind === "snippetRef" && (
+                                <>
+                                  {snippetUpgradeable &&
+                                    snippetLatest !== null && (
+                                      <Button
+                                        variant="ghost"
+                                        size="xs"
+                                        type="button"
+                                        disabled={s.busy}
+                                        data-testid={`snippet-upgrade-${ref.blockId}`}
+                                        className="h-auto px-1 py-0.5 text-[11px] text-primary hover:underline disabled:opacity-40"
+                                        onClick={() =>
+                                          updateSnippetRefRevision(
+                                            ref.blockId,
+                                            snippetLatest,
+                                          )
+                                        }
+                                      >
+                                        升级到 #{snippetLatest}
+                                      </Button>
+                                    )}
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    type="button"
+                                    disabled={s.busy}
+                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    onClick={() => {
+                                      setSelectedRef(ref.rawNode);
+                                      setModal("edit_reference");
+                                    }}
+                                  >
+                                    切换修订
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    type="button"
+                                    disabled={
+                                      s.busy ||
+                                      detachingBlockId === ref.blockId ||
+                                      !ref.targetId
+                                    }
+                                    data-testid={`snippet-detach-${ref.blockId}`}
+                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    onClick={() =>
+                                      handleDetachSnippetRefFromPanel(
+                                        ref.blockId,
+                                        ref.targetId,
+                                        snippetPinned,
+                                      )
+                                    }
+                                  >
+                                    {detachingBlockId === ref.blockId
+                                      ? "正在转换…"
+                                      : "转为可编辑内容"}
+                                  </Button>
+                                </>
+                              )}
                             {showIdToggle && (
                               <Button
                                 type="button"
@@ -5478,6 +5580,33 @@ function EditorWorkspace({
             else kdocRef.current?.insertDocumentRef(documentId, blockId);
             setReferencePicker(null);
           }}
+        />
+      )}
+      {snippetPickerOpen && !disabled && !previewMode && (
+        <SnippetPickerModal
+          projectId={s.snapshot.document.projectId}
+          locale={d.locale}
+          snippetService={snippetService}
+          assetService={assetService}
+          allowLinkedRef
+          onInsertCopy={(body, meta) => {
+            const res = kdocRef.current?.insertSnippetCopy(body);
+            setSnippetPickerOpen(false);
+            if (res?.inserted) {
+              setSnippetNotice(
+                `已将「${meta.snippetName}」作为可编辑内容插入，可按 Cmd/Ctrl+Z 撤销。`,
+              );
+              toast.success(`已插入可编辑内容「${meta.snippetName}」`);
+            } else if (res?.error) {
+              setSnippetNotice(res.error);
+            }
+          }}
+          onInsertRef={(snippetId, revision, meta) => {
+            kdocRef.current?.insertSnippetRef(snippetId, revision);
+            setSnippetPickerOpen(false);
+            toast.success(`已关联引用「${meta.snippetName}」修订 #${revision}`);
+          }}
+          onClose={() => setSnippetPickerOpen(false)}
         />
       )}
       {referenceLocales && (
