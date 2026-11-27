@@ -163,10 +163,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		siteTheme := len(segment) == 3 && segment[0] == "sites" && segment[2] == "theme" && (r.Method == "GET" || r.Method == "PUT")
 		siteThemeResolution := len(segment) == 4 && segment[0] == "sites" && segment[2] == "theme" && segment[3] == "resolution" && r.Method == "GET"
 		builds := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "builds" && (r.Method == "GET" || r.Method == "POST")
-		buildSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "builds" && r.Method == "GET"
+		buildSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "builds" && (r.Method == "GET" || r.Method == "DELETE")
+		rollbackSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "rollbacks" && r.Method == "DELETE"
 		buildContent := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "content" && r.Method == "GET"
 		sitePublications := len(segment) == 3 && segment[0] == "sites" && segment[2] == "publications" && (r.Method == "GET" || r.Method == "POST")
-		sitePublicationSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "publications" && r.Method == "GET"
+		sitePublicationSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "publications" && (r.Method == "GET" || r.Method == "DELETE")
 		sitePublicationHealth := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "health" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
@@ -305,7 +306,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
 		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
-		if !(aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -370,7 +371,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				wire.body = body
 			}
 		} else if r.Method == "DELETE" {
-			if documentVariantSingle || faqSingle || faqVariantSingle {
+			if documentVariantSingle || faqSingle || faqVariantSingle || buildSingle || rollbackSingle || sitePublicationSingle {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -449,7 +450,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					err = response.write(w)
 				}
 			}
-		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate ||
+		case history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
 			sitePublications || sitePublicationSingle || sitePublicationHealth:
 			op := "site-get"
@@ -457,6 +458,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			switch {
 			case history:
 				op = "publication-history"
+			case rollbackSingle:
+				op = "publication-rollback-delete"
+				extra = segment[3]
 			case rollback:
 				op = "publication-rollback-compare"
 				if r.Method == "POST" {
@@ -498,6 +502,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "publication-build-get"
 				if buildContent {
 					op = "publication-build-content"
+				} else if r.Method == "DELETE" {
+					op = "publication-build-delete"
 				}
 				extra = segment[3]
 			case projectSites:
@@ -522,6 +528,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "site-theme-resolve"
 			case sitePublicationSingle:
 				op = "publication-get"
+				if r.Method == "DELETE" {
+					op = "publication-snapshot-delete"
+				}
 				extra = segment[3]
 			case sitePublicationHealth:
 				op = "publication-health-get"
@@ -1695,6 +1704,9 @@ func problem(code string) *projectResponse {
 		"LAST_ACTIVE_VARIANT": {409, "Cannot delete the last active locale variant", "last-active-variant"},
 		"NOT_IN_TRASH":        {409, "Resource is not in trash", "not-in-trash"},
 		"ALREADY_IN_TRASH":    {409, "Resource is already in trash", "already-in-trash"},
+		// Publication deletion conflicts.
+		"PUBLICATION_IN_USE":            {409, "Publication or build is currently active", "publication-in-use"},
+		"PUBLICATION_BUILD_IN_PROGRESS": {409, "Publication build is in progress", "publication-build-in-progress"},
 		// P9-T002/T003 AI foundation & authoring errors (ADR-059).
 		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
 		"AI_JOB_NOT_APPLICABLE":  {409, "AI job result cannot be applied in its current state", "ai-job-not-applicable"},
@@ -1928,5 +1940,14 @@ func (p *projectResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWrit
 	return p.write(w)
 }
 func (p *projectResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

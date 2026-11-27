@@ -140,7 +140,10 @@ export interface SiteService {
     siteId: string,
     publicationId: string,
   ): Promise<Tagged<PublicationSnapshotDetail>>;
+  deletePublication(siteId: string, publicationId: string): Promise<void>;
   builds(siteId: string, publicationId: string): Promise<PublicationBuild[]>;
+  deleteBuild(siteId: string, buildId: string): Promise<void>;
+  deleteRollback(siteId: string, rollbackId: string): Promise<void>;
   createBuild(
     siteId: string,
     publicationId: string,
@@ -255,12 +258,22 @@ export class HttpSiteService implements SiteService {
           error.message = "构建尚未成功，不能激活此候选。";
         if (problem.code === "PREVIEW_STALE")
           error.message = "预览已过期，请重新解析并预览。";
+        if (problem.code === "PUBLICATION_IN_USE")
+          error.message = "当前线上正在使用此快照或构建，无法删除。";
+        if (problem.code === "PUBLICATION_BUILD_IN_PROGRESS")
+          error.message = "该快照或构建正在处理中，请等待构建完成后再删除。";
         if (problem.errors?.length)
           Object.assign(error, { issues: problem.errors });
       } catch {
         // non-JSON diagnostics keep the status-mapped message
       }
       throw error;
+    }
+    if (response.status === 204) {
+      return {
+        value: undefined as T,
+        etag: response.headers.get("ETag") ?? "",
+      };
     }
     return {
       value: (await response.json()) as T,
@@ -427,9 +440,27 @@ export class HttpSiteService implements SiteService {
       `/sites/${encodeURIComponent(id)}/publications/${encodeURIComponent(publicationId)}`,
     );
   }
+  async deletePublication(id: string, publicationId: string) {
+    await this.request<void>(
+      `/sites/${encodeURIComponent(id)}/publications/${encodeURIComponent(publicationId)}`,
+      "DELETE",
+    );
+  }
   builds(site: string, publication: string) {
     return this.list<PublicationBuild>(
       `/sites/${encodeURIComponent(site)}/publications/${encodeURIComponent(publication)}/builds`,
+    );
+  }
+  async deleteBuild(site: string, buildId: string) {
+    await this.request<void>(
+      `/sites/${encodeURIComponent(site)}/builds/${encodeURIComponent(buildId)}`,
+      "DELETE",
+    );
+  }
+  async deleteRollback(site: string, rollbackId: string) {
+    await this.request<void>(
+      `/sites/${encodeURIComponent(site)}/rollbacks/${encodeURIComponent(rollbackId)}`,
+      "DELETE",
     );
   }
   createBuild(

@@ -719,16 +719,33 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                           未译
                         </StatusBadge>
                       )}
-                      {!isFolder && node.editorialState && (
-                        <span
-                          className={cn(
-                            "ml-auto size-1.5 shrink-0 rounded-full",
-                            STATE_DOT_CLASS[node.editorialState],
-                          )}
-                          title={STATE_TITLE[node.editorialState]}
-                          aria-label={STATE_TITLE[node.editorialState]}
-                        />
-                      )}
+                      {!isFolder &&
+                        node.editorialState &&
+                        (() => {
+                          const activeVar =
+                            node.variants.find(
+                              (v) => v.locale === activeLocale,
+                            ) ?? node.variants[0];
+                          const hasPendingDraft =
+                            node.editorialState === "approved" &&
+                            activeVar?.hasUnapprovedChanges === true;
+                          const dotClass = hasPendingDraft
+                            ? "bg-warning ring-2 ring-success/40"
+                            : STATE_DOT_CLASS[node.editorialState];
+                          const dotTitle = hasPendingDraft
+                            ? "已批准 · 草稿有未提审修改"
+                            : STATE_TITLE[node.editorialState];
+                          return (
+                            <span
+                              className={cn(
+                                "ml-auto size-1.5 shrink-0 rounded-full",
+                                dotClass,
+                              )}
+                              title={dotTitle}
+                              aria-label={dotTitle}
+                            />
+                          );
+                        })()}
                     </Button>
 
                     {/* Hover 快捷新建按钮 + 节点操作菜单 */}

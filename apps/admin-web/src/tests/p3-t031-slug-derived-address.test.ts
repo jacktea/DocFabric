@@ -638,7 +638,7 @@ test("P3-T031 layout: entrypoints tab wraps at 1440px and 390px", () => {
   assert.match(actions, /flex-wrap/);
   const slugCard = view.slice(
     view.indexOf("站点 slug"),
-    view.indexOf("当前访问地址"),
+    view.indexOf("平台默认运行时"),
   );
   assert.match(slugCard, /break-all/);
 });

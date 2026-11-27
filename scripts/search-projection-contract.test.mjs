@@ -373,7 +373,7 @@ test("the isolation manifest keeps two physically separate projections", () => {
   assert.equal(report.coreKinds, 40);
   // Derived from the frozen event schema; P2-T080 retires version-create and
   // version-update (71 - 2 = 69).
-  assert.equal(report.coreOperations, 84);
+  assert.equal(report.coreOperations, 85);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -460,7 +460,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
-  assert.equal(first.coreOperations, 84);
+  assert.equal(first.coreOperations, 85);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,

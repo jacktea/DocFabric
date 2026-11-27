@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.85.0
+  version: 0.86.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -1681,6 +1681,48 @@ paths:
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
               "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "delete":
+        {
+          "tags": ["Sites"],
+          "operationId": "deleteSitePublication",
+          "summary": "Delete an inactive Publication snapshot",
+          "responses":
+            {
+              "204":
+                {
+                  "description": "Publication snapshot deleted",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "ARCHIVED, PUBLICATION_IN_USE, or PUBLICATION_BUILD_IN_PROGRESS",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationDeletionProblem",
+                            },
+                        },
+                    },
+                },
               "422": { "$ref": "#/components/responses/Invalid" },
             },
         },
@@ -4679,6 +4721,106 @@ paths:
               "401": { "$ref": "#/components/responses/Unauthenticated" },
               "403": { "$ref": "#/components/responses/Forbidden" },
               "404": { "$ref": "#/components/responses/NotFound" },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+      "delete":
+        {
+          "tags": ["Sites"],
+          "operationId": "deletePublicationBuild",
+          "summary": "Delete an inactive terminal Publication build history entry",
+          "responses":
+            {
+              "204":
+                {
+                  "description": "Publication build history entry deleted",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "ARCHIVED, PUBLICATION_IN_USE, or PUBLICATION_BUILD_IN_PROGRESS",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/PublicationDeletionProblem",
+                            },
+                        },
+                    },
+                },
+              "422": { "$ref": "#/components/responses/Invalid" },
+            },
+        },
+    }
+  /sites/{siteId}/rollbacks/{rollbackId}:
+    {
+      "parameters":
+        [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+          {
+            "name": "rollbackId",
+            "in": "path",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Id" },
+          },
+        ],
+      "delete":
+        {
+          "tags": ["Sites"],
+          "operationId": "deletePublicationRollback",
+          "summary": "Delete a Publication rollback record",
+          "responses":
+            {
+              "204":
+                {
+                  "description": "Publication rollback record deleted",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                },
+              "400": { "$ref": "#/components/responses/BadRequest" },
+              "401": { "$ref": "#/components/responses/Unauthenticated" },
+              "403": { "$ref": "#/components/responses/Forbidden" },
+              "404": { "$ref": "#/components/responses/NotFound" },
+              "409":
+                {
+                  "description": "ARCHIVED",
+                  "headers":
+                    {
+                      "Cache-Control":
+                        { "$ref": "#/components/headers/CacheControl" },
+                    },
+                  "content":
+                    {
+                      "application/problem+json":
+                        {
+                          "schema":
+                            { "$ref": "#/components/schemas/ArchivedProblem" },
+                        },
+                    },
+                },
               "422": { "$ref": "#/components/responses/Invalid" },
             },
         },
@@ -9924,8 +10066,9 @@ components:
             "projectId": { "$ref": "#/components/schemas/Id" },
             "publicationId": { "$ref": "#/components/schemas/Id" },
             "buildId": { "$ref": "#/components/schemas/Id" },
-            "previousPublicationId": { "$ref": "#/components/schemas/Id" },
-            "previousBuildId": { "$ref": "#/components/schemas/Id" },
+            "previousPublicationId":
+              { "$ref": "#/components/schemas/NullableId" },
+            "previousBuildId": { "$ref": "#/components/schemas/NullableId" },
             "rolledBackByUserId": { "$ref": "#/components/schemas/Id" },
             "rolledBackAt": { "type": "string", "format": "date-time" },
             "policyChanged": { "type": "boolean" },
@@ -11392,6 +11535,9 @@ components:
         reviewRevision:
           $ref: "#/components/schemas/NullableRevisionNumber"
           description: Exact immutable target of an open review for this Locale; never follows WorkingCopy
+        hasUnapprovedChanges:
+          type: boolean
+          description: True when WorkingCopy differs from approvedRevision (or when no revision has been approved yet)
     Document:
       type: object
       additionalProperties: false
@@ -14923,6 +15069,13 @@ components:
             "kind": { "enum": ["group", "page", "subtree"], "type": "string" },
             "nodeId": { "$ref": "#/components/schemas/Id" },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "labels":
+              {
+                "type": "object",
+                "maxProperties": 50,
+                "additionalProperties":
+                  { "type": "string", "minLength": 1, "maxLength": 200 },
+              },
             "route": { "$ref": "#/components/schemas/NavigationRoute" },
             "children":
               {
@@ -15064,6 +15217,13 @@ components:
             "kind": { "enum": ["group", "page", "subtree"], "type": "string" },
             "nodeId": { "$ref": "#/components/schemas/Id" },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "labels":
+              {
+                "type": "object",
+                "maxProperties": 50,
+                "additionalProperties":
+                  { "type": "string", "minLength": 1, "maxLength": 200 },
+              },
             "route": { "$ref": "#/components/schemas/NavigationRoute" },
             "children":
               {
@@ -19229,6 +19389,39 @@ components:
         status: { type: integer, const: 409 }
         code: { type: string, const: ALREADY_IN_TRASH }
         traceId: { $ref: "#/components/schemas/Id" }
+    PublicationInUseProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:publication-in-use"
+        title:
+          type: string
+          const: "Publication or build is currently active"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: PUBLICATION_IN_USE }
+        traceId: { $ref: "#/components/schemas/Id" }
+    PublicationBuildInProgressProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:publication-build-in-progress"
+        title:
+          type: string
+          const: "Publication build is in progress"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: PUBLICATION_BUILD_IN_PROGRESS }
+        traceId: { $ref: "#/components/schemas/Id" }
+    PublicationDeletionProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/PublicationInUseProblem" }
+        - { $ref: "#/components/schemas/PublicationBuildInProgressProblem" }
     ChildrenDeletionStrategy:
       type: string
       enum: [promote, cascade]

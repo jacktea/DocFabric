@@ -314,6 +314,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listPreviews(id)
 	case "publication-history":
 		response, err = s.publicationHistory(id, query)
+	case "publication-rollback-delete":
+		response, err = s.deleteRollback(id, request.(string))
 	case "publication-rollback-compare":
 		response, err = s.rollbackComparison(id, request.(string))
 	case "publication-rollback":
@@ -335,6 +337,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.createBuild(id, request.(string))
 	case "publication-build-list":
 		response, err = s.listBuilds(id, request.(string), query)
+	case "publication-build-delete":
+		response, err = s.deleteBuild(id, request.(string))
 	case "publication-build-get", "publication-build-content":
 		response, err = s.getBuild(id, request.(string), operation == "publication-build-content")
 	case "site-list":
@@ -363,6 +367,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.siteThemeResolution(id)
 	case "publication-snapshot-create":
 		response, err = s.createPublication(id)
+	case "publication-snapshot-delete":
+		response, err = s.deletePublication(id, request.(string))
 	case "publication-list":
 		response, err = s.listPublications(id, query)
 	case "publication-get":

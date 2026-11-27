@@ -27,6 +27,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
@@ -34,6 +36,7 @@ import {
   TooltipTrigger,
   toast,
 } from "@docfabric/ui";
+import { faqSubmissionState } from "../../utils/editorialSync.ts";
 import { Input } from "@docfabric/ui/components/input";
 import { Label } from "@docfabric/ui/components/label";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
@@ -913,10 +916,63 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     }
   }, [faqId, projectId, service]);
 
-  // 修订历史数据
+  // 修订历史数据与提交就绪状态（与 DocumentEditor 同口径）
+  const editorialState = editorial?.value.editorialState ?? "draft";
   const reviewRevision = editorial?.value.reviewRevision ?? null;
   const approvedRevision = editorial?.value.approvedRevision ?? null;
   const currentVariant = faq ? faqVariantOf(faq, locale) : null;
+  const approvedSnapshot = useMemo(
+    () =>
+      approvedRevision !== null
+        ? (revisions.find((r) => r.revision === approvedRevision) ?? null)
+        : null,
+    [approvedRevision, revisions],
+  );
+  const faqSubmitState = useMemo(
+    () =>
+      faqSubmissionState({
+        editorialState,
+        approvedRevision,
+        approvedSnapshot,
+        draft: { question, audience, answer },
+        writable,
+        previewMode,
+      }),
+    [
+      editorialState,
+      approvedRevision,
+      approvedSnapshot,
+      question,
+      audience,
+      answer,
+      writable,
+      previewMode,
+    ],
+  );
+  const orderedVariants = useMemo(() => {
+    const baseVariants = faq?.variants?.length
+      ? faq.variants
+      : (faq?.locales ?? [locale]).map((loc) => ({
+          locale: loc,
+          question: loc === locale ? question : "",
+          editorialState: loc === locale ? editorialState : ("draft" as const),
+          approvedRevision: loc === locale ? approvedRevision : null,
+          reviewRevision: loc === locale ? reviewRevision : null,
+        }));
+    return [...baseVariants].sort((a, b) => {
+      const aCurr = a.locale === locale ? 0 : 1;
+      const bCurr = b.locale === locale ? 0 : 1;
+      return aCurr - bCurr;
+    });
+  }, [
+    faq?.variants,
+    faq?.locales,
+    locale,
+    question,
+    editorialState,
+    approvedRevision,
+    reviewRevision,
+  ]);
 
   if (loading)
     return (
@@ -1065,11 +1121,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         </span>
         {!zenMode && (
           <>
-            <FaqStateChip
-              state={editorial?.value.editorialState ?? "draft"}
-              revision={approvedRevision}
-              reviewRevision={reviewRevision}
-            />
             <Button
               variant={previewMode ? "secondary" : "ghost"}
               size="xs"
@@ -1081,12 +1132,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               预览
             </Button>
             <Button
-              variant="default"
+              variant={faqSubmitState.submitReady ? "default" : "outline"}
               size="xs"
               type="button"
-              disabled={!writable}
+              disabled={!faqSubmitState.submitReady}
               onClick={() => setSubmitOpen(true)}
-              title="把已保存草稿冻结为不可变修订并提交审核"
+              title={
+                editorialState === "in_review"
+                  ? "当前处于审核中，请先完成当前修订的批准或退回"
+                  : !faqSubmitState.canSubmit
+                    ? "当前状态不可提交审核"
+                    : !faqSubmitState.submitReady && approvedRevision !== null
+                      ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
+                      : "把已保存草稿冻结为不可变修订并提交审核"
+              }
             >
               <ConsoleIcon name="send" size={15} />
               提交审核
@@ -1221,8 +1280,291 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             data-width={editorWidthMode}
             className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-6`}
           >
-            {/* 问题：纯文本轻字段（冻结设计） */}
-            <div className="mb-5">
+            <header className="mb-5 border-b border-border pb-4">
+              {/* FAQ 顶部元信息栏：语种切换、编校状态、同步状态、保存态与差异入口（与文档编辑器一致） */}
+              <div
+                className="mb-3 flex items-start justify-between gap-3 text-xs text-muted-foreground"
+                data-testid="faq-locale-bar"
+              >
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 min-h-7">
+                  {(() => {
+                    const activeVariant = orderedVariants.find(
+                      (v) => v.locale === locale,
+                    );
+                    const activeState =
+                      activeVariant?.editorialState ?? editorialState;
+                    const activeApprovedRev =
+                      activeVariant?.approvedRevision ?? approvedRevision;
+                    const activePending =
+                      activeState === "approved" &&
+                      faqSubmitState.hasUnapprovedChanges;
+                    const localeSummaryLabel = `${locale} · ${FAQ_STATE_LABELS[activeState]}${
+                      activeApprovedRev !== null ? ` #${activeApprovedRev}` : ""
+                    }`;
+                    const canMutateVariants =
+                      !projectArchived &&
+                      projectRole !== "viewer" &&
+                      projectRole !== "reviewer" &&
+                      !busy;
+                    return (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
+                            title={
+                              activePending
+                                ? `切换 FAQ 语言（当前 ${locale} 草稿有未提审修改）`
+                                : `切换 FAQ 语言（当前 ${locale}）`
+                            }
+                            aria-label={`${localeSummaryLabel}${activePending ? " · 有新修改" : ""} · 切换 FAQ 语言`}
+                            data-testid="faq-locale-dropdown-trigger"
+                          >
+                            <ConsoleIcon name="translate" size={13} />
+                            <span>{localeSummaryLabel}</span>
+                            {activePending && (
+                              <span
+                                aria-hidden="true"
+                                className="size-1.5 shrink-0 rounded-full bg-warning"
+                              />
+                            )}
+                            <ConsoleIcon name="expand_more" size={13} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-72">
+                          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                            FAQ 语言变体（{orderedVariants.length}）
+                          </DropdownMenuLabel>
+                          <TooltipProvider delayDuration={150}>
+                            {orderedVariants.map((v) => {
+                              const active = v.locale === locale;
+                              const canDeleteLocale =
+                                canMutateVariants &&
+                                !previewMode &&
+                                orderedVariants.length > 1;
+                              const deleteLocaleReason =
+                                orderedVariants.length <= 1
+                                  ? "至少保留 1 个活跃语种，如需移除整条请使用「删除 FAQ」"
+                                  : !canMutateVariants
+                                    ? "只读或已归档状态不可删除语种"
+                                    : `删除语言 ${v.locale}`;
+                              return (
+                                <div
+                                  key={v.locale}
+                                  className="flex items-center gap-1"
+                                >
+                                  <DropdownMenuItem
+                                    className={
+                                      active
+                                        ? "min-w-0 flex-1 font-semibold text-foreground"
+                                        : "min-w-0 flex-1"
+                                    }
+                                    aria-current={active ? "page" : undefined}
+                                    data-testid={`faq-locale-tab-${v.locale}`}
+                                    onSelect={() => {
+                                      if (!active)
+                                        requestLocaleSwitch(v.locale);
+                                    }}
+                                  >
+                                    <ConsoleIcon
+                                      name="check"
+                                      size={13}
+                                      className={
+                                        active
+                                          ? "text-primary opacity-100"
+                                          : "opacity-0"
+                                      }
+                                    />
+                                    <span className="truncate">
+                                      {v.locale} ·{" "}
+                                      {FAQ_STATE_LABELS[v.editorialState]}
+                                      {v.approvedRevision !== null
+                                        ? ` #${v.approvedRevision}`
+                                        : ""}
+                                      {active &&
+                                      v.editorialState === "approved" &&
+                                      faqSubmitState.hasUnapprovedChanges
+                                        ? " · 有新修改"
+                                        : ""}
+                                    </span>
+                                  </DropdownMenuItem>
+                                  {projectRole !== "viewer" &&
+                                    projectRole !== "reviewer" &&
+                                    !previewMode && (
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <span className="inline-flex shrink-0">
+                                            <DropdownMenuItem
+                                              disabled={!canDeleteLocale}
+                                              aria-label={`删除语言 ${v.locale}`}
+                                              title={deleteLocaleReason}
+                                              data-testid={`faq-bar-delete-locale-${v.locale}`}
+                                              className="px-1.5 text-muted-foreground focus:bg-destructive-surface focus:text-destructive-surface-foreground"
+                                              onSelect={() =>
+                                                setDeleteVariantLocale(v.locale)
+                                              }
+                                            >
+                                              <ConsoleIcon
+                                                name="delete"
+                                                size={13}
+                                              />
+                                            </DropdownMenuItem>
+                                          </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          {deleteLocaleReason}
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    )}
+                                </div>
+                              );
+                            })}
+                          </TooltipProvider>
+                          {orderedVariants.length <= 1 &&
+                            projectRole !== "viewer" &&
+                            projectRole !== "reviewer" &&
+                            !previewMode && (
+                              <p
+                                className="px-2 py-1 text-[11px] text-muted-foreground"
+                                data-testid="faq-locale-last-variant-hint"
+                              >
+                                至少保留 1 个活跃语种，如需移除整条请使用「删除
+                                FAQ」
+                              </p>
+                            )}
+                          {writable && !previewMode && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-primary focus:text-primary"
+                                onSelect={() => {
+                                  setAddLocaleTarget(null);
+                                  setAddLocaleOpen(true);
+                                }}
+                                data-testid="faq-header-add-locale-btn"
+                              >
+                                <ConsoleIcon name="add" size={13} />
+                                <span>添加语言</span>
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    );
+                  })()}
+                  <div
+                    className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1"
+                    aria-live="polite"
+                  >
+                    <StatusBadge
+                      tone={
+                        editorialState === "approved"
+                          ? "success"
+                          : editorialState === "in_review"
+                            ? "info"
+                            : editorialState === "draft"
+                              ? "warning"
+                              : "neutral"
+                      }
+                    >
+                      {FAQ_STATE_LABELS[editorialState]}
+                    </StatusBadge>
+                    {editorialState === "approved" &&
+                      approvedRevision !== null &&
+                      (faqSubmitState.hasUnapprovedChanges ? (
+                        <StatusBadge
+                          tone="warning"
+                          title={`当前已批准修订 #${approvedRevision}，需重新提审并批准后生效`}
+                          data-testid="faq-unapproved-changes-badge"
+                        >
+                          有未提审修改
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge
+                          tone="neutral"
+                          variant="outline"
+                          data-testid="faq-approved-synced-badge"
+                        >
+                          已同步
+                        </StatusBadge>
+                      ))}
+                    {!previewMode && (
+                      <>
+                        <span className="text-muted-foreground/60">·</span>
+                        <span
+                          data-testid="faq-header-save-status"
+                          className="whitespace-nowrap"
+                        >
+                          {busy
+                            ? "处理中…"
+                            : saveState === "saving"
+                              ? "正在保存…"
+                              : saveState === "conflict"
+                                ? "保存冲突"
+                                : saveState === "error"
+                                  ? "保存失败"
+                                  : dirty
+                                    ? "未保存"
+                                    : "已保存"}
+                        </span>
+                      </>
+                    )}
+                    <span className="text-muted-foreground/60">·</span>
+                    <span
+                      className="whitespace-nowrap"
+                      title={
+                        !previewMode &&
+                        approvedRevision !== null &&
+                        faqSubmitState.hasUnapprovedChanges
+                          ? `当前已批准修订 #${approvedRevision}，需重新提审批准后生效`
+                          : undefined
+                      }
+                    >
+                      {previewMode
+                        ? "预览为当前草稿内容"
+                        : approvedRevision !== null
+                          ? faqSubmitState.hasUnapprovedChanges
+                            ? `已批准修订 #${approvedRevision}`
+                            : `最新批准修订 #${approvedRevision}`
+                          : "暂无已批准修订"}
+                    </span>
+                    {!previewMode &&
+                      approvedRevision !== null &&
+                      faqSubmitState.hasUnapprovedChanges && (
+                        <>
+                          <span className="text-muted-foreground/60">·</span>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            type="button"
+                            onClick={() => setCompareOpen(true)}
+                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
+                          >
+                            对比差异
+                          </Button>
+                        </>
+                      )}
+                    {editorialState === "in_review" &&
+                      reviewRevision !== null && (
+                        <>
+                          <span className="text-muted-foreground/60">·</span>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            type="button"
+                            onClick={() => setHistoryOpen(true)}
+                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
+                          >
+                            待审修订 #{reviewRevision} (查看历史)
+                          </Button>
+                        </>
+                      )}
+                  </div>
+                </div>
+              </div>
+              {/* 问题：纯文本轻字段（冻结设计） */}
               <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                 问题（QUESTION · 纯文本）
               </div>
@@ -1233,10 +1575,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 maxLength={200}
                 disabled={!writable || previewMode}
                 onChange={(e) => updateQuestion(e.target.value)}
-                className="h-auto w-full border-0 border-b border-border bg-transparent px-0 text-lg font-semibold text-foreground shadow-none focus:border-primary"
+                className="h-auto w-full border-0 bg-transparent px-0 text-2xl font-bold tracking-tight text-foreground shadow-none outline-none"
                 placeholder="建议使用简洁明了的疑问句式"
               />
-            </div>
+            </header>
 
             {/* 答案：共享 KdocEditor 外壳（受限块集合，编辑/预览同一内容） */}
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
@@ -1245,19 +1587,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <p className="text-[10px] text-muted-foreground mb-2">
               支持文档同款内容块；暂不支持复用内容、文档摘录与 API 引用。
             </p>
-            {approvedRevision !== null && (
-              <div className="mb-2 flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="xs"
-                  type="button"
-                  disabled={answer === null}
-                  onClick={() => setCompareOpen(true)}
-                >
-                  与已批准修订对比
-                </Button>
-              </div>
-            )}
             {parsedAnswer.ok ? (
               <div
                 className={
@@ -1344,6 +1673,21 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   </span>
                 </dd>
               </div>
+              {approvedRevision !== null &&
+                faqSubmitState.hasUnapprovedChanges && (
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                    <span>草稿相对修订 #{approvedRevision} 有未提审修改</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                      onClick={() => setCompareOpen(true)}
+                    >
+                      对比
+                    </Button>
+                  </div>
+                )}
               {reviewRevision !== null && (
                 <div className="flex items-center justify-between">
                   <dt className="text-muted-foreground">审核目标</dt>

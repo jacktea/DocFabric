@@ -2662,9 +2662,18 @@ function EditorWorkspace({
                   保存草稿
                 </Button>
                 <Button
-                  variant="default"
+                  variant={s.submitReady ? "default" : "outline"}
                   size="xs"
-                  disabled={disabled || !s.canSubmit || s.blocked || s.offline}
+                  disabled={
+                    disabled || !s.submitReady || s.blocked || s.offline
+                  }
+                  title={
+                    !s.canSubmit
+                      ? "当前状态不可提交审核"
+                      : !s.submitReady && s.approvedRevision
+                        ? `当前内容与已批准修订 #${s.approvedRevision} 一致，修改后可再次提交审核`
+                        : "冻结当前草稿并提交审核"
+                  }
                   onClick={() => setModal("submit")}
                 >
                   提交审核
@@ -3125,12 +3134,12 @@ function EditorWorkspace({
             className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} px-10 py-9`}
           >
             <header className="mb-5 border-b border-border pb-4">
-              {/* 文档顶部单行紧凑元信息栏：语种下拉 + 状态与基线 + AI 入口 */}
+              {/* 文档顶部元信息栏：左侧语种与状态组自适应折行，AI 助手固定右上角对齐 */}
               <div
-                className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground"
+                className="mb-3 flex items-start justify-between gap-3 text-xs text-muted-foreground"
                 data-testid="editor-locale-bar"
               >
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 min-h-7">
                   {(() => {
                     const activeVariant = orderedVariants.find(
                       (v) => v.locale === d.locale,
@@ -3138,6 +3147,8 @@ function EditorWorkspace({
                     const activeState =
                       activeVariant?.editorialState ??
                       s.snapshot.editorial.value.editorialState;
+                    const activePending =
+                      activeState === "approved" && s.hasUnapprovedChanges;
                     const localeSummaryLabel = `${d.locale} · ${stateNames[activeState]}${
                       activeVariant?.approvedRevision
                         ? ` #${activeVariant.approvedRevision}`
@@ -3150,13 +3161,23 @@ function EditorWorkspace({
                             type="button"
                             size="xs"
                             variant="outline"
-                            className="h-7 gap-1.5 font-medium text-foreground"
-                            title={`切换文档语言（当前 ${d.locale}）`}
-                            aria-label={`${localeSummaryLabel} · 切换文档语言`}
+                            className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
+                            title={
+                              activePending
+                                ? `切换文档语言（当前 ${d.locale} 草稿有未提审修改）`
+                                : `切换文档语言（当前 ${d.locale}）`
+                            }
+                            aria-label={`${localeSummaryLabel}${activePending ? " · 有新修改" : ""} · 切换文档语言`}
                             data-testid="locale-dropdown-trigger"
                           >
                             <ConsoleIcon name="translate" size={13} />
                             <span>{localeSummaryLabel}</span>
+                            {activePending && (
+                              <span
+                                aria-hidden="true"
+                                className="size-1.5 shrink-0 rounded-full bg-warning"
+                              />
+                            )}
                             <ConsoleIcon name="expand_more" size={13} />
                           </Button>
                         </DropdownMenuTrigger>
@@ -3209,6 +3230,12 @@ function EditorWorkspace({
                                       {stateNames[v.editorialState]}
                                       {v.approvedRevision
                                         ? ` #${v.approvedRevision}`
+                                        : ""}
+                                      {v.editorialState === "approved" &&
+                                      (active
+                                        ? s.hasUnapprovedChanges
+                                        : v.hasUnapprovedChanges)
+                                        ? " · 有新修改"
                                         : ""}
                                     </span>
                                   </DropdownMenuItem>
@@ -3281,7 +3308,7 @@ function EditorWorkspace({
                     );
                   })()}
                   <div
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1"
                     aria-live="polite"
                   >
                     <StatusBadge
@@ -3299,10 +3326,32 @@ function EditorWorkspace({
                     >
                       {stateNames[s.snapshot.editorial.value.editorialState]}
                     </StatusBadge>
+                    {s.snapshot.editorial.value.editorialState === "approved" &&
+                      s.approvedRevision !== null &&
+                      (s.hasUnapprovedChanges ? (
+                        <StatusBadge
+                          tone="warning"
+                          title={`当前线上/站点仍使用已批准修订 #${s.approvedRevision}，需重新提审并批准后生效`}
+                          data-testid="unapproved-changes-badge"
+                        >
+                          有未提审修改
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge
+                          tone="neutral"
+                          variant="outline"
+                          data-testid="approved-synced-badge"
+                        >
+                          已同步
+                        </StatusBadge>
+                      ))}
                     {!previewMode && (
                       <>
-                        <span>·</span>
-                        <span data-testid="save-status">
+                        <span className="text-muted-foreground/60">·</span>
+                        <span
+                          data-testid="save-status"
+                          className="whitespace-nowrap"
+                        >
                           {s.busy
                             ? "处理中…"
                             : s.savingDraft
@@ -3315,16 +3364,50 @@ function EditorWorkspace({
                         </span>
                       </>
                     )}
-                    <span>
-                      · {previewMode ? "预览为当前草稿内容" : "基于批准修订"}{" "}
-                      {!previewMode &&
-                        (s.draft.expectedApprovedRevision
-                          ? `#${s.draft.expectedApprovedRevision}`
-                          : "无")}
+                    <span className="text-muted-foreground/60">·</span>
+                    <span
+                      className="whitespace-nowrap"
+                      title={
+                        !previewMode &&
+                        s.approvedRevision &&
+                        s.hasUnapprovedChanges
+                          ? `当前线上/站点使用修订 #${s.approvedRevision}，需重新提审批准后生效`
+                          : undefined
+                      }
+                    >
+                      {previewMode
+                        ? "预览为当前草稿内容"
+                        : s.approvedRevision
+                          ? s.hasUnapprovedChanges
+                            ? `线上修订 #${s.approvedRevision}`
+                            : `最新批准修订 #${s.approvedRevision}`
+                          : "暂无已批准修订"}
                     </span>
+                    {!previewMode &&
+                      s.approvedRevision !== null &&
+                      s.hasUnapprovedChanges && (
+                        <>
+                          <span className="text-muted-foreground/60">·</span>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            type="button"
+                            onClick={() => {
+                              setSelectedReviewRev(
+                                s.approvedRevision ?? undefined,
+                              );
+                              setSelectedReviewView("diff");
+                              setViewMode("review");
+                            }}
+                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
+                          >
+                            对比差异
+                          </Button>
+                        </>
+                      )}
                     {s.isInReview && (
                       <>
-                        <span>·</span>
+                        <span className="text-muted-foreground/60">·</span>
                         <Button
                           variant="ghost"
                           size="xs"
@@ -3335,7 +3418,7 @@ function EditorWorkspace({
                             setSelectedReviewView("diff");
                             setViewMode("review");
                           }}
-                          className="text-xs text-primary hover:underline font-semibold"
+                          className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
                         >
                           待审修订 #{s.reviewRevision} (审阅差异)
                         </Button>
@@ -3343,7 +3426,7 @@ function EditorWorkspace({
                     )}
                   </div>
                 </div>
-                {renderDocumentAiMenu("bar")}
+                <div className="shrink-0">{renderDocumentAiMenu("bar")}</div>
               </div>
               <Input
                 ref={titleRef}
@@ -3460,13 +3543,33 @@ function EditorWorkspace({
                   "草稿"}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">工作副本基准</span>
-              <span className="font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border text-xs">
-                {s.snapshot.draft.value.approvedRevision
-                  ? `修订 #${s.snapshot.draft.value.approvedRevision}`
-                  : "无 (初始草稿)"}
-              </span>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">当前生效修订</span>
+                <span className="font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border text-xs">
+                  {s.snapshot.draft.value.approvedRevision
+                    ? `修订 #${s.snapshot.draft.value.approvedRevision}`
+                    : "无 (尚未批准)"}
+                </span>
+              </div>
+              {s.approvedRevision !== null && s.hasUnapprovedChanges && (
+                <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                  <span>草稿相对修订 #{s.approvedRevision} 有未提审修改</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                    onClick={() => {
+                      setSelectedReviewRev(s.approvedRevision ?? undefined);
+                      setSelectedReviewView("diff");
+                      setViewMode("review");
+                    }}
+                  >
+                    对比
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">

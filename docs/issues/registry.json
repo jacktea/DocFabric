@@ -729,6 +729,17 @@
         "P2-T095"
       ],
       "path": "phase-2/README.md#p2-e21"
+    },
+    {
+      "id": "P2-E22",
+      "phase": 2,
+      "title": "复用内容（Snippet）双模式插入与解除关联（Phase 2 退出后扩展，零契约变更）",
+      "issue_ids": [
+        "P2-T096",
+        "P2-T097",
+        "P2-T098"
+      ],
+      "path": "phase-2/README.md#p2-e22"
     }
   ],
   "issues": [
@@ -4555,6 +4566,44 @@
         "evidence/P2-T095-layout-report.json"
       ],
       "path": "phase-2/P2-T095.md"
+    },
+    {
+      "id": "P2-T096",
+      "phase": 2,
+      "epic": "P2-E22",
+      "title": "kdoc-editor 复用内容展开底座、块 ID 重映射与 snippetRef 解除关联能力",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T010",
+        "P2-T034",
+        "P2-T094"
+      ],
+      "path": "phase-2/P2-T096.md"
+    },
+    {
+      "id": "P2-T097",
+      "phase": 2,
+      "epic": "P2-E22",
+      "title": "管理端「复用内容选择器」与 Document / FAQ / Snippet 三类编辑器接入",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T096"
+      ],
+      "path": "phase-2/P2-T097.md"
+    },
+    {
+      "id": "P2-T098",
+      "phase": 2,
+      "epic": "P2-E22",
+      "title": "复用内容双模式插入与解除关联真实栈端到端验收（多编辑器 + Chromium/axe）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T097"
+      ],
+      "path": "phase-2/P2-T098.md"
     }
   ],
   "gates": [

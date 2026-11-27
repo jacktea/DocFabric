@@ -4922,6 +4922,66 @@ func (e PublicationBuildContentMediaType) Valid() bool {
 	}
 }
 
+// Defines values for PublicationBuildInProgressProblemCode.
+const (
+	PUBLICATIONBUILDINPROGRESS PublicationBuildInProgressProblemCode = "PUBLICATION_BUILD_IN_PROGRESS"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildInProgressProblemCode enum.
+func (e PublicationBuildInProgressProblemCode) Valid() bool {
+	switch e {
+	case PUBLICATIONBUILDINPROGRESS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildInProgressProblemStatus.
+const (
+	PublicationBuildInProgressProblemStatusN409 PublicationBuildInProgressProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildInProgressProblemStatus enum.
+func (e PublicationBuildInProgressProblemStatus) Valid() bool {
+	switch e {
+	case PublicationBuildInProgressProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildInProgressProblemTitle.
+const (
+	PublicationBuildIsInProgress PublicationBuildInProgressProblemTitle = "Publication build is in progress"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildInProgressProblemTitle enum.
+func (e PublicationBuildInProgressProblemTitle) Valid() bool {
+	switch e {
+	case PublicationBuildIsInProgress:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationBuildInProgressProblemType.
+const (
+	UrnDocfabricProblemPublicationBuildInProgress PublicationBuildInProgressProblemType = "urn:docfabric:problem:publication-build-in-progress"
+)
+
+// Valid indicates whether the value is a known member of the PublicationBuildInProgressProblemType enum.
+func (e PublicationBuildInProgressProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemPublicationBuildInProgress:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationHealthStatus.
 const (
 	PublicationHealthStatusBroken  PublicationHealthStatus = "broken"
@@ -5042,6 +5102,66 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 	case NoCurrent:
 		return true
 	case NotSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationInUseProblemCode.
+const (
+	PUBLICATIONINUSE PublicationInUseProblemCode = "PUBLICATION_IN_USE"
+)
+
+// Valid indicates whether the value is a known member of the PublicationInUseProblemCode enum.
+func (e PublicationInUseProblemCode) Valid() bool {
+	switch e {
+	case PUBLICATIONINUSE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationInUseProblemStatus.
+const (
+	PublicationInUseProblemStatusN409 PublicationInUseProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the PublicationInUseProblemStatus enum.
+func (e PublicationInUseProblemStatus) Valid() bool {
+	switch e {
+	case PublicationInUseProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationInUseProblemTitle.
+const (
+	PublicationOrBuildIsCurrentlyActive PublicationInUseProblemTitle = "Publication or build is currently active"
+)
+
+// Valid indicates whether the value is a known member of the PublicationInUseProblemTitle enum.
+func (e PublicationInUseProblemTitle) Valid() bool {
+	switch e {
+	case PublicationOrBuildIsCurrentlyActive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationInUseProblemType.
+const (
+	UrnDocfabricProblemPublicationInUse PublicationInUseProblemType = "urn:docfabric:problem:publication-in-use"
+)
+
+// Valid indicates whether the value is a known member of the PublicationInUseProblemType enum.
+func (e PublicationInUseProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemPublicationInUse:
 		return true
 	default:
 		return false
@@ -10961,6 +11081,27 @@ type PublicationBuildContent struct {
 // PublicationBuildContentMediaType defines model for PublicationBuildContent.MediaType.
 type PublicationBuildContentMediaType string
 
+// PublicationBuildInProgressProblem defines model for PublicationBuildInProgressProblem.
+type PublicationBuildInProgressProblem struct {
+	Code    PublicationBuildInProgressProblemCode   `json:"code"`
+	Status  PublicationBuildInProgressProblemStatus `json:"status"`
+	Title   PublicationBuildInProgressProblemTitle  `json:"title"`
+	TraceId Id                                      `json:"traceId"`
+	Type    PublicationBuildInProgressProblemType   `json:"type"`
+}
+
+// PublicationBuildInProgressProblemCode defines model for PublicationBuildInProgressProblem.Code.
+type PublicationBuildInProgressProblemCode string
+
+// PublicationBuildInProgressProblemStatus defines model for PublicationBuildInProgressProblem.Status.
+type PublicationBuildInProgressProblemStatus int
+
+// PublicationBuildInProgressProblemTitle defines model for PublicationBuildInProgressProblem.Title.
+type PublicationBuildInProgressProblemTitle string
+
+// PublicationBuildInProgressProblemType defines model for PublicationBuildInProgressProblem.Type.
+type PublicationBuildInProgressProblemType string
+
 // PublicationBuildList defines model for PublicationBuildList.
 type PublicationBuildList struct {
 	Items      []PublicationBuild        `json:"items"`
@@ -10969,6 +11110,11 @@ type PublicationBuildList struct {
 
 // PublicationCandidateProblem defines model for PublicationCandidateProblem.
 type PublicationCandidateProblem struct {
+	union json.RawMessage
+}
+
+// PublicationDeletionProblem defines model for PublicationDeletionProblem.
+type PublicationDeletionProblem struct {
 	union json.RawMessage
 }
 
@@ -11053,6 +11199,27 @@ type PublicationHistoryEntryArtifactStatus string
 
 // PublicationHistoryEntryDisabledReason defines model for PublicationHistoryEntry.DisabledReason.
 type PublicationHistoryEntryDisabledReason string
+
+// PublicationInUseProblem defines model for PublicationInUseProblem.
+type PublicationInUseProblem struct {
+	Code    PublicationInUseProblemCode   `json:"code"`
+	Status  PublicationInUseProblemStatus `json:"status"`
+	Title   PublicationInUseProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    PublicationInUseProblemType   `json:"type"`
+}
+
+// PublicationInUseProblemCode defines model for PublicationInUseProblem.Code.
+type PublicationInUseProblemCode string
+
+// PublicationInUseProblemStatus defines model for PublicationInUseProblem.Status.
+type PublicationInUseProblemStatus int
+
+// PublicationInUseProblemTitle defines model for PublicationInUseProblem.Title.
+type PublicationInUseProblemTitle string
+
+// PublicationInUseProblemType defines model for PublicationInUseProblem.Type.
+type PublicationInUseProblemType string
 
 // PublicationList defines model for PublicationList.
 type PublicationList struct {
@@ -11148,18 +11315,18 @@ type PublicationResourceContent struct {
 
 // PublicationRollback defines model for PublicationRollback.
 type PublicationRollback struct {
-	BuildId               Id        `json:"buildId"`
-	PolicyChanged         bool      `json:"policyChanged"`
-	PolicyConfirmed       bool      `json:"policyConfirmed"`
-	PreviousBuildId       Id        `json:"previousBuildId"`
-	PreviousPublicationId Id        `json:"previousPublicationId"`
-	ProjectId             Id        `json:"projectId"`
-	PublicationId         Id        `json:"publicationId"`
-	Reason                string    `json:"reason"`
-	RollbackId            Id        `json:"rollbackId"`
-	RolledBackAt          time.Time `json:"rolledBackAt"`
-	RolledBackByUserId    Id        `json:"rolledBackByUserId"`
-	SiteId                Id        `json:"siteId"`
+	BuildId               Id                            `json:"buildId"`
+	PolicyChanged         bool                          `json:"policyChanged"`
+	PolicyConfirmed       bool                          `json:"policyConfirmed"`
+	PreviousBuildId       nullable.Nullable[NullableId] `json:"previousBuildId"`
+	PreviousPublicationId nullable.Nullable[NullableId] `json:"previousPublicationId"`
+	ProjectId             Id                            `json:"projectId"`
+	PublicationId         Id                            `json:"publicationId"`
+	Reason                string                        `json:"reason"`
+	RollbackId            Id                            `json:"rollbackId"`
+	RolledBackAt          time.Time                     `json:"rolledBackAt"`
+	RolledBackByUserId    Id                            `json:"rolledBackByUserId"`
+	SiteId                Id                            `json:"siteId"`
 }
 
 // PublicationSnapshot defines model for PublicationSnapshot.
@@ -11414,6 +11581,7 @@ type ResolvedNavigationNode struct {
 	GeneratedCount   int                                         `json:"generatedCount"`
 	Kind             ResolvedNavigationNodeKind                  `json:"kind"`
 	Label            string                                      `json:"label"`
+	Labels           *map[string]string                          `json:"labels,omitempty"`
 	NodeId           Id                                          `json:"nodeId"`
 	Publishable      bool                                        `json:"publishable"`
 	PublishableCount int                                         `json:"publishableCount"`
@@ -11936,6 +12104,7 @@ type SiteNavigationNode struct {
 	DocumentId nullable.Nullable[NullableId]           `json:"documentId"`
 	Kind       SiteNavigationNodeKind                  `json:"kind"`
 	Label      string                                  `json:"label"`
+	Labels     *map[string]string                      `json:"labels,omitempty"`
 	NodeId     Id                                      `json:"nodeId"`
 	RootNodeId nullable.Nullable[NullableId]           `json:"rootNodeId"`
 	Route      NavigationRoute                         `json:"route"`
@@ -12929,6 +13098,9 @@ type VariantSummary struct {
 
 	// EditorialState Editorial display only; no global published state and no API-definition review state
 	EditorialState VariantSummaryEditorialState `json:"editorialState"`
+
+	// HasUnapprovedChanges True when WorkingCopy differs from approvedRevision (or when no revision has been approved yet)
+	HasUnapprovedChanges *bool `json:"hasUnapprovedChanges,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale Locale `json:"locale"`
@@ -16865,6 +17037,94 @@ func (t PublicationCandidateProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PublicationCandidateProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the PublicationDeletionProblem as a ArchivedProblem
+func (t PublicationDeletionProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the PublicationDeletionProblem as the provided ArchivedProblem
+func (t *PublicationDeletionProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the PublicationDeletionProblem, using the provided ArchivedProblem
+func (t *PublicationDeletionProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPublicationInUseProblem returns the union data inside the PublicationDeletionProblem as a PublicationInUseProblem
+func (t PublicationDeletionProblem) AsPublicationInUseProblem() (PublicationInUseProblem, error) {
+	var body PublicationInUseProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPublicationInUseProblem overwrites any union data inside the PublicationDeletionProblem as the provided PublicationInUseProblem
+func (t *PublicationDeletionProblem) FromPublicationInUseProblem(v PublicationInUseProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePublicationInUseProblem performs a merge with any union data inside the PublicationDeletionProblem, using the provided PublicationInUseProblem
+func (t *PublicationDeletionProblem) MergePublicationInUseProblem(v PublicationInUseProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPublicationBuildInProgressProblem returns the union data inside the PublicationDeletionProblem as a PublicationBuildInProgressProblem
+func (t PublicationDeletionProblem) AsPublicationBuildInProgressProblem() (PublicationBuildInProgressProblem, error) {
+	var body PublicationBuildInProgressProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPublicationBuildInProgressProblem overwrites any union data inside the PublicationDeletionProblem as the provided PublicationBuildInProgressProblem
+func (t *PublicationDeletionProblem) FromPublicationBuildInProgressProblem(v PublicationBuildInProgressProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePublicationBuildInProgressProblem performs a merge with any union data inside the PublicationDeletionProblem, using the provided PublicationBuildInProgressProblem
+func (t *PublicationDeletionProblem) MergePublicationBuildInProgressProblem(v PublicationBuildInProgressProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PublicationDeletionProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PublicationDeletionProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -22183,6 +22443,9 @@ type ServerInterface interface {
 	// ConfirmSiteAudienceRisk confirmSiteAudienceRisk (P3-T011)
 	// (POST /sites/{siteId}/audience-risk)
 	ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.Request, siteId Id, params ConfirmSiteAudienceRiskParams)
+	// DeletePublicationBuild Delete an inactive terminal Publication build history entry
+	// (DELETE /sites/{siteId}/builds/{buildId})
+	DeletePublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id)
@@ -22264,6 +22527,9 @@ type ServerInterface interface {
 	// CreateSitePublication createSitePublication (P3-T005)
 	// (POST /sites/{siteId}/publications)
 	CreateSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSitePublicationParams)
+	// DeleteSitePublication Delete an inactive Publication snapshot
+	// (DELETE /sites/{siteId}/publications/{publicationId})
+	DeleteSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
 	// GetSitePublication getSitePublication (P3-T005)
 	// (GET /sites/{siteId}/publications/{publicationId})
 	GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
@@ -22279,6 +22545,9 @@ type ServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
+	// DeletePublicationRollback Delete a Publication rollback record
+	// (DELETE /sites/{siteId}/rollbacks/{rollbackId})
+	DeletePublicationRollback(w http.ResponseWriter, r *http.Request, siteId Id, rollbackId Id)
 	// UpdateSiteSlug Update a Site Organization-unique readable slug
 	// (PATCH /sites/{siteId}/slug)
 	UpdateSiteSlug(w http.ResponseWriter, r *http.Request, siteId Id, params UpdateSiteSlugParams)
@@ -30427,6 +30696,41 @@ func (siw *ServerInterfaceWrapper) ConfirmSiteAudienceRisk(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// DeletePublicationBuild operation middleware
+func (siw *ServerInterfaceWrapper) DeletePublicationBuild(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "buildId" -------------
+	var buildId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "buildId", r.PathValue("buildId"), &buildId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "buildId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePublicationBuild(w, r, siteId, buildId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPublicationBuild operation middleware
 func (siw *ServerInterfaceWrapper) GetPublicationBuild(w http.ResponseWriter, r *http.Request) {
 
@@ -31602,6 +31906,41 @@ func (siw *ServerInterfaceWrapper) CreateSitePublication(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteSitePublication operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSitePublication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "publicationId" -------------
+	var publicationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "publicationId", r.PathValue("publicationId"), &publicationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "publicationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSitePublication(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSitePublication operation middleware
 func (siw *ServerInterfaceWrapper) GetSitePublication(w http.ResponseWriter, r *http.Request) {
 
@@ -31853,6 +32192,41 @@ func (siw *ServerInterfaceWrapper) GetPublicationHealth(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPublicationHealth(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePublicationRollback operation middleware
+func (siw *ServerInterfaceWrapper) DeletePublicationRollback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rollbackId" -------------
+	var rollbackId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rollbackId", r.PathValue("rollbackId"), &rollbackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rollbackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePublicationRollback(w, r, siteId, rollbackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33617,6 +33991,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/ai/settings", wrapper.ReplaceSiteAiSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.GetSiteAudienceRisk)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/audience-risk", wrapper.ConfirmSiteAudienceRisk)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}", wrapper.DeletePublicationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}", wrapper.GetPublicationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.GetSiteActivationComparison)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/activation", wrapper.ActivateSitePublication)
@@ -33644,11 +34019,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/previews/{previewId}/builds", wrapper.CreateSitePreviewBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.ListSitePublications)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications", wrapper.CreateSitePublication)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}", wrapper.DeleteSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}", wrapper.GetSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.ListPublicationBuilds)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds-with-activation", wrapper.CreateSiteActivationBuild)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/health", wrapper.GetPublicationHealth)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sites/{siteId}/rollbacks/{rollbackId}", wrapper.DeletePublicationRollback)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sites/{siteId}/slug", wrapper.UpdateSiteSlug)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
@@ -56113,6 +56490,137 @@ func (response ConfirmSiteAudienceRisk422ApplicationProblemPlusJSONResponse) Vis
 	return err
 }
 
+type DeletePublicationBuildRequestObject struct {
+	SiteId  Id `json:"siteId"`
+	BuildId Id `json:"buildId"`
+}
+
+type DeletePublicationBuildResponseObject interface {
+	VisitDeletePublicationBuildResponse(w http.ResponseWriter) error
+}
+
+type DeletePublicationBuild204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeletePublicationBuild204Response struct {
+	Headers DeletePublicationBuild204ResponseHeaders
+}
+
+func (response DeletePublicationBuild204Response) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePublicationBuild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationBuild400ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationBuild401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationBuild401ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationBuild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationBuild403ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationBuild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationBuild404ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationBuild409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeletePublicationBuild409ApplicationProblemPlusJSONResponse struct {
+	Body    PublicationDeletionProblem
+	Headers DeletePublicationBuild409ResponseHeaders
+}
+
+func (response DeletePublicationBuild409ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationBuild422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationBuild422ApplicationProblemPlusJSONResponse) VisitDeletePublicationBuildResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicationBuildRequestObject struct {
 	SiteId  Id `json:"siteId"`
 	BuildId Id `json:"buildId"`
@@ -59908,6 +60416,137 @@ func (response CreateSitePublication422ApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type DeleteSitePublicationRequestObject struct {
+	SiteId        Id `json:"siteId"`
+	PublicationId Id `json:"publicationId"`
+}
+
+type DeleteSitePublicationResponseObject interface {
+	VisitDeleteSitePublicationResponse(w http.ResponseWriter) error
+}
+
+type DeleteSitePublication204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSitePublication204Response struct {
+	Headers DeleteSitePublication204ResponseHeaders
+}
+
+func (response DeleteSitePublication204Response) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSitePublication400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSitePublication400ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSitePublication401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSitePublication401ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSitePublication403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSitePublication403ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSitePublication404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSitePublication404ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSitePublication409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteSitePublication409ApplicationProblemPlusJSONResponse struct {
+	Body    PublicationDeletionProblem
+	Headers DeleteSitePublication409ResponseHeaders
+}
+
+func (response DeleteSitePublication409ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSitePublication422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSitePublication422ApplicationProblemPlusJSONResponse) VisitDeleteSitePublicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSitePublicationRequestObject struct {
 	SiteId        Id `json:"siteId"`
 	PublicationId Id `json:"publicationId"`
@@ -60544,6 +61183,137 @@ type GetPublicationHealth422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetPublicationHealth422ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollbackRequestObject struct {
+	SiteId     Id `json:"siteId"`
+	RollbackId Id `json:"rollbackId"`
+}
+
+type DeletePublicationRollbackResponseObject interface {
+	VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error
+}
+
+type DeletePublicationRollback204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeletePublicationRollback204Response struct {
+	Headers DeletePublicationRollback204ResponseHeaders
+}
+
+func (response DeletePublicationRollback204Response) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePublicationRollback400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationRollback400ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollback401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationRollback401ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollback403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationRollback403ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollback404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationRollback404ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollback409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeletePublicationRollback409ApplicationProblemPlusJSONResponse struct {
+	Body    ArchivedProblem
+	Headers DeletePublicationRollback409ResponseHeaders
+}
+
+func (response DeletePublicationRollback409ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePublicationRollback422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePublicationRollback422ApplicationProblemPlusJSONResponse) VisitDeletePublicationRollbackResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -65241,6 +66011,9 @@ type StrictServerInterface interface {
 	// ConfirmSiteAudienceRisk confirmSiteAudienceRisk (P3-T011)
 	// (POST /sites/{siteId}/audience-risk)
 	ConfirmSiteAudienceRisk(ctx context.Context, request ConfirmSiteAudienceRiskRequestObject) (ConfirmSiteAudienceRiskResponseObject, error)
+	// DeletePublicationBuild Delete an inactive terminal Publication build history entry
+	// (DELETE /sites/{siteId}/builds/{buildId})
+	DeletePublicationBuild(ctx context.Context, request DeletePublicationBuildRequestObject) (DeletePublicationBuildResponseObject, error)
 	// GetPublicationBuild getPublicationBuild (P3-T006)
 	// (GET /sites/{siteId}/builds/{buildId})
 	GetPublicationBuild(ctx context.Context, request GetPublicationBuildRequestObject) (GetPublicationBuildResponseObject, error)
@@ -65322,6 +66095,9 @@ type StrictServerInterface interface {
 	// CreateSitePublication createSitePublication (P3-T005)
 	// (POST /sites/{siteId}/publications)
 	CreateSitePublication(ctx context.Context, request CreateSitePublicationRequestObject) (CreateSitePublicationResponseObject, error)
+	// DeleteSitePublication Delete an inactive Publication snapshot
+	// (DELETE /sites/{siteId}/publications/{publicationId})
+	DeleteSitePublication(ctx context.Context, request DeleteSitePublicationRequestObject) (DeleteSitePublicationResponseObject, error)
 	// GetSitePublication getSitePublication (P3-T005)
 	// (GET /sites/{siteId}/publications/{publicationId})
 	GetSitePublication(ctx context.Context, request GetSitePublicationRequestObject) (GetSitePublicationResponseObject, error)
@@ -65337,6 +66113,9 @@ type StrictServerInterface interface {
 	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
 	// (GET /sites/{siteId}/publications/{publicationId}/health)
 	GetPublicationHealth(ctx context.Context, request GetPublicationHealthRequestObject) (GetPublicationHealthResponseObject, error)
+	// DeletePublicationRollback Delete a Publication rollback record
+	// (DELETE /sites/{siteId}/rollbacks/{rollbackId})
+	DeletePublicationRollback(ctx context.Context, request DeletePublicationRollbackRequestObject) (DeletePublicationRollbackResponseObject, error)
 	// UpdateSiteSlug Update a Site Organization-unique readable slug
 	// (PATCH /sites/{siteId}/slug)
 	UpdateSiteSlug(ctx context.Context, request UpdateSiteSlugRequestObject) (UpdateSiteSlugResponseObject, error)
@@ -70377,6 +71156,33 @@ func (sh *strictHandler) ConfirmSiteAudienceRisk(w http.ResponseWriter, r *http.
 	}
 }
 
+// DeletePublicationBuild operation middleware
+func (sh *strictHandler) DeletePublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
+	var request DeletePublicationBuildRequestObject
+
+	request.SiteId = siteId
+	request.BuildId = buildId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePublicationBuild(ctx, request.(DeletePublicationBuildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePublicationBuild")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePublicationBuildResponseObject); ok {
+		if err := validResponse.VisitDeletePublicationBuildResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPublicationBuild operation middleware
 func (sh *strictHandler) GetPublicationBuild(w http.ResponseWriter, r *http.Request, siteId Id, buildId Id) {
 	var request GetPublicationBuildRequestObject
@@ -71204,6 +72010,33 @@ func (sh *strictHandler) CreateSitePublication(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// DeleteSitePublication operation middleware
+func (sh *strictHandler) DeleteSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id) {
+	var request DeleteSitePublicationRequestObject
+
+	request.SiteId = siteId
+	request.PublicationId = publicationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSitePublication(ctx, request.(DeleteSitePublicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSitePublication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSitePublicationResponseObject); ok {
+		if err := validResponse.VisitDeleteSitePublicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSitePublication operation middleware
 func (sh *strictHandler) GetSitePublication(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id) {
 	var request GetSitePublicationRequestObject
@@ -71349,6 +72182,33 @@ func (sh *strictHandler) GetPublicationHealth(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPublicationHealthResponseObject); ok {
 		if err := validResponse.VisitGetPublicationHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePublicationRollback operation middleware
+func (sh *strictHandler) DeletePublicationRollback(w http.ResponseWriter, r *http.Request, siteId Id, rollbackId Id) {
+	var request DeletePublicationRollbackRequestObject
+
+	request.SiteId = siteId
+	request.RollbackId = rollbackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePublicationRollback(ctx, request.(DeletePublicationRollbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePublicationRollback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePublicationRollbackResponseObject); ok {
+		if err := validResponse.VisitDeletePublicationRollbackResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

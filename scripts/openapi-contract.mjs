@@ -167,6 +167,11 @@ export const routes = {
     "post",
   ],
   getPublicationBuild: ["/sites/{siteId}/builds/{buildId}", "get"],
+  deletePublicationBuild: ["/sites/{siteId}/builds/{buildId}", "delete"],
+  deletePublicationRollback: [
+    "/sites/{siteId}/rollbacks/{rollbackId}",
+    "delete",
+  ],
   getPublicationBuildContent: [
     "/sites/{siteId}/builds/{buildId}/content",
     "get",
@@ -190,6 +195,10 @@ export const routes = {
   listSitePublications: ["/sites/{siteId}/publications", "get"],
   createSitePublication: ["/sites/{siteId}/publications", "post"],
   getSitePublication: ["/sites/{siteId}/publications/{publicationId}", "get"],
+  deleteSitePublication: [
+    "/sites/{siteId}/publications/{publicationId}",
+    "delete",
+  ],
   // P8-T002 current-content and frozen-Publication dependency health.
   getDocumentHealth: ["/documents/{documentId}/health", "get"],
   getPublicationHealth: [

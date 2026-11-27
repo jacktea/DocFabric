@@ -308,6 +308,26 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 		if len(label) < 1 || len(label) > 200 {
 			return nil, invalid("/nodes"), nil
 		}
+		if n.Labels != nil {
+			if len(*n.Labels) > 50 {
+				return nil, invalid("/nodes"), nil
+			}
+			seenLocale := make(map[string]bool, len(*n.Labels))
+			for loc, localized := range *n.Labels {
+				if !localePattern.MatchString(loc) {
+					return nil, invalid("/nodes"), nil
+				}
+				norm := normalizeLocale(loc)
+				if seenLocale[norm] {
+					return nil, invalid("/nodes"), nil
+				}
+				seenLocale[norm] = true
+				trimmed := strings.TrimSpace(localized)
+				if trimmed == "" || len([]rune(localized)) > 200 {
+					return nil, invalid("/nodes"), nil
+				}
+			}
+		}
 		if len(n.Route) > maxNavigationRoute || !sitePathPattern.MatchString(string(n.Route)) || n.Route == "/" {
 			return nil, invalid("/nodes"), nil
 		}
@@ -802,7 +822,7 @@ SELECT EXISTS(SELECT 1 FROM anc WHERE id = ANY($3))`, spaceId, rootNodeId, subtr
 		for i := range list {
 			n := &list[i]
 			item := coreapi.ResolvedNavigationNode{
-				Kind: coreapi.ResolvedNavigationNodeKind(n.Kind), NodeId: n.NodeId, Label: n.Label,
+				Kind: coreapi.ResolvedNavigationNodeKind(n.Kind), NodeId: n.NodeId, Label: n.Label, Labels: n.Labels,
 				Route: n.Route, DocumentId: n.DocumentId, SpaceId: n.SpaceId, RootNodeId: n.RootNodeId,
 				State: coreapi.ResolvedNavigationNodeStateOk, Publishable: false, Fallback: false,
 				UnusableReason: nullable.NewNullNullable[coreapi.NavigationUnusableReason](),

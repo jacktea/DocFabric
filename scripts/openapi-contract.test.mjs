@@ -59,8 +59,9 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P9-T003 (0.83.0) adds AI authoring SSE stream and variant translation/apply contracts.
   // P2-T086 (0.84.0) adds content two-stage deletion, trash, preflight, and FAQ variant contracts.
   // P9-T008 (0.85.0) adds hybrid search searchMode/anchors, AiAskRequest/AiCitation, and askProjectAi/askPublicSiteAi.
-  assert.equal(report.operations, 227);
-  assert.equal(report.cases, 722);
+  // 0.86.0 adds deleteSitePublication, deletePublicationBuild, and deletePublicationRollback.
+  assert.equal(report.operations, 230);
+  assert.equal(report.cases, 728);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
@@ -70,7 +71,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -116,7 +117,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -171,7 +172,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -214,7 +215,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -274,7 +275,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -355,7 +356,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -379,7 +380,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.85.0");
+  assert.equal(api.info.version, "0.86.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

@@ -351,7 +351,8 @@ export interface paths {
     get: operations["getSitePublication"];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Delete an inactive Publication snapshot */
+    delete: operations["deleteSitePublication"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1651,7 +1652,28 @@ export interface paths {
     get: operations["getPublicationBuild"];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Delete an inactive terminal Publication build history entry */
+    delete: operations["deletePublicationBuild"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/rollbacks/{rollbackId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        rollbackId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a Publication rollback record */
+    delete: operations["deletePublicationRollback"];
     options?: never;
     head?: never;
     patch?: never;
@@ -3684,8 +3706,8 @@ export interface components {
       projectId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
       buildId: components["schemas"]["Id"];
-      previousPublicationId: components["schemas"]["Id"];
-      previousBuildId: components["schemas"]["Id"];
+      previousPublicationId: components["schemas"]["NullableId"];
+      previousBuildId: components["schemas"]["NullableId"];
       rolledBackByUserId: components["schemas"]["Id"];
       /** Format: date-time */
       rolledBackAt: string;
@@ -4329,6 +4351,8 @@ export interface components {
       approvedRevision: components["schemas"]["NullableRevisionNumber"];
       /** @description Exact immutable target of an open review for this Locale; never follows WorkingCopy */
       reviewRevision: components["schemas"]["NullableRevisionNumber"];
+      /** @description True when WorkingCopy differs from approvedRevision (or when no revision has been approved yet) */
+      hasUnapprovedChanges?: boolean;
     };
     /** @description Single identity with exactly one Space and a single parent position in that Space's unified tree; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
@@ -5790,6 +5814,9 @@ export interface components {
       kind: "group" | "page" | "subtree";
       nodeId: components["schemas"]["Id"];
       label: string;
+      labels?: {
+        [key: string]: string;
+      };
       route: components["schemas"]["NavigationRoute"];
       children: components["schemas"]["SiteNavigationNode"][] | null;
       documentId: components["schemas"]["NullableId"];
@@ -5809,6 +5836,9 @@ export interface components {
       kind: "group" | "page" | "subtree";
       nodeId: components["schemas"]["Id"];
       label: string;
+      labels?: {
+        [key: string]: string;
+      };
       route: components["schemas"]["NavigationRoute"];
       children: components["schemas"]["ResolvedNavigationNode"][] | null;
       documentId: components["schemas"]["NullableId"];
@@ -7598,6 +7628,32 @@ export interface components {
       code: "ALREADY_IN_TRASH";
       traceId: components["schemas"]["Id"];
     };
+    PublicationInUseProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:publication-in-use";
+      /** @constant */
+      title: "Publication or build is currently active";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "PUBLICATION_IN_USE";
+      traceId: components["schemas"]["Id"];
+    };
+    PublicationBuildInProgressProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:publication-build-in-progress";
+      /** @constant */
+      title: "Publication build is in progress";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "PUBLICATION_BUILD_IN_PROGRESS";
+      traceId: components["schemas"]["Id"];
+    };
+    PublicationDeletionProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["PublicationInUseProblem"]
+      | components["schemas"]["PublicationBuildInProgressProblem"];
     /** @enum {string} */
     ChildrenDeletionStrategy: "promote" | "cascade";
     /** @enum {string} */
@@ -9682,6 +9738,43 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deleteSitePublication: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication snapshot deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ARCHIVED, PUBLICATION_IN_USE, or PUBLICATION_BUILD_IN_PROGRESS */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PublicationDeletionProblem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };
@@ -12630,6 +12723,80 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deletePublicationBuild: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        buildId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication build history entry deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ARCHIVED, PUBLICATION_IN_USE, or PUBLICATION_BUILD_IN_PROGRESS */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["PublicationDeletionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deletePublicationRollback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        rollbackId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Publication rollback record deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ARCHIVED */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ArchivedProblem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };

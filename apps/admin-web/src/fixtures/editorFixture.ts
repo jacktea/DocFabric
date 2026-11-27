@@ -497,6 +497,11 @@ export class FixtureEditorService implements EditorService {
       this.snapshot.document.documentId === id &&
       this.snapshot.draft.value.locale === locale
     ) {
+      const approved = this.snapshot.editorial.value.approvedRevision;
+      this.snapshot.approvedRevisionSnapshot =
+        approved !== null
+          ? ((await this.getRevision(id, locale, approved)) ?? null)
+          : null;
       return structuredClone(this.snapshot);
     }
     const d = this.documents.find((doc) => doc.id === id);
@@ -610,6 +615,11 @@ export class FixtureEditorService implements EditorService {
         value: editorial,
         etag: storedEditorial?.etag ?? '"demo-e1"',
       },
+      approvedRevisionSnapshot:
+        editorial.approvedRevision !== null
+          ? ((await this.getRevision(id, locale, editorial.approvedRevision)) ??
+            null)
+          : null,
       governance: {
         value: fixtureGovernance(
           id,
@@ -1042,6 +1052,12 @@ export class FixtureEditorService implements EditorService {
       },
       etag: `"demo-e-${crypto.randomUUID()}"`,
     };
+    if (nextApproved !== null) {
+      this.snapshot.approvedRevisionSnapshot =
+        (await this.getRevision(_id, _locale, nextApproved)) ??
+        this.snapshot.approvedRevisionSnapshot ??
+        null;
+    }
     return structuredClone(this.snapshot.editorial);
   }
   async history(_id?: string, _locale?: string) {

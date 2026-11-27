@@ -27,7 +27,6 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
-  CopyableId,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -93,6 +92,13 @@ export function SitePublicationTab({
   const [riskError, setRiskError] = useState<string | null>(null);
   const [riskAcknowledged, setRiskAcknowledged] = useState(false);
   const [historyNonce, setHistoryNonce] = useState(0);
+  const [buildNonce, setBuildNonce] = useState(0);
+  const [activeBuildId, setActiveBuildId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    snapshot: PublicationSnapshot;
+    number?: number;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [showManifest, setShowManifest] = useState(false);
   const seq = useRef(0);
   const riskSeq = useRef(0);
@@ -330,6 +336,28 @@ export function SitePublicationTab({
     site.value.draft.accessMode,
     siteId,
   ]);
+  const removeSnapshot = useCallback(async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await client.deletePublication(
+        siteId,
+        deleteTarget.snapshot.publicationId,
+      );
+      if (selectedRef.current === deleteTarget.snapshot.publicationId) {
+        selectedRef.current = null;
+      }
+      setDeleteTarget(null);
+      setHistoryNonce((value) => value + 1);
+      await load();
+    } catch (e) {
+      setDeleteTarget(null);
+      if (e instanceof Error) setError(e);
+    } finally {
+      setDeleting(false);
+    }
+  }, [client, deleteTarget, load, siteId]);
   const status = (error as (Error & { status?: number }) | null)?.status;
   if (loading)
     return (
@@ -417,58 +445,52 @@ export function SitePublicationTab({
         )}
 
         {/* Current live pointer and the frozen head it refers to. */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
-              <ConsoleIcon name="cloud_done" size={18} />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
+              <ConsoleIcon name="cloud_done" size={16} />
             </span>
-            <div className="min-w-0 space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
+              <span className="font-medium text-muted-foreground">
                 当前线上
-              </p>
+              </span>
               {activePublication ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <>
                   <span className="text-sm font-semibold text-foreground">
                     {activeSeq ? `快照 #${activeSeq}` : "当前线上快照"}
                   </span>
                   {activeSnapshot ? (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-muted-foreground">
                       {new Date(activeSnapshot.createdAt).toLocaleString(
                         "zh-CN",
                       )}
+                      {" · "}可见 {activeSnapshot.summary.visible}
+                      {activeSnapshot.summary.hidden > 0
+                        ? ` · 隐藏 ${activeSnapshot.summary.hidden}`
+                        : ""}
                     </span>
                   ) : null}
-                </div>
+                </>
               ) : (
-                <p className="text-sm font-semibold text-foreground">
+                <span className="text-sm font-semibold text-foreground">
                   尚无激活的发布版本
-                </p>
+                </span>
               )}
-              {activeSnapshot && (
-                <p className="text-xs text-secondary-foreground">
-                  可见 {activeSnapshot.summary.visible} · 隐藏{" "}
-                  {activeSnapshot.summary.hidden}
-                </p>
-              )}
-              {activePublication ? (
-                <CopyableId
-                  value={activePublication}
-                  label="当前线上快照 ID"
-                  prefix="快照"
-                />
-              ) : null}
             </div>
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <OpenLiveSiteButton
               site={site.value}
               size="xs"
+              hideUrlLine
               testId="publication-live"
               onOpenEntrypoints={onOpenEntrypoints}
             />
-            <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
-              {activePublication ? "线上服务使用此快照" : "尚未上线"}
-            </StatusBadge>
+            {!activePublication ? (
+              <StatusBadge tone="neutral" dot>
+                尚未上线
+              </StatusBadge>
+            ) : null}
           </div>
         </div>
 
@@ -524,146 +546,276 @@ export function SitePublicationTab({
                 尚无快照。生成第一份快照后在此列出。
               </p>
             ) : (
-              <ul className="mt-2 space-y-2">
-                {orderedSnapshots.map((snapshot) => {
-                  const isSelected =
-                    selected?.publicationId === snapshot.publicationId;
-                  const isActive = snapshot.publicationId === activePublication;
-                  const number =
-                    snapshot.snapshotNo ??
-                    snapshotSeq.get(snapshot.publicationId);
-                  return (
-                    <li
-                      key={snapshot.publicationId}
-                      className={`rounded-xl border transition-colors ${
-                        isSelected
-                          ? "border-primary/35 bg-accent"
-                          : "border-border/70 hover:bg-muted/60"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        data-publication-id={snapshot.publicationId}
-                        className="w-full rounded-t-xl px-3 pt-2.5 pb-2 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          void client
-                            .publication(siteId, snapshot.publicationId)
-                            .then((detail) => {
-                              selectedRef.current = detail.value.publicationId;
-                              setSelected(detail.value);
-                              setShowManifest(false);
-                            })
-                            .catch((e: unknown) => {
-                              setError(
-                                e instanceof Error ? e : new Error("加载失败"),
-                              );
-                            });
-                        }}
+              <div
+                role="region"
+                aria-label="不可变快照列表"
+                tabIndex={0}
+                className="mt-2 max-h-[32rem] overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+              >
+                <ul className="space-y-2">
+                  {orderedSnapshots.map((snapshot) => {
+                    const isSelected =
+                      selected?.publicationId === snapshot.publicationId;
+                    const isActive =
+                      snapshot.publicationId === activePublication;
+                    const number =
+                      snapshot.snapshotNo ??
+                      snapshotSeq.get(snapshot.publicationId);
+                    return (
+                      <li
+                        key={snapshot.publicationId}
+                        className={`flex items-start gap-1.5 rounded-xl border transition-colors ${
+                          isSelected
+                            ? "border-primary/35 bg-accent"
+                            : "border-border/70 hover:bg-muted/60"
+                        }`}
                       >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-foreground">
-                            快照 #{number ?? "—"}
+                        <button
+                          type="button"
+                          data-publication-id={snapshot.publicationId}
+                          className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            void client
+                              .publication(siteId, snapshot.publicationId)
+                              .then((detail) => {
+                                selectedRef.current =
+                                  detail.value.publicationId;
+                                setSelected(detail.value);
+                                setShowManifest(false);
+                              })
+                              .catch((e: unknown) => {
+                                setError(
+                                  e instanceof Error
+                                    ? e
+                                    : new Error("加载失败"),
+                                );
+                              });
+                          }}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-foreground">
+                              快照 #{number ?? "—"}
+                            </span>
+                            {isActive && (
+                              <StatusBadge tone="success" className="shrink-0">
+                                线上
+                              </StatusBadge>
+                            )}
                           </span>
-                          {isActive && (
-                            <StatusBadge tone="success" className="shrink-0">
-                              线上
-                            </StatusBadge>
-                          )}
-                        </span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground">
-                          {new Date(snapshot.createdAt).toLocaleString("zh-CN")}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-secondary-foreground">
-                          可见 {snapshot.summary.visible} · 隐藏{" "}
-                          {snapshot.summary.hidden}
-                        </span>
-                      </button>
-                      <div className="border-t border-border/50 px-3 py-1.5">
-                        <CopyableId
-                          value={snapshot.publicationId}
-                          label={`快照 #${number ?? ""} ID`}
-                          truncate={{ head: 8, tail: 4 }}
-                        />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <span className="mt-1 block text-[11px] text-muted-foreground">
+                            {new Date(snapshot.createdAt).toLocaleString(
+                              "zh-CN",
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-secondary-foreground">
+                            可见 {snapshot.summary.visible} · 隐藏{" "}
+                            {snapshot.summary.hidden}
+                          </span>
+                        </button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="mt-2 mr-2 shrink-0 text-muted-foreground hover:text-destructive"
+                          disabled={
+                            busy ||
+                            deleting ||
+                            isActive ||
+                            archived ||
+                            !canPublish
+                          }
+                          aria-label={`删除快照 #${number ?? ""}`}
+                          title={
+                            isActive
+                              ? "当前线上正在使用此快照，无法删除"
+                              : archived
+                                ? "站点已归档"
+                                : !canPublish
+                                  ? "仅项目管理员或站点负责人可删除"
+                                  : "删除快照"
+                          }
+                          onClick={() => setDeleteTarget({ snapshot, number })}
+                        >
+                          <ConsoleIcon name="delete" size={14} />
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </section>
 
           <section className="min-w-0 space-y-4">
             {selected ? (
               <>
-                <PublicationBuildPanel
-                  key={`${siteId}:${selected.publicationId}`}
-                  siteId={siteId}
-                  publicationId={selected.publicationId}
-                  client={client}
-                  liveSite={site.value}
-                  onOpenEntrypoints={onOpenEntrypoints}
-                  onActivated={() => syncActive(true)}
-                  archived={archived || !canPublish}
-                />
+                {/* 选中快照紧凑概览卡：核心指标常显，零值诊断/主题令牌/Manifest 按需折叠 */}
                 <div className="rounded-xl border border-border bg-surface p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                    <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">
                         {selectedSeq
-                          ? `快照 #${selectedSeq} 摘要（不可变）`
-                          : "快照摘要（不可变）"}
+                          ? `快照 #${selectedSeq}`
+                          : "选定快照（不可变）"}
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        生成于{" "}
-                        {new Date(selected.createdAt).toLocaleString("zh-CN")}
-                      </p>
+                      {selected.publicationId === activePublication ? (
+                        <StatusBadge tone="success" dot>
+                          当前线上
+                        </StatusBadge>
+                      ) : null}
                     </div>
-                    <CopyableId
-                      value={selected.publicationId}
-                      label="快照 ID"
-                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      生成于{" "}
+                      {new Date(selected.createdAt).toLocaleString("zh-CN")}
+                    </span>
                   </div>
-                  <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {summaryRows(selected.summary).map((row) => (
-                      <div key={row.label} className="min-w-0">
-                        <dt
-                          className="text-[11px] text-muted-foreground"
-                          title={row.hint}
-                        >
-                          {row.label}
-                        </dt>
-                        <dd className="mt-0.5 text-sm font-semibold text-foreground">
-                          {row.value}
-                        </dd>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-secondary-foreground">
+                    <span>
+                      可见文档{" "}
+                      <strong className="font-semibold text-foreground">
+                        {selected.summary.visible}
+                      </strong>
+                    </span>
+                    <span
+                      className={
+                        selected.summary.hidden > 0
+                          ? "text-warning-surface-foreground"
+                          : undefined
+                      }
+                    >
+                      隐藏{" "}
+                      <strong className="font-semibold">
+                        {selected.summary.hidden}
+                      </strong>
+                    </span>
+                    <span>
+                      导航树{" "}
+                      <strong className="font-semibold text-foreground">
+                        {selected.summary.navigationTrees}
+                      </strong>
+                    </span>
+                    <span>
+                      语言{" "}
+                      <strong className="font-semibold text-foreground">
+                        {manifestOutline(selected).locales.join(" / ") || "—"}
+                      </strong>
+                    </span>
+                  </div>
+                  {(() => {
+                    const nonZeroWarnings = summaryRows(
+                      selected.summary,
+                    ).filter(
+                      (row) =>
+                        row.value > 0 &&
+                        ![
+                          "来源引用（去重前）",
+                          "候选文档（去重后）",
+                          "可见文档",
+                          "导航树",
+                          "文档链接（已解析）",
+                          "段落摘录（总数）",
+                          "可用摘录",
+                          "固定 Snippet",
+                          "固定素材版本",
+                        ].includes(row.label),
+                    );
+                    if (nonZeroWarnings.length === 0) return null;
+                    return (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-warning-border bg-warning-surface px-2.5 py-1.5 text-[11px] text-warning-surface-foreground">
+                        <ConsoleIcon
+                          name="warning"
+                          size={13}
+                          className="shrink-0"
+                        />
+                        <span>
+                          {nonZeroWarnings
+                            .map((r) => `${r.label} ${r.value}`)
+                            .join(" · ")}
+                        </span>
                       </div>
-                    ))}
-                  </dl>
-                  <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3">
-                    <h4 className="text-xs font-semibold text-secondary-foreground">
-                      冻结的有效主题令牌（激活基线数据源）
-                    </h4>
-                    <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                      {Object.entries(selected.effectiveTheme).map(
-                        ([token, value]) => (
-                          <li
-                            key={token}
-                            className="flex items-center gap-2 text-xs text-secondary-foreground"
+                    );
+                  })()}
+                  <details className="mt-3 border-t border-border/70 pt-2.5 text-xs">
+                    <summary className="cursor-pointer select-none font-medium text-muted-foreground hover:text-foreground">
+                      查看完整计数、冻结主题令牌与 Manifest
+                    </summary>
+                    <div className="mt-3 space-y-4">
+                      <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                        {summaryRows(selected.summary).map((row) => (
+                          <div key={row.label} className="min-w-0">
+                            <dt
+                              className="text-[11px] text-muted-foreground"
+                              title={row.hint}
+                            >
+                              {row.label}
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <div className="rounded-xl border border-border bg-muted/40 p-3">
+                        <h4 className="text-xs font-semibold text-secondary-foreground">
+                          冻结的有效主题令牌（激活基线数据源）
+                        </h4>
+                        <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                          {Object.entries(selected.effectiveTheme).map(
+                            ([token, value]) => (
+                              <li
+                                key={token}
+                                className="flex items-center gap-2 text-xs text-secondary-foreground"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="size-4 rounded border border-input"
+                                  style={{ backgroundColor: value }}
+                                />
+                                {TOKEN_LABELS[token] ?? token}
+                                <span className="font-mono text-[10px] text-muted-foreground">
+                                  {value}
+                                </span>
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </div>
+                      <div className="rounded-xl border border-border bg-muted/30 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-xs font-semibold text-foreground">
+                            Manifest（Publication V1/V2/V3）
+                          </h4>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            aria-expanded={showManifest}
+                            onClick={() => setShowManifest(!showManifest)}
                           >
-                            <span
-                              aria-hidden="true"
-                              className="size-4 rounded border border-input"
-                              style={{ backgroundColor: value }}
-                            />
-                            {TOKEN_LABELS[token] ?? token}
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {value}
-                            </span>
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                  </div>
+                            {showManifest ? "收起 JSON" : "展开只读 JSON"}
+                          </Button>
+                        </div>
+                        {manifestOutline(selected).routes.length > 0 ? (
+                          <p className="mt-2 break-all font-mono text-[10px] text-muted-foreground">
+                            {manifestOutline(selected).routes.join("  ")}
+                          </p>
+                        ) : null}
+                        {showManifest ? (
+                          <pre
+                            tabIndex={0}
+                            aria-label="Publication Manifest JSON"
+                            className="mt-3 max-h-96 overflow-auto rounded-xl bg-foreground p-3 text-[11px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                          >
+                            {JSON.stringify(selected.manifest, null, 2)}
+                          </pre>
+                        ) : null}
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                          快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。
+                        </p>
+                      </div>
+                    </div>
+                  </details>
                 </div>
                 {(selected.referenceDiagnostics ?? []).length > 0 ? (
                   <div className="rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
@@ -675,45 +827,19 @@ export function SitePublicationTab({
                     />
                   </div>
                 ) : null}
-                <div className="rounded-xl border border-border bg-surface p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Manifest（Publication V1/V2/V3）
-                    </h3>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-expanded={showManifest}
-                      onClick={() => setShowManifest(!showManifest)}
-                    >
-                      {showManifest ? "收起 JSON" : "展开只读 JSON"}
-                    </Button>
-                  </div>
-                  <p className="mt-2 text-xs text-secondary-foreground">
-                    {manifestOutline(selected).documents} 篇文档 ·{" "}
-                    {manifestOutline(selected).navigation} 棵导航树 · 语言{" "}
-                    {manifestOutline(selected).locales.join("、") || "—"}
-                  </p>
-                  {manifestOutline(selected).routes.length > 0 ? (
-                    <p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">
-                      {manifestOutline(selected).routes.join("  ")}
-                    </p>
-                  ) : null}
-                  {showManifest ? (
-                    <pre
-                      tabIndex={0}
-                      aria-label="Publication Manifest JSON"
-                      className="mt-3 max-h-96 overflow-auto rounded-xl bg-foreground p-3 text-[11px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                    >
-                      {JSON.stringify(selected.manifest, null, 2)}
-                    </pre>
-                  ) : null}
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    快照写后不可变：新的批准、素材替换或草稿修改不会改写本记录。
-                    候选制品保存本快照与固定版本资源。
-                  </p>
-                </div>
+                <PublicationBuildPanel
+                  key={`${siteId}:${selected.publicationId}`}
+                  siteId={siteId}
+                  publicationId={selected.publicationId}
+                  client={client}
+                  activeBuildId={activeBuildId}
+                  reloadNonce={buildNonce}
+                  liveSite={site.value}
+                  onOpenEntrypoints={onOpenEntrypoints}
+                  onActivated={() => syncActive(true)}
+                  onBuildsChanged={() => setHistoryNonce((value) => value + 1)}
+                  archived={archived || !canPublish}
+                />
               </>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface p-10 text-center text-sm text-muted-foreground">
@@ -732,8 +858,66 @@ export function SitePublicationTab({
         disabled={!canPublish || archived}
         liveSite={site.value}
         onOpenEntrypoints={onOpenEntrypoints}
-        onChanged={() => syncActive(false)}
+        onCurrentBuildChange={setActiveBuildId}
+        onChanged={() => {
+          setBuildNonce((value) => value + 1);
+          syncActive(false);
+        }}
       />
+
+      {deleteTarget ? (
+        <Dialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteTarget(null);
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!deleting}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>
+                确认删除快照 #{deleteTarget.number ?? "—"}
+              </DialogTitle>
+              <DialogDescription>
+                删除后将一并清理该快照关联的非线上构建记录与构建制品，且不可恢复。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <p className="text-xs text-muted-foreground">
+                生成于{" "}
+                {new Date(deleteTarget.snapshot.createdAt).toLocaleString(
+                  "zh-CN",
+                )}{" "}
+                · 可见 {deleteTarget.snapshot.summary.visible} · 隐藏{" "}
+                {deleteTarget.snapshot.summary.hidden}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting}
+                onClick={() => void removeSnapshot()}
+              >
+                {deleting ? "删除中…" : "确认删除"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
 
       {confirming
         ? (() => {
@@ -769,16 +953,11 @@ export function SitePublicationTab({
                     <DialogDescription>
                       将按当前来源、导航、主题与语言策略冻结一份不可变
                       发布版本，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
-                      {activePublication ? (
-                        <CopyableId
-                          value={activePublication}
-                          label="当前线上快照 ID"
-                          prefix={activeSeq ? `快照 #${activeSeq}` : undefined}
-                          className="align-middle"
-                        />
-                      ) : (
-                        "无"
-                      )}
+                      {activePublication
+                        ? activeSeq
+                          ? `快照 #${activeSeq}`
+                          : "当前线上快照"
+                        : "无"}
                       。
                     </DialogDescription>
                   </DialogHeader>

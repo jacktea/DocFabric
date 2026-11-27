@@ -1,5 +1,9 @@
 # First PostgreSQL migrations — P0-T012 / P0-T013 / P0-T015
 
+## Publication snapshot, build history and rollback deletion
+
+Forward `0065_publication_deletion.sql` preserves 0001–0064 byte-for-byte and keeps the manifest at **65 migrations / 132 public tables / 42 `z_core_change` triggers**. It allows dropping `NOT NULL` on `publication_rollbacks.previous_publication_id` / `previous_build_id`, upgrades `core_publication_snapshot_immutable()`, `core_publication_faq_payload_immutable()`, `core_publication_api_payload_immutable()`, `core_publication_build_guard()`, and `core_activation_scope()` to allow controlled `DELETE` (and clearing `previous_*` / `retry_of` pointers) when `docfabric.publication_delete_confirmed = 'true'` for non-active, non-running records, and upgrades `publications` / `publication_faq_payloads` `asset_references` triggers to `AFTER INSERT OR DELETE` to release orphan asset references upon snapshot deletion.
+
 ## P9-T007 Chunk embedding cache and projection inbox
 
 Forward `0064_ai_embedding_chunks.sql` preserves 0001–0063 byte-for-byte and brings the manifest to **64 migrations / 132 public tables / 42 `z_core_change` triggers**. It adds `ai_chunk_embedding_cache` (PK `(organization_id, embedding_model_key, content_hash)` with `dimensions` `1..32768` and `cardinality(vector) = dimensions` check for deduplicated vector caching) and `ai_chunk_projection_inbox` (PK `(consumer, event_id)`, tracking `attempts`, `last_error`, `available_at`, and `processed_at`, intentionally without an `outbox_events` foreign key to prevent `FOR UPDATE` self-deadlock). See [ADR-059](../../docs/adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) D6.

@@ -228,3 +228,11 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T093 — 属性栏容器自适应抽屉、文档头部减负与 TOC 智能避让](P2-T093.md)
 - [P2-T094 — 真·专注模式（Zen Mode）、正文三档宽幅与三类编辑器壳层对齐](P2-T094.md)
 - [P2-T095 — 全站多栏拥挤页面与“胖页头”治理及多视口 Chromium/axe 联合验收](P2-T095.md)
+
+## P2-E22
+
+复用内容（Snippet）双模式插入与解除关联（2026-11-27 退出后增补，**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更**；首项 `P2-T096` 为 `Ready` 待用户调度，`P2-T097`～`P2-T098` 为 `Planned`）。[decisions.md 增补](../../design/decisions.md) · [Spec](../../design/snippet-dual-mode-insertion-spec.md) · [实施计划](../../plans/snippet-dual-mode-insertion-plan.md) · [ADR-018](../../adr/ADR-018-snippet-revisions-references.md)。在保持受控精确修订引用不退化的前提下，落地默认「插入为可编辑内容（优先最新已批准修订，无批准回退当前草稿）」、显式切换「作为关联引用插入（精确已批准修订）」、既有 `snippetRef` 原地一键「转为可编辑内容（单步可撤销）」与「查看源片段」，全量接入 Document / FAQ（仅副本模式）/ Snippet（排除自身）三类编辑器。不改变既有历史阶段 Gate。
+
+- [P2-T096 — `kdoc-editor` 复用内容展开底座、块 ID 重映射与 `snippetRef` 解除关联能力](P2-T096.md)
+- [P2-T097 — 管理端「复用内容选择器」与 Document / FAQ / Snippet 三类编辑器接入](P2-T097.md)
+- [P2-T098 — 复用内容双模式插入与解除关联真实栈端到端验收（多编辑器 + Chromium/axe）](P2-T098.md)

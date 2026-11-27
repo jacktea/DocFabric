@@ -278,6 +278,16 @@ export function draftIssues(nodes: SiteNavigationNode[]): DraftIssue[] {
     ids.add(node.nodeId);
     if (!node.label.trim())
       issues.push({ nodeId: node.nodeId, message: "显示标题不能为空" });
+    if (node.labels) {
+      for (const [loc, val] of Object.entries(node.labels)) {
+        if (!val.trim() || val.length > 200) {
+          issues.push({
+            nodeId: node.nodeId,
+            message: `${loc} 多语言标题须为 1–200 个字符`,
+          });
+        }
+      }
+    }
     if (node.route === HOME_ROUTE)
       issues.push({ nodeId: node.nodeId, message: "首页路由 / 为站点保留" });
     else if (!ROUTE_PATTERN.test(node.route))
@@ -547,4 +557,274 @@ export function nodesEqual(
   b: SiteNavigationNode[],
 ): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Update or clear a single per-locale label override on a navigation node. */
+export function setNodeLocaleLabel(
+  node: SiteNavigationNode,
+  locale: string,
+  value: string,
+): SiteNavigationNode {
+  const next: Record<string, string> = { ...(node.labels ?? {}) };
+  if (value.trim() === "") {
+    delete next[locale];
+  } else {
+    next[locale] = value;
+  }
+  if (Object.keys(next).length === 0) {
+    const rest = { ...node };
+    delete rest.labels;
+    return rest;
+  }
+  return { ...node, labels: next };
+}
+
+export type SpaceTreeImportNode = {
+  nodeId: string;
+  kind: "folder" | "document";
+  parentNodeId: string | null;
+  position: number;
+  name?: string | null;
+  displayTitle?: string | null;
+  slug?: string;
+  documentId?: string | null;
+};
+
+export type SpaceNavigationImportMode = "manual" | "subtree";
+export type SpaceNavigationMergeMode = "append" | "replace";
+
+export interface SpaceNavigationImportResult {
+  nodes: SiteNavigationNode[];
+  addedCount: number;
+  skippedDuplicates: number;
+  flattenedCount: number;
+  truncatedCount: number;
+}
+
+/** Import an entire Space (or configured subtree root) into Site navigation,
+ * preserving folder/document hierarchy and position order up to MAX_NAVIGATION_DEPTH. */
+export function importSpaceTreeToNavigation(input: {
+  spaceId: string;
+  rootNodeId?: string | null;
+  spaceNodes: readonly SpaceTreeImportNode[];
+  existingNodes: SiteNavigationNode[];
+  resolved: Iterable<ResolvedNavigationNode>;
+  mode: SpaceNavigationImportMode;
+  merge: SpaceNavigationMergeMode;
+  nextId: () => string;
+}): SpaceNavigationImportResult {
+  const baseNodes = input.merge === "replace" ? [] : input.existingNodes;
+  const resolvedList =
+    input.merge === "replace" ? [] : Array.from(input.resolved);
+  const existingDocIds = new Set<string>();
+  const existingSubtreeKeys = new Set<string>();
+  for (const { node } of flattenNodes(baseNodes)) {
+    if (node.kind === "page" && node.documentId) {
+      existingDocIds.add(node.documentId);
+    }
+    if (node.kind === "subtree" && node.spaceId && node.rootNodeId) {
+      existingSubtreeKeys.add(`${node.spaceId}:${node.rootNodeId}`);
+    }
+  }
+
+  const byId = new Map<string, SpaceTreeImportNode>();
+  const childrenByParent = new Map<string | null, SpaceTreeImportNode[]>();
+  for (const n of input.spaceNodes) {
+    byId.set(n.nodeId, n);
+  }
+  for (const n of input.spaceNodes) {
+    const parentKey =
+      n.parentNodeId && byId.has(n.parentNodeId) ? n.parentNodeId : null;
+    const list = childrenByParent.get(parentKey) ?? [];
+    list.push(n);
+    childrenByParent.set(parentKey, list);
+  }
+  for (const list of childrenByParent.values()) {
+    list.sort(
+      (a, b) => a.position - b.position || a.nodeId.localeCompare(b.nodeId),
+    );
+  }
+
+  const hasDescendantDoc = (node: SpaceTreeImportNode): boolean => {
+    if (node.kind === "document")
+      return Boolean(node.documentId ?? node.nodeId);
+    return (childrenByParent.get(node.nodeId) ?? []).some(hasDescendantDoc);
+  };
+
+  let seeds: SpaceTreeImportNode[];
+  if (input.rootNodeId && byId.has(input.rootNodeId)) {
+    const root = byId.get(input.rootNodeId)!;
+    seeds =
+      root.kind === "folder"
+        ? (childrenByParent.get(root.nodeId) ?? [])
+        : [root];
+  } else {
+    seeds = childrenByParent.get(null) ?? [];
+  }
+
+  const claimedScratch: SiteNavigationNode[] = [...baseNodes];
+  const claimUniqueRoute = (label: string, slug?: string): string => {
+    const seg =
+      slug && /^[A-Za-z0-9_-]+$/.test(slug) ? slug : slugify(label, "page");
+    const route = nextNavigationRoute(seg, claimedScratch, resolvedList);
+    claimedScratch.push(
+      makeGroup(`__route_${claimedScratch.length}`, label, route, []),
+    );
+    return route;
+  };
+
+  let budget = Math.max(0, MAX_NAVIGATION_NODES - countNodes(baseNodes));
+  let addedCount = 0;
+  let skippedDuplicates = 0;
+  let flattenedCount = 0;
+  let truncatedCount = 0;
+
+  if (input.mode === "subtree") {
+    const imported: SiteNavigationNode[] = [];
+    for (const seed of seeds) {
+      if (!hasDescendantDoc(seed)) continue;
+      if (budget <= 0) {
+        truncatedCount++;
+        continue;
+      }
+      const key = `${input.spaceId}:${seed.nodeId}`;
+      if (input.merge === "append" && existingSubtreeKeys.has(key)) {
+        skippedDuplicates++;
+        continue;
+      }
+      const label =
+        (seed.kind === "folder" ? seed.name : seed.displayTitle) ??
+        seed.name ??
+        seed.nodeId;
+      const route = claimUniqueRoute(label, seed.slug);
+      imported.push(
+        makeSubtree(input.nextId(), label, route, input.spaceId, seed.nodeId),
+      );
+      existingSubtreeKeys.add(key);
+      budget--;
+      addedCount++;
+    }
+    return {
+      nodes: [...baseNodes, ...imported],
+      addedCount,
+      skippedDuplicates,
+      flattenedCount,
+      truncatedCount,
+    };
+  }
+
+  const flattenDeepDocs = (
+    list: readonly SpaceTreeImportNode[],
+  ): SiteNavigationNode[] => {
+    const out: SiteNavigationNode[] = [];
+    for (const item of list) {
+      if (item.kind === "folder") {
+        out.push(...flattenDeepDocs(childrenByParent.get(item.nodeId) ?? []));
+        continue;
+      }
+      const docId = item.documentId ?? item.nodeId;
+      if (input.merge === "append" && existingDocIds.has(docId)) {
+        skippedDuplicates++;
+      } else if (budget <= 0) {
+        truncatedCount++;
+      } else {
+        const label = item.displayTitle ?? item.name ?? docId;
+        const route = claimUniqueRoute(label, item.slug);
+        existingDocIds.add(docId);
+        budget--;
+        addedCount++;
+        flattenedCount++;
+        out.push(makePage(input.nextId(), label, route, docId));
+      }
+      out.push(...flattenDeepDocs(childrenByParent.get(item.nodeId) ?? []));
+    }
+    return out;
+  };
+
+  const buildManual = (
+    list: readonly SpaceTreeImportNode[],
+    depth: number,
+  ): SiteNavigationNode[] => {
+    if (depth >= MAX_NAVIGATION_DEPTH) {
+      // Depth 4 items cannot have authored children; flatten deeper levels into depth 4.
+      const out: SiteNavigationNode[] = [];
+      for (const item of list) {
+        if (item.kind === "folder") {
+          out.push(...flattenDeepDocs(childrenByParent.get(item.nodeId) ?? []));
+          continue;
+        }
+        const docId = item.documentId ?? item.nodeId;
+        if (input.merge === "append" && existingDocIds.has(docId)) {
+          skippedDuplicates++;
+        } else if (budget <= 0) {
+          truncatedCount++;
+        } else {
+          const label = item.displayTitle ?? item.name ?? docId;
+          const route = claimUniqueRoute(label, item.slug);
+          existingDocIds.add(docId);
+          budget--;
+          addedCount++;
+          out.push(makePage(input.nextId(), label, route, docId));
+        }
+        out.push(...flattenDeepDocs(childrenByParent.get(item.nodeId) ?? []));
+      }
+      return out;
+    }
+
+    const out: SiteNavigationNode[] = [];
+    for (const item of list) {
+      if (item.kind === "folder") {
+        if (!hasDescendantDoc(item)) continue;
+        if (budget < 2) {
+          // Not enough budget for both folder group and a child; flatten children.
+          out.push(...flattenDeepDocs(childrenByParent.get(item.nodeId) ?? []));
+          continue;
+        }
+        budget--;
+        const children = buildManual(
+          childrenByParent.get(item.nodeId) ?? [],
+          depth + 1,
+        );
+        if (children.length === 0) {
+          budget++;
+          continue;
+        }
+        const label = item.name ?? item.nodeId;
+        const route = claimUniqueRoute(label, item.slug);
+        addedCount++;
+        out.push(makeGroup(input.nextId(), label, route, children));
+        continue;
+      }
+
+      const docId = item.documentId ?? item.nodeId;
+      const kidsRaw = childrenByParent.get(item.nodeId) ?? [];
+      if (input.merge === "append" && existingDocIds.has(docId)) {
+        skippedDuplicates++;
+        // Promote non-duplicate children to current level so they aren't lost.
+        out.push(...buildManual(kidsRaw, depth));
+        continue;
+      }
+      if (budget <= 0) {
+        truncatedCount++;
+        continue;
+      }
+      const label = item.displayTitle ?? item.name ?? docId;
+      const route = claimUniqueRoute(label, item.slug);
+      existingDocIds.add(docId);
+      budget--;
+      addedCount++;
+      const children = buildManual(kidsRaw, depth + 1);
+      out.push(makePage(input.nextId(), label, route, docId, children));
+    }
+    return out;
+  };
+
+  const imported = buildManual(seeds, 1);
+  return {
+    nodes: [...baseNodes, ...imported],
+    addedCount,
+    skippedDuplicates,
+    flattenedCount,
+    truncatedCount,
+  };
 }

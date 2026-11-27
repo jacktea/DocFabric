@@ -18,6 +18,15 @@ import {
   validDraft,
   type CachedDraft,
 } from "./draftRecovery.ts";
+import { canonicalJsonString } from "../utils/canonicalJson.ts";
+
+function draftMatchesRevision(draft: SaveDraft, revision: Revision): boolean {
+  return (
+    draft.title === revision.title &&
+    draft.audience === revision.audience &&
+    canonicalJsonString(draft.body) === canonicalJsonString(revision.body)
+  );
+}
 
 export class EditorSession {
   readonly service: EditorService;
@@ -32,6 +41,7 @@ export class EditorSession {
   recoveryPending = false;
   recoveries: CachedDraft[] = [];
   comparison: EditorSnapshot | null = null;
+  private approvedRevisionSnapshot: Revision | null = null;
   private recovery?: DraftRecoveryStore;
   private restored?: CachedDraft;
   private comparisonRequest = 0;
@@ -59,6 +69,9 @@ export class EditorSession {
   ) {
     this.service = service;
     this.snapshot = structuredClone(snapshot);
+    this.approvedRevisionSnapshot = snapshot.approvedRevisionSnapshot
+      ? structuredClone(snapshot.approvedRevisionSnapshot)
+      : null;
     const d = snapshot.draft.value;
     this.draft = {
       title: d.title,
@@ -196,6 +209,11 @@ export class EditorSession {
     this.snapshot.draft = structuredClone(this.comparison.draft);
     this.snapshot.document = structuredClone(this.comparison.document);
     this.snapshot.documentEtag = this.comparison.documentEtag;
+    if (this.comparison.approvedRevisionSnapshot !== undefined) {
+      this.approvedRevisionSnapshot = this.comparison.approvedRevisionSnapshot
+        ? structuredClone(this.comparison.approvedRevisionSnapshot)
+        : null;
+    }
     this.comparison = null;
     this.conflict = false;
     this.blocked = false;
@@ -236,6 +254,24 @@ export class EditorSession {
   }
   get approvedRevision() {
     return this.snapshot.editorial.value.approvedRevision;
+  }
+  get approvedSnapshot(): Revision | null {
+    return this.approvedRevisionSnapshot;
+  }
+  get hasUnapprovedChanges(): boolean {
+    const approvedRev = this.approvedRevision;
+    if (approvedRev === null) return true;
+    if (this.approvedRevisionSnapshot) {
+      return !draftMatchesRevision(this.draft, this.approvedRevisionSnapshot);
+    }
+    if (this.dirty) return true;
+    const currentVariant = this.snapshot.document.variants.find(
+      (v) => v.locale === this.snapshot.draft.value.locale,
+    );
+    return currentVariant?.hasUnapprovedChanges ?? true;
+  }
+  get submitReady(): boolean {
+    return this.canSubmit && this.hasUnapprovedChanges;
   }
   get decisions() {
     return this.snapshot.editorial.value.decisions;
@@ -547,6 +583,19 @@ export class EditorSession {
       );
       this.draft.expectedApprovedRevision =
         this.snapshot.editorial.value.approvedRevision;
+      const newApproved = this.snapshot.editorial.value.approvedRevision;
+      if (newApproved !== null) {
+        const rev = await this.service
+          .getRevision(
+            this.snapshot.document.documentId,
+            ed.locale,
+            newApproved,
+          )
+          .catch(() => null);
+        if (rev) {
+          this.approvedRevisionSnapshot = rev;
+        }
+      }
       this.error = "";
     } catch (error) {
       this.fail(error);

@@ -12,7 +12,16 @@ import { viewErrorFrom } from "../common/listStates.ts";
 import {
   Button,
   ConsoleIcon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
+  RadioGroup,
+  RadioGroupItem,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -34,6 +43,7 @@ import {
 import {
   HOME_ROUTE,
   MAX_NAVIGATION_DEPTH,
+  MAX_NAVIGATION_NODES,
   STATE_LABELS,
   UNUSABLE_LABELS,
   subtreeScopes,
@@ -43,6 +53,7 @@ import {
   draftIssues,
   findNode,
   flattenNodes,
+  importSpaceTreeToNavigation,
   indexResolved,
   insertNode,
   kindLabel,
@@ -56,10 +67,14 @@ import {
   paletteDocuments,
   removeNode,
   resolveSubtreeScopeLabel,
+  setNodeLocaleLabel,
   slugify,
   treeDepth,
   updateNode,
   type ResolvedNavigationNode,
+  type SpaceNavigationImportMode,
+  type SpaceNavigationMergeMode,
+  type SpaceTreeImportNode,
 } from "./siteNavigation.ts";
 
 function PublishBadge({
@@ -127,7 +142,17 @@ export function SiteNavigationTab({
   const [treeNodesBySpace, setTreeNodesBySpace] = useState<
     Record<string, SpaceSubtreeOption[]>
   >({});
+  const [rawTreesBySpace, setRawTreesBySpace] = useState<
+    Record<string, SpaceTreeImportNode[]>
+  >({});
   const [spaces, setSpaces] = useState<{ id: string; name: string }[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importSourceKey, setImportSourceKey] = useState("");
+  const [importMode, setImportMode] =
+    useState<SpaceNavigationImportMode>("manual");
+  const [importMerge, setImportMerge] =
+    useState<SpaceNavigationMergeMode>("append");
+  const importTriggerRef = useRef<HTMLButtonElement | null>(null);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const n = ++seq.current;
@@ -162,6 +187,11 @@ export function SiteNavigationTab({
           ]),
         ),
       );
+      setRawTreesBySpace(
+        Object.fromEntries(
+          perSpace.map(([id, spaceTree]) => [id, spaceTree?.nodes ?? []]),
+        ),
+      );
       setSelected(null);
     } catch (e) {
       if (n === seq.current)
@@ -192,6 +222,88 @@ export function SiteNavigationTab({
     () => subtreeScopes(resolution, treeNodesBySpace),
     [resolution, treeNodesBySpace],
   );
+  const importSources = useMemo(() => {
+    if (!resolution) return [];
+    const seen = new Set<string>();
+    return resolution.available
+      .filter((entry) => !entry.archivedSpace)
+      .map((entry) => ({
+        key: `${entry.kind}:${entry.spaceId}:${entry.rootNodeId ?? "root"}`,
+        kind: entry.kind,
+        spaceId: entry.spaceId,
+        rootNodeId: entry.rootNodeId ?? null,
+        label: entry.label,
+        docCount: entry.documents.length,
+        treeCount: rawTreesBySpace[entry.spaceId]?.length ?? 0,
+      }))
+      .filter((item) => {
+        if (seen.has(item.key)) return false;
+        seen.add(item.key);
+        return item.treeCount > 0;
+      });
+  }, [rawTreesBySpace, resolution]);
+  const extraLocales = useMemo(
+    () =>
+      site.value.draft.enabledLocales.filter(
+        (loc) => loc !== site.value.draft.defaultLocale,
+      ),
+    [site.value.draft.defaultLocale, site.value.draft.enabledLocales],
+  );
+  const linkedDocIds = useMemo(() => {
+    const ids = new Set<string>();
+    const walk = (items: SiteNavigationNode[]) => {
+      for (const item of items) {
+        if (item.documentId) ids.add(item.documentId);
+        if (item.children?.length) walk(item.children);
+      }
+    };
+    walk(nodes);
+    return ids;
+  }, [nodes]);
+  const openImportDialog = () => {
+    if (importSources.length === 0) return;
+    if (!importSources.some((item) => item.key === importSourceKey)) {
+      setImportSourceKey(importSources[0].key);
+    }
+    setImportMerge(nodes.length > 0 ? "append" : "replace");
+    setImportOpen(true);
+  };
+  const executeImport = () => {
+    const source =
+      importSources.find((item) => item.key === importSourceKey) ??
+      importSources[0];
+    if (!source) return;
+    const spaceNodes = rawTreesBySpace[source.spaceId] ?? [];
+    const result = importSpaceTreeToNavigation({
+      spaceId: source.spaceId,
+      rootNodeId: source.rootNodeId,
+      spaceNodes,
+      existingNodes: nodes,
+      resolved: resolved.values(),
+      mode: importMode,
+      merge: importMerge,
+      nextId,
+    });
+    setNodes(result.nodes);
+    setImportOpen(false);
+    const notes: string[] = [
+      `已从「${source.label}」导入 ${result.addedCount} 个导航节点`,
+    ];
+    if (result.skippedDuplicates > 0) {
+      notes.push(`跳过 ${result.skippedDuplicates} 个已存在项`);
+    }
+    if (result.flattenedCount > 0) {
+      notes.push(
+        `超过 ${MAX_NAVIGATION_DEPTH} 层的 ${result.flattenedCount} 项已自动拍平`,
+      );
+    }
+    if (result.truncatedCount > 0) {
+      notes.push(
+        `因达到 ${MAX_NAVIGATION_NODES} 节点上限截断 ${result.truncatedCount} 项`,
+      );
+    }
+    setMessage(`${notes.join("，")}；请核对后点击「保存导航草稿」。`);
+  };
   const dirty = !nodesEqual(nodes, saved);
   const issues = useMemo(() => draftIssues(nodes), [nodes]);
   const conflict =
@@ -200,36 +312,37 @@ export function SiteNavigationTab({
   const nextId = () =>
     `nav-${globalThis.crypto?.randomUUID?.().slice(0, 13) ?? Date.now().toString(36)}`;
   const addGroup = () => {
+    const id = nextId();
     const route = `/section-${countNodes(nodes) + 1}`;
     setNodes((list) =>
-      insertNode(list, null, makeGroup(nextId(), "新分组", route, [])),
+      insertNode(list, null, makeGroup(id, "新分组", route, [])),
     );
+    setSelected(id);
   };
   const addPage = (documentId: string) => {
     const doc = palette.find((d) => d.documentId === documentId);
     if (!doc) return;
+    const id = nextId();
     setNodes((list) => {
       const nextIndex = countNodes(list) + 1;
       const segment = doc.slug ?? `${slugify(doc.label, "page")}-${nextIndex}`;
       const route = nextNavigationRoute(segment, list, resolved.values());
-      return insertNode(
-        list,
-        null,
-        makePage(nextId(), doc.label, route, documentId),
-      );
+      return insertNode(list, null, makePage(id, doc.label, route, documentId));
     });
+    setSelected(id);
   };
   const addSubtree = (spaceId: string, rootNodeId: string) => {
     const scope = scopes.find(
       (s) => s.spaceId === spaceId && s.rootNodeId === rootNodeId,
     );
     if (!scope) return;
+    const id = nextId();
     setNodes((list) =>
       insertNode(
         list,
         null,
         makeSubtree(
-          nextId(),
+          id,
           scope.label,
           nextNavigationRoute(
             scope.slug ?? `subtree-${countNodes(list) + 1}`,
@@ -241,6 +354,7 @@ export function SiteNavigationTab({
         ),
       ),
     );
+    setSelected(id);
   };
   const convert = (nodeId: string) => {
     const node = findNode(nodes, nodeId);
@@ -416,16 +530,20 @@ export function SiteNavigationTab({
       )}
       <Section
         title={
-          <>
-            站点导航
-            <span className="ml-3 text-xs font-normal text-muted-foreground">
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>站点导航</span>
+            <span className="text-xs font-normal text-muted-foreground">
               {countNodes(nodes)} 个节点 · 深度 {treeDepth(nodes)}/
               {MAX_NAVIGATION_DEPTH}
-              {dirty ? " · 有未发布更改" : ""}
             </span>
-          </>
+            {dirty && (
+              <StatusBadge tone="warning" variant="outline">
+                有未保存更改
+              </StatusBadge>
+            )}
+          </span>
         }
-        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间树或文档本身，保存不改变当前发布版本。子树引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
+        description="编排站点目录层级、访问路径与多语言显示标题；保存仅更新导航草稿，发布后在线上生效。"
         actions={
           <>
             <Button
@@ -441,56 +559,6 @@ export function SiteNavigationTab({
               <ConsoleIcon name="description" size={14} />
               <span>可用内容 ({availableCount})</span>
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={addGroup}
-            >
-              ＋ 添加分组
-            </Button>
-            <div className="w-52">
-              <SelectControl
-                aria-label="选择要链接的文档"
-                placeholder="＋ 文档链接 选择文档…"
-                size="sm"
-                disabled={busy || palette.length === 0}
-                value=""
-                onChange={(val) => {
-                  if (val) addPage(val);
-                }}
-                options={palette.map((d) => ({
-                  value: d.documentId,
-                  label: `${d.label}${
-                    d.fallback
-                      ? "（回退）"
-                      : d.publishable
-                        ? ""
-                        : "（不可发布）"
-                  }`,
-                }))}
-              />
-            </div>
-            <div className="w-52">
-              <SelectControl
-                aria-label="选择要引用的目录子树"
-                placeholder="＋ 子树引用 选择子树…"
-                size="sm"
-                disabled={busy || scopes.length === 0}
-                value=""
-                onChange={(val) => {
-                  const sep = val.indexOf(":");
-                  if (sep > 0) {
-                    addSubtree(val.slice(0, sep), val.slice(sep + 1));
-                  }
-                }}
-                options={scopes.map((s) => ({
-                  value: `${s.spaceId}:${s.rootNodeId}`,
-                  label: s.optionLabel,
-                }))}
-              />
-            </div>
             <Button
               type="button"
               size="sm"
@@ -524,175 +592,266 @@ export function SiteNavigationTab({
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_288px]">
           <div
             data-testid="site-nav-tree-pane"
-            className="min-w-0 rounded-xl border border-border bg-surface p-2"
+            className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface"
           >
-            <ul role="tree" aria-label="站点导航树">
-              <li role="treeitem" aria-level={1} aria-selected={false}>
-                <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                  <ConsoleIcon name="home" size={14} className="shrink-0" />
-                  <span className="font-medium text-foreground">首页</span>
-                  <code className="text-xs text-muted-foreground">
-                    {HOME_ROUTE}
-                  </code>
-                  <StatusBadge tone="neutral">
-                    生成页面 · 站点主页面 · 只读
-                  </StatusBadge>
-                </div>
-              </li>
-              {flat.length === 0 && (
-                <li
-                  role="treeitem"
-                  aria-level={1}
-                  aria-selected={false}
-                  className="px-3 py-6 text-center text-sm text-muted-foreground"
+            <div
+              data-testid="site-nav-toolbar"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  ref={importTriggerRef}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="site-nav-import-space-btn"
+                  disabled={busy || importSources.length === 0}
+                  title={
+                    importSources.length === 0
+                      ? "请先在「内容来源」中配置知识空间或目录子树"
+                      : "按知识空间现有目录结构一键导入导航"
+                  }
+                  onClick={openImportDialog}
                 >
-                  导航为空。从可用内容添加文档链接或子树引用开始。
+                  <ConsoleIcon name="account_tree" size={14} />
+                  <span>导入知识库结构</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={addGroup}
+                >
+                  ＋ 添加分组
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="w-40 sm:w-44">
+                  <SelectControl
+                    aria-label="选择要链接的文档"
+                    placeholder="添加文档页面…"
+                    size="sm"
+                    disabled={busy || palette.length === 0}
+                    value=""
+                    onChange={(val) => {
+                      if (val) addPage(val);
+                    }}
+                    options={palette.map((d) => ({
+                      value: d.documentId,
+                      label: `${d.label}${
+                        d.fallback
+                          ? "（回退）"
+                          : d.publishable
+                            ? ""
+                            : "（不可发布）"
+                      }`,
+                    }))}
+                  />
+                </div>
+                <div className="w-40 sm:w-44">
+                  <SelectControl
+                    aria-label="选择要引用的目录子树"
+                    placeholder="引用目录子树…"
+                    size="sm"
+                    disabled={busy || scopes.length === 0}
+                    value=""
+                    onChange={(val) => {
+                      const sep = val.indexOf(":");
+                      if (sep > 0) {
+                        addSubtree(val.slice(0, sep), val.slice(sep + 1));
+                      }
+                    }}
+                    options={scopes.map((s) => ({
+                      value: `${s.spaceId}:${s.rootNodeId}`,
+                      label: s.optionLabel,
+                    }))}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-2">
+              <ul role="tree" aria-label="站点导航树">
+                <li role="treeitem" aria-level={1} aria-selected={false}>
+                  <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                    <ConsoleIcon name="home" size={14} className="shrink-0" />
+                    <span className="font-medium text-foreground">首页</span>
+                    <code className="text-xs text-muted-foreground">
+                      {HOME_ROUTE}
+                    </code>
+                    <StatusBadge tone="neutral">
+                      生成页面 · 站点主页面 · 只读
+                    </StatusBadge>
+                  </div>
                 </li>
-              )}
-              {flat.map(({ node, depth }) => {
-                const r = resolved.get(node.nodeId);
-                const nodeConflicts = conflicts.get(node.nodeId);
-                const nodeLost = lost.get(node.nodeId);
-                const isDynamic = node.kind === "subtree";
-                const children = r?.children ?? [];
-                const hasAuthoredChildren = authoredParents.has(node.nodeId);
-                return (
+                {flat.length === 0 && (
                   <li
-                    key={node.nodeId}
                     role="treeitem"
-                    aria-level={depth}
-                    aria-selected={selected === node.nodeId}
-                    aria-expanded={
-                      isDynamic || hasAuthoredChildren
-                        ? !collapsed.has(node.nodeId)
-                        : undefined
-                    }
+                    aria-level={1}
+                    aria-selected={false}
+                    className="px-3 py-6 text-center text-sm text-muted-foreground"
                   >
-                    <div
-                      className={`group flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 ${
-                        selected === node.nodeId
-                          ? "bg-accent"
-                          : "hover:bg-muted"
-                      }`}
-                      style={{ paddingLeft: `${(depth - 1) * 18 + 8}px` }}
+                    导航为空。从可用内容添加文档链接或子树引用开始，也可一键导入知识库结构。
+                  </li>
+                )}
+                {flat.map(({ node, depth }) => {
+                  const r = resolved.get(node.nodeId);
+                  const nodeConflicts = conflicts.get(node.nodeId);
+                  const nodeLost = lost.get(node.nodeId);
+                  const isDynamic = node.kind === "subtree";
+                  const children = r?.children ?? [];
+                  const hasAuthoredChildren = authoredParents.has(node.nodeId);
+                  return (
+                    <li
+                      key={node.nodeId}
+                      role="treeitem"
+                      aria-level={depth}
+                      aria-selected={selected === node.nodeId}
+                      aria-expanded={
+                        isDynamic || hasAuthoredChildren
+                          ? !collapsed.has(node.nodeId)
+                          : undefined
+                      }
                     >
-                      {hasAuthoredChildren && (
+                      <div
+                        className={`group flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 ${
+                          selected === node.nodeId
+                            ? "bg-accent"
+                            : "hover:bg-muted/60"
+                        }`}
+                        style={{ paddingLeft: `${(depth - 1) * 18 + 8}px` }}
+                      >
+                        <span className="inline-flex size-5 shrink-0 items-center justify-center">
+                          {hasAuthoredChildren || isDynamic ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              className="size-5 text-muted-foreground"
+                              aria-label={
+                                collapsed.has(node.nodeId) ? "展开" : "折叠"
+                              }
+                              aria-expanded={!collapsed.has(node.nodeId)}
+                              onClick={() => toggle(node.nodeId)}
+                            >
+                              {collapsed.has(node.nodeId) ? "▸" : "▾"}
+                            </Button>
+                          ) : (
+                            <ConsoleIcon
+                              name={
+                                node.kind === "group" ? "folder" : "description"
+                              }
+                              size={13}
+                              className="text-muted-foreground/75"
+                            />
+                          )}
+                        </span>
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-xs"
-                          className="text-muted-foreground"
-                          aria-label={
-                            collapsed.has(node.nodeId) ? "展开" : "折叠"
+                          size="xs"
+                          className="min-w-0 flex-1 justify-start px-0 text-left hover:bg-transparent"
+                          onClick={() => setSelected(node.nodeId)}
+                          aria-current={
+                            selected === node.nodeId ? "true" : undefined
                           }
-                          aria-expanded={!collapsed.has(node.nodeId)}
-                          onClick={() => toggle(node.nodeId)}
                         >
-                          {collapsed.has(node.nodeId) ? "▸" : "▾"}
+                          <span className="truncate font-medium text-foreground">
+                            {node.label}
+                          </span>
+                          <code className="ml-2 shrink-0 text-xs text-muted-foreground">
+                            {node.route}
+                          </code>
                         </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        className="flex-1 justify-start px-0 text-left"
-                        onClick={() => setSelected(node.nodeId)}
-                        aria-current={
-                          selected === node.nodeId ? "true" : undefined
-                        }
-                      >
-                        <span className="font-medium text-foreground">
-                          {node.label}
-                        </span>
-                        <code className="ml-2 text-xs text-muted-foreground">
-                          {node.route}
-                        </code>
-                      </Button>
-                      {isDynamic && (
-                        <StatusBadge tone="accent">
-                          按子树动态解析 {r?.generatedCount ?? 0} 篇 · 可发布{" "}
-                          {r?.publishableCount ?? 0}
-                        </StatusBadge>
-                      )}
-                      {isDynamic && nodeLost && (
-                        <StatusBadge tone="danger">
-                          {STATE_LABELS[r?.state ?? "ok"]}
-                        </StatusBadge>
-                      )}
-                      {nodeConflicts && (
-                        <StatusBadge tone="warning">路由冲突</StatusBadge>
-                      )}
-                      {node.kind === "page" && r && (
-                        <PublishBadge
-                          publishable={r.publishable}
-                          fallback={r.fallback}
-                          reason={r.unusableReason ?? null}
-                        />
-                      )}
-                      <span className="flex gap-1">
-                        {[
-                          ["↑", "上移", "up"],
-                          ["↓", "下移", "down"],
-                          ["←", "升级", "outdent"],
-                          ["→", "降级", "indent"],
-                        ].map(([glyph, action, direction]) => (
-                          <Button
-                            key={action}
-                            type="button"
-                            variant="outline"
-                            size="icon-xs"
-                            aria-label={`${action} ${node.label}`}
-                            disabled={busy}
-                            onClick={() =>
-                              setNodes((l) =>
-                                moveNode(
-                                  l,
-                                  node.nodeId,
-                                  direction as
-                                    "up" | "down" | "outdent" | "indent",
-                                ),
-                              )
-                            }
-                          >
-                            {glyph}
-                          </Button>
-                        ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-xs"
-                          aria-label={`删除 ${node.label}`}
-                          title="删除"
-                          disabled={busy}
-                          onClick={() => {
-                            setNodes((l) => removeNode(l, node.nodeId));
-                            if (selected === node.nodeId) setSelected(null);
-                          }}
-                        >
-                          <ConsoleIcon name="delete" size={13} />
-                        </Button>
-                      </span>
-                    </div>
-                    {isDynamic && !collapsed.has(node.nodeId) && (
-                      <ul role="group">
-                        {renderResolvedChildren(children, depth + 1)}
-                        {(nodeLost || r?.state !== "ok") &&
-                          children.length === 0 && (
-                            <li
-                              className="px-2 py-1 text-xs text-destructive"
-                              style={{ paddingLeft: `${depth * 18 + 26}px` }}
+                        {isDynamic && (
+                          <StatusBadge tone="accent">
+                            按子树动态解析 {r?.generatedCount ?? 0} 篇 · 可发布{" "}
+                            {r?.publishableCount ?? 0}
+                          </StatusBadge>
+                        )}
+                        {isDynamic && nodeLost && (
+                          <StatusBadge tone="danger">
+                            {STATE_LABELS[r?.state ?? "ok"]}
+                          </StatusBadge>
+                        )}
+                        {nodeConflicts && (
+                          <StatusBadge tone="warning">路由冲突</StatusBadge>
+                        )}
+                        {node.kind === "page" && r && (
+                          <PublishBadge
+                            publishable={r.publishable}
+                            fallback={r.fallback}
+                            reason={r.unusableReason ?? null}
+                          />
+                        )}
+                        <span className="flex items-center gap-0.5 rounded-md border border-transparent px-0.5 transition-colors group-hover:border-border/60 group-hover:bg-background/70">
+                          {[
+                            ["↑", "上移", "up"],
+                            ["↓", "下移", "down"],
+                            ["←", "升级", "outdent"],
+                            ["→", "降级", "indent"],
+                          ].map(([glyph, action, direction]) => (
+                            <Button
+                              key={action}
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              className="text-muted-foreground hover:text-foreground"
+                              aria-label={`${action} ${node.label}`}
+                              title={action}
+                              disabled={busy}
+                              onClick={() =>
+                                setNodes((l) =>
+                                  moveNode(
+                                    l,
+                                    node.nodeId,
+                                    direction as
+                                      "up" | "down" | "outdent" | "indent",
+                                  ),
+                                )
+                              }
                             >
-                              {nodeLost
-                                ? `来源丢失：${STATE_LABELS[r?.state ?? "ok"]}`
-                                : ""}
-                            </li>
-                          )}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                              {glyph}
+                            </Button>
+                          ))}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="text-muted-foreground hover:text-destructive"
+                            aria-label={`删除 ${node.label}`}
+                            title="删除"
+                            disabled={busy}
+                            onClick={() => {
+                              setNodes((l) => removeNode(l, node.nodeId));
+                              if (selected === node.nodeId) setSelected(null);
+                            }}
+                          >
+                            <ConsoleIcon name="delete" size={13} />
+                          </Button>
+                        </span>
+                      </div>
+                      {isDynamic && !collapsed.has(node.nodeId) && (
+                        <ul role="group">
+                          {renderResolvedChildren(children, depth + 1)}
+                          {(nodeLost || r?.state !== "ok") &&
+                            children.length === 0 && (
+                              <li
+                                className="px-2 py-1 text-xs text-destructive"
+                                style={{ paddingLeft: `${depth * 18 + 26}px` }}
+                              >
+                                {nodeLost
+                                  ? `来源丢失：${STATE_LABELS[r?.state ?? "ok"]}`
+                                  : ""}
+                              </li>
+                            )}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
           <aside className="rounded-xl border border-border bg-surface p-3 text-sm">
             <h3 className="text-xs font-semibold text-muted-foreground">
@@ -847,6 +1006,44 @@ export function SiteNavigationTab({
                         }
                       />
                     </div>
+                  </fieldset>
+                )}
+                {extraLocales.length > 0 && (
+                  <fieldset
+                    disabled={busy}
+                    className="space-y-2 rounded-xl border border-border bg-muted/30 p-2.5"
+                  >
+                    <legend className="px-1 text-[11px] font-medium text-muted-foreground">
+                      多语言显示标题
+                    </legend>
+                    {extraLocales.map((loc) => (
+                      <div key={loc} className="space-y-1">
+                        <label
+                          className="block text-[11px] text-secondary-foreground"
+                          htmlFor={`navigation-node-label-${loc}`}
+                        >
+                          {loc}
+                        </label>
+                        <Input
+                          id={`navigation-node-label-${loc}`}
+                          size="sm"
+                          value={selectedNode.labels?.[loc] ?? ""}
+                          maxLength={200}
+                          placeholder={
+                            selectedNode.kind === "page"
+                              ? `留空则自动使用 ${loc} 文档标题`
+                              : `留空则沿用「${selectedNode.label}」`
+                          }
+                          onChange={(e) =>
+                            setNodes((l) =>
+                              updateNode(l, selectedNode.nodeId, (n) =>
+                                setNodeLocaleLabel(n, loc, e.target.value),
+                              ),
+                            )
+                          }
+                        />
+                      </div>
+                    ))}
                   </fieldset>
                 )}
                 {selectedNode.kind === "page" &&
@@ -1006,19 +1203,45 @@ export function SiteNavigationTab({
                     {entry.archivedSpace ? "（已归档 · 排除）" : ""}
                   </span>
                   <ul className="mt-1.5 ml-2 space-y-1">
-                    {entry.documents.map((d) => (
-                      <li
-                        key={d.documentId}
-                        className="flex items-center justify-between gap-2 text-xs text-secondary-foreground"
-                      >
-                        <span className="truncate">{d.label}</span>
-                        <PublishBadge
-                          publishable={d.publishable}
-                          fallback={d.fallback}
-                          reason={d.unusableReason ?? null}
-                        />
-                      </li>
-                    ))}
+                    {entry.documents.map((d) => {
+                      const alreadyLinked = linkedDocIds.has(d.documentId);
+                      return (
+                        <li
+                          key={d.documentId}
+                          className="flex items-center justify-between gap-2 text-xs text-secondary-foreground"
+                        >
+                          <span className="min-w-0 flex-1 truncate">
+                            {d.label}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <PublishBadge
+                              publishable={d.publishable}
+                              fallback={d.fallback}
+                              reason={d.unusableReason ?? null}
+                            />
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant={alreadyLinked ? "ghost" : "outline"}
+                              disabled={busy}
+                              title={
+                                alreadyLinked
+                                  ? "该文档已在导航中，点击可再次引用"
+                                  : "添加到导航末尾"
+                              }
+                              onClick={() => {
+                                addPage(d.documentId);
+                                setMessage(
+                                  `已将「${d.label}」添加到导航草稿。`,
+                                );
+                              }}
+                            >
+                              {alreadyLinked ? "已添加" : "＋ 添加"}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
                     {entry.documents.length === 0 && (
                       <li className="text-[11px] text-muted-foreground">
                         无候选文档
@@ -1031,6 +1254,120 @@ export function SiteNavigationTab({
           </div>
         </SheetContent>
       </Sheet>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent
+          layout="panel"
+          size="md"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            importTriggerRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <OverlayFocusRestorer />
+          <DialogHeader>
+            <DialogTitle>导入知识库结构</DialogTitle>
+            <DialogDescription>
+              按知识空间中已组织的文件夹与文档层级一键导入站点导航，导入后仍可在站点中自由调整顺序、改名或重组。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="space-y-4 text-sm">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="import-space-source"
+                className="block text-xs font-medium text-foreground"
+              >
+                来源知识库
+              </label>
+              <SelectControl
+                id="import-space-source"
+                aria-label="选择要导入的知识库来源"
+                size="sm"
+                value={importSourceKey}
+                onChange={setImportSourceKey}
+                options={importSources.map((src) => ({
+                  value: src.key,
+                  label: `${src.label}（${src.docCount} 篇候选文档）`,
+                }))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-foreground">
+                导入方式
+              </span>
+              <RadioGroup
+                value={importMode}
+                onValueChange={(value) =>
+                  setImportMode(value as SpaceNavigationImportMode)
+                }
+                className="grid gap-2"
+              >
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border p-3 text-xs hover:bg-muted/40">
+                  <RadioGroupItem value="manual" className="mt-0.5" />
+                  <span>
+                    <span className="block font-medium text-foreground">
+                      按当前结构导入为可编辑导航（推荐）
+                    </span>
+                    <span className="mt-0.5 block text-muted-foreground">
+                      将文件夹导入为分组、文档导入为页面并保留嵌套层级；多语言切换时自动取各语言已批准文档标题，且可随时在站点内重新组织。
+                    </span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border p-3 text-xs hover:bg-muted/40">
+                  <RadioGroupItem value="subtree" className="mt-0.5" />
+                  <span>
+                    <span className="block font-medium text-foreground">
+                      按动态子树引用导入
+                    </span>
+                    <span className="mt-0.5 block text-muted-foreground">
+                      将根级目录/文档作为动态子树挂接，知识库结构后续增删文档时解析自动同步，也可随时「转换为手动导航」。
+                    </span>
+                  </span>
+                </label>
+              </RadioGroup>
+            </div>
+            {nodes.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-foreground">
+                  与现有导航合并方式
+                </span>
+                <RadioGroup
+                  value={importMerge}
+                  onValueChange={(value) =>
+                    setImportMerge(value as SpaceNavigationMergeMode)
+                  }
+                  className="grid grid-cols-2 gap-2 text-xs"
+                >
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 hover:bg-muted/40">
+                    <RadioGroupItem value="append" />
+                    <span>追加（自动去重）</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 hover:bg-muted/40">
+                    <RadioGroupItem value="replace" />
+                    <span>替换现有导航</span>
+                  </label>
+                </RadioGroup>
+              </div>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImportOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              data-testid="site-nav-import-confirm-btn"
+              onClick={executeImport}
+            >
+              确认导入
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

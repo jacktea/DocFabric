@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
+	"net/http"
 	"net/url"
 	"strconv"
 
@@ -317,8 +319,122 @@ func (a *API) ListPublicationBuilds(ctx context.Context, r coreapi.ListPublicati
 func (a *API) GetPublicationBuild(ctx context.Context, r coreapi.GetPublicationBuildRequestObject) (coreapi.GetPublicationBuildResponseObject, error) {
 	return a.projectOperation(ctx, "publication-build-get", r.SiteId, r.BuildId)
 }
+func (a *API) DeletePublicationBuild(ctx context.Context, r coreapi.DeletePublicationBuildRequestObject) (coreapi.DeletePublicationBuildResponseObject, error) {
+	return a.projectOperation(ctx, "publication-build-delete", r.SiteId, r.BuildId)
+}
 func (a *API) GetPublicationBuildContent(ctx context.Context, r coreapi.GetPublicationBuildContentRequestObject) (coreapi.GetPublicationBuildContentResponseObject, error) {
 	return a.projectOperation(ctx, "publication-build-content", r.SiteId, r.BuildId)
+}
+
+func (s *projectSession) scheduleArtifactObjectCleanup(objectKeys []string) {
+	if s.storage == nil || len(objectKeys) == 0 {
+		return
+	}
+	store := s.storage
+	keys := append([]string(nil), objectKeys...)
+	s.afterCommit = append(s.afterCommit, func() {
+		for _, k := range keys {
+			if k == "" {
+				continue
+			}
+			if err := store.Delete(context.Background(), k); err != nil {
+				slog.Default().Warn("failed to delete publication build artifact object", "object_key", k, "error", err)
+			}
+		}
+	})
+}
+
+func (s *projectSession) deleteBuildsRows(site string, buildIDs []string) ([]string, error) {
+	if len(buildIDs) == 0 {
+		return nil, nil
+	}
+	var objectKeys []string
+	rows, err := s.tx.Query(s.ctx, `SELECT object_key FROM publication_build_artifacts WHERE build_id = ANY($1)`, buildIDs)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		objectKeys = append(objectKeys, key)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	if _, err := s.tx.Exec(s.ctx, `UPDATE publication_activations SET previous_publication_id=NULL, previous_build_id=NULL WHERE site_id=$1 AND previous_build_id = ANY($2) AND NOT (build_id = ANY($2))`, site, buildIDs); err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE publication_rollbacks SET previous_publication_id=NULL, previous_build_id=NULL WHERE site_id=$1 AND previous_build_id = ANY($2) AND NOT (build_id = ANY($2))`, site, buildIDs); err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE publication_builds SET retry_of=NULL WHERE site_id=$1 AND retry_of = ANY($2) AND NOT (id = ANY($2))`, site, buildIDs); err != nil {
+		return nil, err
+	}
+	for _, stmt := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM publication_rollbacks WHERE site_id=$1 AND build_id = ANY($2)`, []any{site, buildIDs}},
+		{`DELETE FROM publication_activations WHERE site_id=$1 AND build_id = ANY($2)`, []any{site, buildIDs}},
+		{`DELETE FROM publication_build_intents WHERE site_id=$1 AND id = ANY($2)`, []any{site, buildIDs}},
+		{`DELETE FROM publication_build_inbox WHERE build_id = ANY($1)`, []any{buildIDs}},
+		{`DELETE FROM publication_build_requests WHERE build_id = ANY($1)`, []any{buildIDs}},
+		{`DELETE FROM publication_build_artifacts WHERE build_id = ANY($1)`, []any{buildIDs}},
+		{`DELETE FROM publication_builds WHERE site_id=$1 AND id = ANY($2)`, []any{site, buildIDs}},
+		{`DELETE FROM publication_history_list_snapshots WHERE site_id=$1`, []any{site}},
+	} {
+		if _, err := s.tx.Exec(s.ctx, stmt.sql, stmt.args...); err != nil {
+			return nil, err
+		}
+	}
+	return objectKeys, nil
+}
+
+func (s *projectSession) deleteBuild(site, build string) (*projectResponse, error) {
+	if _, reject, err := s.activationScope(site, true); reject != nil || err != nil {
+		return reject, err
+	}
+	if !idPattern.MatchString(build) {
+		return invalid("/buildId"), nil
+	}
+	var publicationID, state string
+	err := s.tx.QueryRow(s.ctx, `SELECT publication_id, state FROM publication_builds WHERE site_id=$1 AND id=$2 FOR UPDATE`, site, build).Scan(&publicationID, &state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var active bool
+	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM site_activation_heads WHERE site_id=$1 AND build_id=$2)
+		OR EXISTS(SELECT 1 FROM site_deactivations WHERE site_id=$1 AND build_id=$2)`, site, build).Scan(&active)
+	if err != nil {
+		return nil, err
+	}
+	if active {
+		return problem("PUBLICATION_IN_USE"), nil
+	}
+	if state != "succeeded" && state != "failed" {
+		return problem("PUBLICATION_BUILD_IN_PROGRESS"), nil
+	}
+	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.publication_delete_confirmed', 'true', true)`); err != nil {
+		return nil, err
+	}
+	keys, err := s.deleteBuildsRows(site, []string{build})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `DELETE FROM publication_build_list_snapshots WHERE publication_id=$1`, publicationID); err != nil {
+		return nil, err
+	}
+	s.scheduleArtifactObjectCleanup(keys)
+	return &projectResponse{status: http.StatusNoContent}, nil
 }
 
 // PublicationAssetPath is the frozen T005 resource naming recipe.

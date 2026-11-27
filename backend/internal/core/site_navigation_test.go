@@ -415,3 +415,19 @@ func TestExpandSubtree200NodeBudgetCapAndRoutePriority(t *testing.T) {
 		t.Fatalf("preview 200-cap invariant broken: total=%d ids=%d routes=%d empty=%v", pTotal, len(pIDs), len(pRoutes), pEmpty)
 	}
 }
+
+func TestResolvedNavigationLabel(t *testing.T) {
+	labels := map[string]string{"en-US": "Custom Part One", "ja": "パート1"}
+	if got := resolvedNavigationLabel(&labels, "en-us", "zh-CN", "第一部分", "Part One", true); got != "Custom Part One" {
+		t.Fatalf("explicit case-insensitive override failed: got %q", got)
+	}
+	if got := resolvedNavigationLabel(nil, "en-US", "zh-CN", "第一部分", "Part One", true); got != "Part One" {
+		t.Fatalf("non-default page should fall back to docTitle: got %q", got)
+	}
+	if got := resolvedNavigationLabel(nil, "zh-CN", "zh-CN", "第一部分（导航定制）", "第一部分", true); got != "第一部分（导航定制）" {
+		t.Fatalf("default locale page should preserve authored label: got %q", got)
+	}
+	if got := resolvedNavigationLabel(nil, "en-US", "zh-CN", "指南分组", "ignored", false); got != "指南分组" {
+		t.Fatalf("group without override should keep baseLabel: got %q", got)
+	}
+}

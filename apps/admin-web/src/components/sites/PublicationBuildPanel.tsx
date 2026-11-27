@@ -4,15 +4,32 @@ import type {
   Site,
   SiteService,
 } from "../../services/siteService.ts";
-import { Button, Checkbox, ConsoleIcon, Label } from "@docfabric/ui";
+import {
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
+} from "@docfabric/ui";
 import {
   AsyncState,
   CopyableId,
+  OverlayFocusRestorer,
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
 import { PublicationActivationPanel } from "./PublicationActivationPanel.tsx";
-import { buildSequenceMap, chronologicalIndexMap } from "./sitePublications.ts";
+import {
+  buildSequenceMap,
+  chronologicalIndexMap,
+  formatBuildPrefix,
+} from "./sitePublications.ts";
 
 const labels: Record<PublicationBuild["state"], string> = {
   queued: "排队中",
@@ -72,23 +89,34 @@ export function PublicationBuildPanel({
   publicationId,
   client,
   archived,
+  activeBuildId = null,
+  reloadNonce = 0,
   liveSite,
   onOpenEntrypoints,
   onActivated,
+  onBuildsChanged,
 }: {
   siteId: string;
   publicationId: string;
   client: SiteService;
   archived: boolean;
+  activeBuildId?: string | null;
+  reloadNonce?: number;
   /** Current Site read model, used by the activation success feedback. */
   liveSite?: Site;
   onOpenEntrypoints?: () => void;
   onActivated: () => void;
+  onBuildsChanged?: () => void;
 }) {
   const [items, setItems] = useState<PublicationBuild[]>([]),
     [selected, setSelected] = useState<string | null>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
+    [deleting, setDeleting] = useState(false),
+    [deleteTarget, setDeleteTarget] = useState<{
+      build: PublicationBuild;
+      number?: number;
+    } | null>(null),
     [error, setError] = useState<Error | null>(null);
   const [autoActivate, setAutoActivate] = useState(false);
   const alive = useRef(true),
@@ -122,7 +150,7 @@ export function PublicationBuildPanel({
       alive.current = false;
       generation.current++;
     };
-  }, [load]);
+  }, [load, reloadNonce]);
   const pending = items.some((x) => !["succeeded", "failed"].includes(x.state));
   useEffect(() => {
     if (!pending) return;
@@ -154,6 +182,7 @@ export function PublicationBuildPanel({
       requestKey.current = null;
       setSelected(result.value.buildId);
       await load();
+      onBuildsChanged?.();
     } catch (e) {
       if (alive.current) setError(buildError(e, "构建排队失败"));
     } finally {
@@ -163,6 +192,26 @@ export function PublicationBuildPanel({
           if (alive.current) refresh.current?.focus();
         });
       }
+    }
+  };
+  const removeBuild = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await client.deleteBuild(siteId, deleteTarget.build.buildId);
+      if (!alive.current) return;
+      if (selected === deleteTarget.build.buildId) setSelected(null);
+      setDeleteTarget(null);
+      await load();
+      onBuildsChanged?.();
+    } catch (e) {
+      if (alive.current) {
+        setDeleteTarget(null);
+        setError(buildError(e, "构建历史删除失败"));
+      }
+    } finally {
+      if (alive.current) setDeleting(false);
     }
   };
   const download = async (build: PublicationBuild) => {
@@ -206,9 +255,6 @@ export function PublicationBuildPanel({
   );
   const current =
     orderedItems.find((x) => x.buildId === selected) ?? orderedItems[0];
-  const currentSeq = current
-    ? (current.buildNo ?? buildSeq.get(current.buildId))
-    : undefined;
   return (
     <Section
       title="候选构建"
@@ -229,6 +275,7 @@ export function PublicationBuildPanel({
           </Button>
           <Button
             type="button"
+            variant={items.length === 0 ? "default" : "outline"}
             size="sm"
             disabled={busy || archived || loading}
             title={archived ? "站点已归档或当前账号无发布权限" : undefined}
@@ -300,10 +347,13 @@ export function PublicationBuildPanel({
               {orderedItems.map((item) => {
                 const isCurrent = item.buildId === current?.buildId;
                 const number = item.buildNo ?? buildSeq.get(item.buildId);
+                const isActiveBuild = activeBuildId === item.buildId;
+                const isTerminal =
+                  item.state === "succeeded" || item.state === "failed";
                 return (
                   <div
                     key={item.buildId}
-                    className={`rounded-xl border transition-colors ${
+                    className={`flex items-start gap-1.5 rounded-xl border transition-colors ${
                       isCurrent
                         ? "border-primary/35 bg-accent"
                         : "border-border/70 hover:bg-muted/60"
@@ -312,7 +362,7 @@ export function PublicationBuildPanel({
                     <button
                       type="button"
                       data-build-id={item.buildId}
-                      className="w-full rounded-t-xl px-3 pt-2.5 pb-1.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => setSelected(item.buildId)}
                       aria-pressed={isCurrent}
                     >
@@ -326,40 +376,52 @@ export function PublicationBuildPanel({
                         {new Date(item.createdAt).toLocaleString("zh-CN")}
                       </span>
                     </button>
-                    <div className="border-t border-border/50 px-3 py-1.5">
-                      <CopyableId
-                        value={item.buildId}
-                        label={`构建 #${number ?? ""} ID`}
-                        truncate={{ head: 8, tail: 4 }}
-                      />
-                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="mt-2 mr-2 shrink-0 text-muted-foreground hover:text-destructive"
+                      disabled={
+                        busy ||
+                        deleting ||
+                        archived ||
+                        isActiveBuild ||
+                        !isTerminal
+                      }
+                      aria-label={`删除${formatBuildPrefix(number)}`}
+                      title={
+                        isActiveBuild
+                          ? "当前线上正在使用此构建，无法删除"
+                          : !isTerminal
+                            ? "进行中的构建不可删除"
+                            : archived
+                              ? "站点已归档或当前账号无发布权限"
+                              : "删除构建记录"
+                      }
+                      onClick={() => setDeleteTarget({ build: item, number })}
+                    >
+                      <ConsoleIcon name="delete" size={14} />
+                    </Button>
                   </div>
                 );
               })}
             </div>
             {current ? (
               <div className="space-y-3">
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground"
-                >
-                  <span className="font-semibold">
-                    {currentSeq ? `构建 #${currentSeq}` : "当前构建"}
-                  </span>
-                  <StateBadge state={current.state} />
-                  <CopyableId
-                    value={current.buildId}
-                    label="构建 ID"
-                    className="ml-auto"
-                  />
-                </div>
                 {current.retryOf ? (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                    <span>重试来源：</span>
-                    <CopyableId
-                      value={current.retryOf}
-                      label="重试来源构建 ID"
-                    />
+                    <span>
+                      重试来源：
+                      {(() => {
+                        const parent = items.find(
+                          (x) => x.buildId === current.retryOf,
+                        );
+                        const parentNo =
+                          parent?.buildNo ??
+                          (parent ? buildSeq.get(parent.buildId) : undefined);
+                        return parentNo ? `构建 #${parentNo}` : "历史失败构建";
+                      })()}
+                    </span>
                   </div>
                 ) : null}
                 {current.warnings.length ? (
@@ -376,11 +438,83 @@ export function PublicationBuildPanel({
                     ))}
                   </ul>
                 ) : null}
-                <div className="rounded-xl border border-border p-3">
-                  <h4 className="text-[11px] font-semibold text-secondary-foreground">
-                    构建阶段
-                  </h4>
-                  <ol aria-label="构建阶段" className="mt-2 space-y-1.5">
+                {current.error ? (
+                  <div
+                    role="alert"
+                    className="space-y-2 rounded-xl border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive-surface-foreground"
+                  >
+                    <p className="flex items-start gap-2">
+                      <ConsoleIcon
+                        name="error"
+                        size={16}
+                        className="mt-0.5 shrink-0"
+                      />
+                      {errors[current.error] ?? current.error}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || archived}
+                      onClick={() => void queue(current.buildId)}
+                    >
+                      重试此构建
+                    </Button>
+                  </div>
+                ) : null}
+                {current.state === "succeeded" ? (
+                  <PublicationActivationPanel
+                    key={current.buildId}
+                    siteId={siteId}
+                    build={current}
+                    client={client}
+                    disabled={archived}
+                    isActiveBuild={activeBuildId === current.buildId}
+                    liveSite={liveSite}
+                    onOpenEntrypoints={onOpenEntrypoints}
+                    onActivated={onActivated}
+                  />
+                ) : null}
+                {current.artifact ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/35 px-3 py-2.5 text-xs">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-secondary-foreground">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <ConsoleIcon name="inventory_2" size={14} />
+                        候选制品 · {current.artifact.byteSize.toLocaleString()}{" "}
+                        字节
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>SHA-256</span>
+                        <CopyableId
+                          value={current.artifact.sha256}
+                          label="制品 SHA-256"
+                        />
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={busy}
+                      onClick={() => void download(current)}
+                    >
+                      <ConsoleIcon name="download" size={13} />
+                      下载候选制品
+                    </Button>
+                  </div>
+                ) : null}
+                <details
+                  open={current.state !== "succeeded"}
+                  className="rounded-xl border border-border px-3 py-2.5"
+                >
+                  <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground hover:text-foreground">
+                    构建阶段（共 {current.history.length} 步
+                    {current.history.length > 0
+                      ? ` · 更新于 ${new Date(current.history[current.history.length - 1].at).toLocaleTimeString("zh-CN")}`
+                      : ""}
+                    ）
+                  </summary>
+                  <ol aria-label="构建阶段" className="mt-2.5 space-y-1.5">
                     {current.history.map((step, i) => {
                       const last = i === current.history.length - 1;
                       return (
@@ -419,77 +553,61 @@ export function PublicationBuildPanel({
                       );
                     })}
                   </ol>
-                </div>
-                {current.error ? (
-                  <div
-                    role="alert"
-                    className="space-y-2 rounded-xl border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive-surface-foreground"
-                  >
-                    <p className="flex items-start gap-2">
-                      <ConsoleIcon
-                        name="error"
-                        size={16}
-                        className="mt-0.5 shrink-0"
-                      />
-                      {errors[current.error] ?? current.error}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={busy || archived}
-                      onClick={() => void queue(current.buildId)}
-                    >
-                      重试此构建
-                    </Button>
-                  </div>
-                ) : null}
-                {current.state === "succeeded" ? (
-                  <PublicationActivationPanel
-                    key={current.buildId}
-                    siteId={siteId}
-                    build={current}
-                    client={client}
-                    disabled={archived}
-                    liveSite={liveSite}
-                    onOpenEntrypoints={onOpenEntrypoints}
-                    onActivated={onActivated}
-                  />
-                ) : null}
-                {current.artifact ? (
-                  <div className="space-y-2 rounded-xl border border-success-border bg-success-surface p-3">
-                    <p className="flex items-center gap-2 text-sm font-medium text-success-surface-foreground">
-                      <ConsoleIcon name="inventory_2" size={16} />
-                      候选制品已保存 ·{" "}
-                      {current.artifact.byteSize.toLocaleString()} 字节
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-secondary-foreground">
-                      <span className="font-medium">SHA-256</span>
-                      <CopyableId
-                        value={current.artifact.sha256}
-                        label="制品 SHA-256"
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void download(current)}
-                    >
-                      <ConsoleIcon name="download" size={14} />
-                      下载候选制品
-                    </Button>
-                    <p className="text-[11px] text-secondary-foreground">
-                      制品包含固定快照与依赖资源；可在下方比较后显式激活。
-                    </p>
-                  </div>
-                ) : null}
+                </details>
               </div>
             ) : null}
           </>
         )}
       </div>
+      {deleteTarget ? (
+        <Dialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteTarget(null);
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!deleting}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>
+                确认删除{formatBuildPrefix(deleteTarget.number)}
+              </DialogTitle>
+              <DialogDescription>
+                删除后将一并清理该构建记录、候选制品及其切换历史记录，且不可恢复。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <p className="text-xs text-muted-foreground">
+                构建时间：
+                {new Date(deleteTarget.build.createdAt).toLocaleString("zh-CN")}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting}
+                onClick={() => void removeBuild()}
+              >
+                {deleting ? "删除中…" : "确认删除"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </Section>
   );
 }

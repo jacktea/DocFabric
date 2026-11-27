@@ -88,6 +88,7 @@ import {
 } from "./SnippetBodyPreview.tsx";
 import { StatusChip } from "./SnippetManagementView.tsx";
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
+import { snippetSubmissionState } from "../../utils/editorialSync.ts";
 import "@docfabric/kdoc-editor/styles.css";
 
 const resolveDocumentTitle = (documentId: string): string | null =>
@@ -625,10 +626,30 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       </div>
     );
 
-  const latestRevision = revisions.reduce(
-    (max, r) => Math.max(max, r.revision),
-    0,
+  const latestRevisionObj = revisions.reduce<CoreSnippetRevision | null>(
+    (best, r) => (!best || r.revision > best.revision ? r : best),
+    null,
   );
+  const latestRevision = latestRevisionObj?.revision ?? 0;
+  const approvedRevision = draft.approvedRevision;
+  const approvedSnapshot =
+    approvedRevision !== null
+      ? (revisions.find((r) => r.revision === approvedRevision) ?? null)
+      : null;
+  const currentBody = body ?? draft.body;
+  const snippetSubmitState = snippetSubmissionState({
+    approvedRevision,
+    approvedSnapshot,
+    latestRevision: latestRevisionObj,
+    currentBody,
+    dirty,
+    fallbackDirty: display?.draftDirty,
+    writable,
+    previewMode,
+  });
+  const liveDisplay = display
+    ? { ...display, draftDirty: snippetSubmitState.hasUnapprovedChanges }
+    : null;
   const previewBody: SnippetBody | null =
     dirty && body ? body : (draft?.body ?? null);
   const hasOpenZenOverlay =
@@ -737,7 +758,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         </span>
         {!zenMode && (
           <>
-            {display && <StatusChip state={display} size="sm" />}
+            {liveDisplay && <StatusChip state={liveDisplay} size="sm" />}
             {availableLocales.length > 1 ? (
               <Select
                 value={locale}
@@ -791,10 +812,22 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               预览
             </Button>
             <Button
+              variant={snippetSubmitState.submitReady ? "default" : "outline"}
               size="xs"
               type="button"
-              disabled={!writable}
+              disabled={!snippetSubmitState.submitReady}
               onClick={() => setSubmitOpen(true)}
+              title={
+                !snippetSubmitState.canSubmit
+                  ? "当前状态不可提交审核"
+                  : !snippetSubmitState.hasUnapprovedChanges &&
+                      approvedRevision !== null
+                    ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
+                    : snippetSubmitState.matchesLatestPendingRevision &&
+                        latestRevisionObj
+                      ? `当前内容已冻结为待批准修订 #${latestRevisionObj.revision}，请在「历史修订」中批准，或修改内容后重新提交`
+                      : "将当前工作副本冻结为不可变修订"
+              }
             >
               <ConsoleIcon name="send" size={15} />
               提交审核
@@ -903,10 +936,38 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 可复用片段 (Block Snippet)
               </span>
               <span>
-                {display?.approvedRevision !== null
-                  ? `批准基线：修订 #${display?.approvedRevision}`
+                {approvedRevision !== null
+                  ? `批准基线：修订 #${approvedRevision}`
                   : "批准基线：无（尚未批准）"}
               </span>
+              {approvedRevision !== null &&
+                (snippetSubmitState.hasUnapprovedChanges ? (
+                  <StatusBadge
+                    tone="warning"
+                    data-testid="snippet-unapproved-changes-badge"
+                  >
+                    有未提审修改
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge
+                    tone="neutral"
+                    variant="outline"
+                    data-testid="snippet-approved-synced-badge"
+                  >
+                    已同步
+                  </StatusBadge>
+                ))}
+              {latestRevisionObj && latestRevisionObj.approvedAt === null && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="h-auto px-0.5 py-0 text-[11px] font-medium text-primary hover:bg-transparent hover:underline"
+                >
+                  待批准修订 #{latestRevisionObj.revision} (查看历史)
+                </Button>
+              )}
             </div>
             <p className="text-[11px] text-muted-foreground mb-4">
               保存仅更新当前语言工作副本，不生成修订；「提交审核」冻结为不可变修订；消费者引用固定精确已批准修订，升级仅在消费者草稿显式进行。

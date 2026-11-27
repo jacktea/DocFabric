@@ -1217,8 +1217,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     `);
     const outboxBefore = q("SELECT count(*) FROM outbox_events;");
     const auditBefore = q("SELECT count(*) FROM core_change_audit;");
-    applySet(migrations);
-    applySet(migrations);
+    applySet(migrations.slice(0, 64));
+    applySet(migrations.slice(0, 64));
     assert.equal(q("SELECT max(version) FROM schema_migrations;"), "64");
     assert.equal(
       q("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),

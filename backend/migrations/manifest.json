@@ -65,6 +65,7 @@
     "0061_site_appearance.sql",
     "0062_ai_foundation.sql",
     "0063_content_deletion_and_trash.sql",
-    "0064_ai_embedding_chunks.sql"
+    "0064_ai_embedding_chunks.sql",
+    "0065_publication_deletion.sql"
   ]
 }

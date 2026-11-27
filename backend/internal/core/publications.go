@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
@@ -823,17 +824,28 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					if !ok {
 						return nil, false
 					}
-					out = append(out, map[string]any{"kind": "group", "id": string(n.NodeId), "label": string(n.Label), "children": lowered})
+					out = append(out, map[string]any{
+						"kind":     "group",
+						"id":       string(n.NodeId),
+						"label":    resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), "", false),
+						"children": lowered,
+					})
 				case "page":
 					document, _ := navScope(n.DocumentId)
-					if document == "" || pinned[key][document] == nil {
+					pin := pinned[key][document]
+					if document == "" || pin == nil {
 						navDropped++
 						continue
 					}
 					if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route))) {
 						return nil, false
 					}
-					entry := map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}}
+					entry := map[string]any{
+						"kind":   "page",
+						"id":     string(n.NodeId),
+						"label":  resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), pin.title, true),
+						"target": map[string]any{"kind": "document", "documentId": document},
+					}
 					// Manual nested pages: keep the parent's own route and
 					// target, then lower descendants under it.
 					if !n.Children.IsNull() {
@@ -849,7 +861,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					out = append(out, entry)
 				case "subtree":
 					expanded, ok := expandSubtreeForManifest(
-						string(n.NodeId), string(n.Label), depth,
+						string(n.NodeId), resolvedNavigationLabel(n.Labels, target, draft.DefaultLocale, string(n.Label), "", false), depth,
 						subtrees[string(n.NodeId)], pinned[key], subtreeRoutes[string(n.NodeId)],
 						draft.BasePath, target, seenNode, reservedIDs, &subtreeBudget, claimRoute,
 					)
@@ -1772,6 +1784,28 @@ func (s *projectSession) getPublication(site, id string) (*projectResponse, erro
 	return &projectResponse{status: 200, body: detail, etag: tag}, nil
 }
 
+// resolvedNavigationLabel chooses the display label for one manifest navigation
+// node under targetLocale: an explicit per-locale override wins, manual pages
+// in non-default locales fall back to the pinned document title in that locale,
+// and everything else preserves the base authored label.
+func resolvedNavigationLabel(labels *map[string]string, targetLocale, defaultLocale, baseLabel, docTitle string, isPage bool) string {
+	targetKey := normalizeLocale(targetLocale)
+	if labels != nil {
+		if exact, ok := (*labels)[targetLocale]; ok && strings.TrimSpace(exact) != "" {
+			return exact
+		}
+		for loc, val := range *labels {
+			if normalizeLocale(loc) == targetKey && strings.TrimSpace(val) != "" {
+				return val
+			}
+		}
+	}
+	if isPage && docTitle != "" && targetKey != normalizeLocale(defaultLocale) {
+		return docTitle
+	}
+	return baseLabel
+}
+
 func countReservedManifestNodes(list []coreapi.SiteNavigationNode, visible map[string]*pinnedDocument) int {
 	total := 0
 	for i := range list {
@@ -1980,4 +2014,87 @@ func expandSubtreeForManifest(
 		"label":    subtreeLabel,
 		"children": children,
 	}}, true
+}
+
+func (s *projectSession) deletePublication(site, publication string) (*projectResponse, error) {
+	row, reject, err := s.buildScope(site, publication, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	_ = row
+	var inUse bool
+	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM sites WHERE id=$1 AND current_publication_id=$2)
+		OR EXISTS(SELECT 1 FROM site_deactivations WHERE site_id=$1 AND publication_id=$2)
+		OR EXISTS(SELECT 1 FROM site_activation_heads h JOIN publication_builds b ON b.id=h.build_id WHERE h.site_id=$1 AND b.publication_id=$2)`, site, publication).Scan(&inUse)
+	if err != nil {
+		return nil, err
+	}
+	if inUse {
+		return problem("PUBLICATION_IN_USE"), nil
+	}
+	var building bool
+	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM publication_builds WHERE site_id=$1 AND publication_id=$2 AND state IN ('queued','resolving','validating','building'))`, site, publication).Scan(&building)
+	if err != nil {
+		return nil, err
+	}
+	if building {
+		return problem("PUBLICATION_BUILD_IN_PROGRESS"), nil
+	}
+	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.publication_delete_confirmed', 'true', true)`); err != nil {
+		return nil, err
+	}
+	rows, err := s.tx.Query(s.ctx, `SELECT id FROM publication_builds WHERE site_id=$1 AND publication_id=$2 ORDER BY id COLLATE "C" FOR UPDATE`, site, publication)
+	if err != nil {
+		return nil, err
+	}
+	var buildIDs []string
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		buildIDs = append(buildIDs, id)
+	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	keys, err := s.deleteBuildsRows(site, buildIDs)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE publication_activations SET previous_publication_id=NULL, previous_build_id=NULL WHERE site_id=$1 AND previous_publication_id=$2`, site, publication); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `UPDATE publication_rollbacks SET previous_publication_id=NULL, previous_build_id=NULL WHERE site_id=$1 AND previous_publication_id=$2`, site, publication); err != nil {
+		return nil, err
+	}
+	for _, stmt := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM publication_rollbacks WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
+		{`DELETE FROM publication_activations WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
+		{`DELETE FROM publication_build_intents WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
+		{`DELETE FROM publication_build_requests WHERE publication_id=$1`, []any{publication}},
+		{`DELETE FROM publication_build_list_snapshots WHERE publication_id=$1`, []any{publication}},
+		{`DELETE FROM site_preview_requests WHERE preview_id IN (SELECT id FROM site_previews WHERE site_id=$1 AND publication_id=$2)`, []any{site, publication}},
+		{`DELETE FROM site_previews WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
+		{`DELETE FROM publication_reference_diagnostics WHERE publication_id=$1`, []any{publication}},
+		{`DELETE FROM publication_faq_payloads WHERE publication_id=$1`, []any{publication}},
+		{`DELETE FROM publication_api_payloads WHERE publication_id=$1`, []any{publication}},
+		{`DELETE FROM publication_create_requests WHERE site_id=$1 AND publication_id=$2`, []any{site, publication}},
+		{`DELETE FROM publication_list_snapshots WHERE site_id=$1`, []any{site}},
+		{`DELETE FROM publication_history_list_snapshots WHERE site_id=$1`, []any{site}},
+		{`DELETE FROM publications WHERE site_id=$1 AND id=$2`, []any{site, publication}},
+	} {
+		if _, err = s.tx.Exec(s.ctx, stmt.sql, stmt.args...); err != nil {
+			return nil, err
+		}
+	}
+	s.scheduleArtifactObjectCleanup(keys)
+	return &projectResponse{status: http.StatusNoContent}, nil
 }

@@ -571,10 +571,12 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 	}
 
 	if len(visibleDocs) > 0 {
-		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
+		vrows, err := s.tx.Query(s.ctx, `SELECT v.document_id,v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
+ CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
  FROM document_variants v
  JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
  JOIN documents d ON d.id=v.document_id
+ LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
  WHERE d.space_id=$1 AND d.deleted_at IS NULL AND v.deleted_at IS NULL
  ORDER BY v.document_id COLLATE "C",v.locale COLLATE "C"`, spaceID)
 		if err != nil {
@@ -585,7 +587,8 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 			var v coreapi.VariantSummary
 			var approved, review *int
 			var audience coreapi.Audience
-			if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience); err != nil {
+			var hasUnapproved bool
+			if err = vrows.Scan(&docID, &v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved); err != nil {
 				vrows.Close()
 				return nil, nil, err
 			}
@@ -594,6 +597,7 @@ func (s *projectSession) loadSpaceTreeInputs(spaceID string) ([]spaceNodeRow, ma
 				continue
 			}
 			v.Audience = &audience
+			v.HasUnapprovedChanges = &hasUnapproved
 			v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 			if approved != nil {
 				v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))

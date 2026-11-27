@@ -591,6 +591,10 @@ func (a *API) GetSitePublication(ctx context.Context, r coreapi.GetSitePublicati
 	return a.projectOperation(ctx, "publication-get", r.SiteId, r.PublicationId)
 }
 
+func (a *API) DeleteSitePublication(ctx context.Context, r coreapi.DeleteSitePublicationRequestObject) (coreapi.DeleteSitePublicationResponseObject, error) {
+	return a.projectOperation(ctx, "publication-snapshot-delete", r.SiteId, r.PublicationId)
+}
+
 func (a *API) GetSiteActivationComparison(ctx context.Context, r coreapi.GetSiteActivationComparisonRequestObject) (coreapi.GetSiteActivationComparisonResponseObject, error) {
 	return a.projectOperation(ctx, "publication-activation-compare", r.SiteId, r.BuildId)
 }
@@ -612,6 +616,10 @@ func (a *API) GetSiteRollbackComparison(ctx context.Context, r coreapi.GetSiteRo
 }
 func (a *API) RollbackSitePublication(ctx context.Context, r coreapi.RollbackSitePublicationRequestObject) (coreapi.RollbackSitePublicationResponseObject, error) {
 	return a.projectOperation(ctx, "publication-rollback", r.SiteId, r.BuildId)
+}
+
+func (a *API) DeletePublicationRollback(ctx context.Context, r coreapi.DeletePublicationRollbackRequestObject) (coreapi.DeletePublicationRollbackResponseObject, error) {
+	return a.projectOperation(ctx, "publication-rollback-delete", r.SiteId, r.RollbackId)
 }
 
 func (a *API) SearchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {

@@ -183,6 +183,7 @@ export interface DocumentVariantItem {
   approvedRevision: number | null;
   reviewRevision: number | null;
   audience?: string;
+  hasUnapprovedChanges?: boolean;
 }
 
 export interface DocumentItem {

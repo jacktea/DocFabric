@@ -11,11 +11,11 @@ function readAdminSrc(relPath: string): string {
   return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
 }
 
-test("P2-T069: publication panels invert visual hierarchy to sequence/time/status and use CopyableId", () => {
+test("P2-T069: publication panels invert visual hierarchy to sequence/time/status and hide exposed snapshot/build IDs", () => {
   const pubTab = readAdminSrc("components/sites/SitePublicationTab.tsx");
   assert.match(pubTab, /chronologicalIndexMap/);
   assert.match(pubTab, /快照 #/);
-  assert.match(pubTab, /<CopyableId\b/);
+  assert.doesNotMatch(pubTab, /<CopyableId\b/);
   assert.doesNotMatch(pubTab, /shortId\(snapshot\.publicationId/);
   assert.doesNotMatch(
     pubTab,
@@ -45,7 +45,8 @@ test("P2-T069: publication panels invert visual hierarchy to sequence/time/statu
   const activationPanel = readAdminSrc(
     "components/sites/PublicationActivationPanel.tsx",
   );
-  assert.match(activationPanel, /<CopyableId\b/);
+  assert.match(activationPanel, /formatSnapshotPrefix/);
+  assert.doesNotMatch(activationPanel, /<CopyableId\b/);
 });
 
 test("P2-T069: site preview, management, theme, sources and overview remove raw ID concatenation", () => {

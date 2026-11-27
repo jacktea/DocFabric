@@ -837,6 +837,36 @@ func (s *Server) GetSitePublication(ctx context.Context, request coreapi.GetSite
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) DeleteSitePublication(ctx context.Context, request coreapi.DeleteSitePublicationRequestObject) (coreapi.DeleteSitePublicationResponseObject, error) {
+	e, err := prepare(ctx, "deleteSitePublication", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteSitePublication204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteSitePublication400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteSitePublication401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteSitePublication403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteSitePublication404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteSitePublication409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteSitePublication422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) GetPublicationHealth(ctx context.Context, request coreapi.GetPublicationHealthRequestObject) (coreapi.GetPublicationHealthResponseObject, error) {
 	e, err := prepare(ctx, "getPublicationHealth", request)
 	if err != nil {
@@ -3275,6 +3305,66 @@ func (s *Server) GetPublicationBuild(ctx context.Context, request coreapi.GetPub
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) DeletePublicationBuild(ctx context.Context, request coreapi.DeletePublicationBuildRequestObject) (coreapi.DeletePublicationBuildResponseObject, error) {
+	e, err := prepare(ctx, "deletePublicationBuild", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeletePublicationBuild204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeletePublicationBuild400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeletePublicationBuild401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeletePublicationBuild403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeletePublicationBuild404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeletePublicationBuild409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeletePublicationBuild422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) DeletePublicationRollback(ctx context.Context, request coreapi.DeletePublicationRollbackRequestObject) (coreapi.DeletePublicationRollbackResponseObject, error) {
+	e, err := prepare(ctx, "deletePublicationRollback", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeletePublicationRollback204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeletePublicationRollback400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeletePublicationRollback401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeletePublicationRollback403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeletePublicationRollback404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeletePublicationRollback409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeletePublicationRollback422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
 func (s *Server) GetPublicationBuildContent(ctx context.Context, request coreapi.GetPublicationBuildContentRequestObject) (coreapi.GetPublicationBuildContentResponseObject, error) {
 	e, err := prepare(ctx, "getPublicationBuildContent", request)

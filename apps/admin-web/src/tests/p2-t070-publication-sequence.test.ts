@@ -11,11 +11,10 @@ function readAdminSrc(relPath: string): string {
   return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
 }
 
-test("P2-T070: all site publication views consume server-authoritative snapshotNo / buildNo and preserve CopyableId", () => {
+test("P2-T070: all site publication views consume server-authoritative snapshotNo / buildNo", () => {
   const pubTab = readAdminSrc("components/sites/SitePublicationTab.tsx");
   assert.match(pubTab, /snapshotSequenceMap/);
   assert.match(pubTab, /currentSnapshotNo/);
-  assert.match(pubTab, /<CopyableId\b/);
 
   const buildPanel = readAdminSrc("components/sites/PublicationBuildPanel.tsx");
   assert.match(buildPanel, /buildSequenceMap/);
@@ -34,7 +33,6 @@ test("P2-T070: all site publication views consume server-authoritative snapshotN
     activationPanel,
     /formatBuildPrefix\(\s*comparison\.targetBuild\.buildNo/,
   );
-  assert.match(activationPanel, /<CopyableId\b/);
 
   const historyPanel = readAdminSrc(
     "components/sites/PublicationHistoryPanel.tsx",

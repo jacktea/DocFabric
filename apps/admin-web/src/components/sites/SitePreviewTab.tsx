@@ -458,6 +458,21 @@ function SitePreviewSession({
     (next: string) => hrefFor(previewId ?? "", next),
     [hrefFor, previewId],
   );
+  const switchPreviewLocale = useCallback(
+    (nextLocale: string) => {
+      setLocale(nextLocale);
+      const first = manifest?.documents.find(
+        (doc) => doc.locale.target === nextLocale,
+      );
+      if (first) {
+        window.location.hash = previewHref(first.route);
+      } else {
+        window.history.replaceState(null, "", hrefFor(previewId ?? ""));
+        setRoute("");
+      }
+    },
+    [hrefFor, manifest, previewHref, previewId],
+  );
   const archived = site.value.lifecycle === "archived";
   return (
     <div className="space-y-5">
@@ -582,72 +597,77 @@ function SitePreviewSession({
                 预览不会发布，也不会覆盖站点草稿或当前线上内容。
               </p>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="whitespace-nowrap text-muted-foreground">
-                  语言
-                </span>
-                <SelectControl
-                  aria-label="预览语言"
-                  className="w-28"
-                  size="sm"
-                  value={selectedLocale}
-                  onChange={(val) => {
-                    setLocale(val);
-                    const first = manifest.documents.find(
-                      (doc) => doc.locale.target === val,
-                    );
-                    if (first) window.location.hash = previewHref(first.route);
-                    else {
-                      window.history.replaceState(
-                        null,
-                        "",
-                        hrefFor(previewId ?? ""),
-                      );
-                      setRoute("");
-                    }
-                  }}
-                  options={manifest.locales.targets.map((l) => ({
-                    value: l,
-                    label: l,
-                  }))}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="whitespace-nowrap text-muted-foreground">
-                  页面
-                </span>
-                <SelectControl
-                  aria-label="预览页面"
-                  className="min-w-44 max-w-xs"
-                  size="sm"
-                  value={selected?.route ?? ""}
-                  onChange={(val) => {
-                    window.location.hash = previewHref(val);
-                  }}
-                  options={docs.map((d) => ({
-                    value: d.route,
-                    label: d.title,
-                  }))}
-                />
-              </div>
-              <StatusBadge tone="neutral">
-                分类 {selected?.audience ?? "无"}
-              </StatusBadge>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setMobile(!mobile)}
-                aria-pressed={mobile}
-              >
-                {mobile ? "切换桌面预览" : "切换移动预览"}
-              </Button>
-            </div>
             <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
               <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
-                <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
-                  受限预览 · {selected?.route ?? selectedLocale}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="truncate">
+                      受限预览 · {selected?.route ?? selectedLocale}
+                    </span>
+                    <StatusBadge tone="neutral">
+                      分类 {selected?.audience ?? "无"}
+                    </StatusBadge>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {manifest.locales.targets.length > 3 ? (
+                      <SelectControl
+                        aria-label="预览语言"
+                        className="w-28"
+                        size="sm"
+                        value={selectedLocale}
+                        onChange={switchPreviewLocale}
+                        options={manifest.locales.targets.map((l) => ({
+                          value: l,
+                          label: l,
+                        }))}
+                      />
+                    ) : manifest.locales.targets.length > 0 ? (
+                      <div
+                        role="group"
+                        aria-label="预览语言"
+                        className="flex gap-1 rounded-lg border border-border bg-surface p-0.5"
+                      >
+                        {manifest.locales.targets.map((l) => (
+                          <Button
+                            key={l}
+                            type="button"
+                            size="xs"
+                            variant={
+                              selectedLocale === l ? "secondary" : "ghost"
+                            }
+                            aria-pressed={selectedLocale === l}
+                            onClick={() => switchPreviewLocale(l)}
+                          >
+                            {l}
+                          </Button>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div
+                      role="group"
+                      aria-label="预览设备"
+                      className="flex gap-1 rounded-lg border border-border bg-surface p-0.5"
+                    >
+                      {(["desktop", "mobile"] as const).map((mode) => (
+                        <Button
+                          key={mode}
+                          type="button"
+                          size="xs"
+                          variant={
+                            (mobile ? "mobile" : "desktop") === mode
+                              ? "secondary"
+                              : "ghost"
+                          }
+                          aria-pressed={
+                            (mobile ? "mobile" : "desktop") === mode
+                          }
+                          onClick={() => setMobile(mode === "mobile")}
+                        >
+                          {mode === "desktop" ? "桌面" : "移动"}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <div
                   className={`${mobile ? "mx-auto max-w-[390px]" : ""}`}
@@ -736,18 +756,61 @@ function SitePreviewSession({
                     </span>
                   </div>
                 </div>
-                <dl className="space-y-2 text-sm">
-                  {summaryRows(preview.snapshot.summary).map((row) => (
-                    <div key={row.label} className="flex justify-between gap-3">
-                      <dt title={row.hint} className="text-muted-foreground">
-                        {row.label}
-                      </dt>
-                      <dd className="font-medium text-foreground">
-                        {row.value}
-                      </dd>
-                    </div>
-                  ))}
+                <dl className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-muted/25 p-3 text-xs">
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      可见文档
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                      {preview.snapshot.summary.visible}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      隐藏记录
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                      {preview.snapshot.summary.hidden}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      导航树
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                      {preview.snapshot.summary.navigationTrees}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted-foreground">
+                      固定素材
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                      {preview.snapshot.summary.assets}
+                    </dd>
+                  </div>
                 </dl>
+                <details className="text-xs">
+                  <summary className="cursor-pointer select-none font-medium text-muted-foreground hover:text-foreground">
+                    查看完整解析计数（
+                    {summaryRows(preview.snapshot.summary).length} 项）
+                  </summary>
+                  <dl className="mt-2.5 space-y-1.5 text-xs">
+                    {summaryRows(preview.snapshot.summary).map((row) => (
+                      <div
+                        key={row.label}
+                        className="flex justify-between gap-3"
+                      >
+                        <dt title={row.hint} className="text-muted-foreground">
+                          {row.label}
+                        </dt>
+                        <dd className="font-medium text-foreground">
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
                 {preview.snapshot.summary.hidden > 0 ||
                 preview.snapshot.summary.fallback > 0 ||
                 preview.snapshot.summary.archivedSpaces > 0 ||

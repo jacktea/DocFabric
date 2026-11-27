@@ -428,3 +428,53 @@ test("Editor: References in document handle Image AltText semantics and Snippet 
   snippetTiptap.attrs.revision = 0;
   assert.throws(() => s.change(s.draft.title, tiptapDoc), /内容不符合 KDoc/);
 });
+
+test("Editor: submitReady stays false when approved WorkingCopy has no changes, and flips true on edit", async () => {
+  const { service, session: s } = await fixture();
+  assert.equal(s.approvedRevision, 17);
+  service.revisions.push({
+    documentId: "doc-1",
+    locale: "zh-CN",
+    revision: 17,
+    sourceWorkingCopyVersion: s.snapshot.draft.value.workingCopyVersion,
+    title: s.draft.title,
+    audience: s.draft.audience,
+    body: structuredClone(s.draft.body),
+  });
+  const synced = new EditorSession(
+    service,
+    await service.load("doc-1", "zh-CN"),
+  );
+  assert.equal(synced.hasUnapprovedChanges, false);
+  assert.equal(synced.submitReady, false);
+
+  // Edit title -> submitReady flips true
+  const originalTitle = synced.draft.title;
+  synced.change("更新后的标题", synced.content());
+  assert.equal(synced.hasUnapprovedChanges, true);
+  assert.equal(synced.submitReady, true);
+
+  // Revert back to exact approved title -> submitReady returns false
+  synced.change(originalTitle, synced.content());
+  assert.equal(synced.hasUnapprovedChanges, false);
+  assert.equal(synced.submitReady, false);
+
+  // Edit again and submit -> isInReview disables submitReady
+  synced.change("新版本标题", synced.content());
+  await synced.submit();
+  assert.equal(synced.isInReview, true);
+  assert.equal(synced.submitReady, false);
+
+  // Unapproved draft (approvedRevision === null) must allow initial submission
+  service.snapshot!.editorial.value.editorialState = "draft";
+  service.snapshot!.editorial.value.approvedRevision = null;
+  service.snapshot!.editorial.value.reviewRevision = null;
+  service.snapshot!.draft.value.approvedRevision = null;
+  const freshDraft = new EditorSession(
+    service,
+    await service.load("doc-1", "zh-CN"),
+  );
+  assert.equal(freshDraft.approvedRevision, null);
+  assert.equal(freshDraft.hasUnapprovedChanges, true);
+  assert.equal(freshDraft.submitReady, true);
+});

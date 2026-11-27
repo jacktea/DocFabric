@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PublicationHistory,
+  PublicationRollback,
   RollbackComparison,
   Site,
   SiteService,
@@ -46,6 +47,7 @@ export function PublicationHistoryPanel({
   disabled,
   liveSite,
   onOpenEntrypoints,
+  onCurrentBuildChange,
   onChanged,
 }: {
   siteId: string;
@@ -54,6 +56,7 @@ export function PublicationHistoryPanel({
   /** Current Site read model for the rollback success open-live action. */
   liveSite?: Site;
   onOpenEntrypoints?: () => void;
+  onCurrentBuildChange?: (buildId: string | null) => void;
   onChanged: () => void;
 }) {
   const [history, setHistory] = useState<PublicationHistory | null>(null),
@@ -62,6 +65,14 @@ export function PublicationHistoryPanel({
     [comparison, setComparison] = useState<RollbackComparison | null>(null),
     [comparing, setComparing] = useState(false),
     [busy, setBusy] = useState(false),
+    [deleting, setDeleting] = useState(false),
+    [deleteBuildTarget, setDeleteBuildTarget] = useState<
+      PublicationHistory["items"][number] | null
+    >(null),
+    [deleteRollbackTarget, setDeleteRollbackTarget] = useState<{
+      buildNo?: number | null;
+      rollback: PublicationRollback;
+    } | null>(null),
     [confirm, setConfirm] = useState(false),
     [policy, setPolicy] = useState(false),
     [reason, setReason] = useState(""),
@@ -92,17 +103,21 @@ export function PublicationHistoryPanel({
       pendingBody.current = null;
       try {
         const r = await client.history(siteId, cursor);
-        if (alive.current && n === generation.current) setHistory(r.value);
+        if (alive.current && n === generation.current) {
+          setHistory(r.value);
+          onCurrentBuildChange?.(r.value.currentBuildId ?? null);
+        }
       } catch (e) {
         if (alive.current && n === generation.current) {
           setHistory(null);
+          onCurrentBuildChange?.(null);
           setError(e instanceof Error ? e.message : "历史加载失败");
         }
       } finally {
         if (alive.current && n === generation.current) setLoading(false);
       }
     },
-    [siteId, client],
+    [siteId, client, onCurrentBuildChange],
   );
   useEffect(() => {
     setHistory(null);
@@ -178,6 +193,48 @@ export function PublicationHistoryPanel({
   const documentChanges = comparison
     ? rollbackDocumentChanges(comparison.current, comparison.target)
     : [];
+  const removeHistoryBuild = async () => {
+    if (!deleteBuildTarget) return;
+    setDeleting(true);
+    setError(null);
+    setSuccess(false);
+    try {
+      await client.deleteBuild(siteId, deleteBuildTarget.build.buildId);
+      if (!alive.current) return;
+      setDeleteBuildTarget(null);
+      await load();
+      if (alive.current) onChanged();
+    } catch (e) {
+      if (alive.current) {
+        setDeleteBuildTarget(null);
+        setError(e instanceof Error ? e.message : "发布历史删除失败");
+      }
+    } finally {
+      if (alive.current) setDeleting(false);
+    }
+  };
+  const removeRollback = async () => {
+    if (!deleteRollbackTarget) return;
+    setDeleting(true);
+    setError(null);
+    setSuccess(false);
+    try {
+      await client.deleteRollback(
+        siteId,
+        deleteRollbackTarget.rollback.rollbackId,
+      );
+      if (!alive.current) return;
+      setDeleteRollbackTarget(null);
+      await load();
+    } catch (e) {
+      if (alive.current) {
+        setDeleteRollbackTarget(null);
+        setError(e instanceof Error ? e.message : "回滚记录删除失败");
+      }
+    } finally {
+      if (alive.current) setDeleting(false);
+    }
+  };
   return (
     <Section
       ariaLabel="发布历史与回滚"
@@ -235,56 +292,47 @@ export function PublicationHistoryPanel({
       ) : null}
       {!loading && history
         ? (() => {
+            const orderedHistoryItems = [...history.items].sort((a, b) => {
+              const bNo = b.build.buildNo ?? null;
+              const aNo = a.build.buildNo ?? null;
+              if (bNo !== null && aNo !== null && bNo !== aNo) {
+                return bNo - aNo;
+              }
+              return b.build.createdAt.localeCompare(a.build.createdAt);
+            });
             const currentItem =
-              history.items.find((item) => item.isCurrent) ?? null;
+              orderedHistoryItems.find((item) => item.isCurrent) ?? null;
             return (
               <>
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-success-border bg-success-surface/50 px-3 py-2.5 text-xs">
-                  <span className="flex items-center gap-1.5 font-semibold text-success-surface-foreground">
-                    <span className="size-1.5 rounded-full bg-success-surface-foreground" />
-                    当前激活
-                  </span>
+                <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                  <span>当前激活：</span>
                   {history.currentPublicationId ? (
                     <>
-                      {currentItem ? (
+                      <span className="font-medium text-foreground">
+                        {formatSnapshotPrefix(
+                          history.currentSnapshotNo ??
+                            currentItem?.snapshot.snapshotNo,
+                        )}
+                      </span>
+                      {history.currentBuildId ? (
                         <span className="font-medium text-foreground">
-                          构建于{" "}
+                          {formatBuildPrefix(
+                            history.currentBuildNo ??
+                              currentItem?.build.buildNo,
+                          )}
+                        </span>
+                      ) : null}
+                      {currentItem ? (
+                        <span>
+                          · 构建于{" "}
                           {new Date(currentItem.build.createdAt).toLocaleString(
                             "zh-CN",
                           )}
-                          {" · "}快照于{" "}
-                          {new Date(
-                            currentItem.snapshot.createdAt,
-                          ).toLocaleString("zh-CN")}
-                        </span>
-                      ) : null}
-                      <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
-                        <CopyableId
-                          value={history.currentPublicationId}
-                          label="当前激活快照 ID"
-                          prefix={formatSnapshotPrefix(
-                            history.currentSnapshotNo ??
-                              currentItem?.snapshot.snapshotNo,
-                          )}
-                        />
-                      </span>
-                      {history.currentBuildId ? (
-                        <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
-                          <CopyableId
-                            value={history.currentBuildId}
-                            label="当前激活构建 ID"
-                            prefix={formatBuildPrefix(
-                              history.currentBuildNo ??
-                                currentItem?.build.buildNo,
-                            )}
-                          />
                         </span>
                       ) : null}
                     </>
                   ) : (
-                    <span className="text-muted-foreground">
-                      尚无当前激活制品
-                    </span>
+                    <span>尚无当前激活制品</span>
                   )}
                 </div>
                 {!history.items.length ? (
@@ -298,7 +346,7 @@ export function PublicationHistoryPanel({
                     tabIndex={0}
                     className="max-h-96 space-y-2 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
                   >
-                    {history.items.map((item) => {
+                    {orderedHistoryItems.map((item) => {
                       const buildTime = new Date(
                         item.build.createdAt,
                       ).toLocaleString("zh-CN");
@@ -344,19 +392,13 @@ export function PublicationHistoryPanel({
                               {statusLabel}
                             </StatusBadge>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <CopyableId
-                              value={item.build.buildId}
-                              label="构建 ID"
-                              prefix={formatBuildPrefix(item.build.buildNo)}
-                            />
-                            <CopyableId
-                              value={item.snapshot.publicationId}
-                              label="快照 ID"
-                              prefix={formatSnapshotPrefix(
-                                item.snapshot.snapshotNo,
-                              )}
-                            />
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-foreground">
+                            <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+                              {formatBuildPrefix(item.build.buildNo)}
+                            </span>
+                            <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+                              {formatSnapshotPrefix(item.snapshot.snapshotNo)}
+                            </span>
                           </div>
                           <p className="text-[11px] text-secondary-foreground">
                             {summaryRows(item.snapshot.summary)
@@ -375,11 +417,6 @@ export function PublicationHistoryPanel({
                                 {item.build.createdByDisplayName ??
                                   "已移除成员"}
                               </span>
-                              <CopyableId
-                                value={item.build.createdByUserId}
-                                label="发起人 ID"
-                                truncate={{ head: 8, tail: 4 }}
-                              />
                             </span>
                             <span>·</span>
                             <span>
@@ -395,6 +432,40 @@ export function PublicationHistoryPanel({
                             激活记录 {item.activations.length} · 回滚记录{" "}
                             {item.rollbacks.length}
                           </p>
+                          {item.rollbacks.length > 0 ? (
+                            <ul className="space-y-1.5 rounded-lg border border-border/70 bg-muted/30 p-2 text-[11px]">
+                              {item.rollbacks.map((rb) => (
+                                <li
+                                  key={rb.rollbackId}
+                                  className="flex flex-wrap items-center justify-between gap-2"
+                                >
+                                  <span className="min-w-0 text-secondary-foreground">
+                                    回滚于{" "}
+                                    {new Date(rb.rolledBackAt).toLocaleString(
+                                      "zh-CN",
+                                    )}
+                                    {rb.reason ? ` · ${rb.reason}` : ""}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    disabled={busy || deleting || disabled}
+                                    aria-label="删除回滚记录"
+                                    onClick={() =>
+                                      setDeleteRollbackTarget({
+                                        buildNo: item.build.buildNo,
+                                        rollback: rb,
+                                      })
+                                    }
+                                  >
+                                    <ConsoleIcon name="delete" size={13} />
+                                    删除回滚记录
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                           <div className="flex flex-wrap items-center gap-2">
                             <Button
                               type="button"
@@ -402,6 +473,7 @@ export function PublicationHistoryPanel({
                               size="sm"
                               disabled={
                                 busy ||
+                                deleting ||
                                 comparing ||
                                 disabled ||
                                 !item.rollbackEligible
@@ -415,6 +487,36 @@ export function PublicationHistoryPanel({
                             >
                               <ConsoleIcon name="history" size={14} />
                               比较并回滚此制品
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                busy ||
+                                deleting ||
+                                comparing ||
+                                disabled ||
+                                item.isCurrent ||
+                                !["succeeded", "failed"].includes(
+                                  item.build.state,
+                                )
+                              }
+                              title={
+                                item.isCurrent
+                                  ? "当前激活构建不可删除"
+                                  : !["succeeded", "failed"].includes(
+                                        item.build.state,
+                                      )
+                                    ? "进行中的构建不可删除"
+                                    : disabled
+                                      ? "仅项目管理员或站点负责人可删除"
+                                      : "删除此发布历史记录"
+                              }
+                              onClick={() => setDeleteBuildTarget(item)}
+                            >
+                              <ConsoleIcon name="delete" size={14} />
+                              删除历史
                             </Button>
                             {item.disabledReason ? (
                               <span className="text-[11px] text-muted-foreground">
@@ -514,17 +616,13 @@ export function PublicationHistoryPanel({
                       快照于 {new Date(p.createdAt).toLocaleString("zh-CN")}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <CopyableId
-                      value={p.publicationId}
-                      label={`${label}快照 ID`}
-                      prefix={formatSnapshotPrefix(p.snapshotNo)}
-                    />
-                    <CopyableId
-                      value={b.buildId}
-                      label={`${label}构建 ID`}
-                      prefix={formatBuildPrefix(b.buildNo)}
-                    />
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-foreground">
+                    <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+                      {formatSnapshotPrefix(p.snapshotNo)}
+                    </span>
+                    <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+                      {formatBuildPrefix(b.buildNo)}
+                    </span>
                     {b.artifact?.sha256 ? (
                       <CopyableId
                         value={b.artifact.sha256}
@@ -655,11 +753,9 @@ export function PublicationHistoryPanel({
                     )}
                     ）
                   </span>
-                  <CopyableId
-                    value={comparison.currentBuild.buildId}
-                    label="当前构建 ID"
-                    prefix={formatBuildPrefix(comparison.currentBuild.buildNo)}
-                  />
+                  <span className="font-medium text-foreground">
+                    {formatBuildPrefix(comparison.currentBuild.buildNo)}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
                   <span>
@@ -669,11 +765,9 @@ export function PublicationHistoryPanel({
                     )}
                     ）
                   </span>
-                  <CopyableId
-                    value={comparison.targetBuild.buildId}
-                    label="目标历史构建 ID"
-                    prefix={formatBuildPrefix(comparison.targetBuild.buildNo)}
-                  />
+                  <span>
+                    {formatBuildPrefix(comparison.targetBuild.buildNo)}
+                  </span>
                 </div>
               </div>
               {comparison.policyChanged ? (
@@ -721,6 +815,111 @@ export function PublicationHistoryPanel({
                 onClick={() => void rollback()}
               >
                 {busy ? "回滚中…" : "确认回滚"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+      {deleteBuildTarget ? (
+        <Dialog
+          open={Boolean(deleteBuildTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteBuildTarget(null);
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!deleting}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>
+                确认删除{formatBuildPrefix(deleteBuildTarget.build.buildNo)}
+                历史记录
+              </DialogTitle>
+              <DialogDescription>
+                删除后将一并清理该构建记录、保留制品及其关联的激活与回滚记录，且不可恢复（对应快照仍保留）。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <p className="text-xs text-muted-foreground">
+                构建时间：
+                {new Date(deleteBuildTarget.build.createdAt).toLocaleString(
+                  "zh-CN",
+                )}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={() => setDeleteBuildTarget(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting}
+                onClick={() => void removeHistoryBuild()}
+              >
+                {deleting ? "删除中…" : "确认删除"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+      {deleteRollbackTarget ? (
+        <Dialog
+          open={Boolean(deleteRollbackTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting) setDeleteRollbackTarget(null);
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!deleting}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>确认删除回滚记录</DialogTitle>
+              <DialogDescription>
+                将永久移除 {formatBuildPrefix(deleteRollbackTarget.buildNo)}{" "}
+                的这条回滚记录，不影响当前线上服务。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <p className="text-xs text-muted-foreground">
+                回滚时间：
+                {new Date(
+                  deleteRollbackTarget.rollback.rolledBackAt,
+                ).toLocaleString("zh-CN")}
+                {deleteRollbackTarget.rollback.reason
+                  ? ` · 原因：${deleteRollbackTarget.rollback.reason}`
+                  : ""}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={() => setDeleteRollbackTarget(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting}
+                onClick={() => void removeRollback()}
+              >
+                {deleting ? "删除中…" : "确认删除"}
               </Button>
             </DialogFooter>
           </DialogContent>

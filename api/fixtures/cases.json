@@ -19595,6 +19595,81 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "deleteSitePublication-request",
+      "operationId": "deleteSitePublication",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteSitePublication-response",
+      "operationId": "deleteSitePublication",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deletePublicationBuild-request",
+      "operationId": "deletePublicationBuild",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "buildId": "bld-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deletePublicationBuild-response",
+      "operationId": "deletePublicationBuild",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deletePublicationRollback-request",
+      "operationId": "deletePublicationRollback",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "rollbackId": "rb-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deletePublicationRollback-response",
+      "operationId": "deletePublicationRollback",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
     }
   ]
 }

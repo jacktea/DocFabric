@@ -39,7 +39,6 @@ import {
   entrypointStateLabel,
   exportBuildCommand,
   externalStaticEntrypoint,
-  siteEntryAddress,
   siteSlugError,
   sortSiteEntrypoints,
   type EntrypointDraft,
@@ -182,6 +181,8 @@ export function SiteEntrypointsTab({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [copyAnnouncement, setCopyAnnouncement] = useState("");
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showRevoked, setShowRevoked] = useState(false);
   const seq = useRef(0);
@@ -426,7 +427,20 @@ export function SiteEntrypointsTab({
     primary?.runtimeKind === "external_static" ||
     site.value.primaryEntrypoint?.runtimeKind === "external_static" ||
     defaultRuntime?.kind === "external_static";
-  const currentAddress = siteEntryAddress(liveSite);
+  const selectedSwitchRuntime = useMemo(
+    () =>
+      managedRuntimes.find(
+        (runtime) => runtime.runtimeId === switchRuntimeId,
+      ) ?? null,
+    [managedRuntimes, switchRuntimeId],
+  );
+  const switchRuntimePreview = useMemo(
+    () =>
+      selectedSwitchRuntime && switchRuntimeId !== defaultRuntimeId && savedSlug
+        ? derivePlatformAddress(selectedSwitchRuntime, savedSlug)
+        : null,
+    [defaultRuntimeId, savedSlug, selectedSwitchRuntime, switchRuntimeId],
+  );
 
   const refreshAfterMutation = useCallback(async () => {
     await load();
@@ -641,12 +655,32 @@ export function SiteEntrypointsTab({
     void load();
   }
 
-  async function copyAddress(value: string) {
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  async function copyAddress(value: string, key?: string) {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
     const copied = await copyTextToClipboard(value);
+    setCopiedTarget(copied ? (key ?? value) : null);
     setCopyAnnouncement(
       copied ? "已复制入口地址" : "无法访问剪贴板，请手动复制",
     );
-    window.setTimeout(() => setCopyAnnouncement(""), 2000);
+    if (!copied) {
+      setError("无法访问剪贴板，请手动复制。");
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyAnnouncement("");
+      setCopiedTarget(null);
+      copyTimerRef.current = null;
+    }, 2000);
   }
 
   function toggleCreateField<K extends keyof EntrypointDraft>(
@@ -672,87 +706,87 @@ export function SiteEntrypointsTab({
 
       <Section
         title="站点 slug 与平台地址"
-        description="平台默认地址由（运行时路由模式、对外基址、站点 slug）唯一派生；修改 slug 即原地迁移地址。草稿 canonicalUrl 不参与路由。"
+        description="平台默认地址由运行时路由模式、对外基址与站点 slug 唯一派生；草稿 canonicalUrl 不参与路由。"
       >
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-          <div className="min-w-0 space-y-4">
-            <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  站点 slug
-                </h3>
-                <StatusBadge tone="neutral" className="font-mono">
-                  {savedSlug || "未生成"}
-                </StatusBadge>
-              </div>
-              <p className="mt-1 break-words text-xs text-muted-foreground">
-                路径模式为{" "}
-                <span className="font-mono">{`{对外基址}/s/{slug}`}</span>
-                ；子域名模式为{" "}
-                <span className="font-mono">{`{slug}.{运行时主机}`}</span>。
-              </p>
-              {writable ? (
-                <form
-                  className="mt-3 space-y-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void saveSlug();
-                  }}
-                >
-                  <Field>
-                    <FieldLabel htmlFor="site-entrypoint-slug">
-                      可读 slug
-                    </FieldLabel>
-                    <div className="flex min-w-0 flex-wrap gap-2">
-                      <Input
-                        id="site-entrypoint-slug"
-                        ref={slugInputRef}
-                        className="min-w-0 flex-1 basis-48"
-                        value={slugDraft}
-                        maxLength={64}
+          <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                站点 slug
+              </h3>
+              <StatusBadge tone="neutral" className="font-mono">
+                {savedSlug || "未生成"}
+              </StatusBadge>
+            </div>
+            <p className="mt-1 break-words text-xs text-muted-foreground">
+              路径模式为{" "}
+              <span className="font-mono">{`{对外基址}/s/{slug}`}</span>
+              ；子域名模式为{" "}
+              <span className="font-mono">{`{slug}.{运行时主机}`}</span>。
+            </p>
+            {writable ? (
+              <form
+                className="mt-3 space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveSlug();
+                }}
+              >
+                <Field>
+                  <FieldLabel htmlFor="site-entrypoint-slug">
+                    可读 slug
+                  </FieldLabel>
+                  <div className="flex min-w-0 flex-wrap gap-2">
+                    <Input
+                      id="site-entrypoint-slug"
+                      ref={slugInputRef}
+                      className="min-w-0 flex-1 basis-48"
+                      value={slugDraft}
+                      maxLength={64}
+                      disabled={slugSaving}
+                      onChange={(event) => {
+                        setSlugDraft(event.target.value);
+                        setSlugError("");
+                        setSlugConflict(false);
+                        setLatestSite(null);
+                      }}
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={
+                        slugSaving ||
+                        !slugDraft.trim() ||
+                        slugDraft.trim() === savedSlug ||
+                        slugConflict
+                      }
+                    >
+                      {slugSaving ? "保存中…" : "保存 slug"}
+                    </Button>
+                    {slugDraft.trim() !== savedSlug ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
                         disabled={slugSaving}
-                        onChange={(event) => {
-                          setSlugDraft(event.target.value);
+                        onClick={() => {
+                          setSlugDraft(savedSlug);
                           setSlugError("");
                           setSlugConflict(false);
                           setLatestSite(null);
                         }}
-                      />
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={
-                          slugSaving ||
-                          !slugDraft.trim() ||
-                          slugDraft.trim() === savedSlug ||
-                          slugConflict
-                        }
                       >
-                        {slugSaving ? "保存中…" : "保存 slug"}
+                        取消更改
                       </Button>
-                      {slugDraft.trim() !== savedSlug ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={slugSaving}
-                          onClick={() => {
-                            setSlugDraft(savedSlug);
-                            setSlugError("");
-                            setSlugConflict(false);
-                            setLatestSite(null);
-                          }}
-                        >
-                          取消更改
-                        </Button>
-                      ) : null}
-                    </div>
-                    <FieldDescription>
-                      保存 slug 即迁移平台地址，旧地址立即失效；slug
-                      在组织内唯一，地址空间全局唯一（跨组织共享同一渲染器 host
-                      时同名 slug 会冲突）。历史不可变发布版本快照不改写。
-                    </FieldDescription>
-                  </Field>
+                    ) : null}
+                  </div>
+                  <FieldDescription>
+                    保存 slug 即迁移平台地址，旧地址立即失效；slug
+                    在组织内唯一，地址空间全局唯一（跨组织共享同一渲染器 host
+                    时同名 slug 会冲突）。历史不可变发布版本快照不改写。
+                  </FieldDescription>
+                </Field>
+                {slugDraft.trim() !== savedSlug || !managedEntry ? (
                   <div className="min-w-0 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs">
                     <p className="font-medium text-muted-foreground">
                       保存后的平台地址预览
@@ -779,104 +813,57 @@ export function SiteEntrypointsTab({
                       </p>
                     ) : null}
                   </div>
-                  {slugError ? (
-                    <div
-                      role={slugConflict ? "status" : "alert"}
-                      className={`rounded-xl border px-3 py-2 text-xs ${
-                        slugConflict
-                          ? "border-warning-border bg-warning-surface text-warning-surface-foreground"
-                          : "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
-                      }`}
-                    >
-                      <p>{slugError}</p>
-                      {slugConflict ? (
-                        <ConflictReloadActions
-                          enabled={Boolean(loadLatestSite)}
-                          loading={latestLoading}
-                          latestSite={latestSite}
-                          onRead={() => void readLatestSite("slug")}
-                          onInstall={installLatestSite}
-                          focusAfter={() => slugInputRef.current?.focus()}
-                        />
-                      ) : null}
-                    </div>
-                  ) : null}
-                </form>
-              ) : (
-                <div className="mt-3 min-w-0 space-y-1">
-                  <p className="break-all font-mono text-xs text-foreground">
-                    {savedSlug || "未生成"}
+                ) : null}
+                {slugError ? (
+                  <div
+                    role={slugConflict ? "status" : "alert"}
+                    className={`rounded-xl border px-3 py-2 text-xs ${
+                      slugConflict
+                        ? "border-warning-border bg-warning-surface text-warning-surface-foreground"
+                        : "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                    }`}
+                  >
+                    <p>{slugError}</p>
+                    {slugConflict ? (
+                      <ConflictReloadActions
+                        enabled={Boolean(loadLatestSite)}
+                        loading={latestLoading}
+                        latestSite={latestSite}
+                        onRead={() => void readLatestSite("slug")}
+                        onInstall={installLatestSite}
+                        focusAfter={() => slugInputRef.current?.focus()}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+              </form>
+            ) : (
+              <div className="mt-3 min-w-0 space-y-1">
+                <p className="break-all font-mono text-xs text-foreground">
+                  {savedSlug || "未生成"}
+                </p>
+                {savedPlatformAddress ? (
+                  <p className="break-all font-mono text-xs text-muted-foreground">
+                    {savedPlatformAddress}
                   </p>
-                  {savedPlatformAddress ? (
-                    <p className="break-all font-mono text-xs text-muted-foreground">
-                      {savedPlatformAddress}
-                    </p>
-                  ) : null}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                当前访问地址
-              </p>
-              <div className="mt-2">
-                <OpenLiveSiteButton
-                  site={liveSite}
-                  onOpenEntrypoints={
-                    writable ? () => openCreate({}) : undefined
-                  }
-                  runtimeWarning={runtimeWarning}
-                  size="sm"
-                  testId="entrypoints-live-site"
-                />
+                ) : null}
               </div>
-              <p className="mt-2 break-all text-[11px] text-muted-foreground">
-                {site.value.primaryEntrypoint
-                  ? "分享链接使用显式主入口"
-                  : "分享链接使用平台地址"}
-                ：
-                <span className="font-mono">
-                  {currentAddress || "暂无可用地址"}
-                </span>
-              </p>
-              {!site.value.currentPublicationId && onOpenPublicationTab ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="mt-1 h-auto p-0"
-                  onClick={onOpenPublicationTab}
-                >
-                  前往「发布」激活快照 →
-                </Button>
-              ) : null}
-            </div>
+            )}
           </div>
 
           <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
-            <h3 className="text-sm font-semibold text-foreground">
-              平台默认运行时
-            </h3>
-            <dl className="mt-2 grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">绑定运行时</dt>
-                <dd className="mt-0.5 break-words font-medium text-foreground">
-                  {defaultRuntime?.name ??
-                    site.value.defaultEntrypoint?.runtimeName ??
-                    "未绑定运行时"}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">路由模式</dt>
-                <dd className="mt-0.5 font-medium text-foreground">
-                  {defaultRuntime
-                    ? defaultRuntime.routingMode === "subdomain"
-                      ? "子域名"
-                      : "路径"
-                    : "—"}
-                </dd>
-              </div>
-            </dl>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                平台默认运行时
+              </h3>
+              <StatusBadge tone="neutral">
+                {defaultRuntime
+                  ? defaultRuntime.routingMode === "subdomain"
+                    ? "子域名模式"
+                    : "路径模式"
+                  : (site.value.defaultEntrypoint?.runtimeName ?? "未绑定")}
+              </StatusBadge>
+            </div>
             {canWrite && defaultRuntime ? (
               <p
                 role={runtimeWarning ? "status" : undefined}
@@ -895,7 +882,7 @@ export function SiteEntrypointsTab({
                 无法读取组织运行时列表；仍可管理现有入口。
               </p>
             ) : (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-3">
                 <Field>
                   <FieldLabel htmlFor="entrypoint-switch-runtime">
                     切换平台默认运行时
@@ -921,7 +908,7 @@ export function SiteEntrypointsTab({
                     }
                   />
                   <FieldDescription>
-                    切换运行时将直接迁移平台地址，旧地址立即失效；不会再新增或撤销入口，主入口标记保持不变。
+                    切换运行时将直接迁移平台地址，旧地址立即失效；主入口标记保持不变。
                   </FieldDescription>
                 </Field>
                 <Button
@@ -940,16 +927,18 @@ export function SiteEntrypointsTab({
                   <ConsoleIcon name="compare_arrows" size={14} />
                   {runtimeSaving ? "切换中…" : "切换默认运行时"}
                 </Button>
-                {managedEntry ? (
-                  <p className="break-all text-[11px] text-muted-foreground">
-                    当前平台地址{" "}
-                    <span className="font-mono">{managedEntry.url}</span>
+                {switchRuntimePreview ? (
+                  <p className="break-all rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    切换后平台地址将迁移为{" "}
+                    <span className="font-mono text-foreground">
+                      {switchRuntimePreview.url}
+                    </span>
                   </p>
-                ) : (
+                ) : !managedEntry ? (
                   <p className="text-[11px] text-muted-foreground">
                     本站点尚无平台默认入口；切换运行时会创建一条并派生地址。
                   </p>
-                )}
+                ) : null}
                 {runtimeError ? (
                   <div
                     role={runtimeConflict ? "status" : "alert"}
@@ -982,9 +971,17 @@ export function SiteEntrypointsTab({
 
       <Section
         title="访问入口"
-        description="平台默认入口只读，随 slug 与运行时原地迁移；自定义域名/外部地址保留验证、设主、撤销、还原与彻底删除的完整生命周期。"
+        description="平台默认入口只读，随 slug 与运行时原地迁移；自定义域名/外部地址支持验证、设主、撤销、还原与彻底删除。"
         actions={
           <>
+            <OpenLiveSiteButton
+              site={liveSite}
+              compact
+              size="sm"
+              onOpenEntrypoints={writable ? () => openCreate({}) : undefined}
+              runtimeWarning={runtimeWarning}
+              testId="entrypoints-live-site"
+            />
             <Button
               type="button"
               variant="outline"
@@ -1008,6 +1005,20 @@ export function SiteEntrypointsTab({
           </>
         }
       >
+        {!site.value.currentPublicationId && onOpenPublicationTab ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <span>当前站点尚未激活发布快照，入口地址暂不可对外访问。</span>
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0"
+              onClick={onOpenPublicationTab}
+            >
+              前往「发布」激活快照 →
+            </Button>
+          </div>
+        ) : null}
         {loading ? (
           <AsyncState
             state="loading"
@@ -1099,7 +1110,7 @@ export function SiteEntrypointsTab({
                           </p>
                           <p className="mt-1 break-words text-[11px] text-muted-foreground">
                             {item.kind === "managed_default"
-                              ? `由 slug 与运行时派生；修改 slug 或切换运行时即原地迁移地址 · 绑定 ${item.runtimeName ?? "未绑定运行时"}`
+                              ? `绑定 ${item.runtimeName ?? "未绑定运行时"} · 随 slug 与运行时自动迁移`
                               : `${item.runtimeName ?? "历史 CLI 入口（无绑定运行时）"} · 创建于 ${createdAtLabel(item.createdAt)}${
                                   item.verifiedAt
                                     ? ` · 验证于 ${createdAtLabel(item.verifiedAt)}`
@@ -1113,10 +1124,26 @@ export function SiteEntrypointsTab({
                             variant="ghost"
                             size="xs"
                             aria-label={`复制入口地址 ${item.url}`}
-                            onClick={() => void copyAddress(item.url)}
+                            className={
+                              copiedTarget === item.entrypointId
+                                ? "text-success-surface-foreground"
+                                : undefined
+                            }
+                            onClick={() =>
+                              void copyAddress(item.url, item.entrypointId)
+                            }
                           >
-                            <ConsoleIcon name="content_copy" size={13} />
-                            复制
+                            <ConsoleIcon
+                              name={
+                                copiedTarget === item.entrypointId
+                                  ? "check"
+                                  : "content_copy"
+                              }
+                              size={13}
+                            />
+                            {copiedTarget === item.entrypointId
+                              ? "已复制"
+                              : "复制"}
                           </Button>
                           {writable &&
                           item.kind !== "managed_default" &&
@@ -1390,11 +1417,22 @@ export function SiteEntrypointsTab({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-2"
-                onClick={() => void copyAddress(exportBuildCommand(siteId))}
+                className={
+                  copiedTarget === "export-command"
+                    ? "mt-2 text-success-surface-foreground"
+                    : "mt-2"
+                }
+                onClick={() =>
+                  void copyAddress(exportBuildCommand(siteId), "export-command")
+                }
               >
-                <ConsoleIcon name="content_copy" size={14} />
-                复制导出命令
+                <ConsoleIcon
+                  name={
+                    copiedTarget === "export-command" ? "check" : "content_copy"
+                  }
+                  size={14}
+                />
+                {copiedTarget === "export-command" ? "已复制" : "复制导出命令"}
               </Button>
             </div>
           </div>

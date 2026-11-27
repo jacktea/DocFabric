@@ -427,3 +427,20 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 围绕 [管理端工作区空间优化与布局密度规范](admin-workspace-layout-spec.md)（批次 `P2-E21`），对 2026-11-22 冻结的「空间左树右编工作台」与 2026-11-23 增补条款做以下布局密度修订（不改变任何单父级树、ACL 隔离、Dirty Guard 与零 Collection 产品语义）：
 1. **空间工作台双态页头**：仅在 `文档工作区（workspace）` 页签下将原 `DetailHeader + DetailTabs` 折叠为 `44px`（`h-11`）单行紧凑空间栏（左侧返回按钮 + `24px` 图标 + 单行截断 `<h1>` + 状态徽标；右侧紧凑分段页签切换），去除重复面包屑与大段元数据以释放首屏垂直写作高度；「概览 / 权限 / 设置 / 回收站」页签保持完整 `DetailHeader + DetailTabs`。所有返回与页签切换均继续受 Dirty Guard 与设置离开校验保护。
 2. **左树可调宽与折叠状态持久化**：桌面端空间目录树默认宽度调整为 `256px`（替代固定 `272px`），右缘提供 `4px` 视觉宽（`12px` 热区）的无障碍垂直分隔条（支持 `[200, 380]` px 指针拖拽实时夹取、双击复位 `256px`、`ArrowLeft`/`ArrowRight` 16px 键盘微调）；目录树宽度与折叠态统一持久化至 `LayoutPreferenceProvider`（`docfabric.admin.layout.v1`），移动端抽屉内保持 `w-full`；工作区左上角目录树折叠按钮维持原地锚定。
+
+### Addendum 2026-11-27 — 复用内容（Snippet）双模式插入与解除关联（P2-E22 / APPROVED）
+
+用户复盘 Snippet 在日常写作中的实际效用后，在**完整保留 2026-10-17 冻结规则 #1 与 [ADR-018](../adr/ADR-018-snippet-revisions-references.md) 受控引用语义**的前提下，正式拍板采用**路线 A（一库双模式 + 事后解除关联）**（零后端 / 零 OpenAPI / 零 KDoc V1 / 零 Publication / 零数据库迁移变更）：
+
+1. **默认「插入为可编辑内容（副本）」，显式切换才「作为关联引用插入」**：
+   - 编辑器内提供完整的复用内容选择器弹窗（按当前编辑语种搜索、预览正文与内容构成，自动排除已归档片段）；
+   - **默认模式（可编辑副本）**：将选中片段正文深拷贝并全量重映射不冲突的新 `blockId` 及片段内部 `#blockId` 自引用锚点，以普通可编辑 KDoc 块直接落入当前正文，后续自由修改、删除、二次加工，不建立 `snippetRef` 引用依赖；来源**优先取当前语种最新已批准修订，无已批准修订时回退使用当前语种草稿**（因副本仍须随消费方走审校批准流程，不绕过内容治理）；
+   - **显式切换（关联引用 `snippetRef`）**：仅当源片段在当前语种存在已批准修订且宿主编辑器支持关联引用时启用（否则置灰提示），严格锁定精确已批准修订号，维持引用反查与显式升级语义。
+2. **既有 `snippetRef` 支持一键「转为可编辑内容（解除关联 / Detach）」与「查看源片段」**：
+   - 在编辑态画布 `SnippetRefNodeView` 头部栏及右侧引用面板中，提供原地「转为可编辑内容」（单步替换为重映射 `blockId` 后的普通块，原生支持 `Cmd/Ctrl+Z` 原子撤销）与新标签页「查看源片段」；只读/预览态与 `@docfabric/kdoc-renderer` 输出不变。
+3. **三类编辑器全量接入（含受限块隔离）**：
+   - **Document 编辑器**：完整支持双模式插入、画布/面板解绑与查看源片段；
+   - **FAQ 编辑器**：接入选择器但**仅开放「插入为可编辑内容（副本）」**，`FAQ_ANSWER_RESTRICTION` 保持禁止 `snippetRef` 进入 FAQ schema；对片段中 FAQ 不支持的块在预览与插入后给出明确提示并执行确定性安全降级；
+   - **Snippet 编辑器**：接入选择器（自动排除当前自身 `snippetId` 防自循环），支持双模式插入并补齐真实 `previewHost` 以展开预览/解绑嵌套 `snippetRef`。
+
+技术承接见 [功能与交互规格](snippet-dual-mode-insertion-spec.md) 与 [实施计划](../plans/snippet-dual-mode-insertion-plan.md)，批次 `P2-E22`（`P2-T096`～`P2-T098`，`P2-T096` 为 `Ready` 待用户调度开工）。

@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
@@ -195,7 +196,7 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, `SELECT id FROM publication_builds WHERE site_id=$1 ORDER BY id COLLATE "C"`, site)
+		rows, e := s.tx.Query(s.ctx, `SELECT id FROM publication_builds WHERE site_id=$1 ORDER BY build_no DESC, id COLLATE "C" DESC`, site)
 		if e != nil {
 			return nil, e
 		}
@@ -235,6 +236,9 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 	items := []map[string]any{}
 	for _, id := range ids[offset:end] {
 		b, e := s.buildDetail(id)
+		if errors.Is(e, pgx.ErrNoRows) {
+			continue
+		}
 		if e != nil {
 			return nil, e
 		}
@@ -334,4 +338,24 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 		}
 	}
 	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "currentSnapshotNo": curSnapNo, "currentBuildNo": curBuildNo, "items": items, "nextCursor": cursor}}, nil
+}
+
+func (s *projectSession) deleteRollback(site, rollback string) (*projectResponse, error) {
+	if _, reject, err := s.activationScope(site, true); reject != nil || err != nil {
+		return reject, err
+	}
+	if !idPattern.MatchString(rollback) {
+		return invalid("/rollbackId"), nil
+	}
+	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.publication_delete_confirmed', 'true', true)`); err != nil {
+		return nil, err
+	}
+	tag, err := s.tx.Exec(s.ctx, `DELETE FROM publication_rollbacks WHERE site_id=$1 AND id=$2`, site, rollback)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return problem("NOT_FOUND"), nil
+	}
+	return &projectResponse{status: http.StatusNoContent}, nil
 }

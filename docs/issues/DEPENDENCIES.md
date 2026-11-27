@@ -306,7 +306,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-27 P2-E21 管理端工作区空间优化与布局治理
 
-`P2-T091`～`P2-T095` 于 2026-11-27 立项登记于分支 `codex/admin-workspace-layout`（零后端 / 零契约 / 零数据库迁移变更）。首项 [`P2-T091`](phase-2/P2-T091.md) 为 `Ready` 待用户调度认领（[交接](handoffs/P2-T091-next-session.md)），`P2-T092`～`P2-T095` 为 `Planned`。[Spec](../design/admin-workspace-layout-spec.md) · [实施计划](../plans/admin-workspace-layout-plan.md)
+`P2-T091`～`P2-T095` 于 2026-11-27 立项登记于分支 `codex/admin-workspace-layout`（零后端 / 零契约 / 零数据库迁移变更），五项均已完成（Done / `self_review_passed`，联合验收证据 [P2-T095](evidence/P2-T095.md)）。[Spec](../design/admin-workspace-layout-spec.md) · [实施计划](../plans/admin-workspace-layout-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
@@ -315,3 +315,13 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T093](phase-2/P2-T093.md) | P2-T091 |
 | [P2-T094](phase-2/P2-T094.md) | P2-T092, P2-T093 |
 | [P2-T095](phase-2/P2-T095.md) | P2-T094 |
+
+## 2026-11-27 P2-E22 复用内容（Snippet）双模式插入与解除关联
+
+`P2-T096`～`P2-T098` 于 2026-11-27 立项登记（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更）。首项 [`P2-T096`](phase-2/P2-T096.md) 为 `Ready` 待用户调度认领（[交接](handoffs/P2-T096-next-session.md)），`P2-T097`～`P2-T098` 为 `Planned`。[Spec](../design/snippet-dual-mode-insertion-spec.md) · [实施计划](../plans/snippet-dual-mode-insertion-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T096](phase-2/P2-T096.md) | P2-T010（Done）, P2-T034（Done）, P2-T094（Done） |
+| [P2-T097](phase-2/P2-T097.md) | P2-T096 |
+| [P2-T098](phase-2/P2-T098.md) | P2-T097 |

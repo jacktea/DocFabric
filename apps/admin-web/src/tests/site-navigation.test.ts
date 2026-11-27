@@ -10,6 +10,7 @@ import {
   draftIssues,
   findNode,
   flattenNodes,
+  importSpaceTreeToNavigation,
   indexResolved,
   insertNode,
   conflictsByNode,
@@ -21,6 +22,7 @@ import {
   paletteDocuments,
   removeNode,
   resolveSubtreeScopeLabel,
+  setNodeLocaleLabel,
   slugify,
   treeDepth,
   updateNode,
@@ -370,4 +372,138 @@ test("P2-T069: resolveSubtreeScopeLabel prefers readable space and subtree names
     resolveSubtreeScopeLabel("s_missing", "n_missing", resolution, {}, []),
     null,
   );
+});
+
+test("importSpaceTreeToNavigation preserves space hierarchy, prunes empty folders, flattens >4 depth and dedups on append", () => {
+  let seq = 0;
+  const nextId = () => `imp-${++seq}`;
+  const spaceNodes = [
+    {
+      nodeId: "f_empty",
+      kind: "folder" as const,
+      parentNodeId: null,
+      position: 1,
+      name: "空目录",
+      slug: "empty",
+    },
+    {
+      nodeId: "d_preface",
+      kind: "document" as const,
+      parentNodeId: null,
+      position: 2,
+      displayTitle: "序言",
+      slug: "xu-yan",
+      documentId: "d_preface",
+    },
+    {
+      nodeId: "f_arch",
+      kind: "folder" as const,
+      parentNodeId: null,
+      position: 3,
+      name: "核心章节",
+      slug: "arch",
+    },
+    {
+      nodeId: "d_part1",
+      kind: "document" as const,
+      parentNodeId: "f_arch",
+      position: 1,
+      displayTitle: "第一部分",
+      slug: "part-1",
+      documentId: "d_part1",
+    },
+    {
+      nodeId: "d_ch1",
+      kind: "document" as const,
+      parentNodeId: "d_part1",
+      position: 1,
+      displayTitle: "1 什么是设计",
+      slug: "ch-1",
+      documentId: "d_ch1",
+    },
+    {
+      nodeId: "d_ch1_deep",
+      kind: "document" as const,
+      parentNodeId: "d_ch1",
+      position: 1,
+      displayTitle: "1.1 小节",
+      slug: "ch-1-1",
+      documentId: "d_ch1_deep",
+    },
+    {
+      nodeId: "d_ch1_too_deep",
+      kind: "document" as const,
+      parentNodeId: "d_ch1_deep",
+      position: 1,
+      displayTitle: "1.1.1 深层节点",
+      slug: "ch-1-1-1",
+      documentId: "d_ch1_too_deep",
+    },
+  ];
+
+  const manual = importSpaceTreeToNavigation({
+    spaceId: "s_clean",
+    spaceNodes,
+    existingNodes: [],
+    resolved: [],
+    mode: "manual",
+    merge: "replace",
+    nextId,
+  });
+  assert.equal(manual.addedCount, 6);
+  assert.equal(manual.flattenedCount, 1);
+  assert.equal(treeDepth(manual.nodes), MAX_NAVIGATION_DEPTH);
+  assert.deepEqual(draftIssues(manual.nodes), []);
+  // Empty folder is pruned; d_preface comes first, f_arch second.
+  assert.equal(manual.nodes.length, 2);
+  assert.equal(manual.nodes[0]?.documentId, "d_preface");
+  assert.equal(manual.nodes[1]?.kind, "group");
+  assert.equal(manual.nodes[1]?.label, "核心章节");
+
+  // Append mode skips already-imported docs and imports new ones without conflict.
+  const appended = importSpaceTreeToNavigation({
+    spaceId: "s_clean",
+    spaceNodes: [
+      ...spaceNodes,
+      {
+        nodeId: "d_epilogue",
+        kind: "document" as const,
+        parentNodeId: null,
+        position: 4,
+        displayTitle: "结语",
+        slug: "epilogue",
+        documentId: "d_epilogue",
+      },
+    ],
+    existingNodes: manual.nodes,
+    resolved: [],
+    mode: "manual",
+    merge: "append",
+    nextId,
+  });
+  assert.equal(appended.addedCount, 1);
+  assert.equal(appended.skippedDuplicates, 5);
+  assert.ok(appended.nodes.some((n) => n.documentId === "d_epilogue"));
+
+  // Subtree mode imports root items as dynamic subtree nodes.
+  const sub = importSpaceTreeToNavigation({
+    spaceId: "s_clean",
+    spaceNodes,
+    existingNodes: [],
+    resolved: [],
+    mode: "subtree",
+    merge: "replace",
+    nextId,
+  });
+  assert.equal(sub.addedCount, 2);
+  assert.ok(sub.nodes.every((n) => n.kind === "subtree"));
+  assert.deepEqual(draftIssues(sub.nodes), []);
+});
+
+test("setNodeLocaleLabel sets, updates and clears per-locale labels cleanly", () => {
+  const base = page("p1", "/guide", "doc-1");
+  const withEn = setNodeLocaleLabel(base, "en-US", "Guide");
+  assert.deepEqual(withEn.labels, { "en-US": "Guide" });
+  const cleared = setNodeLocaleLabel(withEn, "en-US", "   ");
+  assert.equal(cleared.labels, undefined);
 });

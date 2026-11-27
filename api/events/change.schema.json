@@ -93,6 +93,7 @@
         "site-navigation-replace",
         "site-theme-replace",
         "publication-snapshot-create",
+        "publication-snapshot-delete",
         "publication-build-create",
         "site-preview-create",
         "site-audience-confirm",

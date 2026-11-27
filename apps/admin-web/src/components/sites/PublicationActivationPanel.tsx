@@ -16,11 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@docfabric/ui";
-import {
-  CopyableId,
-  OverlayFocusRestorer,
-  StatusBadge,
-} from "../patterns/index.ts";
+import { OverlayFocusRestorer, StatusBadge } from "../patterns/index.ts";
 import { activationChanges, ACTIVATION_WARNINGS } from "./siteActivation.ts";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import {
@@ -70,18 +66,14 @@ function snapshotCard({
               ? ` · 构建于 ${new Date(candidate.createdAt).toLocaleString("zh-CN")}`
               : ""}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <CopyableId
-              value={snapshot.publicationId}
-              label={`${label}快照 ID`}
-              prefix={formatSnapshotPrefix(snapshot.snapshotNo)}
-            />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-foreground">
+            <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+              {formatSnapshotPrefix(snapshot.snapshotNo)}
+            </span>
             {candidate ? (
-              <CopyableId
-                value={candidate.buildId}
-                label={`${label}构建 ID`}
-                prefix={formatBuildPrefix(candidate.buildNo)}
-              />
+              <span className="rounded border border-border/70 bg-muted px-1.5 py-0.5">
+                {formatBuildPrefix(candidate.buildNo)}
+              </span>
             ) : (
               <span className="text-[10px] text-muted-foreground">
                 无精确构建
@@ -148,6 +140,7 @@ export function PublicationActivationPanel({
   build,
   client,
   disabled,
+  isActiveBuild = false,
   liveSite,
   onOpenEntrypoints,
   onActivated,
@@ -156,6 +149,7 @@ export function PublicationActivationPanel({
   build: PublicationBuild;
   client: SiteService;
   disabled: boolean;
+  isActiveBuild?: boolean;
   /** Current Site read model for the activation success open-live action. */
   liveSite?: Site;
   onOpenEntrypoints?: () => void;
@@ -253,16 +247,22 @@ export function PublicationActivationPanel({
             Publication。
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={loading || busy}
-          onClick={() => void load()}
-        >
-          <ConsoleIcon name="compare_arrows" size={14} />
-          {loading ? "正在比较…" : "比较当前与候选"}
-        </Button>
+        {isActiveBuild ? (
+          <StatusBadge tone="success" dot>
+            当前线上正在使用此构建
+          </StatusBadge>
+        ) : (
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            disabled={loading || busy}
+            onClick={() => void load()}
+          >
+            <ConsoleIcon name="compare_arrows" size={14} />
+            {loading ? "正在比较…" : "比较当前与候选"}
+          </Button>
+        )}
       </div>
       {error ? (
         <div
@@ -388,32 +388,24 @@ export function PublicationActivationPanel({
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
                   <span>当前：</span>
                   {comparison.current ? (
-                    <CopyableId
-                      value={comparison.current.publicationId}
-                      label="当前线上快照 ID"
-                      prefix={formatSnapshotPrefix(
-                        comparison.current.snapshotNo,
-                      )}
-                    />
+                    <span className="font-medium text-foreground">
+                      {formatSnapshotPrefix(comparison.current.snapshotNo)}
+                    </span>
                   ) : (
                     <span>无</span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
                   <span>目标：</span>
-                  <CopyableId
-                    value={comparison.target.publicationId}
-                    label="目标快照 ID"
-                    prefix={formatSnapshotPrefix(comparison.target.snapshotNo)}
-                  />
+                  <span>
+                    {formatSnapshotPrefix(comparison.target.snapshotNo)}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
                   <span>精确构建：</span>
-                  <CopyableId
-                    value={comparison.targetBuild.buildId}
-                    label="目标构建 ID"
-                    prefix={formatBuildPrefix(comparison.targetBuild.buildNo)}
-                  />
+                  <span className="font-medium text-foreground">
+                    {formatBuildPrefix(comparison.targetBuild.buildNo)}
+                  </span>
                 </div>
               </div>
               {comparison.targetBuild.warnings.length ? (

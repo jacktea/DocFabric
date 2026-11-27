@@ -29,6 +29,7 @@ export interface EditorSnapshot {
   documentEtag: string;
   draft: Tagged<WorkingCopy>;
   editorial: Tagged<Editorial>;
+  approvedRevisionSnapshot?: Revision | null;
   governance: Tagged<DocumentGovernance>;
   actions: string[];
   frozen: boolean;
@@ -269,12 +270,21 @@ export class HttpEditorService implements EditorService {
       this.request<WorkingCopy>(this.path(id, locale, "draft"), {}, true),
       this.request<Editorial>(this.path(id, locale, "editorial"), {}, true),
     ]);
+    const approvedRevisionSnapshot =
+      editorial.value.approvedRevision !== null
+        ? await this.getRevision(
+            id,
+            locale,
+            editorial.value.approvedRevision,
+          ).catch(() => null)
+        : null;
 
     return {
       document,
       documentEtag,
       draft,
       editorial,
+      approvedRevisionSnapshot,
       governance,
       actions: permissions.value.actions,
       spaceName,

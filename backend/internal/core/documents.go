@@ -185,8 +185,10 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 	}
 
 	variants := []coreapi.VariantSummary{}
-	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience
+	vrows, err := s.tx.Query(s.ctx, `SELECT v.locale,v.editorial_state,v.approved_revision,v.review_revision,w.title,w.audience,
+ CASE WHEN v.approved_revision IS NULL THEN TRUE ELSE (w.title IS DISTINCT FROM dr.title OR w.audience IS DISTINCT FROM dr.audience OR w.body IS DISTINCT FROM dr.body) END
  FROM document_variants v JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
  WHERE v.document_id=$1 AND v.deleted_at IS NULL ORDER BY v.locale`, r.id)
 	if err != nil {
 		return coreapi.Document{}, err
@@ -195,11 +197,13 @@ func (s *projectSession) documentRepresentationWithPlacements(r documentRow, org
 		var v coreapi.VariantSummary
 		var approved, review *int
 		var audience coreapi.Audience
-		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience); err != nil {
+		var hasUnapproved bool
+		if err = vrows.Scan(&v.Locale, &v.EditorialState, &approved, &review, &v.Title, &audience, &hasUnapproved); err != nil {
 			vrows.Close()
 			return coreapi.Document{}, err
 		}
 		v.Audience = &audience
+		v.HasUnapprovedChanges = &hasUnapproved
 		v.ApprovedRevision = nullable.NewNullNullable[coreapi.NullableRevisionNumber]()
 		if approved != nil {
 			v.ApprovedRevision = nullable.NewNullableWithValue(coreapi.NullableRevisionNumber(*approved))
