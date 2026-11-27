@@ -163,6 +163,16 @@ export const LayoutPreferenceProvider: React.FC<{
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const resetZenOnRouteChange = () => {
+      setZenMode(false);
+    };
+    window.addEventListener("hashchange", resetZenOnRouteChange);
+    return () =>
+      window.removeEventListener("hashchange", resetZenOnRouteChange);
+  }, []);
+
   const value = useMemo<LayoutPreferenceContextValue>(
     () => ({
       ...persisted,

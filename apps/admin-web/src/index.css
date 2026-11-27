@@ -245,7 +245,7 @@ body {
 }
 
 .editor-actionbar {
-  @apply flex shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1.5;
+  @apply flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1.5;
   background: var(--console-canvas);
   border-color: var(--console-line);
 }
@@ -316,6 +316,18 @@ body {
   padding-inline: 64px 32px;
 }
 
+.editor-workspace .editor-canvas .editor-page[data-width="standard"] {
+  max-width: 924px;
+}
+
+.editor-workspace .editor-canvas .editor-page[data-width="wide"] {
+  max-width: 1184px;
+}
+
+.editor-workspace .editor-canvas .editor-page[data-width="full"] {
+  max-width: none;
+}
+
 /* Bridge the console's dark canvas to the shared KDoc content tokens. */
 [data-console-appearance="dark"] .document-editor .editor-page .kdoc-body {
   --preview-text: var(--foreground);
@@ -339,7 +351,7 @@ body {
 }
 
 @media (min-width: 1024px) {
-  .document-editor .editor-workspace .editor-page {
+  .editor-workspace .editor-canvas .editor-page {
     padding-inline-end: 40px;
   }
 }

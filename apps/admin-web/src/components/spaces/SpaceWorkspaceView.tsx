@@ -283,7 +283,21 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   const setSpaceTreeWidth = layoutPrefs
     ? layoutPrefs.setSpaceTreeWidth
     : setFallbackTreeWidth;
+  const zenMode = layoutPrefs?.zenMode ?? false;
+  const setZenMode = layoutPrefs?.setZenMode;
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+
+  useEffect(() => {
+    if (zenMode) {
+      setMobileTreeOpen(false);
+    }
+  }, [zenMode]);
+
+  useEffect(() => {
+    if (activeTab !== "workspace" || !selectedDocumentId) {
+      setZenMode?.(false);
+    }
+  }, [activeTab, selectedDocumentId, setZenMode]);
   const [treeConflict, setTreeConflict] = useState<TreeConflictBanner | null>(
     null,
   );
@@ -679,25 +693,27 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   if (spaceAccessMasked && selectedDocumentId) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
-        <div className="border-b border-border bg-muted/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ConsoleIcon name="lock" size={14} className="text-primary" />
-            <span>
-              当前账号仅持有这篇文档的直接访问权限，无法加载所属空间的其余目录树。
-            </span>
+        {!zenMode && (
+          <div className="border-b border-border bg-muted/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ConsoleIcon name="lock" size={14} className="text-primary" />
+              <span>
+                当前账号仅持有这篇文档的直接访问权限，无法加载所属空间的其余目录树。
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                requestWithDirtyGuard("返回知识空间列表", onBackToList)
+              }
+            >
+              <ConsoleIcon name="arrow_back" size={13} />
+              返回空间列表
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() =>
-              requestWithDirtyGuard("返回知识空间列表", onBackToList)
-            }
-          >
-            <ConsoleIcon name="arrow_back" size={13} />
-            返回空间列表
-          </Button>
-        </div>
+        )}
         <div className="min-h-0 flex-1 flex flex-col overflow-hidden">
           <DocumentEditor
             documentId={selectedDocumentId}
@@ -1012,145 +1028,146 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
   return (
     <div className="console-page console-management flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      {/* 空间顶部页头：workspace 态折叠为 44px 单行紧凑栏，其余 4 个 Tab 保留完整 DetailHeader + DetailTabs */}
-      {activeTab === "workspace" ? (
-        <header
-          data-testid="space-compact-header"
-          className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 lg:px-4"
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="返回知识空间"
-              title="返回知识空间"
-              onClick={handleBackToListWithGuard}
-              data-testid="workspace-back-btn"
-              className="shrink-0 text-muted-foreground hover:text-foreground"
-            >
-              <ConsoleIcon name="arrow_back" size={15} />
-            </Button>
-            <div
-              aria-hidden="true"
-              className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-md border",
-                isArchived
-                  ? "border-border bg-secondary text-muted-foreground"
-                  : "border-primary/25 bg-accent text-primary",
-              )}
-            >
-              <ConsoleIcon name={spaceIcon} size={14} />
-            </div>
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              title={space.name}
-              className="min-w-0 truncate text-sm font-semibold text-foreground outline-none"
-            >
-              {space.name}
-            </h1>
-            {isArchived ? (
-              <StatusBadge tone="neutral" className="shrink-0">
-                已归档
-              </StatusBadge>
-            ) : (
-              <StatusBadge tone="success" className="shrink-0">
-                活跃
-              </StatusBadge>
-            )}
-          </div>
-
-          <nav
-            aria-label="知识空间工作区切换"
-            data-testid="space-compact-tabs"
-            className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:shrink-0"
+      {/* 空间顶部页头：workspace 态折叠为 44px 单行紧凑栏，其余 4 个 Tab 保留完整 DetailHeader + DetailTabs；专注模式下全链路隐藏 */}
+      {!zenMode &&
+        (activeTab === "workspace" ? (
+          <header
+            data-testid="space-compact-header"
+            className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 lg:px-4"
           >
-            {workspaceTabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <Button
-                  key={tab.id}
-                  type="button"
-                  variant={active ? "secondary" : "ghost"}
-                  size="xs"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => handleTabChangeWithGuard(tab.id)}
-                  data-testid={`space-tab-${tab.id}`}
-                  className={cn(
-                    "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
-                    active
-                      ? "bg-surface font-semibold text-primary shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <StatusBadge
-                      tone={active ? "accent" : "neutral"}
-                      className="px-1 py-0 font-mono text-[10px] leading-4"
-                    >
-                      {tab.count}
-                    </StatusBadge>
-                  )}
-                </Button>
-              );
-            })}
-          </nav>
-        </header>
-      ) : (
-        <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
-          <DetailHeader
-            projectName={currentProject.name}
-            parentLabel="知识空间"
-            currentLabel={space.name}
-            onBack={handleBackToListWithGuard}
-            backLabel="返回知识空间"
-            icon={spaceIcon}
-            archived={isArchived}
-            title={space.name}
-            headingRef={headingRef}
-            badges={
-              <>
-                {isArchived ? (
-                  <StatusBadge tone="neutral">已归档</StatusBadge>
-                ) : (
-                  <StatusBadge tone="success">活跃</StatusBadge>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="返回知识空间"
+                title="返回知识空间"
+                onClick={handleBackToListWithGuard}
+                data-testid="workspace-back-btn"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <ConsoleIcon name="arrow_back" size={15} />
+              </Button>
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-md border",
+                  isArchived
+                    ? "border-border bg-secondary text-muted-foreground"
+                    : "border-primary/25 bg-accent text-primary",
                 )}
-                <CopyableId value={space.id} label="空间 ID" />
-              </>
-            }
-            description={space.description || undefined}
-            meta={
-              <>
-                <span>{stats.totalDocs} 篇文档</span>
-                <span aria-hidden="true">·</span>
-                <span>{stats.folderCount} 个文件夹</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  默认语言：
-                  {space.defaultLocale ??
-                    (space.defaultLocale === null ? "跟随项目" : "—")}
-                </span>
-              </>
-            }
-          />
+              >
+                <ConsoleIcon name={spaceIcon} size={14} />
+              </div>
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                title={space.name}
+                className="min-w-0 truncate text-sm font-semibold text-foreground outline-none"
+              >
+                {space.name}
+              </h1>
+              {isArchived ? (
+                <StatusBadge tone="neutral" className="shrink-0">
+                  已归档
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="success" className="shrink-0">
+                  活跃
+                </StatusBadge>
+              )}
+            </div>
 
-          <DetailTabs
-            ariaLabel="知识空间工作区切换"
-            activeTab={activeTab}
-            onChange={handleTabChangeWithGuard}
-            tabs={workspaceTabs}
-          />
-        </div>
-      )}
+            <nav
+              aria-label="知识空间工作区切换"
+              data-testid="space-compact-tabs"
+              className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:shrink-0"
+            >
+              {workspaceTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <Button
+                    key={tab.id}
+                    type="button"
+                    variant={active ? "secondary" : "ghost"}
+                    size="xs"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => handleTabChangeWithGuard(tab.id)}
+                    data-testid={`space-tab-${tab.id}`}
+                    className={cn(
+                      "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
+                      active
+                        ? "bg-surface font-semibold text-primary shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <StatusBadge
+                        tone={active ? "accent" : "neutral"}
+                        className="px-1 py-0 font-mono text-[10px] leading-4"
+                      >
+                        {tab.count}
+                      </StatusBadge>
+                    )}
+                  </Button>
+                );
+              })}
+            </nav>
+          </header>
+        ) : (
+          <div className="shrink-0 border-b border-border bg-surface px-4 py-3 lg:px-6 space-y-3">
+            <DetailHeader
+              projectName={currentProject.name}
+              parentLabel="知识空间"
+              currentLabel={space.name}
+              onBack={handleBackToListWithGuard}
+              backLabel="返回知识空间"
+              icon={spaceIcon}
+              archived={isArchived}
+              title={space.name}
+              headingRef={headingRef}
+              badges={
+                <>
+                  {isArchived ? (
+                    <StatusBadge tone="neutral">已归档</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="success">活跃</StatusBadge>
+                  )}
+                  <CopyableId value={space.id} label="空间 ID" />
+                </>
+              }
+              description={space.description || undefined}
+              meta={
+                <>
+                  <span>{stats.totalDocs} 篇文档</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{stats.folderCount} 个文件夹</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    默认语言：
+                    {space.defaultLocale ??
+                      (space.defaultLocale === null ? "跟随项目" : "—")}
+                  </span>
+                </>
+              }
+            />
+
+            <DetailTabs
+              ariaLabel="知识空间工作区切换"
+              activeTab={activeTab}
+              onChange={handleTabChangeWithGuard}
+              tabs={workspaceTabs}
+            />
+          </div>
+        ))}
 
       {/* 主内容区 */}
       {activeTab === "workspace" ? (
         <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* >=1024px 桌面端可折叠且可调宽左树 */}
-          {!treeCollapsed && (
+          {!zenMode && !treeCollapsed && (
             <div className="hidden lg:flex h-full min-h-0 shrink-0">
               {renderTreePanel({ resizable: true })}
             </div>

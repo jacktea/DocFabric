@@ -8,6 +8,13 @@ import {
   EditorPropertiesToggle,
   useEditorProperties,
 } from "./EditorProperties.tsx";
+import { EditorWidthToggle } from "./EditorWidthToggle.tsx";
+import { EditorZenControls } from "./EditorZenControls.tsx";
+import {
+  getEditorPageWidthClass,
+  useLayoutPreferencesOptional,
+  type EditorWidthMode,
+} from "../layout/layoutPreferences.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import {
   Alert,
@@ -861,7 +868,18 @@ function EditorWorkspace({
       setAssetPickerMode("replace-attachment");
     },
   };
-  const [focus, setFocus] = useState(false);
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [fallbackFocus, setFallbackFocus] = useState(false);
+  const [fallbackWidthMode, setFallbackWidthMode] =
+    useState<EditorWidthMode>("standard");
+  const focus = layoutPrefs ? layoutPrefs.zenMode : fallbackFocus;
+  const setFocus = layoutPrefs ? layoutPrefs.setZenMode : setFallbackFocus;
+  const editorWidthMode = layoutPrefs
+    ? layoutPrefs.editorWidthMode
+    : fallbackWidthMode;
+  const setEditorWidthMode = layoutPrefs
+    ? layoutPrefs.setEditorWidthMode
+    : setFallbackWidthMode;
   const workspaceRef = useRef<HTMLDivElement>(null);
   const properties = useEditorProperties(!focus, false, workspaceRef);
   const [modal, setModal] = useState<
@@ -2524,10 +2542,21 @@ function EditorWorkspace({
       />
     );
   }
+  const hasOpenZenOverlay =
+    modal !== null ||
+    assetPickerMode !== null ||
+    referencePicker !== null ||
+    deleteVariantTarget !== null ||
+    purgeDeletedVariantTarget !== null ||
+    discardConfirmOpen ||
+    replaceServerConfirmOpen ||
+    pendingLeaveHash !== null;
+
   return (
     <div
       ref={workspaceRef}
       className="editor-workspace console-palette flex min-h-0 flex-1 flex-col"
+      data-zen-mode={focus ? "true" : undefined}
     >
       {reviewIntentNotice && (
         <div
@@ -2539,7 +2568,7 @@ function EditorWorkspace({
         </div>
       )}
       <div className="editor-actionbar">
-        {leftToolbarSlot && (
+        {!focus && leftToolbarSlot && (
           <>
             {leftToolbarSlot}
             <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
@@ -2569,125 +2598,171 @@ function EditorWorkspace({
             </Button>
           </>
         )}
-        <Button
-          variant={focus ? "secondary" : "ghost"}
-          size="xs"
-          aria-pressed={focus}
-          onClick={() => setFocus(!focus)}
-        >
-          专注
-        </Button>
+        <EditorWidthToggle
+          mode={editorWidthMode}
+          onModeChange={setEditorWidthMode}
+        />
+        <EditorZenControls
+          zenMode={focus}
+          onZenModeChange={setFocus}
+          previewMode={previewMode}
+          hasOpenOverlay={hasOpenZenOverlay}
+        />
         <span className="flex-1" />
-        {!previewMode && (
+        {focus ? (
           <>
+            {!previewMode && (
+              <span
+                data-testid="zen-save-status"
+                className="editor-toolbar-status"
+              >
+                {s.busy
+                  ? "处理中…"
+                  : s.savingDraft
+                    ? "正在保存…"
+                    : s.blocked
+                      ? "保存已暂停"
+                      : s.dirty
+                        ? "有未保存修改"
+                        : "✓ 已保存"}
+              </span>
+            )}
+            {!previewMode && (
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={disabled || s.blocked || s.offline || !s.dirty}
+                onClick={() =>
+                  void run(async () => {
+                    await s.save();
+                    if (!s.dirty) onDocumentMutated?.();
+                  })
+                }
+              >
+                保存草稿
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            {!previewMode && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled || s.blocked || s.offline || !s.dirty}
+                  onClick={() =>
+                    void run(async () => {
+                      await s.save();
+                      if (!s.dirty) onDocumentMutated?.();
+                    })
+                  }
+                >
+                  保存草稿
+                </Button>
+                <Button
+                  variant="default"
+                  size="xs"
+                  disabled={disabled || !s.canSubmit || s.blocked || s.offline}
+                  onClick={() => setModal("submit")}
+                >
+                  提交审核
+                </Button>
+              </>
+            )}
+            {s.isInReview && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  setSelectedReviewRev(s.reviewRevision ?? undefined);
+                  setSelectedReviewView("diff");
+                  setViewMode("review");
+                }}
+              >
+                审阅修订
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="xs"
-              disabled={disabled || s.blocked || s.offline || !s.dirty}
-              onClick={() =>
-                void run(async () => {
-                  await s.save();
-                  if (!s.dirty) onDocumentMutated?.();
-                })
-              }
+              onClick={() => void historyOpen()}
             >
-              保存草稿
+              修订历史
             </Button>
-            <Button
-              variant="default"
-              size="xs"
-              disabled={disabled || !s.canSubmit || s.blocked || s.offline}
-              onClick={() => setModal("submit")}
-            >
-              提交审核
-            </Button>
+            {!previewMode && (
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={disabled || s.blocked || s.offline}
+                onClick={() => setModal("archive")}
+              >
+                归档
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  ref={moreMenuTriggerRef}
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label="更多文档操作"
+                  data-testid="editor-more-menu"
+                >
+                  <ConsoleIcon name="more_horiz" size={14} />
+                  更多
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  disabled={s.offline}
+                  onSelect={() => setModal("duplicate")}
+                >
+                  <ConsoleIcon name="content_copy" size={14} />
+                  复制文档
+                </DropdownMenuItem>
+                {onOpenMoveModal && s.writable && (
+                  <DropdownMenuItem onSelect={onOpenMoveModal}>
+                    <ConsoleIcon name="drive_file_move" size={14} />
+                    移动位置
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => {
+                    const hash = buildSpaceDocHash({
+                      projectId: s.snapshot.document.projectId,
+                      spaceId: s.snapshot.document.spaceId,
+                      documentId: s.snapshot.document.documentId,
+                      locale: d.locale,
+                      demo: s.service.demo ? "editor" : false,
+                    });
+                    const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+                    void navigator.clipboard
+                      ?.writeText(url)
+                      .catch(() => undefined);
+                    setNotice("已复制文档链接");
+                  }}
+                >
+                  <ConsoleIcon name="link" size={14} />
+                  复制文档链接
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={!s.writable || s.offline || previewMode}
+                  data-testid="editor-delete-document-item"
+                  onSelect={() => setModal("delete_document")}
+                >
+                  <ConsoleIcon name="delete" size={14} />
+                  删除文档
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <EditorPropertiesToggle panel={properties} />
           </>
         )}
-        {s.isInReview && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              setSelectedReviewRev(s.reviewRevision ?? undefined);
-              setSelectedReviewView("diff");
-              setViewMode("review");
-            }}
-          >
-            审阅修订
-          </Button>
-        )}
-        <Button variant="ghost" size="xs" onClick={() => void historyOpen()}>
-          修订历史
-        </Button>
-        {!previewMode && (
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={disabled || s.blocked || s.offline}
-            onClick={() => setModal("archive")}
-          >
-            归档
-          </Button>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              ref={moreMenuTriggerRef}
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-label="更多文档操作"
-              data-testid="editor-more-menu"
-            >
-              <ConsoleIcon name="more_horiz" size={14} />
-              更多
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem
-              disabled={s.offline}
-              onSelect={() => setModal("duplicate")}
-            >
-              <ConsoleIcon name="content_copy" size={14} />
-              复制文档
-            </DropdownMenuItem>
-            {onOpenMoveModal && s.writable && (
-              <DropdownMenuItem onSelect={onOpenMoveModal}>
-                <ConsoleIcon name="drive_file_move" size={14} />
-                移动位置
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => {
-                const hash = buildSpaceDocHash({
-                  projectId: s.snapshot.document.projectId,
-                  spaceId: s.snapshot.document.spaceId,
-                  documentId: s.snapshot.document.documentId,
-                  locale: d.locale,
-                  demo: s.service.demo ? "editor" : false,
-                });
-                const url = `${window.location.origin}${window.location.pathname}#${hash}`;
-                void navigator.clipboard?.writeText(url).catch(() => undefined);
-                setNotice("已复制文档链接");
-              }}
-            >
-              <ConsoleIcon name="link" size={14} />
-              复制文档链接
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={!s.writable || s.offline || previewMode}
-              data-testid="editor-delete-document-item"
-              onSelect={() => setModal("delete_document")}
-            >
-              <ConsoleIcon name="delete" size={14} />
-              删除文档
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {!focus && <EditorPropertiesToggle panel={properties} />}
       </div>
       {previewMode && (
         <div
@@ -3044,7 +3119,10 @@ function EditorWorkspace({
           className="editor-canvas flex-1 min-w-0 overflow-y-auto"
           aria-label="文档编辑区域"
         >
-          <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
+          <div
+            data-width={editorWidthMode}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} px-10 py-9`}
+          >
             <header className="mb-5 border-b border-border pb-4">
               {/* 文档顶部单行紧凑元信息栏：语种下拉 + 状态与基线 + AI 入口 */}
               <div

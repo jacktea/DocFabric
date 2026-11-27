@@ -305,6 +305,20 @@
       "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
+      "path": "apps/admin-web/src/components/editor/EditorWidthToggle.tsx",
+      "issue": "P2-T094",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T094.md",
+      "p2_t094_note": "Shared editor column width switcher (standard/wide/full) built on @docfabric/ui DropdownMenu/Button/ConsoleIcon and LayoutPreferenceProvider."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/EditorZenControls.tsx",
+      "issue": "P2-T094",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T094.md",
+      "p2_t094_note": "Shared Zen Mode toggle & keyboard lifecycle (Cmd/Ctrl+Shift+F, overlay-safe Esc exit, unmount auto-reset) built on @docfabric/ui Button/ConsoleIcon."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/revisionFullText.ts",
       "issue": "P2-T065",
       "status": "Done",

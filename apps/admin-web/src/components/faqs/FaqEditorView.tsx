@@ -3,6 +3,13 @@ import {
   EditorPropertiesToggle,
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
+import { EditorWidthToggle } from "../editor/EditorWidthToggle.tsx";
+import { EditorZenControls } from "../editor/EditorZenControls.tsx";
+import {
+  getEditorPageWidthClass,
+  useLayoutPreferencesOptional,
+  type EditorWidthMode,
+} from "../layout/layoutPreferences.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import {
   hasRetiredAssetIssue,
@@ -368,7 +375,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   >("saved");
   const [busy, setBusy] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
-  const properties = useEditorProperties();
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [fallbackZen, setFallbackZen] = useState(false);
+  const [fallbackWidthMode, setFallbackWidthMode] =
+    useState<EditorWidthMode>("standard");
+  const zenMode = layoutPrefs ? layoutPrefs.zenMode : fallbackZen;
+  const setZenMode = layoutPrefs ? layoutPrefs.setZenMode : setFallbackZen;
+  const editorWidthMode = layoutPrefs
+    ? layoutPrefs.editorWidthMode
+    : fallbackWidthMode;
+  const setEditorWidthMode = layoutPrefs
+    ? layoutPrefs.setEditorWidthMode
+    : setFallbackWidthMode;
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const properties = useEditorProperties(!zenMode, false, workspaceRef);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -938,27 +958,91 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     );
 
   const parsedAnswer = parseFaqAnswer(draft.answer);
+  const hasOpenZenOverlay =
+    historyOpen ||
+    categoryManagerOpen ||
+    archiveOpen ||
+    submitOpen ||
+    returnOpen ||
+    addLocaleOpen ||
+    assetPickerRequest !== null ||
+    compareOpen ||
+    conflictOpen ||
+    deleteFaqOpen ||
+    deleteVariantLocale !== null ||
+    purgeVariantLocale !== null ||
+    pendingNavConfirm !== null ||
+    discardConfirmMode !== null ||
+    overwriteConfirmOpen;
 
   return (
-    <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
+    <div
+      ref={workspaceRef}
+      className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
+      data-zen-mode={zenMode ? "true" : undefined}
+    >
       {/* Editor Action Bar */}
       <div className="editor-actionbar">
-        <Button
-          variant="ghost"
-          size="xs"
-          type="button"
-          onClick={() => {
-            if (dirty) {
-              setPendingNavConfirm({ type: "back" });
-              return;
-            }
-            onBack();
-          }}
-        >
-          <ConsoleIcon name="arrow_back" size={16} />
-          返回 FAQ 列表
-        </Button>
-        <span className="editor-toolbar-title">{draft.question}</span>
+        {!zenMode && (
+          <>
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              onClick={() => {
+                if (dirty) {
+                  setPendingNavConfirm({ type: "back" });
+                  return;
+                }
+                onBack();
+              }}
+            >
+              <ConsoleIcon name="arrow_back" size={16} />
+              返回 FAQ 列表
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
+        {!previewMode && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              aria-label="撤销"
+              title="撤销"
+              disabled={!writable || !kdocRef.current?.canUndo()}
+              onClick={() => kdocRef.current?.undo()}
+            >
+              <ConsoleIcon name="undo" size={14} className="size-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              aria-label="重做"
+              title="重做"
+              disabled={!writable || !kdocRef.current?.canRedo()}
+              onClick={() => kdocRef.current?.redo()}
+            >
+              <ConsoleIcon name="redo" size={14} className="size-3.5" />
+            </Button>
+          </>
+        )}
+        <EditorWidthToggle
+          mode={editorWidthMode}
+          onModeChange={setEditorWidthMode}
+        />
+        <EditorZenControls
+          zenMode={zenMode}
+          onZenModeChange={setZenMode}
+          previewMode={previewMode}
+          hasOpenOverlay={hasOpenZenOverlay}
+        />
+        {!zenMode && (
+          <span className="editor-toolbar-title">{draft.question}</span>
+        )}
+        <div className="flex-1" />
         <span data-testid="faq-save-status" className="editor-toolbar-status">
           {saveState === "saving" ? (
             <>自动保存中…</>
@@ -979,89 +1063,92 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             </>
           )}
         </span>
-        <FaqStateChip
-          state={editorial?.value.editorialState ?? "draft"}
-          revision={approvedRevision}
-          reviewRevision={reviewRevision}
-        />
-        <div className="flex-1" />
-        <Button
-          variant={previewMode ? "secondary" : "ghost"}
-          size="xs"
-          type="button"
-          aria-pressed={previewMode}
-          onClick={() => setPreviewMode(!previewMode)}
-        >
-          <ConsoleIcon name="visibility" size={15} />
-          预览
-        </Button>
-        <Button
-          variant="default"
-          size="xs"
-          type="button"
-          disabled={!writable}
-          onClick={() => setSubmitOpen(true)}
-          title="把已保存草稿冻结为不可变修订并提交审核"
-        >
-          <ConsoleIcon name="send" size={15} />
-          提交审核
-        </Button>
-        <Button
-          variant={historyOpen ? "secondary" : "ghost"}
-          size="xs"
-          type="button"
-          aria-expanded={historyOpen}
-          onClick={() => setHistoryOpen(!historyOpen)}
-        >
-          <ConsoleIcon name="history" size={15} />
-          修订历史
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          disabled={editorial?.value.editorialState === "archived"}
-          onClick={() => setArchiveOpen(true)}
-          title={
-            editorial?.value.editorialState === "archived"
-              ? "已归档：不可再编辑"
-              : "归档此语言变体（不可恢复）"
-          }
-          aria-label="归档此 FAQ 语言变体"
-        >
-          <ConsoleIcon name="archive" size={15} />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        {!zenMode && (
+          <>
+            <FaqStateChip
+              state={editorial?.value.editorialState ?? "draft"}
+              revision={approvedRevision}
+              reviewRevision={reviewRevision}
+            />
             <Button
-              ref={faqMoreTriggerRef}
+              variant={previewMode ? "secondary" : "ghost"}
+              size="xs"
               type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="更多操作"
-              data-testid="faq-editor-more-btn"
+              aria-pressed={previewMode}
+              onClick={() => setPreviewMode(!previewMode)}
             >
-              <ConsoleIcon name="more_horiz" size={15} />
+              <ConsoleIcon name="visibility" size={15} />
+              预览
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              disabled={
-                projectArchived ||
-                projectRole === "viewer" ||
-                projectRole === "reviewer" ||
-                busy
-              }
-              className="text-destructive focus:text-destructive"
-              data-testid="faq-editor-delete-menu-item"
-              onSelect={() => setDeleteFaqOpen(true)}
+            <Button
+              variant="default"
+              size="xs"
+              type="button"
+              disabled={!writable}
+              onClick={() => setSubmitOpen(true)}
+              title="把已保存草稿冻结为不可变修订并提交审核"
             >
-              <ConsoleIcon name="delete" size={14} />
-              删除 FAQ
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <EditorPropertiesToggle panel={properties} />
+              <ConsoleIcon name="send" size={15} />
+              提交审核
+            </Button>
+            <Button
+              variant={historyOpen ? "secondary" : "ghost"}
+              size="xs"
+              type="button"
+              aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen(!historyOpen)}
+            >
+              <ConsoleIcon name="history" size={15} />
+              修订历史
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              disabled={editorial?.value.editorialState === "archived"}
+              onClick={() => setArchiveOpen(true)}
+              title={
+                editorial?.value.editorialState === "archived"
+                  ? "已归档：不可再编辑"
+                  : "归档此语言变体（不可恢复）"
+              }
+              aria-label="归档此 FAQ 语言变体"
+            >
+              <ConsoleIcon name="archive" size={15} />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  ref={faqMoreTriggerRef}
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="更多操作"
+                  data-testid="faq-editor-more-btn"
+                >
+                  <ConsoleIcon name="more_horiz" size={15} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={
+                    projectArchived ||
+                    projectRole === "viewer" ||
+                    projectRole === "reviewer" ||
+                    busy
+                  }
+                  className="text-destructive focus:text-destructive"
+                  data-testid="faq-editor-delete-menu-item"
+                  onSelect={() => setDeleteFaqOpen(true)}
+                >
+                  <ConsoleIcon name="delete" size={14} />
+                  删除 FAQ
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <EditorPropertiesToggle panel={properties} />
+          </>
+        )}
       </div>
 
       {saveState === "conflict" && (
@@ -1130,7 +1217,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
         {/* Editor canvas */}
         <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
-          <div className="editor-page mx-auto max-w-3xl py-6">
+          <div
+            data-width={editorWidthMode}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-6`}
+          >
             {/* 问题：纯文本轻字段（冻结设计） */}
             <div className="mb-5">
               <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">

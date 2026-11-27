@@ -221,7 +221,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E21
 
-管理端工作区空间优化与布局治理（2026-11-27 退出后增补，立项于分支 `codex/admin-workspace-layout`，零后端 / 零 OpenAPI 契约 / 零数据库迁移变更）。[Spec](../../design/admin-workspace-layout-spec.md) · [实施计划](../../plans/admin-workspace-layout-plan.md) · [P2-T094 交接](../handoffs/P2-T094-next-session.md)。针对 1280px/1440px 桌面视口文档编辑空间挤压、空间页头吸顶死区与全站多栏拥挤问题，分两批落地主侧栏 Icon Rail 收起与工作区联动、空间 44px 紧凑顶栏与可调宽目录树、容器净宽自适应属性抽屉与 TOC 避让、真·专注模式与三档正文宽幅（对齐 Document/FAQ/Snippet）、以及素材库/站点导航/API 契约/主题预览/项目中心全站治理与多视口 Chromium/axe 联合验收。`P2-T091`～`P2-T093` 已 Done（[P2-T091 证据](../evidence/P2-T091.md)、[P2-T092 证据](../evidence/P2-T092.md)、[P2-T093 证据](../evidence/P2-T093.md)），当前下一可执行任务 `P2-T094` 为 `Ready` 待认领，`P2-T095` 为 `Planned`；不改变既有历史阶段 Gate。
+管理端工作区空间优化与布局治理（2026-11-27 退出后增补，立项于分支 `codex/admin-workspace-layout`，零后端 / 零 OpenAPI 契约 / 零数据库迁移变更）。[Spec](../../design/admin-workspace-layout-spec.md) · [实施计划](../../plans/admin-workspace-layout-plan.md) · [P2-T095 交接](../handoffs/P2-T095-next-session.md)。针对 1280px/1440px 桌面视口文档编辑空间挤压、空间页头吸顶死区与全站多栏拥挤问题，分两批落地主侧栏 Icon Rail 收起与工作区联动、空间 44px 紧凑顶栏与可调宽目录树、容器净宽自适应属性抽屉与 TOC 避让、真·专注模式与三档正文宽幅（对齐 Document/FAQ/Snippet）、以及素材库/站点导航/API 契约/主题预览/项目中心全站治理与多视口 Chromium/axe 联合验收。`P2-T091`～`P2-T094` 已 Done（[P2-T091 证据](../evidence/P2-T091.md)、[P2-T092 证据](../evidence/P2-T092.md)、[P2-T093 证据](../evidence/P2-T093.md)、[P2-T094 证据](../evidence/P2-T094.md)），当前下一可执行任务 `P2-T095` 为 `Ready` 待认领；不改变既有历史阶段 Gate。
 
 - [P2-T091 — 布局偏好底座与主侧栏 Icon Rail 收起态（含工作区自动联动）](P2-T091.md)
 - [P2-T092 — 空间工作台紧凑顶栏与可调宽目录树（持久化与无障碍拖拽）](P2-T092.md)

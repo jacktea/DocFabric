@@ -412,116 +412,113 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     activeSpaceTab === "workspace";
   const layoutPrefs = useLayoutPreferencesOptional();
   const setInSpaceWorkspace = layoutPrefs?.setInSpaceWorkspace;
+  const zenMode = layoutPrefs?.zenMode ?? false;
+  const setZenMode = layoutPrefs?.setZenMode;
 
   useEffect(() => {
     setInSpaceWorkspace?.(inSpaceWorkspace);
   }, [inSpaceWorkspace, setInSpaceWorkspace]);
 
   useEffect(() => {
+    setZenMode?.(false);
+  }, [activeRoute, activeSpaceId, activeSpaceTab, projectId, setZenMode]);
+
+  useEffect(() => {
+    if (zenMode) {
+      setNavDrawerOpen(false);
+    }
+  }, [zenMode]);
+
+  useEffect(() => {
     return () => {
       setInSpaceWorkspace?.(false);
+      setZenMode?.(false);
     };
-  }, [setInSpaceWorkspace]);
+  }, [setInSpaceWorkspace, setZenMode]);
 
   const desktopSidebarCollapsed =
     layoutPrefs?.effectiveSidebarCollapsed ?? false;
 
   return (
-    <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
+    <div
+      data-zen-mode={zenMode ? "true" : undefined}
+      className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground"
+    >
       {/* 1. Global Top Bar */}
-      <TopBar
-        user={user}
-        currentOrg={currentOrg}
-        currentProject={currentProject}
-        activeScope="project"
-        search={
-          projectId && (
-            <ProjectQuickSearch
-              key={`${projectId}/${demo}`}
-              project={currentProject}
-              demo={demo}
-            />
-          )
-        }
-        actions={
-          knowledgeAssistantEnabled ? (
-            <Button
-              ref={knowledgeTriggerRef}
-              type="button"
-              variant={knowledgeOpen ? "secondary" : "outline"}
-              size="sm"
-              data-testid="topbar-knowledge-assistant-btn"
-              // The visible label collapses below sm, so the icon-only state
-              // still needs an accessible name (axe button-name).
-              aria-label="知识助手"
-              aria-haspopup="dialog"
-              aria-controls="project-knowledge-drawer"
-              aria-expanded={knowledgeOpen}
-              onClick={() => setKnowledgeOpen((prev) => !prev)}
-              className="gap-1.5"
-            >
-              <ConsoleIcon name="snippet" size={15} />
-              <span className="hidden sm:inline">知识助手</span>
-            </Button>
-          ) : undefined
-        }
-        onOpenNavDrawer={() => setNavDrawerOpen(true)}
-        pageTitle={
-          activeRoute === "overview"
-            ? "总览"
-            : activeRoute === "sites"
-              ? "发布站点"
-              : activeRoute === "documents"
-                ? parsedRoute?.deepLinkDocumentId
-                  ? "文档工作区"
-                  : "全部文档"
-                : activeRoute === "faq"
-                  ? "FAQ"
-                  : activeRoute === "api"
-                    ? "API 定义"
-                    : activeRoute === "spaces"
-                      ? activeSpaceName || "知识空间"
-                      : activeRoute === "assets"
-                        ? "素材库"
-                        : activeRoute === "snippets"
-                          ? "复用内容"
-                          : activeRoute === "members"
-                            ? "成员与权限"
-                            : activeRoute === "search"
-                              ? "搜索"
-                              : activeRoute === "analytics"
-                                ? "访问分析"
-                                : activeRoute === "settings"
-                                  ? "项目设置"
-                                  : activeRoute
-        }
-        onNavigateToHub={onNavigateToHub}
-      />
+      {!zenMode && (
+        <TopBar
+          user={user}
+          currentOrg={currentOrg}
+          currentProject={currentProject}
+          activeScope="project"
+          search={
+            projectId && (
+              <ProjectQuickSearch
+                key={`${projectId}/${demo}`}
+                project={currentProject}
+                demo={demo}
+              />
+            )
+          }
+          actions={
+            knowledgeAssistantEnabled ? (
+              <Button
+                ref={knowledgeTriggerRef}
+                type="button"
+                variant={knowledgeOpen ? "secondary" : "outline"}
+                size="sm"
+                data-testid="topbar-knowledge-assistant-btn"
+                // The visible label collapses below sm, so the icon-only state
+                // still needs an accessible name (axe button-name).
+                aria-label="知识助手"
+                aria-haspopup="dialog"
+                aria-controls="project-knowledge-drawer"
+                aria-expanded={knowledgeOpen}
+                onClick={() => setKnowledgeOpen((prev) => !prev)}
+                className="gap-1.5"
+              >
+                <ConsoleIcon name="snippet" size={15} />
+                <span className="hidden sm:inline">知识助手</span>
+              </Button>
+            ) : undefined
+          }
+          onOpenNavDrawer={() => setNavDrawerOpen(true)}
+          pageTitle={
+            activeRoute === "overview"
+              ? "总览"
+              : activeRoute === "sites"
+                ? "发布站点"
+                : activeRoute === "documents"
+                  ? parsedRoute?.deepLinkDocumentId
+                    ? "文档工作区"
+                    : "全部文档"
+                  : activeRoute === "faq"
+                    ? "FAQ"
+                    : activeRoute === "api"
+                      ? "API 定义"
+                      : activeRoute === "spaces"
+                        ? activeSpaceName || "知识空间"
+                        : activeRoute === "assets"
+                          ? "素材库"
+                          : activeRoute === "snippets"
+                            ? "复用内容"
+                            : activeRoute === "members"
+                              ? "成员与权限"
+                              : activeRoute === "search"
+                                ? "搜索"
+                                : activeRoute === "analytics"
+                                  ? "访问分析"
+                                  : activeRoute === "settings"
+                                    ? "项目设置"
+                                    : activeRoute
+          }
+          onNavigateToHub={onNavigateToHub}
+        />
+      )}
 
       {/* 2. Main Workspace: Project Sidebar + Content Slot */}
       <div className="flex flex-1 overflow-hidden">
-        <ProjectSidebar
-          counts={navCounts}
-          currentProject={currentProject}
-          projects={projects}
-          currentOrg={currentOrg}
-          user={user}
-          activeRoute={activeRoute}
-          initialSwitcherOpen={initialSwitcherOpen}
-          collapsed={desktopSidebarCollapsed}
-          onToggleCollapse={layoutPrefs?.toggleSidebar}
-          onSelectRoute={openRoute}
-          onSelectProject={onSelectProject}
-          onNavigateToHub={onNavigateToHub}
-          onOpenCreateProject={onOpenCreateProject}
-          className="hidden lg:flex"
-        />
-
-        <NavigationDrawer
-          label="项目导航"
-          open={navDrawerOpen}
-          onClose={drawerClose}
-        >
+        {!zenMode && (
           <ProjectSidebar
             counts={navCounts}
             currentProject={currentProject}
@@ -529,20 +526,45 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             currentOrg={currentOrg}
             user={user}
             activeRoute={activeRoute}
-            collapsed={false}
+            initialSwitcherOpen={initialSwitcherOpen}
+            collapsed={desktopSidebarCollapsed}
+            onToggleCollapse={layoutPrefs?.toggleSidebar}
             onSelectRoute={openRoute}
-            onSelectProject={(project) => {
-              onSelectProject(project);
-              drawerClose();
-            }}
-            onNavigateToHub={() => {
-              onNavigateToHub();
-              drawerClose();
-            }}
+            onSelectProject={onSelectProject}
+            onNavigateToHub={onNavigateToHub}
             onOpenCreateProject={onOpenCreateProject}
-            className="flex"
+            className="hidden lg:flex"
           />
-        </NavigationDrawer>
+        )}
+
+        {!zenMode && (
+          <NavigationDrawer
+            label="项目导航"
+            open={navDrawerOpen}
+            onClose={drawerClose}
+          >
+            <ProjectSidebar
+              counts={navCounts}
+              currentProject={currentProject}
+              projects={projects}
+              currentOrg={currentOrg}
+              user={user}
+              activeRoute={activeRoute}
+              collapsed={false}
+              onSelectRoute={openRoute}
+              onSelectProject={(project) => {
+                onSelectProject(project);
+                drawerClose();
+              }}
+              onNavigateToHub={() => {
+                onNavigateToHub();
+                drawerClose();
+              }}
+              onOpenCreateProject={onOpenCreateProject}
+              className="flex"
+            />
+          </NavigationDrawer>
+        )}
 
         <WorkspaceSlot
           currentProject={currentProject}

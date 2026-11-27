@@ -33,6 +33,51 @@ export const VALID_EDITOR_WIDTH_MODES = new Set<EditorWidthMode>([
   "full",
 ]);
 
+export interface EditorWidthOption {
+  mode: EditorWidthMode;
+  label: string;
+  shortLabel: string;
+  description: string;
+  maxWidthClass: string;
+}
+
+export const EDITOR_WIDTH_OPTIONS: readonly EditorWidthOption[] = [
+  {
+    mode: "standard",
+    label: "标准 (820px)",
+    shortLabel: "标准",
+    description: "标准阅读宽度（容器 924px / 正文 820px）",
+    maxWidthClass: "max-w-[924px]",
+  },
+  {
+    mode: "wide",
+    label: "宽幅 (1080px)",
+    shortLabel: "宽幅",
+    description: "宽幅编辑列（容器 1184px / 正文 1080px）",
+    maxWidthClass: "max-w-[1184px]",
+  },
+  {
+    mode: "full",
+    label: "全宽",
+    shortLabel: "全宽",
+    description: "铺满可用编辑画布",
+    maxWidthClass: "max-w-none",
+  },
+];
+
+/** Resolve editor width metadata for a given EditorWidthMode, falling back to standard. */
+export function getEditorWidthOption(mode: EditorWidthMode): EditorWidthOption {
+  return (
+    EDITOR_WIDTH_OPTIONS.find((option) => option.mode === mode) ??
+    EDITOR_WIDTH_OPTIONS[0]
+  );
+}
+
+/** Resolve the Tailwind max-width utility class for `.editor-page`. */
+export function getEditorPageWidthClass(mode: EditorWidthMode): string {
+  return getEditorWidthOption(mode).maxWidthClass;
+}
+
 /** Clamp space tree panel width to the documented [200, 380] px bounds. */
 export function clampSpaceTreeWidth(width: number): number {
   if (!Number.isFinite(width)) return DEFAULT_SPACE_TREE_WIDTH;
@@ -217,4 +262,54 @@ export function isSidebarCollapseShortcut(
   const isBackslash = event.key === "\\" || event.code === "Backslash";
   if (!isBackslash) return false;
   return !isEditableKeyboardTarget(event.target);
+}
+
+/** Match Cmd/Ctrl + Shift + F shortcut to toggle editor Zen mode (allowed inside editor surfaces). */
+export function isZenModeShortcut(event: SidebarShortcutEventLike): boolean {
+  if (!(event.metaKey || event.ctrlKey)) return false;
+  if (!event.shiftKey || event.altKey) return false;
+  return event.key.toLowerCase() === "f" || event.code === "KeyF";
+}
+
+export const ZEN_ESCAPE_OVERLAY_SELECTOR = [
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+  "dialog[open]",
+  '[data-state="open"][data-slot="popover-content"]',
+  '[data-state="open"][data-slot="dropdown-menu-content"]',
+  '[data-state="open"][data-slot="select-content"]',
+  '[data-state="open"][data-slot="sheet-content"]',
+  ".kdoc-ai-panel",
+  ".slash-menu",
+  ".block-handle-menu",
+  '.editor-toc[data-toc-collapsed="false"][data-toc-overlay="true"]',
+].join(", ");
+
+/** Determine whether an Escape keydown should exit Zen mode without colliding with active overlays or preview mode. */
+export function shouldExitZenOnEscape({
+  zenMode,
+  key,
+  defaultPrevented = false,
+  previewMode = false,
+  hasOpenOverlay = false,
+  querySelector = typeof document !== "undefined"
+    ? (selector: string) => document.querySelector(selector)
+    : undefined,
+}: {
+  zenMode: boolean;
+  key: string;
+  defaultPrevented?: boolean;
+  previewMode?: boolean;
+  hasOpenOverlay?: boolean;
+  querySelector?: (selector: string) => unknown;
+}): boolean {
+  if (!zenMode) return false;
+  if (key !== "Escape" || defaultPrevented) return false;
+  if (previewMode || hasOpenOverlay) return false;
+  if (querySelector && querySelector(ZEN_ESCAPE_OVERLAY_SELECTOR)) {
+    return false;
+  }
+  return true;
 }

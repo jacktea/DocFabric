@@ -3,6 +3,13 @@ import {
   EditorPropertiesToggle,
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
+import { EditorWidthToggle } from "../editor/EditorWidthToggle.tsx";
+import { EditorZenControls } from "../editor/EditorZenControls.tsx";
+import {
+  getEditorPageWidthClass,
+  useLayoutPreferencesOptional,
+  type EditorWidthMode,
+} from "../layout/layoutPreferences.tsx";
 import { hasRetiredAssetIssue } from "../../services/http.ts";
 import {
   forwardRef,
@@ -178,7 +185,20 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   >("saved");
   const [busy, setBusy] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
-  const properties = useEditorProperties();
+  const layoutPrefs = useLayoutPreferencesOptional();
+  const [fallbackZen, setFallbackZen] = useState(false);
+  const [fallbackWidthMode, setFallbackWidthMode] =
+    useState<EditorWidthMode>("standard");
+  const zenMode = layoutPrefs ? layoutPrefs.zenMode : fallbackZen;
+  const setZenMode = layoutPrefs ? layoutPrefs.setZenMode : setFallbackZen;
+  const editorWidthMode = layoutPrefs
+    ? layoutPrefs.editorWidthMode
+    : fallbackWidthMode;
+  const setEditorWidthMode = layoutPrefs
+    ? layoutPrefs.setEditorWidthMode
+    : setFallbackWidthMode;
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const properties = useEditorProperties(!zenMode, false, workspaceRef);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyDiffRev, setHistoryDiffRev] = useState<number | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -611,29 +631,86 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   );
   const previewBody: SnippetBody | null =
     dirty && body ? body : (draft?.body ?? null);
+  const hasOpenZenOverlay =
+    historyOpen ||
+    archiveOpen ||
+    submitOpen ||
+    conflictCompareOpen ||
+    assetPickerRequest !== null ||
+    pendingNavConfirm !== null ||
+    discardConfirmOpen ||
+    overwriteConfirmOpen;
 
   return (
-    <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
+    <div
+      ref={workspaceRef}
+      className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
+      data-zen-mode={zenMode ? "true" : undefined}
+    >
       {/* Editor Action Bar */}
       <div className="editor-actionbar">
-        <Button
-          variant="ghost"
-          size="xs"
-          type="button"
-          onClick={() => {
-            if (dirty) {
-              setPendingNavConfirm({ type: "back" });
-              return;
-            }
-            onBack();
-          }}
-        >
-          <ConsoleIcon name="arrow_back" size={16} />
-          返回复用内容列表
-        </Button>
-        <span className="editor-toolbar-title">
-          《{snippet?.name ?? snippetId}》
-        </span>
+        {!zenMode && (
+          <>
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              onClick={() => {
+                if (dirty) {
+                  setPendingNavConfirm({ type: "back" });
+                  return;
+                }
+                onBack();
+              }}
+            >
+              <ConsoleIcon name="arrow_back" size={16} />
+              返回复用内容列表
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          </>
+        )}
+        {!previewMode && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              aria-label="撤销"
+              title="撤销"
+              disabled={!writable || !kdocRef.current?.canUndo()}
+              onClick={() => kdocRef.current?.undo()}
+            >
+              <ConsoleIcon name="undo" size={14} className="size-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              aria-label="重做"
+              title="重做"
+              disabled={!writable || !kdocRef.current?.canRedo()}
+              onClick={() => kdocRef.current?.redo()}
+            >
+              <ConsoleIcon name="redo" size={14} className="size-3.5" />
+            </Button>
+          </>
+        )}
+        <EditorWidthToggle
+          mode={editorWidthMode}
+          onModeChange={setEditorWidthMode}
+        />
+        <EditorZenControls
+          zenMode={zenMode}
+          onZenModeChange={setZenMode}
+          previewMode={previewMode}
+          hasOpenOverlay={hasOpenZenOverlay}
+        />
+        {!zenMode && (
+          <span className="editor-toolbar-title">
+            《{snippet?.name ?? snippetId}》
+          </span>
+        )}
+        <div className="flex-1" />
         <span
           data-testid="snippet-save-status"
           className="editor-toolbar-status"
@@ -658,96 +735,99 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             </>
           )}
         </span>
-        {display && <StatusChip state={display} size="sm" />}
-        {availableLocales.length > 1 ? (
-          <Select
-            value={locale}
-            onValueChange={(value) => {
-              if (value === locale) return;
-              if (dirty) {
-                setPendingNavConfirm({ type: "locale", locale: value });
-                return;
-              }
-              setLocale(value);
-            }}
-          >
-            <SelectTrigger
-              aria-label="编辑语言"
-              size="sm"
-              className="w-auto"
-              title="每个语言拥有独立的工作副本与批准指针"
+        {!zenMode && (
+          <>
+            {display && <StatusChip state={display} size="sm" />}
+            {availableLocales.length > 1 ? (
+              <Select
+                value={locale}
+                onValueChange={(value) => {
+                  if (value === locale) return;
+                  if (dirty) {
+                    setPendingNavConfirm({ type: "locale", locale: value });
+                    return;
+                  }
+                  setLocale(value);
+                }}
+              >
+                <SelectTrigger
+                  aria-label="编辑语言"
+                  size="sm"
+                  className="w-auto"
+                  title="每个语言拥有独立的工作副本与批准指针"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableLocales.map((candidate) => (
+                    <SelectItem key={candidate} value={candidate}>
+                      {localeLabel(candidate)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <span
+                className="editor-toolbar-status"
+                title="每个语言拥有独立的工作副本与批准指针；复用内容创建时只开启一个语言，合同暂不支持为已有复用内容新增语言变体。"
+              >
+                <ConsoleIcon
+                  name="translate"
+                  size={14}
+                  className="inline align-[-2px] mr-1"
+                />
+                {localeLabel(locale)}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              aria-pressed={previewMode}
+              onClick={() => setPreviewMode(!previewMode)}
+              className="aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground"
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {availableLocales.map((candidate) => (
-                <SelectItem key={candidate} value={candidate}>
-                  {localeLabel(candidate)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <span
-            className="editor-toolbar-status"
-            title="每个语言拥有独立的工作副本与批准指针；复用内容创建时只开启一个语言，合同暂不支持为已有复用内容新增语言变体。"
-          >
-            <ConsoleIcon
-              name="translate"
-              size={14}
-              className="inline align-[-2px] mr-1"
-            />
-            {localeLabel(locale)}
-          </span>
+              <ConsoleIcon name="visibility" size={15} />
+              预览
+            </Button>
+            <Button
+              size="xs"
+              type="button"
+              disabled={!writable}
+              onClick={() => setSubmitOpen(true)}
+            >
+              <ConsoleIcon name="send" size={15} />
+              提交审核
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen(!historyOpen)}
+              className="aria-[expanded=true]:bg-accent aria-[expanded=true]:text-accent-foreground"
+            >
+              <ConsoleIcon name="history" size={15} />
+              历史修订
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              type="button"
+              disabled={display?.lifecycle === "archived"}
+              onClick={() => setArchiveOpen(true)}
+              title={
+                display?.lifecycle === "archived"
+                  ? "已归档：写路径已冻结"
+                  : "归档后单向冻结全部写路径"
+              }
+              aria-label="归档此复用内容"
+            >
+              <ConsoleIcon name="archive" size={15} />
+            </Button>
+            <EditorPropertiesToggle panel={properties} />
+          </>
         )}
-        <div className="flex-1" />
-        <Button
-          variant="ghost"
-          size="xs"
-          type="button"
-          aria-pressed={previewMode}
-          onClick={() => setPreviewMode(!previewMode)}
-          className="aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground"
-        >
-          <ConsoleIcon name="visibility" size={15} />
-          预览
-        </Button>
-        <Button
-          size="xs"
-          type="button"
-          disabled={!writable}
-          onClick={() => setSubmitOpen(true)}
-        >
-          <ConsoleIcon name="send" size={15} />
-          提交审核
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          type="button"
-          aria-expanded={historyOpen}
-          onClick={() => setHistoryOpen(!historyOpen)}
-          className="aria-[expanded=true]:bg-accent aria-[expanded=true]:text-accent-foreground"
-        >
-          <ConsoleIcon name="history" size={15} />
-          历史修订
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          type="button"
-          disabled={display?.lifecycle === "archived"}
-          onClick={() => setArchiveOpen(true)}
-          title={
-            display?.lifecycle === "archived"
-              ? "已归档：写路径已冻结"
-              : "归档后单向冻结全部写路径"
-          }
-          aria-label="归档此复用内容"
-        >
-          <ConsoleIcon name="archive" size={15} />
-        </Button>
-        <EditorPropertiesToggle panel={properties} />
       </div>
 
       {saveState === "conflict" && (
@@ -814,7 +894,10 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
         {/* Editor canvas */}
         <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
-          <div className="editor-page mx-auto max-w-3xl py-6">
+          <div
+            data-width={editorWidthMode}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-6`}
+          >
             <div className="flex items-center gap-2 mb-3 text-[11px] text-muted-foreground flex-wrap">
               <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
                 可复用片段 (Block Snippet)
