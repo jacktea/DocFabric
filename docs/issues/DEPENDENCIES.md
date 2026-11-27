@@ -303,3 +303,15 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T088](phase-2/P2-T088.md) | P2-T086 |
 | [P2-T089](phase-2/P2-T089.md) | P2-T087, P2-T088 |
 | [P2-T090](phase-2/P2-T090.md) | P2-T087, P2-T088, P2-T089 |
+
+## 2026-11-27 P2-E21 管理端工作区空间优化与布局治理
+
+`P2-T091`～`P2-T095` 于 2026-11-27 立项登记于分支 `codex/admin-workspace-layout`（零后端 / 零契约 / 零数据库迁移变更）。首项 [`P2-T091`](phase-2/P2-T091.md) 为 `Ready` 待用户调度认领（[交接](handoffs/P2-T091-next-session.md)），`P2-T092`～`P2-T095` 为 `Planned`。[Spec](../design/admin-workspace-layout-spec.md) · [实施计划](../plans/admin-workspace-layout-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T091](phase-2/P2-T091.md) | P2-T078（Done）, P9-T010（Done） |
+| [P2-T092](phase-2/P2-T092.md) | P2-T091 |
+| [P2-T093](phase-2/P2-T093.md) | P2-T091 |
+| [P2-T094](phase-2/P2-T094.md) | P2-T092, P2-T093 |
+| [P2-T095](phase-2/P2-T095.md) | P2-T094 |

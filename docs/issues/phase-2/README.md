@@ -218,3 +218,13 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T088 — Core FAQ（含单语种）与 API 文档两级删除服务及 Worker 搜索/AI 联动](P2-T088.md)
 - [P2-T089 — Admin-Web 删除预检/强制解绑弹窗、单语种删除与空间/FAQ/API 回收站界面](P2-T089.md)
 - [P2-T090 — 内容两级删除与回收站真实栈全链路联合验收、`0062→0063` 升级演练与合并收口](P2-T090.md)
+
+## P2-E21
+
+管理端工作区空间优化与布局治理（2026-11-27 退出后增补，立项于分支 `codex/admin-workspace-layout`，零后端 / 零 OpenAPI 契约 / 零数据库迁移变更）。[Spec](../../design/admin-workspace-layout-spec.md) · [实施计划](../../plans/admin-workspace-layout-plan.md) · [P2-T091 交接](../handoffs/P2-T091-next-session.md)。针对 1280px/1440px 桌面视口文档编辑空间挤压、空间页头吸顶死区与全站多栏拥挤问题，分两批落地主侧栏 Icon Rail 收起与工作区联动、空间 44px 紧凑顶栏与可调宽目录树、容器净宽自适应属性抽屉与 TOC 避让、真·专注模式与三档正文宽幅（对齐 Document/FAQ/Snippet）、以及素材库/站点导航/API 契约/主题预览/项目中心全站治理与多视口 Chromium/axe 联合验收。首项 `P2-T091` 为 `Ready` 待认领，`P2-T092`～`P2-T095` 为 `Planned`；不改变既有历史阶段 Gate。
+
+- [P2-T091 — 布局偏好底座与主侧栏 Icon Rail 收起态（含工作区自动联动）](P2-T091.md)
+- [P2-T092 — 空间工作台紧凑顶栏与可调宽目录树（持久化与无障碍拖拽）](P2-T092.md)
+- [P2-T093 — 属性栏容器自适应抽屉、文档头部减负与 TOC 智能避让](P2-T093.md)
+- [P2-T094 — 真·专注模式（Zen Mode）、正文三档宽幅与三类编辑器壳层对齐](P2-T094.md)
+- [P2-T095 — 全站多栏拥挤页面与“胖页头”治理及多视口 Chromium/axe 联合验收](P2-T095.md)
