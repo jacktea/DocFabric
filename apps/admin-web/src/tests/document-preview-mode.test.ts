@@ -14,6 +14,7 @@ function readSrc(relPath: string): string {
 
 test("DocumentEditor exposes interactive preview toggle, Esc exit, and full read-only guards", () => {
   const src = readSrc("components/editor/DocumentEditor.tsx");
+  const actionBarSrc = readSrc("components/editor/ContentEditorActionBar.tsx");
 
   // Dual-source preview state (interactive toggle + URL mode=preview deep link)
   assert.match(src, /localPreviewMode/);
@@ -22,9 +23,11 @@ test("DocumentEditor exposes interactive preview toggle, Esc exit, and full read
     src,
     /const previewMode = localPreviewMode \|\| hashPreviewMode/,
   );
-  assert.match(src, /data-testid="editor-preview-toggle"/);
-  assert.match(src, /aria-pressed=\{previewMode\}/);
-  assert.match(src, /data-testid="preview-banner"/);
+  assert.match(src, /<ContentEditorActionBar\b/);
+  assert.match(src, /<ContentEditorPreviewBanner\b/);
+  assert.match(actionBarSrc, /data-testid="editor-preview-toggle"/);
+  assert.match(actionBarSrc, /aria-pressed=\{previewMode\}/);
+  assert.match(actionBarSrc, /data-testid="preview-banner"/);
 
   // Properties panel & move/governance controls must stay read-only in previewMode
   assert.match(src, /onOpenMoveModal && s\.writable && !previewMode/);

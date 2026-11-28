@@ -53,20 +53,20 @@ test("P2-T102 diff HTML keeps a spec-conformant tablist and focusable scroll reg
   );
 });
 
-test("P2-T102 revision-history read-only previews expose a focusable scroll region", () => {
-  for (const [file, label] of [
-    ["components/snippets/SnippetEditorView.tsx", "只读内容滚动区"],
-    ["components/faqs/FaqEditorView.tsx", "只读答案滚动区"],
-  ] as const) {
-    const src = readAdminSrc(file);
-    const block = src.match(
-      /<div\s+className="border border-border rounded-md p-2 bg-muted\/20 max-h-40 overflow-y-auto"\s+tabIndex=\{0\}\s+role="group"\s+aria-label=\{`[^`]*`\}\s*>/,
-    );
-    assert.ok(
-      block,
-      `${file} must render the read-only history preview as a focusable group (${label})`,
-    );
-  }
+test("P2-T102 revision-review scrollable history & full-text regions stay keyboard focusable", () => {
+  const workbenchSrc = readAdminSrc(
+    "components/editor/ContentReviewWorkbench.tsx",
+  );
+  assert.match(
+    workbenchSrc,
+    /<ol[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label="历史审核记录列表"/,
+    "ContentReviewWorkbench history list must remain keyboard focusable",
+  );
+  assert.match(
+    workbenchSrc,
+    /tabIndex=\{0\}[\s\S]*?aria-label="只读全文内容预览"/,
+    "ContentReviewWorkbench full-text preview must remain keyboard focusable",
+  );
 
   for (const [file, label] of [
     ["components/editor/DocumentAiModal.tsx", "文档 AI"],

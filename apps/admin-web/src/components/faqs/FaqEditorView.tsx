@@ -1,10 +1,19 @@
 import {
   EditorProperties,
-  EditorPropertiesToggle,
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
-import { EditorWidthToggle } from "../editor/EditorWidthToggle.tsx";
-import { EditorZenControls } from "../editor/EditorZenControls.tsx";
+import {
+  ContentEditorActionBar,
+  ContentEditorPreviewBanner,
+} from "../editor/ContentEditorActionBar.tsx";
+import { ContentEditorHeader } from "../editor/ContentEditorHeader.tsx";
+import {
+  ContentReviewWorkbench,
+  type ContentReviewRevisionItem,
+} from "../editor/ContentReviewWorkbench.tsx";
+import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
+import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
+import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -86,7 +95,6 @@ import {
   type KdocAssetRequest,
   type KdocEditorHandle,
 } from "@docfabric/kdoc-editor";
-import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import type { EditorService, Tagged } from "../../services/editorService.ts";
@@ -417,18 +425,30 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [returnOpen, setReturnOpen] = useState(false);
-  const [returnReason, setReturnReason] = useState("");
+  const [viewMode, setViewMode] = useState<"editor" | "review">("editor");
+  const [reviewTargetKind, setReviewTargetKind] = useState<
+    "revision" | "draft"
+  >("revision");
+  const [reviewTargetRev, setReviewTargetRev] =
+    useState<CoreFaqRevision | null>(null);
+  const [reviewBaseRev, setReviewBaseRev] = useState<CoreFaqRevision | null>(
+    null,
+  );
+  const [reviewInitialView, setReviewInitialView] =
+    useState<ReviewViewMode>("diff");
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewActionError, setReviewActionError] = useState("");
+  const [reviewActionSuccess, setReviewActionSuccess] = useState("");
+  const [reviewSwitchError, setReviewSwitchError] = useState("");
+  const reviewMutatedRef = useRef(false);
   const [addLocaleOpen, setAddLocaleOpen] = useState(false);
   const [addLocaleTarget, setAddLocaleTarget] = useState<string | null>(null);
   const [assetPickerRequest, setAssetPickerRequest] =
     useState<KdocAssetRequest | null>(null);
   const [snippetPickerOpen, setSnippetPickerOpen] = useState(false);
   const faqSchema = useMemo(() => getSchema(createFaqEditorExtensions()), []);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [conflict, setConflict] = useState<FaqConflictContext | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
-  const [historyDiffRev, setHistoryDiffRev] = useState<number | null>(null);
   const [pendingNavConfirm, setPendingNavConfirm] = useState<
     { type: "back" } | { type: "locale"; locale: string } | null
   >(null);
@@ -759,7 +779,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         );
         setNotice(successMessage);
         setHistoryOpen(false);
-        setReturnOpen(false);
         await reload();
       } catch (e) {
         const status = (e as { status?: number }).status;
@@ -778,18 +797,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     },
     [editorial, faqId, locale, reload, service],
   );
-
-  const approveReview = () => {
-    if (!editorial || editorial.value.reviewRevision === null) return;
-    void editorialAction(
-      {
-        action: "approve",
-        revision: editorial.value.reviewRevision,
-        expectedApprovedRevision: editorial.value.approvedRevision,
-      },
-      `修订 #${editorial.value.reviewRevision} 已批准；批准不会自动发布到站点。`,
-    );
-  };
 
   const archiveFaq = async () => {
     if (!editorial) return;
@@ -998,6 +1005,268 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     reviewRevision,
   ]);
 
+  const sortedRevisionsAsc = useMemo(
+    () => [...revisions].sort((a, b) => a.revision - b.revision),
+    [revisions],
+  );
+
+  const openFaqReview = useCallback(
+    (opts: {
+      targetKind: "revision" | "draft";
+      revisionNumber?: number;
+      baseRevisionNumber?: number | null;
+      initialView?: ReviewViewMode;
+    }) => {
+      setReviewSwitchError("");
+      setReviewActionError("");
+      setReviewActionSuccess("");
+      setReviewInitialView(opts.initialView ?? "diff");
+      if (opts.targetKind === "draft") {
+        setReviewTargetKind("draft");
+        setReviewTargetRev(null);
+        const fallbackBase =
+          opts.baseRevisionNumber !== undefined
+            ? opts.baseRevisionNumber
+            : (approvedRevision ??
+              (sortedRevisionsAsc.length > 0
+                ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+                : null));
+        setReviewBaseRev(
+          fallbackBase !== null
+            ? (revisions.find((r) => r.revision === fallbackBase) ?? null)
+            : null,
+        );
+      } else {
+        const targetNum =
+          opts.revisionNumber ??
+          reviewRevision ??
+          approvedRevision ??
+          (sortedRevisionsAsc.length > 0
+            ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+            : undefined);
+        const target = targetNum
+          ? (revisions.find((r) => r.revision === targetNum) ?? null)
+          : null;
+        setReviewTargetKind("revision");
+        setReviewTargetRev(target);
+        let baseNum = opts.baseRevisionNumber;
+        if (baseNum === undefined) {
+          if (approvedRevision !== null && approvedRevision !== targetNum) {
+            baseNum = approvedRevision;
+          } else if (target) {
+            const idx = sortedRevisionsAsc.findIndex(
+              (r) => r.revision === target.revision,
+            );
+            baseNum = idx > 0 ? sortedRevisionsAsc[idx - 1].revision : null;
+          } else {
+            baseNum = null;
+          }
+        }
+        setReviewBaseRev(
+          baseNum !== null && baseNum !== undefined
+            ? (revisions.find((r) => r.revision === baseNum) ?? null)
+            : null,
+        );
+      }
+      setViewMode("review");
+    },
+    [approvedRevision, reviewRevision, revisions, sortedRevisionsAsc],
+  );
+
+  const handleSelectReviewTarget = useCallback(
+    (nextValue: string) => {
+      setReviewSwitchError("");
+      setReviewActionError("");
+      setReviewActionSuccess("");
+      if (nextValue === "__draft__") {
+        setReviewTargetKind("draft");
+        setReviewTargetRev(null);
+        if (!reviewBaseRev) {
+          const fallbackNum =
+            approvedRevision ??
+            (sortedRevisionsAsc.length > 0
+              ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+              : null);
+          setReviewBaseRev(
+            fallbackNum !== null
+              ? (revisions.find((r) => r.revision === fallbackNum) ?? null)
+              : null,
+          );
+        }
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      const nextTarget = revisions.find((r) => r.revision === nextNum) ?? null;
+      if (!nextTarget) {
+        setReviewSwitchError(`未找到修订 #${nextNum}`);
+        return;
+      }
+      setReviewTargetKind("revision");
+      setReviewTargetRev(nextTarget);
+      let nextBaseNum: number | null = null;
+      if (approvedRevision !== null && approvedRevision !== nextNum) {
+        nextBaseNum = approvedRevision;
+      } else {
+        const idx = sortedRevisionsAsc.findIndex((r) => r.revision === nextNum);
+        if (idx > 0) nextBaseNum = sortedRevisionsAsc[idx - 1].revision;
+      }
+      setReviewBaseRev(
+        nextBaseNum !== null
+          ? (revisions.find((r) => r.revision === nextBaseNum) ?? null)
+          : null,
+      );
+    },
+    [approvedRevision, reviewBaseRev, revisions, sortedRevisionsAsc],
+  );
+
+  const handleSelectReviewBase = useCallback(
+    (nextValue: string) => {
+      setReviewSwitchError("");
+      if (nextValue === "__initial__") {
+        setReviewBaseRev(null);
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      const nextBase = revisions.find((r) => r.revision === nextNum) ?? null;
+      if (!nextBase) {
+        setReviewSwitchError(`未找到基准修订 #${nextNum}`);
+        return;
+      }
+      setReviewBaseRev(nextBase);
+    },
+    [revisions],
+  );
+
+  const handleReviewApprove = useCallback(async () => {
+    if (
+      reviewTargetKind !== "revision" ||
+      !editorial ||
+      !reviewTargetRev ||
+      busy
+    )
+      return;
+    setBusy(true);
+    setReviewActionError("");
+    setReviewActionSuccess("");
+    try {
+      const updated = await service.applyFaqEditorialAction(
+        faqId,
+        locale,
+        {
+          action: "approve",
+          revision: reviewTargetRev.revision,
+          expectedApprovedRevision: editorial.value.approvedRevision,
+          ...(reviewComment.trim() ? { reason: reviewComment.trim() } : {}),
+        },
+        editorial.etag,
+        idempotencyKey("faqed"),
+      );
+      setEditorial(updated);
+      reviewMutatedRef.current = true;
+      setReviewActionSuccess(
+        `已批准不可变修订 #${reviewTargetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上站点继续使用原快照。`,
+      );
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setReviewActionError(
+        status === 409 || status === 412
+          ? "审核上下文已变化（409/412 并发冲突），请核对最新状态；您的审校批注已保留。"
+          : status === 403
+            ? "无权执行批准操作（403 禁止访问）；您的审校批注已保留。"
+            : e instanceof Error
+              ? `${e.message}；您的审校批注已保留。`
+              : "批准失败，本地输入已保留。",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [
+    busy,
+    editorial,
+    faqId,
+    locale,
+    reviewComment,
+    reviewTargetKind,
+    reviewTargetRev,
+    service,
+  ]);
+
+  const handleReviewReturn = useCallback(async () => {
+    if (
+      reviewTargetKind !== "revision" ||
+      !editorial ||
+      !reviewTargetRev ||
+      busy
+    )
+      return;
+    if (!reviewComment.trim()) {
+      setReviewActionError("退回修改必须填写退回理由 / 审校批注。");
+      return;
+    }
+    setBusy(true);
+    setReviewActionError("");
+    setReviewActionSuccess("");
+    try {
+      const updated = await service.applyFaqEditorialAction(
+        faqId,
+        locale,
+        {
+          action: "return",
+          revision: reviewTargetRev.revision,
+          expectedApprovedRevision: editorial.value.approvedRevision,
+          reason: reviewComment.trim(),
+        },
+        editorial.etag,
+        idempotencyKey("faqed"),
+      );
+      setEditorial(updated);
+      reviewMutatedRef.current = true;
+      setReviewActionSuccess(
+        `已退回修订 #${reviewTargetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
+      );
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setReviewActionError(
+        status === 409 || status === 412
+          ? "审核上下文已变化（409/412 并发冲突），请核对最新状态；您的审校批注已保留。"
+          : status === 403
+            ? "无权执行退回操作（403 禁止访问）；您的审校批注已保留。"
+            : e instanceof Error
+              ? `${e.message}；您的审校批注已保留。`
+              : "退回失败，本地输入已保留。",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [
+    busy,
+    editorial,
+    faqId,
+    locale,
+    reviewComment,
+    reviewTargetKind,
+    reviewTargetRev,
+    service,
+  ]);
+
+  useEffect(() => {
+    if (viewMode !== "editor" || !previewMode || typeof window === "undefined")
+      return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !document.querySelector('[role="dialog"], [role="alertdialog"], dialog')
+      ) {
+        event.preventDefault();
+        setPreviewMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [viewMode, previewMode]);
+
   if (loading)
     return (
       <AsyncState
@@ -1037,16 +1306,284 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       </div>
     );
 
+  if (viewMode === "review") {
+    const isDraftTarget = reviewTargetKind === "draft";
+    const isPendingReview = editorialState === "in_review";
+    const isApproved = editorialState === "approved";
+    const isArchived = projectArchived || editorialState === "archived";
+    const viewingPendingTarget =
+      !isDraftTarget &&
+      isPendingReview &&
+      reviewTargetRev?.revision === reviewRevision;
+    const canApproveReview =
+      !isDraftTarget &&
+      !isArchived &&
+      projectRole !== "viewer" &&
+      projectRole !== "editor" &&
+      viewingPendingTarget &&
+      !busy;
+
+    const mappedRevisions: ContentReviewRevisionItem[] = revisions.map((r) => {
+      const tags = [
+        r.revision === reviewRevision ? "待审" : null,
+        r.revision === approvedRevision ? "已批准" : null,
+      ]
+        .filter(Boolean)
+        .join("·");
+      return {
+        revision: r.revision,
+        title: r.question,
+        audience: r.audience,
+        body: r.answer,
+        tag: tags || null,
+      };
+    });
+
+    const mappedTargetRev = reviewTargetRev
+      ? (mappedRevisions.find((r) => r.revision === reviewTargetRev.revision) ??
+        null)
+      : null;
+    const mappedBaseRev = reviewBaseRev
+      ? (mappedRevisions.find((r) => r.revision === reviewBaseRev.revision) ??
+        null)
+      : null;
+
+    const editorialStatusBadge = isDraftTarget ? (
+      <StatusBadge tone={dirty ? "warning" : "accent"} dot={dirty}>
+        当前编辑 FAQ{dirty ? " (未保存)" : " (草稿)"}
+      </StatusBadge>
+    ) : isPendingReview ? (
+      <StatusBadge tone="warning" dot>
+        审核中 (待审修订 #{reviewRevision ?? reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    ) : isApproved ? (
+      <StatusBadge tone="success" icon="check_circle">
+        已批准 (修订 #{approvedRevision ?? reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    ) : isArchived ? (
+      <StatusBadge tone="neutral">已归档</StatusBadge>
+    ) : (
+      <StatusBadge tone="neutral">
+        草稿 (修订 #{reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    );
+
+    const submitDecision =
+      !isDraftTarget && reviewTargetRev && editorial
+        ? ([...editorial.value.decisions]
+            .reverse()
+            .find(
+              (d) =>
+                d.action === "submit" &&
+                d.revision === reviewTargetRev.revision,
+            ) ?? null)
+        : null;
+
+    const assignedCategories = assignments?.value.categories ?? [];
+
+    const metadataRows = [
+      {
+        label: isDraftTarget ? "对比目标" : "审校修订",
+        value: (
+          <span className="font-mono font-semibold text-primary">
+            {isDraftTarget
+              ? `当前编辑 FAQ (基于 #${reviewBaseRev?.revision ?? "初始"})`
+              : `修订 #${reviewTargetRev?.revision ?? "?"} (基于 #${reviewBaseRev?.revision ?? "初始"})`}
+          </span>
+        ),
+      },
+      {
+        label: isDraftTarget ? "当前工作副本" : "来源工作副本",
+        value: (
+          <span className="break-all font-mono text-[11px] leading-relaxed">
+            {isDraftTarget
+              ? draft.workingCopyVersion
+              : (reviewTargetRev?.sourceWorkingCopyVersion ?? "未知")}
+          </span>
+        ),
+      },
+      ...(isDraftTarget
+        ? [
+            {
+              label: "当前批准指针",
+              value: (
+                <span className="font-mono">
+                  {approvedRevision !== null
+                    ? `修订 #${approvedRevision}`
+                    : "无 (尚未批准)"}
+                </span>
+              ),
+            },
+          ]
+        : []),
+      ...(submitDecision
+        ? [
+            {
+              label: "提交人",
+              value: submitDecision.actorDisplayName ?? "已移除成员",
+            },
+            {
+              label: "提交时间",
+              value: new Date(submitDecision.createdAt).toLocaleString("zh-CN"),
+            },
+          ]
+        : []),
+      {
+        label: "FAQ 分类",
+        value: assignedCategories.length
+          ? assignedCategories.map((c) => c.name).join(" · ")
+          : "未分类",
+      },
+    ];
+
+    const mappedDecisions = (editorial?.value.decisions ?? []).map((d) => ({
+      key: d.sequence,
+      headline: `#${d.sequence} · ${
+        d.action === "approve"
+          ? "批准"
+          : d.action === "return"
+            ? "退回"
+            : d.action === "submit"
+              ? "提审"
+              : "归档"
+      }${d.revision !== null ? ` (r${d.revision})` : ""}`,
+      actor: d.actorDisplayName ?? "已移除成员",
+      reason: d.reason,
+      timestamp: new Date(d.createdAt).toLocaleString("zh-CN"),
+    }));
+
+    const disabledExplanation =
+      projectRole === "viewer" || projectRole === "editor"
+        ? "当前账号无审校批准权限 (仅支持查看)。"
+        : isPendingReview && !viewingPendingTarget
+          ? `当前查看修订 #${reviewTargetRev?.revision ?? "?"} 非待审目标修订 #${reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
+          : !isPendingReview
+            ? "当前修订非待审状态，无法提交审校决定。"
+            : "只读模式。";
+
+    return (
+      <ContentReviewWorkbench
+        entityKind="faq"
+        entityLabel="FAQ"
+        backLabel="返回 FAQ"
+        locale={locale}
+        onBack={() => {
+          setViewMode("editor");
+          if (reviewMutatedRef.current) {
+            reviewMutatedRef.current = false;
+            void reload();
+          }
+        }}
+        targetMode={reviewTargetKind}
+        draftTarget={{
+          title: question || draft.question,
+          audience,
+          body: answer ?? draft.answer,
+          workingCopyVersion: draft.workingCopyVersion,
+          dirty,
+        }}
+        revisions={mappedRevisions}
+        targetRev={mappedTargetRev}
+        baseRev={mappedBaseRev}
+        approvedRevisionNumber={approvedRevision}
+        onSelectTarget={handleSelectReviewTarget}
+        onSelectBase={handleSelectReviewBase}
+        switchError={reviewSwitchError}
+        editorialStatusBadge={editorialStatusBadge}
+        titleFallback={question || draft.question || "未命名 FAQ"}
+        subtitleLine={
+          assignedCategories.length
+            ? `FAQ 分类：${assignedCategories.map((c) => c.name).join(" · ")}`
+            : "FAQ 条目"
+        }
+        audienceDiff={{
+          baseAudience: reviewBaseRev?.audience ?? null,
+          targetAudience: isDraftTarget
+            ? audience
+            : (reviewTargetRev?.audience ?? null),
+        }}
+        isArchived={isArchived}
+        isPendingReviewBadge={isPendingReview}
+        isolationBanner={{
+          draftContent: (
+            <>
+              <span className="font-semibold">草稿对比提示：</span>
+              当前正在将<span className="font-medium">「当前编辑 FAQ」</span>与
+              {reviewBaseRev
+                ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
+                : "初始空白基线"}
+              进行差异对比。此对比仅用于核对当前修改，不会生成
+              Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
+            </>
+          ),
+          revisionContent: (
+            <>
+              <span className="font-semibold">隔离保护提示：</span>
+              当前正在查看不可变修订 #
+              {reviewTargetRev?.revision ?? reviewRevision ?? "?"}。
+              当前线上已激活的发布版本继续固定其自身快照中的已批准修订
+              {reviewBaseRev
+                ? `（对比基准修订 #${reviewBaseRev.revision}）`
+                : ""}
+              ；修订 #{reviewTargetRev?.revision ?? reviewRevision ?? "?"}{" "}
+              获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
+            </>
+          ),
+        }}
+        isolationSectionNote="本次审核只操作该 FAQ 语言变体的精确修订与审核指针。线上站点继续使用各自 Publication 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。"
+        decisionPanel={{
+          mode: "approve_and_return",
+          statusBadge: {
+            label: isPendingReview
+              ? "待裁定"
+              : isApproved
+                ? "已批准"
+                : isArchived
+                  ? "已冻结"
+                  : "草稿",
+            tone: isPendingReview
+              ? "warning"
+              : isApproved
+                ? "success"
+                : "neutral",
+          },
+          canApprove: canApproveReview,
+          disabledExplanation,
+          busy,
+          comment: reviewComment,
+          onCommentChange: setReviewComment,
+          actionError: reviewActionError,
+          actionSuccess: reviewActionSuccess,
+          onApprove: handleReviewApprove,
+          onReturn: handleReviewReturn,
+          policyNote:
+            "批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。",
+        }}
+        metadataRows={metadataRows}
+        metadataFootnote="受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public 分类时仍由发布前的风险确认拦截。"
+        decisions={mappedDecisions}
+        previewHost={previewHost}
+        initialView={reviewInitialView}
+        emptyDiffCopy={
+          isDraftTarget
+            ? "当前编辑 FAQ 答案与所选基准修订完全一致，无内容块差异。"
+            : "两版本 FAQ 答案完全一致，无内容块差异。"
+        }
+        fullTextEmptyCopy={
+          isDraftTarget ? "当前 FAQ 答案没有内容块。" : "该修订没有内容块。"
+        }
+      />
+    );
+  }
+
   const parsedAnswer = parseFaqAnswer(draft.answer);
   const hasOpenZenOverlay =
     historyOpen ||
     categoryManagerOpen ||
     archiveOpen ||
     submitOpen ||
-    returnOpen ||
     addLocaleOpen ||
     assetPickerRequest !== null ||
-    compareOpen ||
     conflictOpen ||
     deleteFaqOpen ||
     deleteVariantLocale !== null ||
@@ -1061,178 +1598,112 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
       data-zen-mode={zenMode ? "true" : undefined}
     >
-      {/* Editor Action Bar */}
-      <div className="editor-actionbar">
-        {!zenMode && (
-          <>
-            <Button
-              variant="ghost"
-              size="xs"
-              type="button"
-              onClick={() => {
-                if (dirty) {
-                  setPendingNavConfirm({ type: "back" });
-                  return;
-                }
-                onBack();
-              }}
-            >
-              <ConsoleIcon name="arrow_back" size={16} />
-              返回 FAQ 列表
-            </Button>
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          </>
-        )}
-        {!previewMode && (
-          <>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              aria-label="撤销"
-              title="撤销"
-              disabled={!writable || !kdocRef.current?.canUndo()}
-              onClick={() => kdocRef.current?.undo()}
-            >
-              <ConsoleIcon name="undo" size={14} className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              aria-label="重做"
-              title="重做"
-              disabled={!writable || !kdocRef.current?.canRedo()}
-              onClick={() => kdocRef.current?.redo()}
-            >
-              <ConsoleIcon name="redo" size={14} className="size-3.5" />
-            </Button>
-          </>
-        )}
-        <EditorWidthToggle
-          mode={editorWidthMode}
-          onModeChange={setEditorWidthMode}
-        />
-        <EditorZenControls
-          zenMode={zenMode}
-          onZenModeChange={setZenMode}
-          previewMode={previewMode}
-          hasOpenOverlay={hasOpenZenOverlay}
-        />
-        {!zenMode && (
-          <span className="editor-toolbar-title">{draft.question}</span>
-        )}
-        <div className="flex-1" />
-        <span data-testid="faq-save-status" className="editor-toolbar-status">
-          {saveState === "saving" ? (
-            <>自动保存中…</>
-          ) : saveState === "conflict" ? (
-            <span className="text-destructive-surface-foreground font-medium">
-              并发冲突；本地输入已保留
-            </span>
-          ) : saveState === "error" ? (
-            <span className="text-destructive-surface-foreground font-medium">
-              保存失败；本地输入已保留
-            </span>
-          ) : dirty ? (
-            <>有未保存修改</>
-          ) : (
-            <>
-              ✓ 工作副本已自动保存
-              {approvedRevision !== null && ` (基于修订 #${approvedRevision})`}
-            </>
-          )}
-        </span>
-        {!zenMode && (
-          <>
-            <Button
-              variant={previewMode ? "secondary" : "ghost"}
-              size="xs"
-              type="button"
-              aria-pressed={previewMode}
-              onClick={() => setPreviewMode(!previewMode)}
-            >
-              <ConsoleIcon name="visibility" size={15} />
-              预览
-            </Button>
-            <Button
-              variant={faqSubmitState.submitReady ? "default" : "outline"}
-              size="xs"
-              type="button"
-              disabled={!faqSubmitState.submitReady}
-              onClick={() => setSubmitOpen(true)}
-              title={
-                editorialState === "in_review"
-                  ? "当前处于审核中，请先完成当前修订的批准或退回"
-                  : !faqSubmitState.canSubmit
-                    ? "当前状态不可提交审核"
-                    : !faqSubmitState.submitReady && approvedRevision !== null
-                      ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
-                      : "把已保存草稿冻结为不可变修订并提交审核"
+      <ContentEditorActionBar
+        leftSlot={
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            onClick={() => {
+              if (dirty) {
+                setPendingNavConfirm({ type: "back" });
+                return;
               }
-            >
-              <ConsoleIcon name="send" size={15} />
-              提交审核
-            </Button>
-            <Button
-              variant={historyOpen ? "secondary" : "ghost"}
-              size="xs"
-              type="button"
-              aria-expanded={historyOpen}
-              onClick={() => setHistoryOpen(!historyOpen)}
-            >
-              <ConsoleIcon name="history" size={15} />
-              修订历史
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              disabled={editorial?.value.editorialState === "archived"}
-              onClick={() => setArchiveOpen(true)}
-              title={
-                editorial?.value.editorialState === "archived"
-                  ? "已归档：不可再编辑"
-                  : "归档此语言变体（不可恢复）"
+              onBack();
+            }}
+          >
+            <ConsoleIcon name="arrow_back" size={16} />
+            返回 FAQ 列表
+          </Button>
+        }
+        zenMode={zenMode}
+        onZenModeChange={setZenMode}
+        editorWidthMode={editorWidthMode}
+        onEditorWidthModeChange={setEditorWidthMode}
+        previewMode={previewMode}
+        onTogglePreview={() => setPreviewMode((prev) => !prev)}
+        hasOpenOverlay={hasOpenZenOverlay}
+        undoDisabled={!writable || !kdocRef.current?.canUndo()}
+        onUndo={() => kdocRef.current?.undo()}
+        redoDisabled={!writable || !kdocRef.current?.canRedo()}
+        onRedo={() => kdocRef.current?.redo()}
+        zenSaveStatusTestId="faq-save-status"
+        zenSaveStatusText={
+          saveState === "saving"
+            ? "自动保存中…"
+            : saveState === "conflict"
+              ? "并发冲突；本地输入已保留"
+              : saveState === "error"
+                ? "保存失败；本地输入已保留"
+                : dirty
+                  ? "有未保存修改"
+                  : `✓ 工作副本已自动保存${approvedRevision !== null ? ` (基于修订 #${approvedRevision})` : ""}`
+        }
+        saveDisabled={!writable || !dirty || busy}
+        onSave={() => void save()}
+        submitReady={faqSubmitState.submitReady}
+        submitDisabled={!faqSubmitState.submitReady}
+        submitTitle={
+          editorialState === "in_review"
+            ? "当前处于审核中，请先完成当前修订的批准或退回"
+            : !faqSubmitState.canSubmit
+              ? "当前状态不可提交审核"
+              : !faqSubmitState.submitReady && approvedRevision !== null
+                ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
+                : "把已保存草稿冻结为不可变修订并提交审核"
+        }
+        onSubmit={() => setSubmitOpen(true)}
+        reviewAction={
+          editorialState === "in_review" && reviewRevision !== null
+            ? {
+                label: "审阅修订",
+                onClick: () =>
+                  openFaqReview({
+                    targetKind: "revision",
+                    revisionNumber: reviewRevision,
+                    initialView: "diff",
+                  }),
               }
-              aria-label="归档此 FAQ 语言变体"
+            : null
+        }
+        onOpenHistory={() => setHistoryOpen(true)}
+        moreTriggerRef={faqMoreTriggerRef}
+        moreTestId="faq-editor-more-btn"
+        moreAriaLabel="更多操作"
+        moreMenuItems={
+          <>
+            <DropdownMenuItem
+              disabled={editorial?.value.editorialState === "archived" || busy}
+              onSelect={() => setArchiveOpen(true)}
             >
-              <ConsoleIcon name="archive" size={15} />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  ref={faqMoreTriggerRef}
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="更多操作"
-                  data-testid="faq-editor-more-btn"
-                >
-                  <ConsoleIcon name="more_horiz" size={15} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={
-                    projectArchived ||
-                    projectRole === "viewer" ||
-                    projectRole === "reviewer" ||
-                    busy
-                  }
-                  className="text-destructive focus:text-destructive"
-                  data-testid="faq-editor-delete-menu-item"
-                  onSelect={() => setDeleteFaqOpen(true)}
-                >
-                  <ConsoleIcon name="delete" size={14} />
-                  删除 FAQ
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <EditorPropertiesToggle panel={properties} />
+              <ConsoleIcon name="archive" size={14} />
+              归档此语言变体
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={
+                projectArchived ||
+                projectRole === "viewer" ||
+                projectRole === "reviewer" ||
+                busy
+              }
+              className="text-destructive focus:text-destructive"
+              data-testid="faq-editor-delete-menu-item"
+              onSelect={() => setDeleteFaqOpen(true)}
+            >
+              <ConsoleIcon name="delete" size={14} />
+              删除 FAQ
+            </DropdownMenuItem>
           </>
-        )}
-      </div>
+        }
+        propertiesPanel={properties}
+      />
+      {previewMode && (
+        <ContentEditorPreviewBanner
+          description="只读预览 · 当前 FAQ 草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供"
+          onExitPreview={() => setPreviewMode(false)}
+        />
+      )}
 
       {saveState === "conflict" && (
         <Alert
@@ -1302,296 +1773,262 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
           <div
             data-width={editorWidthMode}
-            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-6`}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-8`}
           >
-            <header className="mb-5 border-b border-border pb-4">
-              {/* FAQ 顶部元信息栏：语种切换、编校状态、同步状态、保存态与差异入口（与文档编辑器一致） */}
-              <div
-                className="mb-3 flex items-start justify-between gap-3 text-xs text-muted-foreground"
-                data-testid="faq-locale-bar"
-              >
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 min-h-7">
-                  {(() => {
-                    const activeVariant = orderedVariants.find(
-                      (v) => v.locale === locale,
-                    );
-                    const activeState =
-                      activeVariant?.editorialState ?? editorialState;
-                    const activeApprovedRev =
-                      activeVariant?.approvedRevision ?? approvedRevision;
-                    const activePending =
-                      activeState === "approved" &&
-                      faqSubmitState.hasUnapprovedChanges;
-                    const localeSummaryLabel = `${locale} · ${FAQ_STATE_LABELS[activeState]}${
-                      activeApprovedRev !== null ? ` #${activeApprovedRev}` : ""
-                    }`;
-                    const canMutateVariants =
-                      !projectArchived &&
-                      projectRole !== "viewer" &&
-                      projectRole !== "reviewer" &&
-                      !busy;
-                    return (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
-                            title={
-                              activePending
-                                ? `切换 FAQ 语言（当前 ${locale} 草稿有未提审修改）`
-                                : `切换 FAQ 语言（当前 ${locale}）`
-                            }
-                            aria-label={`${localeSummaryLabel}${activePending ? " · 有新修改" : ""} · 切换 FAQ 语言`}
-                            data-testid="faq-locale-dropdown-trigger"
-                          >
-                            <ConsoleIcon name="translate" size={13} />
-                            <span>{localeSummaryLabel}</span>
-                            {activePending && (
-                              <span
-                                aria-hidden="true"
-                                className="size-1.5 shrink-0 rounded-full bg-warning"
-                              />
-                            )}
-                            <ConsoleIcon name="expand_more" size={13} />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="w-72">
-                          <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                            FAQ 语言变体（{orderedVariants.length}）
-                          </DropdownMenuLabel>
-                          <TooltipProvider delayDuration={150}>
-                            {orderedVariants.map((v) => {
-                              const active = v.locale === locale;
-                              const canDeleteLocale =
-                                canMutateVariants &&
-                                !previewMode &&
-                                orderedVariants.length > 1;
-                              const deleteLocaleReason =
-                                orderedVariants.length <= 1
-                                  ? "至少保留 1 个活跃语种，如需移除整条请使用「删除 FAQ」"
-                                  : !canMutateVariants
-                                    ? "只读或已归档状态不可删除语种"
-                                    : `删除语言 ${v.locale}`;
-                              return (
-                                <div
-                                  key={v.locale}
-                                  className="flex items-center gap-1"
-                                >
-                                  <DropdownMenuItem
-                                    className={
-                                      active
-                                        ? "min-w-0 flex-1 font-semibold text-foreground"
-                                        : "min-w-0 flex-1"
-                                    }
-                                    aria-current={active ? "page" : undefined}
-                                    data-testid={`faq-locale-tab-${v.locale}`}
-                                    onSelect={() => {
-                                      if (!active)
-                                        requestLocaleSwitch(v.locale);
-                                    }}
-                                  >
-                                    <ConsoleIcon
-                                      name="check"
-                                      size={13}
-                                      className={
-                                        active
-                                          ? "text-primary opacity-100"
-                                          : "opacity-0"
-                                      }
-                                    />
-                                    <span className="truncate">
-                                      {v.locale} ·{" "}
-                                      {FAQ_STATE_LABELS[v.editorialState]}
-                                      {v.approvedRevision !== null
-                                        ? ` #${v.approvedRevision}`
-                                        : ""}
-                                      {active &&
-                                      v.editorialState === "approved" &&
-                                      faqSubmitState.hasUnapprovedChanges
-                                        ? " · 有新修改"
-                                        : ""}
-                                    </span>
-                                  </DropdownMenuItem>
-                                  {projectRole !== "viewer" &&
-                                    projectRole !== "reviewer" &&
-                                    !previewMode && (
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <span className="inline-flex shrink-0">
-                                            <DropdownMenuItem
-                                              disabled={!canDeleteLocale}
-                                              aria-label={`删除语言 ${v.locale}`}
-                                              title={deleteLocaleReason}
-                                              data-testid={`faq-bar-delete-locale-${v.locale}`}
-                                              className="px-1.5 text-muted-foreground focus:bg-destructive-surface focus:text-destructive-surface-foreground"
-                                              onSelect={() =>
-                                                setDeleteVariantLocale(v.locale)
-                                              }
-                                            >
-                                              <ConsoleIcon
-                                                name="delete"
-                                                size={13}
-                                              />
-                                            </DropdownMenuItem>
-                                          </span>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          {deleteLocaleReason}
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    )}
-                                </div>
-                              );
-                            })}
-                          </TooltipProvider>
-                          {orderedVariants.length <= 1 &&
-                            projectRole !== "viewer" &&
-                            projectRole !== "reviewer" &&
-                            !previewMode && (
-                              <p
-                                className="px-2 py-1 text-[11px] text-muted-foreground"
-                                data-testid="faq-locale-last-variant-hint"
-                              >
-                                至少保留 1 个活跃语种，如需移除整条请使用「删除
-                                FAQ」
-                              </p>
-                            )}
-                          {writable && !previewMode && (
-                            <>
-                              <DropdownMenuSeparator />
+            <ContentEditorHeader
+              barTestId="faq-locale-bar"
+              localeSlot={(() => {
+                const activeVariant = orderedVariants.find(
+                  (v) => v.locale === locale,
+                );
+                const activeState =
+                  activeVariant?.editorialState ?? editorialState;
+                const activeApprovedRev =
+                  activeVariant?.approvedRevision ?? approvedRevision;
+                const activePending =
+                  activeState === "approved" &&
+                  faqSubmitState.hasUnapprovedChanges;
+                const localeSummaryLabel = `${locale} · ${FAQ_STATE_LABELS[activeState]}${
+                  activeApprovedRev !== null ? ` #${activeApprovedRev}` : ""
+                }`;
+                const canMutateVariants =
+                  !projectArchived &&
+                  projectRole !== "viewer" &&
+                  projectRole !== "reviewer" &&
+                  !busy;
+                return (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
+                        title={
+                          activePending
+                            ? `切换 FAQ 语言（当前 ${locale} 草稿有未提审修改）`
+                            : `切换 FAQ 语言（当前 ${locale}）`
+                        }
+                        aria-label={`${localeSummaryLabel}${activePending ? " · 有新修改" : ""} · 切换 FAQ 语言`}
+                        data-testid="faq-locale-dropdown-trigger"
+                      >
+                        <ConsoleIcon name="translate" size={13} />
+                        <span>{localeSummaryLabel}</span>
+                        {activePending && (
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 shrink-0 rounded-full bg-warning"
+                          />
+                        )}
+                        <ConsoleIcon name="expand_more" size={13} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-72">
+                      <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                        FAQ 语言变体（{orderedVariants.length}）
+                      </DropdownMenuLabel>
+                      <TooltipProvider delayDuration={150}>
+                        {orderedVariants.map((v) => {
+                          const active = v.locale === locale;
+                          const canDeleteLocale =
+                            canMutateVariants &&
+                            !previewMode &&
+                            orderedVariants.length > 1;
+                          const deleteLocaleReason =
+                            orderedVariants.length <= 1
+                              ? "至少保留 1 个活跃语种，如需移除整条请使用「删除 FAQ」"
+                              : !canMutateVariants
+                                ? "只读或已归档状态不可删除语种"
+                                : `删除语言 ${v.locale}`;
+                          return (
+                            <div
+                              key={v.locale}
+                              className="flex items-center gap-1"
+                            >
                               <DropdownMenuItem
-                                className="text-primary focus:text-primary"
+                                className={
+                                  active
+                                    ? "min-w-0 flex-1 font-semibold text-foreground"
+                                    : "min-w-0 flex-1"
+                                }
+                                aria-current={active ? "page" : undefined}
+                                data-testid={`faq-locale-tab-${v.locale}`}
                                 onSelect={() => {
-                                  setAddLocaleTarget(null);
-                                  setAddLocaleOpen(true);
+                                  if (!active) requestLocaleSwitch(v.locale);
                                 }}
-                                data-testid="faq-header-add-locale-btn"
                               >
-                                <ConsoleIcon name="add" size={13} />
-                                <span>添加语言</span>
+                                <ConsoleIcon
+                                  name="check"
+                                  size={13}
+                                  className={
+                                    active
+                                      ? "text-primary opacity-100"
+                                      : "opacity-0"
+                                  }
+                                />
+                                <span className="truncate">
+                                  {v.locale} ·{" "}
+                                  {FAQ_STATE_LABELS[v.editorialState]}
+                                  {v.approvedRevision !== null
+                                    ? ` #${v.approvedRevision}`
+                                    : ""}
+                                  {active &&
+                                  v.editorialState === "approved" &&
+                                  faqSubmitState.hasUnapprovedChanges
+                                    ? " · 有新修改"
+                                    : ""}
+                                </span>
                               </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    );
-                  })()}
-                  <div
-                    className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1"
-                    aria-live="polite"
-                  >
-                    <StatusBadge
-                      tone={
-                        editorialState === "approved"
-                          ? "success"
-                          : editorialState === "in_review"
-                            ? "info"
-                            : editorialState === "draft"
-                              ? "warning"
-                              : "neutral"
-                      }
-                    >
-                      {FAQ_STATE_LABELS[editorialState]}
-                    </StatusBadge>
-                    {editorialState === "approved" &&
-                      approvedRevision !== null &&
-                      (faqSubmitState.hasUnapprovedChanges ? (
-                        <StatusBadge
-                          tone="warning"
-                          title={`当前已批准修订 #${approvedRevision}，需重新提审并批准后生效`}
-                          data-testid="faq-unapproved-changes-badge"
-                        >
-                          有未提审修改
-                        </StatusBadge>
-                      ) : (
-                        <StatusBadge
-                          tone="neutral"
-                          variant="outline"
-                          data-testid="faq-approved-synced-badge"
-                        >
-                          已同步
-                        </StatusBadge>
-                      ))}
-                    {!previewMode && (
-                      <>
-                        <span className="text-muted-foreground/60">·</span>
-                        <span
-                          data-testid="faq-header-save-status"
-                          className="whitespace-nowrap"
-                        >
-                          {busy
-                            ? "处理中…"
-                            : saveState === "saving"
-                              ? "正在保存…"
-                              : saveState === "conflict"
-                                ? "保存冲突"
-                                : saveState === "error"
-                                  ? "保存失败"
-                                  : dirty
-                                    ? "未保存"
-                                    : "已保存"}
-                        </span>
-                      </>
-                    )}
-                    <span className="text-muted-foreground/60">·</span>
-                    <span
-                      className="whitespace-nowrap"
-                      title={
-                        !previewMode &&
-                        approvedRevision !== null &&
-                        faqSubmitState.hasUnapprovedChanges
-                          ? `当前已批准修订 #${approvedRevision}，需重新提审批准后生效`
-                          : undefined
-                      }
-                    >
-                      {previewMode
-                        ? "预览为当前草稿内容"
-                        : approvedRevision !== null
-                          ? faqSubmitState.hasUnapprovedChanges
-                            ? `已批准修订 #${approvedRevision}`
-                            : `最新批准修订 #${approvedRevision}`
-                          : "暂无已批准修订"}
-                    </span>
-                    {!previewMode &&
-                      approvedRevision !== null &&
-                      faqSubmitState.hasUnapprovedChanges && (
-                        <>
-                          <span className="text-muted-foreground/60">·</span>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            onClick={() => setCompareOpen(true)}
-                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
+                              {projectRole !== "viewer" &&
+                                projectRole !== "reviewer" &&
+                                !previewMode && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <span className="inline-flex shrink-0">
+                                        <DropdownMenuItem
+                                          disabled={!canDeleteLocale}
+                                          aria-label={`删除语言 ${v.locale}`}
+                                          title={deleteLocaleReason}
+                                          data-testid={`faq-bar-delete-locale-${v.locale}`}
+                                          className="px-1.5 text-muted-foreground focus:bg-destructive-surface focus:text-destructive-surface-foreground"
+                                          onSelect={() =>
+                                            setDeleteVariantLocale(v.locale)
+                                          }
+                                        >
+                                          <ConsoleIcon
+                                            name="delete"
+                                            size={13}
+                                          />
+                                        </DropdownMenuItem>
+                                      </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      {deleteLocaleReason}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                            </div>
+                          );
+                        })}
+                      </TooltipProvider>
+                      {orderedVariants.length <= 1 &&
+                        projectRole !== "viewer" &&
+                        projectRole !== "reviewer" &&
+                        !previewMode && (
+                          <p
+                            className="px-2 py-1 text-[11px] text-muted-foreground"
+                            data-testid="faq-locale-last-variant-hint"
                           >
-                            对比差异
-                          </Button>
+                            至少保留 1 个活跃语种，如需移除整条请使用「删除
+                            FAQ」
+                          </p>
+                        )}
+                      {writable && !previewMode && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-primary focus:text-primary"
+                            onSelect={() => {
+                              setAddLocaleTarget(null);
+                              setAddLocaleOpen(true);
+                            }}
+                            data-testid="faq-header-add-locale-btn"
+                          >
+                            <ConsoleIcon name="add" size={13} />
+                            <span>添加语言</span>
+                          </DropdownMenuItem>
                         </>
                       )}
-                    {editorialState === "in_review" &&
-                      reviewRevision !== null && (
-                        <>
-                          <span className="text-muted-foreground/60">·</span>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            onClick={() => setHistoryOpen(true)}
-                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
-                          >
-                            待审修订 #{reviewRevision} (查看历史)
-                          </Button>
-                        </>
-                      )}
-                  </div>
-                </div>
-              </div>
-              {/* 问题：纯文本轻字段（冻结设计） */}
-              <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                问题（QUESTION · 纯文本）
-              </div>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                );
+              })()}
+              editorialBadge={{
+                label: FAQ_STATE_LABELS[editorialState],
+                tone:
+                  editorialState === "approved"
+                    ? "success"
+                    : editorialState === "in_review"
+                      ? "info"
+                      : editorialState === "draft"
+                        ? "warning"
+                        : "neutral",
+              }}
+              syncBadge={
+                editorialState === "approved" && approvedRevision !== null
+                  ? faqSubmitState.hasUnapprovedChanges
+                    ? {
+                        label: "有未提审修改",
+                        tone: "warning",
+                        title: `当前已批准修订 #${approvedRevision}，需重新提审并批准后生效`,
+                        testId: "faq-unapproved-changes-badge",
+                      }
+                    : {
+                        label: "已同步",
+                        tone: "neutral",
+                        variant: "outline",
+                        testId: "faq-approved-synced-badge",
+                      }
+                  : null
+              }
+              previewMode={previewMode}
+              saveStatusTestId="faq-header-save-status"
+              saveStatusText={
+                busy
+                  ? "处理中…"
+                  : saveState === "saving"
+                    ? "正在保存…"
+                    : saveState === "conflict"
+                      ? "保存冲突"
+                      : saveState === "error"
+                        ? "保存失败"
+                        : dirty
+                          ? "未保存"
+                          : "已保存"
+              }
+              revisionBaselineTitle={
+                !previewMode &&
+                approvedRevision !== null &&
+                faqSubmitState.hasUnapprovedChanges
+                  ? `当前已批准修订 #${approvedRevision}，需重新提审批准后生效`
+                  : undefined
+              }
+              revisionBaselineText={
+                previewMode
+                  ? "预览为当前草稿内容"
+                  : approvedRevision !== null
+                    ? faqSubmitState.hasUnapprovedChanges
+                      ? `已批准修订 #${approvedRevision}`
+                      : `最新批准修订 #${approvedRevision}`
+                    : "暂无已批准修订"
+              }
+              compareDraftAction={
+                approvedRevision !== null && faqSubmitState.hasUnapprovedChanges
+                  ? {
+                      label: "对比差异",
+                      onClick: () =>
+                        openFaqReview({
+                          targetKind: "draft",
+                          baseRevisionNumber: approvedRevision,
+                          initialView: "diff",
+                        }),
+                    }
+                  : null
+              }
+              pendingReviewAction={
+                editorialState === "in_review" && reviewRevision !== null
+                  ? {
+                      label: `待审修订 #${reviewRevision} (审阅差异)`,
+                      onClick: () =>
+                        openFaqReview({
+                          targetKind: "revision",
+                          revisionNumber: reviewRevision,
+                          initialView: "diff",
+                        }),
+                    }
+                  : null
+              }
+            >
               <Input
                 type="text"
                 aria-label="FAQ 问题"
@@ -1599,74 +2036,57 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 maxLength={200}
                 disabled={!writable || previewMode}
                 onChange={(e) => updateQuestion(e.target.value)}
-                className="h-auto w-full border-0 bg-transparent px-0 text-2xl font-bold tracking-tight text-foreground shadow-none outline-none"
-                placeholder="建议使用简洁明了的疑问句式"
+                className={`editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none${previewMode ? " disabled:opacity-100 disabled:cursor-default" : ""}`}
+                placeholder="输入常见问题（建议使用简洁明了的疑问句式）"
               />
-            </header>
+              <p className="mt-2 text-xs text-muted-foreground">
+                支持文档同款内容块与插入复用内容（可编辑副本）；暂不支持关联引用、文档摘录与
+                API 引用。
+              </p>
+            </ContentEditorHeader>
 
-            {/* 答案：共享 KdocEditor 外壳（受限块集合，编辑/预览同一内容） */}
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-              答案（ANSWER · 结构化内容）
-            </div>
-            <p className="text-[10px] text-muted-foreground mb-2">
-              支持文档同款内容块与插入复用内容（可编辑副本）；暂不支持关联引用、文档摘录与
-              API 引用。
-            </p>
             {parsedAnswer.ok ? (
-              <div
-                className={
-                  previewMode
-                    ? "border border-border rounded-lg p-4 bg-muted/40"
-                    : undefined
+              <KdocEditor
+                {...(!demoMode && inlineLinks.editorProps)}
+                ref={kdocRef}
+                value={parsedAnswer.value}
+                onChange={(value) => {
+                  const result = tiptapToKdoc(value);
+                  if (!result.ok) {
+                    handleAnswerChange(
+                      null,
+                      "答案不符合 KDoc：" +
+                        result.issues
+                          .map((i) => i.path + " " + i.message)
+                          .join("; "),
+                    );
+                    return;
+                  }
+                  handleAnswerChange(result.value as FaqAnswer, "");
+                }}
+                editable={writable}
+                mode={previewMode ? "preview" : "edit"}
+                chrome={{ toc: false }}
+                restriction={FAQ_ANSWER_RESTRICTION}
+                insertKinds={FAQ_INSERT_KINDS}
+                aiAssistant={kdocAiAssistant}
+                ariaLabel="FAQ 答案"
+                locale={locale}
+                resetKey={reloadToken}
+                imageDisplay={imageDisplay}
+                attachmentDisplay={attachmentDisplay}
+                previewHost={previewHost}
+                uploadImage={(file) =>
+                  uploadEditorImage(assetService, projectId, file)
                 }
-              >
-                {previewMode && (
-                  <div className="text-[11px] font-semibold text-muted-foreground mb-2">
-                    预览（包含未保存草稿）
-                  </div>
-                )}
-                <KdocEditor
-                  {...(!demoMode && inlineLinks.editorProps)}
-                  ref={kdocRef}
-                  value={parsedAnswer.value}
-                  onChange={(value) => {
-                    const result = tiptapToKdoc(value);
-                    if (!result.ok) {
-                      handleAnswerChange(
-                        null,
-                        "答案不符合 KDoc：" +
-                          result.issues
-                            .map((i) => i.path + " " + i.message)
-                            .join("; "),
-                      );
-                      return;
-                    }
-                    handleAnswerChange(result.value as FaqAnswer, "");
-                  }}
-                  editable={writable}
-                  mode={previewMode ? "preview" : "edit"}
-                  chrome={{ toc: false }}
-                  restriction={FAQ_ANSWER_RESTRICTION}
-                  insertKinds={FAQ_INSERT_KINDS}
-                  aiAssistant={kdocAiAssistant}
-                  ariaLabel="FAQ 答案"
-                  locale={locale}
-                  resetKey={reloadToken}
-                  imageDisplay={imageDisplay}
-                  attachmentDisplay={attachmentDisplay}
-                  previewHost={previewHost}
-                  uploadImage={(file) =>
-                    uploadEditorImage(assetService, projectId, file)
-                  }
-                  importExternalImage={(input) =>
-                    importEditorExternalImage(assetService, projectId, input)
-                  }
-                  onRequestAsset={(request) => setAssetPickerRequest(request)}
-                  onRequestSnippetRef={() => {
-                    if (writable && !previewMode) setSnippetPickerOpen(true);
-                  }}
-                />
-              </div>
+                importExternalImage={(input) =>
+                  importEditorExternalImage(assetService, projectId, input)
+                }
+                onRequestAsset={(request) => setAssetPickerRequest(request)}
+                onRequestSnippetRef={() => {
+                  if (writable && !previewMode) setSnippetPickerOpen(true);
+                }}
+              />
             ) : (
               <div
                 role="alert"
@@ -1713,7 +2133,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       variant="ghost"
                       size="xs"
                       className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
-                      onClick={() => setCompareOpen(true)}
+                      onClick={() =>
+                        openFaqReview({
+                          targetKind: "draft",
+                          baseRevisionNumber: approvedRevision,
+                          initialView: "diff",
+                        })
+                      }
                     >
                       对比
                     </Button>
@@ -1949,26 +2375,22 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               )}
             </div>
             {reviewRevision !== null && (
-              <div className="flex gap-1.5 mt-3">
-                <Button
-                  variant="default"
-                  size="xs"
-                  type="button"
-                  disabled={busy}
-                  onClick={approveReview}
-                  className="flex-1"
-                >
-                  批准 #{reviewRevision}
-                </Button>
+              <div className="mt-3">
                 <Button
                   variant="outline"
                   size="xs"
                   type="button"
-                  disabled={busy}
-                  onClick={() => setReturnOpen(true)}
-                  className="flex-1 border-warning-border bg-warning-surface text-warning-surface-foreground hover:bg-warning-surface/80"
+                  onClick={() =>
+                    openFaqReview({
+                      targetKind: "revision",
+                      revisionNumber: reviewRevision,
+                      initialView: "diff",
+                    })
+                  }
+                  className="w-full"
                 >
-                  退回
+                  <ConsoleIcon name="fact_check" size={14} />
+                  <span>审阅待审修订 #{reviewRevision} →</span>
                 </Button>
               </div>
             )}
@@ -2149,240 +2571,63 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </ul>
             )}
           </section>
+
+          <div className="pt-2 border-t border-border">
+            <Button
+              variant="ghost"
+              size="xs"
+              type="button"
+              className="text-xs text-primary hover:underline"
+              onClick={() => setHistoryOpen(true)}
+            >
+              查看修订历史 →
+            </Button>
+          </div>
         </EditorProperties>
       </div>
 
-      {/* 内容对比：当前草稿 vs 最近已批准修订（宿主查询修订，引擎只做内容 diff） */}
-      {compareOpen &&
-        (() => {
-          const approved = revisions.find(
-            (r) => r.revision === approvedRevision,
-          );
-          const approvedAnswer = approved
-            ? parseFaqAnswer(approved.answer)
-            : null;
-          const currentAnswer = answer ? parseFaqAnswer(answer) : null;
-          return (
-            <ModalDialog
-              label="与已批准修订对比"
-              title={`当前草稿 vs 已批准修订（${locale}）`}
-              layout="panel"
-              size="4xl"
-              onClose={() => setCompareOpen(false)}
-              footer={
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCompareOpen(false)}
-                >
-                  关闭
-                </Button>
-              }
-            >
-              {approvedRevision === null ? (
-                <p className="text-muted-foreground">
-                  尚无已批准修订，无法对比。
-                </p>
-              ) : !approved ? (
-                <Alert
-                  variant="warning"
-                  role="alert"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    修订 #{approvedRevision}{" "}
-                    不在当前已加载的修订列表中，无法对比。
-                  </AlertDescription>
-                </Alert>
-              ) : !approvedAnswer?.ok || !currentAnswer?.ok ? (
-                <Alert
-                  variant="warning"
-                  role="alert"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    答案结构无法转换为编辑视图，请人工核对。
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <KdocDiffView
-                  left={{
-                    label: `已批准修订 #${approved.revision}`,
-                    blocks: (approvedAnswer.value.content ??
-                      []) as JSONContent[],
-                  }}
-                  right={{
-                    label: "当前草稿",
-                    blocks: (currentAnswer.value.content ??
-                      []) as JSONContent[],
-                  }}
-                  defaultViewMode="unified"
-                  previewHost={previewHost}
-                  emptyCopy="当前草稿与已批准修订内容相同。"
-                />
-              )}
-            </ModalDialog>
-          );
-        })()}
-
-      {/* 修订历史（只读全文 + 历史修订差异切换） */}
-      {historyOpen && (
-        <ModalDialog
-          label="修订历史"
-          title={`修订历史（${locale}）`}
-          layout="panel"
-          size="3xl"
-          onClose={() => {
-            setHistoryOpen(false);
-            setHistoryDiffRev(null);
-          }}
-          footer={
-            <div className="flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                批准/退回只作用于送审的那次修订；历史修订与已发布内容保持不变。
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setHistoryOpen(false);
-                  setHistoryDiffRev(null);
-                }}
-              >
-                关闭
-              </Button>
-            </div>
-          }
-        >
-          {revisions.length === 0 ? (
-            <AsyncState
-              state="empty"
-              variant="compact"
-              title="尚无任何修订"
-              description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
-            />
-          ) : (
-            revisions.map((rev, idx) => {
-              const isApprovedPointer = approvedRevision === rev.revision;
-              const isReviewTarget = reviewRevision === rev.revision;
-              const parsedRevision = parseFaqAnswer(rev.answer);
-              const prevRevision =
-                idx + 1 < revisions.length ? revisions[idx + 1] : null;
-              const parsedPrev = prevRevision
-                ? parseFaqAnswer(prevRevision.answer)
-                : null;
-              const showingDiff = historyDiffRev === rev.revision;
-              return (
-                <div
-                  key={rev.revision}
-                  className={`rounded-lg border p-3 space-y-2 ${
-                    isReviewTarget
-                      ? "border-info-border bg-info-surface/35"
-                      : isApprovedPointer
-                        ? "border-success-border bg-success-surface/35"
-                        : "border-border bg-card"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
-                      <span>修订 #{rev.revision}</span>
-                      {isApprovedPointer && (
-                        <StatusBadge tone="success">当前批准指针</StatusBadge>
-                      )}
-                      {isReviewTarget && (
-                        <StatusBadge tone="info" dot>
-                          审核中
-                        </StatusBadge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {FAQ_STATE_LABELS[
-                        currentVariant?.editorialState ?? "draft"
-                      ] === "已归档" && (
-                        <StatusBadge tone="neutral">变体已归档</StatusBadge>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        type="button"
-                        aria-pressed={showingDiff}
-                        onClick={() =>
-                          setHistoryDiffRev(showingDiff ? null : rev.revision)
-                        }
-                      >
-                        {showingDiff ? "查看只读全文" : "对比差异"}
-                      </Button>
-                    </div>
-                  </div>
-                  {showingDiff ? (
-                    <div className="border border-border rounded-md p-2.5 bg-muted/20">
-                      {parsedRevision.ok ? (
-                        <KdocDiffView
-                          left={{
-                            label: prevRevision
-                              ? `修订 #${prevRevision.revision}`
-                              : "初始基线",
-                            blocks: (parsedPrev?.ok
-                              ? (parsedPrev.value.content ?? [])
-                              : []) as JSONContent[],
-                          }}
-                          right={{
-                            label: `修订 #${rev.revision}`,
-                            blocks: (parsedRevision.value.content ??
-                              []) as JSONContent[],
-                          }}
-                          defaultViewMode="unified"
-                          previewHost={previewHost}
-                          emptyCopy="与上一修订内容相同。"
-                        />
-                      ) : (
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            {parsedRevision.message}
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </div>
-                  ) : (
-                    <div
-                      className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto"
-                      tabIndex={0}
-                      role="group"
-                      aria-label={`修订 #${rev.revision} 只读答案滚动区`}
-                    >
-                      {parsedRevision.ok ? (
-                        <KdocEditor
-                          value={parsedRevision.value}
-                          editable={false}
-                          mode="preview"
-                          chrome={{ toc: false }}
-                          restriction={FAQ_ANSWER_RESTRICTION}
-                          ariaLabel={`修订 #${rev.revision} 答案预览`}
-                          imageDisplay={imageDisplay}
-                          attachmentDisplay={attachmentDisplay}
-                          previewHost={previewHost}
-                        />
-                      ) : (
-                        <Alert variant="destructive">
-                          <AlertDescription className="text-xs">
-                            {parsedRevision.message}
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </div>
-                  )}
-                  <div className="text-[10px] text-muted-foreground">
-                    由工作副本版本 {rev.sourceWorkingCopyVersion}{" "}
-                    冻结生成；修订不可修改。
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </ModalDialog>
-      )}
+      {/* 修订历史（统一入口，跳转全页审阅工作台） */}
+      <RevisionHistoryModal
+        open={historyOpen}
+        title={`修订历史（${locale}）`}
+        items={revisions.map((rev) => ({
+          revision: rev.revision,
+          title: rev.question,
+          subtitle: `来源草稿: ${rev.sourceWorkingCopyVersion}`,
+          badges: [
+            ...(approvedRevision === rev.revision
+              ? [{ label: "当前批准指针", tone: "success" as const }]
+              : []),
+            ...(reviewRevision === rev.revision
+              ? [{ label: "审核中", tone: "info" as const, dot: true }]
+              : []),
+            ...(FAQ_STATE_LABELS[currentVariant?.editorialState ?? "draft"] ===
+            "已归档"
+              ? [{ label: "变体已归档", tone: "neutral" as const }]
+              : []),
+          ],
+        }))}
+        emptyTitle="尚无任何修订"
+        emptyDescription="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
+        footerNote="批准/退回只作用于送审的那次修订；历史修订与已发布内容保持不变。"
+        onSelectDiff={(revision) => {
+          setHistoryOpen(false);
+          openFaqReview({
+            targetKind: "revision",
+            revisionNumber: revision,
+            initialView: "diff",
+          });
+        }}
+        onSelectFull={(revision) => {
+          setHistoryOpen(false);
+          openFaqReview({
+            targetKind: "revision",
+            revisionNumber: revision,
+            initialView: "full",
+          });
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       {/* 提交审核确认 */}
       {submitOpen && (
@@ -2418,58 +2663,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           <p className="text-xs text-muted-foreground leading-relaxed">
             审核期间仍可继续编辑草稿；批准只作用于送审的那次修订。
           </p>
-        </ModalDialog>
-      )}
-
-      {/* 退回（需理由） */}
-      {returnOpen && (
-        <ModalDialog
-          label="退回审核"
-          title={`退回审核目标 #${reviewRevision}`}
-          layout="panel"
-          size="md"
-          onClose={() => setReturnOpen(false)}
-          footer={
-            <>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setReturnOpen(false)}
-              >
-                取消
-              </Button>
-              <Button
-                variant="default"
-                type="button"
-                disabled={!returnReason.trim() || busy}
-                onClick={() => {
-                  void editorialAction(
-                    {
-                      action: "return",
-                      revision: reviewRevision,
-                      expectedApprovedRevision:
-                        editorial?.value.approvedRevision ?? null,
-                      reason: returnReason.trim(),
-                    },
-                    `审核目标 #${reviewRevision} 已退回为草稿。`,
-                  );
-                }}
-              >
-                确认退回
-              </Button>
-            </>
-          }
-        >
-          <p className="text-[13px] text-foreground leading-relaxed">
-            退回把该语言变体置回草稿；审核目标清空，必须填写理由。
-          </p>
-          <Textarea
-            aria-label="退回理由"
-            value={returnReason}
-            onChange={(e) => setReturnReason(e.target.value)}
-            rows={3}
-            placeholder="说明退回原因（1..4000 字）"
-          />
         </ModalDialog>
       )}
 
@@ -2657,143 +2850,60 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           const serverAnswer = parseFaqAnswer(
             conflict.latestWorkingCopy.answer,
           );
+          const localJSON = JSON.stringify(
+            {
+              question,
+              audience,
+              answer,
+            },
+            null,
+            2,
+          );
           return (
-            <ModalDialog
-              label="保存冲突"
-              title={`FAQ 已被其他会话修改（${conflict.locale}）`}
-              description="仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新草稿；您的本地输入已保留。"
-              layout="panel"
-              size="4xl"
-              onClose={() => setConflictOpen(false)}
-              footer={
-                <div className="flex w-full flex-wrap items-center justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={() => setDiscardConfirmMode("copy-and-reload")}
-                    title="复制本地问题文本，并在确认后放弃本地修改载入服务器最新版本"
-                  >
-                    复制本地并重新载入
-                  </Button>
-                  <Button
-                    variant="outline"
-                    type="button"
-                    className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
-                    onClick={() => setDiscardConfirmMode("reload")}
-                    title="确认后放弃本地输入，载入服务器最新草稿"
-                  >
-                    重新载入（服务器为准）
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    onClick={() => setConflictOpen(false)}
-                  >
-                    返回编辑器（保留本地内容）
-                  </Button>
-                  {sameBasis && (
-                    <Button
-                      variant="default"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setOverwriteConfirmOpen(true)}
-                      title="确认后以服务器最新 ETag 重新提交本地内容（覆盖服务器草稿）"
-                    >
-                      保留本地（覆盖服务器草稿）
-                    </Button>
-                  )}
-                </div>
-              }
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge
-                  tone="accent"
-                  className="comparison-basis whitespace-normal text-left"
-                >
+            <ContentConflictDialog
+              open
+              title={`当前草稿已更新，本地输入已保留（${conflict.locale}）`}
+              description="自动保存已暂停。仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy。"
+              basisBadgeText={
+                <>
                   同一 FAQ · 语言 {conflict.locale} · 本地批准基准：
                   {conflict.expectedApprovedRevision ?? "无"} · 服务器批准基准：
                   {conflict.latestWorkingCopy.approvedRevision ?? "无"}
-                </StatusBadge>
-              </div>
-
-              {!sameBasis && (
-                <Alert
-                  variant="warning"
-                  role="alert"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <section className="comparison-card comparison-local">
-                  <div className="text-[11px] font-semibold mb-1">
-                    ● 本地未保存修改
-                  </div>
-                  <div className="font-medium break-words">Q: {question}</div>
-                  <div className="mt-1 text-[11px]">
-                    本地批准基线：{conflict.expectedApprovedRevision ?? "无"}
-                  </div>
-                </section>
-                <section className="comparison-card comparison-server">
-                  <div className="text-[11px] font-semibold mb-1">
-                    ● 服务器最新草稿（ETag {conflict.latestETag.slice(0, 18)}…）
-                  </div>
-                  <div className="font-medium break-words">
-                    Q: {conflict.latestWorkingCopy.question}
-                  </div>
-                  <div className="mt-1 text-[11px]">
-                    服务器批准基线：
-                    {conflict.latestWorkingCopy.approvedRevision ?? "无"}
-                  </div>
-                </section>
-              </div>
-
-              {sameBasis &&
-                (localAnswer?.ok && serverAnswer.ok ? (
-                  <KdocDiffView
-                    left={{
-                      label: "当前本地答案",
-                      blocks: (localAnswer.value.content ??
-                        []) as JSONContent[],
-                    }}
-                    right={{
-                      label: "服务器最新答案",
-                      blocks: (serverAnswer.value.content ??
-                        []) as JSONContent[],
-                    }}
-                    defaultViewMode="unified"
-                    previewHost={previewHost}
-                    emptyCopy="答案正文相同（差异位于问题或属性字段）。"
-                  />
-                ) : (
-                  <Alert
-                    variant="warning"
-                    role="alert"
-                    className="comparison-warning"
-                  >
-                    <ConsoleIcon name="warning" size={16} />
-                    <AlertDescription>
-                      答案结构无法转换为编辑视图，请复制本地内容人工核对。
-                    </AlertDescription>
-                  </Alert>
-                ))}
-
-              <Alert
-                variant="warning"
-                role="status"
-                className="comparison-warning"
-              >
-                <ConsoleIcon name="warning" size={16} />
-                <AlertDescription>
-                  重新加载会丢弃本地未保存修改，需再次确认；保存草稿不会生成修订。
-                </AlertDescription>
-              </Alert>
-            </ModalDialog>
+                </>
+              }
+              sameBasis={sameBasis}
+              hasServerData
+              localCard={{
+                title: question,
+                subtitle: `本地批准基线：${conflict.expectedApprovedRevision ?? "无"}`,
+                badge: "当前编辑",
+              }}
+              serverCard={{
+                title: conflict.latestWorkingCopy.question,
+                subtitle: `ETag ${conflict.latestETag.slice(0, 18)}… · 批准基线：${conflict.latestWorkingCopy.approvedRevision ?? "无"}`,
+                badge: "已持久化",
+              }}
+              localBlocks={
+                localAnswer?.ok
+                  ? ((localAnswer.value.content ?? []) as JSONContent[])
+                  : null
+              }
+              serverBlocks={
+                serverAnswer.ok
+                  ? ((serverAnswer.value.content ?? []) as JSONContent[])
+                  : null
+              }
+              diffEmptyCopy="答案正文相同（差异位于问题或属性字段）。"
+              unconvertibleCopy="答案结构无法转换为编辑视图，请复制本地完整草稿人工核对。"
+              warningNote="重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成 Revision。"
+              localCopyPayload={localJSON}
+              previewHost={previewHost}
+              busy={busy}
+              canOverwrite={sameBasis && !busy}
+              onClose={() => setConflictOpen(false)}
+              onReloadServer={() => setDiscardConfirmMode("reload")}
+              onOverwriteServer={() => setOverwriteConfirmOpen(true)}
+            />
           );
         })()}
 

@@ -262,6 +262,46 @@
       "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
+      "path": "apps/admin-web/src/components/editor/ContentConflictDialog.tsx",
+      "issue": "P2-T102",
+      "status": "Done",
+      "baseline_sha256": "a9c283cca5ab28c99a5b4924784a37bcfb872c823fd2ed51a6e9b170e3a8e1af",
+      "evidence": "docs/issues/evidence/P2-T102.md",
+      "note": "Unified 409/412 WorkingCopy conflict comparison dialog shared across Document, FAQ, and Snippet editors."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/ContentEditorActionBar.tsx",
+      "issue": "P2-T102",
+      "status": "Done",
+      "baseline_sha256": "836d7c083c793a167ca3b93c50c3935bbb0b44a59fe70d8930c820f2960cad59",
+      "evidence": "docs/issues/evidence/P2-T102.md",
+      "note": "Unified 40px editor action bar and read-only preview banner shared across Document, FAQ, and Snippet editors."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/ContentEditorHeader.tsx",
+      "issue": "P2-T102",
+      "status": "Done",
+      "baseline_sha256": "190be46051f85f44b682045fef97b278f511d1a4901e3fdeeaacbdc20b4a0709",
+      "evidence": "docs/issues/evidence/P2-T102.md",
+      "note": "Unified canvas metadata bar and header container shared across Document, FAQ, and Snippet editors."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/ContentReviewWorkbench.tsx",
+      "issue": "P2-T102",
+      "status": "Done",
+      "baseline_sha256": "7e142e5a216c157729ae1c002ee38b5fadda711192485b1cbbe98acbc223f403",
+      "evidence": "docs/issues/evidence/P2-T102.md",
+      "note": "Unified full-page diff, read-only full text, and revision approval workbench shared across Document, FAQ, and Snippet."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/RevisionHistoryModal.tsx",
+      "issue": "P2-T102",
+      "status": "Done",
+      "baseline_sha256": "15b0f458770601187399cb5846ae0ef0d42af580a37e27611fc1e593fdb06eca",
+      "evidence": "docs/issues/evidence/P2-T102.md",
+      "note": "Unified immutable revision history modal routing to full-page ContentReviewWorkbench across Document, FAQ, and Snippet."
+    },
+    {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",

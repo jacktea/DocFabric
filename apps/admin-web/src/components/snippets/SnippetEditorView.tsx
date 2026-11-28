@@ -1,10 +1,19 @@
 import {
   EditorProperties,
-  EditorPropertiesToggle,
   useEditorProperties,
 } from "../editor/EditorProperties.tsx";
-import { EditorWidthToggle } from "../editor/EditorWidthToggle.tsx";
-import { EditorZenControls } from "../editor/EditorZenControls.tsx";
+import {
+  ContentEditorActionBar,
+  ContentEditorPreviewBanner,
+} from "../editor/ContentEditorActionBar.tsx";
+import { ContentEditorHeader } from "../editor/ContentEditorHeader.tsx";
+import {
+  ContentReviewWorkbench,
+  type ContentReviewRevisionItem,
+} from "../editor/ContentReviewWorkbench.tsx";
+import { RevisionHistoryModal } from "../editor/RevisionHistoryModal.tsx";
+import { ContentConflictDialog } from "../editor/ContentConflictDialog.tsx";
+import type { ReviewViewMode } from "../editor/revisionFullText.ts";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -27,14 +36,13 @@ import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Button } from "@docfabric/ui/components/button";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
-import { Textarea } from "@docfabric/ui/components/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@docfabric/ui/components/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@docfabric/ui";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { notifyNavCountsChanged } from "../../utils/navCounts.ts";
@@ -44,7 +52,6 @@ import {
   type KdocAssetRequest,
   type KdocEditorHandle,
 } from "@docfabric/kdoc-editor";
-import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import {
   createPreviewHost,
@@ -97,7 +104,6 @@ import {
   SnippetBodyPreview,
   snippetBodyToTiptap,
 } from "./SnippetBodyPreview.tsx";
-import { StatusChip } from "./SnippetManagementView.tsx";
 import { FIXTURE_DOCUMENTS } from "../../fixtures/mockData.ts";
 import { snippetSubmissionState } from "../../utils/editorialSync.ts";
 import "@docfabric/kdoc-editor/styles.css";
@@ -212,18 +218,29 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const properties = useEditorProperties(!zenMode, false, workspaceRef);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyDiffRev, setHistoryDiffRev] = useState<number | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [approving, setApproving] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<"editor" | "review">("editor");
+  const [reviewTargetKind, setReviewTargetKind] = useState<
+    "revision" | "draft"
+  >("revision");
+  const [reviewTargetRev, setReviewTargetRev] =
+    useState<CoreSnippetRevision | null>(null);
+  const [reviewBaseRev, setReviewBaseRev] =
+    useState<CoreSnippetRevision | null>(null);
+  const [reviewInitialView, setReviewInitialView] =
+    useState<ReviewViewMode>("diff");
+  const [reviewActionError, setReviewActionError] = useState("");
+  const [reviewActionSuccess, setReviewActionSuccess] = useState("");
+  const [reviewSwitchError, setReviewSwitchError] = useState("");
+  const reviewMutatedRef = useRef(false);
+  const snippetMoreTriggerRef = useRef<HTMLButtonElement>(null);
   const [conflictCompareOpen, setConflictCompareOpen] = useState(false);
   const [conflictServerDraft, setConflictServerDraft] =
     useState<Tagged<CoreSnippetDraft> | null>(null);
   const [conflictComparisonLoading, setConflictComparisonLoading] =
     useState(false);
   const [conflictComparisonError, setConflictComparisonError] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
-  const [copyFallback, setCopyFallback] = useState(false);
   const [pendingNavConfirm, setPendingNavConfirm] = useState<
     { type: "back" } | { type: "locale"; locale: string } | null
   >(null);
@@ -450,8 +467,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     setConflictCompareOpen(true);
     setConflictComparisonLoading(true);
     setConflictComparisonError("");
-    setCopyStatus("");
-    setCopyFallback(false);
     try {
       const latest = await service.getSnippetDraft(snippetId, locale);
       setConflictServerDraft(latest);
@@ -567,41 +582,227 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     }
   }, [dirty, draft, locale, reload, save, service, snippetId]);
 
-  // 批准精确修订：一次性 approvedAt/approvedBy 对；批准指针移动到该修订。
-  const approveRevision = useCallback(
-    async (revision: number) => {
-      setApproving(revision);
-      try {
-        await service.approveSnippetRevision(
-          snippetId,
-          locale,
-          revision,
-          { expectedApprovedRevision: draft?.approvedRevision ?? null },
-          identityTaggedRef.current,
-          idempotencyKey("snpapprove"),
-        );
-        setNotice(
-          `修订 #${revision} 已批准；批准指针已移动，历史修订与既有消费者引用保持不变。`,
-        );
-        setHistoryOpen(false);
-        await reload();
-      } catch (e) {
-        const status = (e as { status?: number }).status;
-        setNotice(
-          status === 409
-            ? "批准失败 (409)：该修订已批准或批准基线已变化。"
-            : status === 412
-              ? "批准失败 (412)：Snippet 标识已变化，请刷新后重试。"
-              : e instanceof Error
-                ? e.message
-                : "批准失败",
-        );
-      } finally {
-        setApproving(null);
-      }
-    },
-    [draft?.approvedRevision, locale, reload, service, snippetId],
+  const sortedRevisionsAsc = useMemo(
+    () => [...revisions].sort((a, b) => a.revision - b.revision),
+    [revisions],
   );
+  const latestPendingRevision = useMemo(
+    () =>
+      [...revisions]
+        .filter((r) => r.approvedAt === null)
+        .sort((a, b) => b.revision - a.revision)[0] ?? null,
+    [revisions],
+  );
+
+  const openSnippetReview = useCallback(
+    (opts: {
+      targetKind: "revision" | "draft";
+      revisionNumber?: number;
+      baseRevisionNumber?: number | null;
+      initialView?: ReviewViewMode;
+    }) => {
+      const approvedRevNum = draft?.approvedRevision ?? null;
+      setReviewSwitchError("");
+      setReviewActionError("");
+      setReviewActionSuccess("");
+      setReviewInitialView(opts.initialView ?? "diff");
+      if (opts.targetKind === "draft") {
+        setReviewTargetKind("draft");
+        setReviewTargetRev(null);
+        const fallbackBase =
+          opts.baseRevisionNumber !== undefined
+            ? opts.baseRevisionNumber
+            : (approvedRevNum ??
+              (sortedRevisionsAsc.length > 0
+                ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+                : null));
+        setReviewBaseRev(
+          fallbackBase !== null
+            ? (revisions.find((r) => r.revision === fallbackBase) ?? null)
+            : null,
+        );
+      } else {
+        const targetNum =
+          opts.revisionNumber ??
+          latestPendingRevision?.revision ??
+          approvedRevNum ??
+          (sortedRevisionsAsc.length > 0
+            ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+            : undefined);
+        const target = targetNum
+          ? (revisions.find((r) => r.revision === targetNum) ?? null)
+          : null;
+        setReviewTargetKind("revision");
+        setReviewTargetRev(target);
+        let baseNum = opts.baseRevisionNumber;
+        if (baseNum === undefined) {
+          if (approvedRevNum !== null && approvedRevNum !== targetNum) {
+            baseNum = approvedRevNum;
+          } else if (target) {
+            const idx = sortedRevisionsAsc.findIndex(
+              (r) => r.revision === target.revision,
+            );
+            baseNum = idx > 0 ? sortedRevisionsAsc[idx - 1].revision : null;
+          } else {
+            baseNum = null;
+          }
+        }
+        setReviewBaseRev(
+          baseNum !== null && baseNum !== undefined
+            ? (revisions.find((r) => r.revision === baseNum) ?? null)
+            : null,
+        );
+      }
+      setViewMode("review");
+    },
+    [
+      draft?.approvedRevision,
+      latestPendingRevision,
+      revisions,
+      sortedRevisionsAsc,
+    ],
+  );
+
+  const handleSelectReviewTarget = useCallback(
+    (nextValue: string) => {
+      const approvedRevNum = draft?.approvedRevision ?? null;
+      setReviewSwitchError("");
+      setReviewActionError("");
+      setReviewActionSuccess("");
+      if (nextValue === "__draft__") {
+        setReviewTargetKind("draft");
+        setReviewTargetRev(null);
+        if (!reviewBaseRev) {
+          const fallbackNum =
+            approvedRevNum ??
+            (sortedRevisionsAsc.length > 0
+              ? sortedRevisionsAsc[sortedRevisionsAsc.length - 1].revision
+              : null);
+          setReviewBaseRev(
+            fallbackNum !== null
+              ? (revisions.find((r) => r.revision === fallbackNum) ?? null)
+              : null,
+          );
+        }
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      const nextTarget = revisions.find((r) => r.revision === nextNum) ?? null;
+      if (!nextTarget) {
+        setReviewSwitchError(`未找到修订 #${nextNum}`);
+        return;
+      }
+      setReviewTargetKind("revision");
+      setReviewTargetRev(nextTarget);
+      let nextBaseNum: number | null = null;
+      if (approvedRevNum !== null && approvedRevNum !== nextNum) {
+        nextBaseNum = approvedRevNum;
+      } else {
+        const idx = sortedRevisionsAsc.findIndex((r) => r.revision === nextNum);
+        if (idx > 0) nextBaseNum = sortedRevisionsAsc[idx - 1].revision;
+      }
+      setReviewBaseRev(
+        nextBaseNum !== null
+          ? (revisions.find((r) => r.revision === nextBaseNum) ?? null)
+          : null,
+      );
+    },
+    [draft?.approvedRevision, reviewBaseRev, revisions, sortedRevisionsAsc],
+  );
+
+  const handleSelectReviewBase = useCallback(
+    (nextValue: string) => {
+      setReviewSwitchError("");
+      if (nextValue === "__initial__") {
+        setReviewBaseRev(null);
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      const nextBase = revisions.find((r) => r.revision === nextNum) ?? null;
+      if (!nextBase) {
+        setReviewSwitchError(`未找到基准修订 #${nextNum}`);
+        return;
+      }
+      setReviewBaseRev(nextBase);
+    },
+    [revisions],
+  );
+
+  // 批准精确修订：一次性 approvedAt/approvedBy 对；批准指针移动到该修订（ADR-018：无退回动作）。
+  const handleReviewApprove = useCallback(async () => {
+    if (reviewTargetKind !== "revision" || !reviewTargetRev || busy) return;
+    const revNum = reviewTargetRev.revision;
+    setBusy(true);
+    setReviewActionError("");
+    setReviewActionSuccess("");
+    try {
+      await service.approveSnippetRevision(
+        snippetId,
+        locale,
+        revNum,
+        { expectedApprovedRevision: draft?.approvedRevision ?? null },
+        identityTaggedRef.current,
+        idempotencyKey("snpapprove"),
+      );
+      const [identity, draftTagged, displayState, revs] = await Promise.all([
+        service.getSnippet(snippetId),
+        service.getSnippetDraft(snippetId, locale),
+        service.getSnippetDisplayState(snippetId, locale),
+        service.listSnippetRevisions(snippetId, locale),
+      ]);
+      setSnippet(identity.value);
+      identityTaggedRef.current = identity.etag;
+      setDraft(draftTagged.value);
+      setDraftEtag(draftTagged.etag);
+      setDisplay(displayState);
+      setRevisions(revs);
+      const refreshedTarget = revs.find((r) => r.revision === revNum) ?? null;
+      setReviewTargetRev(refreshedTarget);
+      reviewMutatedRef.current = true;
+      setReviewActionSuccess(
+        `修订 #${revNum} 已批准；批准指针已移动，历史修订与既有消费者引用保持不变。`,
+      );
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setReviewActionError(
+        status === 409
+          ? "批准失败 (409)：该修订已批准或批准基线已变化。"
+          : status === 412
+            ? "批准失败 (412)：Snippet 标识已变化，请刷新后重试。"
+            : e instanceof Error
+              ? e.message
+              : "批准失败",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [
+    busy,
+    draft?.approvedRevision,
+    locale,
+    reviewTargetKind,
+    reviewTargetRev,
+    service,
+    snippetId,
+  ]);
+
+  useEffect(() => {
+    if (viewMode !== "editor" || !previewMode || typeof window === "undefined")
+      return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !document.querySelector('[role="dialog"], [role="alertdialog"], dialog')
+      ) {
+        event.preventDefault();
+        setPreviewMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [viewMode, previewMode]);
 
   const archiveSnippet = useCallback(async () => {
     setBusy(true);
@@ -700,11 +901,232 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     writable,
     previewMode,
   });
-  const liveDisplay = display
-    ? { ...display, draftDirty: snippetSubmitState.hasUnapprovedChanges }
-    : null;
   const previewBody: SnippetBody | null =
     dirty && body ? body : (draft?.body ?? null);
+
+  if (viewMode === "review") {
+    const isDraftTarget = reviewTargetKind === "draft";
+    const isArchived = display?.lifecycle === "archived";
+    const isTargetApproved = Boolean(reviewTargetRev?.approvedAt);
+    const isCurrentPointer =
+      !isDraftTarget && approvedRevision === reviewTargetRev?.revision;
+    const canApproveReview =
+      !isDraftTarget &&
+      !isArchived &&
+      reviewTargetRev?.approvedAt === null &&
+      !busy;
+
+    const mappedRevisions: ContentReviewRevisionItem[] = revisions.map((r) => {
+      const tags = [
+        r.approvedAt === null ? "待批准" : null,
+        r.revision === approvedRevision ? "已批准" : null,
+      ]
+        .filter(Boolean)
+        .join("·");
+      return {
+        revision: r.revision,
+        title: snippet?.name ?? snippetId,
+        body: r.body,
+        tag: tags || null,
+      };
+    });
+
+    const mappedTargetRev = reviewTargetRev
+      ? (mappedRevisions.find((r) => r.revision === reviewTargetRev.revision) ??
+        null)
+      : null;
+    const mappedBaseRev = reviewBaseRev
+      ? (mappedRevisions.find((r) => r.revision === reviewBaseRev.revision) ??
+        null)
+      : null;
+
+    const editorialStatusBadge = isDraftTarget ? (
+      <StatusBadge tone={dirty ? "warning" : "accent"} dot={dirty}>
+        当前编辑草稿{dirty ? " (未保存)" : ""}
+      </StatusBadge>
+    ) : isArchived ? (
+      <StatusBadge tone="neutral">已归档</StatusBadge>
+    ) : isCurrentPointer ? (
+      <StatusBadge tone="success" icon="check_circle">
+        当前批准指针 (修订 #{reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    ) : isTargetApproved ? (
+      <StatusBadge tone="success">
+        已批准历史修订 (#{reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    ) : (
+      <StatusBadge tone="info" dot>
+        待批准 (修订 #{reviewTargetRev?.revision ?? "?"})
+      </StatusBadge>
+    );
+
+    const metadataRows = [
+      {
+        label: isDraftTarget ? "对比目标" : "审校修订",
+        value: (
+          <span className="font-mono font-semibold text-primary">
+            {isDraftTarget
+              ? `当前编辑片段 (基于 #${reviewBaseRev?.revision ?? "初始"})`
+              : `修订 #${reviewTargetRev?.revision ?? "?"} (基于 #${reviewBaseRev?.revision ?? "初始"})`}
+          </span>
+        ),
+      },
+      ...(!isDraftTarget && reviewTargetRev
+        ? [
+            {
+              label: "创建时间",
+              value: new Date(reviewTargetRev.createdAt).toLocaleString(
+                "zh-CN",
+              ),
+            },
+            {
+              label: "批准状态",
+              value: reviewTargetRev.approvedAt
+                ? `已批准 · ${new Date(reviewTargetRev.approvedAt).toLocaleString("zh-CN")} (${reviewTargetRev.approvedBy ?? "未知"})`
+                : "尚未批准",
+            },
+          ]
+        : [
+            {
+              label: "当前批准指针",
+              value: (
+                <span className="font-mono">
+                  {approvedRevision !== null
+                    ? `修订 #${approvedRevision}`
+                    : "无 (尚未批准)"}
+                </span>
+              ),
+            },
+          ]),
+      {
+        label: "内容构成",
+        value: display?.contentKinds.length
+          ? display.contentKinds.join(" · ")
+          : "—",
+      },
+      {
+        label: "生命周期",
+        value: isArchived ? "已归档（写冻结）" : "使用中",
+      },
+      {
+        label: "被引用文档",
+        value: `${new Set(references.map((r) => r.documentId)).size} 篇`,
+      },
+    ];
+
+    const mappedDecisions = [...revisions]
+      .sort((a, b) => b.revision - a.revision)
+      .map((r) => ({
+        key: r.revision,
+        headline: `修订 #${r.revision} · ${r.approvedAt ? "已批准" : "已冻结（待批准）"}`,
+        actor: r.approvedBy ?? undefined,
+        timestamp: r.approvedAt
+          ? `批准于 ${new Date(r.approvedAt).toLocaleString("zh-CN")}`
+          : `创建于 ${new Date(r.createdAt).toLocaleString("zh-CN")}`,
+      }));
+
+    return (
+      <ContentReviewWorkbench
+        entityKind="snippet"
+        entityLabel="复用内容"
+        backLabel="返回复用内容"
+        locale={locale}
+        onBack={() => {
+          setViewMode("editor");
+          if (reviewMutatedRef.current) {
+            reviewMutatedRef.current = false;
+            void reload();
+          }
+        }}
+        targetMode={reviewTargetKind}
+        draftTarget={{
+          title: snippet?.name ?? snippetId,
+          body: currentBody,
+          workingCopyVersion: draft.workingCopyVersion,
+          dirty,
+        }}
+        revisions={mappedRevisions}
+        targetRev={mappedTargetRev}
+        baseRev={mappedBaseRev}
+        approvedRevisionNumber={approvedRevision}
+        onSelectTarget={handleSelectReviewTarget}
+        onSelectBase={handleSelectReviewBase}
+        switchError={reviewSwitchError}
+        editorialStatusBadge={editorialStatusBadge}
+        titleFallback={snippet?.name ?? snippetId}
+        subtitleLine={`可复用片段 · ${localeLabel(locale)} · 消费者引用固定精确已批准修订`}
+        isArchived={isArchived}
+        isPendingReviewBadge={
+          !isDraftTarget && reviewTargetRev?.approvedAt === null
+        }
+        isolationBanner={{
+          draftContent: (
+            <>
+              <span className="font-semibold">草稿对比提示：</span>
+              当前正在将<span className="font-medium">「当前编辑片段」</span>与
+              {reviewBaseRev
+                ? `不可变修订 #${reviewBaseRev.revision}${reviewBaseRev.revision === approvedRevision ? "（当前已批准）" : ""}`
+                : "初始空白基线"}
+              进行差异对比。此对比仅用于核对当前修改，不会生成
+              Revision；消费者文档继续固定其既有已批准修订。
+            </>
+          ),
+          revisionContent: (
+            <>
+              <span className="font-semibold">隔离保护提示：</span>
+              当前正在查看不可变修订 #{reviewTargetRev?.revision ?? "?"}
+              。消费者文档中的关联引用始终固定其选择的精确已批准修订，绝不因新修订批准而静默升级；升级仅在消费者草稿显式执行。
+            </>
+          ),
+        }}
+        isolationSectionNote="批准只将当前片段的批准指针移动到选定修订，为后续新插入与显式升级提供候选；既有消费者引用与线上发布制品保持原固定修订不变。"
+        decisionPanel={{
+          mode: "approve_only",
+          statusBadge: {
+            label: isArchived
+              ? "已冻结"
+              : isTargetApproved
+                ? "已批准"
+                : "待批准",
+            tone: isArchived
+              ? "neutral"
+              : isTargetApproved
+                ? "success"
+                : "warning",
+          },
+          canApprove: canApproveReview,
+          disabledExplanation: isArchived
+            ? "Snippet 已归档，所有写操作已冻结。"
+            : isTargetApproved
+              ? "该修订已批准（不可重复批准；如需调整请编辑草稿并冻结新修订）。"
+              : "当前不可批准。",
+          busy,
+          actionError: reviewActionError,
+          actionSuccess: reviewActionSuccess,
+          onApprove: handleReviewApprove,
+          approveLabel: reviewTargetRev
+            ? `批准此修订 (#${reviewTargetRev.revision})`
+            : "批准此修订",
+          policyNote:
+            "Snippet 修订冻结即不可变（无退回流转）；批准选择一个精确已存在的未批准修订并移动批准指针，消费者引用保持原固定修订。",
+        }}
+        metadataRows={metadataRows}
+        decisions={mappedDecisions}
+        decisionsTitle={`修订记录 (${revisions.length})`}
+        previewHost={previewHost}
+        initialView={reviewInitialView}
+        emptyDiffCopy={
+          isDraftTarget
+            ? "当前编辑片段与所选基准修订正文完全一致，无内容块差异。"
+            : "两版本片段正文完全一致，无内容块差异。"
+        }
+        fullTextEmptyCopy={
+          isDraftTarget ? "当前编辑片段没有内容块。" : "该修订没有内容块。"
+        }
+      />
+    );
+  }
+
   const hasOpenZenOverlay =
     historyOpen ||
     archiveOpen ||
@@ -715,206 +1137,126 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     discardConfirmOpen ||
     overwriteConfirmOpen;
 
+  const snippetEditorialTone =
+    display?.lifecycle === "archived"
+      ? "neutral"
+      : latestPendingRevision
+        ? "info"
+        : approvedRevision !== null
+          ? "success"
+          : "warning";
+  const snippetEditorialLabel =
+    display?.lifecycle === "archived"
+      ? "已归档"
+      : latestPendingRevision
+        ? "待批准"
+        : approvedRevision !== null
+          ? "已批准"
+          : "草稿";
+
   return (
     <div
       ref={workspaceRef}
       className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
       data-zen-mode={zenMode ? "true" : undefined}
     >
-      {/* Editor Action Bar */}
-      <div className="editor-actionbar">
-        {!zenMode && (
-          <>
-            <Button
-              variant="ghost"
-              size="xs"
-              type="button"
-              onClick={() => {
-                if (dirty) {
-                  setPendingNavConfirm({ type: "back" });
-                  return;
-                }
-                onBack();
-              }}
-            >
-              <ConsoleIcon name="arrow_back" size={16} />
-              返回复用内容列表
-            </Button>
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          </>
-        )}
-        {!previewMode && (
-          <>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              aria-label="撤销"
-              title="撤销"
-              disabled={!writable || !kdocRef.current?.canUndo()}
-              onClick={() => kdocRef.current?.undo()}
-            >
-              <ConsoleIcon name="undo" size={14} className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              aria-label="重做"
-              title="重做"
-              disabled={!writable || !kdocRef.current?.canRedo()}
-              onClick={() => kdocRef.current?.redo()}
-            >
-              <ConsoleIcon name="redo" size={14} className="size-3.5" />
-            </Button>
-          </>
-        )}
-        <EditorWidthToggle
-          mode={editorWidthMode}
-          onModeChange={setEditorWidthMode}
-        />
-        <EditorZenControls
-          zenMode={zenMode}
-          onZenModeChange={setZenMode}
-          previewMode={previewMode}
-          hasOpenOverlay={hasOpenZenOverlay}
-        />
-        {!zenMode && (
-          <span className="editor-toolbar-title">
-            《{snippet?.name ?? snippetId}》
-          </span>
-        )}
-        <div className="flex-1" />
-        <span
-          data-testid="snippet-save-status"
-          className="editor-toolbar-status"
-        >
-          {saveState === "saving" ? (
-            <>自动保存中…</>
-          ) : saveState === "conflict" ? (
-            <span className="text-destructive-surface-foreground font-medium">
-              保存冲突；本地输入已保留
-            </span>
-          ) : saveState === "error" ? (
-            <span className="text-destructive-surface-foreground font-medium">
-              保存失败；本地输入已保留
-            </span>
-          ) : dirty ? (
-            <>有未保存修改</>
-          ) : (
-            <>
-              ✓ 工作副本已自动保存
-              {display?.approvedRevision !== null &&
-                ` (基于修订 #${display?.approvedRevision})`}
-            </>
-          )}
-        </span>
-        {!zenMode && (
-          <>
-            {liveDisplay && <StatusChip state={liveDisplay} size="sm" />}
-            {availableLocales.length > 1 ? (
-              <Select
-                value={locale}
-                onValueChange={(value) => {
-                  if (value === locale) return;
-                  if (dirty) {
-                    setPendingNavConfirm({ type: "locale", locale: value });
-                    return;
-                  }
-                  setLocale(value);
-                }}
-              >
-                <SelectTrigger
-                  aria-label="编辑语言"
-                  size="sm"
-                  className="w-auto"
-                  title="每个语言拥有独立的工作副本与批准指针"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableLocales.map((candidate) => (
-                    <SelectItem key={candidate} value={candidate}>
-                      {localeLabel(candidate)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <span
-                className="editor-toolbar-status"
-                title="每个语言拥有独立的工作副本与批准指针；复用内容创建时只开启一个语言，合同暂不支持为已有复用内容新增语言变体。"
-              >
-                <ConsoleIcon
-                  name="translate"
-                  size={14}
-                  className="inline align-[-2px] mr-1"
-                />
-                {localeLabel(locale)}
-              </span>
-            )}
-            <Button
-              variant="ghost"
-              size="xs"
-              type="button"
-              aria-pressed={previewMode}
-              onClick={() => setPreviewMode(!previewMode)}
-              className="aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground"
-            >
-              <ConsoleIcon name="visibility" size={15} />
-              预览
-            </Button>
-            <Button
-              variant={snippetSubmitState.submitReady ? "default" : "outline"}
-              size="xs"
-              type="button"
-              disabled={!snippetSubmitState.submitReady}
-              onClick={() => setSubmitOpen(true)}
-              title={
-                !snippetSubmitState.canSubmit
-                  ? "当前状态不可提交审核"
-                  : !snippetSubmitState.hasUnapprovedChanges &&
-                      approvedRevision !== null
-                    ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
-                    : snippetSubmitState.matchesLatestPendingRevision &&
-                        latestRevisionObj
-                      ? `当前内容已冻结为待批准修订 #${latestRevisionObj.revision}，请在「历史修订」中批准，或修改内容后重新提交`
-                      : "将当前工作副本冻结为不可变修订"
+      <ContentEditorActionBar
+        leftSlot={
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            onClick={() => {
+              if (dirty) {
+                setPendingNavConfirm({ type: "back" });
+                return;
               }
-            >
-              <ConsoleIcon name="send" size={15} />
-              提交审核
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              type="button"
-              aria-expanded={historyOpen}
-              onClick={() => setHistoryOpen(!historyOpen)}
-              className="aria-[expanded=true]:bg-accent aria-[expanded=true]:text-accent-foreground"
-            >
-              <ConsoleIcon name="history" size={15} />
-              历史修订
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              disabled={display?.lifecycle === "archived"}
-              onClick={() => setArchiveOpen(true)}
-              title={
-                display?.lifecycle === "archived"
-                  ? "已归档：写路径已冻结"
-                  : "归档后单向冻结全部写路径"
+              onBack();
+            }}
+          >
+            <ConsoleIcon name="arrow_back" size={16} />
+            返回复用内容列表
+          </Button>
+        }
+        zenMode={zenMode}
+        onZenModeChange={setZenMode}
+        editorWidthMode={editorWidthMode}
+        onEditorWidthModeChange={setEditorWidthMode}
+        previewMode={previewMode}
+        onTogglePreview={() => setPreviewMode((prev) => !prev)}
+        hasOpenOverlay={hasOpenZenOverlay}
+        undoDisabled={!writable || !kdocRef.current?.canUndo()}
+        onUndo={() => kdocRef.current?.undo()}
+        redoDisabled={!writable || !kdocRef.current?.canRedo()}
+        onRedo={() => kdocRef.current?.redo()}
+        zenSaveStatusTestId="snippet-save-status"
+        zenSaveStatusText={
+          saveState === "saving"
+            ? "自动保存中…"
+            : saveState === "conflict"
+              ? "保存冲突；本地输入已保留"
+              : saveState === "error"
+                ? "保存失败；本地输入已保留"
+                : dirty
+                  ? "有未保存修改"
+                  : `✓ 工作副本已自动保存${approvedRevision !== null ? ` (基于修订 #${approvedRevision})` : ""}`
+        }
+        saveDisabled={!writable || !dirty || busy}
+        onSave={() => void save()}
+        submitReady={snippetSubmitState.submitReady}
+        submitDisabled={!snippetSubmitState.submitReady}
+        submitTitle={
+          !snippetSubmitState.canSubmit
+            ? "当前状态不可提交审核"
+            : !snippetSubmitState.hasUnapprovedChanges &&
+                approvedRevision !== null
+              ? `当前内容与已批准修订 #${approvedRevision} 一致，修改后可再次提交审核`
+              : snippetSubmitState.matchesLatestPendingRevision &&
+                  latestRevisionObj
+                ? `当前内容已冻结为待批准修订 #${latestRevisionObj.revision}，请在「审阅修订」中批准，或修改内容后重新提交`
+                : "将当前工作副本冻结为不可变修订"
+        }
+        onSubmit={() => setSubmitOpen(true)}
+        reviewAction={
+          latestPendingRevision
+            ? {
+                label: "审阅修订",
+                onClick: () =>
+                  openSnippetReview({
+                    targetKind: "revision",
+                    revisionNumber: latestPendingRevision.revision,
+                    initialView: "diff",
+                  }),
               }
-              aria-label="归档此复用内容"
-            >
-              <ConsoleIcon name="archive" size={15} />
-            </Button>
-            <EditorPropertiesToggle panel={properties} />
-          </>
-        )}
-      </div>
+            : null
+        }
+        onOpenHistory={() => setHistoryOpen(true)}
+        moreTriggerRef={snippetMoreTriggerRef}
+        moreTestId="snippet-editor-more-btn"
+        moreAriaLabel="更多复用内容操作"
+        moreMenuItems={
+          <DropdownMenuItem
+            disabled={display?.lifecycle === "archived" || busy}
+            onSelect={() => setArchiveOpen(true)}
+          >
+            <ConsoleIcon name="archive" size={14} />
+            归档此复用内容
+          </DropdownMenuItem>
+        }
+        propertiesPanel={properties}
+      />
+      {previewMode && (
+        <ContentEditorPreviewBanner
+          description={
+            dirty
+              ? "只读预览 · 当前编辑内容（未保存草稿），消费者引用固定精确已批准修订"
+              : approvedRevision !== null && !display?.draftDirty
+                ? `只读预览 · 当前与已批准修订 #${approvedRevision} 一致`
+                : "只读预览 · 当前复用内容工作副本，非已批准修订"
+          }
+          onExitPreview={() => setPreviewMode(false)}
+        />
+      )}
 
       {saveState === "conflict" && (
         <Alert
@@ -982,67 +1324,163 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
           <div
             data-width={editorWidthMode}
-            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-6`}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-8`}
           >
-            <div className="flex items-center gap-2 mb-3 text-[11px] text-muted-foreground flex-wrap">
-              <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                可复用片段 (Block Snippet)
-              </span>
-              <span>
-                {approvedRevision !== null
-                  ? `批准基线：修订 #${approvedRevision}`
-                  : "批准基线：无（尚未批准）"}
-              </span>
-              {approvedRevision !== null &&
-                (snippetSubmitState.hasUnapprovedChanges ? (
-                  <StatusBadge
-                    tone="warning"
-                    data-testid="snippet-unapproved-changes-badge"
-                  >
-                    有未提审修改
-                  </StatusBadge>
+            <ContentEditorHeader
+              barTestId="snippet-locale-bar"
+              localeSlot={
+                availableLocales.length > 1 ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        className="h-7 shrink-0 gap-1.5 font-medium text-foreground"
+                        aria-label={`当前语言 ${localeLabel(locale)} · 切换语言`}
+                        data-testid="snippet-locale-dropdown-trigger"
+                      >
+                        <ConsoleIcon name="translate" size={13} />
+                        <span>{localeLabel(locale)}</span>
+                        <ConsoleIcon name="expand_more" size={13} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-60">
+                      <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                        可用语言工作副本（{availableLocales.length}）
+                      </DropdownMenuLabel>
+                      {availableLocales.map((candidate) => {
+                        const active = candidate === locale;
+                        return (
+                          <DropdownMenuItem
+                            key={candidate}
+                            aria-current={active ? "page" : undefined}
+                            onSelect={() => {
+                              if (candidate === locale) return;
+                              if (dirty) {
+                                setPendingNavConfirm({
+                                  type: "locale",
+                                  locale: candidate,
+                                });
+                                return;
+                              }
+                              setLocale(candidate);
+                            }}
+                          >
+                            <ConsoleIcon
+                              name="check"
+                              size={13}
+                              className={
+                                active
+                                  ? "text-primary opacity-100"
+                                  : "opacity-0"
+                              }
+                            />
+                            <span>{localeLabel(candidate)}</span>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 ) : (
-                  <StatusBadge
-                    tone="neutral"
-                    variant="outline"
-                    data-testid="snippet-approved-synced-badge"
+                  <span
+                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground"
+                    title="每个语言拥有独立的工作副本与批准指针；复用内容创建时只开启一个语言，合同暂不支持为已有复用内容新增语言变体。"
                   >
-                    已同步
-                  </StatusBadge>
-                ))}
-              {latestRevisionObj && latestRevisionObj.approvedAt === null && (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  type="button"
-                  onClick={() => setHistoryOpen(true)}
-                  className="h-auto px-0.5 py-0 text-[11px] font-medium text-primary hover:bg-transparent hover:underline"
-                >
-                  待批准修订 #{latestRevisionObj.revision} (查看历史)
-                </Button>
-              )}
-            </div>
-            <p className="text-[11px] text-muted-foreground mb-4">
-              保存仅更新当前语言工作副本，不生成修订；「提交审核」冻结为不可变修订；消费者引用固定精确已批准修订，升级仅在消费者草稿显式进行。
-            </p>
+                    <ConsoleIcon name="translate" size={13} />
+                    <span>{localeLabel(locale)}</span>
+                  </span>
+                )
+              }
+              editorialBadge={{
+                label: snippetEditorialLabel,
+                tone: snippetEditorialTone,
+              }}
+              syncBadge={
+                approvedRevision !== null
+                  ? snippetSubmitState.hasUnapprovedChanges
+                    ? {
+                        label: "有未提审修改",
+                        tone: "warning",
+                        testId: "snippet-unapproved-changes-badge",
+                      }
+                    : {
+                        label: "已同步",
+                        tone: "neutral",
+                        variant: "outline",
+                        testId: "snippet-approved-synced-badge",
+                      }
+                  : null
+              }
+              previewMode={previewMode}
+              saveStatusTestId="snippet-header-save-status"
+              saveStatusText={
+                busy
+                  ? "处理中…"
+                  : saveState === "saving"
+                    ? "正在保存…"
+                    : saveState === "conflict"
+                      ? "保存冲突"
+                      : saveState === "error"
+                        ? "保存失败"
+                        : dirty
+                          ? "未保存"
+                          : "已保存"
+              }
+              revisionBaselineText={
+                previewMode
+                  ? "预览为当前草稿内容"
+                  : approvedRevision !== null
+                    ? snippetSubmitState.hasUnapprovedChanges
+                      ? `已批准修订 #${approvedRevision}`
+                      : `最新批准修订 #${approvedRevision}`
+                    : "暂无已批准修订"
+              }
+              compareDraftAction={
+                approvedRevision !== null &&
+                snippetSubmitState.hasUnapprovedChanges
+                  ? {
+                      label: "对比差异",
+                      onClick: () =>
+                        openSnippetReview({
+                          targetKind: "draft",
+                          baseRevisionNumber: approvedRevision,
+                          initialView: "diff",
+                        }),
+                    }
+                  : null
+              }
+              pendingReviewAction={
+                latestPendingRevision
+                  ? {
+                      label: `待批准修订 #${latestPendingRevision.revision} (审阅差异)`,
+                      onClick: () =>
+                        openSnippetReview({
+                          targetKind: "revision",
+                          revisionNumber: latestPendingRevision.revision,
+                          initialView: "diff",
+                        }),
+                    }
+                  : null
+              }
+            >
+              <h1 className="text-3xl font-bold tracking-tight text-foreground break-words">
+                {snippet?.name ?? snippetId}
+              </h1>
+              <p className="mt-2 text-xs text-muted-foreground">
+                可复用片段 ·
+                保存只更新当前语言工作副本，「提交审核」冻结为不可变修订；消费者引用固定精确已批准修订，升级仅在消费者草稿显式进行。
+              </p>
+            </ContentEditorHeader>
             {previewMode ? (
-              <div className="border border-border rounded-lg p-4 bg-muted/40">
-                <div className="text-[11px] font-semibold text-muted-foreground mb-2">
-                  {dirty
-                    ? "预览：当前编辑内容（未保存草稿）"
-                    : display?.approvedRevision !== null && !display?.draftDirty
-                      ? `预览：不可变修订 #${display?.approvedRevision}`
-                      : "预览：当前工作副本"}
-                </div>
-                {previewBody && (
-                  <SnippetBodyPreview
-                    body={previewBody}
-                    imageDisplay={imageDisplay}
-                    attachmentDisplay={attachmentDisplay}
-                    previewHost={previewHost}
-                  />
-                )}
-              </div>
+              previewBody && (
+                <SnippetBodyPreview
+                  body={previewBody}
+                  imageDisplay={imageDisplay}
+                  attachmentDisplay={attachmentDisplay}
+                  previewHost={previewHost}
+                />
+              )
             ) : draft ? (
               <SnippetEditorSurface
                 key={reloadToken}
@@ -1072,11 +1510,70 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         </div>
 
         {/* Properties Inspector */}
-        <EditorProperties panel={properties} title="属性检查器">
+        <EditorProperties panel={properties} title="复用内容属性">
           <section>
-            <h3 className="editor-properties-label mb-2">基础属性</h3>
+            <h3 className="editor-properties-label mb-2">基础状态</h3>
             <dl className="space-y-2 text-xs">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">编校状态</dt>
+                <dd>
+                  <StatusBadge tone={snippetEditorialTone} dot>
+                    {snippetEditorialLabel}
+                  </StatusBadge>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">当前生效修订</dt>
+                <dd>
+                  <span className="font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border text-xs">
+                    {approvedRevision !== null
+                      ? `修订 #${approvedRevision}`
+                      : "无（尚未批准）"}
+                  </span>
+                </dd>
+              </div>
+              {approvedRevision !== null &&
+                snippetSubmitState.hasUnapprovedChanges && (
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-surface px-2 py-1 text-[11px] text-warning-surface-foreground">
+                    <span>草稿相对修订 #{approvedRevision} 有未提审修改</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
+                      onClick={() =>
+                        openSnippetReview({
+                          targetKind: "draft",
+                          baseRevisionNumber: approvedRevision,
+                          initialView: "diff",
+                        })
+                      }
+                    >
+                      对比
+                    </Button>
+                  </div>
+                )}
+              {latestPendingRevision && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  type="button"
+                  onClick={() =>
+                    openSnippetReview({
+                      targetKind: "revision",
+                      revisionNumber: latestPendingRevision.revision,
+                      initialView: "diff",
+                    })
+                  }
+                  className="w-full mt-1"
+                >
+                  <ConsoleIcon name="fact_check" size={14} />
+                  <span>
+                    审阅待批准修订 #{latestPendingRevision.revision} →
+                  </span>
+                </Button>
+              )}
+              <div className="flex items-start justify-between gap-3 pt-1">
                 <dt className="text-muted-foreground shrink-0">内容构成</dt>
                 <dd
                   className="text-foreground font-medium text-right max-w-[65%]"
@@ -1102,14 +1599,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               <div className="flex items-center justify-between">
                 <dt className="text-muted-foreground">当前编辑语言</dt>
                 <dd className="text-foreground font-medium">{locale}</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">最新已批准修订</dt>
-                <dd className="text-foreground font-medium">
-                  {display?.latestApprovedRevision !== null
-                    ? `#${display?.latestApprovedRevision}`
-                    : "无"}
-                </dd>
               </div>
             </dl>
           </section>
@@ -1197,202 +1686,61 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h3 className="editor-properties-label">操作</h3>
+          <div className="pt-2 border-t border-border">
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
               type="button"
+              className="text-xs text-primary hover:underline"
               onClick={() => setHistoryOpen(true)}
-              className="w-full"
             >
-              <ConsoleIcon name="history" size={15} />
-              查看修订历史 {latestRevision > 0 && `(#1 ~ #${latestRevision})`}
+              查看修订历史{" "}
+              {latestRevision > 0 ? `(#1 ~ #${latestRevision}) ` : ""}→
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              disabled={display?.lifecycle === "archived"}
-              onClick={() => setArchiveOpen(true)}
-              className="w-full"
-            >
-              <ConsoleIcon name="archive" size={15} />
-              归档此复用内容
-            </Button>
-          </section>
+          </div>
         </EditorProperties>
       </div>
 
       {/* Revision history panel */}
-      {historyOpen && (
-        <ModalDialog
-          label="修订历史与批准"
-          title={`修订历史与批准（${locale}）`}
-          layout="panel"
-          size="3xl"
-          onClose={() => {
-            setHistoryOpen(false);
-            setHistoryDiffRev(null);
-          }}
-          footer={
-            <div className="flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setHistoryOpen(false);
-                  setHistoryDiffRev(null);
-                }}
-              >
-                关闭
-              </Button>
-            </div>
-          }
-        >
-          {revisions.length === 0 ? (
-            <AsyncState
-              state="empty"
-              variant="compact"
-              title="尚无任何修订"
-              description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
-            />
-          ) : (
-            (() => {
-              const sorted = [...revisions].sort(
-                (a, b) => b.revision - a.revision,
-              );
-              return sorted.map((rev, idx) => {
-                const isCurrentPointer =
-                  display?.approvedRevision === rev.revision;
-                const canApprove =
-                  rev.approvedAt === null && display?.lifecycle !== "archived";
-                const prevRev =
-                  idx + 1 < sorted.length ? sorted[idx + 1] : null;
-                const showingDiff = historyDiffRev === rev.revision;
-                const parsedCurrent = (() => {
-                  try {
-                    return kdocToTiptap(rev.body);
-                  } catch {
-                    return null;
-                  }
-                })();
-                const parsedPrev = (() => {
-                  if (!prevRev) return null;
-                  try {
-                    return kdocToTiptap(prevRev.body);
-                  } catch {
-                    return null;
-                  }
-                })();
-                return (
-                  <div
-                    key={rev.revision}
-                    className={`rounded-lg border p-3 space-y-2 ${
-                      isCurrentPointer
-                        ? "border-success-border bg-success-surface/35"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
-                        <span>修订 #{rev.revision}</span>
-                        {isCurrentPointer && (
-                          <StatusBadge tone="success">当前批准指针</StatusBadge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-muted-foreground">
-                          {rev.approvedAt
-                            ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
-                            : "未批准"}
-                        </span>
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          type="button"
-                          aria-pressed={showingDiff}
-                          onClick={() =>
-                            setHistoryDiffRev(showingDiff ? null : rev.revision)
-                          }
-                        >
-                          {showingDiff ? "查看只读全文" : "对比差异"}
-                        </Button>
-                      </div>
-                    </div>
-                    {showingDiff ? (
-                      <div className="border border-border rounded-md p-2.5 bg-muted/20">
-                        {parsedCurrent?.ok ? (
-                          <KdocDiffView
-                            left={{
-                              label: prevRev
-                                ? `修订 #${prevRev.revision}`
-                                : "初始基线",
-                              blocks: (parsedPrev?.ok
-                                ? (parsedPrev.value.content ?? [])
-                                : []) as JSONContent[],
-                            }}
-                            right={{
-                              label: `修订 #${rev.revision}`,
-                              blocks: (parsedCurrent.value.content ??
-                                []) as JSONContent[],
-                            }}
-                            defaultViewMode="unified"
-                            previewHost={previewHost}
-                            emptyCopy="与上一修订内容相同。"
-                          />
-                        ) : (
-                          <Alert variant="destructive">
-                            <AlertDescription className="text-xs">
-                              无法将修订正文转换为编辑视图以对比差异。
-                            </AlertDescription>
-                          </Alert>
-                        )}
-                      </div>
-                    ) : (
-                      <div
-                        className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto"
-                        tabIndex={0}
-                        role="group"
-                        aria-label={`修订 #${rev.revision} 只读内容滚动区`}
-                      >
-                        <SnippetBodyPreview
-                          body={rev.body}
-                          ariaLabel={`修订 #${rev.revision} 内容预览`}
-                          imageDisplay={imageDisplay}
-                          attachmentDisplay={attachmentDisplay}
-                        />
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[10px] text-muted-foreground">
-                        创建于 {new Date(rev.createdAt).toLocaleString("zh-CN")}
-                        ；修订一经创建不可修改
-                      </span>
-                      {canApprove && (
-                        <Button
-                          variant="default"
-                          size="xs"
-                          type="button"
-                          disabled={approving !== null}
-                          onClick={() => void approveRevision(rev.revision)}
-                        >
-                          {approving === rev.revision
-                            ? "批准中…"
-                            : `批准此修订 (#${rev.revision})`}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              });
-            })()
-          )}
-        </ModalDialog>
-      )}
+      <RevisionHistoryModal
+        open={historyOpen}
+        title={`修订历史（${locale}）`}
+        items={revisions.map((rev) => ({
+          revision: rev.revision,
+          subtitle: `创建于 ${new Date(rev.createdAt).toLocaleString("zh-CN")}${
+            rev.approvedAt
+              ? ` · 已批准 (${rev.approvedBy ?? "未知"})`
+              : " · 未批准"
+          }`,
+          badges: [
+            ...(display?.approvedRevision === rev.revision
+              ? [{ label: "当前批准指针", tone: "success" as const }]
+              : rev.approvedAt === null
+                ? [{ label: "待批准", tone: "info" as const, dot: true }]
+                : []),
+          ],
+        }))}
+        emptyTitle="尚无任何修订"
+        emptyDescription="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
+        footerNote="批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。"
+        onSelectDiff={(revision) => {
+          setHistoryOpen(false);
+          openSnippetReview({
+            targetKind: "revision",
+            revisionNumber: revision,
+            initialView: "diff",
+          });
+        }}
+        onSelectFull={(revision) => {
+          setHistoryOpen(false);
+          openSnippetReview({
+            targetKind: "revision",
+            revisionNumber: revision,
+            initialView: "full",
+          });
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       {/* Conflict comparison dialog */}
       {conflictCompareOpen &&
@@ -1408,179 +1756,56 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             : null;
           const localJSON = JSON.stringify(body ?? draft?.body ?? {}, null, 2);
           return (
-            <ModalDialog
-              label="当前草稿已更新，本地输入已保留"
+            <ContentConflictDialog
+              open
               title={`当前草稿已更新，本地输入已保留（${locale}）`}
               description="自动保存已暂停。仅比较同一复用内容、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy。"
-              layout="panel"
-              size="4xl"
-              onClose={() => setConflictCompareOpen(false)}
-              footer={
-                <div className="flex w-full flex-wrap items-center justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
-                    disabled={busy}
-                    onClick={() => setDiscardConfirmOpen(true)}
-                  >
-                    重新加载服务器草稿
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(localJSON);
-                        setCopyStatus("本地完整草稿已复制");
-                      } catch {
-                        setCopyFallback(true);
-                        setCopyStatus("复制不可用，请选择下方完整草稿手动复制");
-                      }
-                    }}
-                  >
-                    复制本地内容
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setConflictCompareOpen(false)}
-                  >
-                    返回编辑器（保留本地内容）
-                  </Button>
-                  {sameBasis && (
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={busy || display?.lifecycle === "archived"}
-                      onClick={() => setOverwriteConfirmOpen(true)}
-                    >
-                      已核对，用本地内容替换服务器草稿
-                    </Button>
-                  )}
-                </div>
-              }
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge
-                  tone="accent"
-                  className="comparison-basis whitespace-normal text-left"
-                >
+              basisBadgeText={
+                <>
                   同一 Snippet · 语言 {locale} · 本地批准基准：
                   {draft?.approvedRevision ?? "无"} · 服务器批准基准：
                   {serverDraft
                     ? (serverDraft.approvedRevision ?? "无")
                     : "待读取"}
-                </StatusBadge>
-              </div>
-
-              {conflictComparisonLoading && (
-                <AsyncState
-                  state="loading"
-                  variant="compact"
-                  loadingLabel="正在读取服务器最新草稿…"
-                />
-              )}
-
-              {conflictComparisonError && (
-                <Alert variant="destructive" role="alert">
-                  <ConsoleIcon name="error" size={16} />
-                  <AlertDescription>{conflictComparisonError}</AlertDescription>
-                </Alert>
-              )}
-
-              {serverDraft && !sameBasis && (
-                <Alert
-                  variant="warning"
-                  role="alert"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {serverDraft && sameBasis && (
-                <>
-                  <div className="comparison-grid">
-                    <section className="comparison-card comparison-local">
-                      <div className="text-[11px] font-semibold mb-1">
-                        ● 本地未保存修改
-                      </div>
-                      <div className="text-xs">
-                        本地批准基准：{draft?.approvedRevision ?? "无"}
-                      </div>
-                    </section>
-                    <section className="comparison-card comparison-server">
-                      <div className="text-[11px] font-semibold mb-1">
-                        ● 服务器最新草稿（ETag{" "}
-                        {conflictServerDraft?.etag.slice(0, 18)}…）
-                      </div>
-                      <div className="text-xs">
-                        服务器批准基准：{serverDraft.approvedRevision ?? "无"}
-                      </div>
-                    </section>
-                  </div>
-                  {localParsed?.ok && serverParsed?.ok ? (
-                    <KdocDiffView
-                      left={{
-                        label: "当前草稿",
-                        blocks: (localParsed.value.content ??
-                          []) as JSONContent[],
-                      }}
-                      right={{
-                        label: "服务器最新草稿",
-                        blocks: (serverParsed.value.content ??
-                          []) as JSONContent[],
-                      }}
-                      defaultViewMode="unified"
-                      previewHost={previewHost}
-                      emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
-                    />
-                  ) : (
-                    <Alert
-                      variant="warning"
-                      role="alert"
-                      className="comparison-warning"
-                    >
-                      <ConsoleIcon name="warning" size={16} />
-                      <AlertDescription>
-                        正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。
-                      </AlertDescription>
-                    </Alert>
-                  )}
                 </>
-              )}
-
-              <Alert
-                variant="warning"
-                role="status"
-                className="comparison-warning"
-              >
-                <ConsoleIcon name="warning" size={16} />
-                <AlertDescription>
-                  重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
-                </AlertDescription>
-              </Alert>
-
-              {copyStatus && (
-                <p role="status" className="text-xs text-muted-foreground">
-                  {copyStatus}
-                </p>
-              )}
-
-              {copyFallback && (
-                <Textarea
-                  aria-label="手动复制完整本地草稿"
-                  readOnly
-                  value={localJSON}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className="h-36 font-mono text-xs"
-                />
-              )}
-            </ModalDialog>
+              }
+              loading={conflictComparisonLoading}
+              loadError={conflictComparisonError}
+              sameBasis={sameBasis}
+              hasServerData={Boolean(serverDraft)}
+              localCard={{
+                title: snippet?.name ?? snippetId,
+                subtitle: `本地批准基准：${draft?.approvedRevision ?? "无"}`,
+                badge: "当前编辑",
+              }}
+              serverCard={{
+                title: snippet?.name ?? snippetId,
+                subtitle: `ETag ${conflictServerDraft?.etag.slice(0, 18) ?? ""}… · 服务器批准基准：${serverDraft?.approvedRevision ?? "无"}`,
+                badge: "已持久化",
+              }}
+              localBlocks={
+                localParsed?.ok
+                  ? ((localParsed.value.content ?? []) as JSONContent[])
+                  : null
+              }
+              serverBlocks={
+                serverParsed?.ok
+                  ? ((serverParsed.value.content ?? []) as JSONContent[])
+                  : null
+              }
+              diffEmptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
+              unconvertibleCopy="正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。"
+              warningNote="重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。"
+              localCopyPayload={localJSON}
+              previewHost={previewHost}
+              busy={busy}
+              canOverwrite={
+                sameBasis && !busy && display?.lifecycle !== "archived"
+              }
+              onClose={() => setConflictCompareOpen(false)}
+              onReloadServer={() => setDiscardConfirmOpen(true)}
+              onOverwriteServer={() => setOverwriteConfirmOpen(true)}
+            />
           );
         })()}
 

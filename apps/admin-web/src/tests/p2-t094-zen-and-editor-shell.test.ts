@@ -264,6 +264,7 @@ test("Three editors (DocumentEditor, FaqEditorView, SnippetEditorView) align wid
   const docSrc = readSrc("components/editor/DocumentEditor.tsx");
   const faqSrc = readSrc("components/faqs/FaqEditorView.tsx");
   const snippetSrc = readSrc("components/snippets/SnippetEditorView.tsx");
+  const actionBarSrc = readSrc("components/editor/ContentEditorActionBar.tsx");
   const cssSrc = readSrc("index.css");
 
   // None of the three editors should retain hardcoded max-w-3xl or fixed max-w-[924px] on .editor-page
@@ -271,7 +272,13 @@ test("Three editors (DocumentEditor, FaqEditorView, SnippetEditorView) align wid
   assert.doesNotMatch(faqSrc, /editor-page[^"]*max-w-3xl/);
   assert.doesNotMatch(snippetSrc, /editor-page[^"]*max-w-3xl/);
 
-  // All three editors share EditorWidthToggle, EditorZenControls, getEditorPageWidthClass, and container-adaptive useEditorProperties
+  // Shared ContentEditorActionBar mounts EditorWidthToggle, EditorZenControls, undo/redo, and Zen save status
+  assert.match(actionBarSrc, /<EditorWidthToggle\b/);
+  assert.match(actionBarSrc, /<EditorZenControls\b/);
+  assert.match(actionBarSrc, /aria-label="撤销"[\s\S]*?aria-label="重做"/);
+  assert.match(actionBarSrc, /data-testid=\{zenSaveStatusTestId\}/);
+
+  // All three editors share ContentEditorActionBar, getEditorPageWidthClass, and container-adaptive useEditorProperties
   for (const [name, src] of [
     ["DocumentEditor", docSrc],
     ["FaqEditorView", faqSrc],
@@ -279,13 +286,8 @@ test("Three editors (DocumentEditor, FaqEditorView, SnippetEditorView) align wid
   ] as const) {
     assert.match(
       src,
-      /<EditorWidthToggle\b/,
-      `${name} must mount EditorWidthToggle`,
-    );
-    assert.match(
-      src,
-      /<EditorZenControls\b/,
-      `${name} must mount EditorZenControls`,
+      /<ContentEditorActionBar\b/,
+      `${name} must mount ContentEditorActionBar`,
     );
     assert.match(
       src,
@@ -312,23 +314,12 @@ test("Three editors (DocumentEditor, FaqEditorView, SnippetEditorView) align wid
       /<div\s+ref=\{workspaceRef\}\s+className="editor-workspace[^"]*"\s+data-zen-mode=/,
       `${name} must attach workspaceRef and data-zen-mode on .editor-workspace`,
     );
-    assert.match(
-      src,
-      /aria-label="撤销"[\s\S]*?aria-label="重做"/,
-      `${name} must provide undo/redo controls in editor-actionbar`,
-    );
   }
 
-  // DocumentEditor hides leftToolbarSlot & right-side management buttons in Zen mode and exposes zen-save-status
-  assert.match(docSrc, /\{!focus && leftToolbarSlot && \(/);
-  assert.match(docSrc, /data-testid="zen-save-status"/);
-
-  // FaqEditorView & SnippetEditorView keep save status visible in Zen mode and hide management buttons + EditorPropertiesToggle
-  assert.match(faqSrc, /data-testid="faq-save-status"[\s\S]*?\{!zenMode && \(/);
-  assert.match(
-    snippetSrc,
-    /data-testid="snippet-save-status"[\s\S]*?\{!zenMode && \(/,
-  );
+  // All three editors wire Zen save status testids to ContentEditorActionBar
+  assert.match(docSrc, /zenSaveStatusTestId="zen-save-status"/);
+  assert.match(faqSrc, /zenSaveStatusTestId="faq-save-status"/);
+  assert.match(snippetSrc, /zenSaveStatusTestId="snippet-save-status"/);
 
   // Domain restrictions remain intact for FAQ and Snippet
   assert.match(faqSrc, /FAQ_ANSWER_RESTRICTION/);

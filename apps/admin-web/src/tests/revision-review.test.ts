@@ -311,6 +311,10 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
     path.join(adminSrcRoot, "components/editor/RevisionReview.tsx"),
     "utf8",
   );
+  const workbenchSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/editor/ContentReviewWorkbench.tsx"),
+    "utf8",
+  );
 
   // Header 「对比差异」 and properties 「对比」 both open draft-vs-approved diff, not approved-vs-previous-revision
   const draftEntryMatches =
@@ -331,10 +335,10 @@ test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCop
     /if\s*\(info\?\.editorialMutated \|\| !s\.dirty\)\s*\{\s*onReload\(\);\s*\}/,
   );
 
-  // RevisionReview exposes __draft__ target option, includes all revisions in baseCandidates, and disables approval on draft target
-  assert.match(reviewSrc, /<SelectItem value="__draft__">/);
+  // ContentReviewWorkbench exposes __draft__ target option & includes all revisions in baseCandidates, while RevisionReview disables approval on draft target
+  assert.match(workbenchSrc, /<SelectItem value="__draft__">/);
   assert.match(
-    reviewSrc,
+    workbenchSrc,
     /isDraftTarget \|\| !targetRev \|\| r\.revision !== targetRev\.revision/,
   );
   assert.match(reviewSrc, /!isDraftTarget &&[\s\S]*?!snapshot\?\.frozen/);

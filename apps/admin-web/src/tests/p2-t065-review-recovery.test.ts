@@ -9,11 +9,14 @@ function readAdmin(relPath: string): string {
   return readFileSync(resolve(adminRoot, relPath), "utf8");
 }
 
-test("P2-T065: RevisionReview and DraftComparison migrate off legacy Icon/EditorDialog shims and preserve KdocDiffView boundary", () => {
+test("P2-T065: RevisionReview, DraftComparison, and shared workbench/conflict dialogs migrate off legacy shims and preserve KdocDiffView boundary", () => {
   const reviewSrc = readAdmin("src/components/editor/RevisionReview.tsx");
+  const workbenchSrc = readAdmin(
+    "src/components/editor/ContentReviewWorkbench.tsx",
+  );
   assert.doesNotMatch(reviewSrc, /from\s+["']\.\.\/common\/Icon/);
   assert.doesNotMatch(reviewSrc, /from\s+["']\.\.\/common\/OverlayDialog/);
-  assert.match(reviewSrc, /from\s+["']@docfabric\/ui["']/);
+  assert.match(workbenchSrc, /from\s+["']@docfabric\/ui["']/);
   assert.match(reviewSrc, /from\s+["']\.\.\/patterns\/index\.ts["']/);
   assert.match(
     reviewSrc,
@@ -21,9 +24,13 @@ test("P2-T065: RevisionReview and DraftComparison migrate off legacy Icon/Editor
   );
 
   const draftCmpSrc = readAdmin("src/components/editor/DraftComparison.tsx");
+  const conflictSrc = readAdmin(
+    "src/components/editor/ContentConflictDialog.tsx",
+  );
   assert.doesNotMatch(draftCmpSrc, /\bEditorDialog\b/);
-  assert.match(draftCmpSrc, /KdocDiffView/);
-  assert.match(draftCmpSrc, /ModalDialog/);
+  assert.match(draftCmpSrc, /ContentConflictDialog/);
+  assert.match(conflictSrc, /KdocDiffView/);
+  assert.match(conflictSrc, /ModalDialog/);
   assert.doesNotMatch(draftCmpSrc, /\bdiffKdocBlocks\b/);
 });
 
@@ -45,12 +52,12 @@ test("P2-T065: all three editors replace native confirm/window.confirm with Conf
 
   const faqSrc = readAdmin("src/components/faqs/FaqEditorView.tsx");
   assert.match(faqSrc, /sameBasis/);
-  assert.match(faqSrc, /KdocDiffView/);
+  assert.match(faqSrc, /ContentConflictDialog/);
   assert.match(faqSrc, /discardConfirmMode/);
 
   const snippetSrc = readAdmin("src/components/snippets/SnippetEditorView.tsx");
   assert.match(snippetSrc, /sameBasis/);
-  assert.match(snippetSrc, /KdocDiffView/);
+  assert.match(snippetSrc, /ContentConflictDialog/);
   assert.match(snippetSrc, /discardConfirmOpen/);
 });
 

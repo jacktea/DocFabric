@@ -3,13 +3,13 @@ import {
   isContentSlug,
   maxContentSlugLength,
 } from "../../services/contentSlug.ts";
+import { EditorProperties, useEditorProperties } from "./EditorProperties.tsx";
 import {
-  EditorProperties,
-  EditorPropertiesToggle,
-  useEditorProperties,
-} from "./EditorProperties.tsx";
-import { EditorWidthToggle } from "./EditorWidthToggle.tsx";
-import { EditorZenControls } from "./EditorZenControls.tsx";
+  ContentEditorActionBar,
+  ContentEditorPreviewBanner,
+} from "./ContentEditorActionBar.tsx";
+import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
+import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -60,7 +60,6 @@ import {
   SelectValue,
 } from "@docfabric/ui/components/select";
 import {
-  AsyncState,
   ConfirmAction,
   CopyableId,
   ModalDialog,
@@ -2641,250 +2640,130 @@ function EditorWorkspace({
           {reviewIntentNotice}
         </div>
       )}
-      <div className="editor-actionbar">
-        {!focus && leftToolbarSlot && (
-          <>
-            {leftToolbarSlot}
-            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-          </>
-        )}
-        {!previewMode && (
-          <>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="撤销"
-              title="撤销"
-              disabled={disabled || !kdocRef.current?.canUndo()}
-              onClick={() => kdocRef.current?.undo()}
-            >
-              <ConsoleIcon name="undo" size={14} className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="重做"
-              title="重做"
-              disabled={disabled || !kdocRef.current?.canRedo()}
-              onClick={() => kdocRef.current?.redo()}
-            >
-              <ConsoleIcon name="redo" size={14} className="size-3.5" />
-            </Button>
-          </>
-        )}
-        <EditorWidthToggle
-          mode={editorWidthMode}
-          onModeChange={setEditorWidthMode}
-        />
-        <EditorZenControls
-          zenMode={focus}
-          onZenModeChange={setFocus}
-          previewMode={previewMode}
-          hasOpenOverlay={hasOpenZenOverlay}
-        />
-        <Button
-          type="button"
-          variant={previewMode ? "secondary" : "ghost"}
-          size="xs"
-          aria-pressed={previewMode}
-          data-testid="editor-preview-toggle"
-          title={
-            previewMode ? "退出预览并回到编辑 (Esc)" : "切换到只读预览模式"
-          }
-          onClick={togglePreview}
-          className={
-            previewMode
-              ? "gap-1.5 border border-primary/30 bg-accent text-accent-foreground font-medium shadow-xs"
-              : "gap-1 text-muted-foreground hover:text-foreground"
-          }
-        >
-          <ConsoleIcon name={previewMode ? "edit" : "visibility"} size={14} />
-          <span>{previewMode ? "退出预览" : "预览"}</span>
-        </Button>
-        <span className="flex-1" />
-        {focus ? (
-          <>
-            {!previewMode && (
-              <span
-                data-testid="zen-save-status"
-                className="editor-toolbar-status"
-              >
-                {s.busy
-                  ? "处理中…"
-                  : s.savingDraft
-                    ? "正在保存…"
-                    : s.blocked
-                      ? "保存已暂停"
-                      : s.dirty
-                        ? "有未保存修改"
-                        : "✓ 已保存"}
-              </span>
-            )}
-            {!previewMode && (
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={disabled || s.blocked || s.offline || !s.dirty}
-                onClick={() =>
-                  void run(async () => {
-                    await s.save();
-                    if (!s.dirty) onDocumentMutated?.();
-                  })
-                }
-              >
-                保存草稿
-              </Button>
-            )}
-          </>
-        ) : (
-          <>
-            {!previewMode && (
-              <>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={disabled || s.blocked || s.offline || !s.dirty}
-                  onClick={() =>
-                    void run(async () => {
-                      await s.save();
-                      if (!s.dirty) onDocumentMutated?.();
-                    })
-                  }
-                >
-                  保存草稿
-                </Button>
-                <Button
-                  variant={s.submitReady ? "default" : "outline"}
-                  size="xs"
-                  disabled={
-                    disabled || !s.submitReady || s.blocked || s.offline
-                  }
-                  title={
-                    !s.canSubmit
-                      ? "当前状态不可提交审核"
-                      : !s.submitReady && s.approvedRevision
-                        ? `当前内容与已批准修订 #${s.approvedRevision} 一致，修改后可再次提交审核`
-                        : "冻结当前草稿并提交审核"
-                  }
-                  onClick={() => setModal("submit")}
-                >
-                  提交审核
-                </Button>
-              </>
-            )}
-            {s.isInReview && (
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => {
+      <ContentEditorActionBar
+        leftSlot={leftToolbarSlot}
+        zenMode={focus}
+        onZenModeChange={setFocus}
+        editorWidthMode={editorWidthMode}
+        onEditorWidthModeChange={setEditorWidthMode}
+        previewMode={previewMode}
+        onTogglePreview={togglePreview}
+        hasOpenOverlay={hasOpenZenOverlay}
+        undoDisabled={disabled || !kdocRef.current?.canUndo()}
+        onUndo={() => kdocRef.current?.undo()}
+        redoDisabled={disabled || !kdocRef.current?.canRedo()}
+        onRedo={() => kdocRef.current?.redo()}
+        zenSaveStatusTestId="zen-save-status"
+        zenSaveStatusText={
+          s.busy
+            ? "处理中…"
+            : s.savingDraft
+              ? "正在保存…"
+              : s.blocked
+                ? "保存已暂停"
+                : s.dirty
+                  ? "有未保存修改"
+                  : "✓ 已保存"
+        }
+        saveDisabled={disabled || s.blocked || s.offline || !s.dirty}
+        onSave={() =>
+          void run(async () => {
+            await s.save();
+            if (!s.dirty) onDocumentMutated?.();
+          })
+        }
+        submitReady={s.submitReady}
+        submitDisabled={disabled || !s.submitReady || s.blocked || s.offline}
+        submitTitle={
+          !s.canSubmit
+            ? "当前状态不可提交审核"
+            : !s.submitReady && s.approvedRevision
+              ? `当前内容与已批准修订 #${s.approvedRevision} 一致，修改后可再次提交审核`
+              : "冻结当前草稿并提交审核"
+        }
+        onSubmit={() => setModal("submit")}
+        reviewAction={
+          s.isInReview
+            ? {
+                label: "审阅修订",
+                onClick: () => {
                   setSelectedReviewKind("revision");
                   setSelectedReviewRev(s.reviewRevision ?? undefined);
                   setSelectedBaseRev(undefined);
                   setSelectedReviewView("diff");
                   setViewMode("review");
-                }}
-              >
-                审阅修订
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => void historyOpen()}
+                },
+              }
+            : null
+        }
+        onOpenHistory={() => void historyOpen()}
+        moreTriggerRef={moreMenuTriggerRef}
+        moreTestId="editor-more-menu"
+        moreAriaLabel="更多文档操作"
+        moreMenuItems={
+          <>
+            <DropdownMenuItem
+              disabled={s.offline}
+              onSelect={() => setModal("duplicate")}
             >
-              修订历史
-            </Button>
-            {!previewMode && (
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={disabled || s.blocked || s.offline}
-                onClick={() => setModal("archive")}
+              <ConsoleIcon name="content_copy" size={14} />
+              复制文档
+            </DropdownMenuItem>
+            {onOpenMoveModal && s.writable && (
+              <DropdownMenuItem
+                disabled={previewMode}
+                onSelect={onOpenMoveModal}
               >
-                归档
-              </Button>
+                <ConsoleIcon name="drive_file_move" size={14} />
+                移动位置
+              </DropdownMenuItem>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  ref={moreMenuTriggerRef}
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-label="更多文档操作"
-                  data-testid="editor-more-menu"
-                >
-                  <ConsoleIcon name="more_horiz" size={14} />
-                  更多
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem
-                  disabled={s.offline}
-                  onSelect={() => setModal("duplicate")}
-                >
-                  <ConsoleIcon name="content_copy" size={14} />
-                  复制文档
-                </DropdownMenuItem>
-                {onOpenMoveModal && s.writable && (
-                  <DropdownMenuItem
-                    disabled={previewMode}
-                    onSelect={onOpenMoveModal}
-                  >
-                    <ConsoleIcon name="drive_file_move" size={14} />
-                    移动位置
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => {
-                    const hash = buildSpaceDocHash({
-                      projectId: s.snapshot.document.projectId,
-                      spaceId: s.snapshot.document.spaceId,
-                      documentId: s.snapshot.document.documentId,
-                      locale: d.locale,
-                      demo: s.service.demo ? "editor" : false,
-                    });
-                    const url = `${window.location.origin}${window.location.pathname}#${hash}`;
-                    void navigator.clipboard
-                      ?.writeText(url)
-                      .catch(() => undefined);
-                    setNotice("已复制文档链接");
-                  }}
-                >
-                  <ConsoleIcon name="link" size={14} />
-                  复制文档链接
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={!s.writable || s.offline || previewMode}
-                  data-testid="editor-delete-document-item"
-                  onSelect={() => setModal("delete_document")}
-                >
-                  <ConsoleIcon name="delete" size={14} />
-                  删除文档
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <EditorPropertiesToggle panel={properties} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                const hash = buildSpaceDocHash({
+                  projectId: s.snapshot.document.projectId,
+                  spaceId: s.snapshot.document.spaceId,
+                  documentId: s.snapshot.document.documentId,
+                  locale: d.locale,
+                  demo: s.service.demo ? "editor" : false,
+                });
+                const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+                void navigator.clipboard?.writeText(url).catch(() => undefined);
+                setNotice("已复制文档链接");
+              }}
+            >
+              <ConsoleIcon name="link" size={14} />
+              复制文档链接
+            </DropdownMenuItem>
+            {!previewMode && (
+              <DropdownMenuItem
+                disabled={disabled || s.blocked || s.offline}
+                onSelect={() => setModal("archive")}
+              >
+                <ConsoleIcon name="archive" size={14} />
+                归档当前语言
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!s.writable || s.offline || previewMode}
+              data-testid="editor-delete-document-item"
+              onSelect={() => setModal("delete_document")}
+            >
+              <ConsoleIcon name="delete" size={14} />
+              删除文档
+            </DropdownMenuItem>
           </>
-        )}
-      </div>
+        }
+        propertiesPanel={properties}
+      />
       {previewMode && (
-        <div
-          role="status"
-          data-testid="preview-banner"
-          className="p-3 bg-muted text-foreground text-sm border-b border-border flex flex-wrap items-center gap-x-3 gap-y-1"
-        >
-          <span>
-            只读预览 ·
-            当前草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供
-          </span>
-          <Button variant="outline" size="xs" onClick={exitPreview}>
-            退出预览 (Esc)
-          </Button>
-        </div>
+        <ContentEditorPreviewBanner
+          description="只读预览 · 当前草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供"
+          onExitPreview={exitPreview}
+        />
       )}
       {!previewMode && s.cacheWarning && (
         <Alert
@@ -3249,22 +3128,27 @@ function EditorWorkspace({
         >
           <div
             data-width={editorWidthMode}
-            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} px-10 py-9`}
+            className={`editor-page mx-auto ${getEditorPageWidthClass(editorWidthMode)} py-8`}
           >
-            <header className="mb-5 border-b border-border pb-4">
-              {/* 文档顶部元信息栏：左侧语种与状态组自适应折行，AI 助手固定右上角对齐 */}
-              <div
-                className="mb-3 flex items-start justify-between gap-3 text-xs text-muted-foreground"
-                data-testid="editor-locale-bar"
-              >
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 min-h-7">
-                  {(() => {
+            {(() => {
+              const editorialState = s.snapshot.editorial.value.editorialState;
+              const editorialTone =
+                editorialState === "approved"
+                  ? "success"
+                  : editorialState === "in_review"
+                    ? "info"
+                    : editorialState === "draft"
+                      ? "warning"
+                      : "neutral";
+              return (
+                <ContentEditorHeader
+                  barTestId="editor-locale-bar"
+                  localeSlot={(() => {
                     const activeVariant = orderedVariants.find(
                       (v) => v.locale === d.locale,
                     );
                     const activeState =
-                      activeVariant?.editorialState ??
-                      s.snapshot.editorial.value.editorialState;
+                      activeVariant?.editorialState ?? editorialState;
                     const activePending =
                       activeState === "approved" && s.hasUnapprovedChanges;
                     const localeSummaryLabel = `${d.locale} · ${stateNames[activeState]}${
@@ -3425,165 +3309,123 @@ function EditorWorkspace({
                       </DropdownMenu>
                     );
                   })()}
-                  <div
-                    className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1"
-                    aria-live="polite"
-                  >
-                    <StatusBadge
-                      tone={
-                        s.snapshot.editorial.value.editorialState === "approved"
-                          ? "success"
-                          : s.snapshot.editorial.value.editorialState ===
-                              "in_review"
-                            ? "info"
-                            : s.snapshot.editorial.value.editorialState ===
-                                "draft"
-                              ? "warning"
-                              : "neutral"
-                      }
-                    >
-                      {stateNames[s.snapshot.editorial.value.editorialState]}
-                    </StatusBadge>
-                    {s.snapshot.editorial.value.editorialState === "approved" &&
-                      s.approvedRevision !== null &&
-                      (s.hasUnapprovedChanges ? (
-                        <StatusBadge
-                          tone="warning"
-                          title={`当前线上/站点仍使用已批准修订 #${s.approvedRevision}，需重新提审并批准后生效`}
-                          data-testid="unapproved-changes-badge"
-                        >
-                          有未提审修改
-                        </StatusBadge>
-                      ) : (
-                        <StatusBadge
-                          tone="neutral"
-                          variant="outline"
-                          data-testid="approved-synced-badge"
-                        >
-                          已同步
-                        </StatusBadge>
-                      ))}
-                    {!previewMode && (
-                      <>
-                        <span className="text-muted-foreground/60">·</span>
-                        <span
-                          data-testid="save-status"
-                          className="whitespace-nowrap"
-                        >
-                          {s.busy
-                            ? "处理中…"
-                            : s.savingDraft
-                              ? "正在保存…"
-                              : s.blocked
-                                ? "保存已暂停"
-                                : s.dirty
-                                  ? "未保存"
-                                  : "已保存"}
-                        </span>
-                      </>
-                    )}
-                    <span className="text-muted-foreground/60">·</span>
-                    <span
-                      className="whitespace-nowrap"
-                      title={
-                        !previewMode &&
-                        s.approvedRevision &&
-                        s.hasUnapprovedChanges
-                          ? `当前线上/站点使用修订 #${s.approvedRevision}，需重新提审批准后生效`
-                          : undefined
-                      }
-                    >
-                      {previewMode
-                        ? "预览为当前草稿内容"
-                        : s.approvedRevision
-                          ? s.hasUnapprovedChanges
-                            ? `线上修订 #${s.approvedRevision}`
-                            : `最新批准修订 #${s.approvedRevision}`
-                          : "暂无已批准修订"}
-                    </span>
-                    {!previewMode &&
-                      s.approvedRevision !== null &&
-                      s.hasUnapprovedChanges && (
-                        <>
-                          <span className="text-muted-foreground/60">·</span>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            type="button"
-                            onClick={() => {
-                              setSelectedReviewKind("draft");
-                              setSelectedReviewRev(undefined);
-                              setSelectedBaseRev(
-                                s.approvedRevision ?? undefined,
-                              );
-                              setSelectedReviewView("diff");
-                              setViewMode("review");
-                            }}
-                            className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
-                          >
-                            对比差异
-                          </Button>
-                        </>
-                      )}
-                    {s.isInReview && (
-                      <>
-                        <span className="text-muted-foreground/60">·</span>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          type="button"
-                          onClick={() => {
+                  rightSlot={renderDocumentAiMenu("bar")}
+                  editorialBadge={{
+                    label: stateNames[editorialState],
+                    tone: editorialTone,
+                  }}
+                  syncBadge={
+                    editorialState === "approved" && s.approvedRevision !== null
+                      ? s.hasUnapprovedChanges
+                        ? {
+                            label: "有未提审修改",
+                            tone: "warning",
+                            title: `当前线上/站点仍使用已批准修订 #${s.approvedRevision}，需重新提审并批准后生效`,
+                            testId: "unapproved-changes-badge",
+                          }
+                        : {
+                            label: "已同步",
+                            tone: "neutral",
+                            variant: "outline",
+                            testId: "approved-synced-badge",
+                          }
+                      : null
+                  }
+                  previewMode={previewMode}
+                  saveStatusTestId="save-status"
+                  saveStatusText={
+                    s.busy
+                      ? "处理中…"
+                      : s.savingDraft
+                        ? "正在保存…"
+                        : s.blocked
+                          ? "保存已暂停"
+                          : s.dirty
+                            ? "未保存"
+                            : "已保存"
+                  }
+                  revisionBaselineTitle={
+                    !previewMode && s.approvedRevision && s.hasUnapprovedChanges
+                      ? `当前线上/站点使用修订 #${s.approvedRevision}，需重新提审批准后生效`
+                      : undefined
+                  }
+                  revisionBaselineText={
+                    previewMode
+                      ? "预览为当前草稿内容"
+                      : s.approvedRevision
+                        ? s.hasUnapprovedChanges
+                          ? `线上修订 #${s.approvedRevision}`
+                          : `最新批准修订 #${s.approvedRevision}`
+                        : "暂无已批准修订"
+                  }
+                  compareDraftAction={
+                    s.approvedRevision !== null && s.hasUnapprovedChanges
+                      ? {
+                          label: "对比差异",
+                          onClick: () => {
+                            setSelectedReviewKind("draft");
+                            setSelectedReviewRev(undefined);
+                            setSelectedBaseRev(s.approvedRevision ?? undefined);
+                            setSelectedReviewView("diff");
+                            setViewMode("review");
+                          },
+                        }
+                      : null
+                  }
+                  pendingReviewAction={
+                    s.isInReview
+                      ? {
+                          label: `待审修订 #${s.reviewRevision} (审阅差异)`,
+                          onClick: () => {
                             setSelectedReviewKind("revision");
                             setSelectedReviewRev(s.reviewRevision ?? undefined);
                             setSelectedBaseRev(undefined);
                             // Keep the historical diff default for this entry.
                             setSelectedReviewView("diff");
                             setViewMode("review");
-                          }}
-                          className="h-auto px-0.5 py-0 text-xs font-medium text-primary hover:bg-transparent hover:underline"
-                        >
-                          待审修订 #{s.reviewRevision} (审阅差异)
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="shrink-0">{renderDocumentAiMenu("bar")}</div>
-              </div>
-              <Input
-                ref={titleRef}
-                aria-label="文档标题"
-                className={`editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none${previewMode ? " disabled:opacity-100 disabled:cursor-default" : ""}`}
-                value={
-                  liveTranslation?.status === "streaming" &&
-                  liveTranslation.liveTitle !== undefined
-                    ? liveTranslation.liveTitle
-                    : s.draft.title
-                }
-                disabled={disabled || liveTranslation?.status === "streaming"}
-                onChange={(e) => {
-                  try {
-                    s.change(e.target.value, latestValueRef.current);
-                  } catch {
-                    /* report inline */
+                          },
+                        }
+                      : null
                   }
-                  refresh();
-                }}
-              />
-              {!embeddedInWorkspace && (
-                <p
-                  className="mt-3 text-xs text-muted-foreground"
-                  data-testid="editor-header-breadcrumb"
                 >
-                  {s.snapshot.spaceName} /{" "}
-                  {s.snapshot.document.ancestorPath?.length
-                    ? s.snapshot.document.ancestorPath
-                        .map((ancestor) => ancestor.title)
-                        .join(" / ")
-                    : "空间根目录"}
-                </p>
-              )}
-            </header>
+                  <Input
+                    ref={titleRef}
+                    aria-label="文档标题"
+                    className={`editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none${previewMode ? " disabled:opacity-100 disabled:cursor-default" : ""}`}
+                    value={
+                      liveTranslation?.status === "streaming" &&
+                      liveTranslation.liveTitle !== undefined
+                        ? liveTranslation.liveTitle
+                        : s.draft.title
+                    }
+                    disabled={
+                      disabled || liveTranslation?.status === "streaming"
+                    }
+                    onChange={(e) => {
+                      try {
+                        s.change(e.target.value, latestValueRef.current);
+                      } catch {
+                        /* report inline */
+                      }
+                      refresh();
+                    }}
+                  />
+                  {!embeddedInWorkspace && (
+                    <p
+                      className="mt-3 text-xs text-muted-foreground"
+                      data-testid="editor-header-breadcrumb"
+                    >
+                      {s.snapshot.spaceName} /{" "}
+                      {s.snapshot.document.ancestorPath?.length
+                        ? s.snapshot.document.ancestorPath
+                            .map((ancestor) => ancestor.title)
+                            .join(" / ")
+                        : "空间根目录"}
+                    </p>
+                  )}
+                </ContentEditorHeader>
+              );
+            })()}
             <KdocEditor
               {...inlineLinks.editorProps}
               ref={kdocRef}
@@ -5094,7 +4936,7 @@ function EditorWorkspace({
                 className="text-xs text-primary hover:underline"
                 onClick={() => void historyOpen()}
               >
-                查看不可变修订历史 →
+                查看修订历史 →
               </Button>
             </div>
           </div>
@@ -5187,111 +5029,45 @@ function EditorWorkspace({
           </p>
         </ModalDialog>
       )}
-      {modal === "history" && (
-        <ModalDialog
-          label="修订历史"
-          title="修订历史"
-          layout="panel"
-          size="2xl"
-          onClose={() => setModal(null)}
-          footer={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setModal(null)}
-            >
-              关闭
-            </Button>
-          }
-        >
-          {historyError ? (
-            <AsyncState
-              variant="compact"
-              error={{ message: historyError, err: null }}
-              title="历史读取失败"
-              primaryAction={{
-                label: "重试",
-                onClick: () => void historyOpen(),
-              }}
-            />
-          ) : revisions.length ? (
-            revisions.map((r) => {
-              const isApprovedRev = s.approvedRevision === r.revision;
-              const isReviewRev = s.reviewRevision === r.revision;
-              return (
-                <div
-                  key={r.revision}
-                  className="rounded-lg border border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                      <span>修订 #{r.revision}</span>
-                      <span className="truncate font-medium">{r.title}</span>
-                      {isApprovedRev && (
-                        <StatusBadge tone="success">当前批准指针</StatusBadge>
-                      )}
-                      {isReviewRev && (
-                        <StatusBadge tone="warning" dot>
-                          待审目标
-                        </StatusBadge>
-                      )}
-                    </div>
-                    <p
-                      className="text-xs text-muted-foreground font-mono truncate"
-                      title={r.sourceWorkingCopyVersion}
-                    >
-                      来源草稿: {r.sourceWorkingCopyVersion}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      type="button"
-                      onClick={() => {
-                        setSelectedReviewKind("revision");
-                        setSelectedReviewRev(r.revision);
-                        setSelectedBaseRev(undefined);
-                        // Explicit diff: the 审阅差异 entry always opens the
-                        // diff view, even right after a 查看全文 click.
-                        setSelectedReviewView("diff");
-                        setModal(null);
-                        setViewMode("review");
-                      }}
-                    >
-                      审阅差异
-                    </Button>
-                    {/* P2-T022: direct entry to this exact revision's read-only
-                          full text (same wiring as 审阅差异, initial view full). */}
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      type="button"
-                      onClick={() => {
-                        setSelectedReviewKind("revision");
-                        setSelectedReviewRev(r.revision);
-                        setSelectedBaseRev(undefined);
-                        setSelectedReviewView("full");
-                        setModal(null);
-                        setViewMode("review");
-                      }}
-                    >
-                      查看全文
-                    </Button>
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <AsyncState
-              state="empty"
-              variant="compact"
-              title="暂无不可变修订"
-              description="暂无加载的不可变修订。保存草稿不会生成修订。"
-            />
-          )}
-        </ModalDialog>
-      )}
+      <RevisionHistoryModal
+        open={modal === "history"}
+        title={`修订历史（${d.locale}）`}
+        error={historyError}
+        onRetry={() => void historyOpen()}
+        items={revisions.map((r) => ({
+          revision: r.revision,
+          title: r.title,
+          subtitle: `来源草稿: ${r.sourceWorkingCopyVersion}`,
+          badges: [
+            ...(s.approvedRevision === r.revision
+              ? [{ label: "当前批准指针", tone: "success" as const }]
+              : []),
+            ...(s.reviewRevision === r.revision
+              ? [{ label: "待审目标", tone: "warning" as const, dot: true }]
+              : []),
+          ],
+        }))}
+        emptyDescription="暂无加载的不可变修订。保存草稿不会生成修订。"
+        onSelectDiff={(revision) => {
+          setSelectedReviewKind("revision");
+          setSelectedReviewRev(revision);
+          setSelectedBaseRev(undefined);
+          // Explicit diff: the 审阅差异 entry always opens the
+          // diff view, even right after a 查看全文 click.
+          setSelectedReviewView("diff");
+          setModal(null);
+          setViewMode("review");
+        }}
+        onSelectFull={(revision) => {
+          setSelectedReviewKind("revision");
+          setSelectedReviewRev(revision);
+          setSelectedBaseRev(undefined);
+          setSelectedReviewView("full");
+          setModal(null);
+          setViewMode("review");
+        }}
+        onClose={() => setModal(null)}
+      />
       {modal === "compare" && (
         <DraftComparison
           session={s}

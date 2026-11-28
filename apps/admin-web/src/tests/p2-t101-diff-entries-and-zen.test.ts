@@ -19,8 +19,11 @@ function readAdminSrc(relPath: string): string {
   return fs.readFileSync(path.join(adminSrcRoot, relPath), "utf8");
 }
 
-test("P2-T101 entry 1 (RevisionReview): unified KdocDiffView, title/audience diff, zenMode Sheet drawer, and read-only invariants", () => {
+test("P2-T101 entry 1 (RevisionReview + ContentReviewWorkbench): unified KdocDiffView, title/audience diff, zenMode Sheet drawer, and read-only invariants", () => {
   const src = readAdminSrc("components/editor/RevisionReview.tsx");
+  const workbench = readAdminSrc(
+    "components/editor/ContentReviewWorkbench.tsx",
+  );
 
   // 1) Legacy fragmented card diff helpers are completely retired
   assert.doesNotMatch(src, /\brenderDiffBlockContent\b/);
@@ -28,58 +31,74 @@ test("P2-T101 entry 1 (RevisionReview): unified KdocDiffView, title/audience dif
   assert.doesNotMatch(src, /\bunchangedBlocks\b/);
   assert.doesNotMatch(src, /\bcompareRevisions\b/);
 
-  // 2) Unified KdocDiffView integration with four-state view switching & deep-link support
-  assert.match(
-    src,
-    /import \{ KdocDiffView \} from "@docfabric\/kdoc-editor\/react"/,
-  );
-  assert.match(src, /defaultViewMode="unified"/);
-  assert.match(src, /viewMode=\{diffViewMode\}/);
-  assert.match(src, /onViewModeChange=\{setDiffViewMode\}/);
-  assert.match(src, /parseReviewViewParam\(initialView\)/);
-  assert.match(
-    src,
-    /headerExtraViews=\{\[\s*\{\s*id:\s*"full",\s*label:\s*"只读全文"/,
-  );
-  assert.match(src, /highlightedBlockId=\{highlightBlockId\}/);
-  assert.match(src, /highlightInlineTarget\?\.referenceType === "block_link"/);
-  assert.match(src, /block-inline-highlight/);
+  // 2) RevisionReview delegates to ContentReviewWorkbench with previewHost & exact review target checks
+  assert.match(src, /<ContentReviewWorkbench\b/);
   assert.match(src, /previewHost=\{previewHost\}/);
   assert.match(src, /createPreviewHost\(/);
-
-  // 3) H1 inline title diff and audience change pill
-  assert.match(src, /inlineTextDiff\(baseTitle, targetTitle\)/);
-  assert.match(src, /className="kdoc-diff-del"/);
-  assert.match(src, /className="kdoc-diff-ins"/);
-  assert.match(src, /data-testid="revision-audience-diff"/);
-
-  // 4) LayoutPreferenceProvider.zenMode controlled fullscreen + Sheet review drawer
-  assert.match(src, /useLayoutPreferencesOptional/);
-  assert.match(src, /isZenModeShortcut/);
-  assert.match(src, /fullscreenMode="controlled"/);
-  assert.match(src, /isFullscreen=\{zenMode\}/);
-  assert.match(src, /onFullscreenChange=\{setZenMode\}/);
-  assert.match(src, /data-testid="revision-zen-bar"/);
-  assert.match(src, /data-testid="revision-review-drawer-toggle"/);
-  assert.match(src, /data-testid="revision-review-drawer"/);
-  assert.match(src, /<Sheet\s+open=\{reviewDrawerOpen\}/);
-  assert.match(src, /setZenModeRef\.current\(false\)/);
-
-  // 5) Preserves frozen read-only & isolation boundaries
-  assert.match(src, /只读对比审校/);
-  assert.match(src, /隔离保护提示/);
+  assert.match(src, /highlightInlineTarget/);
   assert.match(src, /targetRev\?\.revision === editorial\?\.reviewRevision/);
+  assert.match(workbench, /只读对比审校/);
+  assert.match(src, /隔离保护提示/);
   assert.doesNotMatch(src, /<KdocEditor\b/);
+  assert.doesNotMatch(workbench, /<KdocEditor\b/);
+
+  // 3) Unified KdocDiffView integration in ContentReviewWorkbench
+  assert.match(
+    workbench,
+    /import \{ KdocDiffView \} from "@docfabric\/kdoc-editor\/react"/,
+  );
+  assert.match(workbench, /defaultViewMode="unified"/);
+  assert.match(workbench, /viewMode=\{diffViewMode\}/);
+  assert.match(workbench, /onViewModeChange=\{setDiffViewMode\}/);
+  assert.match(workbench, /parseReviewViewParam\(initialView\)/);
+  assert.match(
+    workbench,
+    /headerExtraViews=\{\[\s*\{\s*id:\s*"full",\s*label:\s*"只读全文"/,
+  );
+  assert.match(workbench, /highlightedBlockId=\{highlightBlockId\}/);
+  assert.match(
+    workbench,
+    /highlightInlineTarget\?\.referenceType === "block_link"/,
+  );
+  assert.match(workbench, /block-inline-highlight/);
+  assert.match(workbench, /previewHost=\{previewHost\}/);
+
+  // 4) H1 inline title diff and audience change pill
+  assert.match(workbench, /inlineTextDiff\(baseTitle, targetTitle\)/);
+  assert.match(workbench, /className="kdoc-diff-del"/);
+  assert.match(workbench, /className="kdoc-diff-ins"/);
+  assert.match(workbench, /data-testid="revision-audience-diff"/);
+
+  // 5) LayoutPreferenceProvider.zenMode controlled fullscreen + Sheet review drawer
+  assert.match(workbench, /useLayoutPreferencesOptional/);
+  assert.match(workbench, /isZenModeShortcut/);
+  assert.match(workbench, /fullscreenMode="controlled"/);
+  assert.match(workbench, /isFullscreen=\{zenMode\}/);
+  assert.match(workbench, /onFullscreenChange=\{setZenMode\}/);
+  assert.match(workbench, /data-testid="revision-zen-bar"/);
+  assert.match(workbench, /data-testid="revision-review-drawer-toggle"/);
+  assert.match(workbench, /data-testid="revision-review-drawer"/);
+  assert.match(workbench, /<Sheet\s+open=\{reviewDrawerOpen\}/);
+  assert.match(workbench, /setZenModeRef\.current\(false\)/);
 });
 
-test("P2-T101 entries 2-6: all five remaining diff entry points configure defaultViewMode, previewHost, and frozen business rules", () => {
+test("P2-T101 entries 2-6: all five remaining diff entry points use unified ContentConflictDialog/ContentReviewWorkbench/KdocDiffView and frozen business rules", () => {
+  const conflictDialog = readAdminSrc(
+    "components/editor/ContentConflictDialog.tsx",
+  );
+  assert.match(conflictDialog, /<KdocDiffView[\s\S]*?defaultViewMode="split"/);
+  assert.match(
+    conflictDialog,
+    /<KdocDiffView[\s\S]*?previewHost=\{previewHost\}/,
+  );
+  assert.match(conflictDialog, /手动复制完整本地草稿/);
+
   // Entry 2: DraftComparison
   const draftCmp = readAdminSrc("components/editor/DraftComparison.tsx");
-  assert.match(draftCmp, /<KdocDiffView[\s\S]*?defaultViewMode="split"/);
-  assert.match(draftCmp, /<KdocDiffView[\s\S]*?previewHost=\{previewHost\}/);
+  assert.match(draftCmp, /<ContentConflictDialog\b/);
+  assert.match(draftCmp, /previewHost=\{previewHost\}/);
   assert.match(draftCmp, /s\.comparable/);
-  assert.match(draftCmp, /保存不会生成 Revision/);
-  assert.match(draftCmp, /手动复制完整本地草稿/);
+  assert.match(draftCmp, /重新加载前需确认丢弃本地输入/);
 
   const docEditor = readAdminSrc("components/editor/DocumentEditor.tsx");
   assert.match(
@@ -111,33 +130,37 @@ test("P2-T101 entries 2-6: all five remaining diff entry points configure defaul
   assert.match(translation, /expectedApprovedRevision/);
   assert.match(translation, /basisEtag/);
 
-  // Entry 5: FaqEditorView (all 3 KdocDiffView usages)
+  // Entry 5: FaqEditorView (unified ContentReviewWorkbench + ContentConflictDialog)
   const faq = readAdminSrc("components/faqs/FaqEditorView.tsx");
-  const faqDiffMatches = faq.match(/<KdocDiffView\b[\s\S]*?\/>/g) ?? [];
-  assert.equal(
-    faqDiffMatches.length,
-    3,
-    "FaqEditorView must have exactly 3 KdocDiffView usages",
+  assert.match(faq, /<ContentReviewWorkbench[\s\S]*?entityKind="faq"/);
+  assert.match(
+    faq,
+    /<ContentReviewWorkbench[\s\S]*?previewHost=\{previewHost\}/,
   );
-  for (const snippet of faqDiffMatches) {
-    assert.match(snippet, /defaultViewMode="unified"/);
-    assert.match(snippet, /previewHost=\{previewHost\}/);
-  }
+  assert.match(
+    faq,
+    /<ContentConflictDialog[\s\S]*?previewHost=\{previewHost\}/,
+  );
   assert.match(faq, /FAQ_ANSWER_RESTRICTION/);
 
-  // Entry 6: SnippetEditorView (both 2 KdocDiffView usages)
+  // Entry 6: SnippetEditorView (unified ContentReviewWorkbench + ContentConflictDialog)
   const snippetSrc = readAdminSrc("components/snippets/SnippetEditorView.tsx");
-  const snippetDiffMatches =
-    snippetSrc.match(/<KdocDiffView\b[\s\S]*?\/>/g) ?? [];
-  assert.equal(
-    snippetDiffMatches.length,
-    2,
-    "SnippetEditorView must have exactly 2 KdocDiffView usages",
+  assert.match(
+    snippetSrc,
+    /<ContentReviewWorkbench[\s\S]*?entityKind="snippet"/,
   );
-  for (const block of snippetDiffMatches) {
-    assert.match(block, /defaultViewMode="unified"/);
-    assert.match(block, /previewHost=\{previewHost\}/);
-  }
+  assert.match(
+    snippetSrc,
+    /<ContentReviewWorkbench[\s\S]*?mode:\s*"approve_only"/,
+  );
+  assert.match(
+    snippetSrc,
+    /<ContentReviewWorkbench[\s\S]*?previewHost=\{previewHost\}/,
+  );
+  assert.match(
+    snippetSrc,
+    /<ContentConflictDialog[\s\S]*?previewHost=\{previewHost\}/,
+  );
   assert.match(snippetSrc, /approveSnippetRevision/);
   assert.match(snippetSrc, /sameBasis/);
 });

@@ -307,7 +307,8 @@ body {
 
 /* 文档标题是文本输入面：光标即焦点指示，点击/聚焦不再叠加任何边框
    （shell 兜底 outline 与 ui Input 自带 ring 都不出现）。 */
-.document-editor .editor-title:focus-visible {
+.document-editor .editor-title:focus-visible,
+.editor-workspace .editor-title:focus-visible {
   outline: none;
   box-shadow: none;
 }
@@ -329,7 +330,8 @@ body {
 }
 
 /* Ensure muted text inside the light editor canvas meets WCAG AA (>= 4.5:1) over canvas & snippet surfaces. */
-.document-editor .editor-page .kdoc-body {
+.document-editor .editor-page .kdoc-body,
+.editor-workspace .editor-page .kdoc-body {
   --preview-muted: #475569;
 }
 

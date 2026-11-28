@@ -30,13 +30,9 @@ test("DocumentEditor enables the floating collapsible TOC in both edit and previ
 });
 
 test("FaqEditorView and SnippetEditorView keep the floating TOC switch disabled in edit and preview modes", () => {
-  const faqMatches = faqEditorSource.match(
-    /chrome=\{\{\s*toc:\s*false\s*\}\}/g,
-  );
-  assert.equal(
-    faqMatches?.length,
-    2,
-    "expected both main FAQ editor (edit/preview) and revision history preview to disable chrome.toc",
+  assert.match(
+    faqEditorSource,
+    /<KdocEditor[\s\S]*?chrome=\{\{\s*toc:\s*false\s*\}\}/,
   );
   assert.match(
     snippetEditorSource,

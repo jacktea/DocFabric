@@ -131,6 +131,7 @@ test("EditorProperties: switches between Sheet drawer (<1120px) and inline dock 
 
 test("DocumentEditor: passes workspaceRef to useEditorProperties, compresses header into single meta bar with Locale DropdownMenu, and removes duplicate workspace breadcrumb", () => {
   const docSrc = readSrc("components/editor/DocumentEditor.tsx");
+  const headerSrc = readSrc("components/editor/ContentEditorHeader.tsx");
 
   // Container ref wiring
   assert.match(docSrc, /const workspaceRef = useRef<HTMLDivElement>\(null\);/);
@@ -143,21 +144,25 @@ test("DocumentEditor: passes workspaceRef to useEditorProperties, compresses hea
     /<div\s+ref=\{workspaceRef\}\s+className="editor-workspace/,
   );
 
-  // Header spacing & compact single-row meta bar
-  assert.match(docSrc, /<header className="mb-5 border-b border-border pb-4">/);
+  // Header spacing & compact single-row meta bar in shared ContentEditorHeader
+  assert.match(
+    headerSrc,
+    /<header className="mb-5 border-b border-border pb-4">/,
+  );
+  assert.match(headerSrc, /data-testid=\{barTestId\}/);
   assert.doesNotMatch(
     docSrc,
     /<header className="mb-8 border-b border-border pb-6">/,
   );
 
   const headerMatch = docSrc.match(
-    /<header className="mb-5 border-b border-border pb-4">[\s\S]*?<\/header>/,
+    /<ContentEditorHeader[\s\S]*?<\/ContentEditorHeader>/,
   );
   assert.ok(headerMatch, "compact document header must exist");
   const headerSlice = headerMatch[0];
 
   // Locale DropdownMenu replaces horizontal button bar while preserving switch/add/delete testids
-  assert.match(headerSlice, /data-testid="editor-locale-bar"/);
+  assert.match(headerSlice, /barTestId="editor-locale-bar"/);
   assert.match(headerSlice, /data-testid="locale-dropdown-trigger"/);
   assert.match(headerSlice, /<DropdownMenu>[\s\S]*?<DropdownMenuTrigger/);
   assert.match(headerSlice, /data-testid=\{`locale-tab-\$\{v\.locale\}`\}/);
@@ -170,7 +175,7 @@ test("DocumentEditor: passes workspaceRef to useEditorProperties, compresses hea
     headerSlice,
     /至少保留 1 个活跃语种，如需移除整篇请使用「删除文档」/,
   );
-  assert.match(headerSlice, /data-testid="save-status"/);
+  assert.match(headerSlice, /saveStatusTestId="save-status"/);
   assert.match(headerSlice, /renderDocumentAiMenu\("bar"\)/);
 
   // Duplicate breadcrumb hidden when embeddedInWorkspace is true

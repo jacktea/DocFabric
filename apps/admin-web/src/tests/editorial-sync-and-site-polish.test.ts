@@ -232,8 +232,12 @@ test("SitePublicationTab omits redundant active badge, PublicationHistory sorts 
   const faqView = readRepoFile(
     "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
   );
+  const headerView = readRepoFile(
+    "apps/admin-web/src/components/editor/ContentEditorHeader.tsx",
+  );
   assert.match(faqView, /data-testid="faq-locale-dropdown-trigger"/);
-  assert.match(faqView, /data-testid="faq-unapproved-changes-badge"/);
-  assert.match(faqView, /data-testid="faq-approved-synced-badge"/);
+  assert.match(faqView, /testId:\s*"faq-unapproved-changes-badge"/);
+  assert.match(faqView, /testId:\s*"faq-approved-synced-badge"/);
+  assert.match(headerView, /data-testid=\{syncBadge\.testId\}/);
   assert.match(faqView, /faqSubmitState\.submitReady/);
 });
