@@ -270,10 +270,11 @@ export interface KdocInlineMarkSummary {
 }
 
 export interface KdocInlineRun {
-  kind: "text" | "hardBreak" | "mention";
+  kind: "text" | "hardBreak" | "mention" | "inlineMath";
   text: string;
   marks: KdocInlineMarkSummary[];
   userId?: string;
+  latex?: string;
 }
 
 export interface KdocParagraphDiffDetail {
@@ -482,6 +483,7 @@ export interface KdocResourceDiffDetail {
     | "documentRef"
     | "apiRef"
     | "embed"
+    | "mathBlock"
     | "divider"
     | "unknown";
   leftAttrs?: Record<string, unknown>;
@@ -720,6 +722,15 @@ function extractInlineRuns(
         marks: [],
         userId,
       });
+    } else if (child.type === "inlineMath") {
+      const latex =
+        typeof child.attrs?.latex === "string" ? child.attrs.latex : "";
+      runs.push({
+        kind: "inlineMath",
+        text: `$${latex}$`,
+        marks: [],
+        latex,
+      });
     } else if (typeof child.text === "string" && child.text.length > 0) {
       const marks: KdocInlineMarkSummary[] = (child.marks ?? [])
         .filter((m): m is NonNullable<typeof m> => Boolean(m && m.type))
@@ -780,6 +791,12 @@ function nodeReadableText(node: JSONContent | undefined): string {
       return [node.attrs?.provider, node.attrs?.resourceId]
         .filter((v): v is string => typeof v === "string" && v.length > 0)
         .join(":");
+    case "mathBlock":
+      return typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+    case "inlineMath":
+      return typeof node.attrs?.latex === "string"
+        ? `$${node.attrs.latex}$`
+        : "";
     case "details": {
       const summary =
         typeof node.attrs?.summary === "string" ? node.attrs.summary : "";
@@ -3193,6 +3210,54 @@ function buildBlockDetail(
       return {
         detail: {
           kind: "embed",
+          ...(leftNode?.attrs
+            ? { leftAttrs: leftNode.attrs as Record<string, unknown> }
+            : {}),
+          ...(rightNode?.attrs
+            ? { rightAttrs: rightNode.attrs as Record<string, unknown> }
+            : {}),
+        },
+        badges,
+      };
+    }
+
+    case "mathBlock": {
+      const lLatex =
+        typeof leftNode?.attrs?.latex === "string" ? leftNode.attrs.latex : "";
+      const rLatex =
+        typeof rightNode?.attrs?.latex === "string"
+          ? rightNode.attrs.latex
+          : "";
+      const lAlign =
+        typeof leftNode?.attrs?.align === "string"
+          ? leftNode.attrs.align
+          : "center";
+      const rAlign =
+        typeof rightNode?.attrs?.align === "string"
+          ? rightNode.attrs.align
+          : "center";
+      const badges: KdocSemanticBadge[] = [];
+      if (leftNode && rightNode) {
+        if (lLatex !== rLatex) {
+          badges.push({
+            category: "attribute",
+            label: "公式源码变更",
+            before: lLatex,
+            after: rLatex,
+          });
+        }
+        if (lAlign !== rAlign) {
+          badges.push({
+            category: "layout",
+            label: `对齐：${lAlign} → ${rAlign}`,
+            before: lAlign,
+            after: rAlign,
+          });
+        }
+      }
+      return {
+        detail: {
+          kind: "mathBlock",
           ...(leftNode?.attrs
             ? { leftAttrs: leftNode.attrs as Record<string, unknown> }
             : {}),

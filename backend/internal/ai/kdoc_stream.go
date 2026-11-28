@@ -618,6 +618,36 @@ func (b *streamPlanBuilder) buildBlockSegments(node map[string]any, opts blockEm
 		}
 		return []StreamSegment{{Kind: StreamSegStandalone, Text: "---"}}
 
+	case "mathBlock":
+		attrs, _ := node["attrs"].(map[string]any)
+		latex, _ := attrs["latex"].(string)
+		if opts.inTableCell {
+			flat := strings.ReplaceAll(strings.ReplaceAll(latex, "\r", ""), "\n", " ")
+			flat = strings.ReplaceAll(flat, "|", "\\|")
+			if strings.TrimSpace(flat) == "" {
+				return nil
+			}
+			return []StreamSegment{{Kind: StreamSegStandalone, Text: "$" + flat + "$"}}
+		}
+		body := strings.TrimRight(latex, "\n")
+		if opts.linePrefix != "" {
+			lines := strings.Split(body, "\n")
+			var sb strings.Builder
+			sb.WriteString("$$\n")
+			for _, line := range lines {
+				sb.WriteString(opts.linePrefix)
+				sb.WriteString(line)
+				sb.WriteByte('\n')
+			}
+			sb.WriteString(opts.linePrefix)
+			sb.WriteString("$$")
+			return []StreamSegment{{Kind: StreamSegStandalone, Text: sb.String()}}
+		}
+		if body == "" {
+			return []StreamSegment{{Kind: StreamSegStandalone, Text: "$$\n$$"}}
+		}
+		return []StreamSegment{{Kind: StreamSegStandalone, Text: "$$\n" + body + "\n$$"}}
+
 	case "image":
 		attrs, _ := node["attrs"].(map[string]any)
 		if attrs != nil {
@@ -900,6 +930,12 @@ func (b *streamPlanBuilder) buildInlineSegments(inlines []any, opts blockEmitOpt
 			}
 		case "mention":
 			out = append(out, StreamSegment{Kind: StreamSegClosing, Text: "@"})
+		case "inlineMath":
+			attrs, _ := inline["attrs"].(map[string]any)
+			latex, _ := attrs["latex"].(string)
+			if latex != "" {
+				out = append(out, StreamSegment{Kind: StreamSegClosing, Text: "$" + latex + "$"})
+			}
 		case "text":
 			txt, ok := inline["text"].(string)
 			if !ok {

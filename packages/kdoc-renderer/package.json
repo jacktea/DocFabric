@@ -18,6 +18,10 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "happy-dom": "21.0.4"
+  },
+  "dependencies": {
+    "katex": "^0.19.1"
   }
 }

@@ -113,8 +113,16 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
       requiresNodes: ["callout"],
     },
     {
-      step: 3,
+      step: 2,
       priority: 10,
+      id: "mathBlock",
+      label: "块级 LaTeX 公式",
+      trigger: "$$ / $$formula$$ + Space|Enter",
+      requiresNodes: ["mathBlock"],
+    },
+    {
+      step: 3,
+      priority: 11,
       id: "inlineCode",
       label: "行内代码",
       trigger: "`code`",
@@ -122,7 +130,15 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 11,
+      priority: 12,
+      id: "inlineMath",
+      label: "行内 LaTeX 公式",
+      trigger: "$formula$",
+      requiresNodes: ["inlineMath"],
+    },
+    {
+      step: 3,
+      priority: 13,
       id: "boldItalic",
       label: "加粗斜体",
       trigger: "***text*** / ___text___",
@@ -130,7 +146,7 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 12,
+      priority: 14,
       id: "bold",
       label: "加粗",
       trigger: "**text** / __text__",
@@ -138,7 +154,7 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 13,
+      priority: 15,
       id: "strike",
       label: "删除线",
       trigger: "~~text~~",
@@ -146,7 +162,7 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 14,
+      priority: 16,
       id: "highlight",
       label: "高亮",
       trigger: "==text==",
@@ -154,7 +170,7 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 15,
+      priority: 17,
       id: "italic",
       label: "斜体",
       trigger: "*text* / _text_",
@@ -162,7 +178,7 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
     },
     {
       step: 3,
-      priority: 16,
+      priority: 18,
       id: "link",
       label: "安全链接",
       trigger: "[label](href)",
@@ -607,6 +623,86 @@ function calloutInputRules(
   ];
 }
 
+function mathBlockInputRules(
+  mathBlockType: NodeType,
+  generateId: () => string,
+): InputRule[] {
+  const createRule = (find: RegExp, undoable: boolean) =>
+    new InputRule({
+      find,
+      undoable,
+      handler: ({ state, range, match }) => {
+        const $start = state.doc.resolve(range.from);
+        const paragraph = $start.parent;
+        if (
+          paragraph.type.name !== "paragraph" ||
+          range.from !== $start.start() ||
+          range.to !== $start.end()
+        ) {
+          return null;
+        }
+        const parent = $start.node(-1);
+        const index = $start.index(-1);
+        if (!parent.canReplaceWith(index, index + 1, mathBlockType)) {
+          return null;
+        }
+        const latex = (match[1] ?? "").trim();
+        const blockPos = $start.before($start.depth);
+        const mathNode = mathBlockType.create({
+          id: resolveId(paragraph.attrs, generateId),
+          latex,
+        });
+        const { tr } = state;
+        tr.replaceWith(blockPos, blockPos + paragraph.nodeSize, mathNode);
+        tr.setSelection(TextSelection.near(tr.doc.resolve(blockPos), 1));
+      },
+    });
+  return [
+    createRule(/^\$\$([^\n]+?)\$\$\s$/, true),
+    createRule(/^\$\$([^\n]+?)\$\$\n$/, false),
+    createRule(/^\$\$\s$/, true),
+    createRule(/^\$\$\n$/, false),
+  ];
+}
+
+function inlineMathInputRule(inlineMathType: NodeType): InputRule {
+  const pattern = /\$([^\s$\n](?:[^$\n]*?[^\s$\\])?)\$$/;
+  const find: InputRuleFinder = (text: string): InputRuleMatch | null => {
+    const exec = pattern.exec(text);
+    if (!exec || exec.index === undefined) return null;
+    const before = text.slice(0, exec.index);
+    if (hasUnclosedBacktick(before)) return null;
+    if (before.endsWith("\\") || before.endsWith("$")) return null;
+    const latex = (exec[1] ?? "").trim();
+    if (!latex) return null;
+    return {
+      index: exec.index,
+      text: exec[0],
+      data: { latex },
+    };
+  };
+  return new InputRule({
+    find,
+    handler: ({ state, range, match }) => {
+      const latex = (match as unknown as { data?: { latex?: string } }).data
+        ?.latex;
+      if (!latex) return null;
+      const $from = state.doc.resolve(range.from);
+      if ($from.parent.type.spec.code) return null;
+      const existingMarks = getMarksBetween(range.from, range.to, state.doc);
+      if (
+        existingMarks.some(
+          (item) => item.mark.type.spec.code || item.mark.type.name === "code",
+        )
+      ) {
+        return null;
+      }
+      const node = inlineMathType.create({ latex });
+      state.tr.replaceRangeWith(range.from, range.to, node);
+    },
+  });
+}
+
 interface InlineMarkRuleSpec {
   pattern: RegExp;
   openLength: number;
@@ -871,9 +967,15 @@ export function createMarkdownInputRules(
   if (nodes.callout) {
     rules.push(...calloutInputRules(nodes.callout, generateId));
   }
+  if (nodes.mathBlock) {
+    rules.push(...mathBlockInputRules(nodes.mathBlock, generateId));
+  }
 
   // Step 3: 行内格式与安全链接（长分隔符优先，且受未闭合反引号与 code mark 隔离）
   rules.push(...createInlineMarkdownInputRules(schema));
+  if (nodes.inlineMath) {
+    rules.push(inlineMathInputRule(nodes.inlineMath));
+  }
 
   return rules;
 }

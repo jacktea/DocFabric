@@ -1102,6 +1102,54 @@
           "message": "documentRef must carry a non-empty blockId"
         }
       ]
+    },
+    {
+      "file": "cases/valid-math-formulas.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-math-block-missing-latex.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'latex'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-math-block-align-value.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/align",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-inline-math-empty.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs/latex",
+          "code": "schema",
+          "message": "must have at least 1 characters"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-inline-math-extra-attr.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/attrs/displayMode",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
     }
   ]
 }

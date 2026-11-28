@@ -1,3 +1,5 @@
+@import "katex/dist/katex.min.css";
+
 /* Canonical KDoc content presentation.
  *
  * Scope: every rule is rooted at `.kdoc-body`. The editor adds that class to
@@ -989,6 +991,61 @@
   margin: var(--kdoc-gap-block) 0;
   font-size: 0.875rem;
   color: var(--kdoc-muted);
+}
+
+/* ------------------------------------------------------------------- math */
+
+.kdoc-body .kdoc-math-block {
+  margin: var(--kdoc-gap-block) 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  color: var(--kdoc-text);
+}
+
+.kdoc-body .kdoc-math-block[data-math-align="left"],
+.kdoc-body .kdoc-math-block[data-math-align="left"] .katex-display,
+.kdoc-body .kdoc-math-block[data-math-align="left"] .katex-display > .katex {
+  text-align: left;
+}
+
+.kdoc-body .kdoc-math-block[data-math-align="center"],
+.kdoc-body .kdoc-math-block[data-math-align="center"] .katex-display,
+.kdoc-body .kdoc-math-block[data-math-align="center"] .katex-display > .katex {
+  text-align: center;
+}
+
+.kdoc-body .kdoc-math-block[data-math-align="right"],
+.kdoc-body .kdoc-math-block[data-math-align="right"] .katex-display,
+.kdoc-body .kdoc-math-block[data-math-align="right"] .katex-display > .katex {
+  text-align: right;
+}
+
+.kdoc-body .kdoc-math-block .katex-display {
+  margin: 0;
+}
+
+.kdoc-body .kdoc-math-inline {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  vertical-align: baseline;
+  padding: 0 0.125rem;
+  border-radius: 4px;
+}
+
+.kdoc-body .kdoc-math-empty {
+  color: var(--kdoc-muted);
+  font-size: 0.875rem;
+}
+
+.kdoc-body .kdoc-math-error {
+  font-family: var(--kdoc-mono);
+  font-size: 0.85em;
+  color: #b91c1c;
 }
 
 /* Read-only surfaces must not expose interactive affordances that the shared

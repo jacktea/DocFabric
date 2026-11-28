@@ -45,6 +45,7 @@ const schema31 = {
         { $ref: "#/$defs/documentRef" },
         { $ref: "#/$defs/apiRef" },
         { $ref: "#/$defs/embed" },
+        { $ref: "#/$defs/mathBlock" },
       ],
       type: "object",
       discriminator: { propertyName: "type" },
@@ -54,6 +55,7 @@ const schema31 = {
         { $ref: "#/$defs/text" },
         { $ref: "#/$defs/hardBreak" },
         { $ref: "#/$defs/mention" },
+        { $ref: "#/$defs/inlineMath" },
       ],
       type: "object",
       discriminator: { propertyName: "type" },
@@ -698,6 +700,31 @@ const schema31 = {
       required: ["type", "id", "attrs"],
       additionalProperties: false,
     },
+    mathBlock: {
+      type: "object",
+      properties: {
+        type: { const: "mathBlock" },
+        id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            latex: {
+              type: "string",
+              description: "LaTeX formula source for display-mode math block.",
+            },
+            align: {
+              enum: ["left", "center", "right"],
+              description:
+                "Horizontal placement inside the math block; omitted means center.",
+            },
+          },
+          required: ["latex"],
+          additionalProperties: false,
+        },
+      },
+      required: ["type", "id", "attrs"],
+      additionalProperties: false,
+    },
     text: {
       type: "object",
       properties: {
@@ -722,6 +749,26 @@ const schema31 = {
           type: "object",
           properties: { userId: { $ref: "#/$defs/id" } },
           required: ["userId"],
+          additionalProperties: false,
+        },
+      },
+      required: ["type", "attrs"],
+      additionalProperties: false,
+    },
+    inlineMath: {
+      type: "object",
+      properties: {
+        type: { const: "inlineMath" },
+        attrs: {
+          type: "object",
+          properties: {
+            latex: {
+              type: "string",
+              minLength: 1,
+              description: "Non-empty LaTeX formula source for inline math.",
+            },
+          },
+          required: ["latex"],
           additionalProperties: false,
         },
       },
@@ -880,6 +927,7 @@ const schema32 = {
     { $ref: "#/$defs/documentRef" },
     { $ref: "#/$defs/apiRef" },
     { $ref: "#/$defs/embed" },
+    { $ref: "#/$defs/mathBlock" },
   ],
   type: "object",
   discriminator: { propertyName: "type" },
@@ -916,6 +964,7 @@ const schema35 = {
     { $ref: "#/$defs/text" },
     { $ref: "#/$defs/hardBreak" },
     { $ref: "#/$defs/mention" },
+    { $ref: "#/$defs/inlineMath" },
   ],
   type: "object",
   discriminator: { propertyName: "type" },
@@ -924,6 +973,26 @@ const schema52 = {
   type: "object",
   properties: { type: { const: "hardBreak" } },
   required: ["type"],
+  additionalProperties: false,
+};
+const schema53 = {
+  type: "object",
+  properties: {
+    type: { const: "inlineMath" },
+    attrs: {
+      type: "object",
+      properties: {
+        latex: {
+          type: "string",
+          minLength: 1,
+          description: "Non-empty LaTeX formula source for inline math.",
+        },
+      },
+      required: ["latex"],
+      additionalProperties: false,
+    },
+  },
+  required: ["type", "attrs"],
   additionalProperties: false,
 };
 const schema36 = {
@@ -2928,8 +2997,180 @@ function validate23(
         if (props0 !== true) {
           props0 = true;
         }
+      } else if (tag0 === "inlineMath") {
+        if (data && typeof data == "object" && !Array.isArray(data)) {
+          if (data.type === undefined || !func0.call(data, "type")) {
+            const err4 = {
+              instancePath,
+              schemaPath: "#/$defs/inlineMath/required",
+              keyword: "required",
+              params: { missingProperty: "type" },
+              message: "must have required property '" + "type" + "'",
+            };
+            if (vErrors === null) {
+              vErrors = [err4];
+            } else {
+              vErrors.push(err4);
+            }
+            errors++;
+          }
+          if (data.attrs === undefined || !func0.call(data, "attrs")) {
+            const err5 = {
+              instancePath,
+              schemaPath: "#/$defs/inlineMath/required",
+              keyword: "required",
+              params: { missingProperty: "attrs" },
+              message: "must have required property '" + "attrs" + "'",
+            };
+            if (vErrors === null) {
+              vErrors = [err5];
+            } else {
+              vErrors.push(err5);
+            }
+            errors++;
+          }
+          for (const key1 of Object.keys(data)) {
+            if (!(key1 === "type" || key1 === "attrs")) {
+              const err6 = {
+                instancePath,
+                schemaPath: "#/$defs/inlineMath/additionalProperties",
+                keyword: "additionalProperties",
+                params: { additionalProperty: key1 },
+                message: "must NOT have additional properties",
+              };
+              if (vErrors === null) {
+                vErrors = [err6];
+              } else {
+                vErrors.push(err6);
+              }
+              errors++;
+            }
+          }
+          if (data.type !== undefined && func0.call(data, "type")) {
+            if ("inlineMath" !== data.type) {
+              const err7 = {
+                instancePath: instancePath + "/type",
+                schemaPath: "#/$defs/inlineMath/properties/type/const",
+                keyword: "const",
+                params: { allowedValue: "inlineMath" },
+                message: "must be equal to constant",
+              };
+              if (vErrors === null) {
+                vErrors = [err7];
+              } else {
+                vErrors.push(err7);
+              }
+              errors++;
+            }
+          }
+          if (data.attrs !== undefined && func0.call(data, "attrs")) {
+            let data2 = data.attrs;
+            if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+              if (data2.latex === undefined || !func0.call(data2, "latex")) {
+                const err8 = {
+                  instancePath: instancePath + "/attrs",
+                  schemaPath: "#/$defs/inlineMath/properties/attrs/required",
+                  keyword: "required",
+                  params: { missingProperty: "latex" },
+                  message: "must have required property '" + "latex" + "'",
+                };
+                if (vErrors === null) {
+                  vErrors = [err8];
+                } else {
+                  vErrors.push(err8);
+                }
+                errors++;
+              }
+              for (const key2 of Object.keys(data2)) {
+                if (!(key2 === "latex")) {
+                  const err9 = {
+                    instancePath: instancePath + "/attrs",
+                    schemaPath:
+                      "#/$defs/inlineMath/properties/attrs/additionalProperties",
+                    keyword: "additionalProperties",
+                    params: { additionalProperty: key2 },
+                    message: "must NOT have additional properties",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err9];
+                  } else {
+                    vErrors.push(err9);
+                  }
+                  errors++;
+                }
+              }
+              if (data2.latex !== undefined && func0.call(data2, "latex")) {
+                let data3 = data2.latex;
+                if (typeof data3 === "string") {
+                  if (func84(data3) < 1) {
+                    const err10 = {
+                      instancePath: instancePath + "/attrs/latex",
+                      schemaPath:
+                        "#/$defs/inlineMath/properties/attrs/properties/latex/minLength",
+                      keyword: "minLength",
+                      params: { limit: 1 },
+                      message: "must NOT have fewer than 1 characters",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err10];
+                    } else {
+                      vErrors.push(err10);
+                    }
+                    errors++;
+                  }
+                } else {
+                  const err11 = {
+                    instancePath: instancePath + "/attrs/latex",
+                    schemaPath:
+                      "#/$defs/inlineMath/properties/attrs/properties/latex/type",
+                    keyword: "type",
+                    params: { type: "string" },
+                    message: "must be string",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err11];
+                  } else {
+                    vErrors.push(err11);
+                  }
+                  errors++;
+                }
+              }
+            } else {
+              const err12 = {
+                instancePath: instancePath + "/attrs",
+                schemaPath: "#/$defs/inlineMath/properties/attrs/type",
+                keyword: "type",
+                params: { type: "object" },
+                message: "must be object",
+              };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+          }
+        } else {
+          const err13 = {
+            instancePath,
+            schemaPath: "#/$defs/inlineMath/type",
+            keyword: "type",
+            params: { type: "object" },
+            message: "must be object",
+          };
+          if (vErrors === null) {
+            vErrors = [err13];
+          } else {
+            vErrors.push(err13);
+          }
+          errors++;
+        }
+        if (props0 !== true) {
+          props0 = true;
+        }
       } else {
-        const err4 = {
+        const err14 = {
           instancePath,
           schemaPath: "#/discriminator",
           keyword: "discriminator",
@@ -2937,14 +3178,14 @@ function validate23(
           message: 'value of tag "type" must be in oneOf',
         };
         if (vErrors === null) {
-          vErrors = [err4];
+          vErrors = [err14];
         } else {
-          vErrors.push(err4);
+          vErrors.push(err14);
         }
         errors++;
       }
     } else {
-      const err5 = {
+      const err15 = {
         instancePath,
         schemaPath: "#/discriminator",
         keyword: "discriminator",
@@ -2952,14 +3193,14 @@ function validate23(
         message: 'tag "type" must be string',
       };
       if (vErrors === null) {
-        vErrors = [err5];
+        vErrors = [err15];
       } else {
-        vErrors.push(err5);
+        vErrors.push(err15);
       }
       errors++;
     }
   } else {
-    const err6 = {
+    const err16 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -2967,9 +3208,9 @@ function validate23(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err6];
+      vErrors = [err16];
     } else {
-      vErrors.push(err6);
+      vErrors.push(err16);
     }
     errors++;
   }
@@ -3395,7 +3636,7 @@ validate22.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema53 = {
+const schema54 = {
   type: "object",
   properties: {
     type: { const: "paragraph" },
@@ -3588,7 +3829,7 @@ function validate33(
               schemaPath: "#/properties/attrs/properties/align/enum",
               keyword: "enum",
               params: {
-                allowedValues: schema53.properties.attrs.properties.align.enum,
+                allowedValues: schema54.properties.attrs.properties.align.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -3746,7 +3987,7 @@ validate33.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema55 = {
+const schema56 = {
   type: "object",
   properties: {
     type: { const: "blockquote" },
@@ -3968,7 +4209,7 @@ validate35.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema57 = {
+const schema58 = {
   type: "object",
   properties: {
     type: { const: "codeBlock" },
@@ -3990,7 +4231,7 @@ const schema57 = {
   required: ["type", "id", "attrs", "content"],
   additionalProperties: false,
 };
-const schema59 = {
+const schema60 = {
   type: "object",
   properties: {
     type: { const: "text" },
@@ -4402,7 +4643,7 @@ validate36.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema60 = {
+const schema61 = {
   type: "object",
   properties: { type: { const: "divider" }, id: { $ref: "#/$defs/id" } },
   required: ["type", "id"],
@@ -4552,7 +4793,7 @@ validate37.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema62 = {
+const schema63 = {
   type: "object",
   properties: {
     type: { const: "bulletList" },
@@ -4566,7 +4807,7 @@ const schema62 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema64 = {
+const schema65 = {
   type: "object",
   properties: {
     type: { const: "listItem" },
@@ -4998,7 +5239,7 @@ validate38.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema66 = {
+const schema67 = {
   type: "object",
   properties: {
     type: { const: "orderedList" },
@@ -5357,7 +5598,7 @@ validate41.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema68 = {
+const schema69 = {
   type: "object",
   properties: {
     type: { const: "taskList" },
@@ -5371,7 +5612,7 @@ const schema68 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema70 = {
+const schema71 = {
   type: "object",
   properties: {
     type: { const: "taskItem" },
@@ -5897,7 +6138,7 @@ validate43.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema72 = {
+const schema73 = {
   type: "object",
   properties: {
     type: { const: "image" },
@@ -6283,7 +6524,7 @@ function validate46(
               schemaPath: "#/properties/attrs/properties/align/enum",
               keyword: "enum",
               params: {
-                allowedValues: schema72.properties.attrs.properties.align.enum,
+                allowedValues: schema73.properties.attrs.properties.align.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -6334,7 +6575,7 @@ validate46.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema75 = {
+const schema76 = {
   type: "object",
   properties: {
     type: { const: "attachment" },
@@ -6596,7 +6837,7 @@ validate47.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema78 = {
+const schema79 = {
   type: "object",
   properties: {
     type: { const: "table" },
@@ -6640,7 +6881,7 @@ const schema78 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema80 = {
+const schema81 = {
   type: "object",
   properties: {
     type: { const: "tableRow" },
@@ -6656,7 +6897,7 @@ const schema80 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema82 = {
+const schema83 = {
   type: "object",
   properties: {
     type: { const: "tableCell" },
@@ -6870,7 +7111,7 @@ function validate50(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (!func0.call(schema82.properties.attrs.properties, key1)) {
+          if (!func0.call(schema83.properties.attrs.properties, key1)) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -7205,7 +7446,7 @@ function validate50(
               keyword: "enum",
               params: {
                 allowedValues:
-                  schema82.properties.attrs.properties.borderStyle.enum,
+                  schema83.properties.attrs.properties.borderStyle.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -7463,7 +7704,7 @@ validate50.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema84 = {
+const schema85 = {
   type: "object",
   properties: {
     type: { const: "tableHeader" },
@@ -7677,7 +7918,7 @@ function validate52(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (!func0.call(schema84.properties.attrs.properties, key1)) {
+          if (!func0.call(schema85.properties.attrs.properties, key1)) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -8012,7 +8253,7 @@ function validate52(
               keyword: "enum",
               params: {
                 allowedValues:
-                  schema84.properties.attrs.properties.borderStyle.enum,
+                  schema85.properties.attrs.properties.borderStyle.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -8728,7 +8969,7 @@ function validate48(
               keyword: "enum",
               params: {
                 allowedValues:
-                  schema78.properties.attrs.properties.borderStyle.enum,
+                  schema79.properties.attrs.properties.borderStyle.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -8986,7 +9227,7 @@ validate48.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema86 = {
+const schema87 = {
   type: "object",
   properties: {
     type: { const: "callout" },
@@ -9206,7 +9447,7 @@ function validate55(
               schemaPath: "#/properties/attrs/properties/kind/enum",
               keyword: "enum",
               params: {
-                allowedValues: schema86.properties.attrs.properties.kind.enum,
+                allowedValues: schema87.properties.attrs.properties.kind.enum,
               },
               message: "must be equal to one of the allowed values",
             };
@@ -9309,7 +9550,7 @@ validate55.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema88 = {
+const schema89 = {
   type: "object",
   properties: {
     type: { const: "steps" },
@@ -9319,7 +9560,7 @@ const schema88 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema90 = {
+const schema91 = {
   type: "object",
   properties: {
     type: { const: "step" },
@@ -9751,7 +9992,7 @@ validate56.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema92 = {
+const schema93 = {
   type: "object",
   properties: {
     type: { const: "tabs" },
@@ -9761,7 +10002,7 @@ const schema92 = {
   required: ["type", "id", "content"],
   additionalProperties: false,
 };
-const schema94 = {
+const schema95 = {
   type: "object",
   properties: {
     type: { const: "tab" },
@@ -10304,7 +10545,7 @@ validate59.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema96 = {
+const schema97 = {
   type: "object",
   properties: {
     type: { const: "details" },
@@ -10636,7 +10877,7 @@ validate62.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema98 = {
+const schema99 = {
   type: "object",
   properties: {
     type: { const: "snippetRef" },
@@ -10977,7 +11218,7 @@ validate63.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema101 = {
+const schema102 = {
   type: "object",
   properties: {
     type: { const: "documentRef" },
@@ -11282,7 +11523,7 @@ validate64.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema105 = {
+const schema106 = {
   type: "object",
   properties: {
     type: { const: "apiRef" },
@@ -11591,7 +11832,7 @@ validate65.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
-const schema108 = {
+const schema109 = {
   type: "object",
   properties: {
     type: { const: "embed" },
@@ -12104,6 +12345,278 @@ validate66.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
+const schema111 = {
+  type: "object",
+  properties: {
+    type: { const: "mathBlock" },
+    id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        latex: {
+          type: "string",
+          description: "LaTeX formula source for display-mode math block.",
+        },
+        align: {
+          enum: ["left", "center", "right"],
+          description:
+            "Horizontal placement inside the math block; omitted means center.",
+        },
+      },
+      required: ["latex"],
+      additionalProperties: false,
+    },
+  },
+  required: ["type", "id", "attrs"],
+  additionalProperties: false,
+};
+function validate67(
+  data,
+  {
+    instancePath = "",
+    parentData,
+    parentDataProperty,
+    rootData = data,
+    dynamicAnchors = {},
+  } = {},
+) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate67.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = undefined;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = undefined;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.type === undefined || !func0.call(data, "type")) {
+      const err0 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "type" },
+        message: "must have required property '" + "type" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    if (data.id === undefined || !func0.call(data, "id")) {
+      const err1 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "id" },
+        message: "must have required property '" + "id" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err1];
+      } else {
+        vErrors.push(err1);
+      }
+      errors++;
+    }
+    if (data.attrs === undefined || !func0.call(data, "attrs")) {
+      const err2 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "attrs" },
+        message: "must have required property '" + "attrs" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err2];
+      } else {
+        vErrors.push(err2);
+      }
+      errors++;
+    }
+    for (const key0 of Object.keys(data)) {
+      if (!(key0 === "type" || key0 === "id" || key0 === "attrs")) {
+        const err3 = {
+          instancePath,
+          schemaPath: "#/additionalProperties",
+          keyword: "additionalProperties",
+          params: { additionalProperty: key0 },
+          message: "must NOT have additional properties",
+        };
+        if (vErrors === null) {
+          vErrors = [err3];
+        } else {
+          vErrors.push(err3);
+        }
+        errors++;
+      }
+    }
+    if (data.type !== undefined && func0.call(data, "type")) {
+      if ("mathBlock" !== data.type) {
+        const err4 = {
+          instancePath: instancePath + "/type",
+          schemaPath: "#/properties/type/const",
+          keyword: "const",
+          params: { allowedValue: "mathBlock" },
+          message: "must be equal to constant",
+        };
+        if (vErrors === null) {
+          vErrors = [err4];
+        } else {
+          vErrors.push(err4);
+        }
+        errors++;
+      }
+    }
+    if (data.id !== undefined && func0.call(data, "id")) {
+      let data1 = data.id;
+      if (typeof data1 === "string") {
+        if (!pattern4.test(data1)) {
+          const err5 = {
+            instancePath: instancePath + "/id",
+            schemaPath: "#/$defs/id/pattern",
+            keyword: "pattern",
+            params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+            message:
+              'must match pattern "' +
+              "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" +
+              '"',
+          };
+          if (vErrors === null) {
+            vErrors = [err5];
+          } else {
+            vErrors.push(err5);
+          }
+          errors++;
+        }
+      } else {
+        const err6 = {
+          instancePath: instancePath + "/id",
+          schemaPath: "#/$defs/id/type",
+          keyword: "type",
+          params: { type: "string" },
+          message: "must be string",
+        };
+        if (vErrors === null) {
+          vErrors = [err6];
+        } else {
+          vErrors.push(err6);
+        }
+        errors++;
+      }
+    }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        if (data2.latex === undefined || !func0.call(data2, "latex")) {
+          const err7 = {
+            instancePath: instancePath + "/attrs",
+            schemaPath: "#/properties/attrs/required",
+            keyword: "required",
+            params: { missingProperty: "latex" },
+            message: "must have required property '" + "latex" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err7];
+          } else {
+            vErrors.push(err7);
+          }
+          errors++;
+        }
+        for (const key1 of Object.keys(data2)) {
+          if (!(key1 === "latex" || key1 === "align")) {
+            const err8 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err8];
+            } else {
+              vErrors.push(err8);
+            }
+            errors++;
+          }
+        }
+        if (data2.latex !== undefined && func0.call(data2, "latex")) {
+          if (typeof data2.latex !== "string") {
+            const err9 = {
+              instancePath: instancePath + "/attrs/latex",
+              schemaPath: "#/properties/attrs/properties/latex/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err9];
+            } else {
+              vErrors.push(err9);
+            }
+            errors++;
+          }
+        }
+        if (data2.align !== undefined && func0.call(data2, "align")) {
+          let data4 = data2.align;
+          if (!(data4 === "left" || data4 === "center" || data4 === "right")) {
+            const err10 = {
+              instancePath: instancePath + "/attrs/align",
+              schemaPath: "#/properties/attrs/properties/align/enum",
+              keyword: "enum",
+              params: {
+                allowedValues: schema111.properties.attrs.properties.align.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err10];
+            } else {
+              vErrors.push(err10);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err11 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err11];
+        } else {
+          vErrors.push(err11);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err12 = {
+      instancePath,
+      schemaPath: "#/type",
+      keyword: "type",
+      params: { type: "object" },
+      message: "must be object",
+    };
+    if (vErrors === null) {
+      vErrors = [err12];
+    } else {
+      vErrors.push(err12);
+    }
+    errors++;
+  }
+  validate67.errors = vErrors;
+  return errors === 0;
+}
+validate67.evaluated = {
+  props: true,
+  dynamicProps: false,
+  dynamicItems: false,
+};
 function validate21(
   data,
   {
@@ -12480,6 +12993,25 @@ function validate21(
             vErrors === null
               ? validate66.errors
               : vErrors.concat(validate66.errors);
+          errors = vErrors.length;
+        }
+        if (props0 !== true) {
+          props0 = true;
+        }
+      } else if (tag0 === "mathBlock") {
+        if (
+          !validate67(data, {
+            instancePath,
+            parentData,
+            parentDataProperty,
+            rootData,
+            dynamicAnchors,
+          })
+        ) {
+          vErrors =
+            vErrors === null
+              ? validate67.errors
+              : vErrors.concat(validate67.errors);
           errors = vErrors.length;
         }
         if (props0 !== true) {

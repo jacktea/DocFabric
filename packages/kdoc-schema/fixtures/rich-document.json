@@ -428,6 +428,20 @@
       "attrs": { "provider": "youtube", "resourceId": "dQw4w9WgXcQ" }
     },
     {
+      "type": "mathBlock",
+      "id": "rich-math-block",
+      "attrs": { "latex": "E = mc^2", "align": "center" }
+    },
+    {
+      "type": "paragraph",
+      "id": "rich-inline-math-para",
+      "content": [
+        { "type": "text", "text": "Inline formula " },
+        { "type": "inlineMath", "attrs": { "latex": "a^2 + b^2 = c^2" } },
+        { "type": "text", "text": "." }
+      ]
+    },
+    {
       "type": "heading",
       "id": "rich-anchor-heading",
       "attrs": { "level": 3 },

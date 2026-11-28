@@ -43,6 +43,10 @@ export function extractHeadingTextFromNode(node: ProseMirrorNode): string {
       parts.push(" ");
     } else if (child.type.name === "mention") {
       parts.push(`@${String(child.attrs?.userId ?? "")}`);
+    } else if (child.type.name === "inlineMath") {
+      const latex =
+        typeof child.attrs?.latex === "string" ? child.attrs.latex : "";
+      if (latex) parts.push(`$${latex}$`);
     }
     return true;
   });
@@ -61,6 +65,10 @@ export function extractHeadingTextFromJson(node: JSONContent): string {
         parts.push(" ");
       } else if (child.type === "mention") {
         parts.push(`@${String(child.attrs?.userId ?? "")}`);
+      } else if (child.type === "inlineMath") {
+        const latex =
+          typeof child.attrs?.latex === "string" ? child.attrs.latex : "";
+        if (latex) parts.push(`$${latex}$`);
       } else if (Array.isArray(child.content)) {
         walk(child.content);
       }

@@ -31,6 +31,7 @@ import {
   type KDocNode,
 } from "./types.ts";
 import { highlightCode } from "./highlight.ts";
+import { renderLatexToHtml } from "./math.ts";
 
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
@@ -180,6 +181,16 @@ export function renderInline(
       html += "<br />";
     } else if (node.type === "mention") {
       html += '<span class="kdoc-mention" aria-label="提及">@</span>';
+    } else if (node.type === "inlineMath") {
+      const latex =
+        typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+      const rendered = renderLatexToHtml(latex, { displayMode: false });
+      const inner =
+        rendered.html ||
+        `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+      html += `<span class="kdoc-math-inline" data-latex="${escapeHtml(latex)}"${
+        rendered.ok ? "" : ' data-math-error="true"'
+      }>${inner}</span>`;
     } else {
       html += renderMarks(
         escapeHtml(node.text ?? ""),
@@ -265,6 +276,15 @@ function excerptPreviewText(nodes: KDocNode[] | undefined): string {
   for (const node of nodes ?? []) {
     if (node.type === "text") text += node.text ?? "";
     else if (node.type === "hardBreak") text += " ";
+    else if (node.type === "inlineMath") {
+      const latex =
+        typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+      if (latex) text += `$${latex}$`;
+    } else if (node.type === "mathBlock") {
+      const latex =
+        typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+      if (latex) text += `$$${latex}$$`;
+    }
     if (node.content?.length) text += excerptPreviewText(node.content);
   }
   return text.replace(/\s+/g, " ").trim();
@@ -658,6 +678,24 @@ function renderBlock(
       )}" target="_blank" rel="noopener noreferrer"><span class="kdoc-ref-badge">外部内容</span><span class="kdoc-ref-title">在 ${escapeHtml(
         label,
       )} 上查看</span><span class="kdoc-ref-arrow" aria-hidden="true">↗</span></a>`;
+    }
+
+    case "mathBlock": {
+      const latex = typeof attrs.latex === "string" ? attrs.latex : "";
+      const align =
+        attrs.align === "left" ||
+        attrs.align === "center" ||
+        attrs.align === "right"
+          ? attrs.align
+          : "center";
+      const rendered = renderLatexToHtml(latex, { displayMode: true });
+      const inner = !latex.trim()
+        ? `<span class="kdoc-math-empty">空公式</span>`
+        : rendered.html ||
+          `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+      return `<div${idAttr(node, options)} class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(
+        latex,
+      )}"${rendered.ok ? "" : ' data-math-error="true"'}>${inner}</div>`;
     }
 
     default:

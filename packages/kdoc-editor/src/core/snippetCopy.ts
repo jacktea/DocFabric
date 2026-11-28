@@ -143,6 +143,10 @@ function describeUnsupportedLeaf(node: JSONContent): string | null {
         typeof attrs.documentId === "string" ? attrs.documentId : "";
       return docId ? `[文档引用: ${docId}]` : "[文档引用]";
     }
+    case "mathBlock": {
+      const latex = typeof attrs.latex === "string" ? attrs.latex.trim() : "";
+      return latex ? `$$${latex}$$` : "[公式]";
+    }
     case "image": {
       const alt = typeof attrs.altText === "string" ? attrs.altText.trim() : "";
       const assetId = typeof attrs.assetId === "string" ? attrs.assetId : "";
@@ -216,6 +220,29 @@ function adaptNodeForSnippetCopy(
         ...(marks ? { marks } : {}),
       },
     ];
+  }
+
+  if (typeName === "inlineMath") {
+    const latex = typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+    if (schema.nodes.inlineMath && latex) {
+      return [
+        {
+          type: "inlineMath",
+          attrs: { latex },
+        },
+      ];
+    }
+    recordDegraded(degraded, "inlineMath");
+    const marks = filterSupportedMarks(node.marks, schema);
+    return latex
+      ? [
+          {
+            type: "text",
+            text: `$${latex}$`,
+            ...(marks ? { marks } : {}),
+          },
+        ]
+      : [];
   }
 
   const oldId =

@@ -85,6 +85,12 @@ func kdocNodeText(node map[string]any) string {
 		return text
 	case "hardBreak":
 		return " "
+	case "mathBlock", "inlineMath":
+		attrs, _ := node["attrs"].(map[string]any)
+		if latex, _ := attrs["latex"].(string); strings.TrimSpace(latex) != "" {
+			return strings.TrimSpace(latex)
+		}
+		return ""
 	case "image":
 		attrs, _ := node["attrs"].(map[string]any)
 		if alt, _ := attrs["altText"].(string); strings.TrimSpace(alt) != "" {

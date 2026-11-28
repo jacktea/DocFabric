@@ -1,0 +1,20 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "math-para-extra",
+      "content": [
+        {
+          "type": "inlineMath",
+          "attrs": {
+            "latex": "x^2",
+            "displayMode": false
+          }
+        }
+      ]
+    }
+  ]
+}

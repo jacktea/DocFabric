@@ -67,6 +67,8 @@ export {
   renderKdocHtml,
 } from "./render.ts";
 export { highlightCode, normalizeCodeLanguage } from "./highlight.ts";
+export { renderLatexToHtml } from "./math.ts";
+export type { LatexRenderOptions, LatexRenderResult } from "./math.ts";
 export { CALLOUT_LABELS, EMBED_PROVIDER_LABELS } from "./types.ts";
 export type {
   Json,

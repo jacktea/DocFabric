@@ -42,6 +42,11 @@ func (b *textBuilder) blocks(blocks []any) {
 					b.lineBreak()
 				}
 			}
+		case "mathBlock":
+			if latex := attrText(block, "latex"); latex != "" {
+				b.text.WriteString(latex)
+				b.lineBreak()
+			}
 		case "image":
 			if alt := attrText(block, "altText"); alt != "" {
 				b.text.WriteString(alt)
@@ -82,6 +87,10 @@ func (b *textBuilder) inlines(inlines []any) {
 			}
 		case "hardBreak":
 			b.lineBreak()
+		case "inlineMath":
+			if latex := attrText(inline, "latex"); latex != "" {
+				b.text.WriteString(latex)
+			}
 		default:
 			// mention carries a user ID, not words.
 		}

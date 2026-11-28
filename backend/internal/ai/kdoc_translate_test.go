@@ -365,6 +365,20 @@ func full19BlockMatrixFixture() map[string]any {
 				"id":    "blk_embed",
 				"attrs": map[string]any{"provider": "youtube", "resourceId": "dQw4w9WgXcQ"},
 			},
+			// 20. mathBlock (protected) + paragraph with inlineMath
+			map[string]any{
+				"type":  "mathBlock",
+				"id":    "b_math",
+				"attrs": map[string]any{"latex": "\\int_0^1 x^2\\,dx", "align": "center"},
+			},
+			map[string]any{
+				"type": "paragraph",
+				"id":   "b_inline_math_p",
+				"content": []any{
+					map[string]any{"type": "text", "text": "Euler identity "},
+					map[string]any{"type": "inlineMath", "attrs": map[string]any{"latex": "e^{i\\pi}+1=0"}},
+				},
+			},
 		},
 	}
 }
@@ -468,6 +482,7 @@ func TestExtractAndApplyKDoc19BlockMatrixFidelity(t *testing.T) {
 		18: "documentRef",
 		19: "apiRef",
 		20: "embed",
+		21: "mathBlock",
 	}
 	for idx, label := range protectedIndices {
 		srcRaw, _ := json.Marshal(srcBlocks[idx])
@@ -555,6 +570,15 @@ func TestExtractAndApplyKDoc19BlockMatrixFidelity(t *testing.T) {
 	dstDetails := dstBlocks[16].(map[string]any)
 	if dstDetails["attrs"].(map[string]any)["summary"] != "[ZH] Advanced Options" {
 		t.Fatalf("details summary not translated: %+v", dstDetails["attrs"])
+	}
+
+	// Check inlineMath preserved byte-identically while adjacent text translated.
+	dstMathPara := dstBlocks[22].(map[string]any)["content"].([]any)
+	if dstMathPara[0].(map[string]any)["text"] != "[ZH] Euler identity " {
+		t.Fatalf("paragraph text before inlineMath not translated: %+v", dstMathPara[0])
+	}
+	if !reflect.DeepEqual(dstMathPara[1], srcBlocks[22].(map[string]any)["content"].([]any)[1]) {
+		t.Fatalf("inlineMath mutated: %+v", dstMathPara[1])
 	}
 }
 

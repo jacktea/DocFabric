@@ -335,6 +335,18 @@ test("code block, callout, tab and details keep their static shells", () => {
     ),
   );
   assert.match(details, /kdoc-details-summary/);
+
+  const math = specHtml(
+    specOf(
+      pmNodeOf({
+        type: "mathBlock",
+        id: "m1",
+        attrs: { latex: "E = mc^2", align: "left" },
+      }),
+    ),
+  );
+  assert.match(math, /kdoc-math-block/);
+  assert.match(math, /data-math-align="left"/);
 });
 
 test("mention is a neutral @ chip in the editor too", () => {

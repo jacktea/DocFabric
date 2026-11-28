@@ -88,6 +88,9 @@
         },
         {
           "$ref": "#/$defs/embed"
+        },
+        {
+          "$ref": "#/$defs/mathBlock"
         }
       ]
     },
@@ -101,6 +104,9 @@
         },
         {
           "$ref": "#/$defs/mention"
+        },
+        {
+          "$ref": "#/$defs/inlineMath"
         }
       ]
     },
@@ -960,6 +966,34 @@
       "required": ["type", "id", "attrs"],
       "additionalProperties": false
     },
+    "mathBlock": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "mathBlock"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "latex": {
+              "type": "string",
+              "description": "LaTeX formula source for display-mode math block."
+            },
+            "align": {
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal placement inside the math block; omitted means center."
+            }
+          },
+          "required": ["latex"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "id", "attrs"],
+      "additionalProperties": false
+    },
     "text": {
       "type": "object",
       "properties": {
@@ -1005,6 +1039,28 @@
             }
           },
           "required": ["userId"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "attrs"],
+      "additionalProperties": false
+    },
+    "inlineMath": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "inlineMath"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "latex": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Non-empty LaTeX formula source for inline math."
+            }
+          },
+          "required": ["latex"],
           "additionalProperties": false
         }
       },

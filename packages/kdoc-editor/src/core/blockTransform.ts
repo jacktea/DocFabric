@@ -95,7 +95,9 @@ export const inlineToText = (inline: JSONContent[] | undefined): string =>
         ? "\n"
         : run.type === "mention"
           ? `@${run.attrs?.userId ?? ""}`
-          : (run.text ?? ""),
+          : run.type === "inlineMath"
+            ? `$${String(run.attrs?.latex ?? "")}$`
+            : (run.text ?? ""),
     )
     .join("");
 

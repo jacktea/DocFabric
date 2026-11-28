@@ -74,6 +74,7 @@ const FULL_TEXT_BLOCK_LABELS: Record<string, string> = {
   taskList: "待办列表",
   taskItem: "待办事项",
   image: "图片素材",
+  mathBlock: "数学公式",
   snippetRef: "片段引用",
   horizontalRule: "分隔线",
 };

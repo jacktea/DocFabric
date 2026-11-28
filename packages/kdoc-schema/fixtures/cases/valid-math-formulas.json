@@ -1,0 +1,30 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "mathBlock",
+      "id": "math-block-1",
+      "attrs": {
+        "latex": "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}"
+      }
+    },
+    {
+      "type": "mathBlock",
+      "id": "math-block-2",
+      "attrs": {
+        "latex": "",
+        "align": "left"
+      }
+    },
+    {
+      "type": "paragraph",
+      "id": "math-para-1",
+      "content": [
+        { "type": "text", "text": "Euler: " },
+        { "type": "inlineMath", "attrs": { "latex": "e^{i\\pi} + 1 = 0" } }
+      ]
+    }
+  ]
+}

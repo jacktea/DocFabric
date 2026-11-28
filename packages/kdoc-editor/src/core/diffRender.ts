@@ -16,6 +16,7 @@ import {
   indentStyle,
   isContractColor,
   isContractFontSize,
+  renderLatexToHtml,
   safeHref,
   spannedAttribute,
 } from "@docfabric/kdoc-renderer";
@@ -137,6 +138,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   documentRef: "文档引用",
   apiRef: "API 引用",
   embed: "嵌入内容",
+  mathBlock: "数学公式",
   divider: "分隔线",
 };
 
@@ -346,6 +348,14 @@ function renderInlineRunsHtml(runs: readonly KdocInlineRun[]): string {
       if (run.kind === "mention") {
         return `<span class="kdoc-mention" aria-label="提及">@${escapeHtml(run.userId ?? "")}</span>`;
       }
+      if (run.kind === "inlineMath") {
+        const latex = run.latex ?? "";
+        const rendered = renderLatexToHtml(latex, { displayMode: false });
+        const inner =
+          rendered.html ||
+          `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+        return `<span class="kdoc-math-inline" data-latex="${escapeHtml(latex)}">${inner}</span>`;
+      }
       return renderInlineMarksText(escapeHtml(run.text), run.marks);
     })
     .join("");
@@ -494,6 +504,15 @@ function extractRunsFromNode(node: JSONContent): KdocInlineRun[] {
         text: `@${userId}`,
         marks: [],
         userId,
+      });
+    } else if (child.type === "inlineMath") {
+      const latex =
+        typeof child.attrs?.latex === "string" ? child.attrs.latex : "";
+      runs.push({
+        kind: "inlineMath",
+        text: `$${latex}$`,
+        marks: [],
+        latex,
       });
     } else if (typeof child.text === "string" && child.text.length > 0) {
       const marks = (child.marks ?? [])
@@ -1280,6 +1299,22 @@ function renderResourceDiffHtml(
       return `<div class="kdoc-ref-card kdoc-diff-resource-card"><span class="kdoc-ref-badge">外部嵌入</span><span class="kdoc-ref-title">${escapeHtml(
         providerLabel,
       )}${resourceId ? ` · ${escapeHtml(resourceId)}` : ""}</span></div>`;
+    }
+
+    case "mathBlock": {
+      const latex = typeof attrs.latex === "string" ? attrs.latex : "";
+      const align =
+        attrs.align === "left" ||
+        attrs.align === "center" ||
+        attrs.align === "right"
+          ? attrs.align
+          : "center";
+      const rendered = renderLatexToHtml(latex, { displayMode: true });
+      const inner = !latex.trim()
+        ? `<span class="kdoc-math-empty">空公式</span>`
+        : rendered.html ||
+          `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
+      return `<div class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(latex)}">${inner}</div>`;
     }
 
     case "divider":

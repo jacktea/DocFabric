@@ -62,6 +62,7 @@ test("all 30 planned node kinds work in their actual parent contexts", () => {
         { type: "text", text: "Text" },
         { type: "hardBreak" },
         { type: "mention", attrs: { userId: "user-1" } },
+        { type: "inlineMath", attrs: { latex: "x^2" } },
       ],
     }),
     node("blockquote", { content: [paragraph("quote-p")] }),
@@ -145,6 +146,7 @@ test("all 30 planned node kinds work in their actual parent contexts", () => {
       attrs: { apiDefinitionId: "api-1", operationId: "listUsers" },
     }),
     node("embed", { attrs: { provider: "vimeo", resourceId: "123456789" } }),
+    node("mathBlock", { attrs: { latex: "E = mc^2", align: "center" } }),
   ];
   const document = doc(content);
   valid(document);
@@ -157,7 +159,7 @@ test("all 30 planned node kinds work in their actual parent contexts", () => {
   };
   visit(document);
   const planned =
-    "document heading paragraph blockquote codeBlock divider bulletList orderedList listItem taskList taskItem image attachment table tableRow tableCell tableHeader callout steps step tabs tab details snippetRef documentRef apiRef embed text hardBreak mention".split(
+    "document heading paragraph blockquote codeBlock divider bulletList orderedList listItem taskList taskItem image attachment table tableRow tableCell tableHeader callout steps step tabs tab details snippetRef documentRef apiRef embed mathBlock text hardBreak mention inlineMath".split(
       " ",
     );
   assert.deepEqual([...kinds].sort(), planned.sort());

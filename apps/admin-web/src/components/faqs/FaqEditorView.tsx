@@ -164,6 +164,7 @@ const FAQ_INSERT_KINDS = [
   ["callout", "提示 Callout"],
   ["codeBlock", "代码块"],
   ["table", "表格"],
+  ["mathBlock", "数学公式 (LaTeX)"],
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
   ["image", "图片引用 (Asset)"],

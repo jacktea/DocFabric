@@ -7936,11 +7936,13 @@ export interface components {
       | components["schemas"]["KDoc_snippetRef"]
       | components["schemas"]["KDoc_documentRef"]
       | components["schemas"]["KDoc_apiRef"]
-      | components["schemas"]["KDoc_embed"];
+      | components["schemas"]["KDoc_embed"]
+      | components["schemas"]["KDoc_mathBlock"];
     KDoc_inline:
       | components["schemas"]["KDoc_text"]
       | components["schemas"]["KDoc_hardBreak"]
-      | components["schemas"]["KDoc_mention"];
+      | components["schemas"]["KDoc_mention"]
+      | components["schemas"]["KDoc_inlineMath"];
     KDoc_heading: {
       /** @constant */
       type: "heading";
@@ -8227,6 +8229,20 @@ export interface components {
             resourceId: string;
           };
     };
+    KDoc_mathBlock: {
+      /** @constant */
+      type: "mathBlock";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        /** @description LaTeX formula source for display-mode math block. */
+        latex: string;
+        /**
+         * @description Horizontal placement inside the math block; omitted means center.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
+      };
+    };
     KDoc_text: {
       /** @constant */
       type: "text";
@@ -8242,6 +8258,14 @@ export interface components {
       type: "mention";
       attrs: {
         userId: components["schemas"]["KDoc_id"];
+      };
+    };
+    KDoc_inlineMath: {
+      /** @constant */
+      type: "inlineMath";
+      attrs: {
+        /** @description Non-empty LaTeX formula source for inline math. */
+        latex: string;
       };
     };
     KDoc_mark:

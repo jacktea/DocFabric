@@ -36,6 +36,7 @@ export type BlockMenuIconName =
   | "steps"
   | "tabs"
   | "details"
+  | "sigma"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -120,6 +121,8 @@ export function blockTypeIcon(
       return "snippet";
     case "documentRef":
       return "file-text";
+    case "mathBlock":
+      return "sigma";
     default:
       return "text-type";
   }
@@ -168,6 +171,7 @@ const INSERT_META: Record<
   details: { icon: "details", tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
+  mathBlock: { icon: "sigma", tone: "indigo" },
 };
 
 const COMMON_ORDER: readonly string[] = [
@@ -175,6 +179,7 @@ const COMMON_ORDER: readonly string[] = [
   "image-upload",
   "attachment",
   "table",
+  "mathBlock",
   "steps",
   "tabs",
   "details",

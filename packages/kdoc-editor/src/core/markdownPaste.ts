@@ -14,6 +14,7 @@ import { normalizeSafeHref } from "./clipboardPaste.ts";
 const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const HEADING = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.-]*)\s*$/;
+const MATH_FENCE_OPEN = /^\s*\$\$(.*)$/;
 const HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 export function escapeHtml(value: string): string {
@@ -29,6 +30,9 @@ export function looksLikeMarkdown(text: string): boolean {
   if (!text.trim()) return false;
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   if (text.includes("```")) return true;
+  if (/(?:^|\n)\s*\$\$/.test(text)) return true;
+  if (/(?:^|[^\\$])\$[^\s$\n](?:[^$\n]*?[^\s$\\])?\$(?!\d)/.test(text))
+    return true;
   if (/!\[[^\]]*\]\((?:https?:\/\/|data:image\/)[^)\s]+\)/i.test(text))
     return true;
   if (lines.some((line) => HEADING.test(line))) return true;
@@ -85,7 +89,24 @@ export function inlineMarkdown(text: string): string {
       )
         return `<code>${escapeHtml(segment.slice(1, -1))}</code>`;
       const imageTags: string[] = [];
+      const mathTags: string[] = [];
       let out = escapeHtml(segment);
+      out = out.replace(
+        /(^|[^\\$])\$([^\s$\n](?:[^$\n]*?[^\s$\\])?)\$(?!\d)/g,
+        (match, lead: string, latexRaw: string) => {
+          const decoded = latexRaw
+            .replace(/&quot;/g, '"')
+            .replace(/&gt;/g, ">")
+            .replace(/&lt;/g, "<")
+            .replace(/&amp;/g, "&");
+          if (!decoded.trim()) return match;
+          const idx = mathTags.length;
+          mathTags.push(
+            `<span data-type="inlineMath" data-latex="${escapeHtml(decoded)}"></span>`,
+          );
+          return `${lead}\uE002KDOC_MD_MATH:${idx}\uE003`;
+        },
+      );
       out = out.replace(
         /!\[([^\]]*)\]\(([^)\s]+)\)/g,
         (match, alt: string, url: string) => {
@@ -123,6 +144,12 @@ export function inlineMarkdown(text: string): string {
           (_m, idx: string) => imageTags[Number(idx)] ?? "",
         );
       }
+      if (mathTags.length > 0) {
+        out = out.replace(
+          /\uE002KDOC_MD_MATH:(\d+)\uE003/g,
+          (_m, idx: string) => mathTags[Number(idx)] ?? "",
+        );
+      }
       return out;
     })
     .join("");
@@ -137,6 +164,7 @@ function isBlockStart(lines: string[], index: number): boolean {
   const line = lines[index];
   return (
     FENCE.test(line) ||
+    MATH_FENCE_OPEN.test(line) ||
     HEADING.test(line) ||
     HR.test(line) ||
     /^\s*>\s?/.test(line) ||
@@ -276,6 +304,41 @@ function parseBlocks(lines: string[]): string {
     if (!line.trim()) {
       index += 1;
       continue;
+    }
+
+    const mathFence = MATH_FENCE_OPEN.exec(line);
+    if (mathFence) {
+      const tail = (mathFence[1] ?? "").trim();
+      if (tail.endsWith("$$") && tail.length >= 2) {
+        const latex = tail.slice(0, -2).trim();
+        out.push(
+          `<div data-type="mathBlock" data-latex="${escapeHtml(latex)}"></div>`,
+        );
+        index += 1;
+        continue;
+      }
+      if (!tail) {
+        const body: string[] = [];
+        let cursor = index + 1;
+        let closed = false;
+        while (cursor < lines.length) {
+          if (lines[cursor].trim() === "$$") {
+            closed = true;
+            cursor += 1;
+            break;
+          }
+          body.push(lines[cursor]);
+          cursor += 1;
+        }
+        if (closed) {
+          const latex = body.join("\n").trim();
+          out.push(
+            `<div data-type="mathBlock" data-latex="${escapeHtml(latex)}"></div>`,
+          );
+          index = cursor;
+          continue;
+        }
+      }
     }
 
     const fence = FENCE.exec(line);

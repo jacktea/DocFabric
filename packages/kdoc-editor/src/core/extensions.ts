@@ -20,6 +20,7 @@ import type { DOMOutputSpec, TagParseRule } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
+import { MathBlockNodeView, InlineMathNodeView } from "./mathNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
@@ -85,6 +86,7 @@ export const leaves: Record<string, string[]> = {
   documentRef: ["documentId", "blockId"],
   apiRef: ["apiDefinitionId", "operationId"],
   embed: ["provider", "resourceId"],
+  mathBlock: ["latex", "align"],
 };
 // P2-T024: prosemirror-tables 1.8.5 的 computeMap/findWidth 直接读取
 // cellNode.attrs.colspan/rowspan（缺省时 TableMap 全零，所有命令失灵），故
@@ -692,6 +694,45 @@ export const createEditorExtensions = (
             ],
           }),
         ]),
+    Node.create({
+      name: "inlineMath",
+      group: "inline",
+      inline: true,
+      atom: true,
+      selectable: true,
+      addAttributes: () => attrs(["latex"], { latex: "" }),
+      parseHTML: () => [
+        {
+          tag: "span[data-type='inlineMath']",
+          getAttrs: (element) => {
+            const latex =
+              (element as HTMLElement).getAttribute("data-latex") ?? "";
+            return latex ? { latex } : false;
+          },
+        },
+        {
+          tag: "span.kdoc-math-inline[data-latex]",
+          getAttrs: (element) => {
+            const latex =
+              (element as HTMLElement).getAttribute("data-latex") ?? "";
+            return latex ? { latex } : false;
+          },
+        },
+      ],
+      addNodeView: () => (props) => new InlineMathNodeView(props),
+      renderHTML: ({ node }) => {
+        const latex =
+          typeof node.attrs.latex === "string" ? node.attrs.latex : "";
+        return [
+          "span",
+          {
+            class: "kdoc-math-inline",
+            "data-latex": latex,
+          },
+          latex ? `$${latex}$` : "$...$",
+        ];
+      },
+    }),
     ...containerEntries.map(([name, spec]) =>
       Node.create({
         name,
@@ -1002,7 +1043,54 @@ export const createEditorExtensions = (
         group: "block",
         atom: true,
         selectable: true,
-        addAttributes: () => attrs(["id", ...properties], { id: null }),
+        addAttributes: () =>
+          attrs(
+            ["id", ...properties],
+            name === "mathBlock"
+              ? { id: null, latex: "", align: null }
+              : { id: null },
+          ),
+        ...(name === "mathBlock"
+          ? {
+              parseHTML: () => [
+                {
+                  tag: "div[data-type='mathBlock']",
+                  getAttrs: (element) => {
+                    const el = element as HTMLElement;
+                    const latex = el.getAttribute("data-latex") ?? "";
+                    const align = el.getAttribute("data-math-align");
+                    return {
+                      latex,
+                      align:
+                        align === "left" ||
+                        align === "center" ||
+                        align === "right"
+                          ? align
+                          : null,
+                    };
+                  },
+                },
+                {
+                  tag: "div.kdoc-math-block[data-latex]",
+                  getAttrs: (element) => {
+                    const el = element as HTMLElement;
+                    const latex = el.getAttribute("data-latex") ?? "";
+                    const align = el.getAttribute("data-math-align");
+                    return {
+                      latex,
+                      align:
+                        align === "left" ||
+                        align === "center" ||
+                        align === "right"
+                          ? align
+                          : null,
+                    };
+                  },
+                },
+              ],
+              addNodeView: () => (props) => new MathBlockNodeView(props),
+            }
+          : {}),
         // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
         // JSON 仍只含 id/assetId/altText 与 P2-T030 显示 attrs，NodeView 不
         // 改变序列化形状。
@@ -1105,6 +1193,28 @@ export const createEditorExtensions = (
               ["span", { class: "kdoc-ref-badge" }, "相关文档"],
               ["span", { class: "kdoc-ref-title" }, title || "相关文档"],
               ["span", { class: "kdoc-ref-arrow", "aria-hidden": "true" }, "→"],
+            ];
+          }
+          if (name === "mathBlock") {
+            const latex =
+              typeof node.attrs.latex === "string" ? node.attrs.latex : "";
+            const align =
+              node.attrs.align === "left" ||
+              node.attrs.align === "center" ||
+              node.attrs.align === "right"
+                ? node.attrs.align
+                : "center";
+            return [
+              "div",
+              {
+                class: "kdoc-math-block",
+                "data-block-id": blockId,
+                "data-node": name,
+                "data-math-align": align,
+                "data-latex": latex,
+                contenteditable: "false",
+              },
+              latex || "空公式",
             ];
           }
           // embed：KDoc attrs 足以构造同一张外部内容卡（不依赖宿主解析）。
@@ -1411,7 +1521,7 @@ export const FAQ_ANSWER_RESTRICTION: EditorBlockRestriction = {
     "tabs",
     "tab",
   ],
-  leaves: ["image", "documentRef", "attachment"],
+  leaves: ["image", "documentRef", "attachment", "mathBlock"],
   allowHorizontalRule: true,
   allowMention: false,
   allowTables: true,
@@ -1494,6 +1604,12 @@ const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
     if (Object.keys(attrs).length) value.attrs = attrs;
     else delete value.attrs;
   }
+  if (value.type === "mathBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
   return value;
 };
 /**
@@ -1514,6 +1630,12 @@ const stripEmptyTextStyle = (value: JSONContent): JSONContent => {
       );
       return Object.keys(attrs).length ? [{ ...mark, attrs }] : [];
     });
+  if (value.type === "mathBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
   return value;
 };
 /**
@@ -1544,6 +1666,12 @@ const normalizeOptionalMarkAttrs = (value: JSONContent): JSONContent => {
         ? { ...mark, attrs }
         : { type: "highlight" };
     });
+  if (value.type === "mathBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
   return value;
 };
 /**
@@ -1573,6 +1701,12 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
     const attrs: Record<string, unknown> = { ...value.attrs };
     for (const key of ["width", "height", "align"] as const)
       if (attrs[key] === null || attrs[key] === undefined) delete attrs[key];
+    value.attrs = attrs;
+  }
+  if (value.type === "mathBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.latex !== "string") attrs.latex = "";
     value.attrs = attrs;
   }
   return value;
@@ -1609,6 +1743,7 @@ export const insertKinds = [
   ["codeBlock", "代码块"],
   ["callout", "提示 Callout"],
   ["table", "表格"],
+  ["mathBlock", "数学公式 (LaTeX)"],
   ["image", "图片引用 (Asset)"],
   // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
   // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。
@@ -1684,6 +1819,14 @@ export function blockContent(kind: string): JSONContent {
       ...base,
       attrs: { ...base.attrs, ...(kind === "callout" ? { kind: "info" } : {}) },
       content: [p()],
+    };
+  if (kind === "mathBlock")
+    return {
+      ...base,
+      attrs: {
+        ...base.attrs,
+        latex: "",
+      },
     };
   if (kind === "image")
     return {

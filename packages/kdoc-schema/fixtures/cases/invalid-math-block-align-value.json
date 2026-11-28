@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "mathBlock",
+      "id": "math-block-align",
+      "attrs": {
+        "latex": "x = y",
+        "align": "justify"
+      }
+    }
+  ]
+}

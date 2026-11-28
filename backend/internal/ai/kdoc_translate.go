@@ -337,7 +337,7 @@ func (p *TranslationPlan) walkBlock(node map[string]any) {
 		content, _ := node["content"].([]any)
 		p.walkBlocks(content)
 
-	case "codeBlock", "divider", "attachment", "snippetRef", "documentRef", "apiRef", "embed":
+	case "codeBlock", "divider", "attachment", "snippetRef", "documentRef", "apiRef", "embed", "mathBlock":
 		// Strictly protected: byte-for-byte untouched.
 	}
 }
@@ -361,6 +361,14 @@ func (p *TranslationPlan) extractInlineUnits(blockID, nodeType string, inlines [
 			contextBuilder.WriteByte('\n')
 		case "mention":
 			contextBuilder.WriteString("[mention]")
+		case "inlineMath":
+			if attrs, ok := inline["attrs"].(map[string]any); ok {
+				if latex, _ := attrs["latex"].(string); latex != "" {
+					contextBuilder.WriteByte('$')
+					contextBuilder.WriteString(latex)
+					contextBuilder.WriteByte('$')
+				}
+			}
 		}
 	}
 	blockContext := strings.TrimSpace(contextBuilder.String())

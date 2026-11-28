@@ -55,6 +55,7 @@ const excerptRootTypes = new Set([
   "steps",
   "tabs",
   "details",
+  "mathBlock",
 ]);
 
 /** Blocks that can never be frozen, no matter where they appear. */
@@ -81,6 +82,7 @@ const blockLabels: Record<string, string> = {
   steps: "步骤",
   tabs: "标签页",
   details: "折叠块",
+  mathBlock: "数学公式",
 };
 
 /**
@@ -158,6 +160,10 @@ function extractPlainText(node: UnknownNode): string {
   if (node.type === "mention") {
     const userId = node.attrs?.userId;
     return typeof userId === "string" && userId ? `@${userId}` : "";
+  }
+  if (node.type === "inlineMath" || node.type === "mathBlock") {
+    const latex = node.attrs?.latex;
+    return typeof latex === "string" ? latex : "";
   }
   if (!Array.isArray(node.content)) return "";
   return node.content

@@ -401,7 +401,14 @@ importers:
         version: 5.9.3
 
   packages/kdoc-renderer:
+    dependencies:
+      katex:
+        specifier: ^0.19.1
+        version: 0.19.1
     devDependencies:
+      "@types/katex":
+        specifier: ^0.16.8
+        version: 0.16.8
       happy-dom:
         specifier: 21.0.4
         version: 21.0.4
@@ -3094,6 +3101,12 @@ packages:
         integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==,
       }
 
+  "@types/katex@0.16.8":
+    resolution:
+      {
+        integrity: sha512-trgaNyfU+Xh2Tc+ABIb44a5AYUpicB3uwirOioeOkNPPbmgRNtcWyDeeFRzjPZENO9Vq8gvVqfhaaXWLlevVwg==,
+      }
+
   "@types/mdast@4.0.4":
     resolution:
       {
@@ -3603,6 +3616,13 @@ packages:
         integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==,
       }
     engines: { node: ">=20" }
+
+  commander@15.1.0:
+    resolution:
+      {
+        integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==,
+      }
+    engines: { node: ">=22.12.0" }
 
   common-ancestor-path@1.0.1:
     resolution:
@@ -4573,6 +4593,13 @@ packages:
       {
         integrity: sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q==,
       }
+
+  katex@0.19.1:
+    resolution:
+      {
+        integrity: sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==,
+      }
+    hasBin: true
 
   kleur@3.0.3:
     resolution:
@@ -8568,6 +8595,8 @@ snapshots:
 
   "@types/json-schema@7.0.15": {}
 
+  "@types/katex@0.16.8": {}
+
   "@types/mdast@4.0.4":
     dependencies:
       "@types/unist": 3.0.3
@@ -8894,6 +8923,8 @@ snapshots:
   commander@11.1.0: {}
 
   commander@14.0.3: {}
+
+  commander@15.1.0: {}
 
   common-ancestor-path@1.0.1: {}
 
@@ -9426,6 +9457,10 @@ snapshots:
       universalify: 2.0.1
     optionalDependencies:
       graceful-fs: 4.2.11
+
+  katex@0.19.1:
+    dependencies:
+      commander: 15.1.0
 
   kleur@3.0.3: {}
 

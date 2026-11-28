@@ -182,9 +182,9 @@ func (c *kdocConverter) nextID() string {
 
 func (c *kdocConverter) ensureUniqueIDs(node map[string]any, keepCurrent bool) {
 	if _, hasType := node["type"]; hasType {
-		// HardBreak and Text inline nodes must never receive a block ID.
+		// Inline nodes (text, hardBreak, inlineMath, mention) must never receive a block ID.
 		t := stringValue(node["type"])
-		if t != "text" && t != "hardBreak" {
+		if t != "text" && t != "hardBreak" && t != "inlineMath" && t != "mention" {
 			cur, _ := node["id"].(string)
 			if keepCurrent && kdocNodeIDRe.MatchString(cur) {
 				c.usedIDs[cur] = struct{}{}
@@ -371,6 +371,19 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 			"id":      c.candidateID(m["id"]),
 			"attrs":   codeAttrs,
 			"content": content,
+		}
+
+	case "mathBlock":
+		attrs, _ := m["attrs"].(map[string]any)
+		latex := stringValue(attrs["latex"])
+		mathAttrs := map[string]any{"latex": latex}
+		if align := stringValue(attrs["align"]); align == "left" || align == "center" || align == "right" {
+			mathAttrs["align"] = align
+		}
+		return map[string]any{
+			"type":  "mathBlock",
+			"id":    c.candidateID(m["id"]),
+			"attrs": mathAttrs,
 		}
 
 	case "blockquote":
@@ -680,6 +693,16 @@ func (c *kdocConverter) sanitizeInlineSlice(raw any, fallbackText any) []any {
 			}
 		case "hardBreak":
 			out = append(out, map[string]any{"type": "hardBreak"})
+		case "inlineMath":
+			attrs, _ := m["attrs"].(map[string]any)
+			if latex := stringValue(attrs["latex"]); latex != "" {
+				out = append(out, map[string]any{
+					"type":  "inlineMath",
+					"attrs": map[string]any{"latex": latex},
+				})
+			} else {
+				c.degraded++
+			}
 		default:
 			// Forbid mention / forged inline entities.
 			c.degraded++
@@ -949,6 +972,44 @@ func (c *kdocConverter) parseMarkdownBlocks(lines []string) []map[string]any {
 			continue
 		}
 
+		// Fenced math block ($$ ... $$ single-line or multi-line).
+		if strings.HasPrefix(trimmed, "$$") {
+			rest := strings.TrimSpace(trimmed[2:])
+			if rest != "" && strings.HasSuffix(rest, "$$") && len(rest) >= 2 {
+				latex := strings.TrimSpace(rest[:len(rest)-2])
+				blocks = append(blocks, map[string]any{
+					"type":  "mathBlock",
+					"id":    c.nextID(),
+					"attrs": map[string]any{"latex": latex},
+				})
+				i++
+				continue
+			}
+			if rest == "" {
+				j := i + 1
+				var mathLines []string
+				closed := false
+				for j < len(lines) {
+					if strings.TrimSpace(lines[j]) == "$$" {
+						closed = true
+						j++
+						break
+					}
+					mathLines = append(mathLines, lines[j])
+					j++
+				}
+				if closed {
+					blocks = append(blocks, map[string]any{
+						"type":  "mathBlock",
+						"id":    c.nextID(),
+						"attrs": map[string]any{"latex": strings.TrimSpace(strings.Join(mathLines, "\n"))},
+					})
+					i = j
+					continue
+				}
+			}
+		}
+
 		// Fenced code block.
 		if m := fenceOpenRe.FindStringSubmatch(trimmed); m != nil {
 			lang := strings.TrimSpace(m[1])
@@ -1048,7 +1109,7 @@ func (c *kdocConverter) parseMarkdownBlocks(lines []string) []map[string]any {
 		var paraLines []string
 		for i < len(lines) {
 			cur := strings.TrimSpace(lines[i])
-			if cur == "" || fenceOpenRe.MatchString(cur) || isDividerLine(cur) ||
+			if cur == "" || strings.HasPrefix(cur, "$$") || fenceOpenRe.MatchString(cur) || isDividerLine(cur) ||
 				headingLineRe.MatchString(cur) || strings.HasPrefix(cur, ">") ||
 				isContainerDirectiveStart(cur) || isTaskListLine(cur) ||
 				isBulletListLine(cur) || orderedLineRe.MatchString(cur) ||
@@ -1566,6 +1627,19 @@ func (c *kdocConverter) parseInlineTokens(s string, activeMarks []any) []any {
 			}
 		}
 
+		// Inline math $...$ (non-empty, non-whitespace boundaries).
+		if s[i] == '$' && (i == 0 || s[i-1] != '\\') && (i+1 >= len(s) || s[i+1] != '$') {
+			if latex, consumed, ok := parseInlineLatexSpan(s[i:]); ok {
+				flushText()
+				out = append(out, map[string]any{
+					"type":  "inlineMath",
+					"attrs": map[string]any{"latex": latex},
+				})
+				i += consumed
+				continue
+			}
+		}
+
 		// Inline code `...`.
 		if s[i] == '`' {
 			if end := strings.IndexByte(s[i+1:], '`'); end >= 0 {
@@ -1633,6 +1707,32 @@ func (c *kdocConverter) tryDelimitedMark(sub string, activeMarks []any, out *[]a
 		return len(spec.delim) + closeIdx + len(spec.delim), nil, true
 	}
 	return 0, nil, false
+}
+
+func parseInlineLatexSpan(s string) (latex string, consumed int, ok bool) {
+	if len(s) < 3 || s[0] != '$' || s[1] == '$' || s[1] == ' ' || s[1] == '\t' {
+		return "", 0, false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] == '\n' || s[i] == '\r' {
+			return "", 0, false
+		}
+		if s[i] == '$' && s[i-1] != '\\' {
+			if i == 1 || s[i-1] == ' ' || s[i-1] == '\t' {
+				return "", 0, false
+			}
+			// Avoid matching currency like $5 and $10 if immediately followed by a digit.
+			if i+1 < len(s) && s[i+1] >= '0' && s[i+1] <= '9' {
+				return "", 0, false
+			}
+			inner := s[1:i]
+			if strings.TrimSpace(inner) == "" {
+				return "", 0, false
+			}
+			return inner, i + 1, true
+		}
+	}
+	return "", 0, false
 }
 
 func parseMarkdownBracketLink(s string) (closeBracket int, closeParen int, label string, href string, ok bool) {

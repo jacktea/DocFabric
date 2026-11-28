@@ -231,3 +231,24 @@ func TestConvertAuthoringOutputToKDoc_BlocksXSSAndForgedEntities(t *testing.T) {
 		t.Fatalf("unclosed script leaked into KDoc: %s", malBytes)
 	}
 }
+
+func TestConvertAuthoringOutputSupportsMathBlockAndInlineMath(t *testing.T) {
+	raw := "Formula $e^{i\\pi} + 1 = 0$ and price $5 and $10.\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$"
+	res, err := ConvertAuthoringOutputToKDoc(raw, ConvertOptions{IDPrefix: "math_ai"})
+	if err != nil {
+		t.Fatalf("ConvertAuthoringOutputToKDoc failed: %v", err)
+	}
+	assertValidKDoc(t, res.Document)
+	blocks, _ := res.Document["content"].([]any)
+	if len(blocks) != 2 {
+		t.Fatalf("expected 2 blocks, got %d: %+v", len(blocks), blocks)
+	}
+	p0 := blocks[0].(map[string]any)["content"].([]any)
+	if p0[1].(map[string]any)["type"] != "inlineMath" {
+		t.Fatalf("expected inlineMath at index 1, got %+v", p0)
+	}
+	m1 := blocks[1].(map[string]any)
+	if m1["type"] != "mathBlock" {
+		t.Fatalf("expected mathBlock at index 1, got %+v", m1)
+	}
+}

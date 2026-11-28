@@ -7,6 +7,7 @@
 export interface SlashItem {
   kind: string;
   label: string;
+  keywords?: string;
 }
 
 /**
@@ -32,7 +33,11 @@ export function filterSlashItems(
 ): SlashItem[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [...items];
-  return items.filter((item) => item.label.toLowerCase().includes(needle));
+  return items.filter(
+    (item) =>
+      item.label.toLowerCase().includes(needle) ||
+      Boolean(item.keywords && item.keywords.toLowerCase().includes(needle)),
+  );
 }
 
 /** 键盘导航：index 在 [0, len) 内循环。 */

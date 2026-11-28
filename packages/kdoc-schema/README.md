@@ -8,7 +8,7 @@
 
 所有对象均封闭（`additionalProperties: false`）；不支持的节点、属性和结构直接失败，不静默删除或降级。所有块（包括容器项、表格行/单元格）必须有 `type`、`id`。根和 inline 节点无块 ID。ID 是 1～128 个 ASCII 字符，首字符为字母/数字，其余为字母/数字/`_`/`-`，作为不透明标识，不限定 UUID 或绑定数据库主键方案。
 
-以下 `block` 专指可独立放入正文流的 19 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention。
+以下 `block` 专指可独立放入正文流的 20 类节点：heading、paragraph、blockquote、codeBlock、divider、bulletList、orderedList、taskList、image、attachment、table、callout、steps、tabs、details、snippetRef、documentRef、apiRef、embed、mathBlock。容器项只能出现在对应父节点下。`inline` 为 text / hardBreak / mention / inlineMath。
 
 | 节点                    | content                       | attrs                                                                                                                                                                                                                                     |
 | ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,9 +38,11 @@
 | documentRef             | 不允许                        | 必填 `documentId`；可选 `blockId`                                                                                                                                                                                                         |
 | apiRef                  | 不允许                        | 必填 `apiDefinitionId`；可选非空字符串 `operationId`                                                                                                                                                                                      |
 | embed                   | 不允许                        | 必填 `provider`、`resourceId`，见白名单                                                                                                                                                                                                   |
+| mathBlock               | 不允许                        | 必填字符串 `latex`；可选 `align`（left/center/right，省略表示 center）                                                                                                                                                                    |
 | text                    | 不允许；必填非空字符串 `text` | 不允许；可选 `marks` 数组                                                                                                                                                                                                                 |
 | hardBreak               | 不允许                        | 不允许                                                                                                                                                                                                                                    |
 | mention                 | 不允许                        | 必填 `userId`（ID 形式，目标存在性/可见性另检）                                                                                                                                                                                           |
+| inlineMath              | 不允许                        | 必填非空字符串 `latex`                                                                                                                                                                                                                    |
 
 `attrs` 列“不允许”的节点不能传空 attrs；叶节点不能传空 content。空段落用 `content: []`，不使用空 text；容器内空白用一个空 paragraph 表达。所有正整数不超过 9007199254740991，以确保 JSON 跨语言精确。表格不接受任意 HTML 或 CSS；此结构 Schema 不检查行宽相同，也不检查合并单元格的 map 一致性（见下节）。渲染/编辑器支持的表格语义、最大文档大小、递归深度和资源配额需要后续消费者的明确校验，不能把本 Schema 通过视为这些检查通过。
 

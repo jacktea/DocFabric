@@ -14,13 +14,13 @@
     "packages/publication-schema/faq-payload.schema.json": "5009955cd22b73a0bd7748a95c774504af93ad006a76809c612fb6bc8d9acb12",
     "packages/publication-schema/faq-payload-v3.schema.json": "e6d06254d8b14a132314004ddf96b7a9411f7144ae82332356e21ae11cbe6162",
     "api/openapi.yaml": "2c678c0838be53c80f6b7b377a68d2b478b2fe0125393290c59464f2b9f81c18",
-    "packages/kdoc-schema/schema.json": "21c86e84826d2a135c4d220d7865961ff60ab91f92f7162eae6191dc5b08025f",
+    "packages/kdoc-schema/schema.json": "511e6ad9513c8ac7025d31290a516880251e9a93a6ea5bce37d98b3e82367eb8",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
     "tools/codegen/go.sum": "a7d735a736538478c64c990e3d15e11115654b0e5fb0f022f29e37c78e14996a",
     "package.json": "b260cec9de867c5f3c3b88c8b02bce15324d59d3fa97a8f2d88e973480d294dd",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
-    "pnpm-lock.yaml": "0765ade22c6e2d031dd027ed439751175993e48b2757819bae5056da5c4a2ad8",
+    "pnpm-lock.yaml": "6b4a7974b7b2616c46704a843e3db34370ea4f165b532963eb742b63d1748ae5",
     "scripts/api-codegen.mjs": "275de02ade255eea088fdc9e9c7f2d066d0b1411baebb20ab53f87a844677849"
   }
 }

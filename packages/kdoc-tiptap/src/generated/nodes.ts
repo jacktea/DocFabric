@@ -182,6 +182,13 @@ export const nodeSpecs = {
     attrs: true,
     attrsRequired: true,
   },
+  mathBlock: {
+    block: true,
+    content: false,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: true,
+  },
   text: {
     block: false,
     content: false,
@@ -197,6 +204,13 @@ export const nodeSpecs = {
     attrsRequired: false,
   },
   mention: {
+    block: false,
+    content: false,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: true,
+  },
+  inlineMath: {
     block: false,
     content: false,
     emptyContent: false,

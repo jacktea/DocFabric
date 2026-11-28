@@ -5,6 +5,7 @@ KDoc V1 的**唯一内容呈现层**。四端（编辑器只读预览、修订�
 ## 导出
 
 - `renderKdocHtml(nodes, options)`：KDoc 块数组 → 规范 HTML 字符串。调用方负责 `.kdoc-body` 容器。
+- `renderLatexToHtml(latex, options)`：使用 KaTeX（`trust: false`、`strict: false`、`output: "htmlAndMathml"`）安全渲染块级与行内 LaTeX 公式。
 - `KdocRenderContext`：素材、附件、片段、文档引用、冻结摘录与嵌入的解析边界。片段经 `resolveSnippet` 返回新的 context 递归展开（默认深度上限 32）。附件卡片的可见标签固定为「附件」+ mediaType：发布快照不携带素材库文件名，若 admin 显示真实文件名会造成跨端不一致；精确文件名只作为编辑器作者悬停提示。
 - `resolveExcerpt(blockId)`：Publication V2 的 `documentRef` 冻结摘录。可用时渲染「段落引用」标记 + 浮层（标题、修订/Locale、冻结内容；目标在本 Publication 时附「打开原文」）；不可用时渲染中性「段落摘录不可用。」占位，不携带目标身份、标题或计数。返回 `null` 时回退到 `resolveDocument` 的 V1「相关文档」卡片。
 - `attachExcerptPopovers(container)`：非 React 表面的共享浮层交互（hover/聚焦/点击或点按打开；Escape 与外部点击关闭并把焦点还给标记）。Admin 站点预览复用共享标记标记与内容渲染，但保留 React 事件处理。

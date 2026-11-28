@@ -199,7 +199,8 @@ function serializeInline(
   type Run =
     | { kind: "text"; text: string; marks: NormalizedMark[]; markKey: string }
     | { kind: "hardBreak" }
-    | { kind: "mention"; userId: string };
+    | { kind: "mention"; userId: string }
+    | { kind: "inlineMath"; latex: string };
 
   const runs: Run[] = [];
   for (const child of nodes) {
@@ -211,6 +212,12 @@ function serializeInline(
       const userId =
         typeof child.attrs?.userId === "string" ? child.attrs.userId : "";
       runs.push({ kind: "mention", userId });
+      continue;
+    }
+    if (child.type === "inlineMath") {
+      const latex =
+        typeof child.attrs?.latex === "string" ? child.attrs.latex : "";
+      runs.push({ kind: "inlineMath", latex });
       continue;
     }
     const text = typeof child.text === "string" ? child.text : "";
@@ -232,6 +239,9 @@ function serializeInline(
       }
       if (run.kind === "mention") {
         return `@${run.userId}`;
+      }
+      if (run.kind === "inlineMath") {
+        return `$${run.latex}$`;
       }
       let out = run.text;
       if (options.inTableCell) {
@@ -642,6 +652,17 @@ export function kdocNodeToMarkdown(
         label && label !== provider ? [`label=${label}`] : [],
       );
       return `::embed[${provider}](${resourceId})${suffix}`;
+    }
+
+    case "mathBlock": {
+      const latex = typeof attrs.latex === "string" ? attrs.latex : "";
+      const align =
+        typeof attrs.align === "string" && attrs.align !== "center"
+          ? [`align=${attrs.align}`]
+          : [];
+      const suffix = formatBlockMetaSuffix(node, options, align);
+      const body = latex.replace(/\n+$/, "");
+      return body ? `$$${suffix}\n${body}\n$$` : `$$${suffix}\n$$`;
     }
 
     default: {

@@ -30,6 +30,7 @@ import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import { shortId } from "../core/shortId.ts";
 import {
   applyAiPreviewToEditor,
+  applyInlineMathTransaction,
   applyWholeDocumentKdocToEditor,
   blockAlignOf,
   blockContent,
@@ -83,6 +84,7 @@ import {
   safeNodeAt,
   sameBlock,
   selectBlockInTransaction,
+  selectOrConvertInlineMath,
   selectionBlockPos,
   setAiAnchorHighlight,
   setAiLiveStream,
@@ -512,7 +514,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       [insertKinds, uploadImage],
     );
     const slashItems = useMemo(() => {
-      const base = menuItems.map(([kind, label]) => ({ kind, label }));
+      const base = menuItems.map(([kind, label]) => ({
+        kind,
+        label,
+        ...(kind === "mathBlock"
+          ? { keywords: "math formula latex gongshi" }
+          : {}),
+      }));
       return aiEnabled
         ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
         : base;
@@ -1677,11 +1685,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setMenu(kind);
     };
 
-    const closeMenu = () => {
+    const closeMenu = (focusEditor = true) => {
       setMenu(null);
       setTablePicker(null);
       setHoverBlock(null);
-      editor.view.focus();
+      if (focusEditor) editor.view.focus();
     };
 
     const openAiSession = (
@@ -1880,7 +1888,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         if (detailsEl) detailsEl.open = true;
       }
-      closeMenu();
+      closeMenu(kind !== "mathBlock");
     };
 
     slashKeyRef.current = (view, event) => {
@@ -2453,6 +2461,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.isActive("callout") ||
       editor.isActive("attachment") ||
       editor.isActive("snippetRef") ||
+      editor.isActive("mathBlock") ||
       editor.isActive("tab") ||
       editor.isActive("details");
 
@@ -2689,6 +2698,73 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   <DetailsSummaryField editor={editor} />
                 </div>
               )}
+              {editor.isActive("mathBlock") &&
+                (() => {
+                  const attrs = editor.getAttributes("mathBlock");
+                  const currentAlign =
+                    attrs.align === "left" ||
+                    attrs.align === "center" ||
+                    attrs.align === "right"
+                      ? attrs.align
+                      : "center";
+                  return (
+                    <div
+                      className="flex items-center gap-2 text-xs"
+                      data-testid="math-block-toolbar"
+                    >
+                      <span className="font-semibold text-slate-700">
+                        LaTeX 公式
+                      </span>
+                      <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+                        {(["left", "center", "right"] as const).map((align) => (
+                          <Button
+                            key={align}
+                            type="button"
+                            size="icon-xs"
+                            variant={
+                              currentAlign === align ? "secondary" : "ghost"
+                            }
+                            aria-pressed={currentAlign === align}
+                            aria-label={
+                              align === "left"
+                                ? "公式左对齐"
+                                : align === "center"
+                                  ? "公式居中"
+                                  : "公式右对齐"
+                            }
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() =>
+                              editor.commands.updateAttributes("mathBlock", {
+                                align: align === "center" ? null : align,
+                              })
+                            }
+                          >
+                            <EditorIcon name={`align-${align}`} size={13} />
+                          </Button>
+                        ))}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const id = attrs.id;
+                          const page = stageOf(rootRef.current);
+                          const el =
+                            typeof id === "string" && id && page
+                              ? page.querySelector<HTMLElement>(
+                                  `.tiptap .kdoc-math-block[data-block-id="${id}"]`,
+                                )
+                              : null;
+                          el?.dispatchEvent(new CustomEvent("start-edit-math"));
+                        }}
+                      >
+                        编辑源码
+                      </Button>
+                    </div>
+                  );
+                })()}
               {editor.isActive("snippetRef") && (
                 <div className="flex items-center space-x-2 text-xs">
                   <span className="font-semibold text-slate-700">
@@ -3042,6 +3118,27 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     }
                   />
                 ))}
+                {editor.schema.nodes.inlineMath && (
+                  <IconButton
+                    icon="sigma"
+                    label="行内公式"
+                    title="将选中文字转为行内 LaTeX 公式"
+                    data-testid="bubble-inline-math-btn"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const target = selectOrConvertInlineMath(editor.state);
+                      if (target?.kind === "convert") {
+                        const tr = applyInlineMathTransaction(
+                          editor.state,
+                          target.from,
+                          target.to,
+                          target.latex,
+                        );
+                        if (tr) editor.view.dispatch(tr);
+                      }
+                    }}
+                  />
+                )}
                 <span className="editor-bubble-sep" />
                 <IconButton
                   icon="link"
@@ -3746,6 +3843,12 @@ function contextualStateKey(editor: Editor): string {
     const attrs = editor.getAttributes("snippetRef");
     parts.push(
       `snippetRef:${String(attrs.snippetId ?? "")}:${String(attrs.revision ?? "")}`,
+    );
+  }
+  if (editor.isActive("mathBlock")) {
+    const attrs = editor.getAttributes("mathBlock");
+    parts.push(
+      `mathBlock:${String(attrs.id ?? "")}:${String(attrs.align ?? "")}`,
     );
   }
   if (editor.isActive("tab")) {

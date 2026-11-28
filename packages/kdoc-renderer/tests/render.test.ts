@@ -546,3 +546,34 @@ test("unresolved inline document links keep escaped author text and formatting",
   assert.match(html, /See &lt;<strong>guide&gt;<\/strong>/);
   assert.doesNotMatch(html, /<a\b|hidden-doc|ref-1|section/);
 });
+
+test("mathBlock and inlineMath render KaTeX safely without trust escapes", () => {
+  const html = renderKdocHtml([
+    {
+      type: "mathBlock",
+      id: "mb-1",
+      attrs: { latex: "E = mc^2", align: "left" },
+    },
+    {
+      type: "mathBlock",
+      id: "mb-empty",
+      attrs: { latex: "" },
+    },
+    paragraph(
+      text("Formula "),
+      { type: "inlineMath", attrs: { latex: "a^2 + b^2 = c^2" } },
+      text(" and "),
+      {
+        type: "inlineMath",
+        attrs: { latex: "\\href{javascript:alert(1)}{x} + \\unknowncmd" },
+      },
+    ),
+  ]);
+  assert.match(html, /class="kdoc-math-block"/);
+  assert.match(html, /data-math-align="left"/);
+  assert.match(html, /class="katex-display"/);
+  assert.match(html, /空公式/);
+  assert.match(html, /class="kdoc-math-inline"/);
+  assert.match(html, /data-math-error="true"/);
+  assert.doesNotMatch(html, /<a\b|href="javascript:/);
+});

@@ -9,6 +9,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
+  NodeSelection,
   TextSelection,
   type EditorState,
   type Transaction,
@@ -62,6 +63,10 @@ export function planBlockInsert(
       state.schema.nodes.paragraph.create({ id: paragraphId() }),
     );
   }
+  if (last.type.name === "mathBlock") {
+    tr.setSelection(NodeSelection.create(tr.doc, insertedEnd - last.nodeSize));
+    return tr;
+  }
   // Atom blocks at the very end append a trailing paragraph; clamp the caret
   // to the current document so the stored history bookmark can never point
   // past a shorter restored document on undo.
@@ -85,7 +90,13 @@ export function insertKdocBlock(
     forceAfter,
   );
   if (!tr) return false;
+  const last = Array.isArray(content) ? content[content.length - 1] : content;
+  const isEmptyMathBlock =
+    last?.type === "mathBlock" &&
+    (typeof last.attrs?.latex !== "string" || !last.attrs.latex.trim());
   editor.view.dispatch(tr.scrollIntoView());
-  editor.commands.focus();
+  if (!isEmptyMathBlock) {
+    editor.commands.focus();
+  }
   return true;
 }

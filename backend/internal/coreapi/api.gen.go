@@ -9984,6 +9984,15 @@ type KDocInline struct {
 	union json.RawMessage
 }
 
+// KDocInlineMath defines model for KDoc_inlineMath.
+type KDocInlineMath struct {
+	Attrs struct {
+		// Latex Non-empty LaTeX formula source for inline math.
+		Latex string `json:"latex"`
+	} `json:"attrs"`
+	Type interface{} `json:"type"`
+}
+
 // KDocItalic defines model for KDoc_italic.
 type KDocItalic struct {
 	Type interface{} `json:"type"`
@@ -10009,6 +10018,21 @@ type KDocListItem struct {
 // KDocMark defines model for KDoc_mark.
 type KDocMark struct {
 	union json.RawMessage
+}
+
+// KDocMathBlock defines model for KDoc_mathBlock.
+type KDocMathBlock struct {
+	Attrs struct {
+		// Align Horizontal placement inside the math block; omitted means center.
+		Align interface{} `json:"align,omitempty"`
+
+		// Latex LaTeX formula source for display-mode math block.
+		Latex string `json:"latex"`
+	} `json:"attrs"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
 }
 
 // KDocMention defines model for KDoc_mention.
@@ -16457,6 +16481,32 @@ func (t *KDocBlock) MergeKDocEmbed(v KDocEmbed) error {
 	return err
 }
 
+// AsKDocMathBlock returns the union data inside the KDocBlock as a KDocMathBlock
+func (t KDocBlock) AsKDocMathBlock() (KDocMathBlock, error) {
+	var body KDocMathBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocMathBlock overwrites any union data inside the KDocBlock as the provided KDocMathBlock
+func (t *KDocBlock) FromKDocMathBlock(v KDocMathBlock) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocMathBlock performs a merge with any union data inside the KDocBlock, using the provided KDocMathBlock
+func (t *KDocBlock) MergeKDocMathBlock(v KDocMathBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t KDocBlock) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -16597,6 +16647,32 @@ func (t *KDocInline) FromKDocMention(v KDocMention) error {
 
 // MergeKDocMention performs a merge with any union data inside the KDocInline, using the provided KDocMention
 func (t *KDocInline) MergeKDocMention(v KDocMention) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocInlineMath returns the union data inside the KDocInline as a KDocInlineMath
+func (t KDocInline) AsKDocInlineMath() (KDocInlineMath, error) {
+	var body KDocInlineMath
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocInlineMath overwrites any union data inside the KDocInline as the provided KDocInlineMath
+func (t *KDocInline) FromKDocInlineMath(v KDocInlineMath) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocInlineMath performs a merge with any union data inside the KDocInline, using the provided KDocInlineMath
+func (t *KDocInline) MergeKDocInlineMath(v KDocInlineMath) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
