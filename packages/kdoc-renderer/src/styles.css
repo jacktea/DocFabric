@@ -481,15 +481,15 @@
   top: 0;
   width: 2rem;
   height: 2rem;
-  background: var(--kdoc-container);
-  color: var(--kdoc-brand);
+  background: var(--kdoc-step-bg, var(--kdoc-container));
+  color: var(--kdoc-step-color, var(--kdoc-brand));
   font-weight: 700;
   font-size: 0.875rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-step-border, var(--kdoc-border));
 }
 
 /* 步骤连接线：从序号圆底部延伸到下一步序号圆顶部（覆盖本项剩余高度加上
@@ -501,7 +501,7 @@
   top: 2rem;
   width: 2px;
   height: calc(100% - 2rem + 1.1rem);
-  background: var(--kdoc-border);
+  background: var(--kdoc-step-line, var(--kdoc-border));
 }
 
 .kdoc-body .kdoc-step > :first-child {
@@ -515,9 +515,10 @@
 /* ------------------------------------------------------------------ tabs */
 
 .kdoc-body .kdoc-tabs {
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-tabs-border, var(--kdoc-border));
   border-radius: 8px;
   margin: var(--kdoc-gap-block) 0;
+  background: var(--kdoc-tabs-bg, transparent);
   overflow: hidden;
 }
 
@@ -526,8 +527,8 @@
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  border-bottom: 1px solid var(--kdoc-border);
-  background: var(--kdoc-container);
+  border-bottom: 1px solid var(--kdoc-tabs-border, var(--kdoc-border));
+  background: var(--kdoc-tabs-bar-bg, var(--kdoc-container));
 }
 
 .kdoc-body .kdoc-tab-btn {
@@ -539,15 +540,25 @@
   font-weight: 600;
   font-family: inherit;
   line-height: 1.4;
-  color: var(--kdoc-muted);
+  color: var(--kdoc-tabs-text, var(--kdoc-muted));
   cursor: pointer;
   white-space: nowrap;
   box-shadow: inset 0 -2px 0 transparent;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.kdoc-body .kdoc-tab-btn:hover {
+  background: var(--kdoc-tabs-hover-bg, transparent);
+  color: var(--kdoc-text);
 }
 
 .kdoc-body .kdoc-tab-btn[aria-selected="true"] {
-  color: var(--kdoc-brand);
-  box-shadow: inset 0 -2px 0 var(--kdoc-brand);
+  background: var(--kdoc-tabs-active-bg, transparent);
+  color: var(--kdoc-tabs-active-color, var(--kdoc-brand));
+  box-shadow: inset 0 -2px 0
+    var(--kdoc-tabs-active-indicator, var(--kdoc-brand));
 }
 
 .kdoc-body .kdoc-tabs-panels .kdoc-tab {
@@ -587,10 +598,11 @@
 /* --------------------------------------------------------------- details */
 
 .kdoc-body .kdoc-details {
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-details-border, var(--kdoc-border));
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin: var(--kdoc-gap-block) 0;
+  background: var(--kdoc-details-bg, transparent);
 }
 
 /* 折叠块角标：自绘箭头替代原生 marker（编辑器 contenteditable 内原生
@@ -602,6 +614,11 @@
   align-items: center;
   gap: 0.5rem;
   list-style: none;
+  transition: color 120ms ease;
+}
+
+.kdoc-body .kdoc-details-summary:hover {
+  color: var(--kdoc-details-summary-hover, var(--kdoc-brand));
 }
 
 .kdoc-body .kdoc-details-summary::-webkit-details-marker {
@@ -661,11 +678,11 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-attachment-border, var(--kdoc-border));
   border-radius: 8px;
   padding: 0.6rem 0.85rem;
   margin: var(--kdoc-gap-block) 0;
-  background: var(--kdoc-container);
+  background: var(--kdoc-attachment-bg, var(--kdoc-container));
   color: inherit;
   text-decoration: none;
   max-width: 560px;
@@ -721,15 +738,15 @@
   width: 100%;
   table-layout: fixed;
   min-width: 480px;
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-table-border, var(--kdoc-border));
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
 .kdoc-body .kdoc-th,
 .kdoc-body .kdoc-td {
-  border-right: 1px solid var(--kdoc-border);
-  border-bottom: 1px solid var(--kdoc-border);
+  border-right: 1px solid var(--kdoc-table-border, var(--kdoc-border));
+  border-bottom: 1px solid var(--kdoc-table-border, var(--kdoc-border));
   padding: 0.55rem 0.8rem;
   text-align: left;
   vertical-align: top;
@@ -749,7 +766,7 @@
 }
 
 .kdoc-body .kdoc-th {
-  background: var(--kdoc-container);
+  background: var(--kdoc-table-header-bg, var(--kdoc-container));
   font-weight: 600;
 }
 
@@ -778,11 +795,11 @@
 /* -------------------------------------------------------------- snippet */
 
 .kdoc-body .kdoc-snippet {
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-snippet-border, var(--kdoc-border));
   border-radius: 8px;
   padding: 1rem 1.1rem;
   margin: var(--kdoc-gap-block) 0;
-  background: var(--kdoc-container);
+  background: var(--kdoc-snippet-bg, var(--kdoc-container));
 }
 
 .kdoc-body .kdoc-snippet-label {
@@ -790,7 +807,7 @@
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--kdoc-muted);
+  color: var(--kdoc-snippet-label-color, var(--kdoc-muted));
   margin-bottom: 0.5rem;
 }
 
@@ -808,10 +825,11 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-ref-border, var(--kdoc-border));
   border-radius: 6px;
   padding: 0.8rem 1rem;
   margin: var(--kdoc-gap-block) 0;
+  background: var(--kdoc-ref-bg, transparent);
   color: inherit;
   text-decoration: none;
 }
@@ -825,8 +843,8 @@
   font-size: 0.6875rem;
   text-transform: uppercase;
   font-weight: 700;
-  background: var(--kdoc-container);
-  color: var(--kdoc-text);
+  background: var(--kdoc-ref-badge-bg, var(--kdoc-container));
+  color: var(--kdoc-ref-badge-fg, var(--kdoc-text));
   border-radius: 4px;
   padding: 0.12rem 0.45rem;
 }
@@ -865,10 +883,10 @@
   align-items: center;
   gap: 0.7rem;
   width: 100%;
-  border: 1px solid var(--kdoc-border);
+  border: 1px solid var(--kdoc-ref-border, var(--kdoc-border));
   border-radius: 6px;
   padding: 0.7rem 0.9rem;
-  background: transparent;
+  background: var(--kdoc-ref-bg, transparent);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1045,7 +1063,7 @@
 .kdoc-body .kdoc-math-error {
   font-family: var(--kdoc-mono);
   font-size: 0.85em;
-  color: #b91c1c;
+  color: var(--kdoc-math-error, #b91c1c);
 }
 
 /* Read-only surfaces must not expose interactive affordances that the shared

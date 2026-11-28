@@ -1080,6 +1080,9 @@ function EditorWorkspace({
     hashBaseRev && Number.isInteger(Number(hashBaseRev))
       ? Number(hashBaseRev)
       : undefined;
+  const [selectedReviewKind, setSelectedReviewKind] = useState<
+    "revision" | "draft"
+  >("revision");
   const [selectedReviewRev, setSelectedReviewRev] = useState<
     number | undefined
   >(parsedRevision);
@@ -2257,6 +2260,7 @@ function EditorWorkspace({
         : undefined;
     if (context.kind === "revision" && context.revision !== null) {
       if (context.locale === d.locale) {
+        setSelectedReviewKind("revision");
         setSelectedReviewRev(context.revision);
         setSelectedReviewView("full");
         setLocalHighlight(
@@ -2569,17 +2573,27 @@ function EditorWorkspace({
         projectId={s.snapshot.document.projectId}
         documentId={s.snapshot.document.documentId}
         locale={s.snapshot.draft.value.locale}
+        targetMode={selectedReviewKind}
         targetRevisionNumber={selectedReviewRev}
         baseRevisionNumber={selectedBaseRev}
+        currentDraft={{
+          title: s.draft.title,
+          audience: s.draft.audience,
+          body: s.draft.body,
+          workingCopyVersion: s.snapshot.draft.value.workingCopyVersion,
+          dirty: s.dirty,
+        }}
         service={s.service}
         assetService={assetService}
+        snippetService={snippetService}
         demo={s.service.demo}
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
         highlightInlineTarget={highlightInlineTarget}
         leftHeaderSlot={leftToolbarSlot}
-        onBack={() => {
+        onBack={(info) => {
           setViewMode("editor");
+          setSelectedReviewKind("revision");
           setSelectedReviewRev(undefined);
           setSelectedBaseRev(undefined);
           setSelectedReviewView("diff");
@@ -2595,7 +2609,9 @@ function EditorWorkspace({
                 "",
               );
           }
-          onReload();
+          if (info?.editorialMutated || !s.dirty) {
+            onReload();
+          }
         }}
       />
     );
@@ -2761,7 +2777,9 @@ function EditorWorkspace({
                 variant="ghost"
                 size="xs"
                 onClick={() => {
+                  setSelectedReviewKind("revision");
                   setSelectedReviewRev(s.reviewRevision ?? undefined);
+                  setSelectedBaseRev(undefined);
                   setSelectedReviewView("diff");
                   setViewMode("review");
                 }}
@@ -3493,7 +3511,9 @@ function EditorWorkspace({
                             size="xs"
                             type="button"
                             onClick={() => {
-                              setSelectedReviewRev(
+                              setSelectedReviewKind("draft");
+                              setSelectedReviewRev(undefined);
+                              setSelectedBaseRev(
                                 s.approvedRevision ?? undefined,
                               );
                               setSelectedReviewView("diff");
@@ -3513,7 +3533,9 @@ function EditorWorkspace({
                           size="xs"
                           type="button"
                           onClick={() => {
+                            setSelectedReviewKind("revision");
                             setSelectedReviewRev(s.reviewRevision ?? undefined);
+                            setSelectedBaseRev(undefined);
                             // Keep the historical diff default for this entry.
                             setSelectedReviewView("diff");
                             setViewMode("review");
@@ -3670,7 +3692,9 @@ function EditorWorkspace({
                     size="xs"
                     className="h-auto shrink-0 px-1 py-0 text-[11px] font-semibold underline hover:opacity-80"
                     onClick={() => {
-                      setSelectedReviewRev(s.approvedRevision ?? undefined);
+                      setSelectedReviewKind("draft");
+                      setSelectedReviewRev(undefined);
+                      setSelectedBaseRev(s.approvedRevision ?? undefined);
                       setSelectedReviewView("diff");
                       setViewMode("review");
                     }}
@@ -5225,7 +5249,9 @@ function EditorWorkspace({
                       size="xs"
                       type="button"
                       onClick={() => {
+                        setSelectedReviewKind("revision");
                         setSelectedReviewRev(r.revision);
+                        setSelectedBaseRev(undefined);
                         // Explicit diff: the 审阅差异 entry always opens the
                         // diff view, even right after a 查看全文 click.
                         setSelectedReviewView("diff");
@@ -5242,7 +5268,9 @@ function EditorWorkspace({
                       size="xs"
                       type="button"
                       onClick={() => {
+                        setSelectedReviewKind("revision");
                         setSelectedReviewRev(r.revision);
+                        setSelectedBaseRev(undefined);
                         setSelectedReviewView("full");
                         setModal(null);
                         setViewMode("review");

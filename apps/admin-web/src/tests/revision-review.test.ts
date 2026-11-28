@@ -1,5 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import type { JSONContent } from "@tiptap/core";
+import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import { buildKdocDocumentDiff } from "@docfabric/kdoc-editor/core";
 import { FixtureEditorService } from "../fixtures/editorFixture.ts";
 import { EditorSession } from "../editor/editorSession.ts";
 import { HttpEditorService, EditorError } from "../services/editorService.ts";
@@ -294,4 +299,81 @@ test("RevisionReview: compareRevisions and lineDiff handle null/undefined proper
       lineDiff(d.local, d.server);
     }
   });
+});
+
+test("Draft diff entry: DocumentEditor routes 对比差异 to current WorkingCopy vs approvedRevision and RevisionReview supports __draft__ target", async () => {
+  const adminSrcRoot = path.resolve(import.meta.dirname, "..");
+  const docEditorSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/editor/DocumentEditor.tsx"),
+    "utf8",
+  );
+  const reviewSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/editor/RevisionReview.tsx"),
+    "utf8",
+  );
+
+  // Header 「对比差异」 and properties 「对比」 both open draft-vs-approved diff, not approved-vs-previous-revision
+  const draftEntryMatches =
+    docEditorSrc.match(
+      /setSelectedReviewKind\("draft"\);\s*setSelectedReviewRev\(undefined\);\s*setSelectedBaseRev\(\s*s\.approvedRevision \?\? undefined,?\s*\);\s*setSelectedReviewView\("diff"\);\s*setViewMode\("review"\);/g,
+    ) ?? [];
+  assert.equal(
+    draftEntryMatches.length,
+    2,
+    "Both header 对比差异 and properties 对比 must open draft comparison against approvedRevision",
+  );
+  assert.match(
+    docEditorSrc,
+    /<RevisionReview[\s\S]*?targetMode=\{selectedReviewKind\}[\s\S]*?currentDraft=\{\{[\s\S]*?title:\s*s\.draft\.title,[\s\S]*?dirty:\s*s\.dirty,/,
+  );
+  assert.match(
+    docEditorSrc,
+    /if\s*\(info\?\.editorialMutated \|\| !s\.dirty\)\s*\{\s*onReload\(\);\s*\}/,
+  );
+
+  // RevisionReview exposes __draft__ target option, includes all revisions in baseCandidates, and disables approval on draft target
+  assert.match(reviewSrc, /<SelectItem value="__draft__">/);
+  assert.match(
+    reviewSrc,
+    /isDraftTarget \|\| !targetRev \|\| r\.revision !== targetRev\.revision/,
+  );
+  assert.match(reviewSrc, /!isDraftTarget &&[\s\S]*?!snapshot\?\.frozen/);
+
+  // Functional check: live unsaved WorkingCopy edit diffs cleanly against approvedRevision
+  const service = new FixtureEditorService("review");
+  const snapshot = await service.load("doc-1", "zh-CN");
+  const session = new EditorSession(service, snapshot);
+  const approvedRev = await service.getRevision(
+    "doc-1",
+    "zh-CN",
+    session.approvedRevision!,
+  );
+  assert(approvedRev);
+
+  const tiptapDraft = session.content();
+  tiptapDraft.content = [
+    ...(tiptapDraft.content ?? []),
+    {
+      type: "paragraph",
+      attrs: { id: "draft-live-edit-1" },
+      content: [{ type: "text", text: "当前正在编辑的新增段落" }],
+    },
+  ];
+  session.change("草稿新标题", tiptapDraft);
+  assert.equal(session.dirty, true);
+
+  const leftConv = kdocToTiptap(approvedRev.body);
+  const rightConv = kdocToTiptap(session.draft.body);
+  assert.equal(leftConv.ok, true);
+  assert.equal(rightConv.ok, true);
+  const diff = buildKdocDocumentDiff(
+    (leftConv.ok ? (leftConv.value.content ?? []) : []) as JSONContent[],
+    (rightConv.ok ? (rightConv.value.content ?? []) : []) as JSONContent[],
+    { enableSimilarityMatch: true, collapseUnchanged: true },
+  );
+  assert.ok(
+    diff.blocks.some(
+      (b) => b.blockId === "draft-live-edit-1" && b.status === "added",
+    ),
+  );
 });

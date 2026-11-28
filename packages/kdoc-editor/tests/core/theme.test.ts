@@ -1,0 +1,77 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const pkg = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+) as { exports: Record<string, string> };
+const themeCss = readFileSync(
+  new URL("../../src/core/theme.css", import.meta.url),
+  "utf8",
+);
+const stylesCss = readFileSync(
+  new URL("../../src/core/styles.css", import.meta.url),
+  "utf8",
+);
+
+test("package exposes standalone editor theme.css and styles.css imports it", () => {
+  assert.equal(pkg.exports["./theme.css"], "./src/core/theme.css");
+  assert.match(stylesCss, /@import\s+"\.\/theme\.css";/);
+});
+
+test("editor theme defines light/dark semantic tokens and bridges all KDoc blocks", () => {
+  for (const token of [
+    "--kdoc-editor-page",
+    "--kdoc-editor-surface",
+    "--kdoc-editor-recessed",
+    "--kdoc-editor-hover",
+    "--kdoc-editor-selected",
+    "--kdoc-editor-border",
+    "--kdoc-editor-text",
+    "--kdoc-editor-muted",
+    "--kdoc-editor-accent",
+    "--kdoc-editor-step-bg",
+    "--kdoc-editor-tabs-bar-bg",
+    "--kdoc-editor-snippet-bg",
+    "--kdoc-editor-snippet-badge-bg",
+    "--kdoc-editor-ref-bg",
+    "--kdoc-editor-attachment-bg",
+    "--kdoc-editor-table-header-bg",
+  ]) {
+    assert.ok(themeCss.includes(token), `missing editor theme token ${token}`);
+  }
+  assert.match(themeCss, /\[data-console-appearance="dark"\]/);
+  for (const bridge of [
+    "--kdoc-step-bg:",
+    "--kdoc-tabs-bar-bg:",
+    "--kdoc-snippet-bg:",
+    "--kdoc-details-bg:",
+    "--kdoc-ref-bg:",
+    "--kdoc-attachment-bg:",
+    "--kdoc-table-header-bg:",
+    "--kdoc-math-error:",
+  ]) {
+    assert.ok(themeCss.includes(bridge), `missing .kdoc-body bridge ${bridge}`);
+  }
+});
+
+test("editor styles no longer hardcode legacy purple/blue hex fallbacks", () => {
+  for (const legacyHex of [
+    /#5945d4/i,
+    /#4e37cb/i,
+    /#c7c3e2/i,
+    /#ddd9ed/i,
+    /#f1eeff/i,
+    /#f2efff/i,
+    /#7b67ec/i,
+    /#3370ff/i,
+    /#3730a3/i,
+    /#5540d9/i,
+  ]) {
+    assert.doesNotMatch(
+      stylesCss,
+      legacyHex,
+      `legacy hardcoded color ${legacyHex} must use --kdoc-editor-* tokens`,
+    );
+  }
+});

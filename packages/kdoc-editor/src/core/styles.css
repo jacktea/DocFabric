@@ -2,9 +2,10 @@
    气泡、选区、缩放、占位符）；字体阶梯/块间距/引号/callout/代码/表格/
    图片/附件全部来自共享样式，与只读预览和发布读者端同源。 */
 @import "@docfabric/kdoc-renderer/styles.css";
+@import "./theme.css";
 
 .document-editor {
-  color: var(--console-ink, #263044);
+  color: var(--kdoc-editor-text);
 }
 .document-editor button:disabled {
   opacity: 0.38;
@@ -22,7 +23,7 @@
   :where(button, a[href], input, select, textarea):not(
     [data-slot]
   ):focus-visible {
-  outline: 2px solid var(--console-accent, #7b67ec);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 3px;
 }
 .editor-context {
@@ -35,17 +36,17 @@
   height: auto;
   white-space: normal;
   text-align: left;
-  border: 1px solid var(--console-line, #e4e4ed);
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 8px;
   padding: 12px;
   margin-top: 12px;
-  background: var(--card, white);
+  background: var(--kdoc-editor-surface);
 }
 .context-occurrence.active {
-  color: var(--console-accent, #4c34c6);
-  background: var(--console-selected, #f1eeff);
-  border-color: var(--console-selection-line, #c7bdf7);
-  border-left: 3px solid var(--console-accent, #6047e6);
+  color: var(--kdoc-editor-accent-strong);
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+  border-left: 3px solid var(--kdoc-editor-accent);
 }
 .context-occurrence small {
   font-size: 10px;
@@ -80,7 +81,7 @@
   float: left;
   height: 0;
   pointer-events: none;
-  color: #94a3b8;
+  color: var(--kdoc-editor-placeholder);
   font-size: inherit;
 }
 .tiptap[contenteditable="false"] .block-handle {
@@ -100,7 +101,7 @@
   display: none;
 }
 .tiptap .image-block .image-block-caliber {
-  color: #5945d4;
+  color: var(--kdoc-editor-accent);
 }
 .tiptap .image-block .image-block-body {
   min-height: 22px;
@@ -130,10 +131,10 @@
   align-items: center;
   gap: 4px;
   padding: 8px 10px;
-  border: 1px dashed #c7c3e2;
+  border: 1px dashed var(--kdoc-editor-control-border);
   border-radius: 4px;
-  background: #fff;
-  color: #6b7280;
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-muted);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -141,8 +142,8 @@
   cursor: pointer;
 }
 .tiptap .image-block .image-block-placeholder[title]:hover {
-  color: var(--console-accent, #5945d4);
-  border-color: var(--console-accent, #5945d4);
+  color: var(--kdoc-editor-accent);
+  border-color: var(--kdoc-editor-accent);
 }
 .tiptap:not([contenteditable="false"])
   .image-block:not(.image-block-selected)
@@ -155,7 +156,7 @@
   outline: none;
 }
 .image-block-selected .image-wrapper {
-  outline: 2px solid var(--console-accent, #3b82f6);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
 .image-block-selected img.image-block-img {
@@ -167,8 +168,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid var(--console-accent, #3b82f6);
+  background: var(--kdoc-editor-surface);
+  border: 2px solid var(--kdoc-editor-accent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   z-index: 10;
   touch-action: none;
@@ -214,29 +215,29 @@
   line-height: 1.5;
 }
 .tiptap .image-block .image-caption-text:hover {
-  background: var(--console-hover, #f1f5f9);
-  color: var(--console-secondary, #334155);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-secondary);
 }
 .tiptap .image-block .image-caption-placeholder {
-  color: var(--console-muted, #94a3b8);
+  color: var(--kdoc-editor-muted);
 }
 .tiptap .image-block .image-caption-input {
   font-size: 12px;
   line-height: 1.5;
-  color: var(--console-secondary, #334155);
+  color: var(--kdoc-editor-text);
   text-align: center;
-  border: 1px solid var(--console-control-line, #cbd5e1);
+  border: 1px solid var(--kdoc-editor-control-border);
   border-radius: 4px;
   padding: 3px 8px;
   margin-top: 0.5rem;
   outline: none;
   width: 60%;
   max-width: 320px;
-  background: #ffffff;
+  background: var(--kdoc-editor-surface);
 }
 .tiptap .image-block .image-caption-input:focus {
-  border-color: var(--console-accent, #6366f1);
-  box-shadow: 0 0 0 2px rgb(var(--console-accent-channels, 99 102 241) / 0.2);
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.2);
 }
 /* Floating block handle: merged single button aligned to the block's left
    gutter. Empty paragraphs render `+`; populated blocks render `[type + 6-dots]`. */
@@ -258,9 +259,9 @@
   justify-content: center;
   height: 24px;
   border-radius: 6px;
-  border: 1px solid var(--console-line, #e5e7eb);
-  background: var(--console-hover, #f4f5f7);
-  color: var(--console-secondary, #525967);
+  border: 1px solid var(--kdoc-editor-border);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-secondary);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -288,21 +289,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--console-muted, #8f959e);
+  color: var(--kdoc-editor-muted);
 }
 .block-handle .block-handle-btn:hover,
 .block-handle .block-handle-btn.is-open,
 .block-handle .block-handle-btn[aria-expanded="true"] {
-  background: var(--console-selected, #eef2ff);
-  border-color: var(--console-selection-line, #c7d2fe);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-selection-border);
+  color: var(--kdoc-editor-accent);
 }
 .block-handle .block-handle-btn:hover .block-handle-grip,
 .block-handle .block-handle-btn.is-open .block-handle-grip {
-  color: var(--console-accent, #6366f1);
+  color: var(--kdoc-editor-accent);
 }
 .block-handle .block-handle-btn:focus-visible {
-  outline: 2px solid var(--console-accent, #7b67ec);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
 /* Block-specific contextual toolbar (Code/Table/Callout/Image/Snippet). */
@@ -315,10 +316,11 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   max-width: 100%;
-  background: white;
-  border: 1px solid var(--console-line, #ddd9ed);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgb(26 40 33 / 0.1);
+  box-shadow: var(--kdoc-editor-shadow-sm);
   padding: 4px 8px;
   font-size: 12px;
 }
@@ -330,10 +332,11 @@
   z-index: 10;
   width: 230px;
   max-width: calc(100% - 8px);
-  background: white;
-  border: 1px solid var(--console-line, #ddd9ed);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgb(26 40 33 / 0.12);
+  box-shadow: var(--kdoc-editor-shadow-md);
   padding: 5px;
 }
 .editor-menu:not(.editor-block-menu) button {
@@ -346,11 +349,11 @@
 }
 .editor-menu:not(.editor-block-menu) button:hover,
 .editor-menu:not(.editor-block-menu) button:focus {
-  background: var(--console-selected, #f2efff);
-  color: var(--console-accent, #4e37cb);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
 }
 .editor-menu button:focus-visible {
-  outline: 2px solid var(--console-accent, #7b67ec);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: -2px;
 }
 /* 飞书风格块菜单（`+` 插入分类面板 & 有内容操作面板 + 二级弹出子菜单） */
@@ -359,11 +362,9 @@
   width: 252px;
   max-width: calc(100vw - 16px);
   padding: 6px;
-  border: 1px solid var(--console-line, #e5e7eb);
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 10px;
-  box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.12),
-    0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--kdoc-editor-shadow-md);
 }
 .editor-menu-scroll {
   max-height: min(460px, 72vh);
@@ -378,7 +379,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
-  color: var(--console-muted, #8f959e);
+  color: var(--kdoc-editor-muted);
   user-select: none;
 }
 .editor-menu-grid {
@@ -397,7 +398,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--console-ink, #1f2329);
+  color: var(--kdoc-editor-text);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -405,25 +406,25 @@
 }
 .editor-block-menu button.editor-menu-grid-btn:hover,
 .editor-block-menu button.editor-menu-grid-btn:focus-visible {
-  background: var(--console-hover, #f2f3f5);
-  color: var(--console-ink, #1f2329);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
 }
 .editor-block-menu button.editor-menu-grid-btn.is-active,
 .editor-block-menu button.editor-menu-grid-btn.is-active:disabled {
-  background: var(--console-selected, #eef2ff);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
   opacity: 1;
   cursor: default;
 }
 .editor-block-menu
   button.editor-menu-grid-btn.is-active
   .editor-menu-item-icon {
-  color: var(--console-accent, #4f46e5);
+  color: var(--kdoc-editor-accent);
 }
 .editor-menu-divider {
   height: 1px;
   margin: 5px 4px;
-  background: var(--console-line, #eef0f3);
+  background: var(--kdoc-editor-border);
 }
 .editor-menu-list {
   display: flex;
@@ -440,7 +441,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--console-ink, #1f2329);
+  color: var(--kdoc-editor-text);
   font-size: 13px;
   line-height: 1.3;
   text-align: left;
@@ -452,18 +453,18 @@
 .editor-block-menu button.editor-menu-list-btn:hover,
 .editor-block-menu button.editor-menu-list-btn:focus-visible,
 .editor-block-menu button.editor-menu-list-btn.is-submenu-open {
-  background: var(--console-hover, #f2f3f5);
-  color: var(--console-ink, #1f2329);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
 }
 .editor-block-menu button.editor-menu-list-btn.is-active {
-  background: var(--console-selected, #eef2ff);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
   font-weight: 500;
 }
 .editor-block-menu button.editor-menu-list-btn.is-danger:hover,
 .editor-block-menu button.editor-menu-list-btn.is-danger:focus-visible {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--kdoc-editor-danger-bg);
+  color: var(--kdoc-editor-danger-fg);
 }
 .editor-block-menu
   button.editor-menu-list-btn.is-danger:hover
@@ -471,17 +472,17 @@
 .editor-block-menu
   button.editor-menu-list-btn.is-danger:focus-visible
   .editor-menu-item-icon {
-  color: #dc2626;
+  color: var(--kdoc-editor-danger-fg);
 }
 .editor-menu-item-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  color: var(--console-secondary, #525967);
+  color: var(--kdoc-editor-secondary);
 }
 .block-handle .block-handle-type {
-  color: var(--console-secondary, #525967);
+  color: var(--kdoc-editor-secondary);
 }
 .editor-menu-item-label {
   flex: 1;
@@ -494,7 +495,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  color: var(--console-muted, #8f959e);
+  color: var(--kdoc-editor-muted);
 }
 .editor-menu.editor-block-menu.editor-submenu {
   position: absolute;
@@ -512,19 +513,19 @@
   height: 16px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--console-control-line, #c9cdd4);
+  background: var(--kdoc-editor-control-border);
   display: inline-flex;
   align-items: center;
   transition: background 120ms ease;
 }
 .editor-menu-switch.is-on {
-  background: var(--console-accent, #3370ff);
+  background: var(--kdoc-editor-accent);
 }
 .editor-menu-switch-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--kdoc-editor-accent-fg);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
   transition: transform 120ms ease;
 }
@@ -570,16 +571,17 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  background: white;
-  border: 1px solid var(--console-line, #ddd9ed);
-  box-shadow: 0 4px 12px rgb(26 40 33 / 0.1);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border: 1px solid var(--kdoc-editor-border);
+  box-shadow: var(--kdoc-editor-shadow-sm);
   border-radius: 8px;
   padding: 4px;
 }
 .editor-floating-toolbar {
-  border-color: var(--console-line, #e2e8f0);
-  box-shadow: 0 4px 12px rgb(26 40 33 / 0.1);
-  color: var(--console-secondary, #334155);
+  border-color: var(--kdoc-editor-border);
+  box-shadow: var(--kdoc-editor-shadow-sm);
+  color: var(--kdoc-editor-secondary);
 }
 .editor-bubble::-webkit-scrollbar {
   display: none;
@@ -634,7 +636,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--console-secondary, #334155);
+  color: var(--kdoc-editor-secondary);
   font-size: 12px;
   cursor: pointer;
   transition:
@@ -642,16 +644,16 @@
     color 0.15s ease;
 }
 .editor-icon-button:hover {
-  background: var(--console-hover, #f1f5f9);
+  background: var(--kdoc-editor-hover);
 }
 .editor-icon-button[aria-pressed="true"],
 .editor-icon-button.is-active {
-  background: var(--console-selected, #eef2ff);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
 }
 .editor-icon-button.is-danger:hover {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--kdoc-editor-danger-bg);
+  color: var(--kdoc-editor-danger-fg);
 }
 .editor-icon-button:disabled {
   opacity: 0.35;
@@ -665,7 +667,7 @@
   padding: 0 4px 0 6px;
 }
 .editor-icon-button:focus-visible {
-  outline: 2px solid var(--console-accent, #7b67ec);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
 /* 横向滚动容器会裁掉外扩的 focus ring，气泡内改为内缩。 */
@@ -673,24 +675,24 @@
   outline-offset: -2px;
 }
 .editor-icon-chevron {
-  color: var(--console-muted, #94a3b8);
+  color: var(--kdoc-editor-muted);
 }
 .editor-bubble-sep {
   flex: none;
   width: 1px;
   height: 16px;
   margin: 0 2px;
-  background: var(--console-line, #e2e8f0);
+  background: var(--kdoc-editor-border);
 }
 /* P2-T029: closed color palette / font-size dropdown (no free color picker). */
 .editor-bubble .editor-bubble-select {
   flex: none;
   font-size: 12px;
   padding: 2px 4px;
-  border: 1px solid var(--console-line, #ddd9ed);
+  border: 1px solid var(--kdoc-editor-control-border);
   border-radius: 4px;
-  background: white;
-  color: var(--console-secondary, #334155);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-secondary);
 }
 /* P2-T021: the bubble stays MOUNTED while the selection exists (blurring the
    editor must not unmount it under a moving keyboard focus — Shift+Tab from
@@ -758,12 +760,12 @@
   top: 8px;
   right: 0;
   max-width: 100%;
-  background: #1c2333;
-  color: #e2e8f0;
+  background: var(--kdoc-editor-toast-bg);
+  color: var(--kdoc-editor-toast-fg);
   font-size: 12px;
   border-radius: 6px;
   padding: 8px 12px;
-  box-shadow: 0 6px 18px #17203340;
+  box-shadow: var(--kdoc-editor-shadow-md);
 }
 @media (max-width: 1279px) {
   .editor-context {
@@ -890,39 +892,39 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border: 1px solid var(--console-control-line, #cbd5e1);
+  border: 1px solid var(--kdoc-editor-control-border);
   border-radius: 6px;
-  background: #ffffff;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  background: var(--kdoc-editor-surface);
+  box-shadow: var(--kdoc-editor-shadow-sm);
   font-size: 12px;
   max-width: 320px;
 }
 .editor-upload-card[data-upload-status="failed"] {
-  border-color: #fca5a5;
-  background: #fef2f2;
+  border-color: var(--kdoc-editor-danger-border);
+  background: var(--kdoc-editor-danger-bg);
 }
 .editor-upload-name {
   font-weight: 600;
-  color: var(--console-ink, #1e293b);
+  color: var(--kdoc-editor-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .editor-upload-state {
-  color: var(--console-muted, #64748b);
+  color: var(--kdoc-editor-muted);
 }
 .editor-upload-error {
-  color: #b91c1c;
+  color: var(--kdoc-editor-danger-fg);
 }
 .editor-upload-card button {
   border: none;
   background: transparent;
   cursor: pointer;
-  color: var(--console-muted, #94a3b8);
+  color: var(--kdoc-editor-muted);
   padding: 0 2px;
 }
 .editor-upload-card button:hover {
-  color: var(--console-secondary, #475569);
+  color: var(--kdoc-editor-secondary);
 }
 .editor-hidden-file-input {
   position: absolute;
@@ -944,7 +946,7 @@
 .image-lightbox-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--kdoc-editor-lightbox-backdrop);
   border: none;
   cursor: zoom-out;
 }
@@ -963,13 +965,13 @@
   max-height: 78vh;
   object-fit: contain;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--kdoc-editor-surface);
 }
 .image-lightbox-fallback {
   padding: 32px 40px;
-  background: #ffffff;
+  background: var(--kdoc-editor-surface);
   border-radius: 8px;
-  color: #475569;
+  color: var(--kdoc-editor-muted);
   font-size: 14px;
 }
 .image-lightbox-caption {
@@ -1011,8 +1013,8 @@
   max-width: 560px;
 }
 .attachment-block-selected .attachment-card {
-  border-color: var(--console-accent, #818cf8);
-  box-shadow: 0 0 0 2px rgb(var(--console-accent-channels, 99 102 241) / 0.18);
+  border-color: var(--kdoc-editor-accent);
+  box-shadow: 0 0 0 2px rgb(var(--kdoc-editor-accent-channels) / 0.18);
 }
 .attachment-name {
   overflow: hidden;
@@ -1028,20 +1030,25 @@
   display: none;
 }
 .attachment-action {
-  border: 1px solid var(--console-control-line, #cbd5e1);
-  background: #ffffff;
-  color: var(--console-secondary, #334155);
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-secondary);
   border-radius: 6px;
   padding: 3px 10px;
   font-size: 12px;
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 .attachment-action:hover {
-  background: var(--console-selected, #eef2ff);
-  border-color: var(--console-accent, #818cf8);
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-strong);
 }
 .attachment-card[data-attachment-state="placeholder"] .attachment-name {
-  color: #b91c1c;
+  color: var(--kdoc-editor-danger-fg);
   font-weight: 500;
 }
 
@@ -1058,12 +1065,12 @@
 }
 .slash-menu button.is-active,
 .slash-menu button:hover {
-  background: var(--console-selected, #eef2ff);
-  color: var(--console-accent, #3730a3);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
 }
 .editor-bubble-href {
   font-size: 11px;
-  color: var(--console-secondary, #475569);
+  color: var(--kdoc-editor-secondary);
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1074,8 +1081,8 @@
 /* P2-E07: prosemirror-tables CellSelection 选中高亮——连续无缝浅蓝背景，杜绝内部 box-shadow 间隙 */
 .tiptap th.selectedCell,
 .tiptap td.selectedCell {
-  background-color: var(--console-selected, #e8f0fe) !important;
-  border-color: var(--console-selection-line, #93c5fd) !important;
+  background-color: var(--kdoc-editor-selected) !important;
+  border-color: var(--kdoc-editor-selection-border) !important;
   box-shadow: none !important;
 }
 
@@ -1126,10 +1133,10 @@
 }
 .tiptap .column-resize-handle:hover::after,
 .tiptap .column-resize-handle[data-column-active="true"]::after {
-  background: var(--console-accent, #3b82f6);
+  background: var(--kdoc-editor-accent);
 }
 .tiptap .column-resize-handle[data-resizing="true"]::after {
-  background: var(--console-accent-strong, #2563eb);
+  background: var(--kdoc-editor-accent-strong);
   width: 3px;
 }
 .tiptap[contenteditable="false"] .column-resize-handle {
@@ -1233,7 +1240,7 @@
   text-transform: none;
   letter-spacing: normal;
   padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--kdoc-border, var(--console-line, #e2e8f0));
+  border-bottom: 1px solid var(--kdoc-editor-snippet-border);
 }
 .kdoc-snippet-meta {
   display: inline-flex;
@@ -1249,13 +1256,13 @@
   border-radius: 4px;
   font-size: 0.6875rem;
   font-weight: 600;
-  background: var(--console-selected, #eef2ff);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-snippet-badge-bg);
+  color: var(--kdoc-editor-snippet-badge-fg);
 }
 .kdoc-snippet-title {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--kdoc-text, var(--console-ink, #1e293b));
+  color: var(--kdoc-editor-text);
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1264,7 +1271,7 @@
 .kdoc-snippet-revision {
   font-size: 0.6875rem;
   font-weight: 500;
-  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  color: var(--kdoc-editor-muted);
 }
 /* 差异视图内的片段卡片底色偏亮（--console-selected/#f5f3ff），#64748b 只有
  * 4.34:1；这里改用更深的中性前景，保证 WCAG AA。 */
@@ -1280,9 +1287,9 @@
   margin-inline-start: auto;
 }
 .kdoc-snippet-action {
-  border: 1px solid var(--console-control-line, var(--kdoc-border, #cbd5e1));
-  background: var(--card, #ffffff);
-  color: var(--console-secondary, var(--kdoc-text, #334155));
+  border: 1px solid var(--kdoc-editor-snippet-action-border);
+  background: var(--kdoc-editor-snippet-action-bg);
+  color: var(--kdoc-editor-snippet-action-fg);
   border-radius: 5px;
   padding: 0.15rem 0.5rem;
   font-size: 0.75rem;
@@ -1295,9 +1302,9 @@
     color 120ms ease;
 }
 .kdoc-snippet-action:hover:not(:disabled) {
-  background: var(--console-selected, #eef2ff);
-  border-color: var(--console-accent, #6366f1);
-  color: var(--console-accent, #4f46e5);
+  background: var(--kdoc-editor-selected);
+  border-color: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-snippet-badge-fg);
 }
 .kdoc-snippet-action:disabled {
   opacity: 0.5;
@@ -1322,13 +1329,13 @@
   width: min(560px, calc(100vw - 1rem));
   max-height: 420px;
   overflow: auto;
-  border: 1px solid var(--kdoc-border, var(--console-line, #d8dbe7));
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 8px;
   padding: 0.75rem 0.9rem;
-  background: var(--kdoc-page, var(--console-surface, #ffffff));
-  color: var(--kdoc-text, var(--console-ink, #263044));
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
   font-family: var(
-    --reader-font,
+    --kdoc-font,
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -1338,7 +1345,7 @@
   );
   font-size: 1rem;
   line-height: 1.75;
-  box-shadow: var(--kdoc-popover-shadow, 0 10px 30px rgb(15 23 42 / 18%));
+  box-shadow: var(--kdoc-editor-shadow-lg);
   overscroll-behavior: contain;
 }
 .kdoc-link-popover .kdoc-ref-popover-head {
@@ -1346,7 +1353,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4rem 0.6rem;
-  border-bottom: 1px solid var(--kdoc-border, var(--console-line, #d8dbe7));
+  border-bottom: 1px solid var(--kdoc-editor-border);
   padding-bottom: 0.4rem;
 }
 .kdoc-link-popover .kdoc-ref-popover-title {
@@ -1356,7 +1363,7 @@
   font-weight: 600;
 }
 .kdoc-link-popover .kdoc-ref-source {
-  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  color: var(--kdoc-editor-muted);
   font-size: 0.75rem;
 }
 .kdoc-link-popover .kdoc-ref-close {
@@ -1364,7 +1371,7 @@
   border: 0;
   padding: 0 0.2rem;
   background: transparent;
-  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  color: var(--kdoc-editor-muted);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -1373,8 +1380,8 @@
   margin: 0.5rem 0 0;
   padding: 0.35rem 0.5rem;
   border-radius: 6px;
-  background: var(--console-hover, #f1f5f9);
-  color: var(--kdoc-muted, var(--console-muted, #64748b));
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-muted);
   font-size: 0.75rem;
 }
 .kdoc-link-popover .kdoc-ref-popover-body {
@@ -1473,15 +1480,15 @@
 .editor-toc-pill,
 .editor-toc-panel {
   pointer-events: auto;
-  border: 1px solid var(--console-line, #dbe2dd);
-  background: rgb(var(--console-surface-channels, 255 255 255) / 0.94);
+  border: 1px solid var(--kdoc-editor-border);
+  background: rgb(var(--kdoc-editor-surface-channels) / 0.94);
   backdrop-filter: blur(10px);
-  color: var(--console-ink, #1a2821);
-  box-shadow: 0 6px 20px rgb(15 23 42 / 0.08);
+  color: var(--kdoc-editor-text);
+  box-shadow: var(--kdoc-editor-shadow-sm);
 }
 .editor-toc[data-toc-overlay="true"] .editor-toc-panel {
-  background: rgb(var(--console-surface-channels, 255 255 255) / 0.98);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 0.16);
+  background: rgb(var(--kdoc-editor-surface-channels) / 0.98);
+  box-shadow: var(--kdoc-editor-shadow-md);
 }
 .editor-toc-pill {
   display: inline-flex;
@@ -1492,7 +1499,7 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--console-secondary, #394b41);
+  color: var(--kdoc-editor-secondary);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -1500,9 +1507,9 @@
     color 120ms ease;
 }
 .editor-toc-pill:hover {
-  background: var(--console-hover, #eef2ef);
-  color: var(--console-ink, #1a2821);
-  border-color: var(--console-control-line, #bdccc3);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
+  border-color: var(--kdoc-editor-control-border);
 }
 .editor-toc-panel {
   width: 228px;
@@ -1519,7 +1526,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--console-line, #dbe2dd);
+  border-bottom: 1px solid var(--kdoc-editor-border);
   flex-shrink: 0;
 }
 .editor-toc-title-row {
@@ -1527,7 +1534,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--console-ink, #1a2821);
+  color: var(--kdoc-editor-text);
 }
 .editor-toc-title {
   font-size: 12px;
@@ -1541,8 +1548,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--console-hover, #eef2ef);
-  color: var(--console-muted, #516459);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-muted);
   font-size: 11px;
   font-weight: 500;
   line-height: 1;
@@ -1556,13 +1563,13 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--console-muted, #516459);
+  color: var(--kdoc-editor-muted);
   cursor: pointer;
   flex-shrink: 0;
 }
 .editor-toc-collapse:hover {
-  background: var(--console-hover, #eef2ef);
-  color: var(--console-ink, #1a2821);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
 }
 .editor-toc-body {
   overflow-y: auto;
@@ -1593,31 +1600,31 @@
   text-align: left;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--console-secondary, #394b41);
+  color: var(--kdoc-editor-secondary);
   cursor: pointer;
   transition:
     background-color 120ms ease,
     color 120ms ease;
 }
 .editor-toc-item:hover {
-  background: var(--console-hover, #eef2ef);
-  color: var(--console-ink, #1a2821);
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-text);
 }
 .editor-toc-item.is-active {
-  background: var(--console-selected, #e1efe7);
-  color: var(--console-accent, #1a5e48);
+  background: var(--kdoc-editor-selected);
+  color: var(--kdoc-editor-accent);
   font-weight: 600;
 }
 .editor-toc-level {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
   font-weight: 500;
-  color: var(--console-muted, #516459);
+  color: var(--kdoc-editor-muted);
   opacity: 0.78;
   flex-shrink: 0;
 }
 .editor-toc-item.is-active .editor-toc-level {
-  color: var(--console-accent, #1a5e48);
+  color: var(--kdoc-editor-accent);
   opacity: 1;
 }
 .editor-toc-text {
@@ -1631,11 +1638,11 @@
   margin: 0;
   padding: 10px 8px;
   font-size: 12px;
-  color: var(--console-muted, #516459);
+  color: var(--kdoc-editor-muted);
   text-align: center;
 }
 .editor-toc button:focus-visible {
-  outline: 2px solid var(--console-accent, #1a5e48);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 2px;
 }
 
@@ -1792,13 +1799,13 @@
 }
 /* 行内 AI 浮层开启期间保留选区/块选中视觉效果（即使焦点已移入浮层输入框）。 */
 .kdoc-ai-selection-highlight {
-  background-color: rgba(26, 94, 72, 0.16);
-  box-shadow: 0 1px 0 rgba(26, 94, 72, 0.28);
+  background-color: rgb(var(--kdoc-editor-accent-channels) / 0.16);
+  box-shadow: 0 1px 0 rgb(var(--kdoc-editor-accent-channels) / 0.28);
   border-radius: 2px;
 }
 .kdoc-ai-block-highlight {
-  background-color: rgba(26, 94, 72, 0.08);
-  outline: 1.5px solid rgba(26, 94, 72, 0.45);
+  background-color: rgb(var(--kdoc-editor-accent-channels) / 0.08);
+  outline: 1.5px solid rgb(var(--kdoc-editor-accent-channels) / 0.45);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -1823,13 +1830,13 @@
 }
 .kdoc-ai-live-stream {
   position: relative;
-  border-left: 2px solid var(--console-accent, #1a5e48);
+  border-left: 2px solid var(--kdoc-editor-accent);
   padding: 2px 0 2px 12px;
   margin: 4px 0;
   background: linear-gradient(
     90deg,
-    rgba(26, 94, 72, 0.05) 0%,
-    rgba(26, 94, 72, 0) 65%
+    rgb(var(--kdoc-editor-accent-channels) / 0.06) 0%,
+    rgb(var(--kdoc-editor-accent-channels) / 0) 65%
   );
   border-radius: 0 6px 6px 0;
 }
@@ -1841,13 +1848,13 @@
 }
 .kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab[hidden] {
   display: block;
-  border-top: 1px dashed var(--kdoc-border, #e2e8f0);
+  border-top: 1px dashed var(--kdoc-editor-border);
 }
 .kdoc-ai-live-stream .kdoc-tabs-panels .kdoc-tab-label {
   display: block;
 }
 .kdoc-ai-live-waiting {
-  color: var(--console-muted, #64748b);
+  color: var(--kdoc-editor-muted);
 }
 .kdoc-ai-stream-caret {
   display: inline-block;
@@ -1855,7 +1862,7 @@
   height: 1.05em;
   margin-left: 2px;
   vertical-align: -0.15em;
-  background: var(--console-accent, #1a5e48);
+  background: var(--kdoc-editor-accent);
   border-radius: 1px;
   animation: kdoc-ai-caret-blink 0.9s steps(2, start) infinite;
 }
@@ -2691,10 +2698,10 @@
   gap: 8px;
   margin: 0.75rem 0;
   padding: 0.65rem 0.9rem;
-  border: 1px dashed var(--border, #cbd5e1);
+  border: 1px dashed var(--kdoc-editor-control-border);
   border-radius: 8px;
-  background: var(--muted, #f8fafc);
-  color: var(--muted-foreground, #64748b);
+  background: var(--kdoc-editor-recessed);
+  color: var(--kdoc-editor-muted);
   font-size: 0.8125rem;
   user-select: none;
 }
@@ -2703,7 +2710,7 @@
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--primary, #5540d9);
+  background: var(--kdoc-editor-accent);
   flex-shrink: 0;
   animation: kdoc-import-pulse 1.2s ease-in-out infinite;
 }
@@ -2738,8 +2745,8 @@
 
 [data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-block-editor:hover,
 [data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-block-editor.is-editing {
-  border-color: var(--console-control-line, var(--kdoc-border, #cbd5e1));
-  background: var(--console-hover, #f8fafc);
+  border-color: var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-math-hover-bg);
 }
 
 .kdoc-math-block-preview {
@@ -2792,9 +2799,9 @@
   right: 0;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  background: var(--console-surface, var(--card, #ffffff));
-  border: 1px solid var(--console-control-line, var(--kdoc-border, #cbd5e1));
-  color: var(--console-muted, var(--kdoc-muted, #64748b));
+  background: var(--kdoc-editor-surface);
+  border: 1px solid var(--kdoc-editor-control-border);
+  color: var(--kdoc-editor-muted);
   font-size: 0.6875rem;
   line-height: 1.4;
   opacity: 0;
@@ -2818,7 +2825,7 @@
 .kdoc-math-source-panel {
   margin-top: 0.625rem;
   padding-top: 0.625rem;
-  border-top: 1px dashed var(--console-line, var(--kdoc-border, #d8dbe7));
+  border-top: 1px dashed var(--kdoc-editor-border);
   text-align: left;
 }
 
@@ -2833,12 +2840,12 @@
 .kdoc-math-source-title {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--console-ink, var(--kdoc-text, #1e293b));
+  color: var(--kdoc-editor-text);
 }
 
 .kdoc-math-source-hint {
   font-size: 0.6875rem;
-  color: var(--console-muted, var(--kdoc-muted, #64748b));
+  color: var(--kdoc-editor-muted);
 }
 
 .kdoc-math-source-actions,
@@ -2853,11 +2860,11 @@
 .kdoc-math-inline-input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--console-control-line, var(--kdoc-border, #cbd5e1));
+  border: 1px solid var(--kdoc-editor-control-border);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
-  background: var(--console-surface, var(--card, #ffffff));
-  color: var(--console-ink, var(--kdoc-text, #1e293b));
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
   font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -2866,20 +2873,20 @@
 
 .kdoc-math-textarea:focus,
 .kdoc-math-inline-input:focus {
-  outline: 2px solid var(--ring, #6366f1);
+  outline: 2px solid var(--kdoc-editor-accent);
   outline-offset: 1px;
 }
 
 .kdoc-math-source-error {
   margin-top: 0.35rem;
   font-size: 0.75rem;
-  color: var(--destructive-surface-foreground, #b91c1c);
+  color: var(--kdoc-editor-math-error);
 }
 
 .kdoc-math-btn {
-  border: 1px solid var(--console-control-line, var(--kdoc-border, #cbd5e1));
-  background: var(--console-surface, var(--card, #ffffff));
-  color: var(--console-ink, var(--kdoc-text, #1e293b));
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
   border-radius: 5px;
   padding: 0.2rem 0.55rem;
   font-size: 0.75rem;
@@ -2888,9 +2895,9 @@
 }
 
 .kdoc-math-btn-primary {
-  border-color: var(--primary, #4f46e5);
-  background: var(--primary, #4f46e5);
-  color: var(--primary-foreground, #ffffff);
+  border-color: var(--kdoc-editor-accent);
+  background: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-accent-fg);
 }
 
 [data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-inline-editor {
@@ -2901,8 +2908,8 @@
 [data-kdoc-editor][data-editor-mode="edit"] .kdoc-math-inline-editor:hover,
 [data-kdoc-editor][data-editor-mode="edit"]
   .kdoc-math-inline-editor:focus-visible {
-  background: var(--console-selected, #eef2ff);
-  outline: 1px solid var(--console-accent, #6366f1);
+  background: var(--kdoc-editor-selected);
+  outline: 1px solid var(--kdoc-editor-accent);
 }
 
 .kdoc-math-inline-popover {
@@ -2910,11 +2917,11 @@
   z-index: 50;
   width: min(400px, calc(100vw - 1rem));
   padding: 0.75rem;
-  border: 1px solid var(--console-line, var(--kdoc-border, #d8dbe7));
+  border: 1px solid var(--kdoc-editor-border);
   border-radius: 8px;
-  background: var(--console-surface, var(--card, #ffffff));
-  color: var(--console-ink, var(--kdoc-text, #1e293b));
-  box-shadow: var(--kdoc-popover-shadow, 0 10px 30px rgb(15 23 42 / 18%));
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  box-shadow: var(--kdoc-editor-shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -2923,15 +2930,15 @@
 .kdoc-math-inline-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--console-ink, var(--kdoc-text, #1e293b));
+  color: var(--kdoc-editor-text);
 }
 
 .kdoc-math-inline-preview {
   min-height: 2rem;
   padding: 0.45rem 0.6rem;
   border-radius: 6px;
-  border: 1px dashed var(--console-line, var(--kdoc-border, #d8dbe7));
-  background: var(--console-hover, #f8fafc);
+  border: 1px dashed var(--kdoc-editor-border);
+  background: var(--kdoc-editor-hover);
   overflow-x: auto;
   display: flex;
   align-items: center;

@@ -72,12 +72,22 @@ import {
 } from "../layout/layoutPreferences.tsx";
 import "@docfabric/kdoc-editor/styles.css";
 
+export interface DraftComparisonTarget {
+  title: string;
+  audience: Revision["audience"];
+  body: Revision["body"];
+  workingCopyVersion?: string;
+  dirty?: boolean;
+}
+
 export interface RevisionReviewProps {
   projectId: string;
   documentId: string;
   locale?: string;
+  targetMode?: "revision" | "draft";
   targetRevisionNumber?: number;
   baseRevisionNumber?: number | null;
+  currentDraft?: DraftComparisonTarget;
   service?: EditorService;
   assetService?: AssetService;
   snippetService?: SnippetService;
@@ -90,18 +100,20 @@ export interface RevisionReviewProps {
    * (the card DOM carries only the node's own id) and fall back to block. */
   highlightInlineTarget?: InlineHighlightTarget | null;
   leftHeaderSlot?: React.ReactNode;
-  onBack?: () => void;
+  onBack?: (info?: { editorialMutated?: boolean }) => void;
 }
 
-/** 将不可变 Revision 正文转换为 KdocDiffView 所需的 Tiptap JSONContent 块列表。 */
-function revisionToTiptapBlocks(rev: Revision | null): JSONContent[] {
-  if (!rev?.body) return [];
-  const converted = kdocToTiptap(rev.body);
+/** 将 KDoc 正文转换为 KdocDiffView 所需的 Tiptap JSONContent 块列表。 */
+function kdocBodyToTiptapBlocks(
+  body: Revision["body"] | null | undefined,
+): JSONContent[] {
+  if (!body) return [];
+  const converted = kdocToTiptap(body);
   if (converted.ok) {
     return (converted.value.content ?? []) as JSONContent[];
   }
-  return Array.isArray(rev.body.content)
-    ? (rev.body.content as unknown as JSONContent[])
+  return Array.isArray(body.content)
+    ? (body.content as unknown as JSONContent[])
     : [];
 }
 
@@ -151,8 +163,10 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   projectId,
   documentId,
   locale = "zh-CN",
+  targetMode = "revision",
   targetRevisionNumber,
   baseRevisionNumber,
+  currentDraft,
   service: customService,
   assetService: customAssetService,
   snippetService: customSnippetService,
@@ -248,9 +262,13 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [errorCause, setErrorCause] = useState<unknown>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
   const [revisions, setRevisions] = useState<Revision[]>([]);
+  const [activeTargetMode, setActiveTargetMode] = useState<
+    "revision" | "draft"
+  >(targetMode === "draft" ? "draft" : "revision");
   const [targetRev, setTargetRev] = useState<Revision | null>(null);
   const [baseRev, setBaseRev] = useState<Revision | null>(null);
   const [switchError, setSwitchError] = useState("");
+  const editorialMutatedRef = useRef(false);
 
   // Inspector actions (preserved across zenMode & Sheet drawer transitions)
   const [comment, setComment] = useState("");
@@ -285,54 +303,84 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       setRevisions(revList);
       setSwitchError("");
 
-      // Determine target revision
-      let targetNum = targetRevisionNumber;
-      if (targetNum === undefined) {
-        if (snap.editorial.value.reviewRevision !== null) {
-          targetNum = snap.editorial.value.reviewRevision;
-        } else if (snap.editorial.value.approvedRevision !== null) {
-          targetNum = snap.editorial.value.approvedRevision;
-        } else if (revList.length > 0) {
-          targetNum = revList[revList.length - 1].revision;
-        }
-      }
+      if (targetMode === "draft") {
+        setActiveTargetMode("draft");
+        setTargetRev(null);
 
-      let target = targetNum
-        ? (revList.find((r) => r.revision === targetNum) ?? null)
-        : null;
-      if (!target && targetNum) {
-        target = await service.getRevision(documentId, locale, targetNum);
-      }
-      setTargetRev(target);
-
-      // Determine base revision
-      let baseNum = baseRevisionNumber;
-      if (baseNum === undefined) {
-        if (
-          snap.editorial.value.approvedRevision !== null &&
-          snap.editorial.value.approvedRevision !== targetNum
-        ) {
-          baseNum = snap.editorial.value.approvedRevision;
-        } else if (target) {
-          const idx = revList.findIndex((r) => r.revision === target!.revision);
-          if (idx > 0) {
-            baseNum = revList[idx - 1].revision;
+        let baseNum = baseRevisionNumber;
+        if (baseNum === undefined) {
+          if (snap.editorial.value.approvedRevision !== null) {
+            baseNum = snap.editorial.value.approvedRevision;
+          } else if (revList.length > 0) {
+            baseNum = [...revList].sort((a, b) => b.revision - a.revision)[0]
+              .revision;
           } else {
             baseNum = null;
           }
-        } else {
-          baseNum = null;
         }
-      }
 
-      let base: Revision | null = null;
-      if (baseNum !== null && baseNum !== undefined) {
-        base = revList.find((r) => r.revision === baseNum) ?? null;
-        if (!base) {
-          base = await service.getRevision(documentId, locale, baseNum);
+        let base: Revision | null = null;
+        if (baseNum !== null && baseNum !== undefined) {
+          base = revList.find((r) => r.revision === baseNum) ?? null;
+          if (!base) {
+            base = await service.getRevision(documentId, locale, baseNum);
+          }
         }
+        setBaseRev(base);
+      } else {
+        setActiveTargetMode("revision");
+
+        // Determine target revision
+        let targetNum = targetRevisionNumber;
+        if (targetNum === undefined) {
+          if (snap.editorial.value.reviewRevision !== null) {
+            targetNum = snap.editorial.value.reviewRevision;
+          } else if (snap.editorial.value.approvedRevision !== null) {
+            targetNum = snap.editorial.value.approvedRevision;
+          } else if (revList.length > 0) {
+            targetNum = revList[revList.length - 1].revision;
+          }
+        }
+
+        let target = targetNum
+          ? (revList.find((r) => r.revision === targetNum) ?? null)
+          : null;
+        if (!target && targetNum) {
+          target = await service.getRevision(documentId, locale, targetNum);
+        }
+        setTargetRev(target);
+
+        // Determine base revision
+        let baseNum = baseRevisionNumber;
+        if (baseNum === undefined) {
+          if (
+            snap.editorial.value.approvedRevision !== null &&
+            snap.editorial.value.approvedRevision !== targetNum
+          ) {
+            baseNum = snap.editorial.value.approvedRevision;
+          } else if (target) {
+            const idx = revList.findIndex(
+              (r) => r.revision === target!.revision,
+            );
+            if (idx > 0) {
+              baseNum = revList[idx - 1].revision;
+            } else {
+              baseNum = null;
+            }
+          } else {
+            baseNum = null;
+          }
+        }
+
+        let base: Revision | null = null;
+        if (baseNum !== null && baseNum !== undefined) {
+          base = revList.find((r) => r.revision === baseNum) ?? null;
+          if (!base) {
+            base = await service.getRevision(documentId, locale, baseNum);
+          }
+        }
+        setBaseRev(base);
       }
-      setBaseRev(base);
     } catch (err: unknown) {
       setErrorCause(err);
       if (err instanceof EditorError) {
@@ -350,6 +398,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     documentId,
     locale,
     projectId,
+    targetMode,
     targetRevisionNumber,
     baseRevisionNumber,
   ]);
@@ -358,14 +407,43 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     void loadData();
   }, [loadData]);
 
-  const baseBlocks = useMemo(() => revisionToTiptapBlocks(baseRev), [baseRev]);
+  const effectiveDraft = useMemo<DraftComparisonTarget | null>(() => {
+    if (currentDraft) return currentDraft;
+    const d = snapshot?.draft.value;
+    if (!d) return null;
+    return {
+      title: d.title,
+      audience: d.audience,
+      body: d.body,
+      workingCopyVersion: d.workingCopyVersion,
+      dirty: false,
+    };
+  }, [currentDraft, snapshot]);
+
+  const isDraftTarget = activeTargetMode === "draft" && effectiveDraft !== null;
+  const activeTargetBody = isDraftTarget
+    ? effectiveDraft.body
+    : targetRev?.body;
+
+  const baseBlocks = useMemo(
+    () => kdocBodyToTiptapBlocks(baseRev?.body),
+    [baseRev],
+  );
   const targetBlocks = useMemo(
-    () => revisionToTiptapBlocks(targetRev),
-    [targetRev],
+    () => kdocBodyToTiptapBlocks(activeTargetBody),
+    [activeTargetBody],
   );
 
-  // P2-T022: 只读全文视图精确映射目标不可变 Revision 正文块
-  const fullBlocks = useMemo(() => fullTextBlockVMs(targetRev), [targetRev]);
+  // P2-T022: 只读全文视图精确映射当前目标正文块（不可变 Revision 或当前草稿）
+  const fullBlocks = useMemo(
+    () =>
+      fullTextBlockVMs(
+        activeTargetBody
+          ? ({ body: activeTargetBody } as Pick<Revision, "body"> as Revision)
+          : null,
+      ),
+    [activeTargetBody],
+  );
 
   const [fullPreview, setFullPreview] = useState<{
     html: string;
@@ -407,7 +485,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   }, [fullPreview, highlightBlockId, highlightInlineTarget, diffViewMode]);
 
   useEffect(() => {
-    if (!targetRev) {
+    if (!activeTargetBody) {
       setFullPreview(null);
       setFullPreviewError("");
       return;
@@ -416,7 +494,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     let release: (() => void) | null = null;
     setFullPreview(null);
     setFullPreviewError("");
-    prepareKdocPreview(targetRev.body.content as KDocNode[], previewHost)
+    prepareKdocPreview(activeTargetBody.content as KDocNode[], previewHost)
       .then((prepared) => {
         if (canceled) {
           prepared.release();
@@ -436,7 +514,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       canceled = true;
       release?.();
     };
-  }, [targetRev, previewHost]);
+  }, [activeTargetBody, previewHost]);
 
   const ancestorBreadcrumb = useMemo(() => {
     const ancestors = snapshot?.document?.ancestorPath ?? [];
@@ -446,13 +524,14 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const editorial = snapshot?.editorial.value;
   const canApprove =
+    !isDraftTarget &&
     !snapshot?.frozen &&
     snapshot?.actions.includes("approve") &&
     editorial?.editorialState === "in_review" &&
     targetRev?.revision === editorial?.reviewRevision;
 
   const handleApprove = async () => {
-    if (!snapshot || !targetRev || busy) return;
+    if (isDraftTarget || !snapshot || !targetRev || busy) return;
     setBusy(true);
     setActionError("");
     setActionSuccess("");
@@ -475,6 +554,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         ...snapshot,
         editorial: updated,
       });
+      editorialMutatedRef.current = true;
       setActionSuccess(
         `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上发布版本继续使用其原快照。`,
       );
@@ -501,7 +581,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   };
 
   const handleReturn = async () => {
-    if (!snapshot || !targetRev || busy) return;
+    if (isDraftTarget || !snapshot || !targetRev || busy) return;
     if (!comment || !comment.trim()) {
       setActionError("退回修改必须填写退回理由 / 审校批注。");
       return;
@@ -528,6 +608,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         ...snapshot,
         editorial: updated,
       });
+      editorialMutatedRef.current = true;
       setActionSuccess(
         `已退回修订 #${targetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
       );
@@ -564,14 +645,40 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const handleSelectTargetRevision = useCallback(
     async (nextValue: string) => {
-      const nextNum = Number(nextValue);
-      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
       setSwitchError("");
       setActionError("");
       setActionSuccess("");
+      if (nextValue === "__draft__") {
+        setActiveTargetMode("draft");
+        setTargetRev(null);
+        if (!baseRev) {
+          const approvedNum =
+            snapshot?.editorial.value.approvedRevision ?? null;
+          const fallbackNum =
+            approvedNum ??
+            (revisions.length > 0
+              ? [...revisions].sort((a, b) => b.revision - a.revision)[0]
+                  .revision
+              : null);
+          if (fallbackNum !== null) {
+            try {
+              const nextBase = await resolveRevisionByNumber(fallbackNum);
+              setBaseRev(nextBase);
+            } catch (err: unknown) {
+              setSwitchError(
+                err instanceof Error ? err.message : "切换对比基准失败",
+              );
+            }
+          }
+        }
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
       try {
         const nextTarget = await resolveRevisionByNumber(nextNum);
         if (!nextTarget) return;
+        setActiveTargetMode("revision");
         setTargetRev(nextTarget);
         const approvedNum = snapshot?.editorial.value.approvedRevision ?? null;
         let nextBaseNum: number | null = null;
@@ -590,7 +697,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         setSwitchError(err instanceof Error ? err.message : "切换修订失败");
       }
     },
-    [resolveRevisionByNumber, revisions, snapshot],
+    [baseRev, resolveRevisionByNumber, revisions, snapshot],
   );
 
   const handleSelectBaseRevision = useCallback(
@@ -639,7 +746,13 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           title="加载审阅失败"
           primaryAction={{ label: "重试", onClick: () => void loadData() }}
           secondaryAction={
-            onBack ? { label: "← 返回文档", onClick: onBack } : undefined
+            onBack
+              ? {
+                  label: "← 返回文档",
+                  onClick: () =>
+                    onBack({ editorialMutated: editorialMutatedRef.current }),
+                }
+              : undefined
           }
         />
       </main>
@@ -648,7 +761,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const doc = snapshot.document;
   const targetTitle =
-    targetRev?.title ||
+    (isDraftTarget ? effectiveDraft.title : targetRev?.title) ||
     doc.variants.find((v) => v.locale === locale)?.title ||
     "未命名文档";
   const baseTitle = baseRev ? (baseRev.title ?? "") : null;
@@ -656,7 +769,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     baseRev !== null && baseTitle !== null && baseTitle !== targetTitle;
 
   const baseAudience = baseRev?.audience ?? null;
-  const targetAudience = targetRev?.audience ?? null;
+  const targetAudience = isDraftTarget
+    ? effectiveDraft.audience
+    : (targetRev?.audience ?? null);
   const audienceChanged =
     baseRev !== null &&
     baseAudience !== null &&
@@ -668,14 +783,16 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const isArchived =
     snapshot.frozen || editorial?.editorialState === "archived";
   const viewingPendingTarget =
-    isPendingReview && targetRev?.revision === editorial?.reviewRevision;
+    !isDraftTarget &&
+    isPendingReview &&
+    targetRev?.revision === editorial?.reviewRevision;
   const baseCandidates = revisions.filter(
-    (r) => !targetRev || r.revision !== targetRev.revision,
+    (r) => isDraftTarget || !targetRev || r.revision !== targetRev.revision,
   );
   // The submit decision is the only record of who froze this exact revision
   // and when. Revisions themselves carry no actor or timestamp.
   const submitDecision =
-    targetRev && editorial
+    !isDraftTarget && targetRev && editorial
       ? ([...editorial.decisions]
           .reverse()
           .find(
@@ -686,16 +803,28 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const renderFullTextContent = () => (
     <div className="space-y-4">
       <div className="text-xs text-muted-foreground pb-3 border-b border-border break-all">
-        不可变快照 · 修订 #{targetRev?.revision ?? "?"} · 来源 WorkingCopy:{" "}
-        <span className="font-mono">
-          {targetRev?.sourceWorkingCopyVersion ?? "未知"}
-        </span>{" "}
-        · 语言: {locale} · 共 {fullBlocks.length} 个内容块
+        {isDraftTarget ? (
+          <>
+            当前编辑文档 · 工作副本:{" "}
+            <span className="font-mono">
+              {effectiveDraft.workingCopyVersion ?? "本地未保存"}
+            </span>{" "}
+            · 语言: {locale} · 共 {fullBlocks.length} 个内容块
+          </>
+        ) : (
+          <>
+            不可变快照 · 修订 #{targetRev?.revision ?? "?"} · 来源 WorkingCopy:{" "}
+            <span className="font-mono">
+              {targetRev?.sourceWorkingCopyVersion ?? "未知"}
+            </span>{" "}
+            · 语言: {locale} · 共 {fullBlocks.length} 个内容块
+          </>
+        )}
       </div>
 
       {fullBlocks.length === 0 ? (
         <div className="p-6 text-center text-muted-foreground text-xs bg-muted/30 rounded-lg border border-dashed border-border">
-          该修订没有内容块。
+          {isDraftTarget ? "当前编辑文档没有内容块。" : "该修订没有内容块。"}
         </div>
       ) : (
         <Card className="p-6 sm:p-10 shadow-xs">
@@ -743,108 +872,153 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const renderInspectorContent = () => (
     <div className="space-y-4 p-4 sm:p-5">
-      {/* Top Section: 审校处置决定 (Review Actions) */}
-      <Section
-        headingLevel="h3"
-        title={
-          <span className="flex items-center gap-1.5 text-sm">
-            <ConsoleIcon name="fact_check" size={18} className="text-primary" />
-            审校处置决定
-          </span>
-        }
-        actions={
-          <StatusBadge
-            tone={
-              isPendingReview ? "warning" : isApproved ? "success" : "neutral"
-            }
-          >
-            {isPendingReview
-              ? "待裁定"
-              : isApproved
-                ? "已批准"
-                : isArchived
-                  ? "已冻结"
-                  : "草稿"}
-          </StatusBadge>
-        }
-      >
-        <div className="space-y-3">
-          {actionSuccess && (
-            <Alert variant="success" role="status">
-              <ConsoleIcon name="check_circle" size={16} />
-              <AlertDescription className="text-xs leading-relaxed">
-                {actionSuccess}
-              </AlertDescription>
-            </Alert>
-          )}
-          {actionError && (
-            <Alert variant="destructive" role="alert">
-              <ConsoleIcon name="error" size={16} />
-              <AlertDescription className="text-xs leading-relaxed">
-                {actionError}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <FormField
-            id="review-reason-input"
-            label="审校批注与处置说明"
-            disabled={busy || isArchived}
-          >
-            <Textarea
-              id="review-reason-input"
-              rows={4}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              disabled={busy || isArchived}
-              placeholder="在此输入给提交人的审核意见；退回修改必须填写退回理由..."
-              className="resize-none text-xs leading-relaxed"
-            />
-          </FormField>
-
-          <div className="space-y-2">
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={handleApprove}
-              disabled={!canApprove || busy}
-              className="w-full"
-            >
-              <ConsoleIcon name="check_circle" size={16} />
-              批准此修订
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReturn}
-              disabled={!canApprove || busy}
-              className="w-full text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
-            >
-              <ConsoleIcon name="keyboard_return" size={16} />
-              退回修改
-            </Button>
-          </div>
-
-          {!canApprove && (
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              {!snapshot.actions.includes("approve")
-                ? "当前账号无审校批准权限 (仅支持查看)。"
-                : isPendingReview && !viewingPendingTarget
-                  ? `当前查看修订 #${targetRev?.revision ?? "?"} 非待审目标修订 #${editorial?.reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
-                  : !isPendingReview
-                    ? "当前修订非待审状态，无法提交审校决定。"
-                    : "只读模式。"}
+      {/* Top Section: 审校处置决定 or 草稿对比说明 */}
+      {isDraftTarget ? (
+        <Section
+          headingLevel="h3"
+          title={
+            <span className="flex items-center gap-1.5 text-sm">
+              <ConsoleIcon
+                name="compare_arrows"
+                size={18}
+                className="text-primary"
+              />
+              草稿对比与提审说明
+            </span>
+          }
+          actions={
+            <StatusBadge tone={effectiveDraft.dirty ? "warning" : "accent"}>
+              {effectiveDraft.dirty ? "未保存修改" : "工作副本"}
+            </StatusBadge>
+          }
+        >
+          <div className="space-y-3">
+            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+              当前对比目标为正在编辑的可变工作副本，而非已冻结的不可变修订，因此不能在此直接批准或退回。如需将这些修改提交审核，请返回文档编辑器点击「提交审核」。
             </p>
-          )}
+            {onBack && (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={() =>
+                  onBack({ editorialMutated: editorialMutatedRef.current })
+                }
+                className="w-full"
+              >
+                <ConsoleIcon name="edit" size={16} />
+                返回文档继续编辑
+              </Button>
+            )}
+          </div>
+        </Section>
+      ) : (
+        <Section
+          headingLevel="h3"
+          title={
+            <span className="flex items-center gap-1.5 text-sm">
+              <ConsoleIcon
+                name="fact_check"
+                size={18}
+                className="text-primary"
+              />
+              审校处置决定
+            </span>
+          }
+          actions={
+            <StatusBadge
+              tone={
+                isPendingReview ? "warning" : isApproved ? "success" : "neutral"
+              }
+            >
+              {isPendingReview
+                ? "待裁定"
+                : isApproved
+                  ? "已批准"
+                  : isArchived
+                    ? "已冻结"
+                    : "草稿"}
+            </StatusBadge>
+          }
+        >
+          <div className="space-y-3">
+            {actionSuccess && (
+              <Alert variant="success" role="status">
+                <ConsoleIcon name="check_circle" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  {actionSuccess}
+                </AlertDescription>
+              </Alert>
+            )}
+            {actionError && (
+              <Alert variant="destructive" role="alert">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  {actionError}
+                </AlertDescription>
+              </Alert>
+            )}
 
-          <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。
-          </p>
-        </div>
-      </Section>
+            <FormField
+              id="review-reason-input"
+              label="审校批注与处置说明"
+              disabled={busy || isArchived}
+            >
+              <Textarea
+                id="review-reason-input"
+                rows={4}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                disabled={busy || isArchived}
+                placeholder="在此输入给提交人的审核意见；退回修改必须填写退回理由..."
+                className="resize-none text-xs leading-relaxed"
+              />
+            </FormField>
+
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={handleApprove}
+                disabled={!canApprove || busy}
+                className="w-full"
+              >
+                <ConsoleIcon name="check_circle" size={16} />
+                批准此修订
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleReturn}
+                disabled={!canApprove || busy}
+                className="w-full text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+              >
+                <ConsoleIcon name="keyboard_return" size={16} />
+                退回修改
+              </Button>
+            </div>
+
+            {!canApprove && (
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {!snapshot.actions.includes("approve")
+                  ? "当前账号无审校批准权限 (仅支持查看)。"
+                  : isPendingReview && !viewingPendingTarget
+                    ? `当前查看修订 #${targetRev?.revision ?? "?"} 非待审目标修订 #${editorial?.reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
+                    : !isPendingReview
+                      ? "当前修订非待审状态，无法提交审校决定。"
+                      : "只读模式。"}
+              </p>
+            )}
+
+            <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+              批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。
+            </p>
+          </div>
+        </Section>
+      )}
 
       {/* Middle Section: 修订属性与上下文 (Metadata) */}
       <Section
@@ -852,24 +1026,42 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         title={
           <span className="flex items-center gap-1.5 text-sm">
             <ConsoleIcon name="assignment" size={18} className="text-primary" />
-            修订属性与上下文
+            {isDraftTarget ? "对比上下文与属性" : "修订属性与上下文"}
           </span>
         }
       >
         <dl className="space-y-2 text-xs">
           <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
-            <dt className="text-muted-foreground shrink-0">审校修订</dt>
+            <dt className="text-muted-foreground shrink-0">
+              {isDraftTarget ? "对比目标" : "审校修订"}
+            </dt>
             <dd className="text-right font-mono font-semibold text-primary">
-              修订 #{targetRev?.revision ?? "?"} (基于 #
-              {baseRev?.revision ?? "初始"})
+              {isDraftTarget
+                ? `当前编辑文档 (基于 #${baseRev?.revision ?? "初始"})`
+                : `修订 #${targetRev?.revision ?? "?"} (基于 #${baseRev?.revision ?? "初始"})`}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
-            <dt className="text-muted-foreground shrink-0">来源工作副本</dt>
+            <dt className="text-muted-foreground shrink-0">
+              {isDraftTarget ? "当前工作副本" : "来源工作副本"}
+            </dt>
             <dd className="break-all text-right font-mono text-[11px] leading-relaxed text-foreground">
-              {targetRev?.sourceWorkingCopyVersion ?? "未知"}
+              {isDraftTarget
+                ? (effectiveDraft.workingCopyVersion ?? "本地未保存")
+                : (targetRev?.sourceWorkingCopyVersion ?? "未知")}
             </dd>
           </div>
+          {isDraftTarget && (
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+              <dt className="text-muted-foreground shrink-0">当前批准指针</dt>
+              <dd className="text-right font-mono text-foreground">
+                {editorial?.approvedRevision !== null &&
+                editorial?.approvedRevision !== undefined
+                  ? `修订 #${editorial.approvedRevision}`
+                  : "无 (尚未批准)"}
+              </dd>
+            </div>
+          )}
           {submitDecision && (
             <>
               <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
@@ -917,9 +1109,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   {baseAudience} → {targetAudience}
                 </Badge>
               ) : (
-                <Badge variant="outline">
-                  {targetRev?.audience ?? "Customer"}
-                </Badge>
+                <Badge variant="outline">{targetAudience ?? "Customer"}</Badge>
               )}
             </dd>
           </div>
@@ -1007,7 +1197,14 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     </div>
   );
 
-  const editorialStatusBadge = isPendingReview ? (
+  const editorialStatusBadge = isDraftTarget ? (
+    <StatusBadge
+      tone={effectiveDraft.dirty ? "warning" : "accent"}
+      dot={Boolean(effectiveDraft.dirty)}
+    >
+      当前编辑文档{effectiveDraft.dirty ? " (未保存)" : " (草稿)"}
+    </StatusBadge>
+  ) : isPendingReview ? (
     <StatusBadge tone="warning" dot>
       审核中 (待审修订 #
       {editorial?.reviewRevision ?? targetRev?.revision ?? "?"})
@@ -1043,7 +1240,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         blocks: baseBlocks,
       }}
       right={{
-        label: `当前审校：修订 #${targetRev?.revision ?? "?"}`,
+        label: isDraftTarget
+          ? `当前编辑文档${effectiveDraft.dirty ? " (未保存)" : " (草稿)"}`
+          : `当前审校：修订 #${targetRev?.revision ?? "?"}`,
         blocks: targetBlocks,
       }}
       defaultViewMode="unified"
@@ -1056,7 +1255,11 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       onFullscreenChange={setZenMode}
       previewHost={previewHost}
       highlightedBlockId={highlightBlockId}
-      emptyCopy="两版本正文完全一致，无内容块差异。"
+      emptyCopy={
+        isDraftTarget
+          ? "当前编辑文档与所选基准修订正文完全一致，无内容块差异。"
+          : "两版本正文完全一致，无内容块差异。"
+      }
       headerExtraViews={[
         {
           id: "full",
@@ -1082,7 +1285,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           >
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <StatusBadge tone="accent" icon="visibility">
-                只读对比审校
+                {isDraftTarget ? "当前草稿对比" : "只读对比审校"}
               </StatusBadge>
               <h1
                 data-testid={titleChanged ? "revision-title-diff" : undefined}
@@ -1098,7 +1301,8 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
               {editorialStatusBadge}
               {audienceBadge}
               <Badge variant="outline" className="font-mono text-[11px]">
-                #{baseRev?.revision ?? "初始"} → #{targetRev?.revision ?? "?"}
+                #{baseRev?.revision ?? "初始"} →{" "}
+                {isDraftTarget ? "当前草稿" : `#${targetRev?.revision ?? "?"}`}
               </Badge>
             </div>
 
@@ -1201,7 +1405,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={onBack}
+                  onClick={() =>
+                    onBack?.({ editorialMutated: editorialMutatedRef.current })
+                  }
                   className="shrink-0 transition-colors hover:text-primary"
                 >
                   文档
@@ -1216,8 +1422,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   /
                 </span>
                 <Badge variant="secondary" className="shrink-0">
-                  修订审校 (#
-                  {targetRev?.revision ?? editorial?.reviewRevision ?? "?"})
+                  {isDraftTarget
+                    ? "草稿差异对比"
+                    : `修订审校 (#${targetRev?.revision ?? editorial?.reviewRevision ?? "?"})`}
                 </Badge>
               </nav>
             </div>
@@ -1228,7 +1435,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={onBack}
+                  onClick={() =>
+                    onBack?.({ editorialMutated: editorialMutatedRef.current })
+                  }
                 >
                   <ConsoleIcon name="arrow_back" size={14} />
                   <span>返回文档</span>
@@ -1262,22 +1471,34 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                 </div>
               </div>
 
-              {revisions.length > 0 && (
+              {(revisions.length > 0 || isDraftTarget) && (
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
-                    value={targetRev ? String(targetRev.revision) : ""}
+                    value={
+                      isDraftTarget
+                        ? "__draft__"
+                        : targetRev
+                          ? String(targetRev.revision)
+                          : ""
+                    }
                     onValueChange={(value) =>
                       void handleSelectTargetRevision(value)
                     }
                   >
                     <SelectTrigger
-                      aria-label="切换查看修订"
+                      aria-label="切换对比目标或修订"
                       size="sm"
-                      className="w-[180px]"
+                      className="w-[200px]"
                     >
-                      <SelectValue placeholder="选择修订" />
+                      <SelectValue placeholder="选择对比目标" />
                     </SelectTrigger>
                     <SelectContent>
+                      {effectiveDraft && (
+                        <SelectItem value="__draft__">
+                          当前编辑文档
+                          {effectiveDraft.dirty ? " (未保存)" : " (草稿)"}
+                        </SelectItem>
+                      )}
                       {[...revisions]
                         .sort((a, b) => b.revision - a.revision)
                         .map((rev) => {
@@ -1347,24 +1568,46 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
               </Alert>
             )}
 
-            {/* Isolation Notice Banner */}
-            <Alert
-              variant="warning"
-              role="region"
-              aria-label="隔离保护提示"
-              className="py-2"
-            >
-              <ConsoleIcon name="shield" size={16} />
-              <AlertDescription className="text-xs leading-relaxed">
-                <span className="font-semibold">隔离保护提示：</span>
-                当前正在查看不可变修订 #
-                {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
-                当前线上已激活的发布版本继续固定其自身快照中的已批准修订
-                {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}；修订 #
-                {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}{" "}
-                获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
-              </AlertDescription>
-            </Alert>
+            {/* Isolation / Draft Comparison Notice Banner */}
+            {isDraftTarget ? (
+              <Alert
+                variant="info"
+                role="region"
+                aria-label="草稿对比提示"
+                className="py-2"
+              >
+                <ConsoleIcon name="compare_arrows" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  <span className="font-semibold">草稿对比提示：</span>
+                  当前正在将
+                  <span className="font-medium">「当前编辑文档」</span>与
+                  {baseRev
+                    ? `不可变修订 #${baseRev.revision}${baseRev.revision === editorial?.approvedRevision ? "（当前已批准）" : ""}`
+                    : "初始空白基线"}
+                  进行差异对比。此对比仅用于核对当前修改，不会生成
+                  Revision，也不影响线上已激活版本；如需提审，请返回编辑器点击「提交审核」。
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert
+                variant="warning"
+                role="region"
+                aria-label="隔离保护提示"
+                className="py-2"
+              >
+                <ConsoleIcon name="shield" size={16} />
+                <AlertDescription className="text-xs leading-relaxed">
+                  <span className="font-semibold">隔离保护提示：</span>
+                  当前正在查看不可变修订 #
+                  {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
+                  当前线上已激活的发布版本继续固定其自身快照中的已批准修订
+                  {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}
+                  ；修订 #
+                  {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}{" "}
+                  获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
+                </AlertDescription>
+              </Alert>
+            )}
           </header>
 
           {/* 2. Main Content Layout (Unified KdocDiffView + Right Inspector) */}
@@ -1376,14 +1619,28 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2 sm:px-6">
                 <StatusBadge tone="accent" icon="visibility">
-                  只读对比审校模式 (不可行内编辑)
+                  {isDraftTarget
+                    ? "当前草稿只读对比 (不可行内编辑)"
+                    : "只读对比审校模式 (不可行内编辑)"}
                 </StatusBadge>
                 <span className="text-xs text-muted-foreground break-all">
-                  不可变快照 · 来源 WorkingCopy:{" "}
-                  <span className="font-mono">
-                    {targetRev?.sourceWorkingCopyVersion ?? "未知"}
-                  </span>{" "}
-                  · 语言: {locale}
+                  {isDraftTarget ? (
+                    <>
+                      当前工作副本 · WorkingCopy:{" "}
+                      <span className="font-mono">
+                        {effectiveDraft.workingCopyVersion ?? "本地未保存"}
+                      </span>{" "}
+                      · 语言: {locale}
+                    </>
+                  ) : (
+                    <>
+                      不可变快照 · 来源 WorkingCopy:{" "}
+                      <span className="font-mono">
+                        {targetRev?.sourceWorkingCopyVersion ?? "未知"}
+                      </span>{" "}
+                      · 语言: {locale}
+                    </>
+                  )}
                 </span>
               </div>
 
