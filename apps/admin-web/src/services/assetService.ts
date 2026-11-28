@@ -29,6 +29,8 @@ export type CoreRenameAssetFolder = components["schemas"]["RenameAssetFolder"];
 export type CoreMoveAssets = components["schemas"]["MoveAssets"];
 export type CoreMoveAssetsResult = components["schemas"]["MoveAssetsResult"];
 export type CoreCreateAsset = components["schemas"]["CreateAsset"];
+export type CoreImportAssetFromUrl =
+  components["schemas"]["ImportAssetFromUrl"];
 export type CoreReplaceAsset = components["schemas"]["ReplaceAsset"];
 export type CoreUpdateAsset = components["schemas"]["UpdateAsset"];
 
@@ -159,6 +161,11 @@ export interface AssetService {
     idempotencyKey?: string,
     /** 真实请求字节进度（0..1）；重试必须复用同一 idempotencyKey。 */
     onProgress?: (fraction: number) => void,
+  ): Promise<Asset>;
+  importAssetFromUrl(
+    projectId: string,
+    input: CoreImportAssetFromUrl,
+    idempotencyKey?: string,
   ): Promise<Asset>;
   updateAsset(
     assetId: string,
@@ -1188,6 +1195,32 @@ export class FixtureAssetService implements AssetService {
     return { ...newAsset };
   }
 
+  async importAssetFromUrl(
+    projectId: string,
+    input: CoreImportAssetFromUrl,
+  ): Promise<Asset> {
+    let parsed: URL;
+    try {
+      parsed = new URL(input.url);
+    } catch {
+      throw fixtureProblem(422, "invalid_url");
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw fixtureProblem(422, "invalid_url");
+    }
+    const rawSegment = parsed.pathname.split("/").filter(Boolean).at(-1) ?? "";
+    const derivedName =
+      input.name ||
+      (rawSegment ? decodeURIComponent(rawSegment) : "imported-image.png");
+    return this.createAsset(projectId, {
+      name: derivedName,
+      defaultAltText: input.defaultAltText ?? "",
+      mediaType: "image/png",
+      content: FIXTURE_PREVIEW_PNG,
+      folderId: input.folderId ?? null,
+    });
+  }
+
   async updateAsset(
     assetId: string,
     input: CoreUpdateAsset,
@@ -1637,6 +1670,25 @@ export class HttpAssetService implements AssetService {
           headers,
           body: JSON.stringify(input),
         });
+    return { ...data };
+  }
+
+  async importAssetFromUrl(
+    projectId: string,
+    input: CoreImportAssetFromUrl,
+    idempotencyKey?: string,
+  ): Promise<Asset> {
+    const { data } = await this.request<CoreAsset>(
+      `/projects/${projectId}/assets/import-url`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+        },
+        body: JSON.stringify(input),
+      },
+    );
     return { ...data };
   }
 

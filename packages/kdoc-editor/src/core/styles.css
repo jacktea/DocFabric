@@ -2684,6 +2684,49 @@
   border-top: 1px dashed var(--border, #d8e1dc);
 }
 
+/* 粘贴外部图片时的视图层占位指示 */
+.kdoc-image-import-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px dashed var(--border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--muted, #f8fafc);
+  color: var(--muted-foreground, #64748b);
+  font-size: 0.8125rem;
+  user-select: none;
+}
+
+.kdoc-image-import-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--primary, #5540d9);
+  flex-shrink: 0;
+  animation: kdoc-import-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes kdoc-import-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 预览模式只读排版优化：隐藏编辑态底部虚拟空行提示与图片资产元信息行 */
+[data-kdoc-editor][data-editor-mode="preview"] .kdoc-trailing-line {
+  display: none;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"] .image-block-meta {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .kdoc-diff-split-header,
   .kdoc-diff-split-row {

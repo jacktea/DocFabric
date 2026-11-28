@@ -876,6 +876,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/assets/import-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Download an external image URL into the Project Asset library
+     * @description Requires the effective Project-scope edit action (administrator, editor or reviewer; a viewer is denied) and an unarchived Project. Downloads an external http(s) image URL with SSRF protection (blocking loopback, private, link-local and metadata destinations on every redirect hop), validates magic bytes and image decodability (PNG, JPEG, WebP, SVG; GIF converted to PNG), stores bytes in S3-compatible storage and creates Asset version 1 atomically with Idempotency-Key replay.
+     */
+    post: operations["importAssetFromUrl"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/assets/{assetId}": {
     parameters: {
       query?: never;
@@ -4871,6 +4893,14 @@ export interface components {
       folderId?: components["schemas"]["Id"] | null;
       validation?: components["schemas"]["AssetUploadValidation"];
     };
+    /** @description External HTTP(S) image source to fetch server-side and persist as a new Asset in the path Project. Omitted name is derived from the URL path and detected image type; omitted defaultAltText is empty. */
+    ImportAssetFromUrl: {
+      url: string;
+      name?: components["schemas"]["Name"];
+      defaultAltText?: components["schemas"]["AltText"];
+      /** @description Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404. */
+      folderId?: components["schemas"]["Id"] | null;
+    };
     /** @description Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name. */
     AssetFolderName: string;
     /** @description One flat, Project-owned folder. Folders organize library metadata only: they are not an ACL, not publication navigation and not a Document, Collection or Site concept. assetFolderId is stable across renames and Asset moves. */
@@ -5115,7 +5145,11 @@ export interface components {
         | "asset_metadata_changed"
         | "unsupported_media_type"
         | "media_type_mismatch"
-        | "content_corrupt";
+        | "content_corrupt"
+        | "invalid_url"
+        | "ssrf_blocked"
+        | "fetch_failed"
+        | "file_too_large";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {
@@ -10939,6 +10973,44 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["CreateAsset"];
+      };
+    };
+    responses: {
+      /** @description Asset created with currentVersion 1; ETag is the If-Match basis for updateAsset */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Asset"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
+    };
+  };
+  importAssetFromUrl: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportAssetFromUrl"];
       };
     };
     responses: {

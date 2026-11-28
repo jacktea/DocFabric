@@ -71,8 +71,9 @@ type API struct {
 	identity IdentityConfig
 	// renderer configures default SiteRuntime provisioning and internal runtime
 	// resolution/invalidation authentication (P3-T020/ADR-053).
-	renderer           RendererConfig
-	rendererHTTPClient *http.Client
+	renderer             RendererConfig
+	rendererHTTPClient   *http.Client
+	assetFetchHTTPClient *http.Client
 	// aiConfig, aiClient, aiUsage, aiLimiter, and authoringCtx provide the
 	// Phase 9 AI foundation and authoring runtime (P9-T002/P9-T003/ADR-059).
 	aiConfig           ai.EnvConfig
@@ -232,6 +233,14 @@ func (a *API) WithSearch(searchClient SearchClient) *API {
 	return a
 }
 
+// WithAssetFetchHTTPClient overrides the outbound HTTP client used by
+// ImportAssetFromUrl (testing only). Production callers keep the default
+// SSRF-hardened external image fetcher.
+func (a *API) WithAssetFetchHTTPClient(client *http.Client) *API {
+	a.assetFetchHTTPClient = client
+	return a
+}
+
 // Alignment with the generated strict interface is a compile-time contract:
 // adding an OpenAPI operation without a handler here fails the build.
 var _ coreapi.StrictServerInterface = (*API)(nil)
@@ -246,6 +255,10 @@ func (a *API) QueryAssets(ctx context.Context, r coreapi.QueryAssetsRequestObjec
 
 func (a *API) CreateAsset(ctx context.Context, r coreapi.CreateAssetRequestObject) (coreapi.CreateAssetResponseObject, error) {
 	return a.projectOperation(ctx, "asset-create", r.ProjectId, r)
+}
+
+func (a *API) ImportAssetFromUrl(ctx context.Context, r coreapi.ImportAssetFromUrlRequestObject) (coreapi.ImportAssetFromUrlResponseObject, error) {
+	return a.importAssetFromURL(ctx, r)
 }
 
 func (a *API) GetAsset(ctx context.Context, r coreapi.GetAssetRequestObject) (coreapi.GetAssetResponseObject, error) {

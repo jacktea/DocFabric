@@ -51,16 +51,20 @@ import {
   dragBlockRange,
   editorJSON,
   endBlockDrag,
+  EXTERNAL_IMAGE_IMPORT_CONCURRENCY,
+  extractDataUriImageFile,
   extractDocumentToc,
   extractDocumentTocFromJson,
   filterSlashItems,
   fontSizeOptions,
+  getImageImportSlotPos,
   HANDLE_SIZE,
   highlightColor,
   imageAlignAttr,
   imageAlignLabels,
   imageAlignOf,
   imageAligns,
+  imageImportPluginKey,
   insertKdocBlock,
   insertKinds as coreInsertKinds,
   isCellSelection,
@@ -75,6 +79,7 @@ import {
   planSnippetCopyInsertTransaction,
   planSnippetDetachTransaction,
   resolveDefaultInsertWidth,
+  resolveImageInsertPos,
   safeNodeAt,
   sameBlock,
   selectBlockInTransaction,
@@ -110,6 +115,7 @@ import {
   type KdocAiAction,
   type KdocEditorAiAssistant,
   type KdocPreviewHostRef,
+  type PastedExternalImage,
   type SnippetCopyResult,
 } from "../core/index.ts";
 import { AiAuthoringPanel } from "./chrome/AiAuthoringPanel.tsx";
@@ -201,6 +207,14 @@ export interface KdocEditorProps {
   snippetApproved?: Record<string, number[] | null>;
   /** 粘贴/拖入/上传按钮的直传入口；未接线时隐藏上传菜单项。 */
   uploadImage?: (file: File) => Promise<{
+    assetId: string;
+    assetVersion: number;
+    mediaType?: string;
+    width?: number;
+    height?: number;
+  }>;
+  /** 粘贴外部网页图片时的服务端抓取与入库入口。 */
+  importExternalImage?: (input: { url: string; altText?: string }) => Promise<{
     assetId: string;
     assetVersion: number;
     mediaType?: string;
@@ -311,6 +325,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       insertKinds,
       snippetApproved,
       uploadImage,
+      importExternalImage,
       onRequestAsset,
       onRequestDocumentRef,
       documentLinkProject,
@@ -404,6 +419,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     );
     const uploadRef = useRef(uploadImage);
     uploadRef.current = uploadImage;
+    const importExternalImageRef = useRef(importExternalImage);
+    importExternalImageRef.current = importExternalImage;
 
     const [menu, setMenu] = useState<"insert" | "block" | null>(null);
     const [uploads, setUploads] = useState<UploadCard[]>([]);
@@ -479,6 +496,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const pendingInsertAnchor = useRef<number | null>(null);
     const pendingInsertForceAfter = useRef<boolean>(false);
     const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
+    const startExternalImageImportsRef = useRef<
+      (items: PastedExternalImage[]) => void
+    >(() => {});
     const slashKeyRef = useRef<
       (view: EditorView, event: KeyboardEvent) => boolean
     >(() => false);
@@ -734,6 +754,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         restriction,
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
+          onExternalImages:
+            uploadImage || importExternalImage
+              ? (items: PastedExternalImage[]) =>
+                  startExternalImageImportsRef.current(items)
+              : undefined,
           ensureTrailingBlock: editable && !preview,
           documentLinkProject,
         },
@@ -804,6 +829,19 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       editor?.setEditable(editable && !preview);
     }, [editor, editable, preview]);
+
+    useEffect(() => {
+      if (!disabled) return;
+      setMenu(null);
+      setSlash(null);
+      setTablePicker(null);
+      setBubbleAnchor(null);
+      setHoverBlock(null);
+      setColorPickerOpen(false);
+      setLinkOpen(false);
+      setLinkPreview(null);
+      setCropTarget(null);
+    }, [disabled]);
 
     useEffect(() => {
       if (!aiEnabled) setAiSession(null);
@@ -1433,6 +1471,188 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       }
     };
     startImageUploadsRef.current = (files) => void runImageUploads(files);
+
+    const runExternalImageImports = async (items: PastedExternalImage[]) => {
+      if (items.length === 0) return;
+      if (!uploadRef.current && !importExternalImageRef.current) return;
+
+      const batch = items.map((item) => ({
+        id: shortId(),
+        item,
+      }));
+      setUploads((prev) => [
+        ...prev,
+        ...batch.map(({ id, item }) => ({
+          id,
+          name: item.label || "外部图片",
+          status: "uploading" as const,
+        })),
+      ]);
+
+      type UploadedImage = {
+        assetId: string;
+        assetVersion: number;
+        mediaType?: string;
+        width?: number;
+        height?: number;
+      };
+      const inFlight = new Map<string, Promise<UploadedImage>>();
+
+      const fetchAndUploadOne = (
+        item: PastedExternalImage,
+      ): Promise<UploadedImage> => {
+        const existing = inFlight.get(item.src);
+        if (existing) return existing;
+        const promise = (async (): Promise<UploadedImage> => {
+          if (item.src.startsWith("data:")) {
+            const file = extractDataUriImageFile(item.src, item.label);
+            if (!file) throw new Error("粘贴图片格式不受支持或超过 8 MiB 上限");
+            const validation = validateUploadFile(file);
+            if (!validation.ok) {
+              throw new Error(
+                validation.reason === "too-large"
+                  ? "图片超过 8 MiB 上限"
+                  : validation.reason === "empty"
+                    ? "空文件无法上传"
+                    : "不是可显示的图片文件",
+              );
+            }
+            if (!uploadRef.current) throw new Error("未配置图片上传");
+            return await uploadRef.current(file);
+          }
+          if (item.src.startsWith("blob:")) {
+            const res = await fetch(item.src);
+            if (!res.ok) throw new Error("读取粘贴图片失败");
+            const blob = await res.blob();
+            const file = new File([blob], item.label || "pasted-image", {
+              type: blob.type || "image/png",
+            });
+            const validation = validateUploadFile(file);
+            if (!validation.ok) {
+              throw new Error(
+                validation.reason === "too-large"
+                  ? "图片超过 8 MiB 上限"
+                  : validation.reason === "empty"
+                    ? "空文件无法上传"
+                    : "不是可显示的图片文件",
+              );
+            }
+            if (!uploadRef.current) throw new Error("未配置图片上传");
+            return await uploadRef.current(file);
+          }
+          if (importExternalImageRef.current) {
+            return await importExternalImageRef.current({
+              url: item.src,
+              ...(item.alt ? { altText: item.alt } : {}),
+            });
+          }
+          const res = await fetch(item.src);
+          if (!res.ok) throw new Error("外部图片下载失败");
+          const blob = await res.blob();
+          const file = new File([blob], item.label || "pasted-image", {
+            type: blob.type || "image/png",
+          });
+          const validation = validateUploadFile(file);
+          if (!validation.ok) throw new Error("不是可显示的图片文件");
+          if (!uploadRef.current) throw new Error("未配置图片上传");
+          return await uploadRef.current(file);
+        })();
+        inFlight.set(item.src, promise);
+        return promise;
+      };
+
+      const queue = [...batch];
+      const workers = Array.from(
+        { length: Math.min(EXTERNAL_IMAGE_IMPORT_CONCURRENCY, queue.length) },
+        async () => {
+          while (queue.length > 0) {
+            const entry = queue.shift();
+            if (!entry) break;
+            const { id, item } = entry;
+            try {
+              const uploaded = await fetchAndUploadOne(item);
+              if (!editor || editor.isDestroyed || !editor.isEditable) {
+                if (editor && !editor.isDestroyed) {
+                  editor.view.dispatch(
+                    editor.view.state.tr.setMeta(imageImportPluginKey, {
+                      type: "remove",
+                      slotId: item.slotId,
+                    }),
+                  );
+                }
+                setUploads((prev) => prev.filter((u) => u.id !== id));
+                continue;
+              }
+              const imageType = editor.state.schema.nodes.image;
+              if (!imageType) throw new Error("当前文档不支持插入图片");
+
+              const slotPos = getImageImportSlotPos(editor.state, item.slotId);
+              const rawPos = slotPos ?? insertAnchorPos(null);
+              const insertPos =
+                resolveImageInsertPos(
+                  editor.state.doc,
+                  editor.state.schema,
+                  rawPos,
+                ) ?? editor.state.doc.content.size;
+
+              const attrs: Record<string, unknown> = {
+                id: newBlockId(),
+                assetId: uploaded.assetId,
+              };
+              if (item.alt) attrs.altText = item.alt;
+              const defaultWidth = resolveDefaultInsertWidth(
+                editorContentWidth(),
+                {
+                  mediaType: uploaded.mediaType,
+                  width: uploaded.width,
+                  height: uploaded.height,
+                },
+              );
+              if (defaultWidth !== undefined) attrs.width = defaultWidth;
+
+              imageDisplay.current.record.pin(
+                attrs.id as string,
+                uploaded.assetId,
+                uploaded.assetVersion,
+              );
+              const tr = editor.state.tr.insert(
+                insertPos,
+                imageType.create(attrs),
+              );
+              tr.setMeta(imageImportPluginKey, {
+                type: "remove",
+                slotId: item.slotId,
+              });
+              editor.view.dispatch(tr);
+              setUploads((prev) => prev.filter((u) => u.id !== id));
+            } catch (err) {
+              if (editor && !editor.isDestroyed) {
+                editor.view.dispatch(
+                  editor.view.state.tr.setMeta(imageImportPluginKey, {
+                    type: "remove",
+                    slotId: item.slotId,
+                  }),
+                );
+              }
+              setUploads((prev) =>
+                prev.map((u) =>
+                  u.id === id
+                    ? {
+                        ...u,
+                        status: "failed" as const,
+                        error: describeUploadFailure(err),
+                      }
+                    : u,
+                ),
+              );
+            }
+          }
+        },
+      );
+      await Promise.all(workers);
+    };
+    startExternalImageImportsRef.current = (items) =>
+      void runExternalImageImports(items);
 
     const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
       const node = safeNodeAt(editor.state.doc, block.pos);
@@ -2245,7 +2465,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       CSSProperties | undefined;
 
     return (
-      <div className={className} ref={setRootNode} data-kdoc-editor="">
+      <div
+        className={className}
+        ref={setRootNode}
+        data-kdoc-editor=""
+        data-editor-mode={mode}
+      >
         {!disabled &&
           chromeOptions.blockRail &&
           handleBlock &&

@@ -3505,11 +3505,15 @@ const (
 	InputIssueCodeAssetMetadataChanged InputIssueCode = "asset_metadata_changed"
 	InputIssueCodeAssetUnavailable     InputIssueCode = "asset_unavailable"
 	InputIssueCodeContentCorrupt       InputIssueCode = "content_corrupt"
+	InputIssueCodeFetchFailed          InputIssueCode = "fetch_failed"
+	InputIssueCodeFileTooLarge         InputIssueCode = "file_too_large"
 	InputIssueCodeInconsistent         InputIssueCode = "inconsistent"
 	InputIssueCodeInvalid              InputIssueCode = "invalid"
+	InputIssueCodeInvalidUrl           InputIssueCode = "invalid_url"
 	InputIssueCodeMediaTypeMismatch    InputIssueCode = "media_type_mismatch"
 	InputIssueCodeRequired             InputIssueCode = "required"
 	InputIssueCodeSlugTaken            InputIssueCode = "slug_taken"
+	InputIssueCodeSsrfBlocked          InputIssueCode = "ssrf_blocked"
 	InputIssueCodeUnsupportedMediaType InputIssueCode = "unsupported_media_type"
 )
 
@@ -3522,15 +3526,23 @@ func (e InputIssueCode) Valid() bool {
 		return true
 	case InputIssueCodeContentCorrupt:
 		return true
+	case InputIssueCodeFetchFailed:
+		return true
+	case InputIssueCodeFileTooLarge:
+		return true
 	case InputIssueCodeInconsistent:
 		return true
 	case InputIssueCodeInvalid:
+		return true
+	case InputIssueCodeInvalidUrl:
 		return true
 	case InputIssueCodeMediaTypeMismatch:
 		return true
 	case InputIssueCodeRequired:
 		return true
 	case InputIssueCodeSlugTaken:
+		return true
+	case InputIssueCodeSsrfBlocked:
 		return true
 	case InputIssueCodeUnsupportedMediaType:
 		return true
@@ -9698,6 +9710,17 @@ type ImportApiDefinitionRevision struct {
 	Document string `json:"document"`
 }
 
+// ImportAssetFromUrl External HTTP(S) image source to fetch server-side and persist as a new Asset in the path Project. Omitted name is derived from the URL path and detected image type; omitted defaultAltText is empty.
+type ImportAssetFromUrl struct {
+	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
+	DefaultAltText *AltText `json:"defaultAltText,omitempty"`
+
+	// FolderId Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404.
+	FolderId nullable.Nullable[Id] `json:"folderId,omitempty"`
+	Name     *Name                 `json:"name,omitempty"`
+	Url      string                `json:"url"`
+}
+
 // InputIssue defines model for InputIssue.
 type InputIssue struct {
 	Code    InputIssueCode `json:"code"`
@@ -14030,6 +14053,12 @@ type CreateAssetParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ImportAssetFromUrlParams defines parameters for ImportAssetFromUrl.
+type ImportAssetFromUrlParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // MoveAssetsParams defines parameters for MoveAssets.
 type MoveAssetsParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
@@ -14768,6 +14797,9 @@ type CreateAssetFolderJSONRequestBody = CreateAssetFolder
 
 // CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
 type CreateAssetJSONRequestBody = CreateAsset
+
+// ImportAssetFromUrlJSONRequestBody defines body for ImportAssetFromUrl for application/json ContentType.
+type ImportAssetFromUrlJSONRequestBody = ImportAssetFromUrl
 
 // MoveAssetsJSONRequestBody defines body for MoveAssets for application/json ContentType.
 type MoveAssetsJSONRequestBody = MoveAssets
@@ -22332,6 +22364,9 @@ type ServerInterface interface {
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateAssetParams)
+	// ImportAssetFromUrl Download an external image URL into the Project Asset library
+	// (POST /projects/{projectId}/assets/import-url)
+	ImportAssetFromUrl(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ImportAssetFromUrlParams)
 	// MoveAssets Move a batch of Assets to one folder or to "未分组"
 	// (POST /projects/{projectId}/assets/move)
 	MoveAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params MoveAssetsParams)
@@ -28533,6 +28568,60 @@ func (siw *ServerInterfaceWrapper) CreateAsset(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ImportAssetFromUrl operation middleware
+func (siw *ServerInterfaceWrapper) ImportAssetFromUrl(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ImportAssetFromUrlParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportAssetFromUrl(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MoveAssets operation middleware
 func (siw *ServerInterfaceWrapper) MoveAssets(w http.ResponseWriter, r *http.Request) {
 
@@ -33954,6 +34043,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-folders", wrapper.CreateAssetFolder)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.ListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/import-url", wrapper.ImportAssetFromUrl)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
@@ -51713,6 +51803,160 @@ func (response CreateAsset503ApplicationProblemPlusJSONResponse) VisitCreateAsse
 	return err
 }
 
+type ImportAssetFromUrlRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ImportAssetFromUrlParams
+	Body      *ImportAssetFromUrlJSONRequestBody
+}
+
+type ImportAssetFromUrlResponseObject interface {
+	VisitImportAssetFromUrlResponse(w http.ResponseWriter) error
+}
+
+type ImportAssetFromUrl201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ImportAssetFromUrl201JSONResponse struct {
+	Body    Asset
+	Headers ImportAssetFromUrl201ResponseHeaders
+}
+
+func (response ImportAssetFromUrl201JSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl400ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl401ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl403ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl404ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl409ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl422ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetFromUrl503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssetFromUrl503ApplicationProblemPlusJSONResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MoveAssetsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    MoveAssetsParams
@@ -65900,6 +66144,9 @@ type StrictServerInterface interface {
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// ImportAssetFromUrl Download an external image URL into the Project Asset library
+	// (POST /projects/{projectId}/assets/import-url)
+	ImportAssetFromUrl(ctx context.Context, request ImportAssetFromUrlRequestObject) (ImportAssetFromUrlResponseObject, error)
 	// MoveAssets Move a batch of Assets to one folder or to "未分组"
 	// (POST /projects/{projectId}/assets/move)
 	MoveAssets(ctx context.Context, request MoveAssetsRequestObject) (MoveAssetsResponseObject, error)
@@ -70055,6 +70302,40 @@ func (sh *strictHandler) CreateAsset(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateAssetResponseObject); ok {
 		if err := validResponse.VisitCreateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportAssetFromUrl operation middleware
+func (sh *strictHandler) ImportAssetFromUrl(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ImportAssetFromUrlParams) {
+	var request ImportAssetFromUrlRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body ImportAssetFromUrlJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportAssetFromUrl(ctx, request.(ImportAssetFromUrlRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportAssetFromUrl")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportAssetFromUrlResponseObject); ok {
+		if err := validResponse.VisitImportAssetFromUrlResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

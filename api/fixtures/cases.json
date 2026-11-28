@@ -2727,6 +2727,88 @@
       "expect": "invalid"
     },
     {
+      "id": "importAssetFromUrl-request",
+      "operationId": "importAssetFromUrl",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000402"
+        },
+        "body": {
+          "url": "https://cdn.example.com/images/diagram.png",
+          "name": "diagram.png",
+          "defaultAltText": "External architecture diagram"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importAssetFromUrl-response",
+      "operationId": "importAssetFromUrl",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-metadata-4\""
+        },
+        "body": {
+          "assetId": "asset-4",
+          "projectId": "project-1",
+          "name": "diagram.png",
+          "defaultAltText": "External architecture diagram",
+          "currentVersion": 1,
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": null,
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "importAssetFromUrl-missing-url",
+      "operationId": "importAssetFromUrl",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000402"
+        },
+        "body": {
+          "name": "diagram.png"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "importAssetFromUrl-unknown-field",
+      "operationId": "importAssetFromUrl",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000402"
+        },
+        "body": {
+          "url": "https://cdn.example.com/images/diagram.png",
+          "extraField": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
       "id": "replaceAsset-metadata-not-allowed",
       "operationId": "replaceAsset",
       "direction": "request",

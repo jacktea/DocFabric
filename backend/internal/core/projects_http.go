@@ -277,6 +277,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			segment[2] == "asset-cleanup" && (r.Method == "GET" || r.Method == "POST")
 		startAssetCleanup := assetCleanup && len(segment) == 3 && r.Method == "POST"
 		projectAssets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "assets" && (r.Method == "GET" || r.Method == "POST")
+		projectAssetImportUrl := len(segment) == 4 && segment[0] == "projects" && segment[2] == "assets" && segment[3] == "import-url" && r.Method == "POST"
 		projectAssetQuery := len(segment) == 4 && segment[0] == "projects" && segment[2] == "assets" && segment[3] == "query" && r.Method == "GET"
 		// P2-T039 flat Asset folders and the batch move. Folder writes and the
 		// move carry a JSON object; the folder list takes no query parameters.
@@ -309,7 +310,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		if !(aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
-			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
+			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
@@ -962,6 +963,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitCreateAssetResponse(w)
 			}
+		case projectAssetImportUrl:
+			result, e := a.ImportAssetFromUrl(ctx, coreapi.ImportAssetFromUrlRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitImportAssetFromUrlResponse(w)
+			}
 		case assetSingle && r.Method == "GET":
 			result, e := a.GetAsset(ctx, coreapi.GetAssetRequestObject{AssetId: segment[1]})
 			err = e
@@ -1506,6 +1513,9 @@ func (p *projectResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) 
 func (p *projectResponse) VisitListAssetsResponse(w http.ResponseWriter) error  { return p.write(w) }
 func (p *projectResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitCreateAssetResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitImportAssetFromUrlResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitGetAssetResponse(w http.ResponseWriter) error    { return p.write(w) }
 func (p *projectResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitListAssetVersionsResponse(w http.ResponseWriter) error {

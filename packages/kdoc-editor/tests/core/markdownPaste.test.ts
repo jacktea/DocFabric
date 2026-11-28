@@ -69,3 +69,23 @@ test("uppercase protocol links are normalized and invalid anchors stay literal",
   );
   assert.equal(inlineMarkdown("[目录](#使用方法)"), "[目录](#使用方法)");
 });
+
+test("markdown images with http(s) and data URIs are recognized and converted to img tags", () => {
+  assert.equal(
+    looksLikeMarkdown("![架构图](https://cdn.example.com/arch.png)"),
+    true,
+  );
+  const html = markdownToHtml(
+    "前面说明\n\n![架构图](HTTPS://cdn.example.com/arch.png?w=600)\n\n[普通链接](https://example.com)",
+  );
+  assert.ok(html);
+  assert.match(
+    html,
+    /<img src="https:\/\/cdn\.example\.com\/arch\.png\?w=600" alt="架构图">/,
+  );
+  assert.match(html, /<a href="https:\/\/example\.com">普通链接<\/a>/);
+  assert.equal(
+    inlineMarkdown("![恶意](javascript:alert(1))"),
+    "![恶意](javascript:alert(1))",
+  );
+});

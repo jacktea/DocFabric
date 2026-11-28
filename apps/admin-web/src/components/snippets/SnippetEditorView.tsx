@@ -61,7 +61,10 @@ import {
   HttpAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
-import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
+import {
+  importEditorExternalImage,
+  uploadEditorImage,
+} from "../../services/adminAssetUpload.ts";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
   createImageDisplayRef,
@@ -1918,6 +1921,9 @@ const SnippetEditorSurface = forwardRef<
         previewHost={previewHost}
         insertKinds={SNIPPET_INSERT_KINDS}
         uploadImage={(file) => uploadEditorImage(assetService, projectId, file)}
+        importExternalImage={(input) =>
+          importEditorExternalImage(assetService, projectId, input)
+        }
         onRequestAsset={onRequestAsset}
         onRequestSnippetRef={onRequestSnippetRef}
         onCopyBlockLink={onCopyBlockLink}

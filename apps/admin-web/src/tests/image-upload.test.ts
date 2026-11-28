@@ -12,6 +12,11 @@ import {
   validateUploadFile,
 } from "@docfabric/kdoc-editor/core";
 import { toKdocInput } from "@docfabric/kdoc-editor/core";
+import { FixtureAssetService } from "../services/assetService.ts";
+import {
+  importEditorExternalImage,
+  uploadFailureMessage,
+} from "../services/adminAssetUpload.ts";
 
 const pngFile = (name = "shot.png", size = 1024, type = "image/png") =>
   new File([new Uint8Array(size)], name, { type });
@@ -115,4 +120,45 @@ test("toKdocInput 剥离单元格 display-only 属性但不触碰 image 节点",
     content: { attrs: Record<string, unknown> }[];
   };
   assert.deepEqual(cell.content[0].attrs, { id: "c-1" });
+});
+
+test("FixtureAssetService.importAssetFromUrl 与 importEditorExternalImage 正常落库并映射失败码", async () => {
+  const assets = new FixtureAssetService();
+  const imported = await importEditorExternalImage(assets, "project-airplm", {
+    url: "https://cdn.example.com/diagrams/flow.png?v=2",
+    altText: "流程示意图",
+  });
+  assert.ok(imported.assetId);
+  assert.equal(imported.assetVersion, 1);
+
+  const stored = await assets.getAsset(imported.assetId);
+  assert.equal(stored.value.name, "flow.png");
+  assert.equal(stored.value.defaultAltText, "流程示意图");
+
+  await assert.rejects(
+    () =>
+      importEditorExternalImage(assets, "project-airplm", {
+        url: "javascript:alert(1)",
+      }),
+    /图片链接地址无效/,
+  );
+
+  assert.match(
+    uploadFailureMessage({
+      body: { errors: [{ pointer: "/url", code: "ssrf_blocked" }] },
+    }),
+    /安全策略限制/,
+  );
+  assert.match(
+    uploadFailureMessage({
+      body: { errors: [{ pointer: "/url", code: "fetch_failed" }] },
+    }),
+    /下载失败/,
+  );
+  assert.match(
+    uploadFailureMessage({
+      body: { errors: [{ pointer: "/url", code: "file_too_large" }] },
+    }),
+    /8 MiB/,
+  );
 });

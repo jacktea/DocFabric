@@ -29,6 +29,8 @@ export function looksLikeMarkdown(text: string): boolean {
   if (!text.trim()) return false;
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   if (text.includes("```")) return true;
+  if (/!\[[^\]]*\]\((?:https?:\/\/|data:image\/)[^)\s]+\)/i.test(text))
+    return true;
   if (lines.some((line) => HEADING.test(line))) return true;
   if (lines.some((line) => /^\s*>\s?/.test(line))) return true;
   if (lines.some((line) => LIST_ITEM.test(line))) return true;
@@ -82,7 +84,27 @@ export function inlineMarkdown(text: string): string {
         segment.length >= 2
       )
         return `<code>${escapeHtml(segment.slice(1, -1))}</code>`;
+      const imageTags: string[] = [];
       let out = escapeHtml(segment);
+      out = out.replace(
+        /!\[([^\]]*)\]\(([^)\s]+)\)/g,
+        (match, alt: string, url: string) => {
+          const safe = /^data:image\//i.test(url)
+            ? url
+            : normalizeSafeHref(url);
+          if (
+            !safe ||
+            (!safe.startsWith("http://") &&
+              !safe.startsWith("https://") &&
+              !safe.startsWith("data:image/"))
+          ) {
+            return match;
+          }
+          const idx = imageTags.length;
+          imageTags.push(`<img src="${escapeHtml(safe)}" alt="${alt}">`);
+          return `\uE002KDOC_MD_IMG:${idx}\uE003`;
+        },
+      );
       out = out.replace(
         /\[([^\]]+)\]\(([^)\s]+)\)/g,
         (match, label: string, href: string) => {
@@ -95,6 +117,12 @@ export function inlineMarkdown(text: string): string {
       out = out.replace(/~~([^~]+)~~/g, "<s>$1</s>");
       out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
       out = out.replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>");
+      if (imageTags.length > 0) {
+        out = out.replace(
+          /\uE002KDOC_MD_IMG:(\d+)\uE003/g,
+          (_m, idx: string) => imageTags[Number(idx)] ?? "",
+        );
+      }
       return out;
     })
     .join("");

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.86.0
+  version: 0.87.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2905,6 +2905,44 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CreateAsset" }
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "201":
+          description: Asset created with currentVersion 1; ETag is the If-Match basis for updateAsset
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
+  /projects/{projectId}/assets/import-url:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Assets]
+      operationId: importAssetFromUrl
+      summary: Download an external image URL into the Project Asset library
+      description: >-
+        Requires the effective Project-scope edit action (administrator,
+        editor or reviewer; a viewer is denied) and an unarchived Project.
+        Downloads an external http(s) image URL with SSRF protection (blocking
+        loopback, private, link-local and metadata destinations on every
+        redirect hop), validates magic bytes and image decodability (PNG, JPEG,
+        WebP, SVG; GIF converted to PNG), stores bytes in S3-compatible storage
+        and creates Asset version 1 atomically with Idempotency-Key replay.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportAssetFromUrl" }
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       responses:
@@ -12644,6 +12682,28 @@ components:
             Optional primary folder for the new Asset. Omitted or null means
             "未分组". An absent or cross-Project folder is a masked 404.
         validation: { $ref: "#/components/schemas/AssetUploadValidation" }
+    ImportAssetFromUrl:
+      type: object
+      additionalProperties: false
+      required: [url]
+      description: >-
+        External HTTP(S) image source to fetch server-side and persist as a
+        new Asset in the path Project. Omitted name is derived from the URL
+        path and detected image type; omitted defaultAltText is empty.
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        name: { $ref: "#/components/schemas/Name" }
+        defaultAltText: { $ref: "#/components/schemas/AltText" }
+        folderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Optional primary folder for the new Asset. Omitted or null means
+            "未分组". An absent or cross-Project folder is a masked 404.
     AssetFolderName:
       type: string
       minLength: 1
@@ -13157,6 +13217,10 @@ components:
                     "unsupported_media_type",
                     "media_type_mismatch",
                     "content_corrupt",
+                    "invalid_url",
+                    "ssrf_blocked",
+                    "fetch_failed",
+                    "file_too_large",
                   ],
               },
           },

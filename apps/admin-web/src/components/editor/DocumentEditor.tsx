@@ -15,7 +15,10 @@ import {
   useLayoutPreferencesOptional,
   type EditorWidthMode,
 } from "../layout/layoutPreferences.tsx";
-import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
+import {
+  importEditorExternalImage,
+  uploadEditorImage,
+} from "../../services/adminAssetUpload.ts";
 import {
   Alert,
   AlertDescription,
@@ -996,9 +999,18 @@ function EditorWorkspace({
   // P2-T018 read-only draft preview: the latest WorkingCopy rendered with
   // editable=false. Editor-only actions are hidden, the read-only context
   // toolbar stays, and Esc/the exit button drops mode=preview from the hash
-  // (the workspace key remounts the working editor). The preview is the
-  // current draft content — never a publication snapshot (Phase 3 scope).
-  const previewMode = parsePreviewMode(window.location.hash);
+  // or clears the interactive preview toggle without discarding unsaved edits.
+  const [hashPreviewMode, setHashPreviewMode] = useState(() =>
+    parsePreviewMode(window.location.hash),
+  );
+  const [localPreviewMode, setLocalPreviewMode] = useState(false);
+  useEffect(() => {
+    const onHashChange = () =>
+      setHashPreviewMode(parsePreviewMode(window.location.hash));
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+  const previewMode = localPreviewMode || hashPreviewMode;
   // P2-T021 block link target: independent of mode — a block link opened on
   // the working editor scrolls and highlights, and on a preview it does the
   // same read-only. The highlight is a temporary DOM class, never persisted.
@@ -1037,9 +1049,21 @@ function EditorWorkspace({
   );
   const highlightInlineTarget =
     parsedHashInline ?? localHighlight?.inline ?? null;
-  const exitPreview = useCallback(() => {
-    window.location.hash = exitPreviewHash(window.location.hash);
+  const enterPreview = useCallback(() => {
+    setLocalPreviewMode(true);
   }, []);
+  const exitPreview = useCallback(() => {
+    setLocalPreviewMode(false);
+    setHashPreviewMode(false);
+    if (parsePreviewMode(window.location.hash)) {
+      allowLeaveRef.current = true;
+      window.location.hash = exitPreviewHash(window.location.hash);
+    }
+  }, []);
+  const togglePreview = useCallback(() => {
+    if (previewMode) exitPreview();
+    else enterPreview();
+  }, [previewMode, exitPreview, enterPreview]);
   const [viewMode, setViewMode] = useState<"editor" | "review">(
     initialReviewMode || hashParams.get("mode") === "review"
       ? "review"
@@ -2642,6 +2666,25 @@ function EditorWorkspace({
           previewMode={previewMode}
           hasOpenOverlay={hasOpenZenOverlay}
         />
+        <Button
+          type="button"
+          variant={previewMode ? "secondary" : "ghost"}
+          size="xs"
+          aria-pressed={previewMode}
+          data-testid="editor-preview-toggle"
+          title={
+            previewMode ? "退出预览并回到编辑 (Esc)" : "切换到只读预览模式"
+          }
+          onClick={togglePreview}
+          className={
+            previewMode
+              ? "gap-1.5 border border-primary/30 bg-accent text-accent-foreground font-medium shadow-xs"
+              : "gap-1 text-muted-foreground hover:text-foreground"
+          }
+        >
+          <ConsoleIcon name={previewMode ? "edit" : "visibility"} size={14} />
+          <span>{previewMode ? "退出预览" : "预览"}</span>
+        </Button>
         <span className="flex-1" />
         {focus ? (
           <>
@@ -2766,7 +2809,10 @@ function EditorWorkspace({
                   复制文档
                 </DropdownMenuItem>
                 {onOpenMoveModal && s.writable && (
-                  <DropdownMenuItem onSelect={onOpenMoveModal}>
+                  <DropdownMenuItem
+                    disabled={previewMode}
+                    onSelect={onOpenMoveModal}
+                  >
                     <ConsoleIcon name="drive_file_move" size={14} />
                     移动位置
                   </DropdownMenuItem>
@@ -3485,7 +3531,7 @@ function EditorWorkspace({
               <Input
                 ref={titleRef}
                 aria-label="文档标题"
-                className="editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none"
+                className={`editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight text-foreground shadow-none outline-none${previewMode ? " disabled:opacity-100 disabled:cursor-default" : ""}`}
                 value={
                   liveTranslation?.status === "streaming" &&
                   liveTranslation.liveTitle !== undefined
@@ -3547,6 +3593,13 @@ function EditorWorkspace({
                   assetService,
                   s.snapshot.document.projectId,
                   file,
+                )
+              }
+              importExternalImage={(input) =>
+                importEditorExternalImage(
+                  assetService,
+                  s.snapshot.document.projectId,
+                  input,
                 )
               }
               onRequestAsset={requestAsset}
@@ -3883,7 +3936,7 @@ function EditorWorkspace({
                 </div>
               </div>
             </div>
-            {onOpenMoveModal && s.writable && (
+            {onOpenMoveModal && s.writable && !previewMode && (
               <Button
                 variant="outline"
                 size="xs"
@@ -3912,7 +3965,7 @@ function EditorWorkspace({
               </label>
               <Select
                 value={s.draft.audience}
-                disabled={!s.writable || s.busy}
+                disabled={!s.writable || s.busy || previewMode}
                 onValueChange={(value) => {
                   s.setAudience(value as SaveDraft["audience"]);
                   refresh();
@@ -3982,7 +4035,7 @@ function EditorWorkspace({
               </label>
               <Select
                 value={govOwner ?? "__none"}
-                disabled={!s.writable || govBusy}
+                disabled={!s.writable || govBusy || previewMode}
                 onValueChange={(value) => {
                   setGovOwner(value === "__none" ? null : value);
                   setGovSaved("");
@@ -4066,7 +4119,7 @@ function EditorWorkspace({
                   size="sm"
                   allowClear
                   useUtcToday
-                  disabled={!s.writable || govBusy}
+                  disabled={!s.writable || govBusy || previewMode}
                   value={govReviewDate}
                   placeholder="选择日期"
                   onChange={(value) => {
@@ -4088,7 +4141,7 @@ function EditorWorkspace({
                   size="sm"
                   allowClear
                   useUtcToday
-                  disabled={!s.writable || govBusy}
+                  disabled={!s.writable || govBusy || previewMode}
                   value={govExpirationDate}
                   placeholder="选择日期"
                   onChange={(value) => {
@@ -4117,7 +4170,7 @@ function EditorWorkspace({
                   setGovSaved("");
                 }}
                 maxLength={maxContentSlugLength}
-                disabled={!s.writable || govBusy}
+                disabled={!s.writable || govBusy || previewMode}
                 placeholder="尚未设置"
                 className="h-8"
               />
@@ -4156,7 +4209,9 @@ function EditorWorkspace({
                 variant="default"
                 size="xs"
                 type="button"
-                disabled={!s.writable || !governanceDirty || govBusy}
+                disabled={
+                  !s.writable || !governanceDirty || govBusy || previewMode
+                }
                 onClick={() => void saveGovernance()}
               >
                 {govBusy ? "保存中…" : "保存治理设置"}
@@ -4165,7 +4220,9 @@ function EditorWorkspace({
                 variant="outline"
                 size="xs"
                 type="button"
-                disabled={!governanceDirty || govBusy}
+                disabled={
+                  !s.writable || !governanceDirty || govBusy || previewMode
+                }
                 onClick={() => {
                   setGovOwner(governance.ownerUserId);
                   setGovReviewDate(governance.reviewDate ?? "");
@@ -4556,36 +4613,38 @@ function EditorWorkspace({
                                 访问外链
                               </a>
                             )}
-                            {s.writable && ref?.kind === "image" && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="xs"
-                                  type="button"
-                                  disabled={s.busy}
-                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                  onClick={() => {
-                                    setSelectedRef(ref.rawNode);
-                                    setAssetPickerMode("replace");
-                                  }}
-                                >
-                                  更换素材
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="xs"
-                                  type="button"
-                                  disabled={s.busy}
-                                  className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
-                                  onClick={() => {
-                                    setSelectedRef(ref.rawNode);
-                                    setModal("edit_reference");
-                                  }}
-                                >
-                                  编辑 AltText
-                                </Button>
-                              </>
-                            )}
+                            {s.writable &&
+                              !previewMode &&
+                              ref?.kind === "image" && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    type="button"
+                                    disabled={s.busy}
+                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    onClick={() => {
+                                      setSelectedRef(ref.rawNode);
+                                      setAssetPickerMode("replace");
+                                    }}
+                                  >
+                                    更换素材
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    type="button"
+                                    disabled={s.busy}
+                                    className="h-auto px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:underline disabled:opacity-40"
+                                    onClick={() => {
+                                      setSelectedRef(ref.rawNode);
+                                      setModal("edit_reference");
+                                    }}
+                                  >
+                                    编辑 AltText
+                                  </Button>
+                                </>
+                              )}
                             {s.writable &&
                               !previewMode &&
                               ref?.kind === "snippetRef" && (

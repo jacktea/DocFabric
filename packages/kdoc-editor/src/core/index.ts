@@ -31,6 +31,7 @@ export * from "./tableTextCommands.ts";
 export * from "./taskItem.ts";
 export * from "./imageResize.ts";
 export * from "./imageUpload.ts";
+export * from "./imageImport.ts";
 export * from "./imageDisplay.ts";
 export * from "./attachmentDisplay.ts";
 export * from "./kdocPreview.ts";

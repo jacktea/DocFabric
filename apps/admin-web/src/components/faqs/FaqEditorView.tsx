@@ -10,7 +10,10 @@ import {
   useLayoutPreferencesOptional,
   type EditorWidthMode,
 } from "../layout/layoutPreferences.tsx";
-import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
+import {
+  importEditorExternalImage,
+  uploadEditorImage,
+} from "../../services/adminAssetUpload.ts";
 import {
   hasRetiredAssetIssue,
   retiredAssetMessage,
@@ -1653,6 +1656,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   previewHost={previewHost}
                   uploadImage={(file) =>
                     uploadEditorImage(assetService, projectId, file)
+                  }
+                  importExternalImage={(input) =>
+                    importEditorExternalImage(assetService, projectId, input)
                   }
                   onRequestAsset={(request) => setAssetPickerRequest(request)}
                   onRequestSnippetRef={() => {

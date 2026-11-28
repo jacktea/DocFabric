@@ -447,6 +447,7 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
+        operation === "importAssetFromUrl" ||
         operation === "moveAssets" ||
         operation === "replaceFaqCategoryAssignments" ||
         operation === "approveSnippetRevision" ||
@@ -460,6 +461,7 @@ export function checkResponseSemantics(operation, status, input) {
     fail(
       [
         "createAsset",
+        "importAssetFromUrl",
         "replaceAsset",
         "getAssetVersionContent",
         "getAssetVersionPreview",
@@ -1124,6 +1126,19 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         body.name !== request.body?.name ||
         body.defaultAltText !== (request.body?.defaultAltText ?? "")
       )
+        errors.push("Asset library metadata differs from request");
+    }
+    if (operationId === "importAssetFromUrl") {
+      if (body.projectId !== request.path?.projectId)
+        errors.push("Asset parent differs from creation path");
+      if (body.currentVersion !== 1)
+        errors.push("new Asset must start at version 1");
+      if (
+        Object.hasOwn(request.body ?? {}, "name") &&
+        body.name !== request.body.name
+      )
+        errors.push("Asset library metadata differs from request");
+      if (body.defaultAltText !== (request.body?.defaultAltText ?? ""))
         errors.push("Asset library metadata differs from request");
     }
     if (operationId === "updateAsset") {

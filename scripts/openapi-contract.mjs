@@ -245,6 +245,7 @@ export const routes = {
   listAssets: ["/projects/{projectId}/assets", "get"],
   queryAssets: ["/projects/{projectId}/assets/query", "get"],
   createAsset: ["/projects/{projectId}/assets", "post"],
+  importAssetFromUrl: ["/projects/{projectId}/assets/import-url", "post"],
   listAssetFolders: ["/projects/{projectId}/asset-folders", "get"],
   createAssetFolder: ["/projects/{projectId}/asset-folders", "post"],
   getAssetFolder: ["/asset-folders/{folderId}", "get"],
@@ -633,6 +634,7 @@ export async function loadOpenAPI(
         op.operationId === "createDocumentVariant" ||
         op.operationId === "createRevision" ||
         op.operationId === "createAsset" ||
+        op.operationId === "importAssetFromUrl" ||
         op.operationId === "replaceAsset" ||
         op.operationId === "streamProjectAiAuthoring" ||
         op.operationId === "translateDocumentVariant" ||

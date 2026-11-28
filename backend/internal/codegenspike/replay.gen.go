@@ -1866,6 +1866,39 @@ func (s *Server) CreateAsset(ctx context.Context, request coreapi.CreateAssetReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ImportAssetFromUrl(ctx context.Context, request coreapi.ImportAssetFromUrlRequestObject) (coreapi.ImportAssetFromUrlResponseObject, error) {
+	e, err := prepare(ctx, "importAssetFromUrl", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.ImportAssetFromUrl201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ImportAssetFromUrl400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ImportAssetFromUrl401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ImportAssetFromUrl403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ImportAssetFromUrl404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ImportAssetFromUrl409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ImportAssetFromUrl422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.ImportAssetFromUrl503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetAsset(ctx context.Context, request coreapi.GetAssetRequestObject) (coreapi.GetAssetResponseObject, error) {
 	e, err := prepare(ctx, "getAsset", request)
 	if err != nil {

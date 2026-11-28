@@ -362,6 +362,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "ProseMirror live AI stream widget decoration (contenteditable=false).",
   ],
   [
+    "packages/kdoc-editor/src/core/imageImport.ts",
+    "ProseMirror background external image import widget decoration (contenteditable=false).",
+  ],
+  [
     "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
     "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
   ],

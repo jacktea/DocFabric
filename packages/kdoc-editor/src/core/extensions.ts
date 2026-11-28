@@ -25,6 +25,7 @@ import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
 import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
+import { imageImportPlugin, type PastedExternalImage } from "./imageImport.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
 import { pasteHtmlIntoView, normalizeSafeHref } from "./clipboardPaste.ts";
 import {
@@ -409,6 +410,7 @@ const parseRulesForMark = (name: string): (TagParseRule | StyleParseRule)[] => {
 export interface EditorHostHooks {
   documentLinkProject?: string;
   onImageFiles?: (files: File[]) => void;
+  onExternalImages?: (items: PastedExternalImage[]) => void;
   /** 编辑或操作文档末尾非空块时自动在末尾生成下一个空段落块。 */
   ensureTrailingBlock?: boolean;
 }
@@ -470,6 +472,8 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
+  // 后台下载外部粘贴图片的占位装饰插件（只驻留视图层，不写 KDoc）。
+  imageImportPlugin(),
   // P9-T005: keep selection/block highlighted while AI panel holds focus.
   aiAnchorHighlightPlugin(),
   // 2026-11-25: slash / insert AI live typewriter stream inside editor.
@@ -508,6 +512,10 @@ export const editorStatePlugins = (
           "input, textarea, [contenteditable='true']",
         );
         if (editableTarget && editableTarget !== view.dom) return false;
+        if (!view.editable) {
+          event.preventDefault();
+          return true;
+        }
         // P2-T025: 剪贴板里的图片文件先于文本规则——直传为 Asset 再插引用。
         const files = event.clipboardData?.files;
         if (files && files.length > 0 && imageFilesOf(files).length > 0) {
@@ -530,15 +538,31 @@ export const editorStatePlugins = (
           // schema 解析：只有 KDoc 注册的节点/mark 能进入文档，脚本、
           // iframe、事件属性与不安全链接在 sanitize 阶段移除。
           const html = event.clipboardData?.getData("text/html") ?? "";
-          if (html && pasteHtmlIntoView(view, html)) return true;
+          if (
+            html &&
+            pasteHtmlIntoView(view, html, {
+              onExternalImages: hooks.onExternalImages,
+            })
+          )
+            return true;
           // Markdown 源文本只在存在块级标记时转换，避免误伤普通文本。
           const markdown = text ? markdownToHtml(text) : null;
-          if (markdown && pasteHtmlIntoView(view, markdown)) return true;
+          if (
+            markdown &&
+            pasteHtmlIntoView(view, markdown, {
+              onExternalImages: hooks.onExternalImages,
+            })
+          )
+            return true;
         }
         if (text) view.dispatch(view.state.tr.insertText(text));
         return true;
       },
       handleDrop: (view, event, sliceFromPm, move) => {
+        if (!view.editable) {
+          event.preventDefault();
+          return true;
+        }
         // P2-T027: 内部块拖拽（view.dragging 仅由 dragReorder 的手柄拖拽
         // 挂载）由这里自行执行移动——PM 原生 move 分支是 deleteSelection()
         // （面向"拖选区"语义），对自挂的块 slice 会删错范围。同一事务
