@@ -444,3 +444,22 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
    - **Snippet 编辑器**：接入选择器（自动排除当前自身 `snippetId` 防自循环），支持双模式插入并补齐真实 `previewHost` 以展开预览/解绑嵌套 `snippetRef`。
 
 技术承接见 [功能与交互规格](snippet-dual-mode-insertion-spec.md) 与 [实施计划](../plans/snippet-dual-mode-insertion-plan.md)，批次 `P2-E22`（`P2-T096`～`P2-T098`，`P2-T096` 为 `Ready` 待用户调度开工）。
+
+### Addendum 2026-11-28 — 文档差异对比重构：统一多视图富文本 Diff、全组件支持与全屏专注模式（P2-E23 / APPROVED）
+
+用户在复盘现有“block 散列卡片 / `<pre>` 纯文本”对比体验后，确认原有实现认知负担过高、缺乏文档全局结构感、且表格等富组件无法对比，正式拍板采用**统一多视图富文本 Diff 方案**（零后端 API / 零 OpenAPI / 零 KDoc V1 Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更）：
+
+1. **一套统一引擎 + 三视图切换（按场景默认，随时可切）**：
+   - **融合对比（Unified Rich Diff）**：单文档流式排版，左侧变色标识条 + 中英文混合字词级红删绿增 + 格式/链接变更语义胶囊；默认用于文档修订审校、AI 整篇改写、FAQ 与 Snippet 对比；
+   - **并排对比（Split Rich Diff）**：采用对齐行网格左右水平对齐（共用主滚动条、单侧缺失淡灰斜线占位，`< 768px` 自动降级单栏）；默认用于并发草稿冲突与多语言变体翻译对比；
+   - **源码对比（规范化 Markdown Git Diff）**：全 19 类 KDoc 块确定性序列化为规范 Markdown，展示双列行号、行内词级高亮与 `@@` 上下文折叠；文档修订审校页继续保留第 4 态「只读全文」。
+2. **全局结构感与默认折叠规则**：
+   - 两阶段块匹配（稳定 `blockId` 精确匹配 + 局部窗口中英文 bigram Dice 相似度二次配对）与 LCS 保序合并，**被删除的块原地留在原章节位置**，不再集中甩到文末；
+   - 默认折叠长段未变更内容（`contextRadius = 1`），但**强制保留所有变更块所属 H1～H3 祖先章节标题不被折叠**，并提供章节级 Diff 大纲、点击展开折叠段及 `↑/↓`（`k/j`）吸顶变更步进器。
+3. **全 19 类 KDoc 块与表格二维结构化对比（永不吐原始 JSON）**：
+   - `table` 支持行级相似度 LCS 对齐、增删列识别与单元格内字词级 Diff，发生合并单元格（`colspan/rowspan`）结构重构时自动降级展示旧表 vs 新表真实 HTML 表格对照；
+   - `codeBlock` 支持 Git 行号与词级 Diff；列表/步骤/待办下钻到项级；`details` 有变更默认自动展开；`tabs` 标示改动页签并支持展开全部；`image`/`attachment` 接入 `previewHost` 对比换图或属性调整；纯格式/链接变更输出可读语义胶囊。
+4. **全屏 / 专注对比与全站 6 大入口统一接入**：
+   - 覆盖文档修订审校（接入 `LayoutPreferenceProvider.zenMode` 全屏专注，隐藏壳层并将右侧审校栏收敛为「审校处置」抽屉按钮）、并发草稿冲突、AI 整篇改写、多语言变体翻译、FAQ 草稿/历史（3 处）与 Snippet 草稿/历史（2 处）；弹窗场景内置全屏展开并支持 `Esc` 分层退出；严守审校只读不直接发布、并发冲突同基准保护、`FAQ_ANSWER_RESTRICTION` 与 `snippetRef` 精确修订等全部既有冻结语义。
+
+技术承接见 [功能与交互规格](document-diff-redesign-spec.md) 与 [实施计划](../plans/document-diff-redesign-plan.md)，批次 `P2-E23`（`P2-T099`～`P2-T102`，`P2-T099` 为 `Ready` 待新会话调度开工）。
