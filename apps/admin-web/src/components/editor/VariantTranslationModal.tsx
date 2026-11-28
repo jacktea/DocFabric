@@ -43,6 +43,8 @@ import {
   FixtureAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
+import { FixtureSnippetService } from "../../services/snippetService.ts";
+import { createPreviewHost } from "../../editor/previewHost.ts";
 import type {
   ReferenceDocument,
   SaveDraft,
@@ -128,9 +130,24 @@ export const VariantTranslationModal: React.FC<
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
+  const fallbackSnippetService = useMemo(() => new FixtureSnippetService(), []);
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
-    () => previewHost ?? { current: null },
-    [previewHost],
+    () =>
+      previewHost ?? {
+        current: createPreviewHost({
+          locale: currentLocale,
+          projectId: document.projectId,
+          assetService: effectiveAssetService,
+          snippetService: fallbackSnippetService,
+        }),
+      },
+    [
+      currentLocale,
+      document.projectId,
+      effectiveAssetService,
+      fallbackSnippetService,
+      previewHost,
+    ],
   );
 
   const lastRequest = useRef<{ body: string; key: string } | null>(null);
@@ -607,6 +624,8 @@ export const VariantTranslationModal: React.FC<
                       label: "AI 翻译结果（待应用）",
                       blocks: translatedBlocks,
                     }}
+                    defaultViewMode="split"
+                    previewHost={fallbackPreviewHost}
                     emptyCopy="翻译结果与当前目标草稿正文完全一致。"
                   />
                 ) : (
@@ -620,7 +639,12 @@ export const VariantTranslationModal: React.FC<
                 )}
               </TabsContent>
               <TabsContent value="read" className="mt-2">
-                <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface p-4">
+                <div
+                  className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface p-4"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="只读预览滚动区"
+                >
                   {translatedTiptap?.ok ? (
                     <KdocEditor
                       value={translatedTiptap.value}

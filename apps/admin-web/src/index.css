@@ -339,7 +339,10 @@ body {
    `--kdoc-text` 会保留浅色主题的深墨色（#263044）而落在深色底上，
    axe 实测对比度仅 1.28:1。这里把同一组 token 一并桥接到共享预览面。 */
 [data-console-appearance="dark"] .document-editor .editor-page .kdoc-body,
-[data-console-appearance="dark"] .snippet-body-preview .kdoc-body {
+[data-console-appearance="dark"] .snippet-body-preview .kdoc-body,
+[data-console-appearance="dark"] .kdoc-diff-body.kdoc-body,
+[data-console-appearance="dark"] .editor-workspace .kdoc-body,
+[data-console-appearance="dark"] [data-slot="dialog-content"] .kdoc-body {
   --preview-text: var(--foreground);
   --preview-muted: var(--muted-foreground);
   --preview-link: var(--console-accent-strong);

@@ -1337,6 +1337,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                               blocks: (parsedCurrent.value.content ??
                                 []) as JSONContent[],
                             }}
+                            defaultViewMode="unified"
+                            previewHost={previewHost}
                             emptyCopy="与上一修订内容相同。"
                           />
                         ) : (
@@ -1348,7 +1350,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                         )}
                       </div>
                     ) : (
-                      <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
+                      <div
+                        className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto"
+                        tabIndex={0}
+                        role="group"
+                        aria-label={`修订 #${rev.revision} 只读内容滚动区`}
+                      >
                         <SnippetBodyPreview
                           body={rev.body}
                           ariaLabel={`修订 #${rev.revision} 内容预览`}
@@ -1525,6 +1532,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                         blocks: (serverParsed.value.content ??
                           []) as JSONContent[],
                       }}
+                      defaultViewMode="unified"
+                      previewHost={previewHost}
                       emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
                     />
                   ) : (

@@ -325,3 +325,14 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T096](phase-2/P2-T096.md) | P2-T010（Done）, P2-T034（Done）, P2-T094（Done） |
 | [P2-T097](phase-2/P2-T097.md) | P2-T096 |
 | [P2-T098](phase-2/P2-T098.md) | P2-T097 |
+
+## 2026-11-28 P2-E23 文档差异对比重构（统一多视图富文本 Diff 与全屏专注模式）
+
+`P2-T099`～`P2-T102` 于 2026-11-28 立项登记（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更）；当前 `P2-T099`、`P2-T100`、`P2-T101` 已 Done / 自审通过，`P2-T102` 为 `Ready` 待新会话调度开工，交接提示词见 [P2-T102-next-session.md](handoffs/P2-T102-next-session.md)。[Spec](../design/document-diff-redesign-spec.md) · [实施计划](../plans/document-diff-redesign-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T099](phase-2/P2-T099.md) | P2-T010（Done）, P2-T034（Done）, P2-T094（Done）, P2-T098（Done） |
+| [P2-T100](phase-2/P2-T100.md) | P2-T099 |
+| [P2-T101](phase-2/P2-T101.md) | P2-T100 |
+| [P2-T102](phase-2/P2-T102.md) | P2-T101 |

@@ -337,6 +337,17 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   attachmentDisplay.current.assetService = assetService;
 
   const [locale, setLocale] = useState(initialLocale);
+  previewHost.current = useMemo(
+    () =>
+      createPreviewHost({
+        locale,
+        projectId,
+        assetService,
+        editorService,
+        snippetService,
+      }),
+    [assetService, editorService, locale, projectId, snippetService],
+  );
   const [faq, setFaq] = useState<CoreFaq | null>(null);
   const [faqEtag, setFaqEtag] = useState("");
   const [draft, setDraft] = useState<CoreFaqWorkingCopy | null>(null);
@@ -2200,6 +2211,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     blocks: (currentAnswer.value.content ??
                       []) as JSONContent[],
                   }}
+                  defaultViewMode="unified"
+                  previewHost={previewHost}
                   emptyCopy="当前草稿与已批准修订内容相同。"
                 />
               )}
@@ -2313,6 +2326,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                             blocks: (parsedRevision.value.content ??
                               []) as JSONContent[],
                           }}
+                          defaultViewMode="unified"
+                          previewHost={previewHost}
                           emptyCopy="与上一修订内容相同。"
                         />
                       ) : (
@@ -2324,7 +2339,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
+                    <div
+                      className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto"
+                      tabIndex={0}
+                      role="group"
+                      aria-label={`修订 #${rev.revision} 只读答案滚动区`}
+                    >
                       {parsedRevision.ok ? (
                         <KdocEditor
                           value={parsedRevision.value}
@@ -2739,6 +2759,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       blocks: (serverAnswer.value.content ??
                         []) as JSONContent[],
                     }}
+                    defaultViewMode="unified"
+                    previewHost={previewHost}
                     emptyCopy="答案正文相同（差异位于问题或属性字段）。"
                   />
                 ) : (

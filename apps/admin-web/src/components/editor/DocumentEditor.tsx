@@ -5209,6 +5209,7 @@ function EditorWorkspace({
         <DraftComparison
           session={s}
           status={comparison}
+          previewHost={previewHost}
           onClose={() => setModal(null)}
           onDiscard={discard}
           onSave={() => setReplaceServerConfirmOpen(true)}

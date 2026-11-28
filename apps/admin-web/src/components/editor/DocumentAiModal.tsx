@@ -50,6 +50,8 @@ import {
   FixtureAssetService,
   type AssetService,
 } from "../../services/assetService.ts";
+import { FixtureSnippetService } from "../../services/snippetService.ts";
+import { createPreviewHost } from "../../editor/previewHost.ts";
 import { ModalDialog, StatusBadge } from "../patterns/index.ts";
 
 export const DOCUMENT_AI_ACTIONS: readonly {
@@ -217,9 +219,24 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
     () => createAttachmentDisplayRef(effectiveAssetService),
     [effectiveAssetService],
   );
+  const fallbackSnippetService = useMemo(() => new FixtureSnippetService(), []);
   const fallbackPreviewHost = useMemo<KdocPreviewHostRef>(
-    () => previewHost ?? { current: null },
-    [previewHost],
+    () =>
+      previewHost ?? {
+        current: createPreviewHost({
+          locale,
+          projectId,
+          assetService: effectiveAssetService,
+          snippetService: fallbackSnippetService,
+        }),
+      },
+    [
+      effectiveAssetService,
+      fallbackSnippetService,
+      locale,
+      previewHost,
+      projectId,
+    ],
   );
 
   useEffect(() => {
@@ -714,7 +731,12 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
                 <TabsTrigger value="diff">修改对比</TabsTrigger>
               </TabsList>
               <TabsContent value="read" className="mt-2">
-                <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface p-4">
+                <div
+                  className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface p-4"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="只读预览滚动区"
+                >
                   {previewTiptap?.ok ? (
                     <KdocEditor
                       value={previewTiptap.value}
@@ -744,6 +766,9 @@ export const DocumentAiModal: React.FC<DocumentAiModalProps> = ({
                       label: `AI ${activeActionMeta.label}建议`,
                       blocks: previewBlocks,
                     }}
+                    defaultViewMode="unified"
+                    enableSimilarityMatch
+                    previewHost={fallbackPreviewHost}
                     emptyCopy="AI 生成结果与当前文档正文完全一致。"
                   />
                 ) : (

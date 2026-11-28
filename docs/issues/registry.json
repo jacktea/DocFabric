@@ -740,6 +740,18 @@
         "P2-T098"
       ],
       "path": "phase-2/README.md#p2-e22"
+    },
+    {
+      "id": "P2-E23",
+      "phase": 2,
+      "title": "文档差异对比重构：统一多视图富文本 Diff、全组件支持与全屏专注模式（Phase 2 退出后扩展，零契约变更）",
+      "issue_ids": [
+        "P2-T099",
+        "P2-T100",
+        "P2-T101",
+        "P2-T102"
+      ],
+      "path": "phase-2/README.md#p2-e23"
     }
   ],
   "issues": [
@@ -4633,6 +4645,88 @@
         "evidence/P2-T098-acceptance.mjs"
       ],
       "handoff": "handoffs/P2-E22-closeout-next-session.md"
+    },
+    {
+      "id": "P2-T099",
+      "phase": 2,
+      "epic": "P2-E23",
+      "title": "结构化 KDoc Diff 核心引擎、全组件递归对比与规范 Markdown 序列化器",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T010",
+        "P2-T034",
+        "P2-T094",
+        "P2-T098"
+      ],
+      "path": "phase-2/P2-T099.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/admin-workspace-layout@db1eea44",
+      "started_at": "2026-11-28",
+      "completed_at": "2026-11-28",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T099.md"
+      ],
+      "handoff": "handoffs/P2-T100-next-session.md"
+    },
+    {
+      "id": "P2-T100",
+      "phase": 2,
+      "epic": "P2-E23",
+      "title": "共享 KdocDiffView 多视图组件与安全 HTML 渲染层（融合/并排/源码/全屏）",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T099"
+      ],
+      "path": "phase-2/P2-T100.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/admin-workspace-layout@db1eea44",
+      "started_at": "2026-11-28",
+      "completed_at": "2026-11-28",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T100.md"
+      ],
+      "handoff": "handoffs/P2-T101-next-session.md"
+    },
+    {
+      "id": "P2-T101",
+      "phase": 2,
+      "epic": "P2-E23",
+      "title": "全站 6 大对比入口全面接入与 RevisionReview 真·专注全屏对比",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T100"
+      ],
+      "path": "phase-2/P2-T101.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/admin-workspace-layout@db1eea44",
+      "started_at": "2026-11-28",
+      "completed_at": "2026-11-28",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T101.md"
+      ],
+      "handoff": "handoffs/P2-T102-next-session.md"
+    },
+    {
+      "id": "P2-T102",
+      "phase": 2,
+      "epic": "P2-E23",
+      "title": "文档差异对比重构真实栈端到端验收（富组件/三视图/全屏/6 入口 + Chromium/axe）",
+      "status": "In Progress",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T101"
+      ],
+      "path": "phase-2/P2-T102.md",
+      "owner": "Codex (DeepSeek-V4.1-Flash)",
+      "baseline": "codex/admin-workspace-layout@db1eea44+P2-T099..P2-T101",
+      "started_at": "2026-11-28",
+      "handoff": "handoffs/P2-T102-next-session.md"
     }
   ],
   "gates": [

@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
+import type {
+  KdocPreviewHost,
+  KdocPreviewHostRef,
+} from "@docfabric/kdoc-editor/core";
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import {
   Alert,
@@ -22,12 +26,14 @@ function blocksOf(body: unknown): JSONContent[] | null {
 export function DraftComparison({
   session: s,
   status,
+  previewHost,
   onClose,
   onDiscard,
   onSave,
 }: {
   session: EditorSession;
   status: string;
+  previewHost?: KdocPreviewHost | KdocPreviewHostRef | null;
   onClose: () => void;
   onDiscard: () => void;
   onSave: () => void;
@@ -162,6 +168,8 @@ export function DraftComparison({
             <KdocDiffView
               left={{ label: "当前草稿", blocks: localBlocks }}
               right={{ label: "服务器最新草稿", blocks: serverBlocks }}
+              defaultViewMode="split"
+              previewHost={previewHost}
               emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
             />
           ) : (
