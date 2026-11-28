@@ -1,6 +1,7 @@
 ---
 import type { ApiPayload, PublicationApi, PublicationManifest } from "../types";
 import { validationStateLabel } from "../lib/api";
+import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
 import "../styles/api.css";
 
@@ -18,6 +19,8 @@ interface Props {
 
 const { locale, entries, manifest, mountPrefix = "" } = Astro.props;
 const siteName = manifest.site.name;
+// The catalog shell is chrome; contract prose stays as published.
+const t = readerMessages(locale);
 ---
 
 <section
@@ -26,15 +29,12 @@ const siteName = manifest.site.name;
   lang={locale}
 >
   <header class="api-hero">
-    <p class="api-eyebrow">{siteName} · API 参考</p>
-    <h1 class="api-title">API 参考</h1>
-    <p class="api-description">
-      浏览当前发布固定的 API 契约。每个条目都绑定精确的 Definition 快照与
-      OpenAPI 文档，不查询最新修订。
-    </p>
+    <p class="api-eyebrow">{t.api.catalogEyebrow(siteName)}</p>
+    <h1 class="api-title">{t.api.reference}</h1>
+    <p class="api-description">{t.api.catalogDesc}</p>
     <div class="api-meta">
-      <span class="meta-chip">语言 {locale}</span>
-      <span class="meta-chip">共 {entries.length} 个 API</span>
+      <span class="meta-chip">{t.api.catalogLanguage(locale)}</span>
+      <span class="meta-chip">{t.api.catalogCount(entries.length)}</span>
     </div>
   </header>
 
@@ -45,7 +45,7 @@ const siteName = manifest.site.name;
           <h2>
             <a href={withMountPrefix(mountPrefix, api.route)}>{api.title}</a>
           </h2>
-          <span class="api-chip">API 版本 {api.apiVersion}</span>
+          <span class="api-chip">{t.api.catalogVersion(api.apiVersion)}</span>
           <span class="api-chip">OpenAPI {payload.openapiVersion}</span>
           <span
             class:list={[
@@ -53,30 +53,30 @@ const siteName = manifest.site.name;
               payload.validationState === "warning" && "api-state-warning",
             ]}
           >
-            {validationStateLabel(payload.validationState)}
+            {validationStateLabel(payload.validationState, locale)}
           </span>
         </header>
         {payload.description && (
           <p class="api-catalog-desc">{payload.description}</p>
         )}
         <p class="api-catalog-counts">
-          {payload.contract.operations.length} 个操作
+          {t.api.catalogOperations(payload.contract.operations.length)}
           <span class="api-meta-divider">·</span>
-          {payload.contract.tags.length} 个 Tag
+          {t.api.catalogTags(payload.contract.tags.length)}
           <span class="api-meta-divider">·</span>
-          {payload.contract.schemas.length} 个模型
+          {t.api.catalogSchemas(payload.contract.schemas.length)}
         </p>
         <a
           class="api-catalog-open"
           href={withMountPrefix(mountPrefix, api.route)}
         >
-          打开 API 参考 →
+          {t.api.catalogOpen}
         </a>
       </article>
     ))}
   </div>
 
   <p class="api-contract-note" data-test="api-catalog-note">
-    本索引只覆盖当前激活发布固定的 API 契约；不提供在线调试或凭据生成。
+    {t.api.catalogFooter}
   </p>
 </section>

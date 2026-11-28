@@ -1032,11 +1032,17 @@ export function appearanceDiffItems(
     });
   }
   if (JSON.stringify(d.footer) !== JSON.stringify(a.footer)) {
+    // The footer is opt-in: `null` means "no footer", not "the default footer".
+    const describeFooter = (footer: SiteAppearance["footer"]): string => {
+      if (!footer) return "不显示";
+      const copyright = footer.copyright?.trim() ? "有版权声明" : "无版权声明";
+      return `${copyright} · ${footer.columns?.length ?? 0} 组链接`;
+    };
     diffs.push({
       key: "footer",
-      label: "页脚版权与链接",
-      activeValue: a.footer?.copyright ? "已定制" : "默认页脚",
-      draftValue: d.footer?.copyright ? "已定制" : "默认页脚",
+      label: "页脚",
+      activeValue: describeFooter(a.footer),
+      draftValue: describeFooter(d.footer),
     });
   }
   return diffs;

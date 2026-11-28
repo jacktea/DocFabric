@@ -4,10 +4,14 @@
 // of the document tree, the TOC scrollspy, `#` heading anchors, the image
 // lightbox and the Cmd/Ctrl+K quick-search palette. DOM only, no Node
 // built-ins: the page is complete and readable before any of this runs.
+import {
+  readerMessages,
+  uiLocaleOf,
+  type ReaderMessages,
+} from "./readerI18n.ts";
 import { buildSearchUrl } from "./search.ts";
 import {
   QUICK_SEARCH_DEBOUNCE_MS,
-  QUICK_SEARCH_GROUP_LABELS,
   QUICK_SEARCH_MAX_QUERY,
   gatewayFailure,
   groupQuickItems,
@@ -414,10 +418,14 @@ const ANCHOR_HEADINGS = ".kdoc-body :is(h2, h3, h4)[id]";
  * text is wrapped so the control sits beside a wrapped title, and a centered
  * or right-aligned authored heading keeps its alignment.
  */
-export function mountHeadingAnchors(doc: Document): void {
+export function mountHeadingAnchors(
+  doc: Document,
+  locale?: string | null,
+): void {
   const view = doc.defaultView;
   const main = doc.getElementById("reader-main");
   if (!view || !main) return;
+  const t = readerMessages(locale ?? uiLocaleOf(doc.documentElement));
   for (const heading of main.querySelectorAll<HTMLElement>(ANCHOR_HEADINGS)) {
     if (heading.closest(".kdoc-ref-popover-body")) continue;
     if (heading.querySelector("[data-copy-anchor]")) continue;
@@ -426,7 +434,10 @@ export function mountHeadingAnchors(doc: Document): void {
     button.type = "button";
     button.className = "anchor-copy-btn";
     button.setAttribute("data-copy-anchor", "");
-    button.setAttribute("aria-label", `复制章节链接：${text || heading.id}`);
+    button.setAttribute(
+      "aria-label",
+      t.common.copyAnchorAria(text || heading.id),
+    );
     const glyph = doc.createElement("span");
     glyph.className = "anchor-copy-glyph";
     glyph.setAttribute("aria-hidden", "true");
@@ -456,10 +467,7 @@ export function mountHeadingAnchors(doc: Document): void {
     const url = new URL(view.location.href);
     url.hash = id;
     const copied = await copyText(doc, url.href);
-    announce(
-      doc,
-      copied ? "已复制章节链接" : "复制失败，请从地址栏手动复制链接",
-    );
+    announce(doc, copied ? t.common.anchorCopied : t.common.anchorCopyFailed);
     const glyph = button.querySelector<HTMLElement>(".anchor-copy-glyph");
     button.classList.toggle("copied", copied);
     if (glyph) glyph.textContent = copied ? "✓" : "#";
@@ -518,13 +526,14 @@ function isIconSized(image: HTMLImageElement): boolean {
  * lightbox with its AltText. Escape, the backdrop and the close button close
  * it and hand the focus back to the trigger that opened it.
  */
-export function mountLightbox(doc: Document): void {
+export function mountLightbox(doc: Document, locale?: string | null): void {
   const view = doc.defaultView;
   const main = doc.getElementById("reader-main");
   const dialog = doc.getElementById(
     "reader-lightbox",
   ) as HTMLDialogElement | null;
   if (!view || !main || !dialog) return;
+  const t = readerMessages(locale ?? uiLocaleOf(doc.documentElement));
   for (const figure of main.querySelectorAll<HTMLElement>(
     "figure.kdoc-image",
   )) {
@@ -543,12 +552,15 @@ export function mountLightbox(doc: Document): void {
     trigger.className = "reader-figure-trigger";
     trigger.setAttribute("data-lightbox-open", "");
     trigger.setAttribute("aria-haspopup", "dialog");
-    trigger.setAttribute("aria-label", `放大图片：${alt || "图片"}，点击放大`);
+    trigger.setAttribute(
+      "aria-label",
+      t.common.zoomImageAria(alt || t.common.image),
+    );
     const hint = doc.createElement("span");
     hint.className = "reader-figure-zoom-hint";
     hint.setAttribute("aria-hidden", "true");
     hint.appendChild(zoomIcon(doc));
-    hint.appendChild(doc.createTextNode("点击放大"));
+    hint.appendChild(doc.createTextNode(t.common.zoomHint));
     figure.insertBefore(trigger, image);
     trigger.appendChild(image);
     trigger.appendChild(hint);
@@ -589,7 +601,7 @@ export function mountLightbox(doc: Document): void {
       ""
     ).trim();
     openModal(doc, modal);
-    if (title) title.textContent = alt || "图片预览";
+    if (title) title.textContent = alt || t.layout.lightboxTitle;
     if (caption) {
       caption.textContent = alt;
       if (alt) caption.removeAttribute("hidden");
@@ -628,37 +640,43 @@ export interface QuickSearchOptions {
   reload?: () => void;
   /** P9-T009: open the reader AI Q&A drawer, optionally seeding the query. */
   onAskAi?: (query: string) => void;
+  /** Shell Locale override; defaults to the page's `data-ui-locale`. */
+  locale?: string | null;
 }
 
 type PaletteState =
   QuickSearchFailure | "hint" | "loading" | "index-loading" | "empty";
 
-const STATE_COPY: Record<PaletteState, { title: string; description: string }> =
-  {
-    "needs-login": {
-      title: "需要登录后才能搜索",
-      description:
-        "当前登录状态已失效或尚未登录。受限站点的搜索结果不会向未登录访客展示。",
-    },
-    forbidden: {
-      title: "当前账号无权搜索此站点",
-      description: "如需访问，请联系站点管理员。",
-    },
-    unavailable: {
-      title: "搜索服务暂时不可用",
-      description: "请稍后重试，或通过文档目录浏览内容。",
-    },
-    loading: { title: "正在搜索…", description: "" },
-    "index-loading": { title: "正在加载搜索索引…", description: "" },
-    hint: {
-      title: "输入关键词开始搜索",
-      description: "可以搜索文档标题、章节标题、FAQ 与 API 接口。",
-    },
-    empty: {
-      title: "未找到匹配结果",
-      description: "没有找到匹配的内容，请换个关键词试试。",
-    },
-  };
+/** Palette notices in the shell Locale of the page (data-ui-locale). */
+const stateCopy = (
+  t: ReaderMessages,
+): Record<PaletteState, { title: string; description: string }> => ({
+  "needs-login": {
+    title: t.quickSearch.stateNeedsLoginTitle,
+    description: t.quickSearch.stateNeedsLoginDesc,
+  },
+  forbidden: {
+    title: t.quickSearch.stateForbiddenTitle,
+    description: t.quickSearch.stateForbiddenDesc,
+  },
+  unavailable: {
+    title: t.quickSearch.stateUnavailableTitle,
+    description: t.quickSearch.stateUnavailableDesc,
+  },
+  loading: { title: t.quickSearch.stateLoadingTitle, description: "" },
+  "index-loading": {
+    title: t.quickSearch.stateIndexLoadingTitle,
+    description: "",
+  },
+  hint: {
+    title: t.quickSearch.stateHintTitle,
+    description: t.quickSearch.stateHintDesc,
+  },
+  empty: {
+    title: t.quickSearch.stateEmptyTitle,
+    description: t.quickSearch.stateEmptyDesc,
+  },
+});
 
 /** Text nodes plus `<mark>` for the matched ranges; never innerHTML. */
 function appendHighlighted(
@@ -718,6 +736,8 @@ export function mountQuickSearch(
   const askAiBtn = doc.querySelector<HTMLButtonElement>("[data-quick-ask-ai]");
   const modePill = doc.querySelector<HTMLElement>("[data-quick-search-mode]");
   if (!view || !dialog || !input || !list) return;
+  const t = readerMessages(options.locale ?? uiLocaleOf(doc.documentElement));
+  const labels = stateCopy(t);
   const fetchImpl =
     options.fetchImpl ??
     ((request: RequestInfo | URL, init?: RequestInit) =>
@@ -853,14 +873,14 @@ export function mountQuickSearch(
     list.removeAttribute("role");
     list.removeAttribute("aria-label");
     input.removeAttribute("aria-activedescendant");
-    const copy = STATE_COPY[state];
+    const copy = labels[state];
     const box = doc.createElement("div");
     box.className = "quick-search-message";
     box.setAttribute("data-quick-state", state);
     box.appendChild(text("quick-search-message-title", copy.title));
     const description =
       state === "empty" && q
-        ? `没有找到与“${q}”匹配的内容，请换个关键词试试。`
+        ? t.quickSearch.stateEmptyQuery(q)
         : copy.description;
     if (description)
       box.appendChild(text("quick-search-message-desc", description));
@@ -884,7 +904,7 @@ export function mountQuickSearch(
     const title = doc.createElement("span");
     title.className = "quick-search-option-title";
     appendHighlighted(doc, title, item.title, q);
-    const context = item.subtitle || QUICK_SEARCH_GROUP_LABELS[item.kind];
+    const context = item.subtitle || t.quickSearch.groups[item.kind];
     // A row from another Locale than the one being read says so.
     const foreign =
       config.locale !== null &&
@@ -931,7 +951,7 @@ export function mountQuickSearch(
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", "搜索结果");
     const fragment = doc.createDocumentFragment();
-    groupQuickItems(items).forEach((group, groupIndex) => {
+    groupQuickItems(items, options.locale).forEach((group, groupIndex) => {
       const wrap = doc.createElement("div");
       wrap.setAttribute("role", "group");
       const labelId = `${list.id}-group-${groupIndex}`;
@@ -1224,6 +1244,8 @@ export interface ReaderQaDrawerOptions {
   reveal?: (target: HTMLElement) => void;
   reload?: () => void;
   currentRoute?: string;
+  /** Shell Locale override; defaults to the page's `data-ui-locale`. */
+  locale?: string | null;
 }
 
 export interface ReaderQaController {
@@ -1250,6 +1272,7 @@ export function mountReaderQaDrawer(
   const statusEl = doc.querySelector<HTMLElement>("[data-qa-status]");
   if (!view || !drawer || !messagesEl || !form || !input) return null;
 
+  const t = readerMessages(options.locale ?? uiLocaleOf(doc.documentElement));
   const fetchImpl =
     options.fetchImpl ??
     ((req: RequestInfo | URL, init?: RequestInit) => view.fetch(req, init));
@@ -1335,7 +1358,10 @@ export function mountReaderQaDrawer(
     top.className = "reader-qa-citation-head";
     const badge = doc.createElement("span");
     badge.className = "reader-qa-citation-badge";
-    badge.textContent = `[${citation.index}] ${citationKindLabel(citation.kind)}`;
+    badge.textContent = `[${citation.index}] ${citationKindLabel(
+      citation.kind,
+      options.locale,
+    )}`;
     top.appendChild(badge);
     const title = doc.createElement("span");
     title.className = "reader-qa-citation-title";
@@ -1382,9 +1408,9 @@ export function mountReaderQaDrawer(
       msg.feedback = helpful ? "helpful" : "not_helpful";
       persist();
       renderMessages();
-      say("感谢反馈，已记录你的评价");
+      say(t.qa.feedbackRecorded);
     } else {
-      announce(doc, "反馈暂时无法记录，请稍后重试");
+      announce(doc, t.qa.feedbackFailed);
     }
   };
 
@@ -1396,11 +1422,10 @@ export function mountReaderQaDrawer(
       empty.setAttribute("data-qa-empty", "");
       const heading = doc.createElement("p");
       heading.className = "reader-qa-empty-title";
-      heading.textContent = "向站点知识库提问";
+      heading.textContent = t.qa.emptyTitle;
       const desc = doc.createElement("p");
       desc.className = "reader-qa-empty-desc";
-      desc.textContent =
-        "仅基于当前已发布内容作答并附带段落级引用；跨页面跳转会为您保留最近 5 轮对话。";
+      desc.textContent = t.qa.emptyDesc;
       empty.appendChild(heading);
       empty.appendChild(desc);
       frag.appendChild(empty);
@@ -1417,14 +1442,15 @@ export function mountReaderQaDrawer(
 
       const roleLabel = doc.createElement("div");
       roleLabel.className = "reader-qa-msg-label";
-      roleLabel.textContent = msg.role === "user" ? "你的问题" : "AI 回答";
+      roleLabel.textContent =
+        msg.role === "user" ? t.qa.labelUser : t.qa.labelAssistant;
       item.appendChild(roleLabel);
 
       if (msg.role === "assistant" && msg.finishReason === "grounded_refusal") {
         const refusalBadge = doc.createElement("div");
         refusalBadge.className = "reader-qa-refusal-badge";
         refusalBadge.setAttribute("data-qa-refusal", "true");
-        refusalBadge.textContent = "未找到足够依据 · 诚实拒答";
+        refusalBadge.textContent = t.qa.refusal;
         item.appendChild(refusalBadge);
       }
 
@@ -1444,7 +1470,7 @@ export function mountReaderQaDrawer(
           loginBtn.type = "button";
           loginBtn.className = "reader-qa-action-btn";
           loginBtn.setAttribute("data-qa-login", "");
-          loginBtn.textContent = "前往登录";
+          loginBtn.textContent = t.qa.loginAction;
           loginBtn.addEventListener("click", () => reload());
           errBox.appendChild(loginBtn);
         }
@@ -1453,7 +1479,7 @@ export function mountReaderQaDrawer(
         const body = doc.createElement("div");
         body.className = "reader-qa-msg-body";
         body.textContent =
-          msg.content || (streamingId === msg.id ? "正在检索并生成回答…" : "");
+          msg.content || (streamingId === msg.id ? t.qa.searching : "");
         item.appendChild(body);
       }
 
@@ -1467,7 +1493,7 @@ export function mountReaderQaDrawer(
         citeWrap.setAttribute("data-qa-citations", "");
         const citeLabel = doc.createElement("div");
         citeLabel.className = "reader-qa-citations-title";
-        citeLabel.textContent = `参考来源（${msg.citations.length}）`;
+        citeLabel.textContent = t.qa.citationsTitle(msg.citations.length);
         citeWrap.appendChild(citeLabel);
         for (const citation of msg.citations) {
           citeWrap.appendChild(renderCitationCard(citation));
@@ -1486,13 +1512,13 @@ export function mountReaderQaDrawer(
         const fbBar = doc.createElement("div");
         fbBar.className = "reader-qa-feedback";
         fbBar.setAttribute("role", "group");
-        fbBar.setAttribute("aria-label", "回答是否有帮助");
+        fbBar.setAttribute("aria-label", t.qa.feedbackAria);
         const upBtn = doc.createElement("button");
         upBtn.type = "button";
         upBtn.className = "reader-qa-fb-btn";
         upBtn.setAttribute("data-qa-feedback", "helpful");
         upBtn.setAttribute("aria-pressed", String(msg.feedback === "helpful"));
-        upBtn.textContent = "有帮助";
+        upBtn.textContent = t.qa.helpful;
         upBtn.addEventListener(
           "click",
           () => void submitMessageFeedback(msg.id, true),
@@ -1505,7 +1531,7 @@ export function mountReaderQaDrawer(
           "aria-pressed",
           String(msg.feedback === "not_helpful"),
         );
-        downBtn.textContent = "无帮助";
+        downBtn.textContent = t.qa.notHelpful;
         downBtn.addEventListener(
           "click",
           () => void submitMessageFeedback(msg.id, false),
@@ -1532,13 +1558,13 @@ export function mountReaderQaDrawer(
       if (target && markCancelled) {
         target.finishReason = "cancelled";
         if (!target.content.trim()) {
-          target.content = "已停止生成。";
+          target.content = t.qa.stopped;
         }
       }
       streamingId = null;
       persist();
       renderMessages();
-      say("已停止生成");
+      say(t.qa.stoppedSay);
     }
   };
 
@@ -1563,7 +1589,7 @@ export function mountReaderQaDrawer(
     input.value = "";
     persist();
     renderMessages();
-    say("正在检索站点内容并生成回答");
+    say(t.qa.thinking);
 
     const reqController = new AbortController();
     controller = reqController;
@@ -1602,6 +1628,7 @@ export function mountReaderQaDrawer(
           response.status,
           code,
           retryAfter,
+          options.locale,
         );
         streamingId = null;
         controller = null;
@@ -1612,7 +1639,12 @@ export function mountReaderQaDrawer(
       }
 
       if (!response.body) {
-        assistantMsg.error = describeReaderQaHttpError(503, "AI_UNAVAILABLE");
+        assistantMsg.error = describeReaderQaHttpError(
+          503,
+          "AI_UNAVAILABLE",
+          undefined,
+          options.locale,
+        );
         streamingId = null;
         controller = null;
         persist();
@@ -1640,8 +1672,8 @@ export function mountReaderQaDrawer(
             renderMessages();
             say(
               finishReason === "grounded_refusal"
-                ? "未找到足够依据"
-                : "回答已生成完成",
+                ? t.qa.refusedSay
+                : t.qa.doneSay,
             );
           },
           onError: (err) => {
@@ -1657,7 +1689,12 @@ export function mountReaderQaDrawer(
       );
     } catch {
       if (reqController.signal.aborted) return;
-      assistantMsg.error = describeReaderQaHttpError(503, "AI_UNAVAILABLE");
+      assistantMsg.error = describeReaderQaHttpError(
+        503,
+        "AI_UNAVAILABLE",
+        undefined,
+        options.locale,
+      );
       streamingId = null;
       controller = null;
       persist();
@@ -1716,7 +1753,7 @@ export function mountReaderQaDrawer(
     messages = [];
     clearQaSession(sessionStore, config.scope);
     renderMessages();
-    say("已清空会话");
+    say(t.qa.cleared);
     input.focus(FOCUS_OPTIONS);
   });
   closeBtn?.addEventListener("click", () => close(true));

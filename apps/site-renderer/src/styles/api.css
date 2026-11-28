@@ -746,13 +746,21 @@ html[data-mode="dark"] .api-status {
   min-width: 0;
 }
 
+.api-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-bottom: 1px solid #1e293b;
+  padding: 0.35rem;
+}
+
 .api-code-tabs {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.15rem;
-  border-bottom: 1px solid #1e293b;
-  padding: 0.35rem;
 }
 
 .api-code-tab {
@@ -773,6 +781,7 @@ html[data-mode="dark"] .api-status {
 }
 
 .api-copy {
+  flex: 0 0 auto;
   margin-left: auto;
   border: 1px solid #334155;
   background: transparent;

@@ -176,6 +176,36 @@ test("P3-T042: appearance defaults, equality, validation and safe URL checks enf
   assert.ok(invalid.fieldErrors.headerLinks);
   assert.ok(invalid.fieldErrors["footer.columns"]);
 
+  // The footer is opt-in: `appearance.footer = null` survives normalization and
+  // is what the reader uses to render no footer at all.
+  const noFooter = normalizeSiteAppearance(
+    { ...devDefault, footer: null },
+    "developer-portal",
+  );
+  assert.equal(noFooter.footer, null);
+  // Content without an explicit footer object is also "no footer": nothing is
+  // invented from the rest of the appearance.
+  const implicitNoFooter = normalizeSiteAppearance(
+    { ...devDefault },
+    "developer-portal",
+  );
+  assert.equal(implicitNoFooter.footer, null);
+  // Enabling it with either field keeps the object, even when one side is empty.
+  const linksOnly = normalizeSiteAppearance(
+    {
+      ...devDefault,
+      footer: {
+        copyright: null,
+        columns: [
+          { title: "法务", links: [{ label: "隐私", url: "/privacy" }] },
+        ],
+      },
+    },
+    "developer-portal",
+  );
+  assert.equal(linksOnly.footer?.copyright, null);
+  assert.equal(linksOnly.footer?.columns?.length, 1);
+
   const savePayload = appearanceForSave(
     {
       ...devDefault,

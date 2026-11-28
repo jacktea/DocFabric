@@ -21,6 +21,7 @@ import {
   type FaqIndexProps,
   type ApiIndexProps,
 } from "../lib/routes";
+import { readerMessages } from "../lib/readerI18n";
 import { isStaticRendererMode } from "../lib/runtime";
 import { apiIndexRoute } from "../lib/api";
 import {
@@ -92,6 +93,19 @@ const apiIndex = props.apiIndex;
 const manifest = source.manifest;
 const appearance = resolveSiteAppearance(manifest);
 
+// The shell (chrome) Locale follows the target Locale of this page, so an
+// English FAQ or API page is not framed by Chinese navigation and notices.
+// A fallback page keeps its target Locale's shell even though the body is
+// shown in the default language.
+const shellLocale =
+  document?.locale.target ??
+  api?.locale.target ??
+  apiIndex?.locale ??
+  faq?.locale.target ??
+  faqIndex?.locale ??
+  manifest.locales.default;
+const t = readerMessages(shellLocale);
+
 let title: string;
 let route: string;
 let targetLocale: string;
@@ -141,15 +155,15 @@ if (document) {
   apiPayload = loadApiPayload(source, api);
   const catalogRoute = apiIndexRoute(manifest, targetLocale);
   breadcrumbTrail = [
-    { label: "概览", href: withMountPrefix(mountPrefix, "/") },
+    { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
     {
-      label: "API 参考",
+      label: t.nav.api,
       href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
     },
     { label: api.title },
   ];
 } else if (apiIndex) {
-  title = "API 参考";
+  title = t.nav.api;
   route = apiIndexRoute(manifest, apiIndex.locale) ?? "";
   targetLocale = apiIndex.locale;
   actualLocale = apiIndex.locale;
@@ -157,8 +171,8 @@ if (document) {
     loadApiPayload(source, entry),
   );
   breadcrumbTrail = [
-    { label: "概览", href: withMountPrefix(mountPrefix, "/") },
-    { label: "API 参考" },
+    { label: t.nav.overview, href: withMountPrefix(mountPrefix, "/") },
+    { label: t.nav.api },
   ];
 } else if (faq) {
   title = faq.title;
@@ -175,13 +189,13 @@ if (document) {
       href: withMountPrefix(mountPrefix, "/"),
     },
     {
-      label: "常见问题 FAQ",
+      label: t.faq.breadcrumb,
       href: indexRoute ? withMountPrefix(mountPrefix, indexRoute) : undefined,
     },
     { label: faq.title },
   ];
 } else if (faqIndex) {
-  title = "常见问题解答（FAQ）";
+  title = t.faq.title;
   route = faqIndexRoute(manifest, faqIndex.locale) ?? "";
   targetLocale = faqIndex.locale;
   actualLocale = faqIndex.locale;
@@ -193,7 +207,7 @@ if (document) {
       label: appearance.brandSubtitle,
       href: withMountPrefix(mountPrefix, "/"),
     },
-    { label: "常见问题 FAQ" },
+    { label: t.faq.breadcrumb },
   ];
 } else {
   throw new Error(
@@ -226,13 +240,14 @@ function relatedDocsForPayload(
   currentLocale={targetLocale}
   currentRoute={route}
   headings={headings}
-  breadcrumbGroup={faqIndex ? "常见问题" : group}
+  breadcrumbGroup={faqIndex ? t.faq.breadcrumb : group}
   isFallback={isFallback}
   currentDocument={document}
   contentLocale={actualLocale}
   hideNav={Boolean(faq || faqIndex || api || apiIndex)}
   wide={Boolean(api || apiIndex || faqIndex)}
   breadcrumbTrail={breadcrumbTrail}
+  uiLocale={shellLocale}
   hideFeedback={Boolean(api || apiIndex)}
 >
   {apiIndex ? (
@@ -256,11 +271,9 @@ function relatedDocsForPayload(
   ) : faqIndex ? (
     <section class="faq-view" lang={actualLocale} data-test="faq-view">
       <header class="faq-hero">
-        <p class="faq-eyebrow">官方自助手册与疑难解答</p>
-        <h1 class="faq-title">常见问题解答（FAQ）</h1>
-        <p class="faq-sub">
-          浏览当前发布固定包含的常见问题；支持按分类计数筛选与页内关键词过滤。
-        </p>
+        <p class="faq-eyebrow">{t.faq.eyebrow}</p>
+        <h1 class="faq-title">{t.faq.title}</h1>
+        <p class="faq-sub">{t.faq.sub}</p>
         <form
           class="faq-search-form"
           data-test="faq-search-form"
@@ -271,7 +284,7 @@ function relatedDocsForPayload(
           <input type="hidden" name="kind" value="faq" />
           <input type="hidden" name="locale" value={faqIndex.locale} />
           <label class="sr-only" for="faq-search-input">
-            在 {faqIndex.locale} 的当前发布 FAQ 中全站检索
+            {t.faq.searchLabel(faqIndex.locale)}
           </label>
           <input
             id="faq-search-input"
@@ -281,26 +294,26 @@ function relatedDocsForPayload(
             required
             minlength="1"
             maxlength="200"
-            placeholder="全站搜索当前发布的 FAQ…"
+            placeholder={t.faq.searchPlaceholder}
           />
           <button type="submit" class="faq-search-submit">
-            搜索 FAQ
+            {t.faq.searchSubmit}
           </button>
         </form>
         <p class="faq-search-note" data-test="faq-search-note">
-          搜索与上方分类计数都只覆盖当前发布版本中固定的 FAQ。
+          {t.faq.searchNote}
         </p>
       </header>
 
       <div class="faq-toolbar">
-        <div class="faq-cat-pills" role="group" aria-label="按分类筛选 FAQ">
+        <div class="faq-cat-pills" role="group" aria-label={t.faq.filterAria}>
           <button
             type="button"
             class="faq-filter-button active"
             data-faq-filter="all"
             aria-pressed="true"
           >
-            <span>全部问题</span>
+            <span>{t.faq.allQuestions}</span>
             <span class="faq-filter-count tabular">{faqPageCount}</span>
           </button>
           {faqCategories.map((category) => (
@@ -317,13 +330,13 @@ function relatedDocsForPayload(
         </div>
         <div class="faq-inline-filter-wrap">
           <label class="sr-only" for="faq-inline-filter">
-            页内筛选 FAQ 问题或关键词
+            {t.faq.inlineFilterLabel}
           </label>
           <input
             id="faq-inline-filter"
             class="faq-inline-filter"
             type="search"
-            placeholder="筛选当前页问题或关键词…"
+            placeholder={t.faq.inlineFilterPlaceholder}
             autocomplete="off"
             data-faq-inline-filter
           />
@@ -332,13 +345,15 @@ function relatedDocsForPayload(
 
       <div class="faq-list-wrap">
         <div class="faq-list-head">
-          <h2 class="faq-list-title">全部常见问题</h2>
+          <h2 class="faq-list-title">{t.faq.listTitle}</h2>
           <p
             class="faq-list-count tabular"
             data-faq-filter-status
+            data-faq-count-template={t.faq.countLabel("__N__")}
+            data-faq-visible-template={t.faq.visibleCount("__V__", "__T__")}
             aria-live="polite"
           >
-            共 {faqPageCount} 条解答
+            {t.faq.countLabel(faqPageCount)}
           </p>
         </div>
         <div class="faq-list" data-test="faq-list">
@@ -369,7 +384,9 @@ function relatedDocsForPayload(
                       <span class="faq-chip">{category.name}</span>
                     ))}
                     {entry.locale.fallback && (
-                      <span class="faq-chip faq-chip-fallback">未翻译</span>
+                      <span class="faq-chip faq-chip-fallback">
+                        {t.common.untranslated}
+                      </span>
                     )}
                   </span>
                   <span class="faq-item-question">{entry.title}</span>
@@ -381,11 +398,13 @@ function relatedDocsForPayload(
                     bindings={payload.bindings}
                     source={source}
                     sourceLocale={payload.locale.target}
+                    uiLocale={shellLocale}
                     pointerPrefix="/answer"
                   />
                   <div class="faq-card-footer">
                     <span class="faq-card-meta tabular">
-                      修订 r{entry.revision} · {payload.locale.actual}
+                      {t.common.revision(entry.revision)} ·{" "}
+                      {payload.locale.actual}
                     </span>
                     <div class="faq-card-links">
                       {relatedDocs.map((rel) => (
@@ -393,14 +412,14 @@ function relatedDocsForPayload(
                           href={withMountPrefix(mountPrefix, rel.route)}
                           class="faq-related-link"
                         >
-                          关联文档：{rel.title} →
+                          {t.faq.related(rel.title)}
                         </a>
                       ))}
                       <a
                         href={withMountPrefix(mountPrefix, entry.route)}
                         class="faq-item-permalink-link"
                       >
-                        打开此问题的固定链接
+                        {t.faq.permalink}
                       </a>
                     </div>
                   </div>
@@ -410,9 +429,9 @@ function relatedDocsForPayload(
           })}
         </div>
         <div class="faq-empty-filter" data-faq-empty hidden role="status">
-          <p>当前筛选条件下没有匹配的问题。</p>
+          <p>{t.faq.empty}</p>
           <button type="button" class="btn btn-sm btn-secondary" data-faq-reset>
-            重置筛选条件
+            {t.faq.reset}
           </button>
         </div>
       </div>
@@ -423,6 +442,9 @@ function relatedDocsForPayload(
           var input = document.querySelector("[data-faq-inline-filter]");
           var status = document.querySelector("[data-faq-filter-status]");
           var empty = document.querySelector("[data-faq-empty]");
+          var countTemplate = (status && status.dataset.faqCountTemplate) || "";
+          var visibleTemplate =
+            (status && status.dataset.faqVisibleTemplate) || "";
           var resetBtn = document.querySelector("[data-faq-reset]");
           var activeCategory = "all";
           var apply = function () {
@@ -445,8 +467,10 @@ function relatedDocsForPayload(
             if (status) {
               status.textContent =
                 activeCategory === "all" && !q
-                  ? "共 " + visible + " 条解答"
-                  : "显示 " + visible + " 条 / 共 " + items.length + " 条解答";
+                  ? countTemplate.replace("__N__", String(visible))
+                  : visibleTemplate
+                      .replace("__V__", String(visible))
+                      .replace("__T__", String(items.length));
             }
             if (empty) empty.hidden = visible !== 0;
             for (var j = 0; j < buttons.length; j += 1) {
@@ -477,14 +501,14 @@ function relatedDocsForPayload(
     </section>
   ) : faq && faqPayload ? (
     <article class="faq-detail" lang={actualLocale}>
-      <nav class="faq-detail-back" aria-label="返回 FAQ">
+      <nav class="faq-detail-back" aria-label={t.faq.backAria}>
         <a
           href={withMountPrefix(
             mountPrefix,
             faqIndexRoute(manifest, targetLocale) ?? "/",
           )}
         >
-          ← 返回常见问题
+          {t.faq.back}
         </a>
       </nav>
       <header class="article-header">
@@ -493,9 +517,13 @@ function relatedDocsForPayload(
           {faqChips(faqPayload).map((category) => (
             <span class="faq-chip">{category.name}</span>
           ))}
-          <span class="meta-chip tabular">修订 r{faq.revision}</span>
+          <span class="meta-chip tabular">
+            {t.common.revision(faq.revision)}
+          </span>
           {faq.locale.fallback && (
-            <span class="meta-chip meta-fallback">未翻译（回退默认语言）</span>
+            <span class="meta-chip meta-fallback">
+              {t.common.untranslatedFallback}
+            </span>
           )}
         </div>
       </header>
@@ -506,6 +534,7 @@ function relatedDocsForPayload(
           bindings={faqPayload.bindings}
           source={source}
           sourceLocale={faqPayload.locale.target}
+          uiLocale={shellLocale}
           pointerPrefix="/answer"
         />
       </div>

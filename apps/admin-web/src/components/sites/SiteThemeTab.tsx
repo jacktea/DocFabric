@@ -535,6 +535,7 @@ export function SiteThemeTab({
   const headerLinks = draftAppearance.headerLinks ?? [];
   const quickTopics = draftAppearance.hero?.quickTopics ?? [];
   const footerColumns = draftAppearance.footer?.columns ?? [];
+  const footerEnabled = draftAppearance.footer !== null;
 
   const updateHeaderLink = (
     index: number,
@@ -1422,234 +1423,279 @@ export function SiteThemeTab({
                 ))}
               </div>
 
-              {/* 页脚版权与链接列 */}
+              {/* 页脚（按需开启） */}
               <div className="space-y-3 rounded-lg border border-border p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h4 className="text-xs font-semibold text-foreground">
-                      页脚版权与链接列（{footerColumns.length} / 2 列）
-                    </h4>
-                    <p className="text-[11px] text-muted-foreground">
-                      最多配置 2 列页脚导航，每列最多 6 条安全链接。
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    disabled={footerColumns.length >= 2}
-                    onClick={() =>
-                      patchAppearance((cur) => ({
-                        ...cur,
-                        footer: {
-                          copyright: cur.footer?.copyright ?? null,
-                          columns: [
-                            ...(cur.footer?.columns ?? []),
-                            { title: "更多资源", links: [] },
-                          ],
-                        },
-                      }))
-                    }
-                  >
-                    添加页脚列
-                  </Button>
-                </div>
-                <div>
-                  <label
-                    htmlFor="appearance-footer-copyright"
-                    className="mb-1 block text-xs text-muted-foreground"
-                  >
-                    版权声明（≤ 160 字符，可选）
-                  </label>
-                  <Input
-                    id="appearance-footer-copyright"
-                    size="sm"
-                    maxLength={160}
-                    placeholder={`© 2026 ${site.value.draft.name}`}
-                    value={draftAppearance.footer?.copyright ?? ""}
-                    onChange={(e) =>
-                      patchAppearance((cur) => ({
-                        ...cur,
-                        footer: {
-                          copyright: e.target.value || null,
-                          columns: cur.footer?.columns ?? [],
-                        },
-                      }))
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="appearance-footer-enabled"
+                    checked={footerEnabled}
+                    onCheckedChange={(checked) =>
+                      patchAppearance((cur) =>
+                        checked === true
+                          ? {
+                              ...cur,
+                              footer: cur.footer ?? {
+                                // Enabling the footer should show something at
+                                // once; this is an editable form default, not
+                                // content the reader invents.
+                                copyright: `© ${new Date().getFullYear()} ${site.value.draft.name}`,
+                                columns: [],
+                              },
+                            }
+                          : { ...cur, footer: null },
+                      )
                     }
                   />
-                </div>
-                {footerColumns.map((col, colIdx) => (
-                  <div
-                    key={colIdx}
-                    className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Input
-                        size="sm"
-                        maxLength={40}
-                        aria-label={`页脚列 ${colIdx + 1} 标题`}
-                        placeholder="列标题"
-                        value={col.title}
-                        onChange={(e) =>
-                          patchAppearance((cur) => {
-                            const cols = [...(cur.footer?.columns ?? [])];
-                            cols[colIdx] = {
-                              ...(cols[colIdx] ?? { title: "", links: [] }),
-                              title: e.target.value,
-                            };
-                            return {
-                              ...cur,
-                              footer: {
-                                copyright: cur.footer?.copyright ?? null,
-                                columns: cols,
-                              },
-                            };
-                          })
-                        }
-                      />
+                  <div className="space-y-0.5">
+                    <FieldLabel htmlFor="appearance-footer-enabled">
+                      显示站点页脚
+                    </FieldLabel>
+                    <FieldDescription>
+                      默认不显示。页脚只呈现你在这里填写的版权声明与链接，不会自动加入文章目录。
+                    </FieldDescription>
+                  </div>
+                </Field>
+                {footerEnabled && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-semibold text-foreground">
+                          页脚内容（{footerColumns.length} / 2 组链接）
+                        </h4>
+                        <p className="text-[11px] text-muted-foreground">
+                          1 组链接显示为一行；2
+                          组带标题的链接显示为分栏。每组最多 6 条，地址限站内
+                          `/` 路径或 `https://`。
+                        </p>
+                      </div>
                       <Button
                         type="button"
                         size="xs"
                         variant="outline"
-                        disabled={col.links.length >= 6}
-                        onClick={() =>
-                          patchAppearance((cur) => {
-                            const cols = [...(cur.footer?.columns ?? [])];
-                            const target = cols[colIdx] ?? {
-                              title: "",
-                              links: [],
-                            };
-                            cols[colIdx] = {
-                              ...target,
-                              links: [...target.links, { label: "", url: "/" }],
-                            };
-                            return {
-                              ...cur,
-                              footer: {
-                                copyright: cur.footer?.copyright ?? null,
-                                columns: cols,
-                              },
-                            };
-                          })
-                        }
-                      >
-                        添加链接
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
+                        disabled={footerColumns.length >= 2}
                         onClick={() =>
                           patchAppearance((cur) => ({
                             ...cur,
                             footer: {
                               copyright: cur.footer?.copyright ?? null,
-                              columns: (cur.footer?.columns ?? []).filter(
-                                (_, i) => i !== colIdx,
-                              ),
+                              columns: [
+                                ...(cur.footer?.columns ?? []),
+                                { title: "更多资源", links: [] },
+                              ],
                             },
                           }))
                         }
                       >
-                        删除列
+                        添加链接组
                       </Button>
                     </div>
-                    {col.links.map((link, linkIdx) => (
-                      <div
-                        key={linkIdx}
-                        className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
+                    <div>
+                      <label
+                        htmlFor="appearance-footer-copyright"
+                        className="mb-1 block text-xs text-muted-foreground"
                       >
-                        <Input
-                          size="sm"
-                          maxLength={40}
-                          aria-label={`页脚列 ${colIdx + 1} 链接 ${linkIdx + 1} 名称`}
-                          placeholder="链接名称"
-                          value={link.label}
-                          onChange={(e) =>
-                            patchAppearance((cur) => {
-                              const cols = [...(cur.footer?.columns ?? [])];
-                              const target = cols[colIdx] ?? {
-                                title: "",
-                                links: [],
-                              };
-                              const links = [...target.links];
-                              links[linkIdx] = {
-                                ...(links[linkIdx] ?? { label: "", url: "" }),
-                                label: e.target.value,
-                              };
-                              cols[colIdx] = { ...target, links };
-                              return {
+                        版权声明（≤ 160 字符，留空则只显示站点名）
+                      </label>
+                      <Input
+                        id="appearance-footer-copyright"
+                        size="sm"
+                        maxLength={160}
+                        placeholder={`© 2026 ${site.value.draft.name}`}
+                        value={draftAppearance.footer?.copyright ?? ""}
+                        onChange={(e) =>
+                          patchAppearance((cur) => ({
+                            ...cur,
+                            footer: {
+                              copyright: e.target.value || null,
+                              columns: cur.footer?.columns ?? [],
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                    {footerColumns.map((col, colIdx) => (
+                      <div
+                        key={colIdx}
+                        className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Input
+                            size="sm"
+                            maxLength={40}
+                            aria-label={`页脚列 ${colIdx + 1} 标题`}
+                            placeholder="列标题"
+                            value={col.title}
+                            onChange={(e) =>
+                              patchAppearance((cur) => {
+                                const cols = [...(cur.footer?.columns ?? [])];
+                                cols[colIdx] = {
+                                  ...(cols[colIdx] ?? { title: "", links: [] }),
+                                  title: e.target.value,
+                                };
+                                return {
+                                  ...cur,
+                                  footer: {
+                                    copyright: cur.footer?.copyright ?? null,
+                                    columns: cols,
+                                  },
+                                };
+                              })
+                            }
+                          />
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={col.links.length >= 6}
+                            onClick={() =>
+                              patchAppearance((cur) => {
+                                const cols = [...(cur.footer?.columns ?? [])];
+                                const target = cols[colIdx] ?? {
+                                  title: "",
+                                  links: [],
+                                };
+                                cols[colIdx] = {
+                                  ...target,
+                                  links: [
+                                    ...target.links,
+                                    { label: "", url: "/" },
+                                  ],
+                                };
+                                return {
+                                  ...cur,
+                                  footer: {
+                                    copyright: cur.footer?.copyright ?? null,
+                                    columns: cols,
+                                  },
+                                };
+                              })
+                            }
+                          >
+                            添加链接
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            onClick={() =>
+                              patchAppearance((cur) => ({
                                 ...cur,
                                 footer: {
                                   copyright: cur.footer?.copyright ?? null,
-                                  columns: cols,
+                                  columns: (cur.footer?.columns ?? []).filter(
+                                    (_, i) => i !== colIdx,
+                                  ),
                                 },
-                              };
-                            })
-                          }
-                        />
-                        <Input
-                          size="sm"
-                          aria-label={`页脚列 ${colIdx + 1} 链接 ${linkIdx + 1} 地址`}
-                          placeholder="/zh-CN/faq"
-                          value={link.url}
-                          onChange={(e) =>
-                            patchAppearance((cur) => {
-                              const cols = [...(cur.footer?.columns ?? [])];
-                              const target = cols[colIdx] ?? {
-                                title: "",
-                                links: [],
-                              };
-                              const links = [...target.links];
-                              links[linkIdx] = {
-                                ...(links[linkIdx] ?? { label: "", url: "" }),
-                                url: e.target.value,
-                              };
-                              cols[colIdx] = { ...target, links };
-                              return {
-                                ...cur,
-                                footer: {
-                                  copyright: cur.footer?.copyright ?? null,
-                                  columns: cols,
-                                },
-                              };
-                            })
-                          }
-                        />
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`移除页脚列 ${colIdx + 1} 链接 ${linkIdx + 1}`}
-                          onClick={() =>
-                            patchAppearance((cur) => {
-                              const cols = [...(cur.footer?.columns ?? [])];
-                              const target = cols[colIdx] ?? {
-                                title: "",
-                                links: [],
-                              };
-                              cols[colIdx] = {
-                                ...target,
-                                links: target.links.filter(
-                                  (_, i) => i !== linkIdx,
-                                ),
-                              };
-                              return {
-                                ...cur,
-                                footer: {
-                                  copyright: cur.footer?.copyright ?? null,
-                                  columns: cols,
-                                },
-                              };
-                            })
-                          }
-                        >
-                          移除
-                        </Button>
+                              }))
+                            }
+                          >
+                            删除列
+                          </Button>
+                        </div>
+                        {col.links.map((link, linkIdx) => (
+                          <div
+                            key={linkIdx}
+                            className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
+                          >
+                            <Input
+                              size="sm"
+                              maxLength={40}
+                              aria-label={`页脚列 ${colIdx + 1} 链接 ${linkIdx + 1} 名称`}
+                              placeholder="链接名称"
+                              value={link.label}
+                              onChange={(e) =>
+                                patchAppearance((cur) => {
+                                  const cols = [...(cur.footer?.columns ?? [])];
+                                  const target = cols[colIdx] ?? {
+                                    title: "",
+                                    links: [],
+                                  };
+                                  const links = [...target.links];
+                                  links[linkIdx] = {
+                                    ...(links[linkIdx] ?? {
+                                      label: "",
+                                      url: "",
+                                    }),
+                                    label: e.target.value,
+                                  };
+                                  cols[colIdx] = { ...target, links };
+                                  return {
+                                    ...cur,
+                                    footer: {
+                                      copyright: cur.footer?.copyright ?? null,
+                                      columns: cols,
+                                    },
+                                  };
+                                })
+                              }
+                            />
+                            <Input
+                              size="sm"
+                              aria-label={`页脚列 ${colIdx + 1} 链接 ${linkIdx + 1} 地址`}
+                              placeholder="/zh-CN/faq"
+                              value={link.url}
+                              onChange={(e) =>
+                                patchAppearance((cur) => {
+                                  const cols = [...(cur.footer?.columns ?? [])];
+                                  const target = cols[colIdx] ?? {
+                                    title: "",
+                                    links: [],
+                                  };
+                                  const links = [...target.links];
+                                  links[linkIdx] = {
+                                    ...(links[linkIdx] ?? {
+                                      label: "",
+                                      url: "",
+                                    }),
+                                    url: e.target.value,
+                                  };
+                                  cols[colIdx] = { ...target, links };
+                                  return {
+                                    ...cur,
+                                    footer: {
+                                      copyright: cur.footer?.copyright ?? null,
+                                      columns: cols,
+                                    },
+                                  };
+                                })
+                              }
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`移除页脚列 ${colIdx + 1} 链接 ${linkIdx + 1}`}
+                              onClick={() =>
+                                patchAppearance((cur) => {
+                                  const cols = [...(cur.footer?.columns ?? [])];
+                                  const target = cols[colIdx] ?? {
+                                    title: "",
+                                    links: [],
+                                  };
+                                  cols[colIdx] = {
+                                    ...target,
+                                    links: target.links.filter(
+                                      (_, i) => i !== linkIdx,
+                                    ),
+                                  };
+                                  return {
+                                    ...cur,
+                                    footer: {
+                                      copyright: cur.footer?.copyright ?? null,
+                                      columns: cols,
+                                    },
+                                  };
+                                })
+                              }
+                            >
+                              移除
+                            </Button>
+                          </div>
+                        ))}
                       </div>
                     ))}
-                  </div>
-                ))}
+                  </>
+                )}
               </div>
             </div>
 

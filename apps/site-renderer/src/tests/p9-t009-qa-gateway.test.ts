@@ -855,6 +855,7 @@ test("happy-dom QA drawer & Cmd+K integration: 5-turn storage, abort, citations 
     scope: "/s/docs",
   };
   const qaHandle = mountReaderQaDrawer(doc, qaCfg, {
+    locale: "zh-CN",
     fetchImpl: fetchMock,
     reveal: (el) => {
       if (el.id) revealedIds.push(el.id);
@@ -873,6 +874,7 @@ test("happy-dom QA drawer & Cmd+K integration: 5-turn storage, abort, citations 
     suggestions: [],
   };
   mountQuickSearch(doc, searchCfg, {
+    locale: "zh-CN",
     fetchImpl: fetchMock,
     onAskAi: (q) => qaHandle.openWithQuery(q),
   });

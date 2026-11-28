@@ -62,7 +62,7 @@
 | `announcement` | `{ enabled, text (≤160), linkLabel? (≤40), linkUrl? }` | `enabled=false` 或 `text` 为空时不渲染；`linkUrl` 仅允许站内 `/` 开头相对路径或 `http(s)://`，禁止 `javascript:` / `data:` |
 | `hero` | `{ title? (≤100), subtitle? (≤240), cliCommand? (≤160), quickTopics? (≤6 项, `{ label, url }`) }` | 留空按 `{site.name}` 与模板文案派生；`cliCommand` 仅在 `developer-portal` 渲染 |
 | `headerLinks` | `Array<{ label (≤40), url }>`（`≤ 5` 项） | 校验安全 URL；超 5 项返回 `422` |
-| `footer` | `{ copyright? (≤160), columns? (≤2 列, `{ title (≤40), links (≤6 项) }`) }` | `copyright` 留空展示简洁站点名称与快照提示 |
+| `footer` | `{ copyright? (≤160), columns? (≤2 列, `{ title (≤40), links (≤6 项) }`) }` | 页脚默认不渲染；`footer` 为 `null` 即不显示，配置后只呈现 `copyright` 与作者链接组，不派生任何内容（见 §4.4） |
 
 ---
 
@@ -82,6 +82,7 @@
 
 ### 4.2 顶栏动态主导航与独立 FAQ 页面
 
+- **读者外壳（chrome）语言**：Publication 只冻结内容语言；顶栏、文档树、TOC、搜索页、FAQ/API 页框架、问答抽屉与共享渲染器内部徽标必须按“页面正在阅读的 Locale”输出，而不是固定中文。实现集中在 `apps/site-renderer/src/lib/readerI18n.ts`（`en` / `zh-CN` 两份同形字典，中文变体统一 `zh-CN`，其余回落 `en`），`<html data-ui-locale>` 把同一 Locale 传给浏览器脚本；模板预设文案（副标题/Hero/模板标签）走 `src/lib/templateCopy.ts` 并跟随站点默认 Locale；共享渲染器的块级文案（Callout 标题、代码复制、引用徽标、块缺失提示）由 `packages/kdoc-renderer/src/labels.ts` 提供，读者页注入当前外壳语言，编辑器/管理台保持中文默认。
 - 主导航顺序：`概览` · `产品文档`（有可见文档时）· `API 参考`（`manifest.apis.length > 0` 时）· `FAQ`（`manifest.faqs.length > 0` 时）。
 - 当某类内容未发布（数量为 0）时，顶栏、移动抽屉与页脚均隐藏对应入口，不再渲染置灰不可点占位文字。
 - `/{locale}/faq` 独立 FAQ 页面继承当前模板主题色板，提供分类计数胶囊筛选、页内关键词实时过滤（保持输入框焦点）、可展开问答卡片（含分类徽章、修订号、关联文档直达链接）与筛选空态重置。
@@ -101,6 +102,40 @@
 
 ---
 
+### 4.4 页脚（按需开启，只呈现作者配置）
+
+页脚**默认不渲染**。它只显示站点负责人在「主题与模板 → 页脚」勾选并填写的两样东西：版权声明与自己的链接组。
+不从 Publication 派生任何内容——文章目录、FAQ/API 入口、站内搜索都不进入页脚，也不生成
+「内容来自当前激活发布的不可变快照」这类技术文案。
+
+| 配置状态 | 渲染结果 | 高度（1440 / 390） |
+| --- | --- | --- |
+| `appearance.footer = null`（默认） | **不渲染 `<footer>`** | 0 / 0 |
+| 只有 `copyright` | 一行版权 | ~47 / 46px |
+| `copyright` + 1 组链接 | 版权与链接同一行 | ~48 / 46px |
+| `copyright` + 2 组带标题链接 | 版权居左、作者两列居右，**同一行**（`flex` + `space-between`） | ~115 / 144px |
+
+判定在 `apps/site-renderer/src/lib/footer.ts` 的 `resolveFooterLayout()`：纯函数、只接受已通过校验的 `appearance.footer`，因此读者端、管理端预览与测试共用同一规则。
+
+- 只有**两组都带标题**的链接组才渲染为分栏；一组（或某组没填标题）时全部链接拍平成一行，链接不因缺标题被丢弃。
+- 同一目标只出现一次；最多 2 组（契约上限），单行最多 6 条（超出部分不渲染，`linkCount` 仍报告配置总数）。
+- 版权为空且没有链接 → 视为未配置（`visible: false`）；版权为空但有链接 → 只显示链接，不伪造版权文字。
+- `compact` 形态：版权与链接**左对齐并排**（`justify-content: flex-start`，基线对齐），不做两端撑开。
+- `columns` 形态：版权**居左**、作者链接组**居右**，同一行内（`display: flex; justify-content: space-between`）；
+  两组列标题即作者填写内容。版权过长时自身换行（`max-width: 22rem`），不挤压右侧。
+- 页脚横向容器与 `.header-inner` 一致（1440px、左右 24px），不另立第三套网格。
+- ≤768px：`columns` 改为纵向堆叠（版权在上、两列网格在下），窄屏没有并排空间；
+  1440 / 1024 / 900 / 768 / 390 / 320 五档实测零横向溢出。
+
+DOM 契约：`<footer class="site-footer footer-{compact|columns}" data-test="site-footer" data-footer-mode={mode}>`，
+版权为 `.footer-copyright`，链接容器为 `<nav class="footer-cols">`（columns，含 `aria-label`）或 `<nav class="footer-links">`（compact），
+链接分别为 `.footer-col-link` / `.footer-inline-link`。
+
+管理端「主题与模板」提供 `显示站点页脚` 复选框（取消勾选即写回 `footer: null`，读者端立刻不再渲染页脚）；
+勾选后可编辑版权声明（≤160 字符）、最多 2 组链接（每组标题 ≤40 字符、≤6 条，地址限站内 `/` 路径或 `https://`）。
+
+---
+
 ## 5. 管理端「主题与模板」收口规范
 
 1. 站点详情页原「主题」页签更名为 **「主题与模板」**（路径与 `SITE_TABS` 保持 `id: "theme"` 兼容深链）。
@@ -111,8 +146,6 @@
    - **动态实时预览窗**：随所选模板动态切换对应骨架与配色（支持桌面/移动与浅/深色预览切换），消费真实站点草稿标题与导航预览数据。
 3. **「设置」页清理**：移除裸文本 `themePreset` 输入框，改为只读展示当前已选模板标签及「前往「主题与模板」调整 →」快捷跳转按钮。
 4. **权限与状态不变量**：仅项目管理员或站点负责人可保存主题与外观草稿；普通成员只读查看；项目或站点归档时全部输入禁用；并发冲突（412 `If-Match`）保留本地所有编辑输入并提供确认重载。
-
----
 
 ## 6. 状态与无障碍验收准则
 

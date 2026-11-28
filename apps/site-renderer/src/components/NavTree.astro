@@ -1,6 +1,7 @@
 ---
 import type { PublicationManifest } from "../types";
 import { readerNavTree, renderNavTreeHtml } from "../lib/navTree";
+import { readerMessages } from "../lib/readerI18n";
 
 interface Props {
   manifest: PublicationManifest;
@@ -25,18 +26,20 @@ const {
   navId,
   idPrefix,
 } = Astro.props;
+const t = readerMessages(currentLocale);
 const treeHtml = renderNavTreeHtml(readerNavTree(manifest, currentLocale), {
   idPrefix,
   mountPrefix,
   currentRoute,
+  locale: currentLocale,
 });
 ---
 
 <aside
   class:list={["sidebar-left", "nav-tree"]}
   id={navId}
-  aria-label="文档目录"
+  aria-label={t.navTree.title}
 >
-  <div class="sidebar-title">文档目录</div>
+  <div class="sidebar-title">{t.navTree.title}</div>
   <Fragment set:html={treeHtml} />
 </aside>

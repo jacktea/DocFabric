@@ -15,6 +15,7 @@ import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
 import { readerAssetUrl, remoteReaderConfig } from "../lib/loader";
+import { readerMessages, resolveUiLocale } from "../lib/readerI18n";
 import {
   gatewayAiAskEndpoint,
   gatewayAnalyticsEndpoint,
@@ -51,6 +52,11 @@ interface Props {
   hideFeedback?: boolean;
   /** Error/denial pages are not reader page views and record nothing. */
   disableAnalytics?: boolean;
+  /**
+   * Locale whose shell (chrome) copy this page speaks. Pages pass the target
+   * Locale they render; it defaults to the Site's default Locale.
+   */
+  uiLocale?: string;
 }
 
 const {
@@ -70,11 +76,16 @@ const {
   breadcrumbTrail = null,
   hideFeedback = false,
   disableAnalytics = false,
+  uiLocale,
 } = Astro.props;
 
 const siteName = manifest.site.name;
 const mountPrefix = source.mountPrefix ?? "";
 const appearance = resolveSiteAppearance(manifest);
+// The shell (chrome) Locale follows the Locale this page is read in, so an
+// English Site is not wrapped in Chinese labels. Author content stays verbatim.
+const shellLocale = resolveUiLocale(uiLocale ?? manifest.locales.default);
+const t = readerMessages(shellLocale);
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
   : `${siteName} · ${appearance.brandSubtitle}`;
@@ -143,6 +154,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
   data-default-mode={appearance.colorMode}
   data-width={appearance.contentWidth}
   data-storage-scope={mountPrefix || "/"}
+  data-ui-locale={shellLocale}
   style={readerThemeStyle(manifest, source.effectiveTheme)}
 >
   <head>
@@ -191,13 +203,13 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
   </head>
   <body>
     <a class="skip-link" href="#reader-main">
-      跳转到正文
+      {t.layout.skipToContent}
     </a>
 
     {appearance.announcement && (
       <aside
         class="site-announcement"
-        aria-label="站点公告"
+        aria-label={t.layout.announcement}
         data-test="site-announcement"
       >
         <div class="site-announcement-inner">
@@ -269,12 +281,16 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             id="nav-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="文档目录抽屉"
+            aria-label={t.layout.navDrawerLabel}
             hidden
           >
             <div class="nav-drawer-bar">
-              <span>文档目录</span>
-              <button type="button" data-drawer-close aria-label="关闭文档目录">
+              <span>{t.layout.navDrawerTitle}</span>
+              <button
+                type="button"
+                data-drawer-close
+                aria-label={t.layout.closeNavDrawer}
+              >
                 <svg
                   viewBox="0 0 20 20"
                   fill="none"
@@ -315,7 +331,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             ]}
           >
             {currentRoute && breadcrumbTrail ? (
-              <nav aria-label="面包屑" class="breadcrumbs">
+              <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
                 {breadcrumbTrail.map((crumb, index) => (
                   <>
                     {index > 0 && <span class="separator">/</span>}
@@ -329,7 +345,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               </nav>
             ) : (
               currentRoute && (
-                <nav aria-label="面包屑" class="breadcrumbs">
+                <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
                   <a href={withMountPrefix(mountPrefix, "/")}>
                     {appearance.brandSubtitle}
                   </a>
@@ -349,11 +365,9 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               <div class="fallback-alert" data-test="fallback-alert">
                 <div class="fallback-alert-title">
                   <span aria-hidden="true">⚠️</span>
-                  <span>未翻译内容（显式回退）</span>
+                  <span>{t.layout.fallbackTitle}</span>
                 </div>
-                <div class="fallback-alert-desc">
-                  当前文档在目标语言下暂无已批准修订，已按站点语言策略显式回退至默认语言呈现。该标记表达未翻译状态，不代表已完成多语言翻译。
-                </div>
+                <div class="fallback-alert-desc">{t.layout.fallbackDesc}</div>
               </div>
             )}
 
@@ -364,12 +378,15 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 config={analyticsConfig}
                 route={currentRoute}
                 demoMode={source.mode === "fixture"}
+                locale={shellLocale}
               />
             )}
           </div>
         </main>
 
-        {headings.length > 0 && <TOC headings={headings} />}
+        {headings.length > 0 && (
+          <TOC headings={headings} locale={shellLocale} />
+        )}
         {headings.length > 0 && (
           <button
             type="button"
@@ -377,9 +394,9 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             data-toc-open
             aria-haspopup="dialog"
             aria-controls="toc-drawer"
-            aria-label="打开本页目录"
+            aria-label={t.layout.tocOpen}
           >
-            目录
+            {t.layout.tocToggle}
           </button>
         )}
         <div class="toc-drawer-backdrop" data-toc-backdrop hidden></div>
@@ -388,12 +405,16 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           id="toc-drawer"
           role="dialog"
           aria-modal="true"
-          aria-label="本页目录抽屉"
+          aria-label={t.layout.tocDrawerLabel}
           hidden
         >
           <div class="nav-drawer-bar">
-            <span>本页内容</span>
-            <button type="button" data-toc-close aria-label="关闭本页目录">
+            <span>{t.layout.tocDrawerTitle}</span>
+            <button
+              type="button"
+              data-toc-close
+              aria-label={t.layout.closeTocDrawer}
+            >
               <svg
                 viewBox="0 0 20 20"
                 fill="none"
@@ -410,7 +431,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               </svg>
             </button>
           </div>
-          <TOC headings={headings} variant="drawer" />
+          <TOC headings={headings} variant="drawer" locale={shellLocale} />
         </div>
       </div>
 
@@ -431,7 +452,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
     >
       <div class="quick-search-panel">
         <h2 id="quick-search-title" class="sr-only">
-          快速搜索
+          {t.layout.quickSearchTitle}
         </h2>
         <div class="quick-search-input-row">
           <span class="quick-search-icon" aria-hidden="true">
@@ -463,8 +484,8 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             autocapitalize="off"
             spellcheck="false"
             maxlength="200"
-            placeholder="搜索文档、章节、FAQ 或 API 接口…"
-            aria-label="搜索全站内容"
+            placeholder={t.layout.quickSearchPlaceholder}
+            aria-label={t.layout.quickSearchInputLabel}
             data-quick-search-input
           />
           <!-- Named by its content (2.5.3 Label in Name): the visible "Esc"
@@ -473,10 +494,10 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             type="button"
             class="kbd quick-search-kbd"
             data-quick-search-close
-            title="关闭（Esc）"
+            title={t.layout.quickSearchClose}
           >
-            <span class="sr-only">关闭快速搜索（</span>Esc
-            <span class="sr-only">）</span>
+            <span class="sr-only">{t.layout.quickSearchCloseSrPrefix}</span>Esc
+            <span class="sr-only">{t.layout.quickSearchCloseSrSuffix}</span>
           </button>
         </div>
         <div
@@ -488,8 +509,9 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         <div class="quick-search-footer">
           <span class="quick-search-hints">
             <kbd class="kbd">↑</kbd>
-            <kbd class="kbd">↓</kbd> 选择 · <kbd class="kbd">Enter</kbd> 打开 ·{" "}
-            <kbd class="kbd">Esc</kbd> 关闭
+            <kbd class="kbd">↓</kbd> {t.layout.quickSearchSelect} ·{" "}
+            <kbd class="kbd">Enter</kbd> {t.layout.quickSearchOpen} ·{" "}
+            <kbd class="kbd">Esc</kbd> {t.layout.quickSearchCloseHint}
           </span>
           <div class="quick-search-footer-actions">
             <span
@@ -504,7 +526,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 data-quick-ask-ai
                 data-test="quick-search-ask-ai"
               >
-                向 AI 提问
+                {t.header.qa}
               </button>
             )}
             {quickSearch.searchUrl && (
@@ -513,7 +535,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 class="quick-search-full"
                 data-quick-search-full
               >
-                完整检索页 →
+                {t.layout.quickSearchFull}
               </a>
             )}
           </div>
@@ -539,7 +561,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 AI
               </span>
               <h2 id="reader-qa-title" class="reader-qa-title">
-                AI 知识问答
+                {t.layout.qaTitle}
               </h2>
             </div>
             <div class="reader-qa-header-actions">
@@ -549,15 +571,15 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 data-qa-clear
                 disabled
               >
-                清空
+                {t.layout.qaClear}
               </button>
               <button
                 type="button"
                 class="reader-qa-icon-btn"
                 data-qa-close
-                aria-label="关闭 AI 问答"
+                aria-label={t.layout.qaCloseAria}
               >
-                关闭
+                {t.layout.qaClose}
               </button>
             </div>
           </div>
@@ -565,7 +587,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           <p class="sr-only" role="status" data-qa-status />
           <form class="reader-qa-form" data-qa-form>
             <label for="reader-qa-input" class="sr-only">
-              输入你的问题
+              {t.layout.qaInputLabel}
             </label>
             <textarea
               id="reader-qa-input"
@@ -573,7 +595,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               data-qa-input
               rows="2"
               maxlength="1000"
-              placeholder="基于当前站点内容提问…（Enter 发送，Shift+Enter 换行）"
+              placeholder={t.layout.qaPlaceholder}
             />
             <div class="reader-qa-form-actions">
               <button
@@ -582,10 +604,10 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
                 data-qa-stop
                 hidden
               >
-                停止生成
+                {t.layout.qaStop}
               </button>
               <button type="submit" class="reader-qa-submit-btn" data-qa-submit>
-                发送提问
+                {t.layout.qaSubmit}
               </button>
             </div>
           </form>
@@ -601,14 +623,14 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       <div class="reader-lightbox-panel">
         <div class="reader-lightbox-bar">
           <span id="reader-lightbox-title" class="reader-lightbox-title">
-            图片预览
+            {t.layout.lightboxTitle}
           </span>
           <button
             type="button"
             class="btn btn-sm btn-secondary"
             data-lightbox-close
           >
-            关闭（Esc）
+            {t.layout.lightboxClose}
           </button>
         </div>
         <div class="reader-lightbox-stage" data-lightbox-stage />
@@ -656,6 +678,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         type ReaderAnalyticsConfig,
       } from "../lib/readerAnalytics";
       import { navCollapseStorageKey } from "../lib/navTree";
+      import { readerMessages, uiLocaleOf } from "../lib/readerI18n";
       import type { QuickSearchConfig } from "../lib/quickSearch";
       import type { ReaderQaConfig } from "../lib/readerQa";
       import {
@@ -671,10 +694,14 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       const rootEl = document.documentElement;
       const scope = rootEl.getAttribute("data-storage-scope") || "/";
       const colorStorageKey = `docfabric:reader:color-mode:${scope}`;
+      // Chrome copy follows the page's shell Locale (`data-ui-locale`), the
+      // same source the server-rendered labels used.
+      const uiLocale = uiLocaleOf(rootEl);
+      const t = readerMessages(uiLocale);
       const MODE_LABELS: Record<string, string> = {
-        light: "浅色模式（点击切换深色）",
-        dark: "深色模式（点击切换跟随系统）",
-        system: "跟随系统（点击切换浅色）",
+        light: t.header.modeLight,
+        dark: t.header.modeDark,
+        system: t.header.modeSystem,
       };
       const resolveSystemMode = (): "light" | "dark" =>
         window.matchMedia &&
@@ -792,9 +819,9 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         if (copyTextBtn) {
           const value = copyTextBtn.getAttribute("data-copy-text") ?? "";
           navigator.clipboard?.writeText(value).catch(() => {});
-          const prevLabel = copyTextBtn.textContent ?? "复制";
+          const prevLabel = copyTextBtn.textContent ?? t.common.copy;
           copyTextBtn.classList.add("copied");
-          copyTextBtn.textContent = "已复制";
+          copyTextBtn.textContent = t.common.copied;
           window.setTimeout(() => {
             copyTextBtn.classList.remove("copied");
             copyTextBtn.textContent = prevLabel;
@@ -839,10 +866,10 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
               ?.writeText(code.textContent ?? "")
               .catch(() => {});
             copy.classList.add("copied");
-            copy.textContent = "已复制";
+            copy.textContent = t.common.copied;
             window.setTimeout(() => {
               copy.classList.remove("copied");
-              copy.textContent = "复制";
+              copy.textContent = t.common.copy;
             }, 1600);
           }
         }
@@ -889,6 +916,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         ? mountReaderQaDrawer(document, qaConfig, {
             reveal: revealKdocAnchor,
             currentRoute: currentRouteForQa,
+            locale: uiLocale,
           })
         : null;
 
@@ -909,6 +937,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         // a followed `#blockId` link.
         mountQuickSearch(document, quickSearchConfig, {
           reveal: revealKdocAnchor,
+          locale: uiLocale,
           onAskAi: qaController
             ? (q) => qaController.openWithQuery(q)
             : undefined,
@@ -916,8 +945,8 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       }
       mountNavToggles(document, navCollapseStorageKey(scope));
       mountScrollspy(document);
-      mountHeadingAnchors(document);
-      mountLightbox(document);
+      mountHeadingAnchors(document, uiLocale);
+      mountLightbox(document, uiLocale);
 
       const configElement = document.querySelector<HTMLScriptElement>(
         "[data-reader-analytics-config]",

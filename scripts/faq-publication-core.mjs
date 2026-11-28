@@ -917,12 +917,17 @@ try {
   assert.equal(await page.locator("[data-faq-item]").count(), 3);
   assert.match(
     await page.locator("[data-faq-filter-status]").innerText(),
-    /共 3 条解答/,
+    /3 answers/,
   );
-  assert.match(await page.locator(".faq-sub").innerText(), /同一 Publication/);
+  // The reader shell is localized: this Site's default Locale is en, so the
+  // FAQ chrome is English while the published answers keep their own Locale.
+  assert.match(
+    await page.locator(".faq-sub").innerText(),
+    /pinned by the current publication/,
+  );
   assert.match(
     await page.locator("[data-test=faq-search-note]").innerText(),
-    /当前激活 Publication/,
+    /pinned by this publication/,
   );
   await shot(page, "faq-index");
   pass(
@@ -941,10 +946,10 @@ try {
   );
   assert.match(
     await page.locator("[data-faq-filter-status]").innerText(),
-    /显示 1 条 \/ 共 3 条解答/,
+    /Showing 1 of 3 answers/,
   );
   await shot(page, "faq-filter-guides");
-  await page.getByRole("button", { name: /全部问题/ }).click();
+  await page.getByRole("button", { name: /All questions/ }).click();
   assert.equal(await page.locator("[data-faq-item]:visible").count(), 3);
   pass("category filter counts equal the visible FAQ set (Guides 1 / all 3).");
 
@@ -952,7 +957,7 @@ try {
   await page.getByRole("button", { name: /Guides/ }).focus();
   await page.keyboard.press("Enter");
   assert.equal(await page.locator("[data-faq-item]:visible").count(), 1);
-  await page.getByRole("button", { name: /全部问题/ }).focus();
+  await page.getByRole("button", { name: /All questions/ }).focus();
   await page.keyboard.press("Enter");
   const second = page.locator("[data-faq-item]").nth(1);
   const details = second.locator("summary");
@@ -982,7 +987,7 @@ try {
   );
 
   // Locale fallback: fr target has no approved FAQ translation, so the pinned
-  // fallback entries must say "未翻译" and never look translated.
+  // fallback entries must say "Untranslated" and never look translated.
   await page.goto(siteUrl + faqIndex, { waitUntil: "domcontentloaded" });
   await page
     .locator(".locale-switcher [data-locale-select]")
@@ -994,7 +999,7 @@ try {
   assert.equal(await page.locator(".faq-chip-fallback").count(), 3);
   assert.match(
     await page.locator(".faq-chip-fallback").first().innerText(),
-    /未翻译/,
+    /Untranslated/,
   );
   await shot(page, "faq-fallback");
   pass(
@@ -1005,11 +1010,11 @@ try {
   await page.goto(siteUrl + "/", { waitUntil: "domcontentloaded" });
   assert.match(
     await page.locator("#home-faq-title").innerText(),
-    /常见问题 FAQ/,
+    /Frequently asked questions/,
   );
   assert.match(
     await page.locator("#home-faq-title").locator("..").innerText(),
-    /共 3 条解答/,
+    /Browse all questions \(3\)/,
   );
   assert.ok(await page.locator("[data-test=faq-entry]").count());
   await shot(page, "faq-home");

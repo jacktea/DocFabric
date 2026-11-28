@@ -22,17 +22,23 @@ import { treePublication } from "./p3-t041-harness.ts";
 const manifest = (): PublicationManifestV3 =>
   treePublication({ siteId: "site_tree" }).manifest;
 
-const renderBoth = (source: PublicationManifestV3, route: string | null) => {
+const renderBoth = (
+  source: PublicationManifestV3,
+  route: string | null,
+  locale = "zh-CN",
+) => {
   const tree = readerNavTree(source, "en");
   const desktop = renderNavTreeHtml(tree, {
     idPrefix: "reader-nav",
     mountPrefix: "/s/tree",
     currentRoute: route,
+    locale,
   });
   const drawer = renderNavTreeHtml(tree, {
     idPrefix: "nav-drawer",
     mountPrefix: "/s/tree",
     currentRoute: route,
+    locale,
   });
   return { tree, desktop, drawer };
 };
@@ -96,9 +102,22 @@ test("only a published document target becomes a route; other targets say why", 
   assert.equal(retired.targetKind, undefined);
   assert(faq && faq.kind === "page" && faq.route === null);
   assert.equal(faq.targetKind, "faq");
-  assert.equal(unavailableTitle("faq"), "请通过站点 FAQ 导航进入");
-  assert.equal(unavailableTitle("api"), "请通过站点 API 参考导航进入");
-  assert.equal(unavailableTitle(undefined), "内容未包含在当前发布中");
+  assert.equal(unavailableTitle("faq", "zh-CN"), "请通过站点 FAQ 导航进入");
+  assert.equal(unavailableTitle("api", "zh-CN"), "请通过站点 API 参考导航进入");
+  assert.equal(unavailableTitle(undefined, "zh-CN"), "内容未包含在当前发布中");
+  // The tree chrome follows the shell Locale of the page it is rendered on.
+  assert.equal(
+    unavailableTitle("faq", "en"),
+    "Open FAQ entries from the site FAQ page",
+  );
+  assert.equal(
+    unavailableTitle("api", "en"),
+    "Open API definitions from the site API reference",
+  );
+  assert.equal(
+    unavailableTitle(undefined, "en"),
+    "Not included in this publication",
+  );
 });
 
 test("a Folder is one full-row button that folds and never a link", () => {
@@ -290,6 +309,7 @@ const pageHtml = (
       idPrefix: prefix,
       mountPrefix: "/s/tree",
       currentRoute: route,
+      locale: "zh-CN",
     });
   return (
     '<aside id="reader-nav" class="sidebar-left nav-tree">' +

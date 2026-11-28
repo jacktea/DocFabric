@@ -1,14 +1,13 @@
 ---
+// Footer chrome. Renders **only** what the Site owner configured in
+// 「主题与模板 → 页脚」: the copyright line and their own link columns. No
+// article links, no resource links, no "snapshot" technical copy, and no footer
+// at all when nothing is configured. See lib/footer.ts.
 import type { PublicationManifest } from "../types";
-import { apiEntriesForLocale, apiIndexRoute } from "../lib/api";
+import { resolveFooterLayout, type ReaderFooterLink } from "../lib/footer";
+import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
-import {
-  faqIndexRoute,
-  isExternalAppearanceUrl,
-  orderedPages,
-  resolveAppearanceHref,
-  resolveSiteAppearance,
-} from "../lib/site";
+import { resolveSiteAppearance } from "../lib/site";
 
 interface Props {
   manifest: PublicationManifest;
@@ -22,70 +21,76 @@ const {
   currentLocale = manifest.locales.default,
 } = Astro.props;
 
-const siteName = manifest.site.name;
 const appearance = resolveSiteAppearance(manifest);
+const t = readerMessages(currentLocale);
+const layout = resolveFooterLayout({ footer: appearance.footer });
+const siteName = manifest.site.name;
 
-const docsHref = orderedPages(manifest, currentLocale)[0]?.route ?? null;
-const apiHref =
-  manifest.apis.length > 0
-    ? (apiIndexRoute(manifest, currentLocale) ??
-      apiEntriesForLocale(manifest, currentLocale)[0]?.route ??
-      manifest.apis[0]?.route ??
-      null)
-    : null;
-const faqHref =
-  manifest.faqs.length > 0
-    ? (faqIndexRoute(manifest, currentLocale) ??
-      manifest.faqs[0]?.route.replace(/\/[^/]+$/, "") ??
-      null)
-    : null;
-
-const defaultColumnLinks = [
-  { label: "概览", url: "/" },
-  ...(docsHref ? [{ label: "产品文档", url: docsHref }] : []),
-  ...(apiHref ? [{ label: "API 参考", url: apiHref }] : []),
-  ...(faqHref ? [{ label: "FAQ", url: faqHref }] : []),
-  { label: "站内搜索", url: "/search" },
-];
-
-const columns =
-  appearance.footer.columns.length > 0
-    ? appearance.footer.columns
-    : [{ title: "站点导航", links: defaultColumnLinks }];
+const href = (link: ReaderFooterLink): string =>
+  link.external ? link.href : withMountPrefix(mountPrefix, link.href);
 ---
 
-<footer class="site-footer" data-test="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand-col">
-      <div class="footer-brand-row">
-        <span class="footer-brand">{siteName}</span>
-        <span class="footer-brand-sub">{appearance.brandSubtitle}</span>
-      </div>
-      <p class="footer-note">{appearance.footer.copyright}</p>
+{layout.visible && (
+  <footer
+    class:list={["site-footer", `footer-${layout.mode}`]}
+    data-test="site-footer"
+    data-footer-mode={layout.mode}
+  >
+    <div class="footer-inner">
+      {layout.mode === "columns" ? (
+        <>
+          {layout.copyright && (
+            <p class="footer-copyright">{layout.copyright}</p>
+          )}
+          <nav class="footer-cols" aria-label={t.footer.navAria}>
+            {layout.columns.map((col) => (
+              <div class="footer-col" data-footer-column={col.id}>
+                <h2 class="footer-col-title">{col.title}</h2>
+                <ul class="footer-col-list">
+                  {col.links.map((link) => (
+                    <li>
+                      <a
+                        href={href(link)}
+                        class="footer-col-link"
+                        target={link.external ? "_blank" : undefined}
+                        rel={link.external ? "noopener noreferrer" : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </>
+      ) : (
+        <>
+          {/* The copyright is the site's own text; when the author left it
+                empty only their links remain, with the site name as the label. */}
+          {layout.copyright ? (
+            <p class="footer-copyright">{layout.copyright}</p>
+          ) : (
+            <p class="footer-copyright" data-footer-site-name>
+              {siteName}
+            </p>
+          )}
+          {layout.inlineLinks.length > 0 && (
+            <nav class="footer-links" aria-label={t.footer.navAria}>
+              {layout.inlineLinks.map((link) => (
+                <a
+                  href={href(link)}
+                  class="footer-inline-link"
+                  target={link.external ? "_blank" : undefined}
+                  rel={link.external ? "noopener noreferrer" : undefined}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )}
+        </>
+      )}
     </div>
-    <div class="footer-cols">
-      {columns.map((col) => (
-        <div class="footer-col">
-          <h2 class="footer-col-title">{col.title}</h2>
-          <ul class="footer-col-list">
-            {col.links.map((link) => {
-              const external = isExternalAppearanceUrl(link.url);
-              return (
-                <li>
-                  <a
-                    href={resolveAppearanceHref(mountPrefix, link.url)}
-                    class="footer-col-link"
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "noopener noreferrer" : undefined}
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  </div>
-</footer>
+  </footer>
+)}

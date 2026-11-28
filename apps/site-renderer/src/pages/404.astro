@@ -1,5 +1,6 @@
 ---
 import { loadReaderSource } from "../lib/loader";
+import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
 import { resolveSiteAppearance } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
@@ -7,21 +8,24 @@ import ReaderLayout from "../layouts/ReaderLayout.astro";
 const source = Astro.locals.source ?? loadReaderSource();
 const homeHref = withMountPrefix(source.mountPrefix ?? "", "/");
 const appearance = resolveSiteAppearance(source.manifest);
+// A 404 has no content Locale of its own; the shell speaks the Site's default.
+const t = readerMessages(source.manifest.locales.default);
 ---
 
 <ReaderLayout
-  title="页面不存在"
+  title={t.notFound.title}
   manifest={source.manifest}
   source={source}
   currentLocale={source.manifest.locales.default}
   currentRoute={null}
+  uiLocale={source.manifest.locales.default}
   disableAnalytics
 >
   <section class="reader-empty-state" data-test="reader-404">
-    <h1>页面不存在</h1>
-    <p>当前发布中没有这个地址的页面。它可能在后续发布中被移动或移除。</p>
+    <h1>{t.notFound.title}</h1>
+    <p>{t.notFound.body}</p>
     <p>
-      <a href={homeHref}>返回{appearance.brandSubtitle}首页</a>
+      <a href={homeHref}>{t.notFound.back(appearance.brandSubtitle)}</a>
     </p>
   </section>
 </ReaderLayout>

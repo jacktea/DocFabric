@@ -6,9 +6,11 @@ import type {
   ReaderSource,
 } from "../types";
 import {
+  kdocUiLabels,
   renderKdocHtml,
   type KdocRenderContext,
   type KDocNode as RenderNode,
+  type KdocUiLabels,
 } from "@docfabric/kdoc-renderer";
 import {
   readerAssetUrl,
@@ -28,6 +30,8 @@ interface Props {
   sourceLocale?: string;
   /** Absolute pointer root of this body, e.g. `/documents/0/body`. */
   pointerPrefix?: string;
+  /** Shell Locale of the page; block chrome copy follows it. */
+  uiLocale?: string | null;
 }
 
 const { nodes, manifest, bindings, source } = Astro.props;
@@ -126,9 +130,11 @@ const contextFor = (scope: Bindings, locale: string): KdocRenderContext => ({
   },
 });
 
+const labels: KdocUiLabels = kdocUiLabels(Astro.props.uiLocale ?? sourceLocale);
 const html = renderKdocHtml(nodes as RenderNode[], {
   context: contextFor(bindings, sourceLocale),
   pointerPrefix,
+  labels,
   blockHref: (blockId) => (blockIds.has(blockId) ? `#${blockId}` : undefined),
 });
 ---

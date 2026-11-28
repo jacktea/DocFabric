@@ -32,6 +32,7 @@ import {
   validationStateLabel,
 } from "../lib/api";
 import "../styles/api.css";
+import { readerMessages } from "../lib/readerI18n";
 import { withMountPrefix } from "../lib/routes";
 
 interface Props {
@@ -43,8 +44,12 @@ interface Props {
 }
 
 const { api, payload, manifest, indexRoute, mountPrefix = "" } = Astro.props;
+// Shell copy follows the Locale this page is actually read in; contract prose
+// (summaries, descriptions, schema fields) stays exactly as published.
+const uiLocale = payload.locale.actual;
+const t = readerMessages(uiLocale);
 const contract = payload.contract;
-const groups = operationGroups(contract, contract.operations);
+const groups = operationGroups(contract, contract.operations, uiLocale);
 const usage = schemaUsage(contract);
 const operations = contract.operations.map((operation, index) => {
   const primary = primaryResponse(operation);
@@ -52,7 +57,7 @@ const operations = contract.operations.map((operation, index) => {
     operation,
     anchor: operationAnchor(operation, index),
     samples: codeSamples(contract, operation),
-    notes: codeSampleNotes(contract, operation),
+    notes: codeSampleNotes(contract, operation, uiLocale),
     primary,
     responseExample: primary ? responseExample(contract, primary) : null,
   };
@@ -71,7 +76,7 @@ const propertyRows = (schema: ApiContractSchema) =>
   schema.properties.map((property) => ({
     property,
     label: typeLabel(property),
-    constraints: constraintLabels(property),
+    constraints: constraintLabels(property, uiLocale),
   }));
 const operationSearchText = (operation: ApiContractOperation) =>
   [
@@ -106,20 +111,20 @@ const sampleHighlightLang = (id: string): string => {
 >
   <header class="api-hero">
     <p class="api-eyebrow">
-      {siteName} · API 参考
+      {t.api.catalogEyebrow(siteName)}
       {indexRoute && (
         <a
           class="api-catalog-link"
           href={withMountPrefix(mountPrefix, indexRoute)}
         >
-          全部 API 规范
+          {t.api.allSpecs}
         </a>
       )}
     </p>
     <h1 class="api-title">{payload.title}</h1>
     <div class="api-meta">
       <span class="meta-chip" data-test="api-version">
-        API 版本 {payload.apiVersion}
+        {t.api.catalogVersion(payload.apiVersion)}
       </span>
       <span class="meta-chip">OpenAPI {payload.openapiVersion}</span>
       <span
@@ -128,17 +133,18 @@ const sampleHighlightLang = (id: string): string => {
           payload.validationState === "warning" && "api-state-warning",
         ]}
       >
-        {validationStateLabel(payload.validationState)}
+        {validationStateLabel(payload.validationState, uiLocale)}
       </span>
-      {api.audience === "Public" && <span class="meta-chip">公开</span>}
+      {api.audience === "Public" && (
+        <span class="meta-chip">{t.api.public}</span>
+      )}
     </div>
     {payload.description && (
       <p class="api-description">{payload.description}</p>
     )}
     {contract.unresolvedReferences.length > 0 && (
       <p class="api-alert" role="status">
-        该契约有 {contract.unresolvedReferences.length}{" "}
-        个未解析引用；页面只展示可解析部分。
+        {t.api.unresolved(contract.unresolvedReferences.length)}
       </p>
     )}
   </header>
@@ -150,7 +156,7 @@ const sampleHighlightLang = (id: string): string => {
     aria-expanded="false"
     aria-controls="api-sidebar-panel"
   >
-    显示 API 目录
+    {t.api.showCatalog}
   </button>
 
   <div class="api-shell">
@@ -158,33 +164,33 @@ const sampleHighlightLang = (id: string): string => {
       class="api-sidebar"
       id="api-sidebar-panel"
       data-api-sidebar
-      aria-label="API 目录"
+      aria-label={t.api.catalogAria}
     >
       <div class="api-sidebar-head">
-        <span class="api-sidebar-title">API 规范参考</span>
+        <span class="api-sidebar-title">{t.api.sidebarTitle}</span>
         <span class="api-sidebar-version">
           OpenAPI {payload.openapiVersion}
         </span>
       </div>
       <label class="sr-only" for="api-filter">
-        过滤端点与模型
+        {t.api.filterLabel}
       </label>
       <input
         id="api-filter"
         class="api-filter"
         type="search"
-        placeholder="过滤端点与模型…"
+        placeholder={t.api.filterPlaceholder}
         maxlength="200"
         data-api-filter
       />
-      <div class="api-tags" role="group" aria-label="按 Tag 过滤">
+      <div class="api-tags" role="group" aria-label={t.api.filterTagsAria}>
         <button
           type="button"
           class="api-tag active"
           data-api-tag=""
           aria-pressed="true"
         >
-          全部（{contract.operations.length}）
+          {t.api.allTags(contract.operations.length)}
         </button>
         {contract.tags.map((tag) => (
           <button
@@ -193,7 +199,7 @@ const sampleHighlightLang = (id: string): string => {
             data-api-tag={tag.name}
             aria-pressed="false"
           >
-            {tag.name}（{tag.operationCount}）
+            {t.api.tagLabel(tag.name, tag.operationCount)}
           </button>
         ))}
       </div>
@@ -232,10 +238,10 @@ const sampleHighlightLang = (id: string): string => {
                     <span class="api-nav-summary">
                       {operation.summary ??
                         operation.operationId ??
-                        "未命名操作"}
+                        t.api.unnamedOperation}
                     </span>
                     {operation.deprecated && (
-                      <span class="api-deprecated">已弃用</span>
+                      <span class="api-deprecated">{t.api.deprecated}</span>
                     )}
                   </li>
                 );
@@ -246,7 +252,7 @@ const sampleHighlightLang = (id: string): string => {
       </div>
       <div class="api-schema-nav">
         <div class="api-nav-head">
-          <span>SCHEMAS 契约实体</span>
+          <span>{t.api.schemasNav}</span>
           <span class="api-nav-count">{contract.schemas.length}</span>
         </div>
         <ul class="api-schema-chips">
@@ -258,34 +264,31 @@ const sampleHighlightLang = (id: string): string => {
         </ul>
       </div>
       <p class="api-nav-status" data-api-filter-status aria-live="polite">
-        显示 {contract.operations.length} 个接口 · {contract.schemas.length}{" "}
-        个模型
+        {t.api.navStatus(contract.operations.length, contract.schemas.length)}
       </p>
       <p class="api-nav-empty" data-api-nav-empty hidden role="status">
-        当前过滤条件下没有匹配的接口或模型。
+        {t.api.navEmpty}
       </p>
     </aside>
 
     <div class="api-main">
       <section class="api-security-summary" aria-labelledby="api-root-security">
-        <h2 id="api-root-security">调用认证要求（Security Requirements）</h2>
+        <h2 id="api-root-security">{t.api.rootSecurityTitle}</h2>
         {rootSecurity.length === 0 ? (
-          <p class="api-note">
-            根级 security 未声明认证要求；具体操作可能单独声明。
-          </p>
+          <p class="api-note">{t.api.rootSecurityNone}</p>
         ) : (
           <>
             <p class="api-note">
-              根级声明 {rootSecurity.length} 组 OR
-              安全要求；同一组内的方案需同时满足。
-              本页只解释契约语义，不推断服务端实际鉴权实现。
+              {t.api.rootSecurityGroups(rootSecurity.length)}
             </p>
             <ol class="api-requirements">
               {rootSecurity.map((requirement, index) => (
                 <li>
-                  <span class="api-requirement-index">方案 {index + 1}</span>
+                  <span class="api-requirement-index">
+                    {t.api.schemeIndex(index)}
+                  </span>
                   {requirementIsAnonymous(requirement) ? (
-                    <span>匿名（空 requirement）</span>
+                    <span>{t.api.anonymous}</span>
                   ) : (
                     requirementSchemes(requirement).map(({ name, scopes }) => {
                       const scheme = securitySchemeFor(contract, name);
@@ -299,7 +302,7 @@ const sampleHighlightLang = (id: string): string => {
                           )}
                           {scopes.length > 0 && (
                             <span class="api-scopes">
-                              必需权限范围：{scopes.join(", ")}
+                              {t.api.requiredScopes(scopes.join(", "))}
                             </span>
                           )}
                         </span>
@@ -312,33 +315,30 @@ const sampleHighlightLang = (id: string): string => {
           </>
         )}
         <p class="api-contract-note" data-test="api-contract-note">
-          调用凭据需由企业集成流程申请；读者端只展示协议规范与参数定义，
-          不提供在线 Token 调试、请求执行或凭据生成。
+          {t.api.contractNote}
         </p>
         {contract.servers.length > 0 ? (
           <div class="api-servers">
-            <span class="api-servers-label">服务器</span>
+            <span class="api-servers-label">{t.api.servers}</span>
             {contract.servers.map((server) => (
               <code class="api-server">{server.url}</code>
             ))}
           </div>
         ) : (
-          <p class="api-note">
-            契约未声明 servers；示例使用 {"{BASE_URL}"} 占位。
-          </p>
+          <p class="api-note">{t.api.noServers}</p>
         )}
       </section>
 
       <section aria-labelledby="api-operations-title">
         <div class="api-section-head">
-          <h2 id="api-operations-title">接口</h2>
+          <h2 id="api-operations-title">{t.api.operations}</h2>
           <span class="api-section-count">
-            {contract.operations.length} 个操作
+            {t.api.operationCount(contract.operations.length)}
           </span>
         </div>
         {contract.operations.length === 0 ? (
           <p class="api-empty-state" data-test="api-operations-empty">
-            该固定契约未声明任何操作。
+            {t.api.noOperations}
           </p>
         ) : (
           operations.map(
@@ -370,68 +370,82 @@ const sampleHighlightLang = (id: string): string => {
                       </span>
                       <span class="api-op-path">{operation.path}</span>
                       {operation.deprecated && (
-                        <span class="api-deprecated">已弃用</span>
+                        <span class="api-deprecated">{t.api.deprecated}</span>
                       )}
                     </div>
                     <h3 class="api-op-title">
                       {operation.summary ??
                         operation.operationId ??
-                        "未命名操作"}
+                        t.api.unnamedOperation}
                     </h3>
                     {operation.description && (
                       <p class="api-op-desc">{operation.description}</p>
                     )}
                     <p class="api-op-meta">
-                      operationId：{operation.operationId ?? "（未声明）"}
+                      {t.api.operationId(
+                        operation.operationId ?? t.api.notDeclared,
+                      )}
                       <span class="api-meta-divider">·</span>
-                      安全：{securityLabel(operation, rootSecurity)}
+                      {t.api.security(
+                        securityLabel(operation, rootSecurity, uiLocale),
+                      )}
                     </p>
                   </header>
 
                   <div class="api-op-grid">
                     <div class="api-op-detail">
-                      <section class="api-block" aria-label="生效安全要求">
-                        <h4>生效安全要求</h4>
+                      <section
+                        class="api-block"
+                        aria-label={t.api.effectiveSecurity}
+                      >
+                        <h4>{t.api.effectiveSecurity}</h4>
                         {effective.requirements.length === 0 ? (
                           <p class="api-note">
                             {effective.source === "operation"
-                              ? "操作显式关闭鉴权（security: []）。"
-                              : "根级未声明鉴权，按匿名处理。"}
+                              ? t.api.securityDisabled
+                              : t.api.securityRootNone}
                           </p>
                         ) : (
                           <ul class="api-requirements api-requirements-compact">
                             {effective.requirements.map((requirement) => (
                               <li>
                                 {requirementIsAnonymous(requirement)
-                                  ? "匿名（空 requirement）"
-                                  : requirementLabel(requirement)}
+                                  ? t.api.anonymous
+                                  : requirementLabel(requirement, uiLocale)}
                               </li>
                             ))}
                           </ul>
                         )}
                         <p class="api-note">
                           {effective.source === "operation"
-                            ? "来源：操作显式声明（覆盖根级）。"
-                            : "来源：操作未声明 security，继承根级。"}
+                            ? t.api.securitySourceOperation
+                            : t.api.securitySourceRoot}
                         </p>
                       </section>
 
-                      <section class="api-block" aria-label="请求参数">
-                        <h4>请求参数（{operation.parameters.length}）</h4>
+                      <section
+                        class="api-block"
+                        aria-label={t.api.parameters(
+                          operation.parameters.length,
+                        )}
+                      >
+                        <h4>{t.api.parameters(operation.parameters.length)}</h4>
                         {operation.parameters.length === 0 ? (
-                          <p class="api-note">该操作未声明参数。</p>
+                          <p class="api-note">{t.api.noParameters}</p>
                         ) : (
                           parametersFor(operation).map((group) => (
                             <div class="api-param-group">
-                              <h5 class="api-subhead">{group.location} 参数</h5>
-                              <div class="api-table-scroll">
+                              <h5 class="api-subhead">
+                                {t.api.parameterGroup(group.location)}
+                              </h5>
+                              <div class="api-table-scroll" tabindex="0">
                                 <table class="api-table">
                                   <thead>
                                     <tr>
-                                      <th>名称</th>
-                                      <th>类型</th>
-                                      <th>必填</th>
-                                      <th>说明</th>
+                                      <th>{t.api.name}</th>
+                                      <th>{t.api.type}</th>
+                                      <th>{t.api.required}</th>
+                                      <th>{t.api.description}</th>
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -441,7 +455,7 @@ const sampleHighlightLang = (id: string): string => {
                                           {parameter.name}
                                           {parameter.deprecated && (
                                             <span class="api-deprecated">
-                                              已弃用
+                                              {t.api.deprecated}
                                             </span>
                                           )}
                                         </td>
@@ -454,9 +468,13 @@ const sampleHighlightLang = (id: string): string => {
                                           )}
                                         </td>
                                         <td>
-                                          {parameter.required ? "是" : "否"}
+                                          {parameter.required
+                                            ? t.api.yes
+                                            : t.api.no}
                                         </td>
-                                        <td>{parameter.description ?? "—"}</td>
+                                        <td>
+                                          {parameter.description ?? t.api.none}
+                                        </td>
                                       </tr>
                                     ))}
                                   </tbody>
@@ -467,15 +485,17 @@ const sampleHighlightLang = (id: string): string => {
                         )}
                       </section>
 
-                      <section class="api-block" aria-label="请求体">
-                        <h4>请求体（Request Body）</h4>
+                      <section class="api-block" aria-label={t.api.requestBody}>
+                        <h4>{t.api.requestBody}</h4>
                         {operation.requestBody ? (
                           <>
                             <p class="api-note">
-                              {operation.requestBody.required ? "必填" : "可选"}
+                              {operation.requestBody.required
+                                ? t.api.requiredBody
+                                : t.api.optionalBody}
                               <span class="api-meta-divider">·</span>
                               {operation.requestBody.contentTypes.join(", ") ||
-                                "未声明 Content-Type"}
+                                t.api.noContentType}
                               {operation.requestBody.description && (
                                 <>
                                   <span class="api-meta-divider">·</span>
@@ -498,19 +518,19 @@ const sampleHighlightLang = (id: string): string => {
                               return (
                                 <>
                                   <p class="api-schema-ref">
-                                    引用的 Schema：{" "}
+                                    {t.api.referencedSchema}{" "}
                                     <a href={`#${schemaAnchor(schema.name)}`}>
                                       {schema.name}
                                     </a>
                                   </p>
-                                  <div class="api-table-scroll">
+                                  <div class="api-table-scroll" tabindex="0">
                                     <table class="api-table">
                                       <thead>
                                         <tr>
-                                          <th>属性字段</th>
-                                          <th>类型</th>
-                                          <th>必填</th>
-                                          <th>约束与说明</th>
+                                          <th>{t.api.propertyField}</th>
+                                          <th>{t.api.type}</th>
+                                          <th>{t.api.required}</th>
+                                          <th>{t.api.constraintsNotes}</th>
                                         </tr>
                                       </thead>
                                       <tbody>
@@ -525,7 +545,7 @@ const sampleHighlightLang = (id: string): string => {
                                                 {property.name}
                                                 {property.required && (
                                                   <span class="api-required">
-                                                    必填
+                                                    {t.api.required}
                                                   </span>
                                                 )}
                                               </td>
@@ -541,11 +561,12 @@ const sampleHighlightLang = (id: string): string => {
                                               </td>
                                               <td>
                                                 {property.required
-                                                  ? "是"
-                                                  : "否"}
+                                                  ? t.api.yes
+                                                  : t.api.no}
                                               </td>
                                               <td>
-                                                {property.description ?? "—"}
+                                                {property.description ??
+                                                  t.api.none}
                                                 {constraints.length > 0 && (
                                                   <span class="api-constraints">
                                                     {constraints.join(" · ")}
@@ -563,14 +584,17 @@ const sampleHighlightLang = (id: string): string => {
                             })()}
                           </>
                         ) : (
-                          <p class="api-note">该操作无请求体。</p>
+                          <p class="api-note">{t.api.noRequestBody}</p>
                         )}
                       </section>
 
-                      <section class="api-block" aria-label="响应">
-                        <h4>响应（{operation.responses.length}）</h4>
+                      <section
+                        class="api-block"
+                        aria-label={t.api.responses(operation.responses.length)}
+                      >
+                        <h4>{t.api.responses(operation.responses.length)}</h4>
                         {operation.responses.length === 0 ? (
-                          <p class="api-note">该操作未声明响应。</p>
+                          <p class="api-note">{t.api.noResponses}</p>
                         ) : (
                           operation.responses.map((response) => {
                             const schema = responseSchema(contract, response);
@@ -582,17 +606,20 @@ const sampleHighlightLang = (id: string): string => {
                               >
                                 <summary>
                                   <span class="api-status">
-                                    {responseStatusLabel(response.status)}
+                                    {responseStatusLabel(
+                                      response.status,
+                                      uiLocale,
+                                    )}
                                   </span>
                                   <span class="api-response-desc">
-                                    {response.description ?? "—"}
+                                    {response.description ?? t.api.none}
                                   </span>
                                 </summary>
                                 <div class="api-response-body">
                                   <p class="api-note">
                                     Content-Type：
                                     {response.contentTypes.join(", ") ||
-                                      "未声明"}
+                                      t.api.notDeclared}
                                   </p>
                                   {schema ? (
                                     <>
@@ -604,14 +631,17 @@ const sampleHighlightLang = (id: string): string => {
                                           {schema.name}
                                         </a>
                                       </p>
-                                      <div class="api-table-scroll">
+                                      <div
+                                        class="api-table-scroll"
+                                        tabindex="0"
+                                      >
                                         <table class="api-table">
                                           <thead>
                                             <tr>
-                                              <th>属性字段</th>
-                                              <th>类型</th>
-                                              <th>必填</th>
-                                              <th>约束与说明</th>
+                                              <th>{t.api.propertyField}</th>
+                                              <th>{t.api.type}</th>
+                                              <th>{t.api.required}</th>
+                                              <th>{t.api.constraintsNotes}</th>
                                             </tr>
                                           </thead>
                                           <tbody>
@@ -626,7 +656,7 @@ const sampleHighlightLang = (id: string): string => {
                                                     {property.name}
                                                     {property.required && (
                                                       <span class="api-required">
-                                                        必填
+                                                        {t.api.required}
                                                       </span>
                                                     )}
                                                   </td>
@@ -642,8 +672,8 @@ const sampleHighlightLang = (id: string): string => {
                                                   </td>
                                                   <td>
                                                     {property.required
-                                                      ? "是"
-                                                      : "否"}
+                                                      ? t.api.yes
+                                                      : t.api.no}
                                                   </td>
                                                   <td>
                                                     {property.description ??
@@ -670,12 +700,14 @@ const sampleHighlightLang = (id: string): string => {
                                   )}
                                   {example ? (
                                     <figure class="api-example">
-                                      <figcaption>响应示例</figcaption>
+                                      <figcaption>
+                                        {t.api.responseExample}
+                                      </figcaption>
                                       <pre><code set:html={highlightCode(example, "json")} /></pre>
                                     </figure>
                                   ) : (
                                     <p class="api-note">
-                                      该响应无 JSON 正文示例。
+                                      {t.api.noJsonExample}
                                     </p>
                                   )}
                                 </div>
@@ -687,35 +719,44 @@ const sampleHighlightLang = (id: string): string => {
                     </div>
 
                     <aside class="api-code-panel" data-api-code-panel>
-                      <div
-                        class="api-code-tabs"
-                        role="tablist"
-                        aria-label="代码示例语言"
-                      >
-                        {samples.map((sample, index) => (
-                          <button
-                            type="button"
-                            role="tab"
-                            class="api-code-tab"
-                            data-api-lang={sample.id}
-                            aria-selected={index === 0 ? "true" : "false"}
-                            tabindex={index === 0 ? "0" : "-1"}
-                          >
-                            {sample.label}
-                          </button>
-                        ))}
+                      {/* A tablist may only contain tabs, so the copy action
+                          sits beside the list, not inside it (axe
+                          aria-required-children). */}
+                      <div class="api-code-bar">
+                        <div
+                          class="api-code-tabs"
+                          role="tablist"
+                          aria-label={t.api.codeSamplesAria}
+                        >
+                          {samples.map((sample, index) => (
+                            <button
+                              type="button"
+                              role="tab"
+                              class="api-code-tab"
+                              data-api-lang={sample.id}
+                              aria-selected={index === 0 ? "true" : "false"}
+                              tabindex={index === 0 ? "0" : "-1"}
+                            >
+                              {sample.label}
+                            </button>
+                          ))}
+                        </div>
                         <button
                           type="button"
                           class="api-copy"
                           data-api-copy
-                          aria-label="复制当前示例代码"
+                          aria-label={t.api.copySample}
+                          data-copy-label={t.common.copy}
+                          data-copied-label={t.common.copied}
+                          data-copy-failed-label={t.common.copyFailed}
                         >
-                          复制
+                          {t.common.copy}
                         </button>
                       </div>
                       {samples.map((sample, index) => <pre
                         class="api-code"
                         data-api-code={sample.id}
+                        tabindex="0"
                         hidden={index !== 0}
                       ><code set:html={highlightCode(sample.code, sampleHighlightLang(sample.id))} /></pre>)}
                       <div class="api-code-notes">
@@ -729,14 +770,17 @@ const sampleHighlightLang = (id: string): string => {
                             <span class="api-status">
                               {responseStatusLabel(primary.status)}
                             </span>
-                            <span class="api-primary-label">响应示例</span>
+                            <span class="api-primary-label">
+                              {t.api.responseExample}
+                            </span>
                           </div>
                           {example ? (
-                            <pre class="api-primary-code"><code set:html={highlightCode(example, "json")} /></pre>
+                            <pre
+                              class="api-primary-code"
+                              tabindex="0"
+                            ><code set:html={highlightCode(example, "json")} /></pre>
                           ) : (
-                            <p class="api-note">
-                              该成功响应无 JSON 正文；示例只读取状态码。
-                            </p>
+                            <p class="api-note">{t.api.noJsonExample}</p>
                           )}
                         </div>
                       )}
@@ -751,14 +795,14 @@ const sampleHighlightLang = (id: string): string => {
 
       <section aria-labelledby="api-schemas-title" class="api-schemas">
         <div class="api-section-head">
-          <h2 id="api-schemas-title">数据模型（Schemas）</h2>
+          <h2 id="api-schemas-title">{t.api.schemas}</h2>
           <span class="api-section-count">
-            {contract.schemas.length} 个模型
+            {t.api.schemaCount(contract.schemas.length)}
           </span>
         </div>
         {contract.schemas.length === 0 ? (
           <p class="api-empty-state" data-test="api-schemas-empty">
-            该固定契约未声明数据模型。
+            {t.api.noSchemas}
           </p>
         ) : (
           contract.schemas.map((schema) => {
@@ -782,23 +826,25 @@ const sampleHighlightLang = (id: string): string => {
                       items: null,
                     })}
                   </span>
-                  {schema.cycle && (
-                    <span class="api-chip">循环引用（属性折叠）</span>
+                  {schema.cycle && <span class="api-chip">{t.api.cycle}</span>}
+                  {used?.request && (
+                    <span class="api-chip">{t.api.usedInRequest}</span>
                   )}
-                  {used?.request && <span class="api-chip">请求使用</span>}
-                  {used?.response && <span class="api-chip">响应使用</span>}
+                  {used?.response && (
+                    <span class="api-chip">{t.api.usedInResponse}</span>
+                  )}
                 </header>
                 {schema.description && (
                   <p class="api-schema-desc">{schema.description}</p>
                 )}
-                <div class="api-table-scroll">
+                <div class="api-table-scroll" tabindex="0">
                   <table class="api-table">
                     <thead>
                       <tr>
-                        <th>属性字段</th>
-                        <th>类型</th>
-                        <th>必填</th>
-                        <th>约束与说明</th>
+                        <th>{t.api.propertyField}</th>
+                        <th>{t.api.type}</th>
+                        <th>{t.api.required}</th>
+                        <th>{t.api.constraintsNotes}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -808,13 +854,17 @@ const sampleHighlightLang = (id: string): string => {
                             <td class="api-cell-name">
                               {property.name}
                               {property.required && (
-                                <span class="api-required">必填</span>
+                                <span class="api-required">
+                                  {t.api.required}
+                                </span>
                               )}
                               {property.readOnly && (
-                                <span class="api-chip">只读</span>
+                                <span class="api-chip">{t.api.readOnly}</span>
                               )}
                               {property.deprecated && (
-                                <span class="api-deprecated">已弃用</span>
+                                <span class="api-deprecated">
+                                  {t.api.deprecated}
+                                </span>
                               )}
                             </td>
                             <td>
@@ -824,11 +874,11 @@ const sampleHighlightLang = (id: string): string => {
                               )}
                               {property.enum.length > 0 && (
                                 <span class="api-enum">
-                                  枚举：{property.enum.join(", ")}
+                                  {t.api.enumLabel(property.enum.join(", "))}
                                 </span>
                               )}
                             </td>
-                            <td>{property.required ? "是" : "否"}</td>
+                            <td>{property.required ? t.api.yes : t.api.no}</td>
                             <td>
                               {property.description ?? "—"}
                               {constraints.length > 0 && (
@@ -848,7 +898,7 @@ const sampleHighlightLang = (id: string): string => {
                   <div class="api-refs">
                     {references.inbound.length > 0 && (
                       <p>
-                        <span class="api-refs-label">被引用：</span>
+                        <span class="api-refs-label">{t.api.referencedBy}</span>
                         {references.inbound.map((name) => (
                           <a href={`#${schemaAnchor(name)}`}>{name}</a>
                         ))}
@@ -856,7 +906,7 @@ const sampleHighlightLang = (id: string): string => {
                     )}
                     {references.outbound.length > 0 && (
                       <p>
-                        <span class="api-refs-label">引用：</span>
+                        <span class="api-refs-label">{t.api.references}</span>
                         {references.outbound.map((name) => (
                           <a href={`#${schemaAnchor(name)}`}>{name}</a>
                         ))}
@@ -872,14 +922,14 @@ const sampleHighlightLang = (id: string): string => {
 
       <section aria-labelledby="api-security-schemes-title">
         <div class="api-section-head">
-          <h2 id="api-security-schemes-title">安全方案（Security Schemes）</h2>
+          <h2 id="api-security-schemes-title">{t.api.securitySchemes}</h2>
           <span class="api-section-count">
-            {contract.securitySchemes.length} 个方案
+            {t.api.securitySchemeCount(contract.securitySchemes.length)}
           </span>
         </div>
         {contract.securitySchemes.length === 0 ? (
           <p class="api-empty-state" data-test="api-security-empty">
-            该固定契约未声明安全方案。
+            {t.api.noSecuritySchemes}
           </p>
         ) : (
           contract.securitySchemes.map((scheme) => (
@@ -888,7 +938,7 @@ const sampleHighlightLang = (id: string): string => {
                 <h3>{scheme.name}</h3>
                 <span class="api-chip">{schemeTypeLabel(scheme.type)}</span>
                 {scheme.deprecated && (
-                  <span class="api-deprecated">已弃用</span>
+                  <span class="api-deprecated">{t.api.deprecated}</span>
                 )}
               </header>
               {scheme.description && (
@@ -909,13 +959,13 @@ const sampleHighlightLang = (id: string): string => {
                 )}
                 {scheme.in && (
                   <>
-                    <dt>位置</dt>
+                    <dt>{t.api.location}</dt>
                     <dd>{scheme.in}</dd>
                   </>
                 )}
                 {scheme.paramName && (
                   <>
-                    <dt>参数名</dt>
+                    <dt>{t.api.parameterName}</dt>
                     <dd>{scheme.paramName}</dd>
                   </>
                 )}
@@ -943,12 +993,12 @@ const sampleHighlightLang = (id: string): string => {
                         <p class="api-note">refreshUrl：{flow.refreshUrl}</p>
                       )}
                       {flow.scopes.length > 0 && (
-                        <div class="api-table-scroll">
+                        <div class="api-table-scroll" tabindex="0">
                           <table class="api-table">
                             <thead>
                               <tr>
-                                <th>权限范围</th>
-                                <th>说明</th>
+                                <th>{t.api.scopes}</th>
+                                <th>{t.api.explanation}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -973,7 +1023,7 @@ const sampleHighlightLang = (id: string): string => {
 
       {contract.unresolvedReferences.length > 0 && (
         <section class="api-unresolved" aria-labelledby="api-unresolved-title">
-          <h2 id="api-unresolved-title">未解析引用</h2>
+          <h2 id="api-unresolved-title">{t.api.unresolvedTitle}</h2>
           <ul>
             {contract.unresolvedReferences.map((reference) => (
               <li>
@@ -989,8 +1039,11 @@ const sampleHighlightLang = (id: string): string => {
 </section>
 
 <script>
+  import { readerMessages, uiLocaleOf } from "../lib/readerI18n";
   const page = document.querySelector("[data-api-reference]");
   if (page) {
+    // Shell copy follows the page Locale the server rendered with.
+    const t = readerMessages(uiLocaleOf(document.documentElement));
     const filter = page.querySelector("[data-api-filter]");
     const tagButtons = Array.from(page.querySelectorAll("[data-api-tag]"));
     const navItems = Array.from(page.querySelectorAll("[data-api-nav-item]"));
@@ -1021,7 +1074,7 @@ const sampleHighlightLang = (id: string): string => {
         if (matched) visibleSchemas += 1;
       }
       if (status) {
-        status.textContent = `显示 ${visibleOps} 个接口 · ${visibleSchemas} 个模型`;
+        status.textContent = t.api.navStatus(visibleOps, visibleSchemas);
       }
       if (empty) empty.hidden = visibleOps !== 0 || visibleSchemas !== 0;
     };
@@ -1071,12 +1124,15 @@ const sampleHighlightLang = (id: string): string => {
         const text = visible?.textContent ?? "";
         try {
           await navigator.clipboard.writeText(text);
-          copy.textContent = "已复制";
+          copy.textContent =
+            copy.getAttribute("data-copied-label") ?? t.common.copied;
         } catch {
-          copy.textContent = "复制失败";
+          copy.textContent =
+            copy.getAttribute("data-copy-failed-label") ?? t.common.copyFailed;
         }
         window.setTimeout(() => {
-          copy.textContent = "复制";
+          copy.textContent =
+            copy.getAttribute("data-copy-label") ?? t.common.copy;
         }, 1600);
       });
     }

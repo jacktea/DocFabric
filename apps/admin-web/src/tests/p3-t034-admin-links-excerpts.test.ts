@@ -96,8 +96,13 @@ test("P3-T034: site preview consumes Publication V2 excerpts with accessible pop
   assert.match(shared, /kdoc-ref-marker/);
   assert.match(shared, /aria-haspopup="dialog"/);
   assert.match(shared, /aria-expanded="false"/);
-  assert.match(shared, /段落摘录不可用/);
-  assert.match(shared, /打开原文/);
+  // Reader chrome copy lives in labels.ts and is injected per surface; the
+  // Chinese defaults stay the editor/console behaviour.
+  const labels = read("packages/kdoc-renderer/src/labels.ts");
+  assert.match(labels, /missingExcerpt: "段落摘录不可用。"/);
+  assert.match(labels, /openOriginal: "打开原文"/);
+  assert.match(shared, /labelsOf\(options\)\.missingExcerpt/);
+  assert.match(shared, /t\.openOriginal/);
   assert.match(shared, /class="kdoc-missing"/);
 });
 

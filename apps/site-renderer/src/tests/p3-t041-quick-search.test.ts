@@ -137,7 +137,7 @@ test("rows are grouped by kind, the reading Locale first, title prefix before co
     "Troubleshoot",
   ]);
   assert.deepEqual(
-    groupQuickItems(en).map((group) => [
+    groupQuickItems(en, "zh-CN").map((group) => [
       group.label,
       group.rows.map((row) => row.index),
     ]),
@@ -145,7 +145,12 @@ test("rows are grouped by kind, the reading Locale first, title prefix before co
       ["文档", [0, 1]],
       ["章节", [2, 3]],
     ],
-    "group labels follow the frozen prototype and indexes stay flat for ↑/↓",
+    "group labels follow the shell Locale and indexes stay flat for ↑/↓",
+  );
+  assert.deepEqual(
+    groupQuickItems(en, "en").map((group) => group.label),
+    ["Documents", "Sections"],
+    "an English Site palette is labelled in English",
   );
   assert.deepEqual(
     searchQuickIndex(INDEX, "trigger build", null).map((item) => item.kind),
@@ -626,6 +631,7 @@ const mountPalette = async (
       new Promise((resolve) => setTimeout(resolve, ms)),
   };
   mountQuickSearch(document, config, {
+    locale: "zh-CN",
     fetchImpl: async (request, init) => {
       const url = String(request);
       harness.fetchCalls.push({ url, init });

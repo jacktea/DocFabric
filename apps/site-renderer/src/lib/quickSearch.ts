@@ -5,6 +5,7 @@
 // normalization. Nothing here imports Node built-ins, so the bundled reader
 // script can use the same rules the tests pin down.
 import { withMountPrefix } from "./mountPrefix.ts";
+import { readerMessages } from "./readerI18n.ts";
 
 export type QuickSearchKind =
   "document" | "heading" | "faq" | "api" | "api_operation";
@@ -29,13 +30,12 @@ export const QUICK_SEARCH_KIND_ORDER: readonly QuickSearchKind[] = [
   "api_operation",
 ];
 
-export const QUICK_SEARCH_GROUP_LABELS: Record<QuickSearchKind, string> = {
-  document: "文档",
-  heading: "章节",
-  faq: "常见问题",
-  api: "API 接口",
-  api_operation: "API 端点",
-};
+/** Group headings in the shell Locale of the page the palette is opened on. */
+export function quickSearchGroupLabels(
+  locale: string | null | undefined,
+): Record<QuickSearchKind, string> {
+  return readerMessages(locale).quickSearch.groups;
+}
 
 /** Per-kind rows, so a broad query cannot crowd FAQ and API out of the list. */
 export const QUICK_SEARCH_KIND_LIMITS: Record<QuickSearchKind, number> = {
@@ -238,14 +238,16 @@ export interface QuickSearchGroup {
 /** Consecutive rows of one kind under a labelled group. */
 export function groupQuickItems(
   items: readonly QuickSearchItem[],
+  locale?: string | null,
 ): QuickSearchGroup[] {
+  const labels = quickSearchGroupLabels(locale);
   const groups: QuickSearchGroup[] = [];
   items.forEach((item, index) => {
     let group = groups.find((candidate) => candidate.kind === item.kind);
     if (!group) {
       group = {
         kind: item.kind,
-        label: QUICK_SEARCH_GROUP_LABELS[item.kind] ?? item.kind,
+        label: labels[item.kind] ?? item.kind,
         rows: [],
       };
       groups.push(group);

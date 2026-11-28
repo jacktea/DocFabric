@@ -687,7 +687,7 @@ try {
     await page
       .getByRole("heading", { name: "AirPLM Users API", level: 1 })
       .waitFor();
-    await page.getByText("API 版本 2026-01").waitFor();
+    await page.getByText("API version 2026-01").waitFor();
     await page.getByText("OpenAPI 3.1.0").first().waitFor();
     assert.equal(await page.locator("[data-api-operation]").count(), 6);
     assert.equal(await page.locator("[data-api-schema]").count(), 4);
@@ -702,10 +702,10 @@ try {
 
     // Filter by tag then by text; counts come from the same contract.
     await page.locator("[data-api-tag='访问权限']").click();
-    await page.getByText("显示 1 个接口 · 4 个模型").waitFor();
+    await page.getByText("Showing 1 operations · 4 schemas").waitFor();
     await page.locator("[data-api-tag='']").click();
     await page.locator("[data-api-filter]").fill("createUser");
-    await page.getByText("显示 1 个接口 · 1 个模型").waitFor();
+    await page.getByText("Showing 1 operations · 1 schemas").waitFor();
     await page.locator("[data-api-filter]").fill("not-a-real-endpoint");
     await page.locator("[data-api-nav-empty]").waitFor();
     await page.locator("[data-api-filter]").fill("");
@@ -719,7 +719,7 @@ try {
       true,
     );
     await page.locator("[data-api-copy]").first().click();
-    await page.getByText("已复制").first().waitFor();
+    await page.getByText("Copied").first().waitFor();
     await page.locator("[data-api-lang='curl']").first().click();
     const curlTab = page.locator("[data-api-lang='curl']").first();
     await curlTab.focus();
@@ -752,10 +752,10 @@ try {
     // Catalog page lists the pinned API and links it.
     await page.goto(siteUrl + "/v1/en/api");
     await page.locator('[data-test="api-catalog"]').waitFor();
-    await page.getByRole("heading", { name: "API 参考", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "API Reference", level: 1 }).waitFor();
     assert.equal(await page.locator(".api-catalog-card").count(), 2);
     await page
-      .getByRole("link", { name: /打开 API 参考/ })
+      .getByRole("link", { name: /Open API reference/ })
       .first()
       .waitFor();
     await shot(page, "api-catalog-1440");
@@ -766,8 +766,8 @@ try {
     await page.getByRole("heading", { name: "Empty API", level: 1 }).waitFor();
     await page.locator('[data-test="api-schemas-empty"]').waitFor();
     await page.locator('[data-test="api-security-empty"]').waitFor();
-    await page.getByText("契约未声明 servers").first().waitFor();
-    await page.getByText("未声明（匿名）").first().waitFor();
+    await page.getByText("The contract declares no servers").first().waitFor();
+    await page.getByText("Not declared (anonymous)").first().waitFor();
     assert.equal(await page.locator("[data-api-operation]").count(), 1);
     const emptyCurl = await page
       .locator("[data-api-code='curl']")
@@ -876,9 +876,9 @@ try {
     const { context, page } = await newPage({ width: 1440, height: 900 });
     await page.goto(siteUrl + detailRoute);
     await page.locator('[data-test="api-reference"]').waitFor();
-    await page.getByText("API 版本 2026-01").waitFor();
+    await page.getByText("API version 2026-01").waitFor();
     assert.equal(
-      await page.getByText("API 版本 2026-02").count(),
+      await page.getByText("API version 2026-02").count(),
       0,
       "newer revision must not rewrite the fixed page",
     );

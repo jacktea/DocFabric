@@ -5,6 +5,7 @@
 // service, revision history) and hand the renderer plain values. Every host
 // therefore renders the same DOM for the same KDoc + resolution inputs.
 
+import type { KdocUiLabels } from "./labels.ts";
 import type { KDocNode } from "./types.ts";
 
 export interface KdocImageResolution {
@@ -130,6 +131,13 @@ export interface KdocRenderOptions {
    * this pointer space; omit it for editing surfaces without a frozen set.
    */
   pointerPrefix?: string;
+  /**
+   * Chrome labels the renderer emits inside a body (callout titles, copy
+   * buttons, block fallbacks, excerpt chips). Defaults to the Chinese set the
+   * editor and the console use; a reader page passes the copy of its shell
+   * Locale so an English frame never prints a Chinese chip.
+   */
+  labels?: KdocUiLabels;
 }
 
 /** The reference blocks a host may need to resolve before rendering. */

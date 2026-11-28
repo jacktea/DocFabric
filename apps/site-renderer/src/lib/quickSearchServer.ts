@@ -11,6 +11,7 @@ import { operationAnchor } from "./api.ts";
 import { orderedPages, tocOf } from "./site.ts";
 import { gatewaySearchEndpoint } from "./sameOriginGateway.ts";
 import { withMountPrefix } from "./mountPrefix.ts";
+import { readerMessages } from "./readerI18n.ts";
 import {
   QUICK_SEARCH_SUGGESTION_LIMIT,
   type QuickSearchConfig,
@@ -148,7 +149,10 @@ export function buildQuickSearchIndex(source: ReaderSource): QuickSearchItem[] {
       items.push({
         kind: "api_operation",
         title:
-          summary || operation.operationId?.trim() || endpoint || "未命名接口",
+          summary ||
+          operation.operationId?.trim() ||
+          endpoint ||
+          readerMessages(locale).api.unnamedOperation,
         subtitle: endpoint,
         route: `${api.route}#${operationAnchor(operation, index)}`,
         locale,

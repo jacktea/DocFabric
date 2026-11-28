@@ -1,18 +1,25 @@
 ---
 import type { ReaderHeading } from "../lib/site";
+import { readerMessages } from "../lib/readerI18n";
 
 interface Props {
   headings: ReaderHeading[];
   variant?: "aside" | "drawer";
+  /** Shell Locale of the surrounding page (chrome copy only). */
+  locale?: string | null;
 }
 
-const { headings, variant = "aside" } = Astro.props;
+const { headings, variant = "aside", locale = "en" } = Astro.props;
+const t = readerMessages(locale);
 ---
 
-<aside class:list={["sidebar-right", `toc-${variant}`]} aria-label="本页目录">
-  <div class="toc-title">本页内容</div>
+<aside
+  class:list={["sidebar-right", `toc-${variant}`]}
+  aria-label={t.toc.title}
+>
+  <div class="toc-title">{t.toc.title}</div>
   {headings.length === 0 ? (
-    <p class="toc-empty">本页无章节标题</p>
+    <p class="toc-empty">{t.toc.empty}</p>
   ) : (
     <ul class="toc-list">
       {headings.map((heading) => (

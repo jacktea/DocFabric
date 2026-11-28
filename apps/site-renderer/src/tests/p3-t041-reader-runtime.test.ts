@@ -29,6 +29,7 @@ const treeHtml = (idPrefix: string): string =>
     idPrefix,
     mountPrefix: "/s/tree",
     currentRoute: "/en/guide/advanced/deep-dive",
+    locale: "zh-CN",
   });
 
 const TOC = (variant: "aside" | "drawer"): string => {
@@ -518,7 +519,7 @@ test("without a sticky header the line sits 24px from the top; a page without TO
 
 test("every h2–h4 of the article gets a `#` control; h5 and excerpt popovers do not", () => {
   const page = loadPage();
-  mountHeadingAnchors(page.document);
+  mountHeadingAnchors(page.document, "zh-CN");
   const anchors = [...page.document.querySelectorAll("[data-copy-anchor]")];
   assert.deepEqual(
     anchors.map((button) => button.parentElement?.id),
@@ -566,7 +567,7 @@ test("every h2–h4 of the article gets a `#` control; h5 and excerpt popovers d
     "flex-start",
   );
 
-  mountHeadingAnchors(page.document);
+  mountHeadingAnchors(page.document, "zh-CN");
   assert.equal(
     page.document.querySelectorAll("[data-copy-anchor]").length,
     4,
@@ -576,7 +577,7 @@ test("every h2–h4 of the article gets a `#` control; h5 and excerpt popovers d
 
 test("the `#` control copies the full URL with the block anchor and announces it", async () => {
   const page = loadPage();
-  mountHeadingAnchors(page.document);
+  mountHeadingAnchors(page.document, "zh-CN");
   page.click("#g-requirements [data-copy-anchor]");
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(page.copied, [
@@ -596,7 +597,7 @@ test("the `#` control copies the full URL with the block anchor and announces it
 
 test("a refused clipboard is reported honestly instead of pretending to copy", async () => {
   const page = loadPage({ clipboard: "fail" });
-  mountHeadingAnchors(page.document);
+  mountHeadingAnchors(page.document, "zh-CN");
   page.click("#g-overview [data-copy-anchor]");
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(page.copied, []);
@@ -620,7 +621,7 @@ test("a refused clipboard is reported honestly instead of pretending to copy", a
 
 test("body images become zoom triggers; an icon-sized image and excerpt popovers do not", () => {
   const page = loadPage();
-  mountLightbox(page.document);
+  mountLightbox(page.document, "zh-CN");
   const triggers = [...page.document.querySelectorAll("[data-lightbox-open]")];
   assert.deepEqual(
     triggers.map((trigger) => trigger.closest("figure")?.id),
@@ -660,7 +661,7 @@ test("body images become zoom triggers; an icon-sized image and excerpt popovers
     "Figure 1. Deployment",
     "the caption stays outside the trigger",
   );
-  mountLightbox(page.document);
+  mountLightbox(page.document, "zh-CN");
   assert.equal(
     page.document.querySelectorAll("[data-lightbox-open]").length,
     2,
@@ -670,7 +671,7 @@ test("body images become zoom triggers; an icon-sized image and excerpt popovers
 
 test("the lightbox shows the enlarged image with its AltText; Escape, backdrop and the button close it", () => {
   const page = loadPage();
-  mountLightbox(page.document);
+  mountLightbox(page.document, "zh-CN");
   const dialog = page.document.getElementById(
     "reader-lightbox",
   ) as HTMLDialogElement;
@@ -751,7 +752,7 @@ test("the lightbox shows the enlarged image with its AltText; Escape, backdrop a
 
 test("a click inside the lightbox card does not close it; an image without AltText gets a neutral title", () => {
   const page = loadPage();
-  mountLightbox(page.document);
+  mountLightbox(page.document, "zh-CN");
   const dialog = page.document.getElementById(
     "reader-lightbox",
   ) as HTMLDialogElement;
@@ -783,7 +784,7 @@ test("a click inside the lightbox card does not close it; an image without AltTe
   figure.className = "kdoc-image";
   figure.appendChild(noAlt);
   page.document.querySelector(".kdoc-body")?.appendChild(figure);
-  mountLightbox(page.document);
+  mountLightbox(page.document, "zh-CN");
   const triggers = page.document.querySelectorAll<HTMLElement>(
     "[data-lightbox-open]",
   );

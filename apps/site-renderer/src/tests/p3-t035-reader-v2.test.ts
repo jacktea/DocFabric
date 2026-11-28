@@ -521,8 +521,9 @@ test("a public V2 page renders frozen excerpts, links and neutral placeholders",
   assert.match(html, /aria-controls="kdoc-ref-popover-ref-ok"/);
   assert.match(html, /id="kdoc-ref-popover-ref-ok"/);
   assert.match(html, /Frozen target excerpt/);
-  assert.match(html, /已批准修订 #2 · en/);
-  assert.match(html, /打开原文/);
+  // Excerpt chrome follows the shell Locale (this Site's default is en).
+  assert.match(html, /Approved revision #2 · en/);
+  assert.match(html, /Open original/);
   // The frozen route already carries the target anchor; appending it again
   // would produce `...#anchor-1#anchor-1`.
   assert.ok(!html.includes("#anchor-1#anchor-1"));
@@ -532,7 +533,7 @@ test("a public V2 page renders frozen excerpts, links and neutral placeholders",
   assert.ok(!html.includes('data-block-id="anchor-1"'));
 
   // Unavailable excerpt: neutral, no target identity or title.
-  assert.match(html, /class="kdoc-missing">段落摘录不可用。</);
+  assert.match(html, /class="kdoc-missing">The excerpt is unavailable.</);
   assert.ok(!html.includes("doc_hidden"));
   assert.ok(!html.includes("secret-block"));
 
@@ -540,7 +541,7 @@ test("a public V2 page renders frozen excerpts, links and neutral placeholders",
   // content but has no "open original" link.
   assert.match(html, /Outside frozen body/);
   assert.ok(
-    !html.slice(html.indexOf('id="ref-outside"')).includes("打开原文"),
+    !html.slice(html.indexOf('id="ref-outside"')).includes("Open original"),
     "a target outside this Publication has no open-original link",
   );
 
@@ -589,7 +590,7 @@ test("a V1 Publication still renders the historical related-document card", asyn
   assert.equal(page.status, 200);
   const html = page.body.toString("utf8");
   assert.match(html, /class="kdoc-ref-card"/);
-  assert.match(html, /<span class="kdoc-ref-badge">相关文档<\/span>/);
+  assert.match(html, /<span class="kdoc-ref-badge">Related document<\/span>/);
   assert.match(html, /Legacy target/);
   assert.ok(!html.includes("kdoc-ref-marker"));
 });

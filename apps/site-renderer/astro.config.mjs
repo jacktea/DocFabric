@@ -37,4 +37,11 @@ export default defineConfig({
   output: serverMode ? "server" : "static",
   adapter: serverMode ? node({ mode: "standalone" }) : undefined,
   trailingSlash: "never",
+  // The floating pill with the Astro mark, cursor, list and gear icons is the
+  // Astro Dev Toolbar. Astro injects it only while `astro dev` serves pages
+  // (its own pipeline checks `runtimeMode === "development"`), so `astro build`
+  // output — fixture, export and the multi-site server entry shipped in the
+  // container image — never contains it. Keeping the flag explicit documents
+  // that, and lets anyone who does not want it locally switch it off.
+  devToolbar: { enabled: process.env.DOCFABRIC_DEV_TOOLBAR === "1" },
 });

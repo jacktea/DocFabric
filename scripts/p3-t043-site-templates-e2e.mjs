@@ -2450,11 +2450,13 @@ paths:
   await adminPage
     .getByLabel("顶栏外链 1 地址")
     .fill("https://status.example.com");
+  // The footer is opt-in now: enable it before editing its content.
+  await adminPage.locator("#appearance-footer-enabled").click();
   await adminPage.fill(
     "#appearance-footer-copyright",
     "© 2026 AirPLM 联合验收",
   );
-  await adminPage.getByRole("button", { name: "添加页脚列" }).click();
+  await adminPage.getByRole("button", { name: "添加链接组" }).click();
   await adminPage.getByLabel("页脚列 1 标题").fill("资源");
 
   // Logo + Favicon via AssetPickerModal (select the exact asset, then confirm)

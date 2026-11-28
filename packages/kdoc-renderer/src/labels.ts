@@ -1,0 +1,116 @@
+// Renderer chrome labels (not author content).
+//
+// The shared renderer emits a handful of UI labels inside a body: block
+// fallbacks, the callout kind title, code-copy controls, the attachment card,
+// excerpt badges and the tab/details fallbacks. They belong to the surface, not
+// to the frozen Publication, so a host that reads English content in an English
+// frame must not print Chinese chips. Defaults stay Chinese (the editor and the
+// admin console are Chinese), and a host passes the labels it needs.
+
+export interface KdocUiLabels {
+  /** Kind title of a callout, keyed by the contract kind. */
+  callouts: Record<string, string>;
+  /** Shown when a callout kind is outside the contract enum. */
+  codeFallback: string;
+  copyCode: string;
+  copyCodeAria: string;
+  taskDone: string;
+  taskOpen: string;
+  attachment: string;
+  detailsFallback: string;
+  snippetLabel: string;
+  openOriginal: string;
+  excerptBadge: string;
+  excerptEmpty: string;
+  excerptSource: (revision: number, locale: string) => string;
+  excerptDialog: (title: string) => string;
+  closeExcerpt: string;
+  relatedDocument: string;
+  externalContent: string;
+  viewOn: (provider: string) => string;
+  emptyFormula: string;
+  missingImage: string;
+  missingAttachment: string;
+  missingSnippet: string;
+  missingDocument: string;
+  missingExcerpt: string;
+  missingEmbed: string;
+  apiRefUnavailable: string;
+  unsupportedContent: string;
+}
+
+/** Chinese defaults: the editor, the admin preview and zh Sites. */
+export const KDOC_ZH_LABELS: KdocUiLabels = {
+  callouts: { info: "说明", tip: "提示", warning: "警告", danger: "重要" },
+  codeFallback: "代码",
+  copyCode: "复制",
+  copyCodeAria: "复制代码",
+  taskDone: "已完成",
+  taskOpen: "未完成",
+  attachment: "附件",
+  detailsFallback: "详情",
+  snippetLabel: "引用内容",
+  openOriginal: "打开原文",
+  excerptBadge: "段落引用",
+  excerptEmpty: "（无文字内容）",
+  excerptSource: (revision, locale) => `已批准修订 #${revision} · ${locale}`,
+  excerptDialog: (title) => `引用内容：${title}`,
+  closeExcerpt: "关闭引用浮层",
+  relatedDocument: "相关文档",
+  externalContent: "外部内容",
+  viewOn: (provider) => `在 ${provider} 上查看`,
+  emptyFormula: "空公式",
+  missingImage: "此图片引用不可用。",
+  missingAttachment: "此附件引用不可用。",
+  missingSnippet: "固定引用不可用。",
+  missingDocument: "固定文档引用不可用。",
+  missingExcerpt: "段落摘录不可用。",
+  missingEmbed: "此嵌入内容暂不支持。",
+  apiRefUnavailable: "API 引用阅读将在 Developer Portal 阶段开放。",
+  unsupportedContent: "此内容类型暂不在读者端呈现。",
+};
+
+export const KDOC_EN_LABELS: KdocUiLabels = {
+  callouts: {
+    info: "Note",
+    tip: "Tip",
+    warning: "Warning",
+    danger: "Important",
+  },
+  codeFallback: "Code",
+  copyCode: "Copy",
+  copyCodeAria: "Copy code",
+  taskDone: "Done",
+  taskOpen: "Not done",
+  attachment: "Attachment",
+  detailsFallback: "Details",
+  snippetLabel: "Quoted content",
+  openOriginal: "Open original",
+  excerptBadge: "Excerpt",
+  excerptEmpty: "(no text content)",
+  excerptSource: (revision, locale) =>
+    `Approved revision #${revision} · ${locale}`,
+  excerptDialog: (title) => `Quoted content: ${title}`,
+  closeExcerpt: "Close the quote",
+  relatedDocument: "Related document",
+  externalContent: "External content",
+  viewOn: (provider) => `View on ${provider}`,
+  emptyFormula: "Empty formula",
+  missingImage: "This image reference is unavailable.",
+  missingAttachment: "This attachment reference is unavailable.",
+  missingSnippet: "This fixed reference is unavailable.",
+  missingDocument: "This fixed document reference is unavailable.",
+  missingExcerpt: "The excerpt is unavailable.",
+  missingEmbed: "This embedded content is not supported.",
+  apiRefUnavailable:
+    "API references open in the Developer Portal reader surface.",
+  unsupportedContent: "This content type is not rendered for readers.",
+};
+
+/** Labels for a shell Locale: Chinese variants read Chinese, the rest English. */
+export function kdocUiLabels(locale: string | null | undefined): KdocUiLabels {
+  const value = (locale ?? "").trim().toLowerCase();
+  return value === "zh" || value.startsWith("zh-")
+    ? KDOC_ZH_LABELS
+    : KDOC_EN_LABELS;
+}

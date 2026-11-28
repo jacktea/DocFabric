@@ -4,6 +4,8 @@
 // type/category filters stay within the exact queried Publication family.
 // The browser talks only to the Core gateway (ADR-030: never to the engine).
 
+import { readerMessages } from "./readerI18n.ts";
+
 /** The fixed reader page size; the prototype's result list and pagination. */
 export const READER_SEARCH_PAGE_SIZE = 10;
 
@@ -95,7 +97,7 @@ export function parseSearchUrl(search: string): SearchUrlState {
   };
 }
 
-/** First result index shown by the pagination caption ("显示第 X 至 Y 条"). */
+/** First result index shown by the pagination caption ("Showing X–Y of N"). */
 export function paginationWindow(
   total: number,
   offset: number,
@@ -141,28 +143,32 @@ export function localeFilterRows(
 /** The content-type filter rows. Documents, FAQs and API definitions are all
  * real projection types since P6-T007; every count is the engine facet of the
  * exact current-Publication family. */
-export function kindFilterRows(facets: SearchFacets): Array<{
+export function kindFilterRows(
+  facets: SearchFacets,
+  locale?: string | null,
+): Array<{
   kind: string;
   label: string;
   count: number | null;
   enabled: boolean;
 }> {
+  const t = readerMessages(locale).searchPage;
   return [
     {
       kind: "document",
-      label: "产品文档",
+      label: t.kindDocument,
       count: facets.kinds["document"] ?? 0,
       enabled: true,
     },
     {
       kind: "faq",
-      label: "常见问题 FAQ",
+      label: t.kindFaq,
       count: facets.kinds["faq"] ?? 0,
       enabled: true,
     },
     {
       kind: "api_contract",
-      label: "API 契约",
+      label: t.kindApi,
       count: facets.kinds["api_contract"] ?? 0,
       enabled: true,
     },
@@ -192,13 +198,14 @@ export function faqCategoryRows(
   facets: SearchFacets,
   names: Record<string, string>,
   activeCategory: string | null,
+  locale?: string | null,
 ): FaqCategoryRow[] {
   return Object.entries(facets.faqCategories ?? {})
     .filter(([key]) => FAQ_CATEGORY_KEY_PATTERN.test(key))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, count]) => ({
       key,
-      name: names[key] ?? "未命名分类",
+      name: names[key] ?? readerMessages(locale).searchPage.unnamedCategory,
       count,
       active: activeCategory === key,
     }));

@@ -8,6 +8,7 @@
 // script, the bundled interaction script and node --test all share it.
 import type { NavNode, PublicationManifest } from "../types.ts";
 import { withMountPrefix } from "./mountPrefix.ts";
+import { readerMessages } from "./readerI18n.ts";
 
 export interface NavTreeFolder {
   kind: "folder";
@@ -37,16 +38,15 @@ export interface NavTreeSection {
   children: NavTreeNode[];
 }
 
-const UNAVAILABLE_TITLE: Record<string, string> = {
-  faq: "请通过站点 FAQ 导航进入",
-  api: "请通过站点 API 参考导航进入",
-};
-
-/** Title of a navigation entry that cannot open anything. */
-export function unavailableTitle(targetKind?: string): string {
-  return targetKind
-    ? (UNAVAILABLE_TITLE[targetKind] ?? "内容未包含在当前发布中")
-    : "内容未包含在当前发布中";
+/** Title of a navigation entry that cannot open anything, in shell Locale. */
+export function unavailableTitle(
+  targetKind?: string,
+  locale?: string | null,
+): string {
+  const t = readerMessages(locale);
+  if (targetKind === "faq") return t.navTree.unavailableFaq;
+  if (targetKind === "api") return t.navTree.unavailableApi;
+  return t.navTree.unavailable;
 }
 
 /**
@@ -206,6 +206,8 @@ export interface NavTreeHtmlOptions {
   idPrefix: string;
   mountPrefix?: string;
   currentRoute?: string | null;
+  /** Shell Locale of the surrounding page; defaults to English. */
+  locale?: string | null;
 }
 
 const ESCAPES: Record<string, string> = {
@@ -235,9 +237,10 @@ export function renderNavTreeHtml(
 ): string {
   const mountPrefix = options.mountPrefix ?? "";
   const currentRoute = options.currentRoute ?? null;
+  const t = readerMessages(options.locale);
 
   const linkOrState = (page: NavTreePage): string => {
-    const unavailable = `title="${escapeHtml(unavailableTitle(page.targetKind))}"`;
+    const unavailable = `title="${escapeHtml(unavailableTitle(page.targetKind, options.locale))}"`;
     if (page.route === null) {
       return `<span class="nav-page-unavailable" ${unavailable}>${escapeHtml(page.label)}</span>`;
     }
@@ -266,7 +269,7 @@ export function renderNavTreeHtml(
         return (
           `<li class="nav-tree-item nav-page-item nav-parent" data-nav-node="${escapeHtml(node.id)}">` +
           `<div class="nav-parent-row">${control}` +
-          `<button type="button" class="nav-branch-toggle" data-nav-toggle aria-expanded="true" aria-controls="${panelId}" aria-label="展开或折叠 ${escapeHtml(node.label)} 的子文档">${CHEVRON}</button>` +
+          `<button type="button" class="nav-branch-toggle" data-nav-toggle aria-expanded="true" aria-controls="${panelId}" aria-label="${escapeHtml(t.navTree.foldAria(node.label))}">${CHEVRON}</button>` +
           "</div>" +
           `<ul class="nav-children" id="${panelId}">${renderNodes(node.children, key)}</ul>` +
           "</li>"

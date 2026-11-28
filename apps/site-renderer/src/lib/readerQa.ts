@@ -6,6 +6,7 @@
 // `#blockId`, and 401/403/429/503 error mapping. Zero Node built-ins.
 import { withMountPrefix } from "./mountPrefix.ts";
 import { isSiteInternalRoute } from "./quickSearch.ts";
+import { readerMessages } from "./readerI18n.ts";
 
 export const READER_QA_MAX_ROUNDS = 5;
 export const READER_QA_MAX_QUERY_CHARS = 1000;
@@ -165,15 +166,13 @@ export function citationHref(
   return withMountPrefix(mountPrefix, route);
 }
 
-export function citationKindLabel(kind: ReaderQaCitation["kind"]): string {
-  switch (kind) {
-    case "faq":
-      return "FAQ";
-    case "api_contract":
-      return "API";
-    default:
-      return "文档";
-  }
+export function citationKindLabel(
+  kind: ReaderQaCitation["kind"],
+  locale?: string | null,
+): string {
+  if (kind === "faq") return "FAQ";
+  if (kind === "api_contract") return "API";
+  return readerMessages(locale).qa.kindDocument;
 }
 
 export function parseRetryAfterSeconds(
@@ -188,26 +187,28 @@ export function describeReaderQaHttpError(
   status: number,
   code?: string,
   retryAfterSeconds?: number,
+  locale?: string | null,
 ): ReaderQaErrorInfo {
+  const t = readerMessages(locale).qa;
   if (status === 401 || code === "UNAUTHENTICATED") {
     return {
       status: 401,
       code: "UNAUTHENTICATED",
-      message: "需要登录后才能使用 AI 问答。请先登录组织账号。",
+      message: t.loginRequired,
     };
   }
   if (code === "AI_FEATURE_DISABLED") {
     return {
       status: 403,
       code,
-      message: "当前站点未开启 AI 问答功能。",
+      message: t.featureDisabled,
     };
   }
   if (status === 403 || code === "FORBIDDEN") {
     return {
       status: 403,
       code: "FORBIDDEN",
-      message: "当前账号无权在此站点提问。",
+      message: t.forbidden,
     };
   }
   if (status === 429 || code === "AI_RATE_LIMITED") {
@@ -215,22 +216,20 @@ export function describeReaderQaHttpError(
       status: 429,
       code: "AI_RATE_LIMITED",
       retryAfterSeconds,
-      message: retryAfterSeconds
-        ? `提问过于频繁，请在 ${retryAfterSeconds} 秒后再试。`
-        : "提问过于频繁（429 限流），请稍后再试。",
+      message: t.rateLimited(retryAfterSeconds),
     };
   }
   if (status === 422 || code === "VALIDATION_FAILED") {
     return {
       status: 422,
       code: "VALIDATION_FAILED",
-      message: `问题长度或格式不符合要求（最多 ${READER_QA_MAX_QUERY_CHARS} 字）。`,
+      message: t.invalidQuery(READER_QA_MAX_QUERY_CHARS),
     };
   }
   return {
     status: status || 503,
     code: code || "AI_UNAVAILABLE",
-    message: "AI 问答服务暂时不可用，请稍后重试或使用站内搜索。",
+    message: t.unavailable,
   };
 }
 

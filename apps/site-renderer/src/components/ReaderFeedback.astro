@@ -3,6 +3,7 @@
 // surface only in remote/private reader mode; the offline fixture keeps the
 // approved card but states honestly that nothing is recorded.
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
+import { readerMessages } from "../lib/readerI18n";
 
 interface Props {
   config: ReaderAnalyticsConfig | null;
@@ -11,14 +12,17 @@ interface Props {
   /** Offline AirPLM demo (nothing is recorded) vs a live runtime without a
    * feedback gateway yet (P3-T022 wires the same-origin gateway). */
   demoMode?: boolean;
+  /** Shell Locale of the article being read. */
+  locale?: string | null;
 }
 
-const { config, route = null, demoMode = false } = Astro.props;
+const { config, route = null, demoMode = false, locale = "en" } = Astro.props;
+const t = readerMessages(locale);
 const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 const routeJson = JSON.stringify(route ?? "").replace(/</g, "\\u003c");
 const offlineCopy = demoMode
-  ? "演示模式不记录反馈"
-  : "当前运行模式未接入反馈服务";
+  ? t.feedback.demoOffline
+  : t.feedback.runtimeOffline;
 ---
 
 <div
@@ -26,9 +30,16 @@ const offlineCopy = demoMode
   data-test="reader-feedback"
   data-reader-feedback
   aria-busy="false"
+  data-label-already-helpful={t.feedback.alreadyHelpful}
+  data-label-already-not-helpful={t.feedback.alreadyNotHelpful}
+  data-label-tally-unavailable={t.feedback.tallyUnavailable}
+  data-label-submitting={t.feedback.submitting}
+  data-label-recorded={t.feedback.recorded}
+  data-label-submit-failed={t.feedback.submitFailed}
+  data-label-demo-offline={t.feedback.demoOffline}
 >
-  <span class="feedback-question">这篇文章对您有帮助吗？</span>
-  <div class="feedback-actions" role="group" aria-label="文档反馈">
+  <span class="feedback-question">{t.feedback.question}</span>
+  <div class="feedback-actions" role="group" aria-label={t.feedback.groupLabel}>
     <button
       type="button"
       class="feedback-button"
@@ -45,7 +56,7 @@ const offlineCopy = demoMode
           stroke-linejoin="round"
         ></path>
       </svg>
-      <span>有帮助</span>
+      <span>{t.feedback.helpful}</span>
       <span class="feedback-count" data-feedback-helpful-count></span>
     </button>
     <button
@@ -64,7 +75,7 @@ const offlineCopy = demoMode
           stroke-linejoin="round"
         ></path>
       </svg>
-      <span>没有帮助</span>
+      <span>{t.feedback.notHelpful}</span>
       <span class="feedback-count" data-feedback-not-helpful-count></span>
     </button>
   </div>
@@ -122,7 +133,9 @@ const offlineCopy = demoMode
     "[data-reader-feedback-offline]",
   );
   const offlineCopy =
-    offlineElement?.textContent?.trim() || "演示模式不记录反馈";
+    offlineElement?.textContent?.trim() ||
+    root?.dataset.labelDemoOffline ||
+    "Demo mode does not record feedback";
 
   if (root) {
     const helpful = root.querySelector<HTMLButtonElement>(
@@ -213,8 +226,9 @@ const offlineCopy = demoMode
         if (status) {
           status.textContent =
             stored === "helpful"
-              ? "今天已选择：有帮助"
-              : "今天已选择：没有帮助";
+              ? (root.dataset.labelAlreadyHelpful ?? "Today's choice: helpful")
+              : (root.dataset.labelAlreadyNotHelpful ??
+                "Today's choice: not helpful");
         }
       }
 
@@ -222,23 +236,31 @@ const offlineCopy = demoMode
       void fetchFeedbackTally(config, route).then((tally) => {
         if (tally) setCounts(tally);
         else if (status)
-          status.textContent = "反馈统计暂不可用，仍可尝试提交。";
+          status.textContent =
+            root.dataset.labelTallyUnavailable ??
+            "Feedback counts are unavailable; you can still submit.";
         setBusy(false);
       });
 
       const vote = async (value: boolean): Promise<void> => {
         if (!config) return;
         setBusy(true);
-        if (status) status.textContent = "正在记录…";
+        if (status)
+          status.textContent = root.dataset.labelSubmitting ?? "Recording…";
         const tally = await submitFeedback(config, route, value, session);
         if (tally) {
           setCounts(tally);
           const storedVote = value ? "helpful" : "not_helpful";
           setPressed(storedVote);
           writeStoredVote(storage, storageKey, storedVote);
-          if (status) status.textContent = "感谢反馈，已记录你的选择。";
+          if (status)
+            status.textContent =
+              root.dataset.labelRecorded ??
+              "Thanks — your choice was recorded.";
         } else if (status) {
-          status.textContent = "反馈暂时无法记录，请稍后重试。";
+          status.textContent =
+            root.dataset.labelSubmitFailed ??
+            "Feedback could not be recorded. Please try again later.";
         }
         setBusy(false);
       };

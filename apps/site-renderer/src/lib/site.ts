@@ -18,6 +18,8 @@ import type {
   ThemeAppearanceLink,
   ThemeTokens,
 } from "../types";
+import { readerMessages } from "./readerI18n.ts";
+import { templateDefaults } from "./templateCopy.ts";
 import { withMountPrefix } from "./routes.ts";
 
 export interface NavEntry {
@@ -728,38 +730,17 @@ export interface ResolvedSiteAppearance {
   };
 }
 
+/** Preset hero copy in the Site's default (shell) Locale. */
 function defaultHeroCopy(
   templateKey: SiteTemplateKey,
   siteName: string,
+  locale: string,
 ): { title: string; subtitle: string } {
-  switch (templateKey) {
-    case "developer-portal":
-      return {
-        title: `构建与集成 ${siteName}`,
-        subtitle: `浏览 ${siteName} 的工程指南、工具链说明与固定 API 契约参考。`,
-      };
-    case "internal-knowledge":
-      return {
-        title: `${siteName} 知识工作台`,
-        subtitle: "按空间目录、批准修订与受众范围快速定位团队文档。",
-      };
-    case "partner-portal":
-      return {
-        title: `${siteName} 解决方案与交付门户`,
-        subtitle: `获取面向系统集成与联合交付的产品手册、接口规范与常见问题。`,
-      };
-    case "blank":
-      return {
-        title: siteName,
-        subtitle: "产品文档与参考目录索引。",
-      };
-    case "help-center":
-    default:
-      return {
-        title: "需要了解什么内容？",
-        subtitle: `浏览 ${siteName} 的产品文档、常见问题与参考资料。`,
-      };
-  }
+  const preset = templateDefaults(templateKey, locale);
+  return {
+    title: preset.heroTitle(siteName),
+    subtitle: preset.heroSubtitle(siteName),
+  };
 }
 
 /** Resolve appearance settings deterministically for any V1/V2/V3 manifest. */
@@ -783,10 +764,13 @@ export function resolveSiteAppearance(
     raw?.contentWidth === "standard" || raw?.contentWidth === "wide"
       ? raw.contentWidth
       : preset.defaultWidth;
+  // Preset copy is chrome: it follows the Site's default Locale, so an English
+  // Site never renders a Chinese subtitle when the appearance leaves it empty.
+  const shellLocale = manifest.locales.default;
   const brandSubtitle =
     typeof raw?.brandSubtitle === "string" && raw.brandSubtitle.trim()
       ? raw.brandSubtitle.trim().slice(0, 60)
-      : preset.defaultSubtitle;
+      : templateDefaults(templateKey, shellLocale).defaultSubtitle;
 
   const announcementText =
     raw?.announcement?.enabled === true &&
@@ -799,7 +783,7 @@ export function resolveSiteAppearance(
       ? raw.announcement.linkLabel.trim().slice(0, 40)
       : "";
 
-  const fallbackHero = defaultHeroCopy(templateKey, siteName);
+  const fallbackHero = defaultHeroCopy(templateKey, siteName, shellLocale);
   const heroTitle =
     typeof raw?.hero?.title === "string" && raw.hero.title.trim()
       ? raw.hero.title.trim().slice(0, 100)
@@ -832,7 +816,7 @@ export function resolveSiteAppearance(
 
   return {
     templateKey,
-    templateLabel: preset.label,
+    templateLabel: templateDefaults(templateKey, shellLocale).label,
     colorMode,
     homeMode,
     contentWidth,
@@ -843,7 +827,10 @@ export function resolveSiteAppearance(
     announcement: announcementText
       ? {
           text: announcementText,
-          linkLabel: announcementUrl ? announcementLabel || "查看详情" : null,
+          linkLabel: announcementUrl
+            ? announcementLabel ||
+              readerMessages(shellLocale).layout.announcementFallbackLink
+            : null,
           linkUrl: announcementUrl,
         }
       : null,
@@ -855,11 +842,14 @@ export function resolveSiteAppearance(
     },
     headerLinks: sanitizeLinks(raw?.headerLinks, 5),
     footer: {
+      // Exactly what the author configured. An empty copyright stays empty and
+      // an empty column list stays empty: the reader renders no footer rather
+      // than inventing copyright text, article links or technical copy.
       copyright:
         typeof raw?.footer?.copyright === "string" &&
         raw.footer.copyright.trim()
           ? raw.footer.copyright.trim().slice(0, 160)
-          : `${siteName} · 内容来自当前激活发布的不可变快照`,
+          : "",
       columns: footerColumns,
     },
   };

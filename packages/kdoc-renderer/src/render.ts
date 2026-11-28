@@ -24,6 +24,7 @@ import type {
   KdocRenderContext,
   KdocRenderOptions,
 } from "./context.ts";
+import { KDOC_ZH_LABELS, type KdocUiLabels } from "./labels.ts";
 import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
@@ -61,6 +62,9 @@ const idAttr = (node: KDocNode, options: KdocRenderOptions): string => {
   }
   return parts.length ? " " + parts.join(" ") : "";
 };
+
+const labelsOf = (options: KdocRenderOptions): KdocUiLabels =>
+  options.labels ?? KDOC_ZH_LABELS;
 
 const missing = (node: KDocNode, options: KdocRenderOptions, text: string) =>
   `<div${idAttr(node, options)} class="kdoc-missing">${escapeHtml(text)}</div>`;
@@ -313,20 +317,23 @@ function renderExcerptMarker(
     emitBlockIds: false,
     suppressLinks: true,
   });
+  const t = labelsOf(options);
   const title = escapeHtml(excerptTarget.title);
   const open =
     href && SAME_ORIGIN_ROUTE.test(href)
-      ? `<a class="kdoc-ref-open" href="${escapeHtml(href)}">打开原文</a>`
+      ? `<a class="kdoc-ref-open" href="${escapeHtml(href)}">${escapeHtml(t.openOriginal)}</a>`
       : "";
   return `<div${idAttr(node, options)} class="kdoc-ref-wrapper"><button type="button" class="kdoc-ref-marker" aria-haspopup="dialog" aria-expanded="false" aria-controls="${escapeHtml(
     popoverId,
-  )}"><span class="kdoc-ref-badge">段落引用</span><span class="kdoc-ref-text"><span class="kdoc-ref-title">${title}</span><span class="kdoc-ref-preview">${escapeHtml(
-    previewText || "（无文字内容）",
+  )}"><span class="kdoc-ref-badge">${escapeHtml(t.excerptBadge)}</span><span class="kdoc-ref-text"><span class="kdoc-ref-title">${title}</span><span class="kdoc-ref-preview">${escapeHtml(
+    previewText || t.excerptEmpty,
   )}</span></span><span class="kdoc-ref-arrow" aria-hidden="true">⌄</span></button><div id="${escapeHtml(
     popoverId,
-  )}" class="kdoc-ref-popover" role="dialog" aria-label="引用内容：${title}" tabindex="-1" hidden><div class="kdoc-ref-popover-head"><span class="kdoc-ref-popover-title">${title}</span><span class="kdoc-ref-source">已批准修订 #${excerptTarget.revision} · ${escapeHtml(
-    excerptTarget.locale,
-  )}</span><button type="button" class="kdoc-ref-close" data-kdoc-ref-close aria-label="关闭引用浮层">×</button></div><div class="kdoc-ref-popover-body kdoc-body">${body}</div>${open}</div></div>`;
+  )}" class="kdoc-ref-popover" role="dialog" aria-label="${escapeHtml(
+    t.excerptDialog(excerptTarget.title),
+  )}" tabindex="-1" hidden><div class="kdoc-ref-popover-head"><span class="kdoc-ref-popover-title">${title}</span><span class="kdoc-ref-source">${escapeHtml(
+    t.excerptSource(excerptTarget.revision, excerptTarget.locale),
+  )}</span><button type="button" class="kdoc-ref-close" data-kdoc-ref-close aria-label="${escapeHtml(t.closeExcerpt)}">×</button></div><div class="kdoc-ref-popover-body kdoc-body">${body}</div>${open}</div></div>`;
 }
 
 /** One tab panel. 节内 h3 标题在 tabs 容器里由顶栏替代（样式层隐藏），
@@ -402,8 +409,10 @@ function renderBlock(
       return `<figure${idAttr(node, options)} class="kdoc-code"${
         language ? ` data-language="${escapeHtml(language)}"` : ""
       }><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
-        language || "代码",
-      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="复制代码">复制</button></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
+        language || labelsOf(options).codeFallback,
+      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="${escapeHtml(
+        labelsOf(options).copyCodeAria,
+      )}">${escapeHtml(labelsOf(options).copyCode)}</button></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
         codeText(node),
         language,
       )}</code></pre></figure>`;
@@ -457,7 +466,9 @@ function renderBlock(
         checked ? "true" : "false"
       }"><input type="checkbox" class="kdoc-task-checkbox" disabled${
         checked ? " checked" : ""
-      } aria-label="${checked ? "已完成" : "未完成"}"><div class="kdoc-task-body">${renderBlocks(
+      } aria-label="${escapeHtml(
+        checked ? labelsOf(options).taskDone : labelsOf(options).taskOpen,
+      )}"><div class="kdoc-task-body">${renderBlocks(
         node.content,
         options,
         depth,
@@ -478,7 +489,8 @@ function renderBlock(
       const resolved = blockId
         ? (context.resolveImage?.(blockId, attrs) ?? null)
         : null;
-      if (!resolved) return missing(node, options, "此图片引用不可用。");
+      if (!resolved)
+        return missing(node, options, labelsOf(options).missingImage);
       const alt =
         attrs.altText !== undefined ? String(attrs.altText) : resolved.alt;
       const width = imageSize(attrs.width);
@@ -505,11 +517,12 @@ function renderBlock(
       const resolved = blockId
         ? (context.resolveAttachment?.(blockId, attrs) ?? null)
         : null;
-      if (!resolved) return missing(node, options, "此附件引用不可用。");
+      if (!resolved)
+        return missing(node, options, labelsOf(options).missingAttachment);
       // Publication manifests do not carry the library file name. The visible
       // label is therefore resolution-independent; the host may still show the
       // exact name in an author-only hover title (editor NodeView).
-      const name = "附件";
+      const name = labelsOf(options).attachment;
       return `<a${idAttr(node, options)} class="kdoc-attachment" href="${escapeHtml(
         resolved.href,
       )}" download><span class="kdoc-attachment-icon" aria-hidden="true"></span><span class="kdoc-attachment-body"><span class="kdoc-attachment-name">${escapeHtml(
@@ -553,7 +566,10 @@ function renderBlock(
         typeof attrs.kind === "string" && CALLOUT_LABELS[attrs.kind]
           ? attrs.kind
           : "info";
-      return `<aside${idAttr(node, options)} class="kdoc-callout" data-kind="${kind}"><div class="kdoc-callout-title">${CALLOUT_LABELS[kind]}</div><div class="kdoc-callout-body">${renderBlocks(
+      const t = labelsOf(options);
+      return `<aside${idAttr(node, options)} class="kdoc-callout" data-kind="${kind}"><div class="kdoc-callout-title">${escapeHtml(
+        t.callouts[kind] ?? CALLOUT_LABELS[kind],
+      )}</div><div class="kdoc-callout-body">${renderBlocks(
         node.content,
         options,
         depth,
@@ -611,7 +627,9 @@ function renderBlock(
 
     case "details": {
       const summary =
-        typeof attrs.summary === "string" ? attrs.summary : "详情";
+        typeof attrs.summary === "string"
+          ? attrs.summary
+          : labelsOf(options).detailsFallback;
       return `<details${idAttr(node, options)} class="kdoc-details"><summary class="kdoc-details-summary">${escapeHtml(
         summary,
       )}</summary>${renderBlocks(node.content, options, depth, path)}</details>`;
@@ -624,8 +642,10 @@ function renderBlock(
         ? (context.resolveSnippet?.(blockId, attrs) ?? null)
         : null;
       if (!resolved || depth >= maxDepth)
-        return missing(node, options, "固定引用不可用。");
-      return `<div${idAttr(node, options)} class="kdoc-snippet"><div class="kdoc-snippet-label">引用内容</div><div class="kdoc-snippet-body">${renderBlocks(
+        return missing(node, options, labelsOf(options).missingSnippet);
+      return `<div${idAttr(node, options)} class="kdoc-snippet"><div class="kdoc-snippet-label">${escapeHtml(
+        labelsOf(options).snippetLabel,
+      )}</div><div class="kdoc-snippet-body">${renderBlocks(
         resolved.content,
         { ...options, context: resolved.context },
         depth + 1,
@@ -644,40 +664,43 @@ function renderBlock(
         : null;
       if (excerpt) {
         if (!excerpt.available || !excerpt.target)
-          return `<div${idAttr(node, options)} class="kdoc-missing">段落摘录不可用。</div>`;
+          return `<div${idAttr(node, options)} class="kdoc-missing">${escapeHtml(
+            labelsOf(options).missingExcerpt,
+          )}</div>`;
         return renderExcerptMarker(node, excerpt.target, options, excerpt.href);
       }
       const resolved = blockId
         ? (context.resolveDocument?.(blockId, attrs) ?? null)
         : null;
-      if (!resolved) return missing(node, options, "固定文档引用不可用。");
+      if (!resolved)
+        return missing(node, options, labelsOf(options).missingDocument);
       return `<a${idAttr(node, options)} class="kdoc-ref-card" href="${escapeHtml(
         resolved.href,
       )}" data-kdoc-route="${escapeHtml(
         resolved.href,
-      )}"><span class="kdoc-ref-badge">相关文档</span><span class="kdoc-ref-title">${escapeHtml(
+      )}"><span class="kdoc-ref-badge">${escapeHtml(
+        labelsOf(options).relatedDocument,
+      )}</span><span class="kdoc-ref-title">${escapeHtml(
         resolved.title,
       )}</span><span class="kdoc-ref-arrow" aria-hidden="true">→</span></a>`;
     }
 
     case "apiRef":
-      return missing(
-        node,
-        options,
-        "API 引用阅读将在 Developer Portal 阶段开放。",
-      );
+      return missing(node, options, labelsOf(options).apiRefUnavailable);
 
     case "embed": {
       const resolved = context.resolveEmbed?.(attrs) ?? null;
       const href = resolved?.href ?? embedHref(attrs);
-      if (!href) return missing(node, options, "此嵌入内容暂不支持。");
+      if (!href) return missing(node, options, labelsOf(options).missingEmbed);
       const provider = String(attrs.provider ?? "");
       const label = EMBED_PROVIDER_LABELS[provider] ?? provider;
       return `<a${idAttr(node, options)} class="kdoc-ref-card" href="${escapeHtml(
         href,
-      )}" target="_blank" rel="noopener noreferrer"><span class="kdoc-ref-badge">外部内容</span><span class="kdoc-ref-title">在 ${escapeHtml(
-        label,
-      )} 上查看</span><span class="kdoc-ref-arrow" aria-hidden="true">↗</span></a>`;
+      )}" target="_blank" rel="noopener noreferrer"><span class="kdoc-ref-badge">${escapeHtml(
+        labelsOf(options).externalContent,
+      )}</span><span class="kdoc-ref-title">${escapeHtml(
+        labelsOf(options).viewOn(label),
+      )}</span><span class="kdoc-ref-arrow" aria-hidden="true">↗</span></a>`;
     }
 
     case "mathBlock": {
@@ -690,7 +713,9 @@ function renderBlock(
           : "center";
       const rendered = renderLatexToHtml(latex, { displayMode: true });
       const inner = !latex.trim()
-        ? `<span class="kdoc-math-empty">空公式</span>`
+        ? `<span class="kdoc-math-empty">${escapeHtml(
+            labelsOf(options).emptyFormula,
+          )}</span>`
         : rendered.html ||
           `<code class="kdoc-math-error">${escapeHtml(latex)}</code>`;
       return `<div${idAttr(node, options)} class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(
@@ -699,7 +724,7 @@ function renderBlock(
     }
 
     default:
-      return missing(node, options, "此内容类型暂不在读者端呈现。");
+      return missing(node, options, labelsOf(options).unsupportedContent);
   }
 }
 

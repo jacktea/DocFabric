@@ -1169,18 +1169,23 @@ try {
   {
     const { context, page } = await newPage({ width: 1440, height: 900 });
     await page.goto(siteUrl + "/");
-    await page.getByRole("heading", { name: "需要了解什么内容？" }).waitFor();
-    await page.getByText("文档分类导航").waitFor();
+    // The reader shell is localized too: the Site's default Locale is `en`, so
+    // the chrome copy is English while the published content keeps its own Locale.
+    await page.getByRole("heading", { name: "What are you looking for?" }).waitFor();
+    await page.getByText("Browse the documentation").waitFor();
     await page.getByText("开始使用", { exact: true }).first().waitFor();
-    await page.getByText(/当前发布未包含 FAQ/).waitFor();
-    await page.getByRole("searchbox", { name: /当前发布内容中搜索/ }).waitFor();
     await page
-      .getByRole("link", { name: /搜索文档/ })
+      .getByRole("searchbox", { name: /Search the published content of/ })
+      .waitFor();
+    await page
+      .getByRole("link", { name: /Search docs/ })
       .first()
       .click();
-    await page.getByRole("searchbox", { name: "搜索关键词" }).waitFor();
+    await page.getByRole("searchbox", { name: "Search keywords" }).waitFor();
     await page.goBack();
-    await page.getByRole("heading", { name: "需要了解什么内容？" }).waitFor();
+    await page
+      .getByRole("heading", { name: "What are you looking for?" })
+      .waitFor();
     await shot(page, "reader-home-desktop");
     // Document reading: content blocks, TOC, copy, image, references.
     await page.goto(
@@ -1224,9 +1229,9 @@ try {
     const toc = page.locator(".sidebar-right.toc-aside .toc-list a");
     assert.equal(await toc.count(), 3, "toc anchors present");
     await page.locator("[data-copy-code]").first().click();
-    await page.getByText("已复制").waitFor();
+    await page.getByText("Copied").waitFor();
     // Quick start is the first nav page: no previous, an explicit next.
-    await page.getByText("已是第一篇").waitFor();
+    await page.getByText("This is the first page").waitFor();
     await page.locator('[data-test="next-link"]').waitFor();
     await shot(page, "reader-doc-desktop");
     // Advanced page: long title wraps, code block with copy.
@@ -1243,7 +1248,7 @@ try {
     );
     assert.ok(overflow <= 1, `desktop has horizontal overflow ${overflow}`);
     await page.locator("[data-copy-code]").first().click();
-    await page.getByText("已复制").waitFor();
+    await page.getByText("Copied").waitFor();
     await shot(page, "reader-doc-longtitle");
     // zh fallback page.
     const zhDoc = publicPublication.manifest.documents.find(

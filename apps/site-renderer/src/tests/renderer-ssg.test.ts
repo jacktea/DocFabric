@@ -27,7 +27,7 @@ test("Static Site Generation (SSG) Output Verification", () => {
     "home page must link the first document",
   );
   assert.ok(
-    indexHtml.includes("文档分类导航"),
+    indexHtml.includes("Browse the documentation"),
     "home page must render the category card section",
   );
   // P4-T005 delivered reader search: the hero entry links the search page.
@@ -234,7 +234,8 @@ test("Developer Portal API Reference renders the fixed contract only", () => {
   assert.ok(apiHtml.includes("AirPLM Users API"), "API page must render title");
   assert.ok(apiHtml.includes("2026-01"), "API page must render apiVersion");
   assert.ok(apiHtml.includes("OpenAPI 3.1.0"));
-  assert.ok(apiHtml.includes("校验通过"));
+  // The API page shell is English because the pinned contract is en.
+  assert.ok(apiHtml.includes("Valid"));
   assert.ok(apiHtml.includes("CreateUserRequest"), "schema names must render");
   assert.ok(apiHtml.includes("users.write"), "security scopes must render");
   assert.ok(apiHtml.includes("locale"), "query parameters must render");
@@ -243,7 +244,7 @@ test("Developer Portal API Reference renders the fixed contract only", () => {
     "language tabs must render",
   );
   assert.ok(apiHtml.includes("Python (Requests)"));
-  assert.ok(apiHtml.includes("复制"), "copy action must render");
+  assert.ok(apiHtml.includes("Copy"), "copy action must render");
 
   // The page never exposes platform identity or an admin/editor shell.
   for (const banned of [

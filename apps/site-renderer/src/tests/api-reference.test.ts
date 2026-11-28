@@ -160,17 +160,23 @@ test("security semantics are explained without inventing runtime auth", () => {
   )!;
 
   assert.equal(
-    securityLabel(scopes, contract.security),
+    securityLabel(scopes, contract.security, "zh-CN"),
     "显式关闭（security: []）",
   );
-  assert.match(securityLabel(create, contract.security), /^显式：/);
-  assert.match(securityLabel(list, contract.security), /^继承根级：/);
+  assert.match(securityLabel(create, contract.security, "zh-CN"), /^显式：/);
+  assert.match(securityLabel(list, contract.security, "zh-CN"), /^继承根级：/);
+  // The chrome label follows the page Locale; the contract facts do not.
+  assert.equal(
+    securityLabel(scopes, contract.security, "en"),
+    "Explicitly disabled (security: [])",
+  );
+  assert.match(securityLabel(create, contract.security, "en"), /^Explicit: /);
   assert.deepEqual(effectiveSecurity(create, contract.security).requirements, [
     { oauth2: ["users.write"] },
     { bearerAuth: [] },
   ]);
   assert.equal(
-    requirementLabel({ oauth2: ["users.write"], bearerAuth: [] }),
+    requirementLabel({ oauth2: ["users.write"], bearerAuth: [] }, "zh-CN"),
     "bearerAuth 且 oauth2（users.write）",
   );
 });
@@ -199,7 +205,11 @@ test("types, constraints and schema usage stay contract-derived", () => {
     (schema) => schema.name === "CreateUserRequest",
   )!;
   const name = create.properties.find((property) => property.name === "name")!;
-  assert.deepEqual(constraintLabels(name), ["最短 2", "最长 64"]);
+  assert.deepEqual(constraintLabels(name, "zh-CN"), ["最短 2", "最长 64"]);
+  assert.deepEqual(constraintLabels(name, "en"), [
+    "Min length 2",
+    "Max length 64",
+  ]);
   assert.deepEqual(schemaReferences(contract, "User").outbound, []);
 });
 
@@ -312,18 +322,26 @@ test("empty security, missing schemas and unknown types render honest labels", (
     ],
   };
   assert.equal(
-    operationGroups(synthetic, synthetic.operations)[0].tag,
+    operationGroups(synthetic, synthetic.operations, "zh-CN")[0].tag,
     "未分类",
   );
+  assert.equal(
+    operationGroups(synthetic, synthetic.operations, "en")[0].tag,
+    "Untagged",
+  );
   const operation: ApiContractOperation = synthetic.operations[0];
-  assert.equal(securityLabel(operation, synthetic.security), "未声明（匿名）");
+  assert.equal(
+    securityLabel(operation, synthetic.security, "zh-CN"),
+    "未声明（匿名）",
+  );
   assert.equal(requestExample(synthetic, operation), null);
   assert.match(
     codeSamples(synthetic, operation)[0].code,
     /\{BASE_URL\}\/empty/,
   );
-  assert.equal(validationStateLabel("valid"), "校验通过");
-  assert.equal(validationStateLabel("warning"), "含告警");
+  assert.equal(validationStateLabel("valid", "zh-CN"), "校验通过");
+  assert.equal(validationStateLabel("warning", "zh-CN"), "含告警");
+  assert.equal(validationStateLabel("valid", "en"), "Valid");
   assert.equal(
     requestBodySchema(synthetic, {
       required: true,

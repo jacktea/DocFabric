@@ -16,6 +16,7 @@ import {
 } from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
 import { gatewaySearchEndpoint } from "../lib/sameOriginGateway";
+import { readerMessages } from "../lib/readerI18n";
 import {
   faqCategoryCounts,
   faqCategoryFilterKey,
@@ -32,6 +33,8 @@ const targetLocale = manifest.locales.default;
 const siteName = manifest.site.name;
 const remote = remoteReaderConfig();
 const qaEnabled = Boolean(source.managed && source.readerQaEnabled);
+// Search chrome follows the shell Locale of the Site's default target.
+const t = readerMessages(targetLocale);
 // P5-T005: category names for the opaque facet keys come from the same frozen
 // FAQ payloads the engine family is built from. The union across Locales is
 // keyed by the opaque cat- hash; internal category ids never enter the HTML.
@@ -89,17 +92,18 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 ---
 
 <ReaderLayout
-  title="站内搜索"
+  title={t.searchPage.title}
   manifest={manifest}
   source={source}
   currentLocale={targetLocale}
   currentRoute={null}
+  uiLocale={targetLocale}
 >
   <div class="search-page" data-test="search-page">
-    <nav aria-label="面包屑" class="breadcrumbs">
+    <nav aria-label={t.layout.breadcrumb} class="breadcrumbs">
       <a href={homeHref}>{appearance.brandSubtitle}</a>
       <span class="separator">/</span>
-      <span class="current">站内搜索</span>
+      <span class="current">{t.searchPage.title}</span>
     </nav>
 
     <form
@@ -109,7 +113,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       aria-labelledby="search-form-label"
     >
       <span id="search-form-label" class="sr-only">
-        在 {siteName} 当前发布内容中搜索
+        {t.searchPage.formLabel(siteName)}
       </span>
       <div class="search-input-wrap">
         <span class="search-input-icon" aria-hidden="true">
@@ -138,21 +142,21 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           maxlength="200"
           autocomplete="off"
           spellcheck="false"
-          placeholder={`搜索 ${siteName} 的发布内容…`}
-          aria-label="搜索关键词"
+          placeholder={t.searchPage.placeholder(siteName)}
+          aria-label={t.searchPage.inputLabel}
         />
         <button
           type="button"
           class="search-clear"
           data-search-clear
-          aria-label="清空搜索关键词"
+          aria-label={t.searchPage.clear}
           hidden
         >
           ✕
         </button>
       </div>
       <button type="submit" class="search-submit">
-        搜索
+        {t.searchPage.submit}
       </button>
     </form>
 
@@ -160,57 +164,62 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       <div class="search-offline" data-test="search-offline" role="note">
         <p class="search-offline-title">
           {source.mode === "fixture"
-            ? "离线演示未接入搜索服务"
-            : "当前运行模式未接入搜索服务"}
+            ? t.searchPage.offlineDemo
+            : t.searchPage.offlineRuntime}
         </p>
-        <p class="search-offline-desc">
-          当前发布未连接站点搜索服务。真实部署的读者站可在本页检索当前发布中的全部内容。
-        </p>
+        <p class="search-offline-desc">{t.searchPage.offlineDesc}</p>
       </div>
     )}
 
     <div class="search-layout" data-search-body>
-      <aside class="search-filters" aria-label="结果筛选">
+      <aside class="search-filters" aria-label={t.searchPage.filters}>
         <div class="search-filters-head">
-          <h2>结果筛选</h2>
+          <h2>{t.searchPage.filtersTitle}</h2>
           <button type="button" class="search-filters-reset" data-search-reset>
-            重置条件
+            {t.searchPage.reset}
           </button>
         </div>
 
-        <section class="search-filter-group" aria-label="内容类型">
-          <h3>内容类型</h3>
+        <section class="search-filter-group" aria-label={t.searchPage.kinds}>
+          <h3>{t.searchPage.kinds}</h3>
           <ul class="search-filter-list" data-filter-kinds>
             <li class="search-filter-item active">
-              <span class="search-filter-label">全部类型</span>
+              <span class="search-filter-label">{t.searchPage.allKinds}</span>
               <span class="search-filter-count">–</span>
             </li>
           </ul>
         </section>
 
-        <section class="search-filter-group" aria-label="语言范围">
-          <h3>语言范围</h3>
+        <section class="search-filter-group" aria-label={t.searchPage.locales}>
+          <h3>{t.searchPage.locales}</h3>
           <ul class="search-filter-list" data-filter-locales>
             <li class="search-filter-item search-filter-disabled">
-              <span class="search-filter-label">输入关键词后显示语言分布</span>
+              <span class="search-filter-label">{t.searchPage.localeHint}</span>
             </li>
           </ul>
         </section>
 
-        <section class="search-filter-group" aria-label="FAQ 分类">
-          <h3>FAQ 分类</h3>
+        <section
+          class="search-filter-group"
+          aria-label={t.searchPage.faqCategories}
+        >
+          <h3>{t.searchPage.faqCategories}</h3>
           <ul class="search-filter-list" data-filter-categories>
             <li class="search-filter-item search-filter-disabled">
-              <span class="search-filter-label">FAQ 分类随发布快照固定</span>
+              <span class="search-filter-label">
+                {t.searchPage.faqCategoryHint}
+              </span>
             </li>
           </ul>
         </section>
 
-        <section class="search-filter-group" aria-label="排序方式">
-          <h3>排序方式</h3>
+        <section class="search-filter-group" aria-label={t.searchPage.sort}>
+          <h3>{t.searchPage.sort}</h3>
           <ul class="search-filter-list">
             <li class="search-filter-item active">
-              <span class="search-filter-label">按相关度最高</span>
+              <span class="search-filter-label">
+                {t.searchPage.sortRelevance}
+              </span>
             </li>
           </ul>
         </section>
@@ -220,7 +229,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         class="search-results"
         data-search-results
         aria-live="polite"
-        aria-label="搜索结果"
+        aria-label={t.searchPage.resultsAria}
       >
         <div
           class="search-state"
@@ -228,7 +237,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           data-search-loading
           hidden
         >
-          <p class="visually-hidden">正在加载搜索结果</p>
+          <p class="visually-hidden">{t.searchPage.loadingSr}</p>
           <div class="search-skeleton" aria-hidden="true">
             <div class="search-skeleton-card"></div>
             <div class="search-skeleton-card"></div>
@@ -254,11 +263,11 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
               ></path>
             </svg>
           </p>
-          <p class="search-state-title">未找到相关内容</p>
-          <p class="search-state-desc">请尝试更换关键词或清除筛选。</p>
+          <p class="search-state-title">{t.searchPage.emptyTitle}</p>
+          <p class="search-state-desc">{t.searchPage.emptyDesc}</p>
           <div class="search-state-actions">
             <button type="button" class="search-state-action" data-search-reset>
-              重置所有筛选
+              {t.searchPage.resetAll}
             </button>
             {qaEnabled && (
               <button
@@ -267,7 +276,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
                 data-qa-open
                 data-search-empty-qa
               >
-                直接向 AI 提问
+                {t.searchPage.askAi}
               </button>
             )}
           </div>
@@ -292,10 +301,10 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
             </svg>
           </p>
           <p class="search-state-title" data-search-error-title>
-            未能加载搜索结果，请重试
+            {t.searchPage.errorTitle}
           </p>
           <button type="button" class="search-state-action" data-search-retry>
-            重试加载
+            {t.searchPage.retryLoading}
           </button>
         </div>
 
@@ -322,8 +331,8 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
               ></path>
             </svg>
           </p>
-          <p class="search-state-title">此演示发布未接入搜索服务</p>
-          <p class="search-state-desc">浏览左侧目录或首页分类查看发布内容。</p>
+          <p class="search-state-title">{t.searchPage.offlineStateTitle}</p>
+          <p class="search-state-desc">{t.searchPage.offlineStateDesc}</p>
         </div>
 
         <div data-search-live hidden>
@@ -332,7 +341,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           <nav
             class="search-pagination"
             data-search-pagination
-            aria-label="搜索结果分页"
+            aria-label={t.searchPage.paginationAria}
           >
             <span
               class="search-pagination-caption"
@@ -347,6 +356,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 
   <script type="application/json" data-search-config set:html={configJson} />
   <script>
+    import { readerMessages, uiLocaleOf } from "../lib/readerI18n";
     import {
       escapeHighlightHtml,
       parseSearchUrl,
@@ -409,6 +419,8 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       config = null;
     }
     const mountPrefix = config?.mountPrefix ?? "";
+    // The server wrote every static label; runtime text uses the same copy.
+    const t = readerMessages(uiLocaleOf(document.documentElement));
     // Every shareable URL stays inside the managed entrypoint prefix.
     const searchUrl = (
       query: string,
@@ -527,7 +539,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
             state.kind,
             state.category,
           );
-          link.textContent = `${row.locale}（${row.count}）`;
+          link.textContent = t.searchPage.localeRow(row.locale, row.count);
           if (row.active) link.setAttribute("aria-current", "true");
           item.appendChild(link);
           return item;
@@ -542,22 +554,27 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           state.kind,
           state.category,
         );
-        allLink.textContent = `全部语言（${Object.values(lastFacets.locales).reduce((a, b) => a + b, 0)}）`;
+        allLink.textContent = t.searchPage.localeAll(
+          Object.values(lastFacets.locales).reduce((a, b) => a + b, 0),
+        );
         if (!state.locale) allLink.setAttribute("aria-current", "true");
         all.appendChild(allLink);
         filterLocales.replaceChildren(all, ...rows);
       }
       if (filterKinds) {
         const total = filterItem(
-          "全部类型",
+          t.searchPage.allKinds,
           String(totalKindCount(lastFacets)),
           searchUrl(state.query, state.locale, 0, null, state.category),
           state.kind === null,
         );
-        const rows = kindFilterRows(lastFacets).map((row) =>
+        const rows = kindFilterRows(
+          lastFacets,
+          uiLocaleOf(document.documentElement),
+        ).map((row) =>
           filterItem(
             row.label,
-            row.count === null ? "未接入" : String(row.count),
+            row.count === null ? t.searchPage.notConnected : String(row.count),
             searchUrl(
               state.query,
               state.locale,
@@ -578,11 +595,14 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           lastFacets,
           config?.categoryNames ?? {},
           state.category,
+          uiLocaleOf(document.documentElement),
         );
         if (state.category && rows.length === 0) {
           rows.push({
             key: state.category,
-            name: config?.categoryNames?.[state.category] ?? "已选分类",
+            name:
+              config?.categoryNames?.[state.category] ??
+              t.searchPage.selectedCategory,
             count: lastFacets.kinds["faq"] ?? 0,
             active: true,
           });
@@ -606,7 +626,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
           fallback.className = "search-filter-item search-filter-disabled";
           const span = document.createElement("span");
           span.className = "search-filter-label";
-          span.textContent = "当前发布无 FAQ 分类";
+          span.textContent = t.searchPage.noFaqCategory;
           fallback.appendChild(span);
           filterCategories.replaceChildren(fallback);
         } else {
@@ -627,14 +647,18 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       // inside this whole function scope and put the earlier
       // `window.location.search` read in the temporal dead zone.
       const range = paginationWindow(total, offset, READER_SEARCH_PAGE_SIZE);
-      paginationCaption.textContent = `显示第 ${range.from} 至 ${range.to} 条 / 共 ${total} 条结果`;
+      paginationCaption.textContent = t.searchPage.rangeCaption(
+        range.from,
+        range.to,
+        total,
+      );
       const pages = pageCount(total, READER_SEARCH_PAGE_SIZE);
       const current = Math.floor(offset / READER_SEARCH_PAGE_SIZE);
       const children: HTMLElement[] = [];
       if (current > 0) {
         const prev = document.createElement("a");
         prev.className = "search-pagination-link";
-        prev.textContent = "‹ 上一页";
+        prev.textContent = t.searchPage.prevPage;
         prev.href = searchUrl(
           state.query,
           state.locale,
@@ -661,7 +685,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       if (current + 1 < pages) {
         const next = document.createElement("a");
         next.className = "search-pagination-link";
-        next.textContent = "下一页 ›";
+        next.textContent = t.searchPage.nextPage;
         next.href = searchUrl(
           state.query,
           state.locale,
@@ -686,14 +710,16 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       headMain.className = "search-results-head-main";
       const heading = document.createElement("h2");
       heading.className = "search-results-title";
-      heading.textContent = `为您找到 ${response.total} 条有效内容`;
+      heading.textContent = t.searchPage.resultCount(response.total);
       headMain.appendChild(heading);
       if (response.searchMode) {
         const modeBadge = document.createElement("span");
         modeBadge.className = `search-mode-badge search-mode-${response.searchMode}`;
         modeBadge.setAttribute("data-test", "search-mode-badge");
         modeBadge.textContent =
-          response.searchMode === "hybrid" ? "混合语义检索" : "关键词回退检索";
+          response.searchMode === "hybrid"
+            ? t.searchPage.modeHybrid
+            : t.searchPage.modeKeyword;
         headMain.appendChild(modeBadge);
       }
       status.appendChild(headMain);
@@ -704,7 +730,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         askBtn.setAttribute("data-qa-open", "");
         const currentQuery = parseSearchUrl(window.location.search).query;
         if (currentQuery) askBtn.setAttribute("data-qa-prefill", currentQuery);
-        askBtn.textContent = "向 AI 提问";
+        askBtn.textContent = t.searchPage.askAi;
         status.appendChild(askBtn);
       }
       const cards = response.items.map((hit) => {
@@ -715,10 +741,10 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         badge.className = "search-hit-kind";
         badge.textContent =
           hit.kind === "faq"
-            ? "FAQ"
+            ? t.searchPage.kindFaq
             : hit.kind === "api_contract"
-              ? "API 契约"
-              : "文档";
+              ? t.searchPage.kindApi
+              : t.searchPage.kindDocument;
         item.setAttribute("data-kind", hit.kind);
         item.appendChild(badge);
         const title = document.createElement("h3");
@@ -751,15 +777,18 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         const localeChip = document.createElement("span");
         localeChip.className = "search-hit-locale";
         localeChip.textContent = hit.localeFallback
-          ? `${hit.locale} · 回退呈现 ${hit.actualLocale}`
+          ? t.searchPage.localeFallbackChip(hit.locale, hit.actualLocale)
           : hit.locale;
         meta.appendChild(localeChip);
         if (hit.localeFallback) {
           const fallback = document.createElement("span");
           fallback.className = "search-hit-fallback";
           fallback.setAttribute("data-test", "search-hit-fallback");
-          fallback.title = `该内容在 ${hit.locale} 下暂无已批准翻译，已按站点语言策略显式回退至 ${hit.actualLocale} 呈现；这不是已翻译内容。`;
-          fallback.textContent = "未翻译 · 显式回退";
+          fallback.title = t.searchPage.fallbackTitle(
+            hit.locale,
+            hit.actualLocale,
+          );
+          fallback.textContent = t.searchPage.fallbackChip;
           meta.appendChild(fallback);
         }
         item.appendChild(meta);

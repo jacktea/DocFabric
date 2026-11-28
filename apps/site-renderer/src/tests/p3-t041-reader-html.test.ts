@@ -183,7 +183,7 @@ test("the page carries the palette, lightbox and status hooks the script mounts 
   );
   assert.match(
     body,
-    /<span class="search-kbd">\s*<span class="search-kbd-mac">⌘K<\/span>\s*<span class="search-kbd-other">Ctrl K<\/span>\s*<\/span>\s*<span class="search-name">搜索文档<\/span>\s*<\/a>/,
+    /<span class="search-kbd">\s*<span class="search-kbd-mac">⌘K<\/span>\s*<span class="search-kbd-other">Ctrl K<\/span>\s*<\/span>\s*<span class="search-name">Search docs<\/span>\s*<\/a>/,
     "the hint is part of the entry's text, and a hidden copy names it on narrow screens",
   );
   assert.equal(
@@ -193,7 +193,7 @@ test("the page carries the palette, lightbox and status hooks the script mounts 
   );
   assert.match(
     body,
-    /<button[^>]*data-quick-search-close[^>]*>\s*<span class="sr-only">关闭快速搜索（<\/span>Esc\s*<span class="sr-only">）<\/span>\s*<\/button>/,
+    /<button[^>]*data-quick-search-close[^>]*>\s*<span class="sr-only">Close quick search \(<\/span>Esc\s*<span class="sr-only">\)<\/span>\s*<\/button>/,
     "the Esc button is named by content with the visible Esc inside the name",
   );
   assert.equal(
@@ -276,7 +276,7 @@ test("the TOC lists h2–h4 of the body in both copies; anchors and zoom trigger
   );
   assert.match(
     body,
-    /<aside class="sidebar-right toc-aside" aria-label="本页目录">/,
+    /<aside class="sidebar-right toc-aside" aria-label="On this page">/,
   );
 
   // Server output stays the shared renderer's: no reader-only control is baked in.

@@ -2,6 +2,7 @@
 // Everything here derives from the payload contract that was computed for the
 // exact pinned DefinitionRevision; no helper re-resolves a live Definition,
 // queries the network or invents contract facts.
+import { readerMessages, type ReaderMessages } from "./readerI18n.ts";
 import type {
   ApiContractOperation,
   ApiContractRequestBody,
@@ -17,7 +18,10 @@ import type {
   PublicationManifest,
 } from "../types";
 
-export const UNTAGGED = "未分类";
+/** Group name of operations without any tag (resolved per shell Locale). */
+export function untaggedLabel(locale?: string | null): string {
+  return readerMessages(locale).api.untagged;
+}
 
 export type CodeLanguage = "curl" | "javascript" | "python" | "go";
 
@@ -102,7 +106,7 @@ export function operationAnchor(
 }
 
 export function operationTag(operation: ApiContractOperation): string {
-  return operation.tags[0] ?? UNTAGGED;
+  return operation.tags[0] ?? untaggedLabel();
 }
 
 export function schemaAnchor(name: string): string {
@@ -112,18 +116,20 @@ export function schemaAnchor(name: string): string {
 export function operationGroups(
   contract: ApiDefinitionContract,
   operations: ApiContractOperation[],
+  locale?: string | null,
 ): ApiOperationGroup[] {
   const declared = new Map(
     contract.tags.map((tag) => [tag.name, tag.description ?? null]),
   );
+  const untagged = untaggedLabel(locale);
   const buckets = new Map<string, ApiContractOperation[]>();
   for (const operation of operations) {
-    const tag = operationTag(operation);
+    const tag = operation.tags[0] ?? untagged;
     buckets.set(tag, [...(buckets.get(tag) ?? []), operation]);
   }
   const names = [...buckets.keys()].sort((left, right) => {
-    if (left === UNTAGGED) return 1;
-    if (right === UNTAGGED) return -1;
+    if (left === untagged) return 1;
+    if (right === untagged) return -1;
     const leftIndex = contract.tags.findIndex((tag) => tag.name === left);
     const rightIndex = contract.tags.findIndex((tag) => tag.name === right);
     if (leftIndex >= 0 && rightIndex >= 0) return leftIndex - rightIndex;
@@ -184,17 +190,23 @@ export function typeLabel(
 
 export function constraintLabels(
   property: ApiContractSchemaProperty,
+  locale?: string | null,
 ): string[] {
+  const t = readerMessages(locale).api;
   const labels: string[] = [];
   const constraints = property.constraints;
   if (constraints.minLength !== null)
-    labels.push(`最短 ${constraints.minLength}`);
+    labels.push(t.constraintMinLength(constraints.minLength));
   if (constraints.maxLength !== null)
-    labels.push(`最长 ${constraints.maxLength}`);
-  if (constraints.minimum !== null) labels.push(`最小 ${constraints.minimum}`);
-  if (constraints.maximum !== null) labels.push(`最大 ${constraints.maximum}`);
-  if (constraints.pattern) labels.push(`模式 ${constraints.pattern}`);
-  if (constraints.default !== null) labels.push(`默认 ${constraints.default}`);
+    labels.push(t.constraintMaxLength(constraints.maxLength));
+  if (constraints.minimum !== null)
+    labels.push(t.constraintMinimum(String(constraints.minimum)));
+  if (constraints.maximum !== null)
+    labels.push(t.constraintMaximum(String(constraints.maximum)));
+  if (constraints.pattern)
+    labels.push(t.constraintPattern(constraints.pattern));
+  if (constraints.default !== null)
+    labels.push(t.constraintDefault(constraints.default));
   return labels;
 }
 
@@ -224,33 +236,38 @@ export function requirementIsAnonymous(
 
 export function requirementLabel(
   requirement: ApiContractSecurityRequirement,
+  locale?: string | null,
 ): string {
-  if (requirementIsAnonymous(requirement)) return "匿名（空 requirement）";
+  const t = readerMessages(locale).api;
+  if (requirementIsAnonymous(requirement)) return t.securityAnonRequirement;
   return requirementSchemes(requirement)
     .map(({ name, scopes }) =>
-      scopes.length === 0 ? name : `${name}（${scopes.join(", ")}）`,
+      scopes.length === 0 ? name : t.scopedScheme(name, scopes.join(", ")),
     )
-    .join(" 且 ");
+    .join(t.requirementAnd);
 }
 
 export function securityLabel(
   operation: ApiContractOperation,
   rootSecurity: ApiContractSecurityRequirement[],
+  locale?: string | null,
 ): string {
+  const t = readerMessages(locale).api;
   const effective = effectiveSecurity(operation, rootSecurity);
   if (effective.source === "operation") {
-    if (effective.requirements.length === 0) {
-      return "显式关闭（security: []）";
-    }
-    return `显式：${effective.requirements.map(requirementLabel).join(" 或 ")}`;
+    if (effective.requirements.length === 0) return t.securityDisabledShort;
+    return `${t.securityExplicit}${effective.requirements
+      .map((requirement) => requirementLabel(requirement, locale))
+      .join(t.requirementOr)}`;
   }
-  if (effective.requirements.length === 0) {
-    return "未声明（匿名）";
-  }
-  return `继承根级：${effective.requirements.map(requirementLabel).join(" 或 ")}`;
+  if (effective.requirements.length === 0) return t.securityUndeclared;
+  return `${t.securityInherited}${effective.requirements
+    .map((requirement) => requirementLabel(requirement, locale))
+    .join(t.requirementOr)}`;
 }
 
-export function schemeTypeLabel(type: string): string {
+export function schemeTypeLabel(type: string, locale?: string | null): string {
+  const t = readerMessages(locale).api;
   switch (type) {
     case "http":
       return "HTTP";
@@ -263,7 +280,7 @@ export function schemeTypeLabel(type: string): string {
     case "mutualTLS":
       return "Mutual TLS";
     default:
-      return "未识别类型";
+      return t.typeUnknown;
   }
 }
 
@@ -628,30 +645,30 @@ interface CodeHeaders {
 function securityHeaders(
   contract: ApiDefinitionContract,
   operation: ApiContractOperation,
+  locale?: string | null,
 ): CodeHeaders {
+  const t = readerMessages(locale).api;
   const effective = effectiveSecurity(operation, contract.security);
   const result: CodeHeaders = { headers: [], cookies: [], notes: [] };
   if (effective.requirements.length === 0) {
-    result.notes.push("该操作按固定契约不需要认证。");
+    result.notes.push(t.noAuthNeeded);
     return result;
   }
   const requirement = effective.requirements[0];
   result.notes.push(
     effective.requirements.length > 1
-      ? "契约声明了多组 OR 安全要求；示例采用第 1 组。"
-      : `示例采用契约声明的安全要求：${requirementLabel(requirement)}。`,
+      ? t.multipleRequirements
+      : t.usesRequirement(requirementLabel(requirement, locale)),
   );
   if (requirementIsAnonymous(requirement)) {
-    result.notes.push("该组 requirement 为空对象，表示匿名访问。");
+    result.notes.push(t.anonymousRequirement);
     return result;
   }
   for (const { name, scopes } of requirementSchemes(requirement)) {
     const scheme = securitySchemeFor(contract, name);
-    const scopeNote = scopes.length ? `（scope：${scopes.join(", ")}）` : "";
+    const scopeNote = scopes.length ? t.scopeNote(scopes.join(", ")) : "";
     if (!scheme) {
-      result.notes.push(
-        `安全方案 ${name}${scopeNote} 未在 components.securitySchemes 中声明，示例不生成凭据。`,
-      );
+      result.notes.push(t.schemeUndeclared(name, scopeNote));
       continue;
     }
     if (scheme.type === "http" && scheme.scheme === "bearer") {
@@ -659,7 +676,7 @@ function securityHeaders(
         name: "Authorization",
         value: "Bearer <TOKEN>",
       });
-      result.notes.push(`<TOKEN> 按 ${name} 方案凭据流程获取。`);
+      result.notes.push(t.tokenPlaceholder(name));
       continue;
     }
     if (scheme.type === "apiKey" && scheme.in === "header") {
@@ -667,7 +684,7 @@ function securityHeaders(
         name: scheme.paramName ?? name,
         value: "<API_KEY>",
       });
-      result.notes.push(`<API_KEY> 按 ${name} 方案凭据流程获取。`);
+      result.notes.push(t.apiKeyPlaceholder(name));
       continue;
     }
     if (scheme.type === "apiKey" && scheme.in === "cookie") {
@@ -675,13 +692,11 @@ function securityHeaders(
         name: scheme.paramName ?? name,
         value: "<API_KEY>",
       });
-      result.notes.push(`<API_KEY> 按 ${name} 方案凭据流程获取。`);
+      result.notes.push(t.apiKeyPlaceholder(name));
       continue;
     }
     if (scheme.type === "apiKey" && scheme.in === "query") {
-      result.notes.push(
-        `安全方案 ${name} 以查询参数 ${scheme.paramName ?? name} 传递，示例未伪造凭据。`,
-      );
+      result.notes.push(t.apiKeyQuery(name, scheme.paramName ?? name));
       continue;
     }
     if (scheme.type === "oauth2" || scheme.type === "openIdConnect") {
@@ -689,13 +704,11 @@ function securityHeaders(
         name: "Authorization",
         value: "Bearer <TOKEN>",
       });
-      result.notes.push(
-        `${name}${scopeNote} 使用 Bearer <TOKEN> 占位；令牌由企业凭据流程获取。`,
-      );
+      result.notes.push(t.bearerPlaceholder(name, scopeNote));
       continue;
     }
     result.notes.push(
-      `安全方案 ${name}${scopeNote} 为 ${schemeTypeLabel(scheme.type)}，示例不生成令牌或证书。`,
+      t.schemeNoToken(name, scopeNote, schemeTypeLabel(scheme.type, locale)),
     );
   }
   return result;
@@ -959,13 +972,13 @@ export function codeSamples(
 export function codeSampleNotes(
   contract: ApiDefinitionContract,
   operation: ApiContractOperation,
+  locale?: string | null,
 ): string[] {
+  const t = readerMessages(locale).api;
   const notes: string[] = [];
-  notes.push("示例由当前发布固定的 API 契约生成，不保证可直接运行。");
-  if (contract.servers.length === 0) {
-    notes.push("契约未声明 servers，示例使用 {BASE_URL} 占位。");
-  }
-  notes.push(...securityHeaders(contract, operation).notes);
+  notes.push(t.exampleGenerated);
+  if (contract.servers.length === 0) notes.push(t.exampleBaseUrl);
+  notes.push(...securityHeaders(contract, operation, locale).notes);
   return notes;
 }
 
@@ -974,16 +987,22 @@ export function codeSampleNotes(
 
 export function validationStateLabel(
   state: ApiPayload["validationState"],
+  locale?: string | null,
 ): string {
-  return state === "valid" ? "校验通过" : "含告警";
+  const t = readerMessages(locale).api;
+  return state === "valid" ? t.validationValid : t.validationWarning;
 }
 
-export function responseStatusLabel(status: string): string {
+export function responseStatusLabel(
+  status: string,
+  locale?: string | null,
+): string {
+  const t = readerMessages(locale).api;
   const numeric = Number(status);
   if (!Number.isInteger(numeric)) return status;
-  if (numeric < 200) return `${status} 信息`;
-  if (numeric < 300) return `${status} 成功`;
-  if (numeric < 400) return `${status} 重定向`;
-  if (numeric < 500) return `${status} 客户端错误`;
-  return `${status} 服务端错误`;
+  if (numeric < 200) return t.statusInformational(status);
+  if (numeric < 300) return t.statusSuccess(status);
+  if (numeric < 400) return t.statusRedirect(status);
+  if (numeric < 500) return t.statusClientError(status);
+  return t.statusServerError(status);
 }

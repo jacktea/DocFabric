@@ -159,6 +159,46 @@ function apiPayloadBytes() {
 const FAQ_PAYLOAD = faqPayloadBytes("faq_1", "How does build differ?", "doc_1");
 const API_PAYLOAD = apiPayloadBytes();
 
+/** A Site big enough that the derived footer prefers labelled columns. */
+function richManifest(): PublicationManifestV3 {
+  const base = buildV3Manifest({
+    siteId: "site_rich",
+    template: "help-center",
+  });
+  const extra = Array.from({ length: 3 }, (_, index) => ({
+    ...base.documents[1]!,
+    documentId: `doc_extra_${index}`,
+    title: `Runbook ${index + 1}`,
+    route: `/en/runbook-${index + 1}`,
+  }));
+  const tree = base.navigation[0]!;
+  return {
+    ...base,
+    documents: [...base.documents, ...extra],
+    navigation: [
+      {
+        ...tree,
+        items: [
+          ...tree.items,
+          {
+            kind: "group" as const,
+            id: "grp_ops",
+            label: "Operations",
+            children: extra.map((doc, index) => ({
+              kind: "page" as const,
+              id: `pg_ops_${index}`,
+              label: doc.title,
+              target: { kind: "document" as const, documentId: doc.documentId },
+            })),
+          },
+        ],
+      },
+    ],
+  };
+}
+
+const RICH_MANIFEST = richManifest();
+
 function buildV3Manifest(options: {
   siteId?: string;
   accessMode?: "public" | "restricted";
@@ -621,6 +661,13 @@ const SITES: Record<
       template: "partner-portal",
     }),
   },
+  "rich.example.test": {
+    siteId: "site_rich",
+    mountPrefix: "",
+    accessMode: "public",
+    buildId: "bld_rich",
+    manifest: RICH_MANIFEST,
+  },
   "blank.example.test": {
     siteId: "site_blank",
     mountPrefix: "",
@@ -848,14 +895,22 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
     "unsafe link must be stripped",
   );
   assert.match(home.body, /© 2026 Acme Help/);
+  // The footer renders only what the author configured: one column with one
+  // link is a single row (a labelled grid would need two titled columns).
+  assert.match(home.body, /data-footer-mode="compact"/);
+  assert.match(home.body, /class="footer-inline-link"[^>]*>\s*快速开始/);
+  assert.ok(
+    !home.body.includes("footer-col-title"),
+    "a single configured column renders no column heading",
+  );
   assert.ok(!home.body.includes("site_hc"), "no siteId leakage");
   assert.ok(!home.body.includes("127.0.0.1"), "no coreBaseUrl leakage");
 
   const faq = await httpReq(rendererPort, "/s/hc/en/faq", "hc.example.test");
   assert.equal(faq.status, 200);
   assert.match(faq.body, /data-faq-inline-filter/);
-  assert.match(faq.body, /修订 r5/);
-  assert.match(faq.body, /关联文档：Quickstart/);
+  assert.match(faq.body, /Revision r5/);
+  assert.match(faq.body, /Related document: Quickstart/);
   assert.match(faq.body, /action="\/s\/hc\/search"/);
 
   const doc = await httpReq(
@@ -876,17 +931,20 @@ test("developer-portal renders dual-column hero, CLI bar, and degrades gracefull
   assert.match(dev.body, /data-mode="dark"/);
   assert.match(dev.body, /npx @acme\/cli init/);
   assert.match(dev.body, /Trigger build/);
-  assert.match(dev.body, /API 参考/);
+  assert.match(dev.body, /API Reference/);
   assert.ok(!dev.body.includes(">FAQ<"), "FAQ nav hidden when faqs=[]");
 
   const noApi = await httpReq(rendererPort, "/", "dev-noapi.example.test");
   assert.equal(noApi.status, 200);
-  assert.match(noApi.body, /快速上手示例/);
+  assert.match(noApi.body, /Quick start example/);
   assert.ok(
-    !noApi.body.includes("API 契约清单"),
+    !noApi.body.includes("API contract list"),
     "API table hidden when apis=[]",
   );
-  assert.ok(!noApi.body.includes("API 参考"), "API nav hidden when apis=[]");
+  assert.ok(
+    !noApi.body.includes("API Reference"),
+    "API nav hidden when apis=[]",
+  );
   assert.ok(!noApi.body.includes("nav-disabled"), "no grayed-out placeholder");
 });
 
@@ -902,8 +960,8 @@ test("internal-knowledge maintains restricted auth & no-store headers and render
   assert.equal(authed.status, 200);
   assert.equal(authed.headers["cache-control"], "no-store, private");
   assert.match(authed.body, /data-template="internal-knowledge"/);
-  assert.match(authed.body, /空间目录树总览/);
-  assert.match(authed.body, /近期批准修订/);
+  assert.match(authed.body, /Space tree overview/);
+  assert.match(authed.body, /Recently approved revisions/);
   assert.match(authed.body, /\/s\/ik\/publication\/assets\/favicon-v1\.png/);
   assert.ok(!authed.body.includes("site_ik"));
 
@@ -917,15 +975,40 @@ test("internal-knowledge maintains restricted auth & no-store headers and render
   );
   assert.equal(doc.status, 200);
   assert.match(doc.body, /data-test="ik-doc-meta"/);
-  assert.match(doc.body, /受众：Internal/);
+  assert.match(doc.body, /Audience: Internal/);
+});
+
+test("an unconfigured Site renders no footer at all", async () => {
+  // `dev.example.test` has no `appearance.footer`: nothing is invented, no
+  // article links and no technical copy.
+  const page = await httpReq(rendererPort, "/s/dev", "dev.example.test");
+  assert.equal(page.status, 200);
+  assert.ok(
+    !page.body.includes('data-test="site-footer"'),
+    "an unconfigured Site renders no <footer> element",
+  );
+  assert.ok(
+    !page.body.includes("footer-inline-link"),
+    "no derived navigation is injected into the footer",
+  );
+  assert.ok(
+    !page.body.includes("publication snapshot"),
+    "no technical snapshot copy is invented",
+  );
+
+  // The rich Publication does not change that: the footer is configuration,
+  // not a function of how many documents exist.
+  const rich = await httpReq(rendererPort, "/", "rich.example.test");
+  assert.equal(rich.status, 200);
+  assert.ok(!rich.body.includes('data-test="site-footer"'));
 });
 
 test("partner-portal renders resource stats & blank with first-doc renders first document at root", async () => {
   const pp = await httpReq(rendererPort, "/", "pp.example.test");
   assert.equal(pp.status, 200);
   assert.match(pp.body, /data-template="partner-portal"/);
-  assert.match(pp.body, /当前快照交付资源概览/);
-  assert.match(pp.body, /按合作场景浏览/);
+  assert.match(pp.body, /Published resources at a glance/);
+  assert.match(pp.body, /Browse by partnership scenario/);
 
   const blank = await httpReq(rendererPort, "/", "blank.example.test");
   assert.equal(blank.status, 200);
