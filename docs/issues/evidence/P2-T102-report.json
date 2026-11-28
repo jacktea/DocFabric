@@ -1,0 +1,2906 @@
+{
+  "task": "P2-T102",
+  "epic": "P2-E23",
+  "generatedAt": "2026-11-28T05:49:29.795Z",
+  "baseline": "395971cc942134946cab4c1c9d15899d51ef5e7a",
+  "environment": {
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "migrations": 65,
+      "tables": 132
+    },
+    "rustfs": {
+      "container": "docfabric-p2t102-29778-storage"
+    },
+    "mockAi": {
+      "baseUrl": "http://127.0.0.1:57103/v1"
+    }
+  },
+  "runs": [
+    {
+      "label": "round-1",
+      "startedAt": "2026-11-28T05:46:29.321Z",
+      "finishedAt": "2026-11-28T05:47:56.344Z",
+      "result": "pass",
+      "baseline": "395971cc942134946cab4c1c9d15899d51ef5e7a",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "migrations": 65,
+          "tables": 132
+        },
+        "rustfs": {
+          "container": "docfabric-p2t102-29088-storage"
+        },
+        "mockAi": {
+          "baseUrl": "http://127.0.0.1:56483/v1"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "RevisionReview 富组件与表格 Diff",
+          "stats": [
+            "~14 修改",
+            "-1 删除"
+          ],
+          "table": {
+            "rows": 5,
+            "removedRows": 1,
+            "addedRows": 1,
+            "removedCols": 5,
+            "addedCols": 10,
+            "modifiedCells": 1,
+            "fold": false,
+            "gutters": [
+              "~",
+              "~",
+              "-",
+              "+",
+              "~"
+            ],
+            "long": {
+              "rows": 6,
+              "fold": true,
+              "foldText": "↕ 展开中间 7 行未变更表格行",
+              "modifiedCells": 1,
+              "rowsAfter": 13
+            }
+          },
+          "rebuiltTable": {
+            "banner": true,
+            "tables": 2,
+            "paneTitles": [
+              "- 旧版表格",
+              "+ 新版表格"
+            ],
+            "spans": [
+              "2"
+            ]
+          },
+          "code": {
+            "removed": 2,
+            "added": 2,
+            "dualLineNumbers": 2,
+            "inlineWord": 3,
+            "fold": true,
+            "foldText": "··· 展开 2 行未变更代码 ···",
+            "rowsVisible": 16,
+            "rowsAfter": 18
+          },
+          "lists": {
+            "taskBadge": {
+              "badges": [
+                "状态：☐ 未完成 → ☑ 已完成"
+              ],
+              "checked": [
+                true,
+                true
+              ]
+            },
+            "orderedBadges": [
+              "起始编号：1 → 4"
+            ]
+          },
+          "containers": {
+            "detailsOpen": {
+              "open": true,
+              "summary": "高级生产配置",
+              "badges": [
+                "折叠摘要：高级配置 → 高级生产配置"
+              ]
+            },
+            "tabsProbe": {
+              "markers": [
+                "•",
+                "+"
+              ],
+              "expandAll": true
+            },
+            "tabPanels": {
+              "visible": 2,
+              "pressed": "true"
+            }
+          },
+          "images": {
+            "swapPair": 2,
+            "swapRoles": [
+              "- 原图",
+              "+ 新图"
+            ],
+            "altImages": 1,
+            "altBadges": [
+              "替代文本：旧图注 → 新图注",
+              "尺寸：240 × autopx → 320 × autopx"
+            ]
+          },
+          "format": {
+            "format": [
+              "样式：+加粗"
+            ],
+            "link": [
+              "链接：https://example.com/old → https://example.com/new"
+            ],
+            "boldRendered": true,
+            "diffTextLength": 1650
+          },
+          "deletedBlock": {
+            "delHeading": 23,
+            "removedBlock": 24,
+            "outroHeading": 25,
+            "removedStatus": "removed",
+            "struck": true,
+            "headings": 11,
+            "collapsedGroups": 0
+          },
+          "outline": {
+            "items": 11,
+            "texts": [
+              "发布基线指南",
+              "配置表",
+              "长表折叠演示",
+              "结构重构表",
+              "部署代码",
+              "任务与列表",
+              "折叠与页签",
+              "图片",
+              "格式",
+              "待删除章节",
+              "结语"
+            ],
+            "badges": 0
+          },
+          "stepper": {
+            "counterBefore": "0 / 15",
+            "counterAfterClick": "1 / 15",
+            "counterAfterJ": "2 / 15",
+            "counterAfterK": "1 / 15"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "三视图（融合/并排/源码/只读全文）",
+          "split": {
+            "rows": 27,
+            "columns": "681px 681px",
+            "empties": 1,
+            "headerTitles": [
+              "基准：修订 #1",
+              "当前审校：修订 #2"
+            ],
+            "sample": [
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              }
+            ],
+            "overflow": 0
+          },
+          "source": {
+            "rows": 109,
+            "dualLineNumbers": 2,
+            "hunk": "@@ -15,10 +15,10 @@ (10 行未变更)",
+            "added": 23,
+            "removed": 23,
+            "rowsAfter": 119
+          },
+          "full": {
+            "headings": 15,
+            "editable": 0
+          },
+          "axe": {
+            "source": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+          "zenProbe": {
+            "topBar": 0,
+            "sidebar": 0,
+            "inspector": 0,
+            "drawerToggle": 1,
+            "diffFullscreen": "true",
+            "width": 1408,
+            "viewport": 1440
+          },
+          "approval": {
+            "approvedRevision": 2,
+            "publications": 0
+          },
+          "shortcutRoundTrip": true,
+          "axe": 0,
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "退回路径与批准基准守恒",
+          "editorial": {
+            "approvedRevision": 1,
+            "decisions": [
+              {
+                "action": "submit",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:46:37.358427+08:00",
+                "reason": null,
+                "revision": 1,
+                "sequence": 1
+              },
+              {
+                "action": "approve",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:46:37.366941+08:00",
+                "reason": null,
+                "revision": 1,
+                "sequence": 2
+              },
+              {
+                "action": "submit",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:46:37.404904+08:00",
+                "reason": null,
+                "revision": 2,
+                "sequence": 3
+              },
+              {
+                "action": "return",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:46:50.435065+08:00",
+                "reason": "验收：退回理由——请补充回滚章节。",
+                "revision": 2,
+                "sequence": 4
+              }
+            ],
+            "documentId": "d_06h21c7kjz7fzhqd",
+            "editorialState": "draft",
+            "locale": "zh-CN",
+            "reviewRevision": null
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "并发草稿冲突 DraftComparison",
+          "probe": {
+            "splitRows": 4,
+            "revisionsBefore": 0,
+            "revisionsAfter": 0,
+            "axe": 0,
+            "copyProbe": {
+              "statuses": [
+                "当前容器较紧凑（< 1040px），可点击右上角「全屏对比」获得更宽敞的双栏对照空间。",
+                "本地缓存按当前账号及文档隔离保留。重新加载前需确认丢弃本地输入。",
+                "复制不可用，请选择下方完整草稿手动复制"
+              ],
+              "fallback": true
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "AI 整篇改写 DocumentAiModal 差异对比",
+          "probe": {
+            "badges": [
+              "重写配对",
+              "重写配对",
+              "重写配对",
+              "重写配对"
+            ],
+            "revisionsBefore": 0,
+            "revisionsAfter": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "多语言变体翻译 VariantTranslationModal",
+          "probe": {
+            "splitRows": 3,
+            "axe": 0,
+            "succeededJobs": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 8,
+          "title": "FAQ 草稿对比与修订历史",
+          "probe": {
+            "axeCompare": 0,
+            "editable": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 9,
+          "title": "Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+          "probe": {
+            "versionLabels": [
+              "修订 #1",
+              "修订 #2"
+            ],
+            "snippetCard": 2,
+            "snippetToggle": 1,
+            "images": 1,
+            "imageLoaded": true,
+            "editable": 0,
+            "axe": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 10,
+          "title": "权限与只读红线",
+          "probe": {
+            "readOnlyProbe": {
+              "editable": 0,
+              "publish": 0,
+              "saveDraft": 0,
+              "isolation": 1
+            },
+            "viewerProbe": {
+              "approveDisabled": true,
+              "hint": true,
+              "editable": 0
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 11,
+          "title": "响应式与无障碍矩阵（3 视口 × 2 主题）",
+          "rows": 6,
+          "status": "pass"
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 695,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1408,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 695,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1408,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1280x800",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 106
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 535,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1248,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1280x800",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 106
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 535,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1248,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 283
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 358,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 283
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 358,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "passed": true
+        }
+      ],
+      "checks": [
+        {
+          "label": "production admin-web build present (apps/admin-web/dist)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "disposable PostgreSQL 17.2: 0001..0065 / 132 tables",
+          "status": "pass",
+          "detail": {
+            "migrations": 65,
+            "tables": 132
+          }
+        },
+        {
+          "label": "disposable RustFS (pinned digest from deploy/compose.yaml) ready",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "controllable Mock OpenAI-compatible server ready (chat only)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Organization/Project/Space seeded through Core bootstrap CLI + SQL identity rows",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Go Core Server (Go 1.25.5) ready on 127.0.0.1:56484",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Go Worker (AI async jobs) started against the disposable stack",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "production admin-web build served same-origin on http://127.0.0.1:56485",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real password sessions for administrator and viewer",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "three real Assets uploaded through Core into RustFS",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "rich review Document seeded: approved revision #1 vs pending review revision #2",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "return-path Document seeded: approved #1 vs pending #2",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "DraftComparison Document seeded with a second locale variant (en-US)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "FAQ seeded with approved revision #1 and pending draft edits",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Snippet seeded with approved #1 / pending #2, an image and a nested snippetRef",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Organization chat + project authoring AI settings enabled through Core",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 富组件与表格 Diff：增删行/改格/增删列/长表折叠、合并重构双表、codeBlock Git Diff、列表/待办、details 自动展开、tabs 标记与展开全部、图片换图/属性胶囊、纯格式/链接胶囊零 JSON、删除块原位 + H1～H3 锚点、大纲与步进器",
+          "status": "pass",
+          "detail": {
+            "stats": [
+              "~14 修改",
+              "-1 删除"
+            ],
+            "table": {
+              "rows": 5,
+              "removedRows": 1,
+              "addedRows": 1,
+              "removedCols": 5,
+              "addedCols": 10,
+              "modifiedCells": 1,
+              "fold": false,
+              "gutters": [
+                "~",
+                "~",
+                "-",
+                "+",
+                "~"
+              ],
+              "long": {
+                "rows": 6,
+                "fold": true,
+                "foldText": "↕ 展开中间 7 行未变更表格行",
+                "modifiedCells": 1,
+                "rowsAfter": 13
+              }
+            },
+            "rebuilt": 2,
+            "code": {
+              "removed": 2,
+              "added": 2,
+              "dualLineNumbers": 2,
+              "inlineWord": 3,
+              "fold": true,
+              "foldText": "··· 展开 2 行未变更代码 ···",
+              "rowsVisible": 16,
+              "rowsAfter": 18
+            },
+            "images": {
+              "swapPair": 2,
+              "swapRoles": [
+                "- 原图",
+                "+ 新图"
+              ],
+              "altImages": 1,
+              "altBadges": [
+                "替代文本：旧图注 → 新图注",
+                "尺寸：240 × autopx → 320 × autopx"
+              ]
+            },
+            "format": [
+              "样式：+加粗"
+            ],
+            "stepper": {
+              "counterBefore": "0 / 15",
+              "counterAfterClick": "1 / 15",
+              "counterAfterJ": "2 / 15",
+              "counterAfterK": "1 / 15"
+            }
+          }
+        },
+        {
+          "label": "S1 RevisionReview 富组件与表格 Diff",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 三视图：并排对齐行网格无错位/缺失占位、源码规范 Markdown Git Diff（双列行号 + @@ 折叠可展开）、只读全文无编辑画布",
+          "status": "pass",
+          "detail": {
+            "splitRows": 27,
+            "sourceRows": 109,
+            "headings": 15
+          }
+        },
+        {
+          "label": "S2 三视图（融合/并排/源码/只读全文）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 真·专注全屏：按钮/快捷键进入、壳层隐藏、全宽画布、审校处置 Sheet 批注保留 + 真实批准（批准不发布）、Esc 分层退出与往返",
+          "status": "pass",
+          "detail": {
+            "topBar": 0,
+            "sidebar": 0,
+            "inspector": 0,
+            "drawerToggle": 1,
+            "diffFullscreen": "true",
+            "width": 1408,
+            "viewport": 1440
+          }
+        },
+        {
+          "label": "S3 RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 抽屉退回真实落库：editorialState=draft、审核目标清空、已批准基准 #1 保持、零发布",
+          "status": "pass",
+          "detail": {
+            "state": "draft",
+            "approved": 1
+          }
+        },
+        {
+          "label": "S4 退回路径与批准基准守恒",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 DraftComparison：真实 412 冲突 → 默认并排差异（同文档/同语言/同基准）→ 复制本地草稿 → 保存不生成 Revision → 内置全屏分层 Esc + axe 0",
+          "status": "pass",
+          "detail": {
+            "splitRows": 4,
+            "revisionsBefore": 0,
+            "revisionsAfter": 0,
+            "axe": 0,
+            "copyProbe": {
+              "statuses": [
+                "当前容器较紧凑（< 1040px），可点击右上角「全屏对比」获得更宽敞的双栏对照空间。",
+                "本地缓存按当前账号及文档隔离保留。重新加载前需确认丢弃本地输入。",
+                "复制不可用，请选择下方完整草稿手动复制"
+              ],
+              "fallback": true
+            }
+          }
+        },
+        {
+          "label": "S5 并发草稿冲突 DraftComparison",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DocumentAiModal：真实 Mock Chat 生成 → 「修改对比」融合差异 + 相似度「重写配对」徽标 → 内置全屏分层 Esc → 关闭不改草稿/不生成 Revision",
+          "status": "pass",
+          "detail": {
+            "badges": [
+              "重写配对",
+              "重写配对",
+              "重写配对",
+              "重写配对"
+            ],
+            "revisionsBefore": 0,
+            "revisionsAfter": 0
+          }
+        },
+        {
+          "label": "S6 AI 整篇改写 DocumentAiModal 差异对比",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 VariantTranslationModal：真实 Worker 完成 translate_variant 作业 → 暂存差异（并排）→ 不生成 Revision、不自动提审/发布 + axe 0",
+          "status": "pass",
+          "detail": {
+            "splitRows": 3,
+            "axe": 0,
+            "succeededJobs": 1
+          }
+        },
+        {
+          "label": "S7 多语言变体翻译 VariantTranslationModal",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 FaqEditorView：草稿 vs 已批准修订统一差异 + 修订历史差异（只读、保留 FAQ_ANSWER_RESTRICTION 无 snippetRef）+ axe 0",
+          "status": "pass",
+          "detail": {
+            "axeCompare": 0,
+            "editable": 0
+          }
+        },
+        {
+          "label": "S8 FAQ 草稿对比与修订历史",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 SnippetEditorView：修订历史精确 #1→#2 差异 + 图片真实解析 + 嵌套 snippetRef 正文展开（ADR-018 语义不变）+ axe 0",
+          "status": "pass",
+          "detail": {
+            "versions": [
+              "修订 #1",
+              "修订 #2"
+            ],
+            "images": 1,
+            "axe": 0
+          }
+        },
+        {
+          "label": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S10 权限与只读红线：review 页零行内编辑/零保存/零发布 + 隔离横幅；viewer 批准按钮禁用、只读提示可见",
+          "status": "pass",
+          "detail": {
+            "readOnlyProbe": {
+              "editable": 0,
+              "publish": 0,
+              "saveDraft": 0,
+              "isolation": 1
+            },
+            "viewerProbe": {
+              "approveDisabled": true,
+              "hint": true,
+              "editable": 0
+            }
+          }
+        },
+        {
+          "label": "S10 权限与只读红线",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S11 1440x900/pine: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1440x900/midnight: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1280x800/pine: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1280x800/midnight: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 390x844/pine: 0 溢出 + axe 0 + 0 pageerror + <768px 安全降级",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 390x844/midnight: 0 溢出 + axe 0 + 0 pageerror + <768px 安全降级",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零后端 / 零契约 / 零 kdoc-renderer：受保护路径 git diff 与 status 全为空",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroContractGuard": {
+        "paths": [
+          "api/openapi.yaml",
+          "packages/kdoc-schema",
+          "packages/publication-schema",
+          "packages/kdoc-renderer",
+          "backend",
+          "apps/site-renderer"
+        ],
+        "workingTreeClean": true
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/faqs\\/.+\\/draft\\?locale=/",
+          "404 /\\/snippets\\/.+\\/draft\\?locale=/",
+          "404 /\\/documents\\/.+\\/draft\\?locale=/",
+          "401 /\\/auth\\/session$/",
+          "412 /\\/documents\\/.+\\/draft\\?locale=/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:56485/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 RevisionReview 富组件与表格 Diff",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 RevisionReview 富组件与表格 Diff",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 三视图（融合/并排/源码/只读全文）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 退回路径与批准基准守恒",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 并发草稿冲突 DraftComparison",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 并发草稿冲突 DraftComparison",
+            "status": 412,
+            "source": "http://127.0.0.1:56485/api/v1/documents/d_06h21c7kwxr4yfzd/draft?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S6 AI 整篇改写 DocumentAiModal 差异对比",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 多语言变体翻译 VariantTranslationModal",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S8 FAQ 草稿对比与修订历史",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/snippets/sn_06h21c7me72vpe0x/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 403,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 403,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:56485/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "label": "round-2",
+      "startedAt": "2026-11-28T05:48:04.018Z",
+      "finishedAt": "2026-11-28T05:49:29.784Z",
+      "result": "pass",
+      "baseline": "395971cc942134946cab4c1c9d15899d51ef5e7a",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "migrations": 65,
+          "tables": 132
+        },
+        "rustfs": {
+          "container": "docfabric-p2t102-29778-storage"
+        },
+        "mockAi": {
+          "baseUrl": "http://127.0.0.1:57103/v1"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "RevisionReview 富组件与表格 Diff",
+          "stats": [
+            "~14 修改",
+            "-1 删除"
+          ],
+          "table": {
+            "rows": 5,
+            "removedRows": 1,
+            "addedRows": 1,
+            "removedCols": 5,
+            "addedCols": 10,
+            "modifiedCells": 1,
+            "fold": false,
+            "gutters": [
+              "~",
+              "~",
+              "-",
+              "+",
+              "~"
+            ],
+            "long": {
+              "rows": 6,
+              "fold": true,
+              "foldText": "↕ 展开中间 7 行未变更表格行",
+              "modifiedCells": 1,
+              "rowsAfter": 13
+            }
+          },
+          "rebuiltTable": {
+            "banner": true,
+            "tables": 2,
+            "paneTitles": [
+              "- 旧版表格",
+              "+ 新版表格"
+            ],
+            "spans": [
+              "2"
+            ]
+          },
+          "code": {
+            "removed": 2,
+            "added": 2,
+            "dualLineNumbers": 2,
+            "inlineWord": 3,
+            "fold": true,
+            "foldText": "··· 展开 2 行未变更代码 ···",
+            "rowsVisible": 16,
+            "rowsAfter": 18
+          },
+          "lists": {
+            "taskBadge": {
+              "badges": [
+                "状态：☐ 未完成 → ☑ 已完成"
+              ],
+              "checked": [
+                true,
+                true
+              ]
+            },
+            "orderedBadges": [
+              "起始编号：1 → 4"
+            ]
+          },
+          "containers": {
+            "detailsOpen": {
+              "open": true,
+              "summary": "高级生产配置",
+              "badges": [
+                "折叠摘要：高级配置 → 高级生产配置"
+              ]
+            },
+            "tabsProbe": {
+              "markers": [
+                "•",
+                "+"
+              ],
+              "expandAll": true
+            },
+            "tabPanels": {
+              "visible": 2,
+              "pressed": "true"
+            }
+          },
+          "images": {
+            "swapPair": 2,
+            "swapRoles": [
+              "- 原图",
+              "+ 新图"
+            ],
+            "altImages": 1,
+            "altBadges": [
+              "替代文本：旧图注 → 新图注",
+              "尺寸：240 × autopx → 320 × autopx"
+            ]
+          },
+          "format": {
+            "format": [
+              "样式：+加粗"
+            ],
+            "link": [
+              "链接：https://example.com/old → https://example.com/new"
+            ],
+            "boldRendered": true,
+            "diffTextLength": 1650
+          },
+          "deletedBlock": {
+            "delHeading": 23,
+            "removedBlock": 24,
+            "outroHeading": 25,
+            "removedStatus": "removed",
+            "struck": true,
+            "headings": 11,
+            "collapsedGroups": 0
+          },
+          "outline": {
+            "items": 11,
+            "texts": [
+              "发布基线指南",
+              "配置表",
+              "长表折叠演示",
+              "结构重构表",
+              "部署代码",
+              "任务与列表",
+              "折叠与页签",
+              "图片",
+              "格式",
+              "待删除章节",
+              "结语"
+            ],
+            "badges": 0
+          },
+          "stepper": {
+            "counterBefore": "0 / 15",
+            "counterAfterClick": "1 / 15",
+            "counterAfterJ": "2 / 15",
+            "counterAfterK": "1 / 15"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "三视图（融合/并排/源码/只读全文）",
+          "split": {
+            "rows": 27,
+            "columns": "681px 681px",
+            "empties": 1,
+            "headerTitles": [
+              "基准：修订 #1",
+              "当前审校：修订 #2"
+            ],
+            "sample": [
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              },
+              {
+                "cells": 2,
+                "sameTop": true,
+                "ordered": true,
+                "rowOverflow": 0
+              }
+            ],
+            "overflow": 0
+          },
+          "source": {
+            "rows": 109,
+            "dualLineNumbers": 2,
+            "hunk": "@@ -15,10 +15,10 @@ (10 行未变更)",
+            "added": 23,
+            "removed": 23,
+            "rowsAfter": 119
+          },
+          "full": {
+            "headings": 15,
+            "editable": 0
+          },
+          "axe": {
+            "source": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+          "zenProbe": {
+            "topBar": 0,
+            "sidebar": 0,
+            "inspector": 0,
+            "drawerToggle": 1,
+            "diffFullscreen": "true",
+            "width": 1408,
+            "viewport": 1440
+          },
+          "approval": {
+            "approvedRevision": 2,
+            "publications": 0
+          },
+          "shortcutRoundTrip": true,
+          "axe": 0,
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "退回路径与批准基准守恒",
+          "editorial": {
+            "approvedRevision": 1,
+            "decisions": [
+              {
+                "action": "submit",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:48:11.163283+08:00",
+                "reason": null,
+                "revision": 1,
+                "sequence": 1
+              },
+              {
+                "action": "approve",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:48:11.173834+08:00",
+                "reason": null,
+                "revision": 1,
+                "sequence": 2
+              },
+              {
+                "action": "submit",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:48:11.220192+08:00",
+                "reason": null,
+                "revision": 2,
+                "sequence": 3
+              },
+              {
+                "action": "return",
+                "actorDisplayName": "Diff Admin",
+                "actorId": "p2t102-admin",
+                "createdAt": "2026-11-28T13:48:23.277427+08:00",
+                "reason": "验收：退回理由——请补充回滚章节。",
+                "revision": 2,
+                "sequence": 4
+              }
+            ],
+            "documentId": "d_06h21ck207rhaq83",
+            "editorialState": "draft",
+            "locale": "zh-CN",
+            "reviewRevision": null
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "并发草稿冲突 DraftComparison",
+          "probe": {
+            "splitRows": 4,
+            "revisionsBefore": 0,
+            "revisionsAfter": 0,
+            "axe": 0,
+            "copyProbe": {
+              "statuses": [
+                "当前容器较紧凑（< 1040px），可点击右上角「全屏对比」获得更宽敞的双栏对照空间。",
+                "本地缓存按当前账号及文档隔离保留。重新加载前需确认丢弃本地输入。",
+                "复制不可用，请选择下方完整草稿手动复制"
+              ],
+              "fallback": true
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "AI 整篇改写 DocumentAiModal 差异对比",
+          "probe": {
+            "badges": [
+              "重写配对",
+              "重写配对",
+              "重写配对",
+              "重写配对"
+            ],
+            "revisionsBefore": 0,
+            "revisionsAfter": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "多语言变体翻译 VariantTranslationModal",
+          "probe": {
+            "splitRows": 3,
+            "axe": 0,
+            "succeededJobs": 1
+          },
+          "status": "pass"
+        },
+        {
+          "id": 8,
+          "title": "FAQ 草稿对比与修订历史",
+          "probe": {
+            "axeCompare": 0,
+            "editable": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 9,
+          "title": "Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+          "probe": {
+            "versionLabels": [
+              "修订 #1",
+              "修订 #2"
+            ],
+            "snippetCard": 2,
+            "snippetToggle": 1,
+            "images": 1,
+            "imageLoaded": true,
+            "editable": 0,
+            "axe": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 10,
+          "title": "权限与只读红线",
+          "probe": {
+            "readOnlyProbe": {
+              "editable": 0,
+              "publish": 0,
+              "saveDraft": 0,
+              "isolation": 1
+            },
+            "viewerProbe": {
+              "approveDisabled": true,
+              "hint": true,
+              "editable": 0
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 11,
+          "title": "响应式与无障碍矩阵（3 视口 × 2 主题）",
+          "rows": 6,
+          "status": "pass"
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 695,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1408,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 168
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 695,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1408,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1280x800",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 106
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 535,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1248,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "1280x800",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 4
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 4
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 106
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "zenSplit": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 535,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "zenSplit": {
+            "mode": "split",
+            "width": 1248,
+            "rows": 27,
+            "aligned": true,
+            "overflow": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 283
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 358,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "unified": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "split": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-removed",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-table kdoc-diff-table kdoc-diff-table-added",
+                "over": 181
+              },
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table",
+                "over": 168
+              }
+            ]
+          },
+          "source": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [
+              {
+                "tag": "table",
+                "cls": "kdoc-diff-code-table kdoc-diff-source-table",
+                "over": 283
+              }
+            ]
+          },
+          "narrowFallback": true,
+          "axe": {
+            "unified": 0,
+            "source": 0
+          },
+          "errors": [],
+          "splitState": {
+            "containerWidth": 358,
+            "mode": "unified",
+            "narrowFallback": true,
+            "splitRows": 0
+          },
+          "passed": true
+        }
+      ],
+      "checks": [
+        {
+          "label": "production admin-web build present (apps/admin-web/dist)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "disposable PostgreSQL 17.2: 0001..0065 / 132 tables",
+          "status": "pass",
+          "detail": {
+            "migrations": 65,
+            "tables": 132
+          }
+        },
+        {
+          "label": "disposable RustFS (pinned digest from deploy/compose.yaml) ready",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "controllable Mock OpenAI-compatible server ready (chat only)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Organization/Project/Space seeded through Core bootstrap CLI + SQL identity rows",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Go Core Server (Go 1.25.5) ready on 127.0.0.1:57104",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real Go Worker (AI async jobs) started against the disposable stack",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "production admin-web build served same-origin on http://127.0.0.1:57105",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "real password sessions for administrator and viewer",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "three real Assets uploaded through Core into RustFS",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "rich review Document seeded: approved revision #1 vs pending review revision #2",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "return-path Document seeded: approved #1 vs pending #2",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "DraftComparison Document seeded with a second locale variant (en-US)",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "FAQ seeded with approved revision #1 and pending draft edits",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Snippet seeded with approved #1 / pending #2, an image and a nested snippetRef",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Organization chat + project authoring AI settings enabled through Core",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 富组件与表格 Diff：增删行/改格/增删列/长表折叠、合并重构双表、codeBlock Git Diff、列表/待办、details 自动展开、tabs 标记与展开全部、图片换图/属性胶囊、纯格式/链接胶囊零 JSON、删除块原位 + H1～H3 锚点、大纲与步进器",
+          "status": "pass",
+          "detail": {
+            "stats": [
+              "~14 修改",
+              "-1 删除"
+            ],
+            "table": {
+              "rows": 5,
+              "removedRows": 1,
+              "addedRows": 1,
+              "removedCols": 5,
+              "addedCols": 10,
+              "modifiedCells": 1,
+              "fold": false,
+              "gutters": [
+                "~",
+                "~",
+                "-",
+                "+",
+                "~"
+              ],
+              "long": {
+                "rows": 6,
+                "fold": true,
+                "foldText": "↕ 展开中间 7 行未变更表格行",
+                "modifiedCells": 1,
+                "rowsAfter": 13
+              }
+            },
+            "rebuilt": 2,
+            "code": {
+              "removed": 2,
+              "added": 2,
+              "dualLineNumbers": 2,
+              "inlineWord": 3,
+              "fold": true,
+              "foldText": "··· 展开 2 行未变更代码 ···",
+              "rowsVisible": 16,
+              "rowsAfter": 18
+            },
+            "images": {
+              "swapPair": 2,
+              "swapRoles": [
+                "- 原图",
+                "+ 新图"
+              ],
+              "altImages": 1,
+              "altBadges": [
+                "替代文本：旧图注 → 新图注",
+                "尺寸：240 × autopx → 320 × autopx"
+              ]
+            },
+            "format": [
+              "样式：+加粗"
+            ],
+            "stepper": {
+              "counterBefore": "0 / 15",
+              "counterAfterClick": "1 / 15",
+              "counterAfterJ": "2 / 15",
+              "counterAfterK": "1 / 15"
+            }
+          }
+        },
+        {
+          "label": "S1 RevisionReview 富组件与表格 Diff",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 三视图：并排对齐行网格无错位/缺失占位、源码规范 Markdown Git Diff（双列行号 + @@ 折叠可展开）、只读全文无编辑画布",
+          "status": "pass",
+          "detail": {
+            "splitRows": 27,
+            "sourceRows": 109,
+            "headings": 15
+          }
+        },
+        {
+          "label": "S2 三视图（融合/并排/源码/只读全文）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 真·专注全屏：按钮/快捷键进入、壳层隐藏、全宽画布、审校处置 Sheet 批注保留 + 真实批准（批准不发布）、Esc 分层退出与往返",
+          "status": "pass",
+          "detail": {
+            "topBar": 0,
+            "sidebar": 0,
+            "inspector": 0,
+            "drawerToggle": 1,
+            "diffFullscreen": "true",
+            "width": 1408,
+            "viewport": 1440
+          }
+        },
+        {
+          "label": "S3 RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 抽屉退回真实落库：editorialState=draft、审核目标清空、已批准基准 #1 保持、零发布",
+          "status": "pass",
+          "detail": {
+            "state": "draft",
+            "approved": 1
+          }
+        },
+        {
+          "label": "S4 退回路径与批准基准守恒",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 DraftComparison：真实 412 冲突 → 默认并排差异（同文档/同语言/同基准）→ 复制本地草稿 → 保存不生成 Revision → 内置全屏分层 Esc + axe 0",
+          "status": "pass",
+          "detail": {
+            "splitRows": 4,
+            "revisionsBefore": 0,
+            "revisionsAfter": 0,
+            "axe": 0,
+            "copyProbe": {
+              "statuses": [
+                "当前容器较紧凑（< 1040px），可点击右上角「全屏对比」获得更宽敞的双栏对照空间。",
+                "本地缓存按当前账号及文档隔离保留。重新加载前需确认丢弃本地输入。",
+                "复制不可用，请选择下方完整草稿手动复制"
+              ],
+              "fallback": true
+            }
+          }
+        },
+        {
+          "label": "S5 并发草稿冲突 DraftComparison",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 DocumentAiModal：真实 Mock Chat 生成 → 「修改对比」融合差异 + 相似度「重写配对」徽标 → 内置全屏分层 Esc → 关闭不改草稿/不生成 Revision",
+          "status": "pass",
+          "detail": {
+            "badges": [
+              "重写配对",
+              "重写配对",
+              "重写配对",
+              "重写配对"
+            ],
+            "revisionsBefore": 0,
+            "revisionsAfter": 0
+          }
+        },
+        {
+          "label": "S6 AI 整篇改写 DocumentAiModal 差异对比",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 VariantTranslationModal：真实 Worker 完成 translate_variant 作业 → 暂存差异（并排）→ 不生成 Revision、不自动提审/发布 + axe 0",
+          "status": "pass",
+          "detail": {
+            "splitRows": 3,
+            "axe": 0,
+            "succeededJobs": 1
+          }
+        },
+        {
+          "label": "S7 多语言变体翻译 VariantTranslationModal",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 FaqEditorView：草稿 vs 已批准修订统一差异 + 修订历史差异（只读、保留 FAQ_ANSWER_RESTRICTION 无 snippetRef）+ axe 0",
+          "status": "pass",
+          "detail": {
+            "axeCompare": 0,
+            "editable": 0
+          }
+        },
+        {
+          "label": "S8 FAQ 草稿对比与修订历史",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 SnippetEditorView：修订历史精确 #1→#2 差异 + 图片真实解析 + 嵌套 snippetRef 正文展开（ADR-018 语义不变）+ axe 0",
+          "status": "pass",
+          "detail": {
+            "versions": [
+              "修订 #1",
+              "修订 #2"
+            ],
+            "images": 1,
+            "axe": 0
+          }
+        },
+        {
+          "label": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S10 权限与只读红线：review 页零行内编辑/零保存/零发布 + 隔离横幅；viewer 批准按钮禁用、只读提示可见",
+          "status": "pass",
+          "detail": {
+            "readOnlyProbe": {
+              "editable": 0,
+              "publish": 0,
+              "saveDraft": 0,
+              "isolation": 1
+            },
+            "viewerProbe": {
+              "approveDisabled": true,
+              "hint": true,
+              "editable": 0
+            }
+          }
+        },
+        {
+          "label": "S10 权限与只读红线",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S11 1440x900/pine: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1440x900/midnight: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1280x800/pine: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 1280x800/midnight: 0 溢出 + axe 0 + 0 pageerror",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 390x844/pine: 0 溢出 + axe 0 + 0 pageerror + <768px 安全降级",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 390x844/midnight: 0 溢出 + axe 0 + 0 pageerror + <768px 安全降级",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "narrowFallback": true
+          }
+        },
+        {
+          "label": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零后端 / 零契约 / 零 kdoc-renderer：受保护路径 git diff 与 status 全为空",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroContractGuard": {
+        "paths": [
+          "api/openapi.yaml",
+          "packages/kdoc-schema",
+          "packages/publication-schema",
+          "packages/kdoc-renderer",
+          "backend",
+          "apps/site-renderer"
+        ],
+        "workingTreeClean": true
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/faqs\\/.+\\/draft\\?locale=/",
+          "404 /\\/snippets\\/.+\\/draft\\?locale=/",
+          "404 /\\/documents\\/.+\\/draft\\?locale=/",
+          "401 /\\/auth\\/session$/",
+          "412 /\\/documents\\/.+\\/draft\\?locale=/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:57105/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 RevisionReview 富组件与表格 Diff",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 三视图（融合/并排/源码/只读全文）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 RevisionReview 真·专注全屏 + 审校处置抽屉批准",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 退回路径与批准基准守恒",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 并发草稿冲突 DraftComparison",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 并发草稿冲突 DraftComparison",
+            "status": 412,
+            "source": "http://127.0.0.1:57105/api/v1/documents/d_06h21ck2b5wp2mw5/draft?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S6 AI 整篇改写 DocumentAiModal 差异对比",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 多语言变体翻译 VariantTranslationModal",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S8 FAQ 草稿对比与修订历史",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S9 Snippet 草稿对比与修订历史（图片 + 嵌套引用）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/snippets/sn_06h21ck2sq03a2wf/draft?locale=en-US",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 403,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S10 权限与只读红线",
+            "status": 403,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S11 响应式与无障碍矩阵（3 视口 × 2 主题）",
+            "status": 404,
+            "source": "http://127.0.0.1:57105/api/v1/organizations/org-diff/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 88,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

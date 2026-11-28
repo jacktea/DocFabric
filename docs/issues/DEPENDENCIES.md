@@ -328,7 +328,7 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-28 P2-E23 文档差异对比重构（统一多视图富文本 Diff 与全屏专注模式）
 
-`P2-T099`～`P2-T102` 于 2026-11-28 立项登记（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更）；当前 `P2-T099`、`P2-T100`、`P2-T101` 已 Done / 自审通过，`P2-T102` 为 `Ready` 待新会话调度开工，交接提示词见 [P2-T102-next-session.md](handoffs/P2-T102-next-session.md)。[Spec](../design/document-diff-redesign-spec.md) · [实施计划](../plans/document-diff-redesign-plan.md)
+`P2-T099`～`P2-T102` 于 2026-11-28 立项登记（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更）；四项已于 2026-11-28 全部 Done / `self_review_passed`（自审）收口，`P2-T102` 真实栈联合验收连续两轮 `44/44 PASS / 0 unverified / 0 pageerror`（[证据](evidence/P2-T102.md)）。批次收口交接见 [P2-E23-closeout-next-session.md](handoffs/P2-E23-closeout-next-session.md)；registry 中当前无 `Planned` / `Ready` / `In Progress` 任务。[Spec](../design/document-diff-redesign-spec.md) · [实施计划](../plans/document-diff-redesign-plan.md)
 
 | Issue | Depends on |
 | --- | --- |

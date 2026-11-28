@@ -239,7 +239,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E23
 
-文档差异对比重构：统一多视图富文本 Diff、全组件支持与全屏专注模式（2026-11-28 退出后增补立项，**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更**；当前 `P2-T099`、`P2-T100`、`P2-T101` 已 Done / 自审通过（[P2-T099 证据](../evidence/P2-T099.md) · [P2-T100 证据](../evidence/P2-T100.md) · [P2-T101 证据](../evidence/P2-T101.md)），`P2-T102` 为 `Ready` 待调度开工）。[decisions.md 增补](../../design/decisions.md) · [Spec](../../design/document-diff-redesign-spec.md) · [实施计划](../../plans/document-diff-redesign-plan.md)。用统一结构化 Diff 引擎与多视图 `KdocDiffView`（融合对比 / 并排对比 / 源码 Markdown Git Diff + 审校只读全文）替代原有碎片卡片与 `<pre>` 纯文本对比；解决文档全局结构丢失、默认折叠含 H1～H3 章节锚点、全 19 类块（含表格二维对齐与重构兜底）、全屏专注对比与全站 6 大对比入口一致性问题。不改变既有历史阶段 Gate。
+文档差异对比重构：统一多视图富文本 Diff、全组件支持与全屏专注模式（2026-11-28 退出后增补立项，**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更**；四项 `P2-T099`～`P2-T102` 已于 2026-11-28 全部 Done / `self_review_passed`（自审）并收口（[P2-T099 证据](../evidence/P2-T099.md) · [P2-T100 证据](../evidence/P2-T100.md) · [P2-T101 证据](../evidence/P2-T101.md) · [P2-T102 联合验收证据](../evidence/P2-T102.md)：真实隔离栈 Chromium + `@axe-core/playwright` 连续两轮 `44/44 PASS / 0 unverified / 0 pageerror`）。[decisions.md 增补](../../design/decisions.md) · [Spec](../../design/document-diff-redesign-spec.md) · [实施计划](../../plans/document-diff-redesign-plan.md)。用统一结构化 Diff 引擎与多视图 `KdocDiffView`（融合对比 / 并排对比 / 源码 Markdown Git Diff + 审校只读全文）替代原有碎片卡片与 `<pre>` 纯文本对比；解决文档全局结构丢失、默认折叠含 H1～H3 章节锚点、全 19 类块（含表格二维对齐与重构兜底）、全屏专注对比与全站 6 大对比入口一致性问题。不改变既有历史阶段 Gate。
 
 - [P2-T099 — 结构化 KDoc Diff 核心引擎、全组件递归对比与规范 Markdown 序列化器](P2-T099.md)
 - [P2-T100 — 共享 `KdocDiffView` 多视图组件与安全 HTML 渲染层（融合/并排/源码/全屏）](P2-T100.md)

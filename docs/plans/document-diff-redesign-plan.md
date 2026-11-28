@@ -1,7 +1,7 @@
 # 文档差异对比重构（统一多视图富文本 Diff、全组件支持与全屏专注模式）— 实施计划
 
 - 日期：2026-11-28
-- 状态：**Planned / Ready for Execution（`P2-E23` 已立项登记，`P2-T099` 为 `Ready` 待用户调度开工）**
+- 状态：**Delivered / Closed（`P2-E23` 四项 `P2-T099`～`P2-T102` 全部 Done / `self_review_passed` 并于 2026-11-28 收口；联合验收证据 [P2-T102.md](../issues/evidence/P2-T102.md)，交接 [P2-E23-closeout-next-session.md](../issues/handoffs/P2-E23-closeout-next-session.md)）**
 - 关联文档：[功能与交互规格](../design/document-diff-redesign-spec.md) · [decisions.md 增补](../design/decisions.md) · [管理端工作区布局规范](../design/admin-workspace-layout-spec.md) · [Phase 2 目录](../issues/phase-2/README.md)
 - 拟定批次：`P2-E23`（`P2-T099`～`P2-T102`，共 4 项，属 Phase 2 退出后差异对比体验重构；**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更**；不重开已关闭的 Phase 0～8 历史 Gate，不改写 `P8-EXIT` 发布就绪独立评估口径）
 

@@ -1,7 +1,7 @@
 # 文档差异对比重构（统一多视图富文本 Diff、全组件支持与全屏专注模式）— 功能与交互规格
 
 - 日期：2026-11-28
-- 状态：**Approved for Planning（批次 `P2-E23` 已立项，`P2-T099` 为 `Ready` 待调度开工）**
+- 状态：**Delivered（`P2-E23` 批次已收口：`P2-T099`～`P2-T102` 全部 Done / `self_review_passed`，自审；真实栈 Chromium + `@axe-core/playwright` 连续两轮 `44/44 PASS`，证据 [P2-T102.md](../issues/evidence/P2-T102.md)）**
 - 关联决策：[decisions.md §2026-11-28 P2-E23 增补](decisions.md) · [实施计划](../plans/document-diff-redesign-plan.md) · [管理端工作区布局规范](admin-workspace-layout-spec.md)
 - 契约影响：**零后端 API / 零 OpenAPI / 零 KDoc V1 Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更**（纯前端 `@docfabric/kdoc-editor` 与 `apps/admin-web` 升级）
 
