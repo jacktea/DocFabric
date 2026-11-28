@@ -361,6 +361,10 @@ const CONTENTEDITABLE_WHITELIST = new Map([
     "packages/kdoc-editor/src/core/aiAuthoring.ts",
     "ProseMirror live AI stream widget decoration (contenteditable=false).",
   ],
+  [
+    "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
+    "Read-only keyboard target inspection (isContentEditable / [contenteditable]) to skip global j/k stepper shortcut while editing.",
+  ],
 ]);
 
 function checkNativeTag(rel, text, regex, tagName, whitelist) {

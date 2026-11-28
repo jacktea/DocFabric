@@ -7,6 +7,8 @@ export * from "./blockInsert.ts";
 export * from "./blockMenu.ts";
 export * from "./blockRail.ts";
 export * from "./diff.ts";
+export * from "./diffRender.ts";
+export * from "./kdocToMarkdown.ts";
 export * from "./blockTransform.ts";
 export * from "./insertAnchor.ts";
 export * from "./dragReorder.ts";

@@ -23,7 +23,7 @@
     "lint": "prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit",
     "format": "prettier --write package.json tsconfig.json src tests README.md",
     "build": "tsc",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts tests/react/*.test.ts"
+    "test": "tsc && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts tests/react/*.test.ts"
   },
   "dependencies": {
     "@docfabric/kdoc-renderer": "workspace:*",

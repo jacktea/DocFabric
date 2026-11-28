@@ -1266,6 +1266,12 @@
   font-weight: 500;
   color: var(--kdoc-muted, var(--console-muted, #64748b));
 }
+/* 差异视图内的片段卡片底色偏亮（--console-selected/#f5f3ff），#64748b 只有
+ * 4.34:1；这里改用更深的中性前景，保证 WCAG AA。 */
+.kdoc-diff .kdoc-snippet-revision,
+.kdoc-diff .kdoc-diff-snippet-meta {
+  color: var(--muted-foreground, #475569);
+}
 .kdoc-snippet-actions {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1856,5 +1862,831 @@
 @keyframes kdoc-ai-caret-blink {
   to {
     visibility: hidden;
+  }
+}
+
+/* ============================================================================
+ * P2-T100: KdocDiffView 多视图差异对比样式（融合 / 并排 / 源码 / 全屏）
+ * 严格使用语义 token，适配明暗双主题、色觉无障碍双通道与 1440/1280/390 零溢出。
+ * ========================================================================== */
+.kdoc-diff {
+  --diff-add-bg: var(--success-surface, #ecfdf5);
+  --diff-add-border: var(--success-border, #a7f3d0);
+  --diff-add-fg: var(--success-surface-foreground, #065f46);
+  --diff-add-strong: rgba(16, 185, 129, 0.24);
+  --diff-del-bg: var(--destructive-surface, #fef2f2);
+  --diff-del-border: var(--destructive-border, #fecaca);
+  --diff-del-fg: var(--destructive-surface-foreground, #991b1b);
+  --diff-del-strong: rgba(239, 68, 68, 0.24);
+  --diff-mod-bg: var(--warning-surface, #fffbeb);
+  --diff-mod-border: var(--warning-border, #fde68a);
+  --diff-mod-fg: var(--warning-surface-foreground, #92400e);
+  --diff-move-bg: var(--info-surface, #eff6ff);
+  --diff-move-border: var(--info-border, #bfdbfe);
+  --diff-move-fg: var(--info-surface-foreground, #1e40af);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  color: var(--foreground, #1a2821);
+}
+
+[data-console-appearance="dark"] .kdoc-diff,
+[data-mode="dark"] .kdoc-diff {
+  --diff-add-strong: rgba(52, 211, 153, 0.28);
+  --diff-del-strong: rgba(248, 113, 113, 0.28);
+}
+
+.kdoc-diff.kdoc-diff-fullscreen {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 60;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 12px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.36);
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-workspace,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kdoc-diff.kdoc-diff-fullscreen .kdoc-diff-body,
+.kdoc-diff.kdoc-diff-host-fullscreen .kdoc-diff-body {
+  max-height: none;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.kdoc-diff.kdoc-diff-host-fullscreen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 吸顶控制栏 */
+.kdoc-diff-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.kdoc-diff-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.kdoc-diff-versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground, #1a2821);
+  min-width: 0;
+}
+
+.kdoc-diff-version-label {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kdoc-diff-version-arrow {
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #d8e1dc);
+  background: var(--muted, #f3f6f4);
+}
+
+.kdoc-diff-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kdoc-diff-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.kdoc-diff-stepper-count {
+  min-width: 3.2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-outline-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* 提示横幅 */
+.kdoc-diff-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--info-border, #bfdbfe);
+  border-radius: 8px;
+  background: var(--info-surface, #eff6ff);
+  color: var(--info-surface-foreground, #1e40af);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-empty-banner {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+  font-size: 0.8125rem;
+}
+
+/* 工作区与目录 */
+.kdoc-diff-workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.kdoc-diff-toc-sidebar {
+  width: 15rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 5.5rem;
+  max-height: 65vh;
+  overflow-y: auto;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  padding: 0.5rem;
+}
+
+.kdoc-diff-toc-popover {
+  margin-top: 0.25rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--popover, #ffffff);
+  color: var(--popover-foreground, #1a2821);
+  padding: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+}
+
+.kdoc-diff-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2rem 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--border, #d8e1dc);
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-toc-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-empty {
+  margin: 0;
+  padding: 0.65rem 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground, #64748b);
+}
+
+.kdoc-diff-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kdoc-diff-toc-level-2 .kdoc-diff-toc-item {
+  padding-left: 1rem;
+}
+
+.kdoc-diff-toc-level-3 .kdoc-diff-toc-item {
+  padding-left: 1.65rem;
+}
+
+.kdoc-diff-toc-item {
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.kdoc-diff-toc-item.is-active {
+  background: var(--accent, #e1efe7);
+  color: var(--accent-foreground, #1a2821);
+  font-weight: 600;
+}
+
+.kdoc-diff-toc-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 正文容器 */
+.kdoc-diff-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 10px;
+  background: var(--card, #ffffff);
+  padding: 0.9rem 1rem;
+  overflow-x: hidden;
+}
+
+.kdoc-diff-body:focus-visible {
+  outline: 2px solid var(--ring, #1a5e48);
+  outline-offset: 2px;
+}
+
+.kdoc-diff-unified-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.kdoc-diff-slot {
+  min-width: 0;
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.kdoc-diff-slot.is-diff-focused,
+.kdoc-diff-split-row.is-diff-focused {
+  outline: 2px solid var(--ring, #1a5e48);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 块容器与左侧状态条 */
+.kdoc-diff-block {
+  position: relative;
+  min-width: 0;
+  border-left: 3px solid transparent;
+  padding: 0.35rem 0.6rem 0.35rem 0.75rem;
+  border-radius: 6px;
+}
+
+.kdoc-diff-block-nested {
+  padding: 0.15rem 0.35rem 0.15rem 0.5rem;
+}
+
+.kdoc-diff-status-added {
+  border-left-color: var(--success, #15803d);
+  background: color-mix(in srgb, var(--diff-add-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-removed {
+  border-left-color: var(--destructive, #dc2626);
+  background: color-mix(in srgb, var(--diff-del-bg) 60%, transparent);
+}
+
+.kdoc-diff-status-modified {
+  border-left-color: var(--warning, #b45309);
+  background: color-mix(in srgb, var(--diff-mod-bg) 42%, transparent);
+}
+
+.kdoc-diff-status-moved {
+  border-left-color: var(--info, #1d4ed8);
+  background: color-mix(in srgb, var(--diff-move-bg) 48%, transparent);
+}
+
+.kdoc-diff-block-content > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-diff-block-content > :last-child {
+  margin-bottom: 0;
+}
+
+.kdoc-diff-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-status-pill,
+.kdoc-diff-type-chip,
+.kdoc-diff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border, #d8e1dc);
+}
+
+.kdoc-diff-type-chip {
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+}
+
+.kdoc-diff-status-pill-added {
+  background: var(--diff-add-bg);
+  border-color: var(--diff-add-border);
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-status-pill-removed {
+  background: var(--diff-del-bg);
+  border-color: var(--diff-del-border);
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-status-pill-modified {
+  background: var(--diff-mod-bg);
+  border-color: var(--diff-mod-border);
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-status-pill-moved {
+  background: var(--diff-move-bg);
+  border-color: var(--diff-move-border);
+  color: var(--diff-move-fg);
+}
+
+.kdoc-diff-badge {
+  background: var(--secondary, #eef2ef);
+  color: var(--secondary-foreground, #394b41);
+  font-weight: 500;
+}
+
+/* 行内色觉双通道标记：<del> 删除线 + 红底；<ins> 下划线着重框 + 绿底 */
+.kdoc-diff-del {
+  background: var(--diff-del-strong);
+  color: var(--diff-del-fg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-ins {
+  background: var(--diff-add-strong);
+  color: var(--diff-add-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0 0.15rem;
+}
+
+.kdoc-diff-del-block {
+  text-decoration: line-through;
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-ins-block {
+  text-decoration: none;
+  color: var(--diff-add-fg);
+  box-shadow: inset 0 -1.5px 0 var(--diff-add-border);
+}
+
+/* 源码 / 代码 Git Diff 画布本身是深色代码底（--kdoc-code-bg）：行内红删绿增
+ * 必须切换为浅色前景，否则浅色主题的 --diff-del-fg/--diff-add-fg 落在深色
+ * 代码底上只有 2.1～2.3:1，违反 WCAG AA。叠加后的底色与前景均实测 >= 7:1。 */
+.kdoc-diff-source-scroll .kdoc-diff-del,
+.kdoc-diff-source-scroll .kdoc-diff-del-block,
+.kdoc-diff-code-scroll .kdoc-diff-del,
+.kdoc-diff-code-scroll .kdoc-diff-del-block {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.kdoc-diff-source-scroll .kdoc-diff-ins,
+.kdoc-diff-source-scroll .kdoc-diff-ins-block,
+.kdoc-diff-code-scroll .kdoc-diff-ins,
+.kdoc-diff-code-scroll .kdoc-diff-ins-block {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.26);
+  box-shadow: inset 0 -1.5px 0 rgba(167, 243, 208, 0.6);
+}
+
+/* 折叠提示条 */
+.kdoc-diff-context-fold {
+  border: 1px dashed var(--border, #d8e1dc);
+  border-radius: 8px;
+  background: var(--muted, #f3f6f4);
+}
+
+.kdoc-diff-context-fold-btn,
+.kdoc-diff-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #516459);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.kdoc-diff-fold-btn:hover {
+  background: var(--accent, #e1efe7);
+  color: var(--foreground, #1a2821);
+}
+
+/* 对齐行网格双栏（并排模式） */
+.kdoc-diff-split-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border, #d8e1dc);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground, #516459);
+}
+
+.kdoc-diff-split-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kdoc-diff-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.kdoc-diff-split-cell {
+  min-width: 0;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+  background: var(--card, #ffffff);
+  overflow-x: auto;
+}
+
+.kdoc-diff-split-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  color: var(--muted-foreground, #64748b);
+  font-size: 0.75rem;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--border, #d8e1dc) 45%, transparent) 6px,
+    color-mix(in srgb, var(--border, #d8e1dc) 45%, transparent) 12px
+  );
+}
+
+.kdoc-diff-split-fold-span {
+  width: 100%;
+}
+
+/* 表格 Diff */
+.kdoc-diff-table {
+  min-width: 360px;
+}
+
+.kdoc-diff-table-gutter {
+  width: 1.75rem;
+  text-align: center !important;
+  font-family: var(--kdoc-mono);
+  font-weight: 700;
+  user-select: none;
+}
+
+.kdoc-diff-row-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-row-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-modified {
+  background: color-mix(in srgb, var(--diff-mod-bg) 55%, transparent);
+}
+
+.kdoc-diff-col-added,
+.kdoc-diff-cell-added {
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-col-removed,
+.kdoc-diff-cell-removed {
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-cell-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.kdoc-diff-table-rebuilt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-table-rebuilt-banner {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--diff-mod-border);
+  border-radius: 6px;
+  background: var(--diff-mod-bg);
+  color: var(--diff-mod-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.kdoc-diff-table-rebuilt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-table-pane-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.kdoc-diff-pane-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-pane-added {
+  color: var(--diff-add-fg);
+}
+
+/* 代码块与源码 Git Diff */
+.kdoc-diff-code-scroll,
+.kdoc-diff-source-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0;
+}
+
+.kdoc-diff-source-scroll {
+  border: 1px solid var(--kdoc-code-border, #25334a);
+  border-radius: 8px;
+  background: var(--kdoc-code-bg, #0f172a);
+  color: var(--kdoc-code-text, #e2e8f0);
+}
+
+.kdoc-diff-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--kdoc-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.kdoc-diff-code-ln {
+  width: 2.75rem;
+  padding: 0.1rem 0.45rem;
+  text-align: right;
+  color: var(--kdoc-code-muted, #94a3b8);
+  user-select: none;
+  border-right: 1px solid rgba(148, 163, 184, 0.2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kdoc-diff-code-gutter {
+  width: 1.5rem;
+  text-align: center;
+  user-select: none;
+  font-weight: 700;
+}
+
+.kdoc-diff-code-src {
+  padding: 0.1rem 0.65rem;
+  white-space: pre;
+}
+
+.kdoc-diff-code-line-added {
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.kdoc-diff-code-line-added .kdoc-diff-code-gutter {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-line-removed {
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.kdoc-diff-code-line-removed .kdoc-diff-code-gutter {
+  color: #fca5a5;
+}
+
+.kdoc-diff-code-fold-row {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.kdoc-diff-code-fold-btn {
+  color: #cbd5e1;
+}
+
+.kdoc-diff-code-fold-btn:hover {
+  background: rgba(148, 163, 184, 0.22);
+  color: #ffffff;
+}
+
+.kdoc-diff-code-stats {
+  display: inline-flex;
+  gap: 0.4rem;
+  font-family: var(--kdoc-mono);
+  font-size: 0.75rem;
+}
+
+.kdoc-diff-code-stat-add {
+  color: #6ee7b7;
+}
+
+.kdoc-diff-code-stat-del {
+  color: #fca5a5;
+}
+
+/* 列表 / 选项卡 / 图片 / 资源增强 */
+.kdoc-diff-inline-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.kdoc-diff-tabs-bar {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-tabs-list {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.kdoc-diff-tab-marker {
+  display: inline-block;
+  margin-right: 0.3rem;
+  font-weight: 700;
+}
+
+.kdoc-diff-tab-marker-added {
+  color: var(--diff-add-fg);
+}
+
+.kdoc-diff-tab-marker-removed {
+  color: var(--diff-del-fg);
+}
+
+.kdoc-diff-tab-marker-modified,
+.kdoc-diff-tab-marker-moved_and_modified {
+  color: var(--diff-mod-fg);
+}
+
+.kdoc-diff-tabs-expand-btn,
+.kdoc-diff-snippet-toggle {
+  appearance: none;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 6px;
+  background: var(--card, #ffffff);
+  color: var(--foreground, #1a2821);
+  padding: 0.2rem 0.55rem;
+  margin: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kdoc-diff-tabs.is-expanded-all .kdoc-tabs-panels .kdoc-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kdoc-diff-tabs.is-expanded-all .kdoc-diff-tab-panel + .kdoc-diff-tab-panel {
+  border-top: 1px dashed var(--border, #d8e1dc);
+}
+
+.kdoc-diff-image-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.kdoc-diff-image-card {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border, #d8e1dc);
+  border-radius: 8px;
+}
+
+.kdoc-diff-image-removed {
+  border-color: var(--diff-del-border);
+  background: var(--diff-del-bg);
+}
+
+.kdoc-diff-image-added {
+  border-color: var(--diff-add-border);
+  background: var(--diff-add-bg);
+}
+
+.kdoc-diff-image-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-diff-asset-placeholder {
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--border, #d8e1dc);
+  border-radius: 6px;
+  background: var(--muted, #f3f6f4);
+  color: var(--muted-foreground, #516459);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.kdoc-diff-snippet-body {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border, #d8e1dc);
+}
+
+@media (max-width: 768px) {
+  .kdoc-diff-split-header,
+  .kdoc-diff-split-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
