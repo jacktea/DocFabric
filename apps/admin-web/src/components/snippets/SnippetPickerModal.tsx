@@ -168,12 +168,16 @@ export const SnippetPickerModal: React.FC<SnippetPickerModalProps> = ({
     return () => controller.abort();
   }, [projectId, locale, snippetService, excludeSnippetId, reloadTick]);
 
+  // P2-T098：候选数据返回后才渲染搜索框（加载态只有 AsyncState），因此自动
+  // 聚焦必须跟随 `loading` 结束，而不是只在挂载时执行一次；否则焦点会停留在
+  // 底部模式单选上，与 Spec §4.1「打开弹窗自动聚焦搜索框」不符。
   useEffect(() => {
+    if (loading) return;
     const timer = window.setTimeout(() => {
       searchInputRef.current?.focus();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [loading]);
 
   const filteredCandidates = useMemo(
     () =>

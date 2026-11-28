@@ -875,3 +875,34 @@ test("ConsoleIcon maps complete admin icon names to Lucide SVGs with HelpCircleI
     await dom.cleanup();
   }
 });
+
+test("DialogContent size='full' removes sm:max-w-md clamp for fullscreen unpositioned overlays", async () => {
+  const dom = await mountInDom(
+    React.createElement(
+      Dialog,
+      { open: true },
+      React.createElement(
+        DialogContent,
+        {
+          unpositioned: true,
+          size: "full",
+          showCloseButton: false,
+          className: "h-screen w-screen max-w-none",
+          "aria-label": "全屏预览",
+        },
+        React.createElement(DialogTitle, null, "全屏预览"),
+      ),
+    ),
+  );
+  try {
+    const dialogNode = dom.document.querySelector('[role="dialog"]');
+    assert.ok(dialogNode);
+    assert.equal(dialogNode.getAttribute("data-size"), "full");
+    const tokens = (dialogNode.getAttribute("class") ?? "").split(/\s+/);
+    assert.equal(tokens.includes("sm:max-w-md"), false);
+    assert.equal(tokens.includes("sm:max-w-none"), true);
+    assert.equal(tokens.includes("max-w-none"), true);
+  } finally {
+    await dom.cleanup();
+  }
+});

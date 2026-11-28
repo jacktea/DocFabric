@@ -247,6 +247,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
         ref={contentRef}
         showCloseButton={false}
         unpositioned
+        size="full"
         overlayClassName="p-0 bg-slate-950/95"
         onKeyDown={onKeyDown}
         aria-label="全屏查看素材"

@@ -52,6 +52,7 @@ const DIALOG_SIZE_CLASS = {
   "2xl": "sm:max-w-2xl",
   "3xl": "sm:max-w-3xl",
   "4xl": "sm:max-w-5xl",
+  full: "max-w-none sm:max-w-none",
 } as const;
 
 export type DialogSize = keyof typeof DIALOG_SIZE_CLASS;

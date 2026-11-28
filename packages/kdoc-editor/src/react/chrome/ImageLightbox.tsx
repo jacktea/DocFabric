@@ -96,6 +96,7 @@ export function ImageLightbox({
     >
       <DialogContent
         unpositioned
+        size="full"
         showCloseButton={false}
         overlayClassName="bg-transparent backdrop-blur-none"
         className="console-palette image-lightbox border-0 bg-transparent p-0 shadow-none"

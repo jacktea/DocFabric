@@ -231,7 +231,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E22
 
-复用内容（Snippet）双模式插入与解除关联（2026-11-27 退出后增补，**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更**；`P2-T096` 与 `P2-T097` 已 Done / 自审通过（[P2-T096 证据](../evidence/P2-T096.md) · [P2-T097 证据](../evidence/P2-T097.md)），`P2-T098` 为 `Ready` 待用户调度（[交接](../handoffs/P2-T098-next-session.md)））。[decisions.md 增补](../../design/decisions.md) · [Spec](../../design/snippet-dual-mode-insertion-spec.md) · [实施计划](../../plans/snippet-dual-mode-insertion-plan.md) · [ADR-018](../../adr/ADR-018-snippet-revisions-references.md)。在保持受控精确修订引用不退化的前提下，落地默认「插入为可编辑内容（优先最新已批准修订，无批准回退当前草稿）」、显式切换「作为关联引用插入（精确已批准修订）」、既有 `snippetRef` 原地一键「转为可编辑内容（单步可撤销）」与「查看源片段」，全量接入 Document / FAQ（仅副本模式）/ Snippet（排除自身）三类编辑器。不改变既有历史阶段 Gate。
+复用内容（Snippet）双模式插入与解除关联（2026-11-27 退出后增补，**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更**；`P2-T096` 与 `P2-T097` 已 Done / 自审通过（[P2-T096 证据](../evidence/P2-T096.md) · [P2-T097 证据](../evidence/P2-T097.md)），`P2-T098` 已于 2026-11-28 Done / `self_review_passed`（自审，[证据](../evidence/P2-T098.md)：真实栈 Chromium + `@axe-core/playwright` 连续两轮 `23/23 PASS / 0 unverified`））。[decisions.md 增补](../../design/decisions.md) · [Spec](../../design/snippet-dual-mode-insertion-spec.md) · [实施计划](../../plans/snippet-dual-mode-insertion-plan.md) · [ADR-018](../../adr/ADR-018-snippet-revisions-references.md)。在保持受控精确修订引用不退化的前提下，落地默认「插入为可编辑内容（优先最新已批准修订，无批准回退当前草稿）」、显式切换「作为关联引用插入（精确已批准修订）」、既有 `snippetRef` 原地一键「转为可编辑内容（单步可撤销）」与「查看源片段」，全量接入 Document / FAQ（仅副本模式）/ Snippet（排除自身）三类编辑器。不改变既有历史阶段 Gate。
 
 - [P2-T096 — `kdoc-editor` 复用内容展开底座、块 ID 重映射与 `snippetRef` 解除关联能力](P2-T096.md)
 - [P2-T097 — 管理端「复用内容选择器」与 Document / FAQ / Snippet 三类编辑器接入](P2-T097.md)

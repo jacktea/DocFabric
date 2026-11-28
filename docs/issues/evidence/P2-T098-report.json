@@ -1,0 +1,708 @@
+{
+  "task": "P2-T098",
+  "epic": "P2-E22",
+  "generatedAt": "2026-11-27T19:18:19.710Z",
+  "baseline": "d182114c2482c3eebf3f5c2337933b921e4a8055",
+  "environment": {
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "migrations": 65,
+      "tables": 132
+    },
+    "rustfs": {
+      "container": "docfabric-p2t098-5489-storage"
+    }
+  },
+  "scenarios": [
+    {
+      "id": 1,
+      "title": "Document 默认可编辑副本（已批准片段）",
+      "defaultMode": "copy",
+      "sourceLabel": "来源：已批准修订 #1 · 包含：标题、段落",
+      "blockIds": [
+        "doc-c-h1",
+        "doc-c-p1",
+        "b_4a0ez046wach",
+        "b_h44yvb0g3na1",
+        "b_g50jf6b7n04s",
+        "b_scp48xc6z97z",
+        "b_ykqfyznj426y",
+        "b_vq3h8pk36ywk",
+        "b_1p9tfdsv444c"
+      ],
+      "referencesAfterCopies": [],
+      "status": "pass"
+    },
+    {
+      "id": 2,
+      "title": "Document 纯草稿态片段回退",
+      "hint": "该片段在当前语言尚未有已批准修订，仅支持插入为可编辑内容",
+      "previewSource": "来源：当前草稿（未批准） · 包含：段落",
+      "status": "pass"
+    },
+    {
+      "id": 3,
+      "title": "Document 显式关联引用 + 画布/面板解绑 + 单步撤销 + 查看源片段",
+      "nodeView": {
+        "blockId": "b_rwv5bs9tfth9",
+        "headerText": "关联引用",
+        "title": "安全基线（已批准）",
+        "revision": "修订 #1",
+        "bodyText": "安全基线要点\n敏感操作必须二次授权，导出前须 2FA。\n跳转到要点说明",
+        "actions": [
+          {
+            "text": "转为可编辑内容",
+            "disabled": false,
+            "hidden": false
+          },
+          {
+            "text": "查看源片段",
+            "disabled": false,
+            "hidden": false
+          }
+        ]
+      },
+      "linkedReference": {
+        "snippetRevision": 1,
+        "source": "working_copy",
+        "blockId": "b_rwv5bs9tfth9"
+      },
+      "openSourceUrl": "http://127.0.0.1:65350/#/projects/prj-snips/snippets?snippetId=sn_06h1ww9rw1c2wp4n&locale=zh-CN",
+      "undo": {
+        "blockId": "b_rwv5bs9tfth9",
+        "revision": "修订 #1",
+        "title": "安全基线（已批准）"
+      },
+      "status": "pass"
+    },
+    {
+      "id": 4,
+      "title": "FAQ 仅副本模式与受限块降级",
+      "previewWarning": "该片段包含 FAQ 不支持的块类型（折叠块 (Details)），插入时将自动安全展开或转换为可读段落。",
+      "degradedNotice": "已将「含折叠块的片段」作为可编辑内容插入；以下受限块已自动转换/降级以符合 FAQ 格式：折叠块 (Details)。",
+      "savedStatuses": [
+        200
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 5,
+      "title": "Snippet 编辑器排除自身与嵌套复用",
+      "visibleItems": [
+        "snippet-picker-item-sn_06h1ww9rw1c2wp4n",
+        "snippet-picker-item-sn_06h1ww9s1v9whnk9",
+        "snippet-picker-item-sn_06h1ww9s2m02f950",
+        "snippet-picker-item-sn_06h1ww9s608zgtxm"
+      ],
+      "nested": {
+        "bodyText": "嵌套关联引用应真实展开这段正文。",
+        "hasMissingCard": false,
+        "revision": "修订 #1",
+        "actions": [
+          "转为可编辑内容",
+          "查看源片段"
+        ]
+      },
+      "status": "pass"
+    },
+    {
+      "id": 6,
+      "title": "归档与只读权限边界",
+      "archived": {
+        "archivedNode": {
+          "title": "安全基线（已批准）",
+          "revision": "修订 #1",
+          "bodyText": "安全基线要点\n敏感操作必须二次授权，导出前须 2FA。\n跳转到要点说明",
+          "detachDisabled": false
+        },
+        "detached": true
+      },
+      "preview": {
+        "bodyEditable": "false",
+        "insertMenuPresent": false,
+        "snippetActionCount": 0
+      },
+      "viewer": {
+        "bodyEditable": "false",
+        "readonlyBanner": true,
+        "insertMenuPresent": false,
+        "saveButtons": [
+          {
+            "disabled": true
+          }
+        ],
+        "snippetActionCount": 0,
+        "apiStatus": 403
+      },
+      "status": "pass"
+    },
+    {
+      "id": 7,
+      "title": "响应式、双主题与无障碍（1440×900 / 390×844 × 明暗）",
+      "status": "pass",
+      "matrixRows": 4
+    }
+  ],
+  "responsiveMatrix": [
+    {
+      "viewport": "1440x900",
+      "theme": "pine",
+      "appearance": "light",
+      "picker": {
+        "confirmState": {
+          "disabled": false,
+          "opacity": "1",
+          "bg": "rgb(26, 94, 72)",
+          "color": "rgb(255, 255, 255)",
+          "animations": [],
+          "selected": "snippet-picker-item-sn_06h1ww9s1v9whnk9"
+        },
+        "entry": "slash",
+        "focusOnOpen": "snippet-picker-search",
+        "metrics": {
+          "documentOverflowPx": 0,
+          "rootOverflowPx": 0,
+          "offenders": []
+        },
+        "axe": 0,
+        "focusAfterEscape": {
+          "inEditor": true,
+          "tag": "DIV",
+          "role": "textbox",
+          "aria": "文档正文"
+        }
+      },
+      "nodeBar": {
+        "documentOverflowPx": 0,
+        "rootOverflowPx": 0,
+        "offenders": [],
+        "actions": {
+          "count": 2,
+          "visible": 2,
+          "rects": [
+            {
+              "w": 102,
+              "h": 24
+            },
+            {
+              "w": 78,
+              "h": 24
+            }
+          ]
+        }
+      },
+      "axe": {
+        "editor": 0
+      },
+      "errors": [],
+      "passed": true
+    },
+    {
+      "viewport": "1440x900",
+      "theme": "midnight",
+      "appearance": "dark",
+      "picker": {
+        "confirmState": {
+          "disabled": false,
+          "opacity": "1",
+          "bg": "rgb(74, 193, 145)",
+          "color": "rgb(14, 22, 18)",
+          "animations": [],
+          "selected": "snippet-picker-item-sn_06h1ww9s1v9whnk9"
+        },
+        "entry": "slash",
+        "focusOnOpen": "snippet-picker-search",
+        "metrics": {
+          "documentOverflowPx": 0,
+          "rootOverflowPx": 0,
+          "offenders": []
+        },
+        "axe": 0,
+        "focusAfterEscape": {
+          "inEditor": true,
+          "tag": "DIV",
+          "role": "textbox",
+          "aria": "文档正文"
+        }
+      },
+      "nodeBar": {
+        "documentOverflowPx": 0,
+        "rootOverflowPx": 0,
+        "offenders": [],
+        "actions": {
+          "count": 2,
+          "visible": 2,
+          "rects": [
+            {
+              "w": 102,
+              "h": 24
+            },
+            {
+              "w": 78,
+              "h": 24
+            }
+          ]
+        }
+      },
+      "axe": {
+        "editor": 0
+      },
+      "errors": [],
+      "passed": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "pine",
+      "appearance": "light",
+      "picker": {
+        "confirmState": {
+          "disabled": false,
+          "opacity": "1",
+          "bg": "rgb(26, 94, 72)",
+          "color": "rgb(255, 255, 255)",
+          "animations": [],
+          "selected": "snippet-picker-item-sn_06h1ww9s1v9whnk9"
+        },
+        "entry": "slash",
+        "focusOnOpen": "snippet-picker-search",
+        "metrics": {
+          "documentOverflowPx": 0,
+          "rootOverflowPx": 0,
+          "offenders": []
+        },
+        "axe": 0,
+        "focusAfterEscape": {
+          "inEditor": true,
+          "tag": "DIV",
+          "role": "textbox",
+          "aria": "文档正文"
+        }
+      },
+      "nodeBar": {
+        "documentOverflowPx": 0,
+        "rootOverflowPx": 0,
+        "offenders": [],
+        "actions": {
+          "count": 2,
+          "visible": 2,
+          "rects": [
+            {
+              "w": 102,
+              "h": 24
+            },
+            {
+              "w": 78,
+              "h": 24
+            }
+          ]
+        }
+      },
+      "axe": {
+        "editor": 0
+      },
+      "errors": [],
+      "passed": true
+    },
+    {
+      "viewport": "390x844",
+      "theme": "midnight",
+      "appearance": "dark",
+      "picker": {
+        "confirmState": {
+          "disabled": false,
+          "opacity": "1",
+          "bg": "rgb(74, 193, 145)",
+          "color": "rgb(14, 22, 18)",
+          "animations": [],
+          "selected": "snippet-picker-item-sn_06h1ww9s1v9whnk9"
+        },
+        "entry": "slash",
+        "focusOnOpen": "snippet-picker-search",
+        "metrics": {
+          "documentOverflowPx": 0,
+          "rootOverflowPx": 0,
+          "offenders": []
+        },
+        "axe": 0,
+        "focusAfterEscape": {
+          "inEditor": true,
+          "tag": "DIV",
+          "role": "textbox",
+          "aria": "文档正文"
+        }
+      },
+      "nodeBar": {
+        "documentOverflowPx": 0,
+        "rootOverflowPx": 0,
+        "offenders": [],
+        "actions": {
+          "count": 2,
+          "visible": 2,
+          "rects": [
+            {
+              "w": 102,
+              "h": 24
+            },
+            {
+              "w": 78,
+              "h": 24
+            }
+          ]
+        }
+      },
+      "axe": {
+        "editor": 0
+      },
+      "errors": [],
+      "passed": true
+    }
+  ],
+  "checks": [
+    {
+      "label": "production admin-web build present (apps/admin-web/dist)",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "disposable PostgreSQL 17.2: 0001..0065 / 132 tables",
+      "status": "pass",
+      "detail": {
+        "migrations": 65,
+        "tables": 132
+      }
+    },
+    {
+      "label": "disposable RustFS (pinned digest from deploy/compose.yaml) ready",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "real Organization/Project/Space seeded through Core bootstrap CLI + SQL identity rows",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "real Go Core Server (Go 1.25.5) ready on 127.0.0.1:65349",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "production admin-web build served same-origin on http://127.0.0.1:65350",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "real password sessions for administrator and viewer",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "approved Snippet #1 created and approved through the real Snippet lifecycle",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "draft-only Snippet created without any approved revision",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "Snippet containing a FAQ-restricted details block approved",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "real Documents (approved/detach/archive/preview) and FAQ seeded through Core API",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "S1 Document 默认可编辑副本：已批准片段默认副本插入、就地编辑保存、零新增反向引用、重复插入 blockId 唯一并成功提审",
+      "status": "pass",
+      "detail": {
+        "sourceLabel": "来源：已批准修订 #1 · 包含：标题、段落",
+        "blockIds": 9,
+        "references": 0
+      }
+    },
+    {
+      "label": "S2 Document 纯草稿态片段：关联引用禁用并说明原因、默认副本插入草稿正文并保存",
+      "status": "pass",
+      "detail": {
+        "hint": "该片段在当前语言尚未有已批准修订，仅支持插入为可编辑内容",
+        "previewSource": "来源：当前草稿（未批准） · 包含：段落"
+      }
+    },
+    {
+      "label": "S3 Document 显式关联引用：精确修订反查、查看源片段目标正确、画布与引用面板双路解绑、单步撤销恢复原 snippetRef",
+      "status": "pass",
+      "detail": {
+        "id": 3,
+        "title": "Document 显式关联引用 + 画布/面板解绑 + 单步撤销 + 查看源片段",
+        "nodeView": {
+          "blockId": "b_rwv5bs9tfth9",
+          "headerText": "关联引用",
+          "title": "安全基线（已批准）",
+          "revision": "修订 #1",
+          "bodyText": "安全基线要点\n敏感操作必须二次授权，导出前须 2FA。\n跳转到要点说明",
+          "actions": [
+            {
+              "text": "转为可编辑内容",
+              "disabled": false,
+              "hidden": false
+            },
+            {
+              "text": "查看源片段",
+              "disabled": false,
+              "hidden": false
+            }
+          ]
+        },
+        "linkedReference": {
+          "snippetRevision": 1,
+          "source": "working_copy",
+          "blockId": "b_rwv5bs9tfth9"
+        },
+        "openSourceUrl": "http://127.0.0.1:65350/#/projects/prj-snips/snippets?snippetId=sn_06h1ww9rw1c2wp4n&locale=zh-CN",
+        "undo": {
+          "blockId": "b_rwv5bs9tfth9",
+          "revision": "修订 #1",
+          "title": "安全基线（已批准）"
+        },
+        "status": "pass"
+      }
+    },
+    {
+      "label": "S4 FAQ 仅副本与受限块降级：无关联引用选项、预览预警、插入后降级提示、保存零 422 且落盘零 snippetRef",
+      "status": "pass",
+      "detail": {
+        "previewWarning": "该片段包含 FAQ 不支持的块类型（折叠块 (Details)），插入时将自动安全展开或转换为可读段落。",
+        "degradedNotice": "已将「含折叠块的片段」作为可编辑内容插入；以下受限块已自动转换/降级以符合 FAQ 格式：折叠块 (Details)。",
+        "saveStatuses": [
+          200
+        ]
+      }
+    },
+    {
+      "label": "S5 Snippet 编辑器：自身排除、副本插入、嵌套关联引用真实展开并可解绑保存",
+      "status": "pass",
+      "detail": {
+        "visibleItems": [
+          "snippet-picker-item-sn_06h1ww9rw1c2wp4n",
+          "snippet-picker-item-sn_06h1ww9s1v9whnk9",
+          "snippet-picker-item-sn_06h1ww9s2m02f950",
+          "snippet-picker-item-sn_06h1ww9s608zgtxm"
+        ],
+        "nested": {
+          "bodyText": "嵌套关联引用应真实展开这段正文。",
+          "hasMissingCard": false,
+          "revision": "修订 #1",
+          "actions": [
+            "转为可编辑内容",
+            "查看源片段"
+          ]
+        }
+      }
+    },
+    {
+      "label": "S6 归档与只读边界：归档片段从选择器消失、历史引用仍展示且可解绑、预览态与 viewer 只读零写操作、真实 Core 拒绝 viewer 写入",
+      "status": "pass",
+      "detail": {
+        "id": 6,
+        "title": "归档与只读权限边界",
+        "archived": {
+          "archivedNode": {
+            "title": "安全基线（已批准）",
+            "revision": "修订 #1",
+            "bodyText": "安全基线要点\n敏感操作必须二次授权，导出前须 2FA。\n跳转到要点说明",
+            "detachDisabled": false
+          },
+          "detached": true
+        },
+        "preview": {
+          "bodyEditable": "false",
+          "insertMenuPresent": false,
+          "snippetActionCount": 0
+        },
+        "viewer": {
+          "bodyEditable": "false",
+          "readonlyBanner": true,
+          "insertMenuPresent": false,
+          "saveButtons": [
+            {
+              "disabled": true
+            }
+          ],
+          "snippetActionCount": 0,
+          "apiStatus": 403
+        },
+        "status": "pass"
+      }
+    },
+    {
+      "label": "S7 1440x900/pine: 0 水平溢出 + axe 0 违规 + 焦点进入/恢复 + 0 pageerror",
+      "status": "pass",
+      "detail": {
+        "appearance": "light",
+        "pickerAxe": 0,
+        "editorAxe": 0
+      }
+    },
+    {
+      "label": "S7 1440x900/midnight: 0 水平溢出 + axe 0 违规 + 焦点进入/恢复 + 0 pageerror",
+      "status": "pass",
+      "detail": {
+        "appearance": "dark",
+        "pickerAxe": 0,
+        "editorAxe": 0
+      }
+    },
+    {
+      "label": "S7 390x844/pine: 0 水平溢出 + axe 0 违规 + 焦点进入/恢复 + 0 pageerror",
+      "status": "pass",
+      "detail": {
+        "appearance": "light",
+        "pickerAxe": 0,
+        "editorAxe": 0
+      }
+    },
+    {
+      "label": "S7 390x844/midnight: 0 水平溢出 + axe 0 违规 + 焦点进入/恢复 + 0 pageerror",
+      "status": "pass",
+      "detail": {
+        "appearance": "dark",
+        "pickerAxe": 0,
+        "editorAxe": 0
+      }
+    },
+    {
+      "label": "S7 汇总：4 组 1440×900 / 390×844 × 明暗双主题全部 0 溢出 / 0 axe / 0 pageerror",
+      "status": "pass",
+      "detail": null
+    },
+    {
+      "label": "零后端 / 零契约 / 零 kdoc-renderer：受保护路径 git diff 与 status 全为空",
+      "status": "pass",
+      "detail": null
+    }
+  ],
+  "pageErrors": [],
+  "unverified": [],
+  "zeroContractGuard": {
+    "paths": [
+      "api/openapi.yaml",
+      "packages/kdoc-schema",
+      "packages/publication-schema",
+      "packages/kdoc-renderer",
+      "backend",
+      "apps/site-renderer"
+    ],
+    "workingTreeClean": true
+  },
+  "expectedAbsenceReads": {
+    "patterns": [
+      "[object Object]",
+      "[object Object]",
+      "[object Object]",
+      "[object Object]"
+    ],
+    "occurrences": [
+      {
+        "scene": "login",
+        "status": 401,
+        "source": "http://127.0.0.1:65350/api/v1/auth/session",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/snippets/sn_06h1ww9s94ngf1sg/draft?locale=en-US",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "login",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "responsive-1440x900-pine",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "responsive-1440x900-midnight",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "responsive-390x844-pine",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "scene": "responsive-390x844-midnight",
+        "status": 404,
+        "source": "http://127.0.0.1:65350/api/v1/organizations/org-snips/identity-provider",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ]
+  }
+}

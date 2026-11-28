@@ -1,7 +1,7 @@
 # 复用内容（Snippet）双模式插入与解除关联 — 实施计划
 
 - 日期：2026-11-27
-- 状态：**Planned / Ready（2026-11-27 用户拍板路线 A，首项 `P2-T096` 为 `Ready` 待用户授权开工，`P2-T097`～`P2-T098` 为 `Planned`）**
+- 状态：**Delivered / Closed（`P2-E22` 于 2026-11-28 收口：`P2-T096`～`P2-T098` 全部 Done / `self_review_passed`（自审），真实栈 Chromium + `@axe-core/playwright` 验收连续两轮 `23/23 PASS / 0 unverified`；本文件转参考）**
 - 关联文档：[功能与交互规格](../design/snippet-dual-mode-insertion-spec.md) · [decisions.md 增补](../design/decisions.md) · [ADR-018](../adr/ADR-018-snippet-revisions-references.md) · [Phase 2 目录](../issues/phase-2/README.md)
 - 拟定批次：`P2-E22`（`P2-T096`～`P2-T098`，共 3 项，属 Phase 2 退出后编辑体验增强；**零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更**；不重开已关闭的 Phase 0～8 历史 Gate，不改写 V1 发布就绪独立评估口径）
 
