@@ -245,3 +245,24 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T100 — 共享 `KdocDiffView` 多视图组件与安全 HTML 渲染层（融合/并排/源码/全屏）](P2-T100.md)
 - [P2-T101 — 全站 6 大对比入口全面接入与 `RevisionReview` 真·专注全屏对比](P2-T101.md)
 - [P2-T102 — 文档差异对比重构真实栈端到端验收（富组件/三视图/全屏/6 入口 + Chromium/axe）](P2-T102.md)
+
+## P2-E24
+
+管理端文档导入导出阶段 1：传输任务底座与全格式导出闭环（2026-11-29 立项规划，**仅规划落盘，零业务代码/契约/迁移变更**；`P2-T103` 为 `Ready` 待授权开工，`P2-T104`～`P2-T108` 为 `Planned`）。[ADR-061](../../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../../design/document-import-export-spec.md) · [实施计划](../../plans/document-import-export-plan.md) · [首项交接](../handoffs/P2-T103-next-session.md)。采用全 Go 原生（Markdown + 自研 OOXML `.docx` 含基础 OMML）+ 仅 `docfabric-worker` 内嵌离线 Typst/Noto CJK/`mitex` 方案，交付单篇 MD/Word/PDF 导出与整库（Space/子树）带封面/页眉页脚/章节自动编号/真实页码目录/书签/跨文档内部跳转 Typst PDF 及对称目录结构 Word/MD ZIP 导出（OpenAPI `0.88.0` / 迁移 `0066`）。不改变既有历史阶段 Gate。
+
+- [P2-T103 — 文档导出契约与传输任务底座（OpenAPI 0.88.0 / 迁移 0066）](P2-T103.md)
+- [P2-T104 — 纯 Go 导出转换引擎（树/权限/引用解析、Markdown/ZIP 与 OOXML `.docx`）](P2-T104.md)
+- [P2-T105 — Typst PDF 出版引擎与 `worker` 离线容器升级](P2-T105.md)
+- [P2-T106 — Core 导出 API、Worker 异步导出流水线与制品留存清理](P2-T106.md)
+- [P2-T107 — Admin-Web 全触点导出界面、整库配置弹窗与任务抽屉](P2-T107.md)
+- [P2-T108 — 阶段 1 文档导出全闭环真实栈联合验收与 `0065→0066` 升级演练](P2-T108.md)
+
+## P2-E25
+
+管理端文档导入导出阶段 2：全格式两步预检导入闭环（2026-11-29 立项规划，**`P2-T109`～`P2-T113` 为 `Planned`，依赖阶段 1 `P2-T108` 收口**）。[ADR-061](../../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../../design/document-import-export-spec.md) · [实施计划](../../plans/document-import-export-plan.md)。交付单篇 Markdown、带图片/目录树的 Markdown ZIP（双向对称目录类文档折叠 + 同包相对链接转 `documentLink` + 10 层深度与 ZIP Bomb 拦截）及 Word `.docx` 两步预检确认导入，支持新建文档/建树与文档内 `KdocDiffView` + `If-Match` 乐观锁覆盖草稿、项目内图片 SHA-256 去重与可选 SSRF 安全外链转存（OpenAPI `0.89.0`）。不改变既有历史阶段 Gate。
+
+- [P2-T109 — 文档导入契约收口（OpenAPI 0.89.0 预检/确认/覆盖 `If-Match`）](P2-T109.md)
+- [P2-T110 — 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树 / OOXML `.docx`）](P2-T110.md)
+- [P2-T111 — Core 两步预检与落盘服务、图片去重/SSRF 抓图与 Worker 批量导入](P2-T111.md)
+- [P2-T112 — Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI](P2-T112.md)
+- [P2-T113 — 阶段 2 文档导入全闭环与双向往返真实栈联合验收](P2-T113.md)
