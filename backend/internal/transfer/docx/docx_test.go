@@ -1,0 +1,445 @@
+package docx_test
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/json"
+	"encoding/xml"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
+)
+
+func makeTestPNG(w, h int) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			img.Set(x, y, color.RGBA{R: 59, G: 130, B: 246, A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return buf.Bytes()
+}
+
+func loadRichDocumentFixture(t *testing.T) map[string]any {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packages", "kdoc-schema", "fixtures", "rich-document.json"))
+	if err != nil {
+		t.Fatalf("read rich-document.json: %v", err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("unmarshal rich-document.json: %v", err)
+	}
+	return doc
+}
+
+func validateAllXMLParts(t *testing.T, docxBytes []byte) map[string][]byte {
+	t.Helper()
+	r, err := zip.NewReader(bytes.NewReader(docxBytes), int64(len(docxBytes)))
+	if err != nil {
+		t.Fatalf("zip.NewReader: %v", err)
+	}
+	entries := make(map[string][]byte, len(r.File))
+	for _, f := range r.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatalf("open %s: %v", f.Name, err)
+		}
+		data, err := io.ReadAll(rc)
+		_ = rc.Close()
+		if err != nil {
+			t.Fatalf("read %s: %v", f.Name, err)
+		}
+		entries[f.Name] = data
+		if strings.HasSuffix(f.Name, ".xml") || strings.HasSuffix(f.Name, ".rels") {
+			dec := xml.NewDecoder(bytes.NewReader(data))
+			for {
+				if _, err := dec.Token(); err != nil {
+					if err == io.EOF {
+						break
+					}
+					t.Fatalf("invalid XML in %s: %v\ncontent:\n%s", f.Name, err, string(data))
+				}
+			}
+		}
+	}
+	for _, required := range []string{
+		"[Content_Types].xml",
+		"_rels/.rels",
+		"word/document.xml",
+		"word/styles.xml",
+		"word/numbering.xml",
+		"word/_rels/document.xml.rels",
+	} {
+		if _, ok := entries[required]; !ok {
+			t.Fatalf("missing required OOXML part %s", required)
+		}
+	}
+	return entries
+}
+
+func TestLatexToOMMLBaseSubsetAndDegradation(t *testing.T) {
+	t.Parallel()
+
+	supported := []struct {
+		latex   string
+		display bool
+		wants   []string
+	}{
+		{
+			latex:   `\frac{a^2 + b^2}{c_1}`,
+			display: true,
+			wants:   []string{"<m:oMathPara>", "<m:f>", "<m:num>", "<m:den>", "<m:sSup>", "<m:sSub>"},
+		},
+		{
+			latex:   `\sqrt[3]{x} + \sqrt{y}`,
+			display: false,
+			wants:   []string{"<m:oMath>", "<m:rad>", `<m:degHide m:val="1"/>`},
+		},
+		{
+			latex:   `\sum_{i=1}^{n} x_i + \int_{0}^{\infty} e^{-t} dt`,
+			display: true,
+			wants:   []string{"<m:nary>", `m:val="∑"`, `m:val="∫"`, "∞"},
+		},
+		{
+			latex:   `\left( \alpha + \beta \right) \leq \gamma`,
+			display: false,
+			wants:   []string{"<m:d>", `m:begChr m:val="("`, `m:endChr m:val=")"`, "α", "β", "≤", "γ"},
+		},
+		{
+			latex:   `\text{Energy} = mc^2`,
+			display: false,
+			wants:   []string{"<m:nor/>", "Energy"},
+		},
+	}
+
+	for _, tc := range supported {
+		got, err := docx.LatexToOMML(tc.latex, tc.display)
+		if err != nil {
+			t.Fatalf("LatexToOMML(%q) unexpected error: %v", tc.latex, err)
+		}
+		for _, want := range tc.wants {
+			if !strings.Contains(got, want) {
+				t.Fatalf("LatexToOMML(%q) missing %q in:\n%s", tc.latex, want, got)
+			}
+		}
+		// Wrap with namespace and verify well-formed XML.
+		wrapped := `<root xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">` + got + `</root>`
+		dec := xml.NewDecoder(strings.NewReader(wrapped))
+		for {
+			if _, err := dec.Token(); err != nil {
+				if err == io.EOF {
+					break
+				}
+				t.Fatalf("LatexToOMML(%q) produced invalid XML: %v", tc.latex, err)
+			}
+		}
+	}
+
+	unsupported := []string{
+		`\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}`,
+		`\tikz \draw (0,0) -- (1,1);`,
+		`\unknownmacro{x}`,
+	}
+	for _, latex := range unsupported {
+		if _, err := docx.LatexToOMML(latex, true); err == nil {
+			t.Fatalf("expected ErrUnsupportedLaTeX for %q", latex)
+		}
+	}
+}
+
+func TestDocxRichFixtureTablesImagesOMMLAndDegradation(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := makeTestPNG(1200, 600)
+	svgBytes := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50" fill="#10B981"/></svg>`)
+	rich := loadRichDocumentFixture(t)
+
+	// Append extra blocks covering merged cells with opacity, complex LaTeX,
+	// textStyle colors, and internal documentLink bookmark.
+	content := rich["content"].([]any)
+	content = append(content,
+		map[string]any{
+			"type": "paragraph",
+			"id":   "extra-marks",
+			"content": []any{
+				map[string]any{
+					"type": "text",
+					"text": "Styled & <escaped>",
+					"marks": []any{
+						map[string]any{"type": "textStyle", "attrs": map[string]any{"color": "#DC2626", "fontSize": float64(18)}},
+						map[string]any{"type": "highlight", "attrs": map[string]any{"color": "#3B82F6", "opacity": float64(50)}},
+					},
+				},
+				map[string]any{
+					"type": "text",
+					"text": "Jump to top",
+					"marks": []any{
+						map[string]any{"type": "documentLink", "attrs": map[string]any{"occurrenceId": "occ-top", "documentId": "doc-rich", "blockId": "rich-top"}},
+					},
+				},
+				map[string]any{
+					"type":  "inlineMath",
+					"attrs": map[string]any{"latex": `\custominline{x}`},
+				},
+			},
+		},
+		map[string]any{
+			"type":  "image",
+			"id":    "img-svg",
+			"attrs": map[string]any{"assetId": "asset-svg-logo", "altText": "Vector Logo", "align": "center", "width": float64(200)},
+		},
+		map[string]any{
+			"type":  "mathBlock",
+			"id":    "math-complex",
+			"attrs": map[string]any{"latex": `\begin{cases} x & x > 0 \\ 0 & x \le 0 \end{cases}`, "align": "center"},
+		},
+		map[string]any{
+			"type":  "table",
+			"id":    "tbl-complex",
+			"attrs": map[string]any{"borderStyle": "dashed", "borderWidth": float64(2), "borderColor": "#1E293B", "borderOpacity": float64(50)},
+			"content": []any{
+				map[string]any{
+					"type": "tableRow",
+					"id":   "r1",
+					"content": []any{
+						map[string]any{
+							"type":  "tableHeader",
+							"id":    "c11",
+							"attrs": map[string]any{"colspan": float64(2), "backgroundColor": "#3B82F6", "backgroundOpacity": float64(20), "colwidth": []any{float64(200), float64(250)}},
+							"content": []any{
+								map[string]any{"type": "paragraph", "id": "p11", "content": []any{map[string]any{"type": "text", "text": "Merged Span"}}},
+							},
+						},
+					},
+				},
+				map[string]any{
+					"type": "tableRow",
+					"id":   "r2",
+					"content": []any{
+						map[string]any{
+							"type":    "tableCell",
+							"id":      "c21",
+							"attrs":   map[string]any{"rowspan": float64(2), "borderStyle": "dotted", "borderColor": "#EF4444", "borderWidth": float64(1)},
+							"content": []any{map[string]any{"type": "paragraph", "id": "p21", "content": []any{map[string]any{"type": "text", "text": "Row Span"}}}},
+						},
+						map[string]any{
+							"type":    "tableCell",
+							"id":      "c22",
+							"content": []any{map[string]any{"type": "paragraph", "id": "p22", "content": []any{map[string]any{"type": "text", "text": "Right Top"}}}},
+						},
+					},
+				},
+				map[string]any{
+					"type": "tableRow",
+					"id":   "r3",
+					"content": []any{
+						map[string]any{
+							"type":    "tableCell",
+							"id":      "c32",
+							"content": []any{map[string]any{"type": "paragraph", "id": "p32", "content": []any{map[string]any{"type": "text", "text": "Right Bottom"}}}},
+						},
+					},
+				},
+			},
+		},
+	)
+	rich["content"] = content
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			switch assetID {
+			case "asset-dashboard-cn", "asset-onboarding":
+				return &transfer.ExportAsset{AssetID: assetID, Filename: assetID + ".png", MediaType: "image/png", ByteSize: int64(len(pngBytes)), Data: pngBytes}, nil
+			case "asset-svg-logo":
+				return &transfer.ExportAsset{AssetID: assetID, Filename: "logo.svg", MediaType: "image/svg+xml", ByteSize: int64(len(svgBytes)), Data: svgBytes}, nil
+			case "asset-spec-v2":
+				return &transfer.ExportAsset{AssetID: assetID, Filename: "spec.pdf", MediaType: "application/pdf", ByteSize: 2048}, nil
+			default:
+				return nil, os.ErrNotExist
+			}
+		},
+		Snippet: func(_ context.Context, snippetID string, rev int64) (*transfer.SnippetContent, error) {
+			return &transfer.SnippetContent{
+				SnippetID: snippetID,
+				Revision:  rev,
+				Blocks:    []map[string]any{{"type": "paragraph", "id": "snip-p", "content": []any{map[string]any{"type": "text", "text": "Snippet body"}}}},
+			}, nil
+		},
+		DocumentRef: func(_ context.Context, docID, blockID string) (*transfer.DocumentRefContent, error) {
+			return &transfer.DocumentRefContent{
+				DocumentID:    docID,
+				DocumentTitle: "Glossary",
+				BlockID:       blockID,
+				Blocks:        []map[string]any{{"type": "paragraph", "id": blockID, "content": []any{map[string]any{"type": "text", "text": "Excerpt body"}}}},
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-rich",
+		Locale:     "zh-CN",
+		Title:      "Rich Document",
+		Body:       rich,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument err: %v", err)
+	}
+	if res.MediaType != docx.MediaTypeDOCX || res.IsZip {
+		t.Fatalf("unexpected docx result metadata: %q isZip=%v", res.MediaType, res.IsZip)
+	}
+
+	entries := validateAllXMLParts(t, res.Data)
+	// Confirm 7-part OOXML structure including word/media/*
+	if _, ok := entries["word/media/image1.png"]; !ok {
+		t.Fatalf("missing word/media/image1.png")
+	}
+	if _, ok := entries["word/media/image2.png"]; !ok {
+		t.Fatalf("missing word/media/image2.png (onboarding)")
+	}
+	if _, ok := entries["word/media/image3.png"]; !ok {
+		t.Fatalf("missing word/media/image3.png (rasterized SVG)")
+	}
+
+	docXML := string(entries["word/document.xml"])
+	stylesXML := string(entries["word/styles.xml"])
+	numberingXML := string(entries["word/numbering.xml"])
+	relsXML := string(entries["word/_rels/document.xml.rels"])
+
+	for _, want := range []string{
+		`<w:pStyle w:val="Heading1"/>`,
+		`<w:pStyle w:val="Heading6"/>`,
+		`<w:gridSpan w:val="2"/>`,
+		`<w:vMerge w:val="restart"/>`,
+		`<w:vMerge/>`,
+		`<w:tblHeader/>`,
+		`w:fill="D8E6FD"`, // #3B82F6 at 20% opacity over white = (59*0.2+255*0.8=216=D8, 130*0.2+255*0.8=230=E6, 246*0.2+255*0.8=253=FD)
+		`<w:color w:val="DC2626"/>`,
+		`Styled &amp; &lt;escaped&gt;`,
+		`<w:hyperlink w:anchor="blk_rich_top">`,
+		`<w:bookmarkStart`,
+		`name="blk_rich_top"`,
+		`<m:oMathPara><m:oMath>`,
+		`<m:sSup>`,
+		`w:color="F59E0B"`, // warning callout accent bar
+		`w:color="EF4444"`, // danger callout accent bar
+		`\begin{cases}`,    // degraded complex LaTeX preserved in monospace box
+	} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("document.xml missing %q", want)
+		}
+	}
+
+	for _, wantStyle := range []string{`w:styleId="Heading1"`, `w:styleId="Heading6"`, `<w:outlineLvl w:val="0"/>`, `<w:outlineLvl w:val="5"/>`} {
+		if !strings.Contains(stylesXML, wantStyle) {
+			t.Fatalf("styles.xml missing %q", wantStyle)
+		}
+	}
+	if !strings.Contains(numberingXML, `<w:startOverride w:val="4"/>`) {
+		t.Fatalf("numbering.xml missing custom start=4 override:\n%s", numberingXML)
+	}
+	if !strings.Contains(relsXML, `Target="https://example.org/rich"`) || !strings.Contains(relsXML, `Target="media/image1.png"`) {
+		t.Fatalf("document.xml.rels missing hyperlink or image relationship:\n%s", relsXML)
+	}
+
+	codes := bundle.WarningCodes()
+	hasMathWarn := false
+	for _, c := range codes {
+		if c == coreapi.ExportWarningMathDegraded {
+			hasMathWarn = true
+		}
+	}
+	if !hasMathWarn {
+		t.Fatalf("expected ExportWarningMathDegraded in %v", codes)
+	}
+}
+
+func TestDocxSpaceZipSymmetricStructure(t *testing.T) {
+	t.Parallel()
+
+	simple := func(id, title string) map[string]any {
+		return map[string]any{
+			"schema":  "kdoc",
+			"version": float64(1),
+			"type":    "document",
+			"content": []any{
+				map[string]any{"type": "heading", "id": id, "attrs": map[string]any{"level": float64(1)}, "content": []any{map[string]any{"type": "text", "text": title}}},
+			},
+		}
+	}
+	bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "sp-docx",
+		SpaceName:   "Manual",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeLatestDraft,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID:        "doc-parent",
+				Kind:      transfer.NodeKindDocument,
+				Title:     "Guide",
+				Readable:  true,
+				HasLocale: true,
+				Content:   &transfer.DocumentContent{DocumentID: "doc-parent", Locale: "zh-CN", Title: "Guide", Body: simple("h1", "Guide")},
+				Children: []*transfer.TreeNodeInput{
+					{
+						ID:        "doc-child",
+						Kind:      transfer.NodeKindDocument,
+						Title:     "Child",
+						Readable:  true,
+						HasLocale: true,
+						Content:   &transfer.DocumentContent{DocumentID: "doc-child", Locale: "zh-CN", Title: "Child", Body: simple("h2", "Child")},
+					},
+				},
+			},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle err: %v", err)
+	}
+
+	res, err := docx.ExportSpaceZip(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSpaceZip err: %v", err)
+	}
+	if !res.IsZip || res.Filename != "Manual-docx.zip" {
+		t.Fatalf("unexpected result: isZip=%v filename=%q", res.IsZip, res.Filename)
+	}
+
+	r, err := zip.NewReader(bytes.NewReader(res.Data), int64(len(res.Data)))
+	if err != nil {
+		t.Fatalf("zip.NewReader: %v", err)
+	}
+	seen := make(map[string][]byte)
+	for _, f := range r.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatalf("open %s: %v", f.Name, err)
+		}
+		data, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		seen[f.Name] = data
+	}
+	for _, expectedPath := range []string{"Guide/Guide.docx", "Guide/Child.docx"} {
+		docxBytes, ok := seen[expectedPath]
+		if !ok {
+			t.Fatalf("missing expected docx entry %s", expectedPath)
+		}
+		validateAllXMLParts(t, docxBytes)
+	}
+}

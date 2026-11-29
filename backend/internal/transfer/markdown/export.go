@@ -1,0 +1,766 @@
+// Package markdown implements deterministic KDoc-to-Markdown serialization
+// and symmetric ZIP archive generation per ADR-061 D3/D4 and KDoc V1.
+package markdown
+
+import (
+	"fmt"
+	"path"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+)
+
+// Options controls Markdown serialization behavior.
+type Options struct {
+	// IncludeBlockIDs appends <!-- id=... --> metadata comments when true.
+	IncludeBlockIDs bool
+	// IncludeFrontMatter prepends a minimal title heading when the document does
+	// not already begin with an H1 heading.
+	PrependTitleIfMissing bool
+}
+
+var calloutAlertKinds = map[string]struct {
+	tag   string
+	label string
+}{
+	"info":    {tag: "NOTE", label: "信息"},
+	"tip":     {tag: "TIP", label: "提示"},
+	"warning": {tag: "WARNING", label: "警告"},
+	"danger":  {tag: "CAUTION", label: "危险"},
+}
+
+var markOrder = map[string]int{
+	"code":         1,
+	"bold":         2,
+	"strong":       2,
+	"italic":       3,
+	"em":           3,
+	"strike":       4,
+	"underline":    5,
+	"highlight":    6,
+	"textStyle":    7,
+	"link":         8,
+	"documentLink": 9,
+}
+
+var htmlTagLikeRe = regexp.MustCompile(`<([A-Za-z!/][^\s>]*)`)
+
+// RenderDocument serializes one resolved ExportNode into deterministic
+// GitHub-Flavored Markdown. Relative asset and documentLink paths are computed
+// from currentDoc.FilePath(".md").
+func RenderDocument(bundle *transfer.ExportBundle, doc *transfer.ExportNode, opts Options) string {
+	if doc == nil {
+		return ""
+	}
+	ctx := &renderContext{
+		bundle:      bundle,
+		doc:         doc,
+		currentPath: doc.FilePath(".md"),
+		opts:        opts,
+	}
+	body := ctx.renderBlocks(doc.ResolvedBlocks)
+	if opts.PrependTitleIfMissing && doc.Title != "" && !startsWithH1(doc.ResolvedBlocks) {
+		titleLine := "# " + escapeInlinePlain(doc.Title)
+		if body == "" {
+			return titleLine + "\n"
+		}
+		return titleLine + "\n\n" + body + "\n"
+	}
+	if body == "" {
+		return ""
+	}
+	return body + "\n"
+}
+
+func startsWithH1(blocks []transfer.ResolvedBlock) bool {
+	if len(blocks) == 0 {
+		return false
+	}
+	if blocks[0].Type != "heading" {
+		return false
+	}
+	return intAttr(blocks[0].Attrs, "level", 2) == 1
+}
+
+type renderContext struct {
+	bundle      *transfer.ExportBundle
+	doc         *transfer.ExportNode
+	currentPath string
+	opts        Options
+}
+
+func (c *renderContext) renderBlocks(blocks []transfer.ResolvedBlock) string {
+	if len(blocks) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(blocks))
+	for _, blk := range blocks {
+		rendered := c.renderBlock(blk)
+		if rendered != "" {
+			parts = append(parts, rendered)
+		}
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
+	switch blk.Type {
+	case "heading":
+		level := clamp(intAttr(blk.Attrs, "level", 2), 1, 6)
+		text := c.renderInlines(blk.Inlines, false)
+		return strings.Repeat("#", level) + " " + text + c.blockIDSuffix(blk.ID)
+
+	case "paragraph":
+		text := c.renderInlines(blk.Inlines, false)
+		return text + c.blockIDSuffix(blk.ID)
+
+	case "blockquote":
+		inner := c.renderBlocks(blk.Content)
+		if inner == "" {
+			return ">"
+		}
+		return prefixLines(inner, "> ")
+
+	case "codeBlock":
+		lang, _ := blk.Attrs["language"].(string)
+		lang = sanitizeFenceLang(lang)
+		var lines []string
+		for _, inl := range blk.Inlines {
+			if inl.Text != "" {
+				lines = append(lines, inl.Text)
+			}
+		}
+		code := strings.Join(lines, "\n")
+		fence := codeFenceFor(code)
+		return fmt.Sprintf("%s%s\n%s\n%s", fence, lang, code, fence)
+
+	case "divider":
+		return "---" + c.blockIDSuffix(blk.ID)
+
+	case "bulletList":
+		lines := make([]string, 0, len(blk.Content))
+		for _, item := range blk.Content {
+			body := c.renderBlocks(item.Content)
+			lines = append(lines, indentContinuationLines(body, "- ", "  "))
+		}
+		return strings.Join(lines, "\n")
+
+	case "orderedList":
+		start := intAttr(blk.Attrs, "start", 1)
+		if start < 1 {
+			start = 1
+		}
+		lines := make([]string, 0, len(blk.Content))
+		for idx, item := range blk.Content {
+			marker := strconv.Itoa(start+idx) + ". "
+			contIndent := strings.Repeat(" ", len(marker))
+			body := c.renderBlocks(item.Content)
+			lines = append(lines, indentContinuationLines(body, marker, contIndent))
+		}
+		return strings.Join(lines, "\n")
+
+	case "taskList":
+		lines := make([]string, 0, len(blk.Content))
+		for _, item := range blk.Content {
+			checked, _ := item.Attrs["checked"].(bool)
+			marker := "- [ ] "
+			if checked {
+				marker = "- [x] "
+			}
+			body := c.renderBlocks(item.Content)
+			lines = append(lines, indentContinuationLines(body, marker, "  "))
+		}
+		return strings.Join(lines, "\n")
+
+	case "image":
+		alt, _ := blk.Attrs["altText"].(string)
+		if blk.Unavailable || blk.Asset == nil {
+			label := alt
+			if strings.TrimSpace(label) == "" {
+				label = "图片不可用"
+			}
+			return fmt.Sprintf("[图片不可用: %s]", escapeBracketText(label))
+		}
+		relAsset := c.relativeZipPath(blk.Asset.ZipPath)
+		return fmt.Sprintf("![%s](%s)", escapeBracketText(alt), relAsset)
+
+	case "attachment":
+		if blk.Unavailable || blk.Asset == nil {
+			return "> **附件**: 附件不可用"
+		}
+		return fmt.Sprintf("> **附件**: `%s` (%s)", escapeInlineCodeText(blk.Asset.Filename), formatByteSize(blk.Asset.ByteSize))
+
+	case "table":
+		return c.renderTable(blk)
+
+	case "callout":
+		kind, _ := blk.Attrs["kind"].(string)
+		meta, ok := calloutAlertKinds[kind]
+		if !ok {
+			meta = calloutAlertKinds["info"]
+		}
+		header := fmt.Sprintf("> [!%s]", meta.tag)
+		inner := c.renderBlocks(blk.Content)
+		if inner == "" {
+			return header
+		}
+		return header + "\n" + prefixLines(inner, "> ")
+
+	case "steps":
+		lines := make([]string, 0, len(blk.Content))
+		for idx, step := range blk.Content {
+			marker := strconv.Itoa(idx+1) + ". "
+			contIndent := strings.Repeat(" ", len(marker))
+			body := c.renderBlocks(step.Content)
+			if body == "" {
+				body = fmt.Sprintf("**步骤 %d**", idx+1)
+			}
+			lines = append(lines, indentContinuationLines(body, marker, contIndent))
+		}
+		return strings.Join(lines, "\n\n")
+
+	case "tabs":
+		sections := make([]string, 0, len(blk.Content))
+		for _, tab := range blk.Content {
+			label, _ := tab.Attrs["label"].(string)
+			if strings.TrimSpace(label) == "" {
+				label = "Tab"
+			}
+			header := "#### [Tab: " + escapeInlinePlain(label) + "]"
+			body := c.renderBlocks(tab.Content)
+			if body != "" {
+				sections = append(sections, header+"\n\n"+body)
+			} else {
+				sections = append(sections, header)
+			}
+		}
+		return strings.Join(sections, "\n\n")
+
+	case "details":
+		summary, _ := blk.Attrs["summary"].(string)
+		if strings.TrimSpace(summary) == "" {
+			summary = "详情"
+		}
+		header := "> **摘要**: " + escapeInlinePlain(summary)
+		body := c.renderBlocks(blk.Content)
+		if body == "" {
+			return header
+		}
+		return header + "\n>\n" + prefixLines(body, "> ")
+
+	case "snippetRef":
+		if blk.Unavailable {
+			return "> [引用片段不可用]"
+		}
+		return c.renderBlocks(blk.SnippetBlocks)
+
+	case "documentRef":
+		if blk.Unavailable {
+			return "> [引用内容不可用]"
+		}
+		inner := c.renderBlocks(blk.DocumentRefBlocks)
+		if inner == "" {
+			return "> [引用内容不可用]"
+		}
+		if blk.DocumentRefTitle != "" {
+			return "> **引用: " + escapeInlinePlain(blk.DocumentRefTitle) + "**\n>\n" + prefixLines(inner, "> ")
+		}
+		return prefixLines(inner, "> ")
+
+	case "apiRef":
+		apiID, _ := blk.Attrs["apiDefinitionId"].(string)
+		opID, _ := blk.Attrs["operationId"].(string)
+		if blk.APIInfo != nil {
+			title := blk.APIInfo.Title
+			if title == "" {
+				title = apiID
+			}
+			if blk.APIInfo.Method != "" && blk.APIInfo.Path != "" {
+				return fmt.Sprintf("> **API 引用**: %s (`%s %s`)", escapeInlinePlain(title), blk.APIInfo.Method, blk.APIInfo.Path)
+			}
+			if opID != "" {
+				return fmt.Sprintf("> **API 引用**: %s (`%s`)", escapeInlinePlain(title), escapeInlineCodeText(opID))
+			}
+			return fmt.Sprintf("> **API 引用**: %s", escapeInlinePlain(title))
+		}
+		if opID != "" {
+			return fmt.Sprintf("> **API 引用**: `%s#%s`", escapeInlineCodeText(apiID), escapeInlineCodeText(opID))
+		}
+		return fmt.Sprintf("> **API 引用**: `%s`", escapeInlineCodeText(apiID))
+
+	case "embed":
+		provider, _ := blk.Attrs["provider"].(string)
+		resID, _ := blk.Attrs["resourceId"].(string)
+		switch provider {
+		case "youtube":
+			return fmt.Sprintf("[YouTube 视频](https://www.youtube.com/watch?v=%s)", resID)
+		case "vimeo":
+			return fmt.Sprintf("[Vimeo 视频](https://vimeo.com/%s)", resID)
+		default:
+			return "[嵌入内容不可用]"
+		}
+
+	case "mathBlock":
+		latex, _ := blk.Attrs["latex"].(string)
+		body := strings.TrimRight(latex, "\n")
+		if body == "" {
+			return "$$\n$$"
+		}
+		return "$$\n" + body + "\n$$"
+
+	default:
+		if len(blk.Content) > 0 {
+			return c.renderBlocks(blk.Content)
+		}
+		return ""
+	}
+}
+
+func (c *renderContext) renderTable(blk transfer.ResolvedBlock) string {
+	rows := blk.Content
+	if len(rows) == 0 {
+		return "| |\n| --- |"
+	}
+
+	// Build a normalized grid so merged cells (colspan/rowspan) flatten cleanly
+	// into valid GFM rows and emit ExportWarningTableMergedCellsFlattened.
+	var grid [][]string
+	occupied := make(map[[2]int]bool)
+	hasMerged := false
+	maxCols := 0
+
+	for rIdx, row := range rows {
+		for len(grid) <= rIdx {
+			grid = append(grid, nil)
+		}
+		cIdx := 0
+		for _, cell := range row.Content {
+			for occupied[[2]int{rIdx, cIdx}] {
+				cIdx++
+			}
+			colspan := intAttr(cell.Attrs, "colspan", 1)
+			rowspan := intAttr(cell.Attrs, "rowspan", 1)
+			if colspan < 1 {
+				colspan = 1
+			}
+			if rowspan < 1 {
+				rowspan = 1
+			}
+			if colspan > 1 || rowspan > 1 {
+				hasMerged = true
+			}
+			cellText := c.renderTableCell(cell)
+			for dr := 0; dr < rowspan; dr++ {
+				rr := rIdx + dr
+				for len(grid) <= rr {
+					grid = append(grid, nil)
+				}
+				for dc := 0; dc < colspan; dc++ {
+					cc := cIdx + dc
+					occupied[[2]int{rr, cc}] = true
+					for len(grid[rr]) <= cc {
+						grid[rr] = append(grid[rr], "")
+					}
+					if dr == 0 && dc == 0 {
+						grid[rr][cc] = cellText
+					}
+				}
+			}
+			if cIdx+colspan > maxCols {
+				maxCols = cIdx + colspan
+			}
+			cIdx += colspan
+		}
+	}
+
+	if hasMerged && c.bundle != nil {
+		c.bundle.AddWarning(
+			coreapi.ExportWarningTableMergedCellsFlattened,
+			"table with merged cells was flattened for Markdown GFM compatibility",
+			c.doc.DocumentID,
+		)
+	}
+
+	if maxCols < 1 {
+		maxCols = 1
+	}
+
+	formatRow := func(cells []string) string {
+		padded := make([]string, maxCols)
+		for i := 0; i < maxCols; i++ {
+			if i < len(cells) {
+				padded[i] = cells[i]
+			}
+		}
+		return "| " + strings.Join(padded, " | ") + " |"
+	}
+
+	var out []string
+	out = append(out, formatRow(grid[0]))
+	seps := make([]string, maxCols)
+	for i := range seps {
+		seps[i] = "---"
+	}
+	out = append(out, "| "+strings.Join(seps, " | ")+" |")
+	for _, r := range grid[1:] {
+		out = append(out, formatRow(r))
+	}
+	return strings.Join(out, "\n")
+}
+
+func (c *renderContext) renderTableCell(cell transfer.ResolvedBlock) string {
+	parts := make([]string, 0, len(cell.Content))
+	for _, child := range cell.Content {
+		switch child.Type {
+		case "paragraph", "heading":
+			parts = append(parts, c.renderInlines(child.Inlines, true))
+		default:
+			md := c.renderBlock(child)
+			md = strings.ReplaceAll(md, "\n", "<br>")
+			md = strings.ReplaceAll(md, "|", "\\|")
+			parts = append(parts, md)
+		}
+	}
+	return strings.TrimSpace(strings.Join(parts, "<br>"))
+}
+
+func (c *renderContext) renderInlines(inlines []transfer.ResolvedInline, inTableCell bool) string {
+	if len(inlines) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for _, inl := range inlines {
+		switch inl.Type {
+		case "hardBreak":
+			if inTableCell {
+				b.WriteString("<br>")
+			} else {
+				b.WriteString("  \n")
+			}
+		case "mention":
+			name := inl.DisplayName
+			if name == "" {
+				name = inl.UserID
+			}
+			b.WriteByte('@')
+			b.WriteString(escapeInlinePlain(name))
+		case "inlineMath":
+			b.WriteByte('$')
+			b.WriteString(inl.Latex)
+			b.WriteByte('$')
+		case "text":
+			if inl.Text == "" {
+				continue
+			}
+			marks := normalizeMarks(inl.Marks)
+			hasCode := hasMarkType(marks, "code")
+			out := inl.Text
+			if !hasCode {
+				out = escapeHTMLTagsInText(out)
+			}
+			if inTableCell {
+				out = strings.ReplaceAll(out, "|", "\\|")
+			}
+			for _, m := range marks {
+				out = c.applyMark(out, m)
+			}
+			b.WriteString(out)
+		}
+	}
+	return b.String()
+}
+
+func (c *renderContext) applyMark(text string, mark transfer.ResolvedMark) string {
+	switch mark.Type {
+	case "code":
+		return wrapInlineCode(text)
+	case "bold", "strong":
+		return "**" + text + "**"
+	case "italic", "em":
+		return "*" + text + "*"
+	case "strike":
+		return "~~" + text + "~~"
+	case "underline", "textStyle":
+		// Natural degradation in pure Markdown without injecting raw HTML tags.
+		return text
+	case "highlight":
+		return "==" + text + "=="
+	case "link":
+		href, _ := mark.Attrs["href"].(string)
+		if !isSafeHref(href) {
+			return text
+		}
+		return fmt.Sprintf("[%s](%s)", escapeBracketText(text), escapeLinkDest(href))
+	case "documentLink":
+		target, ok := c.doc.LookupLinkTarget(mark.Attrs)
+		if !ok || !target.InScope || target.TargetNode == nil {
+			// Out-of-scope documentLink degrades cleanly to author text.
+			return text
+		}
+		anchor := ""
+		if target.BlockID != "" {
+			if headingText, found := target.TargetNode.HeadingAnchors[target.BlockID]; found && headingText != "" {
+				anchor = "#" + githubHeadingSlug(headingText)
+			} else {
+				anchor = "#" + target.BlockID
+			}
+		}
+		if target.TargetNode.DocumentID == c.doc.DocumentID {
+			if anchor == "" {
+				anchor = "#"
+			}
+			return fmt.Sprintf("[%s](%s)", escapeBracketText(text), anchor)
+		}
+		rel := c.relativeZipPath(target.TargetNode.FilePath(".md"))
+		return fmt.Sprintf("[%s](%s%s)", escapeBracketText(text), rel, anchor)
+	default:
+		return text
+	}
+}
+
+func (c *renderContext) relativeZipPath(targetZipPath string) string {
+	if targetZipPath == "" {
+		return ""
+	}
+	fromDir := path.Dir(c.currentPath)
+	if fromDir == "." || fromDir == "" {
+		if strings.HasPrefix(targetZipPath, "./") {
+			return targetZipPath
+		}
+		return "./" + targetZipPath
+	}
+	rel := relativePosixPath(fromDir, targetZipPath)
+	if !strings.HasPrefix(rel, ".") && !strings.HasPrefix(rel, "/") {
+		rel = "./" + rel
+	}
+	return rel
+}
+
+func relativePosixPath(fromDir, target string) string {
+	fromParts := splitCleanPath(fromDir)
+	toParts := splitCleanPath(target)
+	common := 0
+	for common < len(fromParts) && common < len(toParts) && fromParts[common] == toParts[common] {
+		common++
+	}
+	ups := len(fromParts) - common
+	parts := make([]string, 0, ups+len(toParts)-common)
+	for i := 0; i < ups; i++ {
+		parts = append(parts, "..")
+	}
+	parts = append(parts, toParts[common:]...)
+	if len(parts) == 0 {
+		return "."
+	}
+	return strings.Join(parts, "/")
+}
+
+func splitCleanPath(p string) []string {
+	cleaned := path.Clean(p)
+	if cleaned == "." || cleaned == "" || cleaned == "/" {
+		return nil
+	}
+	return strings.Split(strings.TrimPrefix(cleaned, "/"), "/")
+}
+
+func normalizeMarks(marks []transfer.ResolvedMark) []transfer.ResolvedMark {
+	if len(marks) == 0 {
+		return nil
+	}
+	copied := make([]transfer.ResolvedMark, len(marks))
+	copy(copied, marks)
+	sort.SliceStable(copied, func(i, j int) bool {
+		oi := markOrder[copied[i].Type]
+		if oi == 0 {
+			oi = 99
+		}
+		oj := markOrder[copied[j].Type]
+		if oj == 0 {
+			oj = 99
+		}
+		if oi != oj {
+			return oi < oj
+		}
+		return copied[i].Type < copied[j].Type
+	})
+	return copied
+}
+
+func hasMarkType(marks []transfer.ResolvedMark, target string) bool {
+	for _, m := range marks {
+		if m.Type == target {
+			return true
+		}
+	}
+	return false
+}
+
+func wrapInlineCode(text string) string {
+	maxRun := 0
+	cur := 0
+	for _, r := range text {
+		if r == '`' {
+			cur++
+			if cur > maxRun {
+				maxRun = cur
+			}
+		} else {
+			cur = 0
+		}
+	}
+	fence := strings.Repeat("`", maxRun+1)
+	if maxRun > 0 || strings.HasPrefix(text, "`") || strings.HasSuffix(text, "`") {
+		return fence + " " + text + " " + fence
+	}
+	return fence + text + fence
+}
+
+func codeFenceFor(code string) string {
+	maxRun := 2
+	cur := 0
+	for _, r := range code {
+		if r == '`' {
+			cur++
+			if cur > maxRun {
+				maxRun = cur
+			}
+		} else {
+			cur = 0
+		}
+	}
+	return strings.Repeat("`", maxRun+1)
+}
+
+func sanitizeFenceLang(lang string) string {
+	lang = strings.TrimSpace(lang)
+	lang = strings.ReplaceAll(lang, "`", "")
+	lang = strings.ReplaceAll(lang, "\n", "")
+	lang = strings.ReplaceAll(lang, "\r", "")
+	return lang
+}
+
+func prefixLines(text, prefix string) string {
+	lines := strings.Split(text, "\n")
+	trimmedPrefix := strings.TrimRight(prefix, " ")
+	for i, l := range lines {
+		if l == "" {
+			lines[i] = trimmedPrefix
+		} else {
+			lines[i] = prefix + l
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func indentContinuationLines(text, firstPrefix, contIndent string) string {
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		if i == 0 {
+			lines[i] = firstPrefix + l
+		} else if l != "" {
+			lines[i] = contIndent + l
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (c *renderContext) blockIDSuffix(id string) string {
+	if !c.opts.IncludeBlockIDs || id == "" {
+		return ""
+	}
+	return " <!-- id=" + id + " -->"
+}
+
+func escapeBracketText(s string) string {
+	s = strings.ReplaceAll(s, "[", "\\[")
+	s = strings.ReplaceAll(s, "]", "\\]")
+	return s
+}
+
+func escapeInlineCodeText(s string) string {
+	return strings.ReplaceAll(s, "`", "'")
+}
+
+func escapeInlinePlain(s string) string {
+	return escapeHTMLTagsInText(s)
+}
+
+func escapeHTMLTagsInText(s string) string {
+	return htmlTagLikeRe.ReplaceAllString(s, "\\<$1")
+}
+
+func isSafeHref(href string) bool {
+	if href == "" {
+		return false
+	}
+	lower := strings.ToLower(strings.TrimSpace(href))
+	return strings.HasPrefix(lower, "https://") ||
+		strings.HasPrefix(lower, "http://") ||
+		strings.HasPrefix(lower, "mailto:") ||
+		strings.HasPrefix(lower, "#")
+}
+
+func escapeLinkDest(href string) string {
+	href = strings.ReplaceAll(href, " ", "%20")
+	href = strings.ReplaceAll(href, "(", "%28")
+	href = strings.ReplaceAll(href, ")", "%29")
+	return href
+}
+
+func githubHeadingSlug(text string) string {
+	var b strings.Builder
+	prevDash := false
+	for _, r := range strings.ToLower(strings.TrimSpace(text)) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' {
+			b.WriteRune(r)
+			prevDash = false
+		} else if unicode.IsSpace(r) || r == '-' {
+			if !prevDash && b.Len() > 0 {
+				b.WriteByte('-')
+				prevDash = true
+			}
+		}
+	}
+	return strings.Trim(b.String(), "-")
+}
+
+func intAttr(attrs map[string]any, key string, def int) int {
+	if attrs == nil {
+		return def
+	}
+	switch v := attrs[key].(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	default:
+		return def
+	}
+}
+
+func clamp(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func formatByteSize(n int64) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d B", n)
+	}
+	if n < 1024*1024 {
+		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+}
