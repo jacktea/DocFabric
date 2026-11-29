@@ -1,7 +1,7 @@
 # P2-T106 Handoff — next candidate
 
 - 生成时间：2026-11-29
-- 基线分支与提交：`codex/document-import-export`（当前包含 `P2-T103`、`P2-T104` 与 `P2-T105` 本地未提交改动；基线提交为 `1ba95fec`）
+- 基线分支与提交：`codex/document-import-export`，`P2-T103`～`P2-T105` 已收口并**本地提交**（`2826727b` → `e51b1901` → `7faa06ea` → 共享台账 `352b19b1`，均未 push；更早基线 `1ba95fec`）
 - 下一待执行任务：**[`P2-T106`](../phase-2/P2-T106.md)**（Core 导出 API、Worker 异步导出流水线与制品留存清理），当前在 [registry.json](../registry.json) 处于 **`Ready`** 状态，等待新会话用户授权启动
 
 ## 1. 当前进度摘要
@@ -34,7 +34,15 @@
 - 不在本任务中实现阶段 2 导入端点、预检或 `If-Match` 覆盖（归 `P2-T109`～`P2-T111`）。
 - 未获授权不得 `git push` 或自动开启 `P2-T107`。
 
-## 4. 可直接复制使用的下一会话启动提示词
+## 4. 收尾与本地提交要求（必须遵守，用户 2026-11-29 明确）
+
+- 任务收尾（标记 Done）时必须在当前分支 `codex/document-import-export` **本地提交本次任务的全部代码与文档**，提交后 `git status` 必须干净：
+  - `git add` 范围 = 本任务代码 + `docs/issues/phase-2/P2-T106.md` Execution Record + `docs/issues/evidence/P2-T106.md` + 下一任务 handoff + `registry.json` + `STATUS.md` 快照条目/Immediate Next Steps + `spec`/`plan`/`DEPENDENCIES`/phase-2 README 状态行（参照 `2826727b`…`352b19b1`：代码按任务提交，跨任务共享台账无法切分时可单独 `docs(p2-e24)` 提交并在正文注明）；
+  - 提交信息用 `feat(p2-t106): ...` 风格，正文记录验证命令与退出码；**绝不 `git add -A`**（并行任务的在途文件不得混入），不 `git push`、不合并、不改写历史；
+  - 交付回复中报告 commit SHA（含 handoff 提交）与下一任务启动提示词。
+- 生成 `P2-T107-next-session.md` 时，必须把同样的「任务完成后本地提交本次任务代码」要求写入其启动提示词，保证该规则随 handoff 逐任务传播。
+
+## 5. 可直接复制使用的下一会话启动提示词
 
 ```text
 请严格遵守 AGENTS.md 与 docs/README.md 的分层阅读协议，按 L0→L2 顺序加载：
@@ -56,5 +64,6 @@
    - 按操作人实时有效权限收集 ExportBundle（无权文档静默排除不进告警/计数）、支持 approved/latest_draft 告警口径、空作用域标 failed + EXPORT_EMPTY_SCOPE、缺失 typst 返回 EXPORT_RENDERER_UNAVAILABLE、上传 RustFS transfer/exports/<orgId>/<jobId>/<filename> 并写入 sha256/size/progress；
    - 周期性删除 expires_at <= now() 的 RustFS 对象并将任务置 expired；
 4. 补充 Core 与 Worker 集成测试并跑通 `pnpm core:integration`、`cd backend && go test ./...`（PATH 前置 /Users/xiaogang/sdk/go1.25.5/bin）、`pnpm validate-contracts && pnpm codegen:check && pnpm lint && pnpm build`；环境依赖不可用项如实记录为未验证；
-5. 按 Review → 自审 → Done 收口，同步 P2-T106 Execution Record、registry.json、docs/issues/evidence/P2-T106.md，并生成 P2-T107-next-session.md（保持 P2-T107 Ready 待授权，不自动开工、不 push）。
+5. **任务完成后本地提交本次任务的代码（硬性要求）**：按任务范围 `git add`（本任务代码 + P2-T106 Issue Execution Record + evidence + 下一任务 handoff + registry.json + STATUS.md 快照条目 + spec/plan/DEPENDENCIES/phase-2 README 状态行），以 `feat(p2-t106): ...` 风格提交并在正文记录验证命令与退出码；绝不 `git add -A`，不 push、不合并；提交后 `git status` 必须干净，并在交付回复中报告 commit SHA；
+6. 按 Review → 自审 → Done 收口，同步 P2-T106 Execution Record、registry.json、docs/issues/evidence/P2-T106.md，并生成 P2-T107-next-session.md——其启动提示词必须同样包含「任务完成后本地提交本次任务代码」要求（保持 P2-T107 Ready 待授权，不自动开工、不 push）。
 ```
