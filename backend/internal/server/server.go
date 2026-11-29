@@ -209,7 +209,14 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}
-	coreInstance = coreInstance.WithIdentity(core.IdentityConfig{
+	coreInstance = coreInstance.WithTransfer(core.TransferConfig{
+		Retention:         cfg.ExportRetention,
+		MaxScopeDocuments: cfg.MaxExportDocuments,
+		TypstBin:          cfg.TypstBin,
+		TypstFontDir:      cfg.TypstFontDir,
+		TypstPackageCache: cfg.TypstPackageCache,
+		ExportTimeout:     cfg.ExportTimeout,
+	}).WithIdentity(core.IdentityConfig{
 		SecretKey:      cfg.OIDCSecretKey,
 		SessionTTL:     cfg.SessionTTL,
 		CookieSecure:   cfg.SessionCookieSecure,

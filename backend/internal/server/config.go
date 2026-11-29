@@ -80,6 +80,19 @@ type Config struct {
 	// AI holds deployment-level OpenAI-Compatible fallback configuration,
 	// SSRF private/loopback overrides, and public rate limit ceiling (P9-T002).
 	AI ai.EnvConfig
+	// TypstBin/FontDir/PackageCache/ExportTimeout mirror the Worker's offline
+	// renderer settings (P2-T105). The server never compiles PDFs; an explicitly
+	// configured binary that cannot be resolved lets admission refuse a PDF job
+	// with 503 EXPORT_RENDERER_UNAVAILABLE instead of queuing work that can
+	// never run (ADR-061 D1/D2). Unset means "make no claim".
+	TypstBin          string
+	TypstFontDir      string
+	TypstPackageCache string
+	ExportTimeout     time.Duration
+	// ExportRetention is the artifact retention window (ADR-061 D2, 24h);
+	// MaxExportDocuments is the whole-scope document cap (default 1000).
+	ExportRetention    time.Duration
+	MaxExportDocuments int
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -287,7 +300,51 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 
+	// P2-T106 export policy (ADR-061 D2/D4). Defaults mirror the Worker so both
+	// runtimes agree on retention and the whole-scope document cap.
+	cfg.ExportRetention = serverDefaultExportRetention
+	cfg.MaxExportDocuments = serverDefaultMaxExportDocuments
+	cfg.TypstBin = optionalEnvValue(getenv, "DOCFABRIC_TYPST_BIN")
+	cfg.TypstFontDir = optionalEnvValue(getenv, "DOCFABRIC_TYPST_FONT_DIR")
+	cfg.TypstPackageCache = optionalEnvValue(getenv, "DOCFABRIC_TYPST_PACKAGE_CACHE")
+	cfg.ExportTimeout = serverDefaultExportTimeout
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_EXPORT_TIMEOUT"); ok {
+		timeout, err := time.ParseDuration(raw)
+		if err != nil || timeout <= 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_TIMEOUT %q must be a positive duration", raw)
+		}
+		cfg.ExportTimeout = timeout
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_EXPORT_RETENTION"); ok {
+		retention, err := time.ParseDuration(raw)
+		if err != nil || retention <= 0 {
+			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_RETENTION %q must be a positive duration", raw)
+		}
+		cfg.ExportRetention = retention
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_EXPORT_MAX_DOCUMENTS"); ok {
+		limit, err := strconv.Atoi(raw)
+		if err != nil || limit < 1 || limit > 10000 {
+			return cfg, fmt.Errorf("DOCFABRIC_EXPORT_MAX_DOCUMENTS %q must be between 1 and 10000", raw)
+		}
+		cfg.MaxExportDocuments = limit
+	}
+
 	return cfg, nil
+}
+
+const (
+	serverDefaultExportRetention    = 24 * time.Hour
+	serverDefaultMaxExportDocuments = 1000
+	serverDefaultExportTimeout      = 5 * time.Minute
+)
+
+// optionalEnvValue returns a trimmed optional value, or "" when unset/blank.
+func optionalEnvValue(getenv func(string) (string, bool), name string) string {
+	if value, ok := optionalEnv(getenv, name); ok {
+		return value
+	}
+	return ""
 }
 
 func validateRendererURL(name, raw string) (string, error) {

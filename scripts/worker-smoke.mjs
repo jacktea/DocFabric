@@ -353,10 +353,20 @@ try {
     "TestAIJobTranslateVariantExistingVariantStagesWithoutOverwrite",
     "TestAIJobTranslateVariantRetriesAndCancelsSafely",
     "TestChunkProjectionDeduplicatesCacheAndSkipsUnconfigured",
+    // P2-T106 export pipeline: permission-trimmed whole-Space ZIP, approved-mode
+    // warnings, empty scope, missing renderer, lease reclaim, 24h cleanup sweep
+    // and the retry/dead-letter bound.
+    "TestTransferJobMarkdownZipTrimsRestrictedDocuments",
+    "TestTransferJobApprovedModeWarnsWithoutApproval",
+    "TestTransferJobEmptyScopeFails",
+    "TestTransferJobPDFWithoutRendererFails",
+    "TestTransferJobSchedulerRespectsCancelAndExpiredLease",
+    "TestTransferJobCleanupExpiresArtifacts",
+    "TestTransferJobDeadLettersAfterMaxAttempts",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(
-    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim, ai_jobs translate_variant)",
+    "PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim, ai_jobs translate_variant, transfer export jobs + 24h artifact cleanup)",
   );
 
   // Two concurrent psql sessions prove the claim statement's lock boundary

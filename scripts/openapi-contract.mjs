@@ -817,6 +817,10 @@ export function compileAPI(api) {
           input.headers?.["Content-Type"] ??
           "",
       );
+      // Media type parameters are legal on a live response (SSE producers send
+      // `text/event-stream; charset=utf-8`), so the bare type decides which
+      // declared representation the capture belongs to.
+      const recordedMedia = recorded.split(";")[0].trim().toLowerCase();
       const media = !hasContent
         ? null
         : Number(status) >= 400
@@ -825,8 +829,8 @@ export function compileAPI(api) {
             ? "text/event-stream"
             : declared.includes("application/json")
               ? "application/json"
-              : declared.includes(recorded)
-                ? recorded
+              : declared.includes(recordedMedia)
+                ? recordedMedia
                 : null;
       assert(
         !hasContent || media !== null,
@@ -835,7 +839,18 @@ export function compileAPI(api) {
       const properties = {
         ...(hasContent
           ? {
-              "content-type": { type: "string", const: media },
+              // SSE keeps its optional charset parameter; every other declared
+              // representation is matched by its bare media type.
+              "content-type":
+                media === "text/event-stream"
+                  ? {
+                      type: "string",
+                      enum: [
+                        "text/event-stream",
+                        "text/event-stream; charset=utf-8",
+                      ],
+                    }
+                  : { type: "string", const: media },
             }
           : {}),
         "cache-control": { type: "string", const: "no-store" },

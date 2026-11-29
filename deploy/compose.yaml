@@ -45,7 +45,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
         ]
       interval: 5s
       timeout: 3s
@@ -152,6 +152,11 @@ services:
       DOCFABRIC_RENDERER_ROUTING_MODE: ${DOCFABRIC_RENDERER_ROUTING_MODE:-path}
       DOCFABRIC_RENDERER_SECRET: ${DOCFABRIC_RENDERER_SECRET:-docfabric-dev-renderer-secret}
       DOCFABRIC_RENDERER_ALLOW_LOOPBACK: ${DOCFABRIC_RENDERER_ALLOW_LOOPBACK:-false}
+      # P2-T106 export admission (ADR-061 D2): 24h artifact retention and the
+      # 1000-document whole-scope cap. Leave DOCFABRIC_TYPST_* unset on the
+      # server so admission makes no claim about the Worker's offline renderer.
+      DOCFABRIC_EXPORT_RETENTION: ${DOCFABRIC_EXPORT_RETENTION:-24h}
+      DOCFABRIC_EXPORT_MAX_DOCUMENTS: ${DOCFABRIC_EXPORT_MAX_DOCUMENTS:-1000}
     ports:
       - "${DOCFABRIC_APPS_BIND:-127.0.0.1}:${DOCFABRIC_SERVER_HOST_PORT:-8080}:8080"
     depends_on:
@@ -206,6 +211,11 @@ services:
       DOCFABRIC_WORKER_POLL_INTERVAL: ${DOCFABRIC_WORKER_POLL_INTERVAL:-1s}
       DOCFABRIC_WORKER_CONCURRENCY: ${DOCFABRIC_WORKER_CONCURRENCY:-4}
       DOCFABRIC_WORKER_AI_CONCURRENCY: ${DOCFABRIC_WORKER_AI_CONCURRENCY:-4}
+      # P2-T106: export job slots and the 24h artifact retention sweep. The
+      # server owns admission policy (retention deadline + document cap) and
+      # deliberately does not set the Typst variables: it never compiles PDFs.
+      DOCFABRIC_WORKER_TRANSFER_CONCURRENCY: ${DOCFABRIC_WORKER_TRANSFER_CONCURRENCY:-2}
+      DOCFABRIC_EXPORT_CLEANUP_INTERVAL: ${DOCFABRIC_EXPORT_CLEANUP_INTERVAL:-15m}
       DOCFABRIC_ANALYTICS_RETENTION_INTERVAL: ${DOCFABRIC_ANALYTICS_RETENTION_INTERVAL:-1h}
       DOCFABRIC_TYPST_BIN: ${DOCFABRIC_TYPST_BIN:-/usr/local/bin/typst}
       DOCFABRIC_TYPST_FONT_DIR: ${DOCFABRIC_TYPST_FONT_DIR:-/usr/share/fonts}

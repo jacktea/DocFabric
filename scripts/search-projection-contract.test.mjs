@@ -372,8 +372,10 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T080 retires project_version and version-create/version-update.
   assert.equal(report.coreKinds, 40);
   // Derived from the frozen event schema; P2-T080 retires version-create and
-  // version-update (71 - 2 = 69).
-  assert.equal(report.coreOperations, 85);
+  // version-update. P2-T106 records the `asset-import-url` operation the
+  // pre-existing importAssetFromUrl handler already emitted (it was missing from
+  // the enum, which only surfaced once the operation gained a live capture).
+  assert.equal(report.coreOperations, 86);
 });
 
 test("all three admin search projection schemas reject retired applicableProductVersionIds", () => {
@@ -460,7 +462,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 40);
-  assert.equal(first.coreOperations, 85);
+  assert.equal(first.coreOperations, 86);
   assert.deepEqual(first.matrix, {
     entries: 59,
     admin: 23,

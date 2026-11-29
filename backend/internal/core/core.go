@@ -83,6 +83,9 @@ type API struct {
 	authoringCtx       ai.AuthoringContextProvider
 	authoringCtxCustom bool
 	aiLogger           *slog.Logger
+	// transfer holds the export pipeline policy the Core process owns
+	// (artifact retention, whole-scope document cap and the Typst probe).
+	transfer TransferConfig
 }
 
 // RendererConfig configures default managed SiteRuntime provisioning and the

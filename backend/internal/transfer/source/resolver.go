@@ -1,0 +1,278 @@
+package source
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"gopkg.in/yaml.v3"
+
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+)
+
+func jsonUnmarshal(raw []byte, target any) error { return json.Unmarshal(raw, target) }
+
+// ResolveSnippet expands one pinned, exact approved Snippet revision.
+//
+// A Snippet revision only enters a Document when the operator can read the
+// consuming Document, so the Project membership is already established; the
+// pin itself must still be an approved revision of a Snippet of that Project
+// and (when the Snippet has the requested Locale) of that Locale. Anything else
+// is unavailable and the caller renders a neutral placeholder (ADR-061 D4).
+func (l *Loader) ResolveSnippet(ctx context.Context, snippetID string, revision int64) (*transfer.SnippetContent, error) {
+	var (
+		locale string
+		raw    []byte
+		ok     bool
+	)
+	err := l.Q.QueryRow(ctx, `SELECT r.locale,r.body,(r.approved_at IS NOT NULL AND r.approved_by IS NOT NULL)
+ FROM snippet_revisions r JOIN snippets s ON s.id=r.snippet_id
+ WHERE r.snippet_id=$1 AND r.revision_no=$2 AND s.project_id=$3`, snippetID, revision, l.ProjectID).
+		Scan(&locale, &raw, &ok)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !ok) {
+		return nil, errors.New("snippet revision is absent, foreign or unapproved")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var body map[string]any
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return nil, fmt.Errorf("decode snippet body: %w", err)
+	}
+	rawBlocks, _ := body["content"].([]any)
+	blocks := make([]map[string]any, 0, len(rawBlocks))
+	for _, rawBlock := range rawBlocks {
+		if block, ok := rawBlock.(map[string]any); ok {
+			blocks = append(blocks, block)
+		}
+	}
+	return &transfer.SnippetContent{SnippetID: snippetID, Revision: revision, Locale: locale, Blocks: blocks}, nil
+}
+
+// ResolveDocumentRef returns the exact approved target block when the operator
+// may read the target Document right now. An unreadable, deleted or foreign
+// target is an ordinary unavailability: no title, id or existence is disclosed.
+func (l *Loader) ResolveDocumentRef(ctx context.Context, documentID, blockID string) (*transfer.DocumentRefContent, error) {
+	if _, err := l.Document(ctx, documentID); err != nil {
+		return nil, err
+	}
+	var title string
+	var raw []byte
+	err := l.Q.QueryRow(ctx, `SELECT dr.title,dr.body
+ FROM document_variants v
+ JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
+ WHERE v.document_id=$1 AND v.deleted_at IS NULL`, documentID).Scan(&title, &raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNoApproved
+	}
+	if err != nil {
+		return nil, err
+	}
+	var body map[string]any
+	if err := json.Unmarshal(raw, &body); err != nil {
+		return nil, fmt.Errorf("decode referenced body: %w", err)
+	}
+	blocks := collectBlocks(body["content"])
+	var selected []map[string]any
+	if strings.TrimSpace(blockID) == "" {
+		selected = leadBlocks(blocks, 3)
+	} else {
+		node, lines := findBlock(blocks, blockID)
+		if node == nil {
+			return nil, errors.New("referenced block is missing")
+		}
+		// A paragraph excerpt narrows to the requested block; a section heading
+		// keeps the whole following section so the excerpt stays meaningful.
+		if kind, _ := node["type"].(string); kind == "heading" {
+			selected = lines
+		} else {
+			selected = []map[string]any{node}
+		}
+	}
+	if len(selected) == 0 {
+		return nil, errors.New("referenced block has no content")
+	}
+	return &transfer.DocumentRefContent{DocumentID: documentID, DocumentTitle: title, BlockID: blockID, Blocks: selected}, nil
+}
+
+// collectBlocks flattens every block node in document order.
+func collectBlocks(raw any) []map[string]any {
+	list, _ := raw.([]any)
+	out := make([]map[string]any, 0, len(list))
+	var walk func(nodes []any)
+	walk = func(nodes []any) {
+		for _, item := range nodes {
+			block, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			out = append(out, block)
+			if children, ok := block["content"].([]any); ok {
+				walk(children)
+			}
+		}
+	}
+	walk(list)
+	return out
+}
+
+func leadBlocks(blocks []map[string]any, limit int) []map[string]any {
+	var out []map[string]any
+	for _, block := range blocks {
+		if kind, _ := block["type"].(string); kind == "heading" && len(out) > 0 {
+			break
+		}
+		out = append(out, block)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
+// findBlock locates one block and, for a heading, the section it introduces.
+func findBlock(blocks []map[string]any, blockID string) (map[string]any, []map[string]any) {
+	for i, block := range blocks {
+		id, _ := block["id"].(string)
+		if id == blockID {
+			return block, sectionFrom(blocks, i)
+		}
+		if children, ok := block["content"].([]any); ok && len(children) > 0 {
+			if found, section := findBlock(collectBlocks(children), blockID); found != nil {
+				return found, section
+			}
+		}
+	}
+	return nil, nil
+}
+
+// sectionFrom returns the heading plus following blocks until the next heading
+// of the same or a higher level.
+func sectionFrom(blocks []map[string]any, start int) []map[string]any {
+	heading := blocks[start]
+	level := headingLevel(heading)
+	out := []map[string]any{heading}
+	for _, block := range blocks[start+1:] {
+		if kind, _ := block["type"].(string); kind == "heading" && headingLevel(block) <= level {
+			break
+		}
+		out = append(out, block)
+	}
+	return out
+}
+
+func headingLevel(block map[string]any) int {
+	attrs, _ := block["attrs"].(map[string]any)
+	switch level := attrs["level"].(type) {
+	case int:
+		return level
+	case float64:
+		return int(level)
+	case json.Number:
+		if value, err := level.Int64(); err == nil {
+			return int(value)
+		}
+	}
+	return 1
+}
+
+// ResolveAsset reads one current Asset version of this Project. Assets of
+// another Project are masked exactly like a missing identity.
+func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.ExportAsset, error) {
+	var (
+		name, mediaType, sha, key string
+		size                      int64
+	)
+	err := l.Q.QueryRow(ctx, `SELECT a.name,v.media_type,v.byte_size,v.sha256,v.object_key
+ FROM asset_versions v JOIN assets a ON a.id=v.asset_id
+ WHERE v.asset_id=$1 AND a.project_id=$2
+   AND v.version=(SELECT max(version) FROM asset_versions WHERE asset_id=$1)`,
+		assetID, l.ProjectID).Scan(&name, &mediaType, &size, &sha, &key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errors.New("asset is absent or foreign")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if l.Store == nil {
+		return nil, errors.New("object storage unavailable")
+	}
+	data, err := l.Store.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) != size {
+		return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
+	}
+	return &transfer.ExportAsset{
+		AssetID:   assetID,
+		Filename:  name,
+		MediaType: mediaType,
+		ByteSize:  size,
+		Data:      data,
+	}, nil
+}
+
+// ResolveUser maps a mention to the subject display name.
+func (l *Loader) ResolveUser(ctx context.Context, userID string) (string, bool) {
+	var name string
+	if err := l.Q.QueryRow(ctx, `SELECT display_name FROM users WHERE id=$1`, userID).Scan(&name); err != nil {
+		return "", false
+	}
+	return name, true
+}
+
+// ResolveAPI supplies the API reference card metadata from the newest imported
+// revision of an API definition of this Project. Unknown operations degrade to
+// the definition title instead of failing the export.
+func (l *Loader) ResolveAPI(ctx context.Context, apiDefinitionID, operationID string) (*transfer.APIRefInfo, bool) {
+	var title string
+	var raw []byte
+	err := l.Q.QueryRow(ctx, `SELECT d.name,r.document
+ FROM api_definition_revisions r JOIN api_definitions d ON d.id=r.api_definition_id
+ WHERE r.api_definition_id=$1 AND d.project_id=$2
+ ORDER BY r.revision_no DESC LIMIT 1`, apiDefinitionID, l.ProjectID).Scan(&title, &raw)
+	if err != nil {
+		return nil, false
+	}
+	info := &transfer.APIRefInfo{APIDefinitionID: apiDefinitionID, Title: title, OperationID: operationID}
+	if strings.TrimSpace(operationID) == "" {
+		return info, true
+	}
+	path, method, ok := lookupOperation(raw, operationID)
+	if !ok {
+		return info, true
+	}
+	info.Path, info.Method = path, method
+	return info, true
+}
+
+// lookupOperation finds the path template and HTTP method of one operationId in
+// a stored OpenAPI document. Both JSON and YAML documents decode through the
+// same generic tree.
+func lookupOperation(raw []byte, operationID string) (string, string, bool) {
+	var document map[string]any
+	if err := yaml.Unmarshal(raw, &document); err != nil {
+		return "", "", false
+	}
+	paths, _ := document["paths"].(map[string]any)
+	keys := make([]string, 0, len(paths))
+	for path := range paths {
+		keys = append(keys, path)
+	}
+	sort.Strings(keys)
+	for _, path := range keys {
+		item, _ := paths[path].(map[string]any)
+		for method, rawOperation := range item {
+			operation, _ := rawOperation.(map[string]any)
+			if id, _ := operation["operationId"].(string); id == operationID {
+				return path, strings.ToUpper(method), true
+			}
+		}
+	}
+	return "", "", false
+}

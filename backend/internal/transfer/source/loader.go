@@ -1,0 +1,556 @@
+// Package source loads permission-trimmed export inputs from PostgreSQL.
+//
+// It is the single storage-to-domain adapter shared by Core (synchronous
+// single-Document export) and the Worker (asynchronous PDF / ZIP jobs):
+// both resolve the caller's live effective permission with the same SQL role
+// functions, so an artifact can never contain a Document the operator may not
+// read (ADR-061 D3/D6). Neither runtime re-implements the role matrix.
+package source
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+)
+
+// ErrNotReadable reports a Document outside the operator's live read scope. It
+// is deliberately indistinguishable from "absent": callers mask it as 404 so an
+// unauthorized caller cannot probe existence.
+var ErrNotReadable = errors.New("transfer/source: document is not readable")
+
+// ErrNoVariant reports a missing Locale variant. Locales are never merged or
+// silently substituted (ADR-061 D3).
+var ErrNoVariant = errors.New("transfer/source: locale variant missing")
+
+// ErrNoApproved reports a Locale variant without an approved Revision.
+var ErrNoApproved = errors.New("transfer/source: locale has no approved revision")
+
+// ErrNoRevision reports a missing exact Revision in the requested Locale.
+var ErrNoRevision = errors.New("transfer/source: exact revision missing")
+
+// ErrNoSpace reports a Space identity outside the operator's Project scope.
+var ErrNoSpace = errors.New("transfer/source: space not found")
+
+// ErrNoRoot reports a root node that is not part of the Space.
+var ErrNoRoot = errors.New("transfer/source: root node is not part of the space")
+
+// ErrNoOperator reports a missing or inactive job operator. Without a live
+// principal no Document is readable, so the job cannot produce an artifact.
+var ErrNoOperator = errors.New("transfer/source: operator is not an active project member")
+
+// Querier is the read surface loader needs; *pgxpool.Pool, pgx.Tx and pgx.Conn
+// all satisfy it.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// ObjectStore reads immutable Asset version bytes. Key maps a relative key to
+// the deployment's prefixed object key.
+type ObjectStore interface {
+	Key(relative string) string
+	Get(ctx context.Context, key string) ([]byte, error)
+}
+
+// Loader resolves exportable content for one operator, Project and Locale.
+type Loader struct {
+	Q           Querier
+	Store       ObjectStore
+	ProjectID   string
+	PrincipalID string
+	Locale      string
+	Mode        transfer.ContentMode
+}
+
+// New builds a Loader.
+func New(q Querier, store ObjectStore, projectID, principalID, locale string, mode transfer.ContentMode) *Loader {
+	return &Loader{Q: q, Store: store, ProjectID: projectID, PrincipalID: principalID, Locale: locale, Mode: mode}
+}
+
+// roleRank mirrors the frozen four-role order used by the SQL helpers.
+var roleRank = map[string]int{"viewer": 1, "editor": 2, "reviewer": 3, "administrator": 4}
+
+func highestRole(roles ...string) string {
+	best := ""
+	for _, role := range roles {
+		if roleRank[role] > roleRank[best] {
+			best = role
+		}
+	}
+	return best
+}
+
+// effectiveRole applies the ADR-010/ADR-039 composition: Project membership
+// gates everything, the Project role applies for administrators or inherit
+// chains, direct/Team Space grants supplement unless the Document is custom,
+// and direct Document grants always apply.
+func effectiveRole(member, spaceGrant, docGrant, docMode, spaceMode string) string {
+	applicable := ""
+	if member == "administrator" || (spaceMode == "inherit" && docMode != "custom") {
+		applicable = member
+	}
+	space := ""
+	if docMode != "custom" {
+		space = spaceGrant
+	}
+	return highestRole(applicable, space, docGrant)
+}
+
+const selectDocumentRole = `SELECT d.project_id,d.space_id,COALESCE(d.slug,''),d.permission_mode,s.permission_mode,
+ COALESCE(core_project_role(d.project_id,$2),''),
+ COALESCE((SELECT CASE max(core_role_rank(role_name))
+   WHEN 4 THEN 'administrator'
+   WHEN 3 THEN 'reviewer'
+   WHEN 2 THEN 'editor'
+   WHEN 1 THEN 'viewer'
+ END FROM (
+   SELECT g.role::text AS role_name FROM space_role_grants g
+    WHERE g.space_id=d.space_id AND g.user_id=$2
+   UNION ALL
+   SELECT tg.role::text AS role_name FROM space_team_role_grants tg
+     JOIN team_memberships tm ON tm.team_id=tg.team_id
+    WHERE tg.space_id=d.space_id AND tm.user_id=$2
+ ) sg),''),
+ COALESCE(dg.role::text,'')
+ FROM documents d
+ JOIN spaces s ON s.id=d.space_id
+ LEFT JOIN document_role_grants dg ON dg.document_id=d.id AND dg.user_id=$2
+ WHERE d.id=$1 AND d.project_id=$3 AND d.deleted_at IS NULL`
+
+// DocumentMeta is the permission-trimmed identity of one Document.
+type DocumentMeta struct {
+	DocumentID string
+	ProjectID  string
+	SpaceID    string
+	Slug       string
+	Role       string
+}
+
+// Document returns the Document identity with the operator's live role, or
+// ErrNotReadable when absent, cross-Project or unreadable.
+func (l *Loader) Document(ctx context.Context, documentID string) (DocumentMeta, error) {
+	var (
+		meta                         DocumentMeta
+		docMode, spaceMode           string
+		member, spaceGrant, docGrant string
+	)
+	err := l.Q.QueryRow(ctx, selectDocumentRole, documentID, l.PrincipalID, l.ProjectID).
+		Scan(&meta.ProjectID, &meta.SpaceID, &meta.Slug, &docMode, &spaceMode,
+			&member, &spaceGrant, &docGrant)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return meta, ErrNotReadable
+	}
+	if err != nil {
+		return meta, err
+	}
+	meta.DocumentID = documentID
+	meta.Role = effectiveRole(member, spaceGrant, docGrant, docMode, spaceMode)
+	if meta.Role == "" || member == "" {
+		return DocumentMeta{}, ErrNotReadable
+	}
+	return meta, nil
+}
+
+// snapshot is one Locale projection with both the working copy and the
+// approved Revision body. A variant may exist without either body.
+type snapshot struct {
+	locale     string
+	approved   *int64
+	draftTitle string
+	draftBody  map[string]any
+	hasDraft   bool
+	apprTitle  string
+	apprBody   map[string]any
+	hasApprov  bool
+}
+
+const selectVariantSnapshot = `SELECT v.locale,v.approved_revision,
+ w.title,w.body,dr.title,dr.body
+ FROM document_variants v
+ LEFT JOIN document_working_copies w ON w.document_id=v.document_id AND w.locale=v.locale
+ LEFT JOIN document_revisions dr ON dr.document_id=v.document_id AND dr.locale=v.locale AND dr.revision_no=v.approved_revision
+ WHERE v.document_id=$1 AND v.locale=$2 AND v.deleted_at IS NULL`
+
+func (l *Loader) snapshot(ctx context.Context, documentID string) (snapshot, error) {
+	var (
+		snapshot                snapshot
+		draftTitle, apprTitle   *string
+		draftBody, approvedBody []byte
+	)
+	err := l.Q.QueryRow(ctx, selectVariantSnapshot, documentID, l.Locale).
+		Scan(&snapshot.locale, &snapshot.approved, &draftTitle, &draftBody, &apprTitle, &approvedBody)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return snapshot, ErrNoVariant
+	}
+	if err != nil {
+		return snapshot, err
+	}
+	if draftTitle != nil {
+		snapshot.hasDraft = true
+		snapshot.draftTitle = *draftTitle
+		if snapshot.draftBody, err = decodeBody(draftBody); err != nil {
+			return snapshot, err
+		}
+	}
+	if apprTitle != nil {
+		snapshot.hasApprov = true
+		snapshot.apprTitle = *apprTitle
+		if snapshot.apprBody, err = decodeBody(approvedBody); err != nil {
+			return snapshot, err
+		}
+	}
+	return snapshot, nil
+}
+
+func decodeBody(raw []byte) (map[string]any, error) {
+	body := map[string]any{}
+	if len(raw) == 0 {
+		return body, nil
+	}
+	if err := jsonUnmarshal(raw, &body); err != nil {
+		return nil, fmt.Errorf("transfer/source: decode KDoc body: %w", err)
+	}
+	return body, nil
+}
+
+// Revision loads one exact immutable Revision body in the loader Locale.
+func (l *Loader) Revision(ctx context.Context, documentID string, revision int64) (title string, body map[string]any, err error) {
+	var raw []byte
+	var titleText string
+	err = l.Q.QueryRow(ctx, `SELECT title,body FROM document_revisions
+ WHERE document_id=$1 AND locale=$2 AND revision_no=$3`, documentID, l.Locale, revision).
+		Scan(&titleText, &raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil, ErrNoRevision
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	body, err = decodeBody(raw)
+	return titleText, body, err
+}
+
+// SingleBundle builds the one-document ExportBundle for the requested basis.
+func (l *Loader) SingleBundle(ctx context.Context, meta DocumentMeta, basis string, revision int64) (*transfer.ExportBundle, error) {
+	snap, err := l.snapshot(ctx, meta.DocumentID)
+	var (
+		title     string
+		body      map[string]any
+		revisionP *int64
+	)
+	switch basis {
+	case "working_copy":
+		if err != nil || !snap.hasDraft {
+			return nil, ErrNoVariant
+		}
+		title, body = snap.draftTitle, snap.draftBody
+	case "approved":
+		if err != nil || !snap.hasApprov || snap.approved == nil {
+			return nil, ErrNoApproved
+		}
+		title, body = snap.apprTitle, snap.apprBody
+		value := *snap.approved
+		revisionP = &value
+	case "revision":
+		title, body, err = l.Revision(ctx, meta.DocumentID, revision)
+		if err != nil {
+			return nil, err
+		}
+		value := revision
+		revisionP = &value
+	default:
+		return nil, fmt.Errorf("transfer/source: unknown basis %q", basis)
+	}
+	doc := &transfer.DocumentContent{
+		DocumentID: meta.DocumentID,
+		Locale:     l.Locale,
+		Title:      title,
+		Slug:       meta.Slug,
+		Revision:   revisionP,
+		Body:       body,
+	}
+	return transfer.BuildSingleDocumentBundle(ctx, doc, l)
+}
+
+type spaceNode struct {
+	id, kind   string
+	parent     *string
+	position   int
+	name, slug *string
+	documentID *string
+}
+
+const selectSpaceNodes = `SELECT n.id,n.kind,n.parent_node_id,n.position,n.name,n.slug,n.document_id
+ FROM space_nodes n WHERE n.space_id=$1 ORDER BY n.position ASC,n.id COLLATE "C" ASC`
+
+type spaceInfo struct {
+	projectID, name string
+}
+
+func (l *Loader) space(ctx context.Context, spaceID string) (spaceInfo, string, error) {
+	var info spaceInfo
+	var spaceRole string
+	err := l.Q.QueryRow(ctx, `SELECT s.project_id,s.name,
+ CASE WHEN core_project_role(s.project_id,$2) IS NULL THEN ''
+      ELSE COALESCE(core_space_role(s.id,$2),'') END
+ FROM spaces s WHERE s.id=$1 AND s.project_id=$3`, spaceID, l.PrincipalID, l.ProjectID).
+		Scan(&info.projectID, &info.name, &spaceRole)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return info, "", ErrNoSpace
+	}
+	if err != nil {
+		return info, "", err
+	}
+	return info, spaceRole, nil
+}
+
+// ValidateOperator confirms the initiator is still admitted to the Project.
+// A removed member reads nothing, so an export job enqueued before the removal
+// fails with EXPORT_SCOPE_UNAVAILABLE instead of producing a stale artifact.
+func (l *Loader) ValidateOperator(ctx context.Context) error {
+	var admitted bool
+	if err := l.Q.QueryRow(ctx, `SELECT core_project_role($1,$2) IS NOT NULL`, l.ProjectID, l.PrincipalID).Scan(&admitted); err != nil {
+		return err
+	}
+	if !admitted {
+		return ErrNoOperator
+	}
+	return nil
+}
+
+// SpaceRole returns the operator's live Space role ("" when no Project access).
+func (l *Loader) SpaceRole(ctx context.Context, spaceID string) (string, error) {
+	_, role, err := l.space(ctx, spaceID)
+	return role, err
+}
+
+// ScopeStats is the admission-time view of a Space/subtree scope. It never
+// loads KDoc bodies, so admission stays cheap.
+type ScopeStats struct {
+	Documents  int
+	Readable   int
+	Exportable int
+}
+
+// Stats counts documents in the whole Space or the subtree at rootNodeID.
+func (l *Loader) Stats(ctx context.Context, spaceID, rootNodeID string) (ScopeStats, error) {
+	var stats ScopeStats
+	nodes, err := l.nodes(ctx, spaceID)
+	if err != nil {
+		return stats, err
+	}
+	selected, err := selectSubtree(nodes, rootNodeID)
+	if err != nil {
+		return stats, err
+	}
+	for _, node := range selected {
+		if node.kind != string(transfer.NodeKindDocument) || node.documentID == nil {
+			continue
+		}
+		stats.Documents++
+		meta, err := l.Document(ctx, *node.documentID)
+		if errors.Is(err, ErrNotReadable) {
+			continue
+		}
+		if err != nil {
+			return stats, err
+		}
+		stats.Readable++
+		snap, err := l.snapshot(ctx, meta.DocumentID)
+		if errors.Is(err, ErrNoVariant) {
+			continue
+		}
+		if err != nil {
+			return stats, err
+		}
+		exportable := false
+		switch l.Mode {
+		case transfer.ContentModeApproved:
+			exportable = snap.hasApprov
+		default:
+			exportable = snap.hasDraft
+		}
+		if exportable {
+			stats.Exportable++
+		}
+	}
+	return stats, nil
+}
+
+func (l *Loader) nodes(ctx context.Context, spaceID string) ([]spaceNode, error) {
+	rows, err := l.Q.Query(ctx, selectSpaceNodes, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var nodes []spaceNode
+	for rows.Next() {
+		var node spaceNode
+		if err := rows.Scan(&node.id, &node.kind, &node.parent, &node.position,
+			&node.name, &node.slug, &node.documentID); err != nil {
+			return nil, err
+		}
+		nodes = append(nodes, node)
+	}
+	return nodes, rows.Err()
+}
+
+// selectSubtree returns the whole tree for an empty root or the root subtree.
+func selectSubtree(nodes []spaceNode, rootNodeID string) ([]spaceNode, error) {
+	if strings.TrimSpace(rootNodeID) == "" {
+		return nodes, nil
+	}
+	byID := make(map[string]spaceNode, len(nodes))
+	for _, node := range nodes {
+		byID[node.id] = node
+	}
+	if _, ok := byID[rootNodeID]; !ok {
+		return nil, ErrNoRoot
+	}
+	children := make(map[string][]spaceNode, len(nodes))
+	for _, node := range nodes {
+		if node.parent != nil {
+			children[*node.parent] = append(children[*node.parent], node)
+		}
+	}
+	var out []spaceNode
+	var visit func(id string)
+	visit = func(id string) {
+		node, ok := byID[id]
+		if !ok {
+			return
+		}
+		out = append(out, node)
+		for _, child := range children[id] {
+			visit(child.id)
+		}
+	}
+	visit(rootNodeID)
+	return out, nil
+}
+
+// SpaceBundle collects, trims and resolves the whole Space or subtree.
+func (l *Loader) SpaceBundle(ctx context.Context, spaceID, rootNodeID string) (*transfer.ExportBundle, error) {
+	info, _, err := l.space(ctx, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	nodes, err := l.nodes(ctx, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	selected, err := selectSubtree(nodes, rootNodeID)
+	if err != nil {
+		return nil, err
+	}
+	// Children are indexed by their parent identity; the Space-root level uses
+	// the empty key, so a subtree root without a parent is never lost.
+	inScope := make(map[string][]spaceNode, len(selected))
+	for _, node := range selected {
+		inScope[parentKey(node.parent)] = append(inScope[parentKey(node.parent)], node)
+	}
+	var build func(parent *string) []*transfer.TreeNodeInput
+	build = func(parent *string) []*transfer.TreeNodeInput {
+		var out []*transfer.TreeNodeInput
+		for _, node := range inScope[parentKey(parent)] {
+			input := &transfer.TreeNodeInput{ID: node.id, Kind: transfer.NodeKind(node.kind), Position: node.position}
+			if node.name != nil {
+				input.Title = *node.name
+			}
+			if node.slug != nil {
+				input.Slug = *node.slug
+			}
+			if node.kind == string(transfer.NodeKindFolder) {
+				input.Children = build(&node.id)
+				if len(input.Children) == 0 {
+					continue
+				}
+				out = append(out, input)
+				continue
+			}
+			if node.documentID == nil {
+				continue
+			}
+			input.DocumentID = *node.documentID
+			meta, err := l.Document(ctx, *node.documentID)
+			if err != nil {
+				if errors.Is(err, ErrNotReadable) {
+					// Unreadable documents are dropped without warnings or counts,
+					// while readable descendants lift to the nearest visible parent.
+					input.Children = build(&node.id)
+					out = append(out, input.Children...)
+					continue
+				}
+				return nil
+			}
+			input.Readable = true
+			input.Slug = meta.Slug
+			snap, snapErr := l.snapshot(ctx, meta.DocumentID)
+			switch {
+			case snapErr == nil:
+				input.HasLocale = true
+				input.HasApprovedRevision = snap.hasApprov
+				if l.Mode == transfer.ContentModeApproved {
+					if snap.hasApprov {
+						value := *snap.approved
+						input.Content = &transfer.DocumentContent{
+							DocumentID: meta.DocumentID, Locale: snap.locale,
+							Title: snap.apprTitle, Slug: meta.Slug,
+							Revision: &value, Body: snap.apprBody,
+						}
+					}
+				} else if snap.hasDraft {
+					input.Content = &transfer.DocumentContent{
+						DocumentID: meta.DocumentID, Locale: snap.locale,
+						Title: snap.draftTitle, Slug: meta.Slug, Body: snap.draftBody,
+					}
+				}
+			case errors.Is(snapErr, ErrNoVariant):
+				input.HasLocale = false
+			default:
+				return nil
+			}
+			input.Children = build(&node.id)
+			out = append(out, input)
+		}
+		return out
+	}
+	roots := build(nil)
+	sort.SliceStable(roots, func(i, j int) bool {
+		if roots[i].Position != roots[j].Position {
+			return roots[i].Position < roots[j].Position
+		}
+		return roots[i].ID < roots[j].ID
+	})
+	bundle, err := transfer.BuildSpaceBundle(ctx, transfer.SpaceBundleInput{
+		SpaceID:     spaceID,
+		SpaceName:   info.name,
+		ProjectName: l.projectName(ctx),
+		RootNodeID:  rootNodeID,
+		Locale:      l.Locale,
+		ContentMode: l.Mode,
+		Roots:       roots,
+	}, l)
+	return bundle, err
+}
+
+func (l *Loader) projectName(ctx context.Context) string {
+	var name string
+	if err := l.Q.QueryRow(ctx, `SELECT name FROM projects WHERE id=$1`, l.ProjectID).Scan(&name); err != nil {
+		return ""
+	}
+	return name
+}
+
+func parentKey(parent *string) string {
+	if parent == nil {
+		return ""
+	}
+	return *parent
+}

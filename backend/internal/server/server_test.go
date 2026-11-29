@@ -115,9 +115,10 @@ func TestRouterCoreRoutes(t *testing.T) {
 	}
 }
 
-// P2-T103 declares the document export and transfer job contract. The skeleton
-// server must bind those routes and report the honest business gap rather than
-// serving a fabricated artifact or a job that no Worker consumes.
+// P2-T103 declares the document export and transfer job contract; P2-T106 owns
+// the runtime. Without a database pool the skeleton server must still bind the
+// routes and report the honest business gap rather than serving a fabricated
+// artifact or a job that no Worker consumes.
 func TestTransferRoutesReportBusinessGap(t *testing.T) {
 	router := NewRouter(stubPinger{}, core.New())
 	requests := []struct {

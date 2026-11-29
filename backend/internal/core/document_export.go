@@ -1,0 +1,271 @@
+package core
+
+// P2-T106 (ADR-061 D2/D3/D6): the synchronous single-Document export.
+//
+// The read path resolves the caller's live effective permission through
+// internal/transfer/source, so a Document outside that scope is masked exactly
+// like a missing one and never reaches the artifact or its warning header.
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/oapi-codegen/nullable"
+)
+
+var documentExportFormats = map[string]bool{"markdown": true, "docx": true}
+var documentExportSources = map[string]bool{"working_copy": true, "approved": true, "revision": true}
+
+// exportRequest is the validated, transport-neutral form of the synchronous and
+// asynchronous single-Document requests.
+type exportRequest struct {
+	format        string
+	locale        string
+	source        string
+	revision      int64
+	hasRevision   bool
+	contentMode   transfer.ContentMode
+	rootNodeID    string
+	pdfOptions    *coreapi.PdfOptions
+	pdfOptionsRaw json.RawMessage
+}
+
+// parseDocumentExport validates {format?, locale, source, revision, pdfOptions?}
+// strictly: unknown keys, an inconsistent revision and an unknown enum are each
+// 422 VALIDATION_FAILED at their own JSON pointer.
+func parseDocumentExport(body map[string]json.RawMessage, allowFormat, allowPDFOptions bool) (exportRequest, *projectResponse) {
+	var request exportRequest
+	allowed := map[string]bool{"locale": true, "source": true, "revision": true}
+	if allowFormat {
+		allowed["format"] = true
+	}
+	if allowPDFOptions {
+		allowed["pdfOptions"] = true
+	}
+	for key := range body {
+		if !allowed[key] {
+			return request, invalid("/" + key)
+		}
+	}
+	if raw, ok := body["locale"]; !ok || string(raw) == "null" {
+		return request, invalid("/locale")
+	}
+	locale, reject := parseRequiredLocale(body["locale"], "/locale")
+	if reject != nil {
+		return request, reject
+	}
+	request.locale = locale
+	if allowFormat {
+		var format string
+		if raw, ok := body["format"]; !ok || json.Unmarshal(raw, &format) != nil || !documentExportFormats[format] {
+			return request, invalid("/format")
+		}
+		request.format = format
+	}
+	sourceRaw, ok := body["source"]
+	if !ok || string(sourceRaw) == "null" {
+		return request, invalid("/source")
+	}
+	var basis string
+	if json.Unmarshal(sourceRaw, &basis) != nil || !documentExportSources[basis] {
+		return request, invalid("/source")
+	}
+	request.source = basis
+	revisionRaw, hasRevision := body["revision"]
+	if !hasRevision {
+		return request, invalid("/revision")
+	}
+	if string(revisionRaw) == "null" {
+		if basis == "revision" {
+			return request, invalid("/revision")
+		}
+	} else {
+		if basis != "revision" {
+			return request, invalid("/revision")
+		}
+		var value int64
+		if json.Unmarshal(revisionRaw, &value) != nil || value < 1 {
+			return request, invalid("/revision")
+		}
+		request.revision, request.hasRevision = value, true
+	}
+	if allowPDFOptions {
+		if rawPDF, ok := body["pdfOptions"]; ok && string(rawPDF) != "null" {
+			var options coreapi.PdfOptions
+			if json.Unmarshal(rawPDF, &options) != nil {
+				return request, invalid("/pdfOptions")
+			}
+			if reject := validatePdfOptions(rawPDF, options); reject != nil {
+				return request, reject
+			}
+			request.pdfOptions = &options
+			request.pdfOptionsRaw = append(json.RawMessage(nil), rawPDF...)
+		}
+	}
+	return request, nil
+}
+
+// validatePdfOptions re-checks the presentation bounds the contract declares so
+// a hand-rolled client cannot push an out-of-range value into Typst.
+func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projectResponse {
+	var strict map[string]json.RawMessage
+	if json.Unmarshal(raw, &strict) != nil {
+		return invalid("/pdfOptions")
+	}
+	for key := range strict {
+		switch key {
+		case "paperSize", "includeCover", "coverTitle", "coverSubtitle", "coverLogoAssetId",
+			"includeToc", "tocDepth", "numberSections", "headerText", "footerText":
+		default:
+			return invalid("/pdfOptions/" + key)
+		}
+	}
+	if options.PaperSize != nil && *options.PaperSize != coreapi.A4 && *options.PaperSize != coreapi.Letter {
+		return invalid("/pdfOptions/paperSize")
+	}
+	if options.TocDepth != nil && (*options.TocDepth < 1 || *options.TocDepth > 4) {
+		return invalid("/pdfOptions/tocDepth")
+	}
+	texts := []struct {
+		key   string
+		value nullable.Nullable[string]
+		limit int
+	}{
+		{"coverTitle", options.CoverTitle, 120},
+		{"coverSubtitle", options.CoverSubtitle, 200},
+		{"headerText", options.HeaderText, 120},
+		{"footerText", options.FooterText, 120},
+	}
+	for _, text := range texts {
+		if !text.value.IsSpecified() || text.value.IsNull() {
+			continue
+		}
+		value, err := text.value.Get()
+		if err != nil || len([]rune(value)) > text.limit {
+			return invalid("/pdfOptions/" + text.key)
+		}
+	}
+	return nil
+}
+
+// exportDocument implements POST /documents/{documentId}/export.
+func (s *projectSession) exportDocument(documentID string) (*projectResponse, error) {
+	request, reject := parseDocumentExport(s.wire.body, true, false)
+	if reject != nil {
+		return reject, nil
+	}
+	row, reject, err := s.loadDocument(documentID, false)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	// A read-only role is enough for one Document, including an archived
+	// Project/Space that stays exportable for archival retention (D6).
+	loader := source.New(s.tx, s.storage, row.project, s.principal, request.locale, transfer.ContentModeLatestDraft)
+	bundle, err := loader.SingleBundle(s.ctx, source.DocumentMeta{
+		DocumentID: row.id, ProjectID: row.project, SpaceID: row.space,
+		Slug: derefString(row.slug), Role: row.role(),
+	}, request.source, request.revision)
+	if err != nil {
+		return exportSourceFailure(err)
+	}
+	var (
+		data      []byte
+		mediaType string
+		filename  string
+	)
+	switch request.format {
+	case "docx":
+		result, renderErr := docx.ExportSingleDocument(bundle, docx.Options{})
+		if renderErr != nil {
+			return exportSourceFailure(renderErr)
+		}
+		data, mediaType, filename = result.Data, result.MediaType, result.Filename
+	default:
+		result, renderErr := markdown.ExportSingleDocument(bundle, markdown.Options{})
+		if renderErr != nil {
+			return exportSourceFailure(renderErr)
+		}
+		data, mediaType, filename = result.Data, result.MediaType, result.Filename
+	}
+	warnings, err := json.Marshal(bundle.WarningCodes())
+	if err != nil {
+		return nil, err
+	}
+	return &projectResponse{
+		status:      200,
+		raw:         data,
+		contentType: contractMediaType(mediaType),
+		headers: map[string]string{
+			"Content-Disposition":         contentDisposition(filename),
+			"X-DocFabric-Export-Warnings": string(warnings),
+		},
+	}, nil
+}
+
+// contractMediaType drops media type parameters: the export contract declares
+// the bare type and a response header is compared against it verbatim.
+func contractMediaType(mediaType string) string {
+	if index := strings.IndexByte(mediaType, ';'); index >= 0 {
+		return strings.TrimSpace(mediaType[:index])
+	}
+	return mediaType
+}
+
+// exportSourceFailure maps a content-resolution failure to its masked problem.
+// A missing Locale/Revision and an unreadable Document are both 404 so the
+// caller cannot distinguish them; an empty body is 422 EXPORT_EMPTY_SCOPE
+// rather than an empty file.
+func exportSourceFailure(err error) (*projectResponse, error) {
+	switch {
+	case errors.Is(err, transfer.ErrEmptyScope), errors.Is(err, transfer.ErrInvalidKDoc):
+		return problem("EXPORT_EMPTY_SCOPE"), nil
+	case errors.Is(err, source.ErrNotReadable), errors.Is(err, source.ErrNoVariant),
+		errors.Is(err, source.ErrNoApproved), errors.Is(err, source.ErrNoRevision),
+		errors.Is(err, source.ErrNoSpace), errors.Is(err, source.ErrNoRoot):
+		return problem("NOT_FOUND"), nil
+	default:
+		return nil, err
+	}
+}
+
+// contentDisposition renders an RFC 6266 attachment header: an ASCII-safe
+// quoted filename, plus the exact UTF-8 name when it is not ASCII. Neither part
+// can carry a quote, CR or LF.
+func contentDisposition(filename string) string {
+	name := strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == '"' || r == '\\' {
+			return '-'
+		}
+		return r
+	}, filename)
+	if name == "" {
+		name = "export"
+	}
+	if isASCII(name) {
+		return fmt.Sprintf("attachment; filename=%q", name)
+	}
+	fallback := strings.Map(func(r rune) rune {
+		if r > 0x7e || r < 0x20 {
+			return '_'
+		}
+		return r
+	}, name)
+	return fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", fallback, url.PathEscape(name))
+}
+
+func isASCII(value string) bool {
+	for i := 0; i < len(value); i++ {
+		if value[i] > 0x7e || value[i] < 0x20 {
+			return false
+		}
+	}
+	return true
+}

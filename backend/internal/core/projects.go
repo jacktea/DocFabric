@@ -217,6 +217,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "permissions-explain" {
 		allowed = map[string]bool{"userId": true, "spaceId": true, "documentId": true}
 	}
+	if operation == "transfer-job-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true}
+	}
 
 	if strings.HasPrefix(operation, "faq-") {
 		if operation == "faq-list" {
@@ -530,6 +533,20 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.assetPreview(id, r.Version, r.Variant)
 	case "asset-version-content":
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
+	case "document-export":
+		response, err = s.exportDocument(id)
+	case "document-export-job-create":
+		response, err = s.createDocumentExportJob(id)
+	case "space-export-job-create":
+		response, err = s.createSpaceExportJob(id)
+	case "transfer-job-list":
+		response, err = s.listProjectTransferJobs(id, query)
+	case "transfer-job-get":
+		response, err = s.getTransferJob(id)
+	case "transfer-job-cancel":
+		response, err = s.cancelTransferJob(id)
+	case "transfer-job-artifact":
+		response, err = s.getTransferJobArtifact(id)
 	case "site-runtime-list":
 		response, err = s.listOrganizationSiteRuntimes(id)
 	case "site-runtime-create":

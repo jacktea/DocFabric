@@ -64,6 +64,7 @@
         "revision-create",
         "editorial-action",
         "asset-create",
+        "asset-import-url",
         "asset-update",
         "asset-replace",
         "asset-move",

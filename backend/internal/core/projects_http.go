@@ -259,6 +259,16 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		documentVariantPurge := len(segment) == 5 && segment[0] == "documents" && segment[2] == "variants" && segment[4] == "purge" && r.Method == "DELETE"
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
+		// P2-T106 (ADR-061 D2/D3): synchronous Document export, async export jobs
+		// and the transfer job drawer / detail / cancel / authorized download.
+		documentExport := len(segment) == 3 && segment[0] == "documents" && segment[2] == "export" && r.Method == "POST"
+		documentExportJob := len(segment) == 3 && segment[0] == "documents" && segment[2] == "export-jobs" && r.Method == "POST"
+		spaceExportJob := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "export-jobs" && r.Method == "POST"
+		projectTransferJobs := len(segment) == 3 && segment[0] == "projects" && segment[2] == "transfer-jobs" && r.Method == "GET"
+		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && r.Method == "GET"
+		transferJobCancel := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "cancel" && r.Method == "POST"
+		transferJobArtifact := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "artifact" && r.Method == "GET"
+		transferRoute := documentExport || documentExportJob || spaceExportJob || projectTransferJobs || transferJob || transferJobCancel || transferJobArtifact
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		projectAnalytics := len(segment) == 3 && segment[0] == "projects" && segment[2] == "analytics" && r.Method == "GET"
 		projectGovernance := len(segment) == 3 && segment[0] == "projects" && segment[2] == "governance" && r.Method == "GET"
@@ -307,7 +317,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
 		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
-		if !(aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(transferRoute || aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -344,7 +354,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || transferJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -1209,6 +1219,48 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetDocumentHealthResponse(w)
 			}
+		case documentExport:
+			result, e := a.ExportDocument(ctx, coreapi.ExportDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitExportDocumentResponse(w)
+			}
+		case documentExportJob:
+			result, e := a.CreateDocumentExportJob(ctx, coreapi.CreateDocumentExportJobRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentExportJobResponse(w)
+			}
+		case spaceExportJob:
+			result, e := a.CreateSpaceExportJob(ctx, coreapi.CreateSpaceExportJobRequestObject{SpaceId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateSpaceExportJobResponse(w)
+			}
+		case projectTransferJobs:
+			result, e := a.ListProjectTransferJobs(ctx, coreapi.ListProjectTransferJobsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListProjectTransferJobsResponse(w)
+			}
+		case transferJob:
+			result, e := a.GetTransferJob(ctx, coreapi.GetTransferJobRequestObject{JobId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetTransferJobResponse(w)
+			}
+		case transferJobCancel:
+			result, e := a.CancelTransferJob(ctx, coreapi.CancelTransferJobRequestObject{JobId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCancelTransferJobResponse(w)
+			}
+		case transferJobArtifact:
+			result, e := a.GetTransferJobArtifact(ctx, coreapi.GetTransferJobArtifactRequestObject{JobId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetTransferJobArtifactResponse(w)
+			}
 		case projectAnalytics:
 			result, e := a.GetProjectAnalytics(ctx, coreapi.GetProjectAnalyticsRequestObject{ProjectId: segment[1]})
 			err = e
@@ -1286,6 +1338,11 @@ type projectResponse struct {
 	status int
 	body   any
 	etag   string
+	// raw carries a non-JSON success body (an exported artifact or a binary
+	// document stream). contentType names its media type; body is ignored when
+	// raw is set.
+	raw         []byte
+	contentType string
 	// location and setCookie support the OIDC redirect, session login/rotation
 	// and logout responses (P7-T003/P7-T008).
 	location          string
@@ -1390,6 +1447,15 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 	if p.status == http.StatusNoContent {
 		w.WriteHeader(p.status)
 		return nil
+	}
+	if p.raw != nil {
+		if p.contentType != "" {
+			w.Header().Set("Content-Type", p.contentType)
+		}
+		w.Header().Set("Content-Length", strconv.Itoa(len(p.raw)))
+		w.WriteHeader(p.status)
+		_, err := w.Write(p.raw)
+		return err
 	}
 	b, err := json.Marshal(p.body)
 	if err != nil {
@@ -1529,6 +1595,36 @@ func (p *projectResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWri
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+// P2-T106 transfer responses: the binary visitors stream already-built bytes
+// with the exact declared media type; the JSON visitors reuse write().
+func (p *projectResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetTransferJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
@@ -1717,6 +1813,13 @@ func problem(code string) *projectResponse {
 		// Publication deletion conflicts.
 		"PUBLICATION_IN_USE":            {409, "Publication or build is currently active", "publication-in-use"},
 		"PUBLICATION_BUILD_IN_PROGRESS": {409, "Publication build is in progress", "publication-build-in-progress"},
+		// P2-T106 document export & transfer job errors (ADR-061 D2/D3): the
+		// exported artifact lifecycle has its own closed code set.
+		"EXPORT_EMPTY_SCOPE":            {422, "Nothing to export", "export-empty-scope"},
+		"EXPORT_RENDERER_UNAVAILABLE":   {503, "PDF renderer unavailable", "export-renderer-unavailable"},
+		"TRANSFER_ARTIFACT_EXPIRED":     {410, "Artifact expired", "transfer-artifact-expired"},
+		"TRANSFER_ARTIFACT_UNAVAILABLE": {409, "Artifact not ready", "transfer-artifact-unavailable"},
+		"TRANSFER_JOB_NOT_CANCELLABLE":  {409, "Transfer job cannot be cancelled", "transfer-job-not-cancellable"},
 		// P9-T002/T003 AI foundation & authoring errors (ADR-059).
 		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
 		"AI_JOB_NOT_APPLICABLE":  {409, "AI job result cannot be applied in its current state", "ai-job-not-applicable"},

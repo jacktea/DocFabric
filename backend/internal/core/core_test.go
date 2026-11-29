@@ -49,9 +49,10 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.ApplyAiJob(context.Background(), coreapi.ApplyAiJobRequestObject{JobId: "j"})
 			return err
 		}},
-		// P2-T103 declared the export contract and its storage; the execution
-		// pipeline (P2-T104..P2-T106) is not implemented, so these must report
-		// the gap instead of streaming an empty artifact.
+		// P2-T103 declared the export contract and its storage; P2-T106 owns the
+		// execution pipeline. This list exercises the no-database skeleton, where
+		// every operation still reports the gap instead of streaming an empty
+		// artifact or fabricating a job that no Worker consumes.
 		{"ExportDocument", func() error {
 			_, err := api.ExportDocument(context.Background(), coreapi.ExportDocumentRequestObject{DocumentId: "d"})
 			return err

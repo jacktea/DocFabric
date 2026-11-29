@@ -1,0 +1,583 @@
+package worker
+
+// P2-T106 (ADR-061 D2/D3/D6): the asynchronous export pipeline.
+//
+// Core enqueues one document_transfer_jobs row plus a transfer.job.v1 outbox
+// event in the same transaction. The Worker claims the job row directly (lease +
+// FOR UPDATE SKIP LOCKED, like ai_jobs) so a long Typst compile cannot hold an
+// outbox event lock, while the outbox consumer only acknowledges the dispatch
+// event and wakes the pool.
+//
+// Every job is resolved through internal/transfer/source against the Operator's
+// live effective permission, so the artifact can never contain a Document that
+// operator may not read, and such a Document never enters warnings or counts.
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/storage"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/docx"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/typst"
+)
+
+const (
+	// TransferJobEventType is the outbox event Core emits when it queues an
+	// export job (migration 0066 / ADR-061 D2).
+	TransferJobEventType = "transfer.job.v1"
+
+	// DefaultTransferConcurrency bounds simultaneous export jobs. A Typst
+	// compile is CPU-heavy, so this is deliberately smaller than the outbox
+	// concurrency (scope P2-T106: DOCFABRIC_WORKER_TRANSFER_CONCURRENCY).
+	DefaultTransferConcurrency = 2
+	// MaxTransferConcurrency caps a misconfigured deployment.
+	MaxTransferConcurrency = 16
+	// DefaultTransferLease bounds how long a claimed job stays owned by one
+	// Worker before another may reclaim it after a crash.
+	DefaultTransferLease = 15 * time.Minute
+)
+
+// Error codes stored on a failed job (error_code shape: 1..64 chars).
+const (
+	ErrorCodeEmptyScope          = "EXPORT_EMPTY_SCOPE"
+	ErrorCodeRendererUnavailable = "EXPORT_RENDERER_UNAVAILABLE"
+	ErrorCodeRenderFailed        = "EXPORT_RENDER_FAILED"
+	ErrorCodeScopeUnavailable    = "EXPORT_SCOPE_UNAVAILABLE"
+	ErrorCodeStorageUnavailable  = "EXPORT_STORAGE_UNAVAILABLE"
+	ErrorCodeJobInterrupted      = "EXPORT_JOB_INTERRUPTED"
+	ErrorCodePayloadInvalid      = "EXPORT_PAYLOAD_INVALID"
+)
+
+// TransferStorage is the object store surface the export pipeline needs;
+// *storage.Client satisfies it.
+type TransferStorage interface {
+	Key(relative string) string
+	Put(ctx context.Context, key string, body []byte, mediaType string) error
+	Get(ctx context.Context, key string) ([]byte, error)
+	Delete(ctx context.Context, key string) error
+}
+
+// TransferJobConfig configures the export scheduler. A nil Compiler means the
+// offline Typst toolchain is missing; PDF jobs then fail with
+// EXPORT_RENDERER_UNAVAILABLE instead of pretending to succeed.
+type TransferJobConfig struct {
+	Store        TransferStorage
+	Compiler     *typst.Compiler
+	Logger       *slog.Logger
+	Concurrency  int
+	PollInterval time.Duration
+	RetryBackoff time.Duration
+	Lease        time.Duration
+}
+
+// TransferScheduler claims and executes export jobs directly from PostgreSQL.
+type TransferScheduler struct {
+	pool         *pgxpool.Pool
+	cfg          TransferJobConfig
+	logger       *slog.Logger
+	concurrency  int
+	pollInterval time.Duration
+	retryBackoff time.Duration
+	lease        time.Duration
+	wakeCh       chan struct{}
+	now          func() time.Time
+}
+
+// NewTransferScheduler builds the export scheduler over an explicit pool.
+func NewTransferScheduler(pool *pgxpool.Pool, cfg TransferJobConfig) *TransferScheduler {
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	concurrency := cfg.Concurrency
+	if concurrency <= 0 {
+		concurrency = DefaultTransferConcurrency
+	}
+	poll := cfg.PollInterval
+	if poll <= 0 {
+		poll = DefaultPollInterval
+	}
+	backoff := cfg.RetryBackoff
+	if backoff <= 0 {
+		backoff = DefaultRetryBackoff
+	}
+	lease := cfg.Lease
+	if lease <= 0 {
+		lease = DefaultTransferLease
+	}
+	cfg.Logger = logger
+	return &TransferScheduler{
+		pool: pool, cfg: cfg, logger: logger, concurrency: concurrency,
+		pollInterval: poll, retryBackoff: backoff, lease: lease,
+		wakeCh: make(chan struct{}, concurrency),
+		now:    time.Now,
+	}
+}
+
+// Notify wakes an idle slot after a transfer.job.v1 dispatch event commits.
+func (s *TransferScheduler) Notify() {
+	if s == nil {
+		return
+	}
+	select {
+	case s.wakeCh <- struct{}{}:
+	default:
+	}
+}
+
+// Run executes the configured number of export slots until ctx ends.
+func (s *TransferScheduler) Run(ctx context.Context) {
+	if s == nil || s.pool == nil {
+		return
+	}
+	s.logger.Info("transfer job scheduler started",
+		"concurrency", s.concurrency,
+		"poll_interval", s.pollInterval.String(),
+		"lease", s.lease.String(),
+		"renderer", s.cfg.Compiler != nil)
+	var wg sync.WaitGroup
+	for i := 0; i < s.concurrency; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			s.runLoop(ctx)
+		}()
+	}
+	wg.Wait()
+	s.logger.Info("transfer job scheduler stopped")
+}
+
+func (s *TransferScheduler) runLoop(ctx context.Context) {
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		claimed, err := s.ProcessOne(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			s.logger.Error("transfer job scheduler iteration failed", "error", err.Error())
+			if !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+				return
+			}
+			continue
+		}
+		if !claimed && !s.wait(ctx, jitteredPollInterval(s.pollInterval)) {
+			return
+		}
+	}
+}
+
+func (s *TransferScheduler) wait(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-s.wakeCh:
+		return true
+	case <-timer.C:
+		return true
+	}
+}
+
+// transferJobRecord is the claimed row the execution path needs.
+type transferJobRecord struct {
+	id, organization, project, jobType, direction, status string
+	space, createdBy                                      *string
+	input                                                 []byte
+	attempts, maxAttempts                                 int
+}
+
+// ProcessOne claims at most one due export job and runs it outside the claim
+// transaction. It reports whether a job was claimed.
+func (s *TransferScheduler) ProcessOne(ctx context.Context) (bool, error) {
+	job, claimed, err := s.claim(ctx)
+	if err != nil || !claimed {
+		return claimed, err
+	}
+	if job == nil {
+		return true, nil
+	}
+	if err := s.execute(ctx, *job); err != nil {
+		// Execution records its own terminal/retry state; a storage or database
+		// error here is a scheduler failure, not a business result.
+		return true, err
+	}
+	return true, nil
+}
+
+// claim takes the oldest due export job with a lease. A job whose lease expired
+// (a crashed Worker) becomes claimable again; when it has exhausted its attempts
+// it is finalized as failed in the same transaction.
+func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var rec transferJobRecord
+	err = tx.QueryRow(ctx, `
+ SELECT id,organization_id,project_id,space_id,created_by_user_id,job_type,direction,status,
+        input_payload,attempts,max_attempts
+ FROM document_transfer_jobs
+ WHERE direction='export'
+   AND ((status='queued' AND available_at<=clock_timestamp())
+        OR (status='running' AND available_at<=clock_timestamp()))
+ ORDER BY available_at,created_at,id
+ LIMIT 1
+ FOR UPDATE SKIP LOCKED`).
+		Scan(&rec.id, &rec.organization, &rec.project, &rec.space, &rec.createdBy, &rec.jobType,
+			&rec.direction, &rec.status, &rec.input, &rec.attempts, &rec.maxAttempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if rec.attempts >= rec.maxAttempts {
+		if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='failed',error_code=COALESCE(error_code,$2),error_message=COALESCE(error_message,$3),
+     updated_at=clock_timestamp()
+ WHERE id=$1 AND status IN ('queued','running')`,
+			rec.id, ErrorCodeJobInterrupted, "export job exceeded its attempts after a worker interruption"); err != nil {
+			return nil, false, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, false, err
+		}
+		return nil, true, nil
+	}
+	if err := tx.QueryRow(ctx, `UPDATE document_transfer_jobs
+ SET status='running',attempts=attempts+1,
+     available_at=clock_timestamp()+($2::bigint * interval '1 microsecond'),
+     error_code=NULL,error_message=NULL,updated_at=clock_timestamp()
+ WHERE id=$1 AND status IN ('queued','running')
+ RETURNING attempts,max_attempts`, rec.id, s.lease.Microseconds()).
+		Scan(&rec.attempts, &rec.maxAttempts); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		return nil, false, err
+	}
+	rec.status = "running"
+	if err := tx.Commit(ctx); err != nil {
+		return nil, false, err
+	}
+	return &rec, true, nil
+}
+
+// transferJobInput is the validated producer payload (migration 0066
+// input_payload shape).
+type transferJobInput struct {
+	Format      string              `json:"format"`
+	Locale      string              `json:"locale"`
+	ContentMode string              `json:"contentMode"`
+	Source      string              `json:"source"`
+	Revision    *int64              `json:"revision"`
+	DocumentID  string              `json:"documentId"`
+	SpaceID     string              `json:"spaceId"`
+	RootNodeID  *string             `json:"rootNodeId"`
+	PdfOptions  *coreapi.PdfOptions `json:"pdfOptions"`
+}
+
+// transferArtifact is one produced, uploadable artifact.
+type transferArtifact struct {
+	data      []byte
+	mediaType string
+	filename  string
+}
+
+// execute runs one claimed job and records its terminal state.
+func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) error {
+	var input transferJobInput
+	if err := json.Unmarshal(job.input, &input); err != nil {
+		return s.finishFailed(ctx, job, ErrorCodePayloadInvalid, "transfer job payload is not a valid export request", false)
+	}
+	artifact, warnings, progressTotal, err := s.produce(ctx, job, input)
+	if err != nil {
+		code, message, retryable := classifyTransferError(err)
+		return s.finishFailed(ctx, job, code, message, retryable)
+	}
+	key, size, digest, err := s.upload(ctx, job, artifact)
+	if err != nil {
+		return s.finishFailed(ctx, job, ErrorCodeStorageUnavailable, err.Error(), true)
+	}
+	return s.finishSucceeded(ctx, job, input, artifact, key, size, digest, warnings, progressTotal)
+}
+
+// produce builds the export bundle and the requested artifact bytes.
+func (s *TransferScheduler) produce(ctx context.Context, job transferJobRecord, input transferJobInput) (transferArtifact, []coreapi.ExportWarning, int, error) {
+	if input.DocumentID == "" && input.SpaceID == "" {
+		return transferArtifact{}, nil, 0, source.ErrNoSpace
+	}
+	mode := transfer.ContentMode(input.ContentMode)
+	if mode == "" {
+		mode = transfer.ContentModeLatestDraft
+	}
+	loader := source.New(s.pool, s.cfg.Store, job.project, derefOrEmpty(job.createdBy), input.Locale, mode)
+	// Re-check the initiator's live Project admission: a member removed after
+	// enqueue must not produce bytes from a stale captured scope.
+	if err := loader.ValidateOperator(ctx); err != nil {
+		return transferArtifact{}, nil, 0, err
+	}
+	// No separate bulk-role check here: the caller's readable documents are the
+	// produced scope, and an effectively empty scope is the documented
+	// EXPORT_EMPTY_SCOPE failure rather than a permission error.
+	var (
+		bundle *transfer.ExportBundle
+		err    error
+	)
+	if input.DocumentID != "" {
+		meta, metaErr := loader.Document(ctx, input.DocumentID)
+		if metaErr != nil {
+			return transferArtifact{}, nil, 0, metaErr
+		}
+		basis := input.Source
+		if basis == "" {
+			basis = "working_copy"
+		}
+		revision := int64(0)
+		if input.Revision != nil {
+			revision = *input.Revision
+		}
+		bundle, err = loader.SingleBundle(ctx, meta, basis, revision)
+	} else {
+		root := ""
+		if input.RootNodeID != nil {
+			root = *input.RootNodeID
+		}
+		bundle, err = loader.SpaceBundle(ctx, input.SpaceID, root)
+	}
+	if err != nil {
+		return transferArtifact{}, nil, 0, err
+	}
+	progressTotal := bundle.DocumentCount
+	switch job.jobType {
+	case "export_document_pdf", "export_space_pdf":
+		if s.cfg.Compiler == nil {
+			return transferArtifact{}, nil, progressTotal, typst.ErrRendererUnavailable
+		}
+		options := typst.Options{SingleDocument: job.jobType == "export_document_pdf", PdfOptions: input.PdfOptions}
+		result, err := typst.ExportPDF(ctx, bundle, options, loader, s.cfg.Compiler)
+		if err != nil {
+			return transferArtifact{}, nil, progressTotal, err
+		}
+		warnings := append(bundle.Warnings, result.Warnings...)
+		return transferArtifact{data: result.PDF, mediaType: "application/pdf", filename: defaultTransferFilename(bundle, input, ".pdf")}, warnings, progressTotal, nil
+	case "export_space_markdown_zip":
+		result, err := markdown.ExportSpaceZip(bundle, markdown.Options{})
+		if err != nil {
+			return transferArtifact{}, nil, progressTotal, err
+		}
+		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+	case "export_space_docx_zip":
+		result, err := docx.ExportSpaceZip(bundle, docx.Options{})
+		if err != nil {
+			return transferArtifact{}, nil, progressTotal, err
+		}
+		return transferArtifact{data: result.Data, mediaType: result.MediaType, filename: result.Filename}, bundle.Warnings, progressTotal, nil
+	default:
+		return transferArtifact{}, nil, progressTotal, fmt.Errorf("%w: unsupported export job type %q", source.ErrNoSpace, job.jobType)
+	}
+}
+
+func defaultTransferFilename(bundle *transfer.ExportBundle, input transferJobInput, ext string) string {
+	base := bundle.SpaceName
+	if input.DocumentID != "" && len(bundle.OrderedDocs) == 1 {
+		base = bundle.OrderedDocs[0].SanitizedName
+	}
+	name, _ := transfer.SanitizeFilename(base, "export")
+	return strings.TrimSuffix(name, ext) + ext
+}
+
+func derefOrEmpty(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+// upload writes the artifact under transfer/exports/<orgId>/<jobId>/<filename>
+// and returns the stored key, size and SHA-256.
+func (s *TransferScheduler) upload(ctx context.Context, job transferJobRecord, artifact transferArtifact) (string, int64, string, error) {
+	if s.cfg.Store == nil {
+		return "", 0, "", errors.New("object storage is not configured")
+	}
+	if len(artifact.data) == 0 {
+		return "", 0, "", transfer.ErrEmptyScope
+	}
+	digest := sha256.Sum256(artifact.data)
+	relative := "transfer/exports/" + job.organization + "/" + job.id + "/" + artifact.filename
+	key := s.cfg.Store.Key(relative)
+	if err := s.cfg.Store.Put(ctx, key, artifact.data, artifact.mediaType); err != nil {
+		return "", 0, "", err
+	}
+	return key, int64(len(artifact.data)), hex.EncodeToString(digest[:]), nil
+}
+
+// finishSucceeded records the artifact metadata, progress and warnings.
+func (s *TransferScheduler) finishSucceeded(ctx context.Context, job transferJobRecord, input transferJobInput, artifact transferArtifact, key string, size int64, digest string, warnings []coreapi.ExportWarning, progressTotal int) error {
+	result, err := json.Marshal(map[string]any{
+		"warnings":      warningsOrEmpty(warnings),
+		"documentCount": progressTotal,
+		"format":        input.Format,
+		"contentMode":   input.ContentMode,
+		"filename":      artifact.filename,
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='succeeded',artifact_storage_key=$2,artifact_media_type=$3,artifact_filename=$4,
+     artifact_size_bytes=$5,artifact_sha256=$6,result_payload=$7::jsonb,
+     progress_current=$8,progress_total=$8,error_code=NULL,error_message=NULL,
+     updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running'`,
+		job.id, key, artifact.mediaType, artifact.filename, size, digest, string(result), progressTotal); err != nil {
+		return err
+	}
+	s.logger.Info("transfer job succeeded",
+		"job_id", job.id, "job_type", job.jobType, "documents", progressTotal,
+		"bytes", size, "warnings", len(warnings))
+	return nil
+}
+
+func warningsOrEmpty(warnings []coreapi.ExportWarning) []coreapi.ExportWarning {
+	if warnings == nil {
+		return []coreapi.ExportWarning{}
+	}
+	return warnings
+}
+
+// finishFailed records a failure. A retryable failure returns the job to the
+// queue with exponential backoff until max_attempts is exhausted; a business
+// failure (empty scope, missing renderer, malformed payload) is terminal at once.
+func (s *TransferScheduler) finishFailed(ctx context.Context, job transferJobRecord, code, message string, retryable bool) error {
+	message = trimTransferError(message)
+	if retryable && job.attempts < job.maxAttempts {
+		backoff := NextBackoff(s.retryBackoff, job.attempts)
+		if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='queued',error_code=$2,error_message=$3,
+     available_at=clock_timestamp()+($4::bigint * interval '1 microsecond'),
+     updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running'`, job.id, code, message, backoff.Microseconds()); err != nil {
+			return err
+		}
+		s.logger.Warn("transfer job retryable failure",
+			"job_id", job.id, "job_type", job.jobType, "attempts", job.attempts, "code", code)
+		return nil
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='failed',error_code=$2,error_message=$3,progress_current=0,updated_at=clock_timestamp()
+ WHERE id=$1 AND status='running'`, job.id, code, message); err != nil {
+		return err
+	}
+	s.logger.Warn("transfer job failed", "job_id", job.id, "job_type", job.jobType, "code", code, "error", message)
+	return nil
+}
+
+const maxTransferErrorRunes = 1000
+
+func trimTransferError(message string) string {
+	runes := []rune(strings.TrimSpace(message))
+	if len(runes) > maxTransferErrorRunes {
+		runes = runes[:maxTransferErrorRunes]
+	}
+	if len(runes) == 0 {
+		return "export failed"
+	}
+	return string(runes)
+}
+
+// classifyTransferError maps a process failure to the closed error_code,
+// message and retry policy. Content-level absences are never retried.
+func classifyTransferError(err error) (string, string, bool) {
+	switch {
+	case errors.Is(err, transfer.ErrEmptyScope):
+		return ErrorCodeEmptyScope, "export scope contains no exportable document", false
+	case errors.Is(err, typst.ErrRendererUnavailable):
+		return ErrorCodeRendererUnavailable, "offline Typst renderer is unavailable in this worker", false
+	case errors.Is(err, typst.ErrCompileTimeout):
+		return ErrorCodeRenderFailed, err.Error(), true
+	case errors.Is(err, transfer.ErrInvalidKDoc):
+		return ErrorCodeRenderFailed, "a document body failed KDoc integrity validation", false
+	case errors.Is(err, source.ErrNoOperator), errors.Is(err, source.ErrNotReadable),
+		errors.Is(err, source.ErrNoSpace), errors.Is(err, source.ErrNoRoot),
+		errors.Is(err, source.ErrNoVariant), errors.Is(err, source.ErrNoApproved),
+		errors.Is(err, source.ErrNoRevision):
+		return ErrorCodeScopeUnavailable, err.Error(), false
+	case errors.Is(err, context.DeadlineExceeded):
+		return ErrorCodeRenderFailed, "export exceeded its deadline", true
+	default:
+		return ErrorCodeRenderFailed, err.Error(), true
+	}
+}
+
+// TransferJobHandler consumes transfer.job.v1 dispatch events. With a scheduler
+// attached it only wakes an idle slot; a missing scheduler (direct unit calls)
+// claims and runs the job inline exactly once.
+func TransferJobHandler(scheduler *TransferScheduler, pool *pgxpool.Pool, cfg TransferJobConfig) Handler {
+	return func(ctx context.Context, event Event) error {
+		var payload struct {
+			JobID string `json:"jobId"`
+		}
+		_ = json.Unmarshal(event.Payload, &payload)
+		jobID := strings.TrimSpace(payload.JobID)
+		if jobID == "" {
+			jobID = strings.TrimSpace(event.AggregateID)
+		}
+		if jobID == "" {
+			return errors.New("transfer.job.v1 missing jobId")
+		}
+		if scheduler != nil {
+			scheduler.Notify()
+			return nil
+		}
+		inline := NewTransferScheduler(pool, cfg)
+		_, err := inline.ProcessOne(ctx)
+		return err
+	}
+}
+
+// RunTransferJobs runs the export scheduler in its own goroutine until ctx ends.
+func RunTransferJobs(ctx context.Context, scheduler *TransferScheduler) {
+	if scheduler == nil {
+		return
+	}
+	scheduler.Run(ctx)
+}
+
+// NewTransferCompiler builds the sandboxed Typst compiler from Worker settings;
+// an empty binary path yields a nil compiler (ErrRendererUnavailable at run time).
+func NewTransferCompiler(bin, fontDir, packageCache string, timeout time.Duration) *typst.Compiler {
+	if strings.TrimSpace(bin) == "" {
+		return nil
+	}
+	return typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         bin,
+		FontDir:         fontDir,
+		PackageCacheDir: packageCache,
+		Timeout:         timeout,
+	})
+}
+
+// storageClient is the concrete store the Worker binary wires in.
+var _ TransferStorage = (*storage.Client)(nil)

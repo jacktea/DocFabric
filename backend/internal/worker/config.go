@@ -83,6 +83,12 @@ type Config struct {
 	TypstFontDir      string
 	TypstPackageCache string
 	ExportTimeout     time.Duration
+	// TransferConcurrency bounds simultaneous export jobs (P2-T106). A Typst
+	// compile is CPU-heavy, so this stays well below the outbox concurrency.
+	TransferConcurrency int
+	// TransferCleanupInterval is how often the 24h artifact retention sweep
+	// runs (P2-T106 / ADR-061 D2).
+	TransferCleanupInterval time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -234,6 +240,16 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.ExportTimeout = exportTimeout
+	transferConcurrency, err := intInRangeOrDefault(getenv, "DOCFABRIC_WORKER_TRANSFER_CONCURRENCY", DefaultTransferConcurrency, 1, MaxTransferConcurrency)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.TransferConcurrency = transferConcurrency
+	cleanupInterval, err := durationOrDefault(getenv, "DOCFABRIC_EXPORT_CLEANUP_INTERVAL", DefaultTransferCleanupInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.TransferCleanupInterval = cleanupInterval
 
 	return cfg, nil
 }

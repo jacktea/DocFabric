@@ -200,12 +200,17 @@ export function checkResponseSemantics(operation, status, input) {
         new Set(identities).size === identities.length,
         "duplicate list identity",
       );
-      // Asset query, project governance and AI job lists use explicit or
-      // descending creation sorting rather than strictly ascending identity.
+      // Asset query, project governance, AI job, publication history and
+      // transfer job lists use explicit or descending creation sorting rather
+      // than strictly ascending identity: publication history is newest build
+      // first (build_no DESC, b8fef2d7) and the transfer job drawer is newest
+      // first (createdAt DESC, ADR-061 D2).
       if (
         operation !== "queryAssets" &&
         operation !== "listProjectGovernance" &&
-        operation !== "listProjectAiJobs"
+        operation !== "listProjectAiJobs" &&
+        operation !== "listSitePublicationHistory" &&
+        operation !== "listProjectTransferJobs"
       )
         fail(
           identities.every(
@@ -1298,6 +1303,19 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
             errors.push("AI job list status filter mismatch");
           if (request.query?.jobType && item.jobType !== request.query.jobType)
             errors.push("AI job list jobType filter mismatch");
+        }
+        if (operationId === "listProjectTransferJobs") {
+          if (item.projectId !== request.path?.projectId)
+            errors.push("transfer job list Project scope mismatch");
+          if (
+            request.query?.direction &&
+            item.direction !== request.query.direction
+          )
+            errors.push("transfer job list direction filter mismatch");
+          if (request.query?.status && item.status !== request.query.status)
+            errors.push("transfer job list status filter mismatch");
+          if (request.query?.jobType && item.jobType !== request.query.jobType)
+            errors.push("transfer job list jobType filter mismatch");
         }
         if (
           operationId === "listAssetVersions" &&

@@ -99,9 +99,24 @@ func main() {
 		Logger:       logger,
 	}
 
+	// P2-T106 (ADR-061 D2): the export scheduler claims document_transfer_jobs
+	// directly; the outbox consumer only acknowledges the transfer.job.v1
+	// dispatch event and wakes an idle slot.
+	transferCfg := worker.TransferJobConfig{
+		Store:        store,
+		Compiler:     worker.NewTransferCompiler(cfg.TypstBin, cfg.TypstFontDir, cfg.TypstPackageCache, cfg.ExportTimeout),
+		Logger:       logger,
+		Concurrency:  cfg.TransferConcurrency,
+		PollInterval: cfg.PollInterval,
+		RetryBackoff: cfg.RetryBackoff,
+	}
+	transferScheduler := worker.NewTransferScheduler(pool, transferCfg)
+	transferCfg.Concurrency = cfg.TransferConcurrency
+
 	theWorker := worker.New(pool, cfg, logger, map[string]worker.Handler{
-		worker.ProbeEventType: worker.ProbeHandler(logger),
-		worker.AIJobEventType: worker.AIJobHandler(pool, aiJobCfg),
+		worker.ProbeEventType:       worker.ProbeHandler(logger),
+		worker.AIJobEventType:       worker.AIJobHandler(pool, aiJobCfg),
+		worker.TransferJobEventType: worker.TransferJobHandler(transferScheduler, pool, transferCfg),
 		worker.CoreChangeEventType: worker.RouteCoreChangeWithChunks(
 			worker.PublicationBuildHandler(pool, store),
 			worker.AdminSearchProjectionHandler(pool, engine, logger),
@@ -120,6 +135,16 @@ func main() {
 	go func() {
 		defer close(aiJobsDone)
 		aiScheduler.Run(cleanupCtx)
+	}()
+	transferJobsDone := make(chan struct{})
+	go func() {
+		defer close(transferJobsDone)
+		worker.RunTransferJobs(cleanupCtx, transferScheduler)
+	}()
+	transferCleanupDone := make(chan struct{})
+	go func() {
+		defer close(transferCleanupDone)
+		worker.RunTransferCleanup(cleanupCtx, pool, store, logger, cfg.TransferCleanupInterval)
 	}()
 	cleanupDone := make(chan struct{})
 	go func() {
@@ -189,6 +214,8 @@ func main() {
 	}
 	<-chunkRetryDone
 	<-aiJobsDone
+	<-transferJobsDone
+	<-transferCleanupDone
 	<-cleanupDone
 	<-previewDone
 	<-retentionDone
