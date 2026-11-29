@@ -1,0 +1,1686 @@
+{
+  "task": "P2-T108",
+  "epic": "P2-E24",
+  "generatedAt": "2026-11-29T18:25:36.598Z",
+  "baseline": "f8359b006782ef7672f20207653ddd1be4637c56",
+  "environment": {
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "postgresVersion": "17.2",
+      "port": 36985
+    },
+    "rustfs": {
+      "container": "docfabric-p2t108-58150-storage",
+      "bucket": "docfabric-p2t108"
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1795976442121,
+      "label": "round-1",
+      "startedAt": "2026-11-29T18:20:42.121Z",
+      "finishedAt": "2026-11-29T18:21:48.872Z",
+      "result": "pass",
+      "baseline": "f8359b006782ef7672f20207653ddd1be4637c56",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "postgresVersion": "17.2",
+          "port": 36982
+        },
+        "rustfs": {
+          "container": "docfabric-p2t108-50946-storage",
+          "bucket": "docfabric-p2t108"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+          "probe": {
+            "markdown": {
+              "entry": "全要素导出样例.md",
+              "entries": 2,
+              "bytes": 1568,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope",
+                "table_merged_cells_flattened"
+              ]
+            },
+            "docx": {
+              "entries": 7,
+              "bytes": 6174,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope"
+              ]
+            },
+            "pdf": {
+              "pages": 2,
+              "bytes": 102110,
+              "mediaType": "application/pdf"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "整库带目录 Typst PDF（封面/页眉页脚/编号/目录/书签/跨文档跳转）",
+          "probe": {
+            "pages": 5,
+            "bytes": 147919,
+            "outlineEntries": 17,
+            "outlineLevels": 4,
+            "links": 19,
+            "dests": [
+              "blk-d_06h2h2jc8b4fqx4y-target-h2",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h1",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h2",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h3",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h4",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h5"
+            ],
+            "jobId": "trj_06h2h2jn39wfdh71"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "整库 Word ZIP / Markdown ZIP 对称结构与相对链接",
+          "probe": {
+            "markdown": 7,
+            "docx": 5,
+            "markdownEntries": [
+              "引用目标.md",
+              "全要素导出样例.md",
+              "快速开始/快速开始.md",
+              "快速开始/安装步骤.md",
+              "指南/发布说明.md",
+              "assets/全要素示意图.png",
+              "assets/安装步骤配图.png"
+            ]
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "版本/权限/归档/留存矩阵",
+          "probe": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+          "rows": 4,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "backend.Dockerfile 双目标与离线 Typst 编译",
+          "server": {
+            "user": "65532",
+            "hasShell": false
+          },
+          "worker": {
+            "user": "65532:65532",
+            "image": "docfabric-worker:p2t108",
+            "typst": "typst 0.15.1",
+            "bookPages": 4,
+            "bookOutline": 9,
+            "mediaType": "application/pdf",
+            "networkMode": "none"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "零写入与零契约边界核对",
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "empty": {
+          "database": "p2t108_empty",
+          "migrations": 66,
+          "latestVersion": 66,
+          "tables": 133,
+          "triggers": 42
+        },
+        "sixSixSix": {
+          "columns": 26,
+          "constraints": 21,
+          "indexes": 4,
+          "historicalChecksumsUnchanged": true
+        }
+      },
+      "upgrade": {
+        "database": "p2t108_upgrade",
+        "from": 65,
+        "to": 66,
+        "tablesBefore": 131,
+        "tablesAfter": 133,
+        "contentDigestTables": 131,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "byteIdentical": true
+      },
+      "containers": {
+        "serverImage": "docfabric-server:p2t108",
+        "workerImage": "docfabric-worker:p2t108",
+        "serverBuildOk": true,
+        "workerBuildOk": true,
+        "workerOffline": {
+          "user": "65532:65532",
+          "image": "docfabric-worker:p2t108",
+          "typst": "typst 0.15.1",
+          "bookPages": 4,
+          "bookOutline": 9,
+          "mediaType": "application/pdf",
+          "networkMode": "none"
+        }
+      },
+      "artifacts": [
+        {
+          "scene": 1,
+          "markdown": {
+            "entry": "全要素导出样例.md",
+            "entries": 2,
+            "bytes": 1568,
+            "warnings": [
+              "attachment_metadata_only",
+              "link_target_outside_scope",
+              "table_merged_cells_flattened"
+            ]
+          },
+          "docx": {
+            "entries": 7,
+            "bytes": 6174,
+            "warnings": [
+              "attachment_metadata_only",
+              "link_target_outside_scope"
+            ]
+          },
+          "pdf": {
+            "pages": 2,
+            "bytes": 102110,
+            "mediaType": "application/pdf"
+          }
+        },
+        {
+          "scene": 2,
+          "pages": 5,
+          "bytes": 147919,
+          "outlineEntries": 17,
+          "outlineLevels": 4,
+          "links": 19,
+          "dests": [
+            "blk-d_06h2h2jc8b4fqx4y-target-h2",
+            "blk-d_06h2h2jcg8gd9p5k-rich-h1",
+            "blk-d_06h2h2jcg8gd9p5k-rich-h2",
+            "blk-d_06h2h2jcg8gd9p5k-rich-h3",
+            "blk-d_06h2h2jcg8gd9p5k-rich-h4",
+            "blk-d_06h2h2jcg8gd9p5k-rich-h5"
+          ],
+          "jobId": "trj_06h2h2jn39wfdh71"
+        },
+        {
+          "scene": 3,
+          "markdownEntries": 7,
+          "docxEntries": 5
+        },
+        {
+          "scene": 4,
+          "matrix": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          }
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0066 全量迁移：66 迁移 / 133 表 / 42 触发器",
+          "status": "pass",
+          "detail": {
+            "database": "p2t108_empty",
+            "migrations": 66,
+            "latestVersion": 66,
+            "tables": 133,
+            "triggers": 42
+          }
+        },
+        {
+          "label": "空库迁移幂等重放：schema_migrations 不变、表数不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "0066 结构基线：16 列约束族 + 3 索引 + 0001..0065 校验和逐字节不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "存量 0065→0066 无损升级：131 张既有表逐表 md5 多集一致 / 133 表 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t108_upgrade",
+            "from": 65,
+            "to": 66,
+            "tablesBefore": 131,
+            "tablesAfter": 133,
+            "contentDigestTables": 131,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "byteIdentical": true
+          }
+        },
+        {
+          "label": "一次性 PostgreSQL 17.2 + RustFS + Meilisearch 就绪（bucket docfabric-p2t108）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 与 identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与三角色成员（administrator / editor / viewer）经 bootstrap + SQL 落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:49242",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t108）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:49243",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "四个真实素材（三张 PNG + 一份 PDF 附件）经 Core 上传进 RustFS",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Snippet 已批准 #1 与 #2（引用固定精确 #1）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "API 定义 pets-api 与 listPets 操作经 Core 导入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "全要素文档已批准 #1 且 #2 处于待审（历史修订导出可区分）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "空间树已预置：指南目录 + 目录类文档（含子文档）+ 叶子文档 + 待剪枝空目录",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "approved 跳过样例就绪：仅草稿文档 + 仅 en-US 语种文档",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "无权文档已设为 custom 权限且仅 administrator 有直接授权",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space 与归档 Project 各自持有已批准文档（留存导出基线）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线完成：全要素文档 d_06h2h2jcg8gd9p5k / 引用目标 d_06h2h2jc8b4fqx4y / 受限 d_06h2h2je4j49ptz5",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 单篇 20 类块：Markdown/ZIP + OOXML DOCX（OMML/合并单元格/图片）+ 真实 Typst PDF + 历史修订 #2 三格式",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "entry": "全要素导出样例.md",
+              "entries": 2,
+              "bytes": 1568,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope",
+                "table_merged_cells_flattened"
+              ]
+            },
+            "docx": {
+              "entries": 7,
+              "bytes": 6174,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope"
+              ]
+            },
+            "pdf": {
+              "pages": 2,
+              "bytes": 102110,
+              "mediaType": "application/pdf"
+            }
+          }
+        },
+        {
+          "label": "S1 单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 整库 PDF：5 页 / 封面+Logo+页眉页脚+章节编号+真实页码目录+17 书签+19 内部跳转 / 中文字体嵌入",
+          "status": "pass",
+          "detail": {
+            "pages": 5,
+            "bytes": 147919,
+            "outlineEntries": 17,
+            "outlineLevels": 4,
+            "links": 19,
+            "dests": [
+              "blk-d_06h2h2jc8b4fqx4y-target-h2",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h1",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h2",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h3",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h4",
+              "blk-d_06h2h2jcg8gd9p5k-rich-h5"
+            ],
+            "jobId": "trj_06h2h2jn39wfdh71"
+          }
+        },
+        {
+          "label": "S2 整库带目录 Typst PDF（封面/页眉页脚/编号/目录/书签/跨文档跳转）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 整库 ZIP 对称：<name>/<name>.ext、空目录剪枝、相对链接与 assets/、approved 跳过项零混入",
+          "status": "pass",
+          "detail": {
+            "markdown": 7,
+            "docx": 5
+          }
+        },
+        {
+          "label": "S3 整库 Word ZIP / Markdown ZIP 对称结构与相对链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 版本/权限/归档/留存矩阵全绿：approved 告警+跳过、无权零泄露、Viewer 403、下载鉴权、归档可导出、过期 410 + 对象删除",
+          "status": "pass",
+          "detail": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          }
+        },
+        {
+          "label": "S4 版本/权限/归档/留存矩阵",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 1440x900/pine: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 1440x900/midnight: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 390x844/pine: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 390x844/midnight: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 双目标：server 65532 distroless 零 shell；worker 65532:65532 在 --network none 下真实 typst 0.15.1 编译整库/单篇 PDF",
+          "status": "pass",
+          "detail": {
+            "user": "65532:65532",
+            "image": "docfabric-worker:p2t108",
+            "typst": "typst 0.15.1",
+            "bookPages": 4,
+            "bookOutline": 9,
+            "mediaType": "application/pdf",
+            "networkMode": "none"
+          }
+        },
+        {
+          "label": "S6 backend.Dockerfile 双目标与离线 Typst 编译",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 零写入：导出不生成 Revision / 决策；OpenAPI 仍为 0.88.0 / 迁移仍 66",
+          "status": "pass",
+          "detail": {
+            "revisions": 3,
+            "editorialDecisions": 3,
+            "openapiVersion": "0.88.0",
+            "migrations": 66
+          }
+        },
+        {
+          "label": "S7 零写入与零契约边界核对",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroWriteGuard": {
+        "revisions": 3,
+        "editorialDecisions": 3,
+        "openapiVersion": "0.88.0",
+        "migrations": 66
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/documents\\/.+\\/draft\\?locale=/",
+          "401 /\\/auth\\/session$/",
+          "403 /\\/spaces\\/.+\\/export-jobs$/",
+          "403 /\\/transfer-jobs\\/.+\\/artifact$/",
+          "410 /\\/transfer-jobs\\/.+\\/artifact$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:49243/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+            "status": 404,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 401,
+            "source": "http://127.0.0.1:49243/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 403,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49243/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1795976688626,
+      "label": "round-2",
+      "startedAt": "2026-11-29T18:24:48.626Z",
+      "finishedAt": "2026-11-29T18:25:36.584Z",
+      "result": "pass",
+      "baseline": "f8359b006782ef7672f20207653ddd1be4637c56",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "postgresVersion": "17.2",
+          "port": 36985
+        },
+        "rustfs": {
+          "container": "docfabric-p2t108-58150-storage",
+          "bucket": "docfabric-p2t108"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+          "probe": {
+            "markdown": {
+              "entry": "全要素导出样例.md",
+              "entries": 2,
+              "bytes": 1568,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope",
+                "table_merged_cells_flattened"
+              ]
+            },
+            "docx": {
+              "entries": 7,
+              "bytes": 6174,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope"
+              ]
+            },
+            "pdf": {
+              "pages": 2,
+              "bytes": 102110,
+              "mediaType": "application/pdf"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "整库带目录 Typst PDF（封面/页眉页脚/编号/目录/书签/跨文档跳转）",
+          "probe": {
+            "pages": 5,
+            "bytes": 147919,
+            "outlineEntries": 17,
+            "outlineLevels": 4,
+            "links": 19,
+            "dests": [
+              "blk-d_06h2h3e7326ac122-target-h2",
+              "blk-d_06h2h3e7bcfj068d-rich-h1",
+              "blk-d_06h2h3e7bcfj068d-rich-h2",
+              "blk-d_06h2h3e7bcfj068d-rich-h3",
+              "blk-d_06h2h3e7bcfj068d-rich-h4",
+              "blk-d_06h2h3e7bcfj068d-rich-h5"
+            ],
+            "jobId": "trj_06h2h3efcswp0639"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "整库 Word ZIP / Markdown ZIP 对称结构与相对链接",
+          "probe": {
+            "markdown": 7,
+            "docx": 5,
+            "markdownEntries": [
+              "引用目标.md",
+              "全要素导出样例.md",
+              "快速开始/快速开始.md",
+              "快速开始/安装步骤.md",
+              "指南/发布说明.md",
+              "assets/全要素示意图.png",
+              "assets/安装步骤配图.png"
+            ]
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "版本/权限/归档/留存矩阵",
+          "probe": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+          "rows": 4,
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "backend.Dockerfile 双目标与离线 Typst 编译",
+          "server": {
+            "user": "65532",
+            "hasShell": false
+          },
+          "worker": {
+            "user": "65532:65532",
+            "image": "docfabric-worker:p2t108",
+            "typst": "typst 0.15.1",
+            "bookPages": 4,
+            "bookOutline": 9,
+            "mediaType": "application/pdf",
+            "networkMode": "none"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "零写入与零契约边界核对",
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "empty": {
+          "database": "p2t108_empty",
+          "migrations": 66,
+          "latestVersion": 66,
+          "tables": 133,
+          "triggers": 42
+        },
+        "sixSixSix": {
+          "columns": 26,
+          "constraints": 21,
+          "indexes": 4,
+          "historicalChecksumsUnchanged": true
+        }
+      },
+      "upgrade": {
+        "database": "p2t108_upgrade",
+        "from": 65,
+        "to": 66,
+        "tablesBefore": 131,
+        "tablesAfter": 133,
+        "contentDigestTables": 131,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "byteIdentical": true
+      },
+      "containers": {
+        "serverBuildReused": true,
+        "workerBuildReused": true,
+        "serverImage": "docfabric-server:p2t108",
+        "workerImage": "docfabric-worker:p2t108",
+        "serverBuildOk": true,
+        "workerBuildOk": true,
+        "workerOffline": {
+          "user": "65532:65532",
+          "image": "docfabric-worker:p2t108",
+          "typst": "typst 0.15.1",
+          "bookPages": 4,
+          "bookOutline": 9,
+          "mediaType": "application/pdf",
+          "networkMode": "none"
+        }
+      },
+      "artifacts": [
+        {
+          "scene": 1,
+          "markdown": {
+            "entry": "全要素导出样例.md",
+            "entries": 2,
+            "bytes": 1568,
+            "warnings": [
+              "attachment_metadata_only",
+              "link_target_outside_scope",
+              "table_merged_cells_flattened"
+            ]
+          },
+          "docx": {
+            "entries": 7,
+            "bytes": 6174,
+            "warnings": [
+              "attachment_metadata_only",
+              "link_target_outside_scope"
+            ]
+          },
+          "pdf": {
+            "pages": 2,
+            "bytes": 102110,
+            "mediaType": "application/pdf"
+          }
+        },
+        {
+          "scene": 2,
+          "pages": 5,
+          "bytes": 147919,
+          "outlineEntries": 17,
+          "outlineLevels": 4,
+          "links": 19,
+          "dests": [
+            "blk-d_06h2h3e7326ac122-target-h2",
+            "blk-d_06h2h3e7bcfj068d-rich-h1",
+            "blk-d_06h2h3e7bcfj068d-rich-h2",
+            "blk-d_06h2h3e7bcfj068d-rich-h3",
+            "blk-d_06h2h3e7bcfj068d-rich-h4",
+            "blk-d_06h2h3e7bcfj068d-rich-h5"
+          ],
+          "jobId": "trj_06h2h3efcswp0639"
+        },
+        {
+          "scene": 3,
+          "markdownEntries": 7,
+          "docxEntries": 5
+        },
+        {
+          "scene": 4,
+          "matrix": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          }
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "modal": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "modal": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": "space-export-btn",
+          "escapeClosed": true,
+          "errors": [],
+          "drawerFocusRestored": "topbar-transfer-jobs-btn",
+          "passed": true
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0066 全量迁移：66 迁移 / 133 表 / 42 触发器",
+          "status": "pass",
+          "detail": {
+            "database": "p2t108_empty",
+            "migrations": 66,
+            "latestVersion": 66,
+            "tables": 133,
+            "triggers": 42
+          }
+        },
+        {
+          "label": "空库迁移幂等重放：schema_migrations 不变、表数不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "0066 结构基线：16 列约束族 + 3 索引 + 0001..0065 校验和逐字节不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "存量 0065→0066 无损升级：131 张既有表逐表 md5 多集一致 / 133 表 / 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t108_upgrade",
+            "from": 65,
+            "to": 66,
+            "tablesBefore": 131,
+            "tablesAfter": 133,
+            "contentDigestTables": 131,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "byteIdentical": true
+          }
+        },
+        {
+          "label": "一次性 PostgreSQL 17.2 + RustFS + Meilisearch 就绪（bucket docfabric-p2t108）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 与 identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与三角色成员（administrator / editor / viewer）经 bootstrap + SQL 落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:49711",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t108）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:49712",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "四个真实素材（三张 PNG + 一份 PDF 附件）经 Core 上传进 RustFS",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Snippet 已批准 #1 与 #2（引用固定精确 #1）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "API 定义 pets-api 与 listPets 操作经 Core 导入",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "全要素文档已批准 #1 且 #2 处于待审（历史修订导出可区分）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "空间树已预置：指南目录 + 目录类文档（含子文档）+ 叶子文档 + 待剪枝空目录",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "approved 跳过样例就绪：仅草稿文档 + 仅 en-US 语种文档",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "无权文档已设为 custom 权限且仅 administrator 有直接授权",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space 与归档 Project 各自持有已批准文档（留存导出基线）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线完成：全要素文档 d_06h2h3e7bcfj068d / 引用目标 d_06h2h3e7326ac122 / 受限 d_06h2h3e910g6gmwv",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 单篇 20 类块：Markdown/ZIP + OOXML DOCX（OMML/合并单元格/图片）+ 真实 Typst PDF + 历史修订 #2 三格式",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "entry": "全要素导出样例.md",
+              "entries": 2,
+              "bytes": 1568,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope",
+                "table_merged_cells_flattened"
+              ]
+            },
+            "docx": {
+              "entries": 7,
+              "bytes": 6174,
+              "warnings": [
+                "attachment_metadata_only",
+                "link_target_outside_scope"
+              ]
+            },
+            "pdf": {
+              "pages": 2,
+              "bytes": 102110,
+              "mediaType": "application/pdf"
+            }
+          }
+        },
+        {
+          "label": "S1 单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 整库 PDF：5 页 / 封面+Logo+页眉页脚+章节编号+真实页码目录+17 书签+19 内部跳转 / 中文字体嵌入",
+          "status": "pass",
+          "detail": {
+            "pages": 5,
+            "bytes": 147919,
+            "outlineEntries": 17,
+            "outlineLevels": 4,
+            "links": 19,
+            "dests": [
+              "blk-d_06h2h3e7326ac122-target-h2",
+              "blk-d_06h2h3e7bcfj068d-rich-h1",
+              "blk-d_06h2h3e7bcfj068d-rich-h2",
+              "blk-d_06h2h3e7bcfj068d-rich-h3",
+              "blk-d_06h2h3e7bcfj068d-rich-h4",
+              "blk-d_06h2h3e7bcfj068d-rich-h5"
+            ],
+            "jobId": "trj_06h2h3efcswp0639"
+          }
+        },
+        {
+          "label": "S2 整库带目录 Typst PDF（封面/页眉页脚/编号/目录/书签/跨文档跳转）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 整库 ZIP 对称：<name>/<name>.ext、空目录剪枝、相对链接与 assets/、approved 跳过项零混入",
+          "status": "pass",
+          "detail": {
+            "markdown": 7,
+            "docx": 5
+          }
+        },
+        {
+          "label": "S3 整库 Word ZIP / Markdown ZIP 对称结构与相对链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 版本/权限/归档/留存矩阵全绿：approved 告警+跳过、无权零泄露、Viewer 403、下载鉴权、归档可导出、过期 410 + 对象删除",
+          "status": "pass",
+          "detail": {
+            "approved": {
+              "warnings": [
+                "missing_locale",
+                "no_approved_revision",
+                "attachment_metadata_only",
+                "table_merged_cells_flattened"
+              ],
+              "progressTotal": 5,
+              "warnedIds": 4
+            },
+            "latestDraft": {
+              "progressTotal": 7,
+              "entries": 8
+            },
+            "permissionTrim": {
+              "editorProgressTotal": 6,
+              "adminProgressTotal": 7,
+              "restrictedLeak": false
+            },
+            "singleDenied": 404,
+            "viewer": {
+              "single": 200,
+              "bulk": 403
+            },
+            "download": {
+              "editor": 403,
+              "admin": 200,
+              "viewer": 200
+            },
+            "archived": {
+              "spacePdf": "succeeded",
+              "spaceZip": "succeeded",
+              "projectZip": "succeeded"
+            },
+            "retention": {
+              "status": "expired",
+              "downloadAvailable": false,
+              "download": 410,
+              "objectStatus": 404
+            }
+          }
+        },
+        {
+          "label": "S4 版本/权限/归档/留存矩阵",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 1440x900/pine: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 1440x900/midnight: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 390x844/pine: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "light",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 390x844/midnight: 0 横向溢出 + axe 0 critical/serious + 0 pageerror + Escape 关闭与焦点恢复",
+          "status": "pass",
+          "detail": {
+            "appearance": "dark",
+            "focus": "space-export-btn",
+            "drawerFocus": "topbar-transfer-jobs-btn"
+          }
+        },
+        {
+          "label": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 双目标：server 65532 distroless 零 shell；worker 65532:65532 在 --network none 下真实 typst 0.15.1 编译整库/单篇 PDF",
+          "status": "pass",
+          "detail": {
+            "user": "65532:65532",
+            "image": "docfabric-worker:p2t108",
+            "typst": "typst 0.15.1",
+            "bookPages": 4,
+            "bookOutline": 9,
+            "mediaType": "application/pdf",
+            "networkMode": "none"
+          }
+        },
+        {
+          "label": "S6 backend.Dockerfile 双目标与离线 Typst 编译",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 零写入：导出不生成 Revision / 决策；OpenAPI 仍为 0.88.0 / 迁移仍 66",
+          "status": "pass",
+          "detail": {
+            "revisions": 3,
+            "editorialDecisions": 3,
+            "openapiVersion": "0.88.0",
+            "migrations": 66
+          }
+        },
+        {
+          "label": "S7 零写入与零契约边界核对",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroWriteGuard": {
+        "revisions": 3,
+        "editorialDecisions": 3,
+        "openapiVersion": "0.88.0",
+        "migrations": 66
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "404 /\\/documents\\/.+\\/draft\\?locale=/",
+          "401 /\\/auth\\/session$/",
+          "403 /\\/spaces\\/.+\\/export-jobs$/",
+          "403 /\\/transfer-jobs\\/.+\\/artifact$/",
+          "410 /\\/transfer-jobs\\/.+\\/artifact$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:49712/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 单篇 20 类 KDoc 块三格式与历史 Revision 导出",
+            "status": 404,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 401,
+            "source": "http://127.0.0.1:49712/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 403,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 403,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 视口与无障碍矩阵（1440/390 × 浅/深）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:49712/api/v1/organizations/org-p2t108/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 76,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

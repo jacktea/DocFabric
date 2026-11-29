@@ -70,7 +70,17 @@ before(async () => {
   ({ KdocEditor } = await import("../../dist/react/KdocEditor.js"));
 });
 
-after(() => {
+/**
+ * 让 @tiptap/react 的 `scheduleDestroy()`（1ms `setTimeout`）在 happy-dom 全局
+ * 仍存在时落地：否则卸载后的销毁定时器会跑在 `after()` 复原全局之后，触发
+ * `ReferenceError: document is not defined` 的异步活动（P2-T108 验收读到的
+ * 既有 flake，非产品缺陷）。
+ */
+const flushPendingTimers = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 25));
+
+after(async () => {
+  await flushPendingTimers();
   for (const [key, desc] of savedGlobals.entries()) {
     if (desc) Object.defineProperty(globalThis, key, desc);
     else delete (globalThis as Record<string, unknown>)[key];
@@ -169,6 +179,7 @@ describe("KdocEditor read-only preview mode", () => {
       await act(async () => {
         root.unmount();
       });
+      await flushPendingTimers();
       container.remove();
     }
   });
