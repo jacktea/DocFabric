@@ -1,0 +1,485 @@
+package markdown_test
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/jacktea/DocFabric/backend/internal/transfer/markdown"
+)
+
+func buildTestZip(t *testing.T, entries map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, content := range entries {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatalf("zip Create(%q): %v", name, err)
+		}
+		if _, err := w.Write([]byte(content)); err != nil {
+			t.Fatalf("zip Write(%q): %v", name, err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatalf("zip Close: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func assertValidKDoc(t *testing.T, body map[string]any) {
+	t.Helper()
+	// Marshal & unmarshal to ensure exact JSON round-trip matches kdoc.Validate.
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("json.Marshal(body): %v", err)
+	}
+	var docAny any
+	if err := json.Unmarshal(raw, &docAny); err != nil {
+		t.Fatalf("json.Unmarshal(body): %v", err)
+	}
+	verdict, issues := kdoc.NewFormal().Validate(docAny)
+	if verdict != kdoc.VerdictValid {
+		t.Fatalf("kdoc.Validate failed: %+v\nbody=%s", issues, string(raw))
+	}
+}
+
+func hasImportWarning(warnings []coreapi.ImportWarning, code coreapi.ImportWarningCode) bool {
+	for _, w := range warnings {
+		if w.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func hasBlockingCode(errs []coreapi.ImportBlockingError, code coreapi.ImportBlockingCode) bool {
+	for _, e := range errs {
+		if e.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func collectImageAssetIDs(node any) []string {
+	var ids []string
+	var walk func(any)
+	walk = func(v any) {
+		m, ok := v.(map[string]any)
+		if !ok {
+			return
+		}
+		if m["type"] == "image" {
+			if attrs, ok := m["attrs"].(map[string]any); ok {
+				if id, ok := attrs["assetId"].(string); ok {
+					ids = append(ids, id)
+				}
+			}
+		}
+		if content, ok := m["content"].([]any); ok {
+			for _, ch := range content {
+				walk(ch)
+			}
+		}
+	}
+	walk(node)
+	return ids
+}
+
+func TestParseSingleMarkdownFrontmatterAlertsMathImagesAndHTMLStrip(t *testing.T) {
+	t.Parallel()
+
+	src := `---
+title: Frontmatter Title
+author: alice
+---
+
+# Body Heading
+
+> [!NOTE]
+> Informational callout body.
+
+> [!CAUTION]
+> Danger alert body.
+
+Inline math $a^2 + b^2 = c^2$ and currency $10 stay safe.
+
+$$ E = mc^2 $$
+After single-line math.
+
+$$
+\frac{x^2 + 1}{y}
+$$
+
+![LocalPic](./images/arch.png)
+
+![ExtPic](https://cdn.example.org/pic.png)
+
+<script>alert('xss')</script>
+<div class="box">Stripped HTML text</div>
+
+Literal ` + "`<script>safe</script>`" + ` and [bad](javascript:alert(1)).
+
+- [x] Done task
+- [ ] Open task
+
+| Col A | Col B |
+| --- | --- |
+| line1<br>line2 | ==highlighted== |
+`
+
+	res, err := markdown.Parse([]byte(src), markdown.ParseOptions{FileName: "guide.md"})
+	if err != nil {
+		t.Fatalf("markdown.Parse err: %v", err)
+	}
+	assertValidKDoc(t, res.Body)
+
+	if res.SuggestedTitle != "Frontmatter Title" {
+		t.Fatalf("expected Frontmatter Title, got %q", res.SuggestedTitle)
+	}
+	for _, code := range []coreapi.ImportWarningCode{
+		coreapi.ImportWarningFrontMatterRemoved,
+		coreapi.ImportWarningHTMLStripped,
+		coreapi.ImportWarningImageUnavailable, // standalone .md local relative image lacks bytes
+	} {
+		if !hasImportWarning(res.Warnings, code) {
+			t.Fatalf("expected warning %q in %+v", code, res.Warnings)
+		}
+	}
+
+	var jsonBuf bytes.Buffer
+	enc := json.NewEncoder(&jsonBuf)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(res.Body)
+	jsonStr := jsonBuf.String()
+	if strings.Contains(jsonStr, "alert('xss')") || strings.Contains(jsonStr, "javascript:alert") {
+		t.Fatalf("raw XSS payload survived stripping: %s", jsonStr)
+	}
+	if !strings.Contains(jsonStr, `<script>safe</script>`) {
+		t.Fatalf("literal inline code text should remain preserved: %s", jsonStr)
+	}
+	if !strings.Contains(jsonStr, `"kind":"info"`) || !strings.Contains(jsonStr, `"kind":"danger"`) {
+		t.Fatalf("expected GFM alerts mapped to callout info/danger: %s", jsonStr)
+	}
+	if !strings.Contains(jsonStr, `"type":"mathBlock"`) || !strings.Contains(jsonStr, `E = mc^2`) || !strings.Contains(jsonStr, `\frac{x^2 + 1}{y}`) || !strings.Contains(jsonStr, `"type":"inlineMath"`) {
+		t.Fatalf("expected mathBlock and inlineMath nodes: %s", jsonStr)
+	}
+	if !strings.Contains(jsonStr, `After single-line math.`) {
+		t.Fatalf("expected paragraph after single-line mathBlock: %s", jsonStr)
+	}
+	if _, err := transfer.ToCoreAPIKDoc(res.Body); err != nil {
+		t.Fatalf("ToCoreAPIKDoc err: %v", err)
+	}
+	if !strings.Contains(jsonStr, `"type":"highlight"`) {
+		t.Fatalf("expected ==highlight== mark: %s", jsonStr)
+	}
+
+	// Verify image.attrs.assetId matches ImportImageRef.PlaceholderAssetId.
+	if len(res.Images) != 2 {
+		t.Fatalf("expected 2 image placeholders (local + external), got %d: %+v", len(res.Images), res.Images)
+	}
+	bodyAssetIDs := collectImageAssetIDs(res.Body)
+	if len(bodyAssetIDs) != 2 {
+		t.Fatalf("expected 2 image blocks in body, got %v", bodyAssetIDs)
+	}
+	for i, ref := range res.Images {
+		if ref.PlaceholderAssetId == "" || bodyAssetIDs[i] != ref.PlaceholderAssetId {
+			t.Fatalf("image placeholder mismatch at %d: body=%q ref=%+v", i, bodyAssetIDs[i], ref)
+		}
+		if ref.ResolvedAssetId.IsSpecified() && !ref.ResolvedAssetId.IsNull() {
+			t.Fatalf("preview resolvedAssetId must be null: %+v", ref.ResolvedAssetId)
+		}
+	}
+}
+
+func TestValidateKDocRejectsDuplicateBlockIDs(t *testing.T) {
+	t.Parallel()
+
+	dupDoc := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{"type": "paragraph", "id": "dup-1", "content": []any{map[string]any{"type": "text", "text": "A"}}},
+			map[string]any{"type": "paragraph", "id": "dup-1", "content": []any{map[string]any{"type": "text", "text": "B"}}},
+		},
+	}
+	if err := transfer.ValidateKDocBody(dupDoc); err == nil {
+		t.Fatalf("expected ValidateKDocBody to reject duplicate blockId")
+	}
+}
+
+func TestRoundTripSingleMarkdownAndSpaceZip(t *testing.T) {
+	t.Parallel()
+
+	// 1. Single-document round-trip from rich-document.json
+	rich := loadRichDocumentFixture(t)
+	singleBundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-rich",
+		Locale:     "zh-CN",
+		Title:      "Rich Document",
+		Body:       rich,
+	}, testAssetResolver())
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	singleExport, err := markdown.ExportSingleDocument(singleBundle, markdown.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	// ExportSingleDocument produces a ZIP when images are present.
+	arch, err := markdown.ParseArchive(singleExport.Data, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(singleExport): %v", err)
+	}
+	if arch.State != coreapi.ImportArchiveStateReady || arch.DocumentCount != 1 {
+		t.Fatalf("expected ready archive with 1 doc, got state=%s docs=%d blocking=%+v", arch.State, arch.DocumentCount, arch.BlockingErrors)
+	}
+	if len(arch.Images) != 2 || len(arch.ImageBytes) != 2 {
+		t.Fatalf("expected 2 embedded local images preserved in round-trip, got images=%d bytes=%d", len(arch.Images), len(arch.ImageBytes))
+	}
+	assertValidKDoc(t, arch.OrderedDocs[0].Parsed.Body)
+
+	// 2. Whole-Space symmetric ZIP round-trip (container doc + child + folder + documentLink + assets)
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde}
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID:   assetID,
+				Filename:  "arch.png",
+				MediaType: "image/png",
+				ByteSize:  int64(len(pngBytes)),
+				Data:      pngBytes,
+			}, nil
+		},
+	}
+
+	guideBody := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "heading", "id": "h-guide", "attrs": map[string]any{"level": float64(1)}, "content": []any{map[string]any{"type": "text", "text": "Guide Overview"}}},
+			map[string]any{"type": "paragraph", "id": "p-link", "content": []any{
+				map[string]any{"type": "text", "text": "See Setup", "marks": []any{
+					map[string]any{"type": "documentLink", "attrs": map[string]any{"occurrenceId": "occ-1", "documentId": "doc-setup", "blockId": "h-prereq"}},
+				}},
+			}},
+			map[string]any{"type": "image", "id": "img-1", "attrs": map[string]any{"assetId": "asset-arch", "altText": "Architecture"}},
+		},
+	}
+	setupBody := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "heading", "id": "h-prereq", "attrs": map[string]any{"level": float64(2)}, "content": []any{map[string]any{"type": "text", "text": "Prerequisites"}}},
+		},
+	}
+	lessonBody := map[string]any{
+		"schema": "kdoc", "version": float64(1), "type": "document",
+		"content": []any{
+			map[string]any{"type": "heading", "id": "h-l1", "attrs": map[string]any{"level": float64(1)}, "content": []any{map[string]any{"type": "text", "text": "Lesson 1"}}},
+		},
+	}
+
+	spaceBundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "sp-rt",
+		SpaceName:   "Manual",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeLatestDraft,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID: "doc-guide", Kind: transfer.NodeKindDocument, Title: "Guide", Position: 1, Readable: true, HasLocale: true,
+				Content: &transfer.DocumentContent{DocumentID: "doc-guide", Locale: "zh-CN", Title: "Guide", Body: guideBody},
+				Children: []*transfer.TreeNodeInput{
+					{
+						ID: "doc-setup", Kind: transfer.NodeKindDocument, Title: "Setup", Position: 1, Readable: true, HasLocale: true,
+						Content: &transfer.DocumentContent{DocumentID: "doc-setup", Locale: "zh-CN", Title: "Setup", Body: setupBody},
+					},
+				},
+			},
+			{
+				ID: "fld-tut", Kind: transfer.NodeKindFolder, Title: "Tutorials", Position: 2,
+				Children: []*transfer.TreeNodeInput{
+					{
+						ID: "doc-l1", Kind: transfer.NodeKindDocument, Title: "Lesson 1", Position: 1, Readable: true, HasLocale: true,
+						Content: &transfer.DocumentContent{DocumentID: "doc-l1", Locale: "zh-CN", Title: "Lesson 1", Body: lessonBody},
+					},
+				},
+			},
+		},
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle: %v", err)
+	}
+	spaceZip, err := markdown.ExportSpaceZip(spaceBundle, markdown.Options{})
+	if err != nil {
+		t.Fatalf("ExportSpaceZip: %v", err)
+	}
+
+	reimported, err := markdown.ParseArchive(spaceZip.Data, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(spaceZip): %v", err)
+	}
+	if reimported.State != coreapi.ImportArchiveStateReady {
+		t.Fatalf("expected ready archive, got %s (%+v)", reimported.State, reimported.BlockingErrors)
+	}
+	if reimported.DocumentCount != 3 || reimported.FolderCount != 1 || reimported.ImageCount != 1 {
+		t.Fatalf("unexpected counts docs=%d folders=%d imgs=%d", reimported.DocumentCount, reimported.FolderCount, reimported.ImageCount)
+	}
+	if reimported.LinkStats.Resolved != 1 || reimported.LinkStats.Unresolved != 0 {
+		t.Fatalf("expected 1 resolved link, got %+v", reimported.LinkStats)
+	}
+
+	// Verify symmetric folding: Guide is folded document with child Setup; Tutorials is folder with Lesson 1.
+	var guideNode, tutorialsNode *markdown.ParsedArchiveNode
+	for _, n := range reimported.Tree {
+		if n.Path == "Guide" {
+			guideNode = n
+		} else if n.Path == "Tutorials" {
+			tutorialsNode = n
+		}
+	}
+	if guideNode == nil || guideNode.Kind != coreapi.SpaceNodeKindDocument || !guideNode.DirectoryFolded || len(guideNode.Children) != 1 {
+		t.Fatalf("Guide node not folded symmetrically: %+v", guideNode)
+	}
+	if guideNode.Children[0].Path != "Guide/Setup.md" || guideNode.Children[0].Depth != 2 {
+		t.Fatalf("unexpected Guide child: %+v", guideNode.Children[0])
+	}
+	if tutorialsNode == nil || tutorialsNode.Kind != coreapi.SpaceNodeKindFolder || tutorialsNode.DirectoryFolded || len(tutorialsNode.Children) != 1 {
+		t.Fatalf("Tutorials folder mismatch: %+v", tutorialsNode)
+	}
+
+	// Verify documentLink mark in Guide points to Setup's placeholderDocID + heading blockId.
+	guideParsed := reimported.Documents[guideNode.PlaceholderDocID]
+	setupPlaceholderID := guideNode.Children[0].PlaceholderDocID
+	guideJSON, _ := json.Marshal(guideParsed.Parsed.Body)
+	if !strings.Contains(string(guideJSON), `"type":"documentLink"`) || !strings.Contains(string(guideJSON), setupPlaceholderID) {
+		t.Fatalf("expected documentLink targeting %q in Guide body: %s", setupPlaceholderID, string(guideJSON))
+	}
+
+	// Verify ArchiveImportPreview contract helper shape.
+	jobID := "trj_preview_1"
+	exp := time.Now().Add(time.Hour)
+	preview := reimported.ToArchiveImportPreview(&jobID, &exp)
+	if preview.State != coreapi.ImportArchiveStateReady || preview.PreviewJobId.IsNull() || preview.ExpiresAt.IsNull() {
+		t.Fatalf("invalid ArchiveImportPreview ready shape: %+v", preview)
+	}
+}
+
+func TestZipSecurityDefensesDepthAndLinkDegradation(t *testing.T) {
+	t.Parallel()
+
+	// 1. Path traversal (..) and absolute path
+	traversalZip := buildTestZip(t, map[string]string{
+		"../../etc/passwd.md": "# evil",
+		"/abs/root.md":        "# evil2",
+		"ok.md":               "# ok",
+	})
+	travRes, err := markdown.ParseArchive(traversalZip, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(traversal): %v", err)
+	}
+	if travRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(travRes.BlockingErrors, coreapi.ImportBlockingCodeImportArchiveUnsafe) {
+		t.Fatalf("expected IMPORT_ARCHIVE_UNSAFE, got state=%s errs=%+v", travRes.State, travRes.BlockingErrors)
+	}
+
+	// 2. ZIP Bomb (1 MB repetitive zeros -> tiny compressed size -> expansion ratio > 20:1)
+	bombBytes := buildTestZip(t, map[string]string{
+		"bomb.md": strings.Repeat("A", 1024*1024),
+	})
+	bombRes, err := markdown.ParseArchive(bombBytes, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(bomb): %v", err)
+	}
+	if bombRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(bombRes.BlockingErrors, coreapi.ImportBlockingCodeImportArchiveUnsafe) {
+		t.Fatalf("expected IMPORT_ARCHIVE_UNSAFE for zip bomb, got state=%s errs=%+v", bombRes.State, bombRes.BlockingErrors)
+	}
+
+	// 3. Uncompressed size limit -> IMPORT_PAYLOAD_TOO_LARGE
+	tooLargeRes, err := markdown.ParseArchive(buildTestZip(t, map[string]string{
+		"big.md": strings.Repeat("hello world ", 200),
+	}), markdown.ArchiveParseOptions{MaxUncompressedBytes: 512})
+	if err != nil {
+		t.Fatalf("ParseArchive(tooLarge): %v", err)
+	}
+	if tooLargeRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(tooLargeRes.BlockingErrors, coreapi.ImportBlockingCodeImportPayloadTooLarge) {
+		t.Fatalf("expected IMPORT_PAYLOAD_TOO_LARGE, got state=%s errs=%+v", tooLargeRes.State, tooLargeRes.BlockingErrors)
+	}
+
+	// 4. File count > MaxFiles -> IMPORT_ARCHIVE_UNSAFE
+	manyFilesRes, err := markdown.ParseArchive(buildTestZip(t, map[string]string{
+		"a.md": "# A", "b.md": "# B", "c.md": "# C",
+	}), markdown.ArchiveParseOptions{MaxFiles: 2})
+	if err != nil {
+		t.Fatalf("ParseArchive(maxFiles): %v", err)
+	}
+	if manyFilesRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(manyFilesRes.BlockingErrors, coreapi.ImportBlockingCodeImportArchiveUnsafe) {
+		t.Fatalf("expected IMPORT_ARCHIVE_UNSAFE for file limit, got %+v", manyFilesRes.BlockingErrors)
+	}
+
+	// 5. 11-layer tree depth exceeded (10 folders + 1 file = depth 11)
+	deepZip := buildTestZip(t, map[string]string{
+		"d1/d2/d3/d4/d5/d6/d7/d8/d9/d10/leaf.md": "# Too Deep",
+	})
+	deepRes, err := markdown.ParseArchive(deepZip, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(deep): %v", err)
+	}
+	if deepRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(deepRes.BlockingErrors, coreapi.ImportBlockingCodeImportTreeDepthExceeded) {
+		t.Fatalf("expected IMPORT_TREE_DEPTH_EXCEEDED, got state=%s errs=%+v", deepRes.State, deepRes.BlockingErrors)
+	}
+	blockedPreview := deepRes.ToArchiveImportPreview(nil, nil)
+	if blockedPreview.State != coreapi.ImportArchiveStateBlocked || !blockedPreview.PreviewJobId.IsNull() || !blockedPreview.ExpiresAt.IsNull() || len(blockedPreview.BlockingErrors) == 0 {
+		t.Fatalf("invalid blocked ArchiveImportPreview shape: %+v", blockedPreview)
+	}
+
+	// Also verify ParentDepth contributes to total depth check (ParentDepth=5 + 6 levels = 11 -> blocked).
+	parentDeepZip := buildTestZip(t, map[string]string{
+		"a/b/c/d/e/leaf.md": "# Deep With Parent",
+	})
+	parentDeepRes, err := markdown.ParseArchive(parentDeepZip, markdown.ArchiveParseOptions{ParentDepth: 5})
+	if err != nil {
+		t.Fatalf("ParseArchive(parentDeep): %v", err)
+	}
+	if parentDeepRes.State != coreapi.ImportArchiveStateBlocked || !hasBlockingCode(parentDeepRes.BlockingErrors, coreapi.ImportBlockingCodeImportTreeDepthExceeded) {
+		t.Fatalf("expected IMPORT_TREE_DEPTH_EXCEEDED with ParentDepth=5, got state=%s errs=%+v", parentDeepRes.State, parentDeepRes.BlockingErrors)
+	}
+
+	// 6. System files ignored, empty folder skipped, dangling/outside relative links degraded
+	mixedZip := buildTestZip(t, map[string]string{
+		"__MACOSX/._doc.md": "binaryjunk",
+		".DS_Store":         "junk",
+		"empty-dir/":        "",
+		"docs/readme.md":    "# Index\n\n[Missing](./nope.md) and [Escape](../../outside.md)",
+		"docs/child.md":     "# Child",
+	})
+	mixedRes, err := markdown.ParseArchive(mixedZip, markdown.ArchiveParseOptions{})
+	if err != nil {
+		t.Fatalf("ParseArchive(mixed): %v", err)
+	}
+	if mixedRes.State != coreapi.ImportArchiveStateReady {
+		t.Fatalf("expected ready archive, got %+v", mixedRes.BlockingErrors)
+	}
+	if !hasImportWarning(mixedRes.Warnings, coreapi.ImportWarningSystemFileIgnored) {
+		t.Fatalf("expected system_file_ignored warning")
+	}
+	if !hasImportWarning(mixedRes.Warnings, coreapi.ImportWarningLinkTargetUnresolved) ||
+		!hasImportWarning(mixedRes.Warnings, coreapi.ImportWarningLinkTargetOutsideArchive) {
+		t.Fatalf("expected unresolved and outside archive link warnings, got %+v", mixedRes.Warnings)
+	}
+	if mixedRes.LinkStats.Unresolved != 2 || mixedRes.LinkStats.Resolved != 0 {
+		t.Fatalf("unexpected link stats: %+v", mixedRes.LinkStats)
+	}
+	// Verify README.md folded docs/ into a document node with child docs/child.md
+	if len(mixedRes.Tree) != 1 || mixedRes.Tree[0].Kind != coreapi.SpaceNodeKindDocument || !mixedRes.Tree[0].DirectoryFolded {
+		t.Fatalf("expected README.md to fold docs/ into document node: %+v", mixedRes.Tree)
+	}
+	_ = os.ErrNotExist
+}

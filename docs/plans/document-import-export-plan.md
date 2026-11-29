@@ -1,7 +1,7 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 实施计划
 
 - 日期：2026-11-29
-- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 前五项已交付：`P2-T103`（契约与底座：OpenAPI `0.88.0` / 迁移 `0066` / 66 迁移 / 133 表）、`P2-T104`（纯 Go 导出转换引擎：Markdown/ZIP 与 OOXML `.docx`）、`P2-T105`（Typst PDF 出版引擎与 `worker` 离线容器升级）、`P2-T106`（Core 导出 API、Worker 异步导出流水线与 24h 制品留存清理）与 `P2-T107`（Admin-Web 全触点导出界面、整库配置弹窗与任务抽屉），均 Done / `self_review_passed`（自审）；`P2-T108`（阶段 1 真实栈联合验收 + `0065→0066` 无损升级演练，连续两轮 38/38 PASS、0 unverified / 0 pageerror、真实 Typst PDF/DOCX/MD-ZIP 产物 + 双目标容器离线编译）亦已完成（`Done` / `self_review_passed`，自审），阶段 1 `P2-E24` 收口；`P2-T109`（阶段 2 导入契约收口：OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点 + 27 Schema + 5 导入错误码 + 19 降级告警分类 + 策略先行护栏，零迁移变更）已完成（`Done` / `self_review_passed`，自审）；`P2-T110` 现为 `Ready` 待授权开工，`P2-T111`～`P2-T113` 为 `Planned`；不重开既有历史 Gate。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 无损升级演练。阶段 2 已完成两项：`P2-T109`（导入契约收口：OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点 + 27 Schema + 5 导入错误码 + 19 降级告警分类 + 策略先行护栏，零迁移变更）与 `P2-T110`（纯 Go 导入解析引擎：`goldmark` MD / 对称 ZIP 建树与 5 道安全防线 / OOXML `.docx` 解析与降级报告），均已 `Done` / `self_review_passed`（自审）；`P2-T111` 现为 `Ready` 待授权开工，`P2-T112`～`P2-T113` 为 `Planned`；不重开既有历史 Gate。**
 - 关联文档：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [功能规格](../design/document-import-export-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e24)
 - 拟定批次：
   - **阶段 1 — `P2-E24`（底座与全格式导出闭环）**：`P2-T103`～`P2-T108`（6 个 Issue，优先满足生产交付）
