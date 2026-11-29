@@ -1014,6 +1014,27 @@
       "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
+      "path": "apps/admin-web/src/components/transfer/DocumentExportMenu.tsx",
+      "issue": "P2-T107",
+      "status": "Done",
+      "baseline_sha256": "f421cc57c662ed71c40db79cb9597a53858dc9fcd8d2f368adaf64e6f942219b",
+      "evidence": "docs/issues/evidence/P2-T107.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/ExportSpaceModal.tsx",
+      "issue": "P2-T107",
+      "status": "Done",
+      "baseline_sha256": "7ac19ef2a9f951c4fcb4739f74b1fc5de62f4e2763919ebe2702b2a79e54c6ac",
+      "evidence": "docs/issues/evidence/P2-T107.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/TransferJobsDrawer.tsx",
+      "issue": "P2-T107",
+      "status": "Done",
+      "baseline_sha256": "e27c76efa95b2e71f82f97ad926860290210fc4cfe6cc4a5c022c853a2f703a7",
+      "evidence": "docs/issues/evidence/P2-T107.md"
+    },
+    {
       "path": "apps/admin-web/src/components/trash/DeleteDocumentModal.tsx",
       "issue": "P2-T089",
       "status": "Done",

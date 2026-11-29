@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, ConsoleIcon } from "@docfabric/ui";
+import { Badge, Button, ConsoleIcon } from "@docfabric/ui";
 import type {
   OperatorUser,
   Organization,
@@ -57,6 +57,16 @@ import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { NavigationDrawer } from "../layout/NavigationDrawer.tsx";
 import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
 import { ProjectKnowledgeDrawer } from "../ai/ProjectKnowledgeDrawer.tsx";
+import { TransferJobsDrawer } from "../transfer/TransferJobsDrawer.tsx";
+import {
+  createTransferService,
+  isTransferJobActive,
+  OPEN_TRANSFER_DRAWER_EVENT,
+  TRANSFER_JOBS_CHANGED_EVENT,
+  type OpenTransferDrawerDetail,
+  type TransferJobsChangedDetail,
+  type TransferService,
+} from "../../services/transferService.ts";
 import {
   aiService as defaultAiService,
   FixtureAiService,
@@ -360,6 +370,71 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   const drawerClose = () => setNavDrawerOpen(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const knowledgeTriggerRef = useRef<HTMLButtonElement>(null);
+  const [transferDrawerOpen, setTransferDrawerOpen] = useState(false);
+  const [transferHighlightJobId, setTransferHighlightJobId] = useState<
+    string | null
+  >(null);
+  const [activeTransferCount, setActiveTransferCount] = useState(0);
+  const transferTriggerRef = useRef<HTMLButtonElement>(null);
+  const transferService = React.useMemo<TransferService>(
+    () => createTransferService(demo),
+    [demo],
+  );
+  const refreshActiveTransferCount = React.useCallback(async () => {
+    if (!projectId) {
+      setActiveTransferCount(0);
+      return;
+    }
+    try {
+      const list = await transferService.listProjectTransferJobs(projectId, {
+        limit: 50,
+      });
+      setActiveTransferCount(
+        list.items.filter((j) => isTransferJobActive(j.status)).length,
+      );
+    } catch {
+      // Keep previous badge quiet when transfer polling fails
+    }
+  }, [projectId, transferService]);
+  useEffect(() => {
+    setTransferDrawerOpen(false);
+    setTransferHighlightJobId(null);
+    setActiveTransferCount(0);
+    void refreshActiveTransferCount();
+  }, [refreshActiveTransferCount]);
+  useEffect(() => {
+    if (!projectId) return;
+    const onOpenDrawer = (event: Event) => {
+      const detail = (event as CustomEvent<OpenTransferDrawerDetail>).detail;
+      if (detail?.projectId && detail.projectId !== projectId) return;
+      setKnowledgeOpen(false);
+      setTransferHighlightJobId(detail?.jobId ?? null);
+      setTransferDrawerOpen(true);
+    };
+    const onJobsChanged = (event: Event) => {
+      const detail = (event as CustomEvent<TransferJobsChangedDetail>).detail;
+      if (detail?.projectId && detail.projectId !== projectId) return;
+      void refreshActiveTransferCount();
+    };
+    window.addEventListener(OPEN_TRANSFER_DRAWER_EVENT, onOpenDrawer);
+    window.addEventListener(TRANSFER_JOBS_CHANGED_EVENT, onJobsChanged);
+    return () => {
+      window.removeEventListener(OPEN_TRANSFER_DRAWER_EVENT, onOpenDrawer);
+      window.removeEventListener(TRANSFER_JOBS_CHANGED_EVENT, onJobsChanged);
+    };
+  }, [projectId, refreshActiveTransferCount]);
+  useEffect(() => {
+    if (!projectId || activeTransferCount === 0 || transferDrawerOpen) return;
+    const timer = window.setInterval(() => {
+      void refreshActiveTransferCount();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [
+    projectId,
+    activeTransferCount,
+    transferDrawerOpen,
+    refreshActiveTransferCount,
+  ]);
   const [projectAiSettings, setProjectAiSettings] =
     useState<ProjectAiSettings | null>(null);
   const projectAiService = React.useMemo<AiService>(
@@ -461,25 +536,66 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             )
           }
           actions={
-            knowledgeAssistantEnabled ? (
-              <Button
-                ref={knowledgeTriggerRef}
-                type="button"
-                variant={knowledgeOpen ? "secondary" : "outline"}
-                size="sm"
-                data-testid="topbar-knowledge-assistant-btn"
-                // The visible label collapses below sm, so the icon-only state
-                // still needs an accessible name (axe button-name).
-                aria-label="知识助手"
-                aria-haspopup="dialog"
-                aria-controls="project-knowledge-drawer"
-                aria-expanded={knowledgeOpen}
-                onClick={() => setKnowledgeOpen((prev) => !prev)}
-                className="gap-1.5"
-              >
-                <ConsoleIcon name="snippet" size={15} />
-                <span className="hidden sm:inline">知识助手</span>
-              </Button>
+            projectId || knowledgeAssistantEnabled ? (
+              <div className="flex items-center gap-1.5">
+                {projectId && (
+                  <Button
+                    ref={transferTriggerRef}
+                    type="button"
+                    variant={transferDrawerOpen ? "secondary" : "outline"}
+                    size="sm"
+                    data-testid="topbar-transfer-jobs-btn"
+                    aria-label={
+                      activeTransferCount > 0
+                        ? `导入导出任务（${activeTransferCount} 个进行中）`
+                        : "导入导出任务"
+                    }
+                    aria-haspopup="dialog"
+                    aria-controls="project-transfer-jobs-drawer"
+                    aria-expanded={transferDrawerOpen}
+                    onClick={() => {
+                      setKnowledgeOpen(false);
+                      setTransferDrawerOpen((prev) => !prev);
+                    }}
+                    className="gap-1.5"
+                  >
+                    <ConsoleIcon name="download" size={15} />
+                    <span className="hidden sm:inline">导出任务</span>
+                    {activeTransferCount > 0 && (
+                      <Badge
+                        variant="default"
+                        data-testid="topbar-transfer-active-badge"
+                        className="px-1.5 py-0 font-mono text-[10px] leading-4"
+                      >
+                        {activeTransferCount}
+                      </Badge>
+                    )}
+                  </Button>
+                )}
+                {knowledgeAssistantEnabled && (
+                  <Button
+                    ref={knowledgeTriggerRef}
+                    type="button"
+                    variant={knowledgeOpen ? "secondary" : "outline"}
+                    size="sm"
+                    data-testid="topbar-knowledge-assistant-btn"
+                    // The visible label collapses below sm, so the icon-only state
+                    // still needs an accessible name (axe button-name).
+                    aria-label="知识助手"
+                    aria-haspopup="dialog"
+                    aria-controls="project-knowledge-drawer"
+                    aria-expanded={knowledgeOpen}
+                    onClick={() => {
+                      setTransferDrawerOpen(false);
+                      setKnowledgeOpen((prev) => !prev);
+                    }}
+                    className="gap-1.5"
+                  >
+                    <ConsoleIcon name="snippet" size={15} />
+                    <span className="hidden sm:inline">知识助手</span>
+                  </Button>
+                )}
+              </div>
             ) : undefined
           }
           onOpenNavDrawer={() => setNavDrawerOpen(true)}
@@ -592,6 +708,20 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           aiService={projectAiService}
           triggerRef={knowledgeTriggerRef}
           onClose={() => setKnowledgeOpen(false)}
+        />
+      )}
+
+      {projectId && (
+        <TransferJobsDrawer
+          open={transferDrawerOpen}
+          projectId={projectId}
+          projectName={currentProject.name}
+          demo={demo}
+          transferService={transferService}
+          highlightJobId={transferHighlightJobId}
+          triggerRef={transferTriggerRef}
+          onClose={() => setTransferDrawerOpen(false)}
+          onActiveCountChange={setActiveTransferCount}
         />
       )}
     </div>

@@ -10,6 +10,7 @@ import {
 } from "./ContentEditorActionBar.tsx";
 import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
 import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
+import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -2697,6 +2698,18 @@ function EditorWorkspace({
             : null
         }
         onOpenHistory={() => void historyOpen()}
+        exportSlot={
+          <DocumentExportMenu
+            projectId={s.snapshot.document.projectId}
+            documentId={d.documentId}
+            documentTitle={s.draft.title || d.title}
+            locale={d.locale}
+            source="working_copy"
+            disabled={s.offline}
+            demo={s.service.demo}
+            testId="document-export-menu"
+          />
+        }
         moreTriggerRef={moreMenuTriggerRef}
         moreTestId="editor-more-menu"
         moreAriaLabel="更多文档操作"
@@ -5066,6 +5079,23 @@ function EditorWorkspace({
           setModal(null);
           setViewMode("review");
         }}
+        renderItemActions={(item) => (
+          <DocumentExportMenu
+            projectId={s.snapshot.document.projectId}
+            documentId={d.documentId}
+            documentTitle={item.title || s.draft.title || d.title}
+            locale={d.locale}
+            source="revision"
+            revision={item.revision}
+            disabled={s.offline}
+            demo={s.service.demo}
+            variant="outline"
+            size="xs"
+            label="导出"
+            testId={`revision-export-menu-${item.revision}`}
+            ariaLabel={`导出修订 #${item.revision}`}
+          />
+        )}
         onClose={() => setModal(null)}
       />
       {modal === "compare" && (

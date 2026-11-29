@@ -31,6 +31,7 @@ export interface RevisionHistoryModalProps {
   footerNote?: string;
   onSelectDiff: (revision: number) => void;
   onSelectFull: (revision: number) => void;
+  renderItemActions?: (item: RevisionHistoryItem) => React.ReactNode;
   onClose: () => void;
 }
 
@@ -49,6 +50,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
   footerNote = "所有修订均为不可变历史快照；点击「审阅差异」或「查看全文」进入统一全页审阅工作台。",
   onSelectDiff,
   onSelectFull,
+  renderItemActions,
   onClose,
 }) => {
   if (!open) return null;
@@ -113,7 +115,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
                   {item.subtitle}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
                 <Button
                   variant="secondary"
                   size="xs"
@@ -134,6 +136,7 @@ export const RevisionHistoryModal: React.FC<RevisionHistoryModalProps> = ({
                   <ConsoleIcon name="visibility" size={13} />
                   <span>查看全文</span>
                 </Button>
+                {renderItemActions?.(item)}
               </div>
             </div>
           ))}

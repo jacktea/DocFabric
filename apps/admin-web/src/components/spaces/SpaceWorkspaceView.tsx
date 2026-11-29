@@ -79,6 +79,7 @@ import { SpaceSettingsTab } from "./SpaceSettingsTab.tsx";
 import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
+import { ExportSpaceModal } from "../transfer/ExportSpaceModal.tsx";
 import {
   CreateFolderModal,
   DeleteFolderModal,
@@ -323,6 +324,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     useState<SpaceTreeNodeItem | null>(null);
   const [deleteDocTarget, setDeleteDocTarget] =
     useState<SpaceTreeNodeItem | null>(null);
+  const [exportScope, setExportScope] = useState<{
+    rootNode: SpaceTreeNodeItem | null;
+  } | null>(null);
   const [trashCount, setTrashCount] = useState(0);
 
   // 编辑器未保存保护（Dirty Guard）
@@ -595,6 +599,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     !projectArchived &&
     !isArchived &&
     (!contractMode || (space?.role !== undefined && space.role !== "viewer"));
+  // ADR-061 D6: 整库导出仅限 Space 有效 Editor+（Viewer/Reviewer 隐藏，归档 Space 仍可用）
+  const effectiveSpaceRole = space?.role ?? currentProject.role;
+  const canBulkExport = contractMode
+    ? space?.role === "editor" || space?.role === "administrator"
+    : effectiveSpaceRole !== "viewer" && effectiveSpaceRole !== "reviewer";
 
   // 直接移动 / 键盘排序：严格带强 If-Match，412 冲突时保留意图提示并允许一键刷新
   const handleDirectMove = useCallback(
@@ -860,6 +869,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       availableLocales={availableLocales}
       canManageTree={canAuthor}
       canCreateDocument={canAuthor}
+      canExportSubtree={canBulkExport}
+      onExportSubtree={(node) => {
+        setMobileTreeOpen(false);
+        setExportScope({ rootNode: node });
+      }}
       readOnlyHint={
         projectArchived
           ? "当前项目已归档，树结构与内容只读"
@@ -1079,43 +1093,59 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 )}
               </div>
 
-              <nav
-                aria-label="知识空间工作区切换"
-                data-testid="space-compact-tabs"
-                className="flex w-full min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:w-auto sm:shrink-0"
-              >
-                {workspaceTabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <Button
-                      key={tab.id}
-                      type="button"
-                      variant={active ? "secondary" : "ghost"}
-                      size="xs"
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => handleTabChangeWithGuard(tab.id)}
-                      data-testid={`space-tab-${tab.id}`}
-                      className={cn(
-                        "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
-                        active
-                          ? "bg-surface font-semibold text-primary shadow-xs"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
-                      <span>{tab.label}</span>
-                      {tab.count !== undefined && (
-                        <StatusBadge
-                          tone={active ? "accent" : "neutral"}
-                          className="px-1 py-0 font-mono text-[10px] leading-4"
-                        >
-                          {tab.count}
-                        </StatusBadge>
-                      )}
-                    </Button>
-                  );
-                })}
-              </nav>
+              <div className="flex w-full min-w-0 shrink items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+                {canBulkExport && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid="space-export-btn"
+                    onClick={() => setExportScope({ rootNode: null })}
+                    className="h-7 shrink-0 gap-1 whitespace-nowrap"
+                  >
+                    <ConsoleIcon name="download" size={13} />
+                    <span className="hidden sm:inline">导出知识库</span>
+                    <span className="sm:hidden">导出</span>
+                  </Button>
+                )}
+                <nav
+                  aria-label="知识空间工作区切换"
+                  data-testid="space-compact-tabs"
+                  className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/40 p-0.5 sm:flex-initial"
+                >
+                  {workspaceTabs.map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <Button
+                        key={tab.id}
+                        type="button"
+                        variant={active ? "secondary" : "ghost"}
+                        size="xs"
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => handleTabChangeWithGuard(tab.id)}
+                        data-testid={`space-tab-${tab.id}`}
+                        className={cn(
+                          "h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs whitespace-nowrap",
+                          active
+                            ? "bg-surface font-semibold text-primary shadow-xs"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {tab.icon && <ConsoleIcon name={tab.icon} size={13} />}
+                        <span>{tab.label}</span>
+                        {tab.count !== undefined && (
+                          <StatusBadge
+                            tone={active ? "accent" : "neutral"}
+                            className="px-1 py-0 font-mono text-[10px] leading-4"
+                          >
+                            {tab.count}
+                          </StatusBadge>
+                        )}
+                      </Button>
+                    );
+                  })}
+                </nav>
+              </div>
             </header>
           </section>
         ) : (
@@ -1154,6 +1184,20 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                       (space.defaultLocale === null ? "跟随项目" : "—")}
                   </span>
                 </>
+              }
+              actions={
+                canBulkExport ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="space-detail-export-btn"
+                    onClick={() => setExportScope({ rootNode: null })}
+                  >
+                    <ConsoleIcon name="download" size={14} />
+                    导出知识库
+                  </Button>
+                ) : undefined
               }
             />
 
@@ -1654,6 +1698,20 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               onNavigateSpaceDoc(created.spaceId, created.documentId, nextLoc);
             }
           }}
+        />
+      )}
+
+      {exportScope && canBulkExport && (
+        <ExportSpaceModal
+          projectId={currentProject.id}
+          projectName={currentProject.name}
+          spaceId={space.id}
+          spaceName={space.name}
+          defaultLocale={effectiveEditorLocale}
+          availableLocales={availableLocales}
+          rootNode={exportScope.rootNode}
+          demo={demo}
+          onClose={() => setExportScope(null)}
         />
       )}
     </div>

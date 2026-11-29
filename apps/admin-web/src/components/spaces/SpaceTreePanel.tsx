@@ -70,6 +70,7 @@ interface SpaceTreePanelProps {
   availableLocales: string[];
   canManageTree: boolean;
   canCreateDocument: boolean;
+  canExportSubtree?: boolean;
   readOnlyHint?: string;
   treeConflict?: TreeConflictBanner | null;
   actionFeedback?: string | null;
@@ -92,6 +93,7 @@ interface SpaceTreePanelProps {
   onDuplicateDocument: (node: SpaceTreeNodeItem) => void;
   onOpenReview: (node: SpaceTreeNodeItem) => void;
   onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
+  onExportSubtree?: (node: SpaceTreeNodeItem) => void;
   trashCount?: number;
   onOpenTrash?: () => void;
   /** 受控面板宽度（px）；缺省时从 LayoutPreferenceProvider 读取（默认 256px）。 */
@@ -111,6 +113,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   activeLocale,
   canManageTree,
   canCreateDocument,
+  canExportSubtree = false,
   readOnlyHint,
   treeConflict,
   actionFeedback,
@@ -127,6 +130,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onDuplicateDocument,
   onOpenReview,
   onCopyDocumentLink,
+  onExportSubtree,
   trashCount = 0,
   onOpenTrash,
   width,
@@ -792,6 +796,15 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                   新建子文档
                                 </DropdownMenuItem>
                               )}
+                              {canExportSubtree && onExportSubtree && (
+                                <DropdownMenuItem
+                                  data-testid={`tree-export-subtree-${node.nodeId}`}
+                                  onSelect={() => onExportSubtree(node)}
+                                >
+                                  <ConsoleIcon name="download" size={14} />
+                                  导出子树
+                                </DropdownMenuItem>
+                              )}
                               {canManageTree && (
                                 <>
                                   <DropdownMenuItem
@@ -909,6 +922,17 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                 <ConsoleIcon name="link" size={14} />
                                 复制文档链接
                               </DropdownMenuItem>
+                              {hasChildren &&
+                                canExportSubtree &&
+                                onExportSubtree && (
+                                  <DropdownMenuItem
+                                    data-testid={`tree-export-subtree-${node.nodeId}`}
+                                    onSelect={() => onExportSubtree(node)}
+                                  >
+                                    <ConsoleIcon name="download" size={14} />
+                                    导出子树
+                                  </DropdownMenuItem>
+                                )}
                               {canManageTree && (
                                 <>
                                   <DropdownMenuSeparator />

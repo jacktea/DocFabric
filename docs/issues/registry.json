@@ -4855,25 +4855,34 @@
       "phase": 2,
       "epic": "P2-E24",
       "title": "Admin-Web 全触点导出界面、整库配置弹窗与任务抽屉",
-      "status": "Ready",
+      "status": "Done",
       "specification": "outline",
       "depends_on": [
         "P2-T106"
       ],
       "path": "phase-2/P2-T107.md",
-      "handoff": "handoffs/P2-T107-next-session.md"
+      "handoff": "handoffs/P2-T108-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-import-export@a88486ce",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T107.md"
+      ]
     },
     {
       "id": "P2-T108",
       "phase": 2,
       "epic": "P2-E24",
       "title": "阶段 1 文档导出全闭环真实栈联合验收与 0065→0066 升级演练",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": [
         "P2-T107"
       ],
-      "path": "phase-2/P2-T108.md"
+      "path": "phase-2/P2-T108.md",
+      "handoff": "handoffs/P2-T108-next-session.md"
     },
     {
       "id": "P2-T109",
