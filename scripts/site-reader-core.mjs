@@ -1171,7 +1171,9 @@ try {
     await page.goto(siteUrl + "/");
     // The reader shell is localized too: the Site's default Locale is `en`, so
     // the chrome copy is English while the published content keeps its own Locale.
-    await page.getByRole("heading", { name: "What are you looking for?" }).waitFor();
+    await page
+      .getByRole("heading", { name: "What are you looking for?" })
+      .waitFor();
     await page.getByText("Browse the documentation").waitFor();
     await page.getByText("开始使用", { exact: true }).first().waitFor();
     await page

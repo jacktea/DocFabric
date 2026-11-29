@@ -115,7 +115,62 @@ func TestRouterCoreRoutes(t *testing.T) {
 	}
 }
 
-// navigationStub was removed with the P3-T032 cross-site route retirement.
+// P2-T103 declares the document export and transfer job contract. The skeleton
+// server must bind those routes and report the honest business gap rather than
+// serving a fabricated artifact or a job that no Worker consumes.
+func TestTransferRoutesReportBusinessGap(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+	requests := []struct {
+		method string
+		path   string
+		body   string
+		header map[string]string
+	}{
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/export",
+			`{"format":"markdown","locale":"en","source":"working_copy","revision":null}`,
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/export-jobs",
+			`{"locale":"en","source":"working_copy","revision":null,"pdfOptions":null}`,
+			map[string]string{"Idempotency-Key": "export-job-key-01"},
+		},
+		{
+			http.MethodPost,
+			"/api/v1/spaces/s-1/export-jobs",
+			`{"format":"pdf","locale":"en","contentMode":"approved","rootNodeId":null,"pdfOptions":null}`,
+			map[string]string{"Idempotency-Key": "export-job-key-02"},
+		},
+		{http.MethodGet, "/api/v1/projects/p-1/transfer-jobs", "", nil},
+		{http.MethodGet, "/api/v1/transfer-jobs/trj_1", "", nil},
+		{http.MethodPost, "/api/v1/transfer-jobs/trj_1/cancel", "", nil},
+		{http.MethodGet, "/api/v1/transfer-jobs/trj_1/artifact", "", nil},
+	}
+	for _, request := range requests {
+		recorder := httptest.NewRecorder()
+		httpRequest := httptest.NewRequest(
+			request.method, request.path, strings.NewReader(request.body))
+		for name, value := range request.header {
+			httpRequest.Header.Set(name, value)
+		}
+		if request.body != "" {
+			httpRequest.Header.Set("Content-Type", "application/json")
+		}
+		router.ServeHTTP(recorder, httpRequest)
+		if recorder.Code != http.StatusNotImplemented {
+			t.Fatalf("%s %s = %d, want 501", request.method, request.path, recorder.Code)
+		}
+		// The skeleton has no database pool, so the generated fallback answers
+		// the gap. It must stay an honest 501, never a fabricated success.
+		if body := recorder.Body.String(); !strings.Contains(body, "not implemented") {
+			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
+		}
+	}
+}
+
 type coreStub struct {
 	coreapi.StrictServerInterface
 }

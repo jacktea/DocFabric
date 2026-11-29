@@ -19752,6 +19752,743 @@
         "body": null
       },
       "expect": "valid"
+    },
+    {
+      "id": "exportDocument-request",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "format": "markdown",
+          "locale": "en",
+          "source": "working_copy",
+          "revision": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-request-revision",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "format": "docx",
+          "locale": "en",
+          "source": "revision",
+          "revision": 3
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-invalid-revision-missing",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "format": "markdown",
+          "locale": "en",
+          "source": "revision",
+          "revision": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "exportDocument-invalid-revision-present",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "format": "markdown",
+          "locale": "en",
+          "source": "working_copy",
+          "revision": 2
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "exportDocument-invalid-format",
+      "operationId": "exportDocument",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "body": {
+          "format": "pdf",
+          "locale": "en",
+          "source": "working_copy",
+          "revision": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "exportDocument-response",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/markdown",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"getting-started.md\"",
+          "x-docfabric-export-warnings": "[]"
+        },
+        "body": "# Getting started\n\nWelcome.\n"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-response-zip",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/zip",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"getting-started.zip\"",
+          "x-docfabric-export-warnings": "[\"image_unavailable\"]"
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-response-docx",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"getting-started.docx\"",
+          "x-docfabric-export-warnings": "[\"math_degraded\"]"
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "exportDocument-invalid-warning-code",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/markdown",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"a.md\"",
+          "x-docfabric-export-warnings": "[\"silently_skipped_restricted\"]"
+        },
+        "body": "# A\n"
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "exportDocument-invalid-missing-warnings",
+      "operationId": "exportDocument",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "text/markdown",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"a.md\""
+        },
+        "body": "# A\n"
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentExportJob-request",
+      "operationId": "createDocumentExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "headers": {
+          "idempotency-key": "export-doc-pdf-fixture-01"
+        },
+        "body": {
+          "locale": "en",
+          "source": "working_copy",
+          "revision": null,
+          "pdfOptions": {
+            "paperSize": "A4",
+            "includeCover": false,
+            "tocDepth": 3
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentExportJob-request-revision",
+      "operationId": "createDocumentExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "headers": {
+          "idempotency-key": "export-doc-pdf-fixture-02"
+        },
+        "body": {
+          "locale": "en",
+          "source": "revision",
+          "revision": 4,
+          "pdfOptions": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentExportJob-invalid-source-revision-null",
+      "operationId": "createDocumentExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "headers": {
+          "idempotency-key": "export-doc-pdf-fixture-03"
+        },
+        "body": {
+          "locale": "en",
+          "source": "revision",
+          "revision": null,
+          "pdfOptions": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentExportJob-invalid-unknown-pdf-option",
+      "operationId": "createDocumentExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "document-1"
+        },
+        "headers": {
+          "idempotency-key": "export-doc-pdf-fixture-04"
+        },
+        "body": {
+          "locale": "en",
+          "source": "working_copy",
+          "revision": null,
+          "pdfOptions": {
+            "paperSize": "A4",
+            "customCss": "body{}"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentExportJob-response",
+      "operationId": "createDocumentExportJob",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_doc1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_document_pdf",
+          "status": "queued",
+          "locale": "en",
+          "progressCurrent": 0,
+          "progressTotal": 1,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "warnings": [],
+          "artifact": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T09:10:00Z",
+          "updatedAt": "2026-11-29T09:10:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-pdf-fixture-01"
+        },
+        "body": {
+          "format": "pdf",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": {
+            "includeCover": true,
+            "includeToc": true,
+            "tocDepth": 3
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-request-subtree-zip",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-zip-fixture-01"
+        },
+        "body": {
+          "format": "markdown_zip",
+          "locale": "en",
+          "contentMode": "latest_draft",
+          "rootNodeId": "folder-1",
+          "pdfOptions": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-pdf-options-on-zip",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-zip-fixture-02"
+        },
+        "body": {
+          "format": "docx_zip",
+          "locale": "en",
+          "contentMode": "approved",
+          "rootNodeId": null,
+          "pdfOptions": {
+            "includeCover": true
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpaceExportJob-invalid-content-mode",
+      "operationId": "createSpaceExportJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "export-space-zip-fixture-03"
+        },
+        "body": {
+          "format": "pdf",
+          "locale": "en",
+          "contentMode": "published",
+          "rootNodeId": null,
+          "pdfOptions": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpaceExportJob-response",
+      "operationId": "createSpaceExportJob",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_export1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_space_pdf",
+          "status": "queued",
+          "locale": "en",
+          "progressCurrent": 0,
+          "progressTotal": 12,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "warnings": [],
+          "artifact": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T08:58:00Z",
+          "updatedAt": "2026-11-29T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectTransferJobs-request",
+      "operationId": "listProjectTransferJobs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 20,
+          "direction": "export",
+          "status": "succeeded"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectTransferJobs-invalid-direction",
+      "operationId": "listProjectTransferJobs",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "direction": "both"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listProjectTransferJobs-response",
+      "operationId": "listProjectTransferJobs",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "items": [
+            {
+              "jobId": "trj_export1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "createdByUserId": "user-1",
+              "direction": "export",
+              "jobType": "export_space_pdf",
+              "status": "succeeded",
+              "locale": "en",
+              "progressCurrent": 12,
+              "progressTotal": 12,
+              "attempts": 1,
+              "maxAttempts": 3,
+              "warnings": [
+                {
+                  "code": "missing_locale",
+                  "message": "1 document has no en variant and was skipped",
+                  "documentIds": ["document-2"]
+                }
+              ],
+              "artifact": {
+                "mediaType": "application/pdf",
+                "filename": "handbook.pdf",
+                "byteSize": 48213,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "expiresAt": "2026-11-30T09:00:00Z",
+                "downloadAvailable": true
+              },
+              "errorCode": null,
+              "errorMessage": null,
+              "expiresAt": "2026-11-30T09:00:00Z",
+              "createdAt": "2026-11-29T08:58:00Z",
+              "updatedAt": "2026-11-29T09:00:00Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJob-request",
+      "operationId": "getTransferJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "trj_export1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJob-response",
+      "operationId": "getTransferJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_export1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_space_pdf",
+          "status": "succeeded",
+          "locale": "en",
+          "progressCurrent": 12,
+          "progressTotal": 12,
+          "attempts": 1,
+          "maxAttempts": 3,
+          "warnings": [
+            {
+              "code": "missing_locale",
+              "message": "1 document has no en variant and was skipped",
+              "documentIds": ["document-2"]
+            }
+          ],
+          "artifact": {
+            "mediaType": "application/pdf",
+            "filename": "handbook.pdf",
+            "byteSize": 48213,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "expiresAt": "2026-11-30T09:00:00Z",
+            "downloadAvailable": true
+          },
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T08:58:00Z",
+          "updatedAt": "2026-11-29T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJob-response-expired",
+      "operationId": "getTransferJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_export1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_space_pdf",
+          "status": "expired",
+          "locale": "en",
+          "progressCurrent": 12,
+          "progressTotal": 12,
+          "attempts": 1,
+          "maxAttempts": 3,
+          "warnings": [
+            {
+              "code": "missing_locale",
+              "message": "1 document has no en variant and was skipped",
+              "documentIds": ["document-2"]
+            }
+          ],
+          "artifact": {
+            "mediaType": "application/pdf",
+            "filename": "handbook.pdf",
+            "byteSize": 48213,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "expiresAt": "2026-11-30T09:00:00Z",
+            "downloadAvailable": false
+          },
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T08:58:00Z",
+          "updatedAt": "2026-11-29T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJob-invalid-status",
+      "operationId": "getTransferJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_export1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_space_pdf",
+          "status": "paused",
+          "locale": "en",
+          "progressCurrent": 12,
+          "progressTotal": 12,
+          "attempts": 1,
+          "maxAttempts": 3,
+          "warnings": [
+            {
+              "code": "missing_locale",
+              "message": "1 document has no en variant and was skipped",
+              "documentIds": ["document-2"]
+            }
+          ],
+          "artifact": {
+            "mediaType": "application/pdf",
+            "filename": "handbook.pdf",
+            "byteSize": 48213,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "expiresAt": "2026-11-30T09:00:00Z",
+            "downloadAvailable": true
+          },
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T08:58:00Z",
+          "updatedAt": "2026-11-29T09:00:00Z"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "cancelTransferJob-request",
+      "operationId": "cancelTransferJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "cancelTransferJob-response",
+      "operationId": "cancelTransferJob",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_doc1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "export",
+          "jobType": "export_document_pdf",
+          "status": "cancelled",
+          "locale": "en",
+          "progressCurrent": 0,
+          "progressTotal": 1,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "warnings": [],
+          "artifact": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-30T09:00:00Z",
+          "createdAt": "2026-11-29T09:10:00Z",
+          "updatedAt": "2026-11-29T09:11:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJobArtifact-request",
+      "operationId": "getTransferJobArtifact",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "trj_export1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJobArtifact-response",
+      "operationId": "getTransferJobArtifact",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/pdf",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"handbook.pdf\""
+        },
+        "body": "JVBERi0xLjQK"
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTransferJobArtifact-response-word-zip",
+      "operationId": "getTransferJobArtifact",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/zip",
+          "cache-control": "no-store",
+          "content-disposition": "attachment; filename=\"handbook.zip\""
+        },
+        "body": "UEsDBAoAAAAAAAAAAAA="
+      },
+      "expect": "valid"
     }
   ]
 }

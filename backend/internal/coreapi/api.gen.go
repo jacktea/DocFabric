@@ -2198,6 +2198,45 @@ func (e DocumentConflictType) Valid() bool {
 	}
 }
 
+// Defines values for DocumentExportFormat.
+const (
+	Docx     DocumentExportFormat = "docx"
+	Markdown DocumentExportFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the DocumentExportFormat enum.
+func (e DocumentExportFormat) Valid() bool {
+	switch e {
+	case Docx:
+		return true
+	case Markdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentExportSource.
+const (
+	DocumentExportSourceApproved    DocumentExportSource = "approved"
+	DocumentExportSourceRevision    DocumentExportSource = "revision"
+	DocumentExportSourceWorkingCopy DocumentExportSource = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the DocumentExportSource enum.
+func (e DocumentExportSource) Valid() bool {
+	switch e {
+	case DocumentExportSourceApproved:
+		return true
+	case DocumentExportSourceRevision:
+		return true
+	case DocumentExportSourceWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentPreconditionCode.
 const (
 	DocumentPreconditionCodeDOCUMENTCONFLICT DocumentPreconditionCode = "DOCUMENT_CONFLICT"
@@ -2876,6 +2915,168 @@ const (
 func (e EntrypointRevokedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemEntrypointRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEmptyScopeProblemCode.
+const (
+	EXPORTEMPTYSCOPE ExportEmptyScopeProblemCode = "EXPORT_EMPTY_SCOPE"
+)
+
+// Valid indicates whether the value is a known member of the ExportEmptyScopeProblemCode enum.
+func (e ExportEmptyScopeProblemCode) Valid() bool {
+	switch e {
+	case EXPORTEMPTYSCOPE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEmptyScopeProblemStatus.
+const (
+	ExportEmptyScopeProblemStatusN422 ExportEmptyScopeProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the ExportEmptyScopeProblemStatus enum.
+func (e ExportEmptyScopeProblemStatus) Valid() bool {
+	switch e {
+	case ExportEmptyScopeProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEmptyScopeProblemTitle.
+const (
+	NothingToExport ExportEmptyScopeProblemTitle = "Nothing to export"
+)
+
+// Valid indicates whether the value is a known member of the ExportEmptyScopeProblemTitle enum.
+func (e ExportEmptyScopeProblemTitle) Valid() bool {
+	switch e {
+	case NothingToExport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEmptyScopeProblemType.
+const (
+	UrnDocfabricProblemExportEmptyScope ExportEmptyScopeProblemType = "urn:docfabric:problem:export-empty-scope"
+)
+
+// Valid indicates whether the value is a known member of the ExportEmptyScopeProblemType enum.
+func (e ExportEmptyScopeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemExportEmptyScope:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportRendererUnavailableProblemCode.
+const (
+	EXPORTRENDERERUNAVAILABLE ExportRendererUnavailableProblemCode = "EXPORT_RENDERER_UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the ExportRendererUnavailableProblemCode enum.
+func (e ExportRendererUnavailableProblemCode) Valid() bool {
+	switch e {
+	case EXPORTRENDERERUNAVAILABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportRendererUnavailableProblemStatus.
+const (
+	ExportRendererUnavailableProblemStatusN503 ExportRendererUnavailableProblemStatus = 503
+)
+
+// Valid indicates whether the value is a known member of the ExportRendererUnavailableProblemStatus enum.
+func (e ExportRendererUnavailableProblemStatus) Valid() bool {
+	switch e {
+	case ExportRendererUnavailableProblemStatusN503:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportRendererUnavailableProblemTitle.
+const (
+	PDFRendererUnavailable ExportRendererUnavailableProblemTitle = "PDF renderer unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ExportRendererUnavailableProblemTitle enum.
+func (e ExportRendererUnavailableProblemTitle) Valid() bool {
+	switch e {
+	case PDFRendererUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportRendererUnavailableProblemType.
+const (
+	UrnDocfabricProblemExportRendererUnavailable ExportRendererUnavailableProblemType = "urn:docfabric:problem:export-renderer-unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ExportRendererUnavailableProblemType enum.
+func (e ExportRendererUnavailableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemExportRendererUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportWarningCode.
+const (
+	ExportWarningAttachmentMetadataOnly    ExportWarningCode = "attachment_metadata_only"
+	ExportWarningDocumentRefUnavailable    ExportWarningCode = "document_ref_unavailable"
+	ExportWarningFilenameNormalized        ExportWarningCode = "filename_normalized"
+	ExportWarningImageUnavailable          ExportWarningCode = "image_unavailable"
+	ExportWarningLinkTargetOutsideScope    ExportWarningCode = "link_target_outside_scope"
+	ExportWarningMathDegraded              ExportWarningCode = "math_degraded"
+	ExportWarningMissingLocale             ExportWarningCode = "missing_locale"
+	ExportWarningNoApprovedRevision        ExportWarningCode = "no_approved_revision"
+	ExportWarningSnippetUnavailable        ExportWarningCode = "snippet_unavailable"
+	ExportWarningTableMergedCellsFlattened ExportWarningCode = "table_merged_cells_flattened"
+)
+
+// Valid indicates whether the value is a known member of the ExportWarningCode enum.
+func (e ExportWarningCode) Valid() bool {
+	switch e {
+	case ExportWarningAttachmentMetadataOnly:
+		return true
+	case ExportWarningDocumentRefUnavailable:
+		return true
+	case ExportWarningFilenameNormalized:
+		return true
+	case ExportWarningImageUnavailable:
+		return true
+	case ExportWarningLinkTargetOutsideScope:
+		return true
+	case ExportWarningMathDegraded:
+		return true
+	case ExportWarningMissingLocale:
+		return true
+	case ExportWarningNoApprovedRevision:
+		return true
+	case ExportWarningSnippetUnavailable:
+		return true
+	case ExportWarningTableMergedCellsFlattened:
 		return true
 	default:
 		return false
@@ -4379,6 +4580,24 @@ func (e PasswordLoginResultStatus) Valid() bool {
 	case Authenticated:
 		return true
 	case OrganizationSelectionRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PdfPaperSize.
+const (
+	A4     PdfPaperSize = "A4"
+	Letter PdfPaperSize = "Letter"
+)
+
+// Valid indicates whether the value is a known member of the PdfPaperSize enum.
+func (e PdfPaperSize) Valid() bool {
+	switch e {
+	case A4:
+		return true
+	case Letter:
 		return true
 	default:
 		return false
@@ -6290,6 +6509,45 @@ func (e SnippetReferenceSource) Valid() bool {
 	}
 }
 
+// Defines values for SpaceContentMode.
+const (
+	SpaceContentModeApproved    SpaceContentMode = "approved"
+	SpaceContentModeLatestDraft SpaceContentMode = "latest_draft"
+)
+
+// Valid indicates whether the value is a known member of the SpaceContentMode enum.
+func (e SpaceContentMode) Valid() bool {
+	switch e {
+	case SpaceContentModeApproved:
+		return true
+	case SpaceContentModeLatestDraft:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpaceExportFormat.
+const (
+	SpaceExportFormatDocxZip     SpaceExportFormat = "docx_zip"
+	SpaceExportFormatMarkdownZip SpaceExportFormat = "markdown_zip"
+	SpaceExportFormatPdf         SpaceExportFormat = "pdf"
+)
+
+// Valid indicates whether the value is a known member of the SpaceExportFormat enum.
+func (e SpaceExportFormat) Valid() bool {
+	switch e {
+	case SpaceExportFormatDocxZip:
+		return true
+	case SpaceExportFormatMarkdownZip:
+		return true
+	case SpaceExportFormatPdf:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SpaceNodeKind.
 const (
 	SpaceNodeKindDocument SpaceNodeKind = "document"
@@ -6539,6 +6797,264 @@ const (
 func (e TooManyAttemptsProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemTooManyAttempts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactExpiredProblemCode.
+const (
+	TRANSFERARTIFACTEXPIRED TransferArtifactExpiredProblemCode = "TRANSFER_ARTIFACT_EXPIRED"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactExpiredProblemCode enum.
+func (e TransferArtifactExpiredProblemCode) Valid() bool {
+	switch e {
+	case TRANSFERARTIFACTEXPIRED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactExpiredProblemStatus.
+const (
+	N410 TransferArtifactExpiredProblemStatus = 410
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactExpiredProblemStatus enum.
+func (e TransferArtifactExpiredProblemStatus) Valid() bool {
+	switch e {
+	case N410:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactExpiredProblemTitle.
+const (
+	ArtifactExpired TransferArtifactExpiredProblemTitle = "Artifact expired"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactExpiredProblemTitle enum.
+func (e TransferArtifactExpiredProblemTitle) Valid() bool {
+	switch e {
+	case ArtifactExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactExpiredProblemType.
+const (
+	UrnDocfabricProblemTransferArtifactExpired TransferArtifactExpiredProblemType = "urn:docfabric:problem:transfer-artifact-expired"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactExpiredProblemType enum.
+func (e TransferArtifactExpiredProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTransferArtifactExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactUnavailableProblemCode.
+const (
+	TRANSFERARTIFACTUNAVAILABLE TransferArtifactUnavailableProblemCode = "TRANSFER_ARTIFACT_UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactUnavailableProblemCode enum.
+func (e TransferArtifactUnavailableProblemCode) Valid() bool {
+	switch e {
+	case TRANSFERARTIFACTUNAVAILABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactUnavailableProblemStatus.
+const (
+	TransferArtifactUnavailableProblemStatusN409 TransferArtifactUnavailableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactUnavailableProblemStatus enum.
+func (e TransferArtifactUnavailableProblemStatus) Valid() bool {
+	switch e {
+	case TransferArtifactUnavailableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactUnavailableProblemTitle.
+const (
+	ArtifactNotReady TransferArtifactUnavailableProblemTitle = "Artifact not ready"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactUnavailableProblemTitle enum.
+func (e TransferArtifactUnavailableProblemTitle) Valid() bool {
+	switch e {
+	case ArtifactNotReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferArtifactUnavailableProblemType.
+const (
+	UrnDocfabricProblemTransferArtifactUnavailable TransferArtifactUnavailableProblemType = "urn:docfabric:problem:transfer-artifact-unavailable"
+)
+
+// Valid indicates whether the value is a known member of the TransferArtifactUnavailableProblemType enum.
+func (e TransferArtifactUnavailableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTransferArtifactUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobDirection.
+const (
+	Export TransferJobDirection = "export"
+	Import TransferJobDirection = "import"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobDirection enum.
+func (e TransferJobDirection) Valid() bool {
+	switch e {
+	case Export:
+		return true
+	case Import:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotCancellableProblemCode.
+const (
+	TRANSFERJOBNOTCANCELLABLE TransferJobNotCancellableProblemCode = "TRANSFER_JOB_NOT_CANCELLABLE"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotCancellableProblemCode enum.
+func (e TransferJobNotCancellableProblemCode) Valid() bool {
+	switch e {
+	case TRANSFERJOBNOTCANCELLABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotCancellableProblemStatus.
+const (
+	TransferJobNotCancellableProblemStatusN409 TransferJobNotCancellableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotCancellableProblemStatus enum.
+func (e TransferJobNotCancellableProblemStatus) Valid() bool {
+	switch e {
+	case TransferJobNotCancellableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotCancellableProblemTitle.
+const (
+	TransferJobCannotBeCancelled TransferJobNotCancellableProblemTitle = "Transfer job cannot be cancelled"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotCancellableProblemTitle enum.
+func (e TransferJobNotCancellableProblemTitle) Valid() bool {
+	switch e {
+	case TransferJobCannotBeCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotCancellableProblemType.
+const (
+	UrnDocfabricProblemTransferJobNotCancellable TransferJobNotCancellableProblemType = "urn:docfabric:problem:transfer-job-not-cancellable"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotCancellableProblemType enum.
+func (e TransferJobNotCancellableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTransferJobNotCancellable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobStatus.
+const (
+	TransferJobStatusCancelled      TransferJobStatus = "cancelled"
+	TransferJobStatusExpired        TransferJobStatus = "expired"
+	TransferJobStatusFailed         TransferJobStatus = "failed"
+	TransferJobStatusPendingConfirm TransferJobStatus = "pending_confirm"
+	TransferJobStatusQueued         TransferJobStatus = "queued"
+	TransferJobStatusRunning        TransferJobStatus = "running"
+	TransferJobStatusSucceeded      TransferJobStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobStatus enum.
+func (e TransferJobStatus) Valid() bool {
+	switch e {
+	case TransferJobStatusCancelled:
+		return true
+	case TransferJobStatusExpired:
+		return true
+	case TransferJobStatusFailed:
+		return true
+	case TransferJobStatusPendingConfirm:
+		return true
+	case TransferJobStatusQueued:
+		return true
+	case TransferJobStatusRunning:
+		return true
+	case TransferJobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobType.
+const (
+	ExportDocumentPdf      TransferJobType = "export_document_pdf"
+	ExportSpaceDocxZip     TransferJobType = "export_space_docx_zip"
+	ExportSpaceMarkdownZip TransferJobType = "export_space_markdown_zip"
+	ExportSpacePdf         TransferJobType = "export_space_pdf"
+	ImportMarkdownZip      TransferJobType = "import_markdown_zip"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobType enum.
+func (e TransferJobType) Valid() bool {
+	switch e {
+	case ExportDocumentPdf:
+		return true
+	case ExportSpaceDocxZip:
+		return true
+	case ExportSpaceMarkdownZip:
+		return true
+	case ExportSpacePdf:
+		return true
+	case ImportMarkdownZip:
 		return true
 	default:
 		return false
@@ -8835,6 +9351,24 @@ type DocumentDeletePreflight struct {
 	ReferencingDocumentCount           int                      `json:"referencingDocumentCount"`
 }
 
+// DocumentExportFormat defines model for DocumentExportFormat.
+type DocumentExportFormat string
+
+// DocumentExportRequest Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`.
+type DocumentExportRequest struct {
+	Format DocumentExportFormat `json:"format"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale   Locale                            `json:"locale"`
+	Revision nullable.Nullable[RevisionNumber] `json:"revision"`
+
+	// Source Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
+	Source DocumentExportSource `json:"source"`
+}
+
+// DocumentExportSource Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
+type DocumentExportSource string
+
 // DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
 type DocumentGovernance struct {
 	DocumentId Id `json:"documentId"`
@@ -8873,6 +9407,17 @@ type DocumentHealth struct {
 type DocumentList struct {
 	Items      []Document                     `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// DocumentPdfExportRequest defines model for DocumentPdfExportRequest.
+type DocumentPdfExportRequest struct {
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale     Locale                            `json:"locale"`
+	PdfOptions nullable.Nullable[PdfOptions]     `json:"pdfOptions"`
+	Revision   nullable.Nullable[RevisionNumber] `json:"revision"`
+
+	// Source Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
+	Source DocumentExportSource `json:"source"`
 }
 
 // DocumentPrecondition defines model for DocumentPrecondition.
@@ -9207,6 +9752,69 @@ type EntrypointRevokedProblemTitle string
 
 // EntrypointRevokedProblemType defines model for EntrypointRevokedProblem.Type.
 type EntrypointRevokedProblemType string
+
+// ExportEmptyScopeProblem defines model for ExportEmptyScopeProblem.
+type ExportEmptyScopeProblem struct {
+	Code    ExportEmptyScopeProblemCode   `json:"code"`
+	Status  ExportEmptyScopeProblemStatus `json:"status"`
+	Title   ExportEmptyScopeProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    ExportEmptyScopeProblemType   `json:"type"`
+}
+
+// ExportEmptyScopeProblemCode defines model for ExportEmptyScopeProblem.Code.
+type ExportEmptyScopeProblemCode string
+
+// ExportEmptyScopeProblemStatus defines model for ExportEmptyScopeProblem.Status.
+type ExportEmptyScopeProblemStatus int
+
+// ExportEmptyScopeProblemTitle defines model for ExportEmptyScopeProblem.Title.
+type ExportEmptyScopeProblemTitle string
+
+// ExportEmptyScopeProblemType defines model for ExportEmptyScopeProblem.Type.
+type ExportEmptyScopeProblemType string
+
+// ExportRendererUnavailableProblem defines model for ExportRendererUnavailableProblem.
+type ExportRendererUnavailableProblem struct {
+	Code    ExportRendererUnavailableProblemCode   `json:"code"`
+	Status  ExportRendererUnavailableProblemStatus `json:"status"`
+	Title   ExportRendererUnavailableProblemTitle  `json:"title"`
+	TraceId Id                                     `json:"traceId"`
+	Type    ExportRendererUnavailableProblemType   `json:"type"`
+}
+
+// ExportRendererUnavailableProblemCode defines model for ExportRendererUnavailableProblem.Code.
+type ExportRendererUnavailableProblemCode string
+
+// ExportRendererUnavailableProblemStatus defines model for ExportRendererUnavailableProblem.Status.
+type ExportRendererUnavailableProblemStatus int
+
+// ExportRendererUnavailableProblemTitle defines model for ExportRendererUnavailableProblem.Title.
+type ExportRendererUnavailableProblemTitle string
+
+// ExportRendererUnavailableProblemType defines model for ExportRendererUnavailableProblem.Type.
+type ExportRendererUnavailableProblemType string
+
+// ExportScopeProblem defines model for ExportScopeProblem.
+type ExportScopeProblem struct {
+	union json.RawMessage
+}
+
+// ExportWarning defines model for ExportWarning.
+type ExportWarning struct {
+	// Code Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+	Code ExportWarningCode `json:"code"`
+
+	// DocumentIds Documents affected by this warning. Always empty for permission-trimmed Documents: an unreadable Document never appears here or in any count (ADR-061 D3).
+	DocumentIds []Id   `json:"documentIds"`
+	Message     string `json:"message"`
+}
+
+// ExportWarningCode Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+type ExportWarningCode string
+
+// ExportWarningList defines model for ExportWarningList.
+type ExportWarningList = []ExportWarning
 
 // Faq defines model for Faq.
 type Faq struct {
@@ -10738,6 +11346,23 @@ type PasswordLoginResult struct {
 
 // PasswordLoginResultStatus defines model for PasswordLoginResult.Status.
 type PasswordLoginResultStatus string
+
+// PdfOptions Presentation-only options for the built-in technical-handbook template (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them.
+type PdfOptions struct {
+	CoverLogoAssetId nullable.Nullable[Id]     `json:"coverLogoAssetId,omitempty"`
+	CoverSubtitle    nullable.Nullable[string] `json:"coverSubtitle,omitempty"`
+	CoverTitle       nullable.Nullable[string] `json:"coverTitle,omitempty"`
+	FooterText       nullable.Nullable[string] `json:"footerText,omitempty"`
+	HeaderText       nullable.Nullable[string] `json:"headerText,omitempty"`
+	IncludeCover     *bool                     `json:"includeCover,omitempty"`
+	IncludeToc       *bool                     `json:"includeToc,omitempty"`
+	NumberSections   *bool                     `json:"numberSections,omitempty"`
+	PaperSize        *PdfPaperSize             `json:"paperSize,omitempty"`
+	TocDepth         *int                      `json:"tocDepth,omitempty"`
+}
+
+// PdfPaperSize defines model for PdfPaperSize.
+type PdfPaperSize string
 
 // PermissionAction defines model for PermissionAction.
 type PermissionAction string
@@ -12616,11 +13241,29 @@ type Space struct {
 	SpaceId Id        `json:"spaceId"`
 }
 
+// SpaceContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+type SpaceContentMode string
+
 // SpaceDefaultLocale Initial language for new Documents; null follows the current Project default
 type SpaceDefaultLocale = Locale
 
 // SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
 type SpaceDescription = string
+
+// SpaceExportFormat defines model for SpaceExportFormat.
+type SpaceExportFormat string
+
+// SpaceExportRequest Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for the two ZIP formats so a caller cannot believe ZIP output honoured PDF layout.
+type SpaceExportRequest struct {
+	// ContentMode Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+	ContentMode SpaceContentMode  `json:"contentMode"`
+	Format      SpaceExportFormat `json:"format"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale     Locale                        `json:"locale"`
+	PdfOptions nullable.Nullable[PdfOptions] `json:"pdfOptions"`
+	RootNodeId nullable.Nullable[Id]         `json:"rootNodeId"`
+}
 
 // SpaceFolderDeleteProblem defines model for SpaceFolderDeleteProblem.
 type SpaceFolderDeleteProblem struct {
@@ -12882,6 +13525,138 @@ type TooManyAttemptsProblemTitle string
 
 // TooManyAttemptsProblemType defines model for TooManyAttemptsProblem.Type.
 type TooManyAttemptsProblemType string
+
+// TransferArtifactExpiredProblem defines model for TransferArtifactExpiredProblem.
+type TransferArtifactExpiredProblem struct {
+	Code    TransferArtifactExpiredProblemCode   `json:"code"`
+	Status  TransferArtifactExpiredProblemStatus `json:"status"`
+	Title   TransferArtifactExpiredProblemTitle  `json:"title"`
+	TraceId Id                                   `json:"traceId"`
+	Type    TransferArtifactExpiredProblemType   `json:"type"`
+}
+
+// TransferArtifactExpiredProblemCode defines model for TransferArtifactExpiredProblem.Code.
+type TransferArtifactExpiredProblemCode string
+
+// TransferArtifactExpiredProblemStatus defines model for TransferArtifactExpiredProblem.Status.
+type TransferArtifactExpiredProblemStatus int
+
+// TransferArtifactExpiredProblemTitle defines model for TransferArtifactExpiredProblem.Title.
+type TransferArtifactExpiredProblemTitle string
+
+// TransferArtifactExpiredProblemType defines model for TransferArtifactExpiredProblem.Type.
+type TransferArtifactExpiredProblemType string
+
+// TransferArtifactUnavailableProblem defines model for TransferArtifactUnavailableProblem.
+type TransferArtifactUnavailableProblem struct {
+	Code    TransferArtifactUnavailableProblemCode   `json:"code"`
+	Status  TransferArtifactUnavailableProblemStatus `json:"status"`
+	Title   TransferArtifactUnavailableProblemTitle  `json:"title"`
+	TraceId Id                                       `json:"traceId"`
+	Type    TransferArtifactUnavailableProblemType   `json:"type"`
+}
+
+// TransferArtifactUnavailableProblemCode defines model for TransferArtifactUnavailableProblem.Code.
+type TransferArtifactUnavailableProblemCode string
+
+// TransferArtifactUnavailableProblemStatus defines model for TransferArtifactUnavailableProblem.Status.
+type TransferArtifactUnavailableProblemStatus int
+
+// TransferArtifactUnavailableProblemTitle defines model for TransferArtifactUnavailableProblem.Title.
+type TransferArtifactUnavailableProblemTitle string
+
+// TransferArtifactUnavailableProblemType defines model for TransferArtifactUnavailableProblem.Type.
+type TransferArtifactUnavailableProblemType string
+
+// TransferJob defines model for TransferJob.
+type TransferJob struct {
+	Artifact        nullable.Nullable[TransferJobArtifact] `json:"artifact"`
+	Attempts        int                                    `json:"attempts"`
+	CreatedAt       time.Time                              `json:"createdAt"`
+	CreatedByUserId nullable.Nullable[Id]                  `json:"createdByUserId"`
+
+	// Direction Job family. Phase 2 batch P2-E24 defines export only; `import` is reserved by migration 0066 for the stage-2 import pipeline and is never produced by this contract.
+	Direction    TransferJobDirection      `json:"direction"`
+	ErrorCode    nullable.Nullable[string] `json:"errorCode"`
+	ErrorMessage nullable.Nullable[string] `json:"errorMessage"`
+
+	// ExpiresAt Artifact retention deadline; download answers 410 after it.
+	ExpiresAt time.Time `json:"expiresAt"`
+	JobId     Id        `json:"jobId"`
+
+	// JobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+	JobType         TransferJobType           `json:"jobType"`
+	Locale          nullable.Nullable[Locale] `json:"locale"`
+	MaxAttempts     int                       `json:"maxAttempts"`
+	OrganizationId  Id                        `json:"organizationId"`
+	ProgressCurrent int                       `json:"progressCurrent"`
+	ProgressTotal   int                       `json:"progressTotal"`
+	ProjectId       Id                        `json:"projectId"`
+	SpaceId         nullable.Nullable[Id]     `json:"spaceId"`
+
+	// Status `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
+	Status    TransferJobStatus `json:"status"`
+	UpdatedAt time.Time         `json:"updatedAt"`
+	Warnings  ExportWarningList `json:"warnings"`
+}
+
+// TransferJobArtifact Artifact metadata only. The storage key is internal and never leaves Core; bytes are reachable exclusively through the authorized download operation.
+type TransferJobArtifact struct {
+	ByteSize int `json:"byteSize"`
+
+	// DownloadAvailable False once the retention window elapsed (status becomes `expired`); the download operation then answers `410`.
+	DownloadAvailable bool      `json:"downloadAvailable"`
+	ExpiresAt         time.Time `json:"expiresAt"`
+	Filename          string    `json:"filename"`
+
+	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
+	MediaType MediaType `json:"mediaType"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
+	Sha256 Sha256 `json:"sha256"`
+}
+
+// TransferJobConflictProblem defines model for TransferJobConflictProblem.
+type TransferJobConflictProblem struct {
+	union json.RawMessage
+}
+
+// TransferJobDirection Job family. Phase 2 batch P2-E24 defines export only; `import` is reserved by migration 0066 for the stage-2 import pipeline and is never produced by this contract.
+type TransferJobDirection string
+
+// TransferJobList defines model for TransferJobList.
+type TransferJobList struct {
+	Items      []TransferJob                  `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+	ProjectId  Id                             `json:"projectId"`
+}
+
+// TransferJobNotCancellableProblem defines model for TransferJobNotCancellableProblem.
+type TransferJobNotCancellableProblem struct {
+	Code    TransferJobNotCancellableProblemCode   `json:"code"`
+	Status  TransferJobNotCancellableProblemStatus `json:"status"`
+	Title   TransferJobNotCancellableProblemTitle  `json:"title"`
+	TraceId Id                                     `json:"traceId"`
+	Type    TransferJobNotCancellableProblemType   `json:"type"`
+}
+
+// TransferJobNotCancellableProblemCode defines model for TransferJobNotCancellableProblem.Code.
+type TransferJobNotCancellableProblemCode string
+
+// TransferJobNotCancellableProblemStatus defines model for TransferJobNotCancellableProblem.Status.
+type TransferJobNotCancellableProblemStatus int
+
+// TransferJobNotCancellableProblemTitle defines model for TransferJobNotCancellableProblem.Title.
+type TransferJobNotCancellableProblemTitle string
+
+// TransferJobNotCancellableProblemType defines model for TransferJobNotCancellableProblem.Type.
+type TransferJobNotCancellableProblemType string
+
+// TransferJobStatus `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
+type TransferJobStatus string
+
+// TransferJobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+type TransferJobType string
 
 // TranslateDocumentVariantConflictProblem defines model for TranslateDocumentVariantConflictProblem.
 type TranslateDocumentVariantConflictProblem struct {
@@ -13258,6 +14033,9 @@ type SpaceId = Id
 // TeamId defines model for TeamId.
 type TeamId = Id
 
+// TransferJobId defines model for TransferJobId.
+type TransferJobId = Id
+
 // UserId defines model for UserId.
 type UserId = Id
 
@@ -13296,6 +14074,12 @@ type DocumentVariantCreateRejected = DocumentVariantCreateProblem
 
 // DraftPreconditionFailed defines model for DraftPreconditionFailed.
 type DraftPreconditionFailed = DocumentPrecondition
+
+// ExportRendererUnavailable defines model for ExportRendererUnavailable.
+type ExportRendererUnavailable = ExportRendererUnavailableProblem
+
+// ExportScopeRejected defines model for ExportScopeRejected.
+type ExportScopeRejected = ExportScopeProblem
 
 // Forbidden Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type Forbidden = ForbiddenProblem
@@ -13371,6 +14155,15 @@ type StorageUnavailable = StorageUnavailableProblem
 
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = TooManyAttemptsProblem
+
+// TransferArtifactExpired defines model for TransferArtifactExpired.
+type TransferArtifactExpired = TransferArtifactExpiredProblem
+
+// TransferArtifactUnavailable defines model for TransferArtifactUnavailable.
+type TransferArtifactUnavailable = TransferArtifactUnavailableProblem
+
+// TransferJobConflict defines model for TransferJobConflict.
+type TransferJobConflict = TransferJobConflictProblem
 
 // TranslateDocumentVariantConflict defines model for TranslateDocumentVariantConflict.
 type TranslateDocumentVariantConflict = TranslateDocumentVariantConflictProblem
@@ -13565,6 +14358,12 @@ type ApplyEditorialActionParams struct {
 // ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody defines parameters for ApplyEditorialAction.
 type ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// CreateDocumentExportJobParams defines parameters for CreateDocumentExportJob.
+type CreateDocumentExportJobParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // UpdateDocumentGovernanceParams defines parameters for UpdateDocumentGovernance.
@@ -14323,6 +15122,16 @@ type CreateSpaceParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListProjectTransferJobsParams defines parameters for ListProjectTransferJobs.
+type ListProjectTransferJobsParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor    *Cursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit                `form:"limit,omitempty" json:"limit,omitempty"`
+	Direction *TransferJobDirection `form:"direction,omitempty" json:"direction,omitempty"`
+	Status    *TransferJobStatus    `form:"status,omitempty" json:"status,omitempty"`
+	JobType   *TransferJobType      `form:"jobType,omitempty" json:"jobType,omitempty"`
+}
+
 // GetSiteFeedbackParams defines parameters for GetSiteFeedback.
 type GetSiteFeedbackParams struct {
 	Route ReaderAnalyticsRoute `form:"route" json:"route"`
@@ -14618,6 +15427,12 @@ type CreateDocumentParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CreateSpaceExportJobParams defines parameters for CreateSpaceExportJob.
+type CreateSpaceExportJobParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateSpaceFolderParams defines parameters for CreateSpaceFolder.
 type CreateSpaceFolderParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
@@ -14710,6 +15525,12 @@ type DuplicateDocumentJSONRequestBody = DuplicateDocument
 
 // ApplyEditorialActionJSONRequestBody defines body for ApplyEditorialAction for application/json ContentType.
 type ApplyEditorialActionJSONRequestBody = EditorialAction
+
+// ExportDocumentJSONRequestBody defines body for ExportDocument for application/json ContentType.
+type ExportDocumentJSONRequestBody = DocumentExportRequest
+
+// CreateDocumentExportJobJSONRequestBody defines body for CreateDocumentExportJob for application/json ContentType.
+type CreateDocumentExportJobJSONRequestBody = DocumentPdfExportRequest
 
 // UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
 type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
@@ -14941,6 +15762,9 @@ type UpdateSpaceJSONRequestBody = UpdateSpace
 
 // CreateDocumentJSONRequestBody defines body for CreateDocument for application/json ContentType.
 type CreateDocumentJSONRequestBody = CreateDocument
+
+// CreateSpaceExportJobJSONRequestBody defines body for CreateSpaceExportJob for application/json ContentType.
+type CreateSpaceExportJobJSONRequestBody = SpaceExportRequest
 
 // CreateSpaceFolderJSONRequestBody defines body for CreateSpaceFolder for application/json ContentType.
 type CreateSpaceFolderJSONRequestBody = CreateSpaceFolder
@@ -15719,6 +16543,68 @@ func (t DocumentWriteProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *DocumentWriteProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsExportEmptyScopeProblem returns the union data inside the ExportScopeProblem as a ExportEmptyScopeProblem
+func (t ExportScopeProblem) AsExportEmptyScopeProblem() (ExportEmptyScopeProblem, error) {
+	var body ExportEmptyScopeProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExportEmptyScopeProblem overwrites any union data inside the ExportScopeProblem as the provided ExportEmptyScopeProblem
+func (t *ExportScopeProblem) FromExportEmptyScopeProblem(v ExportEmptyScopeProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExportEmptyScopeProblem performs a merge with any union data inside the ExportScopeProblem, using the provided ExportEmptyScopeProblem
+func (t *ExportScopeProblem) MergeExportEmptyScopeProblem(v ExportEmptyScopeProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the ExportScopeProblem as a InvalidProblem
+func (t ExportScopeProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the ExportScopeProblem as the provided InvalidProblem
+func (t *ExportScopeProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the ExportScopeProblem, using the provided InvalidProblem
+func (t *ExportScopeProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ExportScopeProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ExportScopeProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -18650,6 +19536,68 @@ func (t SpaceFolderDeleteProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SpaceFolderDeleteProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the TransferJobConflictProblem as a ArchivedProblem
+func (t TransferJobConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the TransferJobConflictProblem as the provided ArchivedProblem
+func (t *TransferJobConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the TransferJobConflictProblem, using the provided ArchivedProblem
+func (t *TransferJobConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTransferJobNotCancellableProblem returns the union data inside the TransferJobConflictProblem as a TransferJobNotCancellableProblem
+func (t TransferJobConflictProblem) AsTransferJobNotCancellableProblem() (TransferJobNotCancellableProblem, error) {
+	var body TransferJobNotCancellableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTransferJobNotCancellableProblem overwrites any union data inside the TransferJobConflictProblem as the provided TransferJobNotCancellableProblem
+func (t *TransferJobConflictProblem) FromTransferJobNotCancellableProblem(v TransferJobNotCancellableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTransferJobNotCancellableProblem performs a merge with any union data inside the TransferJobConflictProblem, using the provided TransferJobNotCancellableProblem
+func (t *TransferJobConflictProblem) MergeTransferJobNotCancellableProblem(v TransferJobNotCancellableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t TransferJobConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *TransferJobConflictProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -22188,6 +23136,12 @@ type ServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyEditorialActionParams)
+	// ExportDocument Export one Document as Markdown or Word bytes synchronously
+	// (POST /documents/{documentId}/export)
+	ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// CreateDocumentExportJob Enqueue asynchronous Typst PDF export for one Document
+	// (POST /documents/{documentId}/export-jobs)
+	CreateDocumentExportJob(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentExportJobParams)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId)
@@ -22515,6 +23469,9 @@ type ServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateSpaceParams)
+	// ListProjectTransferJobs List Project export and import transfer jobs
+	// (GET /projects/{projectId}/transfer-jobs)
+	ListProjectTransferJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectTransferJobsParams)
 	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
 	// (POST /public/sites/{siteId}/ai/ask)
 	AskPublicSiteAi(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -22722,6 +23679,9 @@ type ServerInterface interface {
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateDocumentParams)
+	// CreateSpaceExportJob Enqueue asynchronous whole-Space or subtree export
+	// (POST /spaces/{spaceId}/export-jobs)
+	CreateSpaceExportJob(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceExportJobParams)
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams)
@@ -22749,6 +23709,15 @@ type ServerInterface interface {
 	// ReplaceTeamMembers Replace the full Team member list
 	// (PUT /teams/{teamId}/members)
 	ReplaceTeamMembers(w http.ResponseWriter, r *http.Request, teamId TeamId, params ReplaceTeamMembersParams)
+	// GetTransferJob Read one transfer job with progress, warnings and artifact
+	// (GET /transfer-jobs/{jobId})
+	GetTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId)
+	// GetTransferJobArtifact Stream a retained export artifact under Core authorization
+	// (GET /transfer-jobs/{jobId}/artifact)
+	GetTransferJobArtifact(w http.ResponseWriter, r *http.Request, jobId TransferJobId)
+	// CancelTransferJob Cancel a not-yet-terminal transfer job
+	// (POST /transfer-jobs/{jobId}/cancel)
+	CancelTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -24492,6 +25461,86 @@ func (siw *ServerInterfaceWrapper) ApplyEditorialAction(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ApplyEditorialAction(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportDocument operation middleware
+func (siw *ServerInterfaceWrapper) ExportDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentExportJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentExportJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentExportJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentExportJob(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30326,6 +31375,100 @@ func (siw *ServerInterfaceWrapper) CreateSpace(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectTransferJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectTransferJobs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectTransferJobsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "direction" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "direction", r.URL.Query(), &params.Direction, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "direction"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "direction", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "jobType" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "jobType", r.URL.Query(), &params.JobType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "jobType"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobType", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectTransferJobs(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AskPublicSiteAi operation middleware
 func (siw *ServerInterfaceWrapper) AskPublicSiteAi(w http.ResponseWriter, r *http.Request) {
 
@@ -33463,6 +34606,60 @@ func (siw *ServerInterfaceWrapper) CreateDocument(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// CreateSpaceExportJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateSpaceExportJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSpaceExportJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSpaceExportJob(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateSpaceFolder operation middleware
 func (siw *ServerInterfaceWrapper) CreateSpaceFolder(w http.ResponseWriter, r *http.Request) {
 
@@ -33871,6 +35068,84 @@ func (siw *ServerInterfaceWrapper) ReplaceTeamMembers(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetTransferJob operation middleware
+func (siw *ServerInterfaceWrapper) GetTransferJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId TransferJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTransferJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTransferJobArtifact operation middleware
+func (siw *ServerInterfaceWrapper) GetTransferJobArtifact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId TransferJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTransferJobArtifact(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelTransferJob operation middleware
+func (siw *ServerInterfaceWrapper) CancelTransferJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId TransferJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelTransferJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -34035,6 +35310,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/duplicate", wrapper.DuplicateDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.GetEditorial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export", wrapper.ExportDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/export-jobs", wrapper.CreateDocumentExportJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
@@ -34144,6 +35421,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/space-owner-candidates", wrapper.ListSpaceOwnerCandidates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/transfer-jobs", wrapper.ListProjectTransferJobs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/ai/ask", wrapper.AskPublicSiteAi)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.GetSiteFeedback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.SubmitSiteFeedback)
@@ -34213,6 +35491,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/archive", wrapper.ArchiveSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.ListSpaceDocuments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/export-jobs", wrapper.CreateSpaceExportJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/folders", wrapper.CreateSpaceFolder)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.DeleteSpaceFolder)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.UpdateSpaceNode)
@@ -34222,6 +35501,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/teams/{teamId}", wrapper.GetTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}", wrapper.UpdateTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}/members", wrapper.ReplaceTeamMembers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transfer-jobs/{jobId}", wrapper.GetTransferJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transfer-jobs/{jobId}/artifact", wrapper.GetTransferJobArtifact)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/transfer-jobs/{jobId}/cancel", wrapper.CancelTransferJob)
 
 	return m
 }
@@ -34336,6 +35618,24 @@ type DraftPreconditionFailedApplicationProblemPlusJSONResponse struct {
 	Body DocumentPrecondition
 
 	Headers DraftPreconditionFailedResponseHeaders
+}
+
+type ExportRendererUnavailableResponseHeaders struct {
+	CacheControl string
+}
+type ExportRendererUnavailableApplicationProblemPlusJSONResponse struct {
+	Body ExportRendererUnavailableProblem
+
+	Headers ExportRendererUnavailableResponseHeaders
+}
+
+type ExportScopeRejectedResponseHeaders struct {
+	CacheControl string
+}
+type ExportScopeRejectedApplicationProblemPlusJSONResponse struct {
+	Body ExportScopeProblem
+
+	Headers ExportScopeRejectedResponseHeaders
 }
 
 type ForbiddenResponseHeaders struct {
@@ -34563,6 +35863,33 @@ type TooManyRequestsApplicationProblemPlusJSONResponse struct {
 	Body TooManyAttemptsProblem
 
 	Headers TooManyRequestsResponseHeaders
+}
+
+type TransferArtifactExpiredResponseHeaders struct {
+	CacheControl string
+}
+type TransferArtifactExpiredApplicationProblemPlusJSONResponse struct {
+	Body TransferArtifactExpiredProblem
+
+	Headers TransferArtifactExpiredResponseHeaders
+}
+
+type TransferArtifactUnavailableResponseHeaders struct {
+	CacheControl string
+}
+type TransferArtifactUnavailableApplicationProblemPlusJSONResponse struct {
+	Body TransferArtifactUnavailableProblem
+
+	Headers TransferArtifactUnavailableResponseHeaders
+}
+
+type TransferJobConflictResponseHeaders struct {
+	CacheControl string
+}
+type TransferJobConflictApplicationProblemPlusJSONResponse struct {
+	Body TransferJobConflictProblem
+
+	Headers TransferJobConflictResponseHeaders
 }
 
 type TranslateDocumentVariantConflictResponseHeaders struct {
@@ -40282,6 +41609,331 @@ func (response ApplyEditorialAction428ApplicationProblemPlusJSONResponse) VisitA
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *ExportDocumentJSONRequestBody
+}
+
+type ExportDocumentResponseObject interface {
+	VisitExportDocumentResponse(w http.ResponseWriter) error
+}
+
+type ExportDocument200ResponseHeaders struct {
+	CacheControl             string
+	ContentDisposition       string
+	XDocFabricExportWarnings string
+}
+
+type ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse struct {
+	Body          io.Reader
+	Headers       ExportDocument200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-DocFabric-Export-Warnings", fmt.Sprint(response.Headers.XDocFabricExportWarnings))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument200ApplicationzipResponse struct {
+	Body          io.Reader
+	Headers       ExportDocument200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportDocument200ApplicationzipResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-DocFabric-Export-Warnings", fmt.Sprint(response.Headers.XDocFabricExportWarnings))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       ExportDocument200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportDocument200TextmarkdownResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.Header().Set("X-DocFabric-Export-Warnings", fmt.Sprint(response.Headers.XDocFabricExportWarnings))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument400ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument401ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument403ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument404ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportDocument422ApplicationProblemPlusJSONResponse struct {
+	ExportScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ExportDocument422ApplicationProblemPlusJSONResponse) VisitExportDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJobRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     CreateDocumentExportJobParams
+	Body       *CreateDocumentExportJobJSONRequestBody
+}
+
+type CreateDocumentExportJobResponseObject interface {
+	VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentExportJob202ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateDocumentExportJob202JSONResponse struct {
+	Body    TransferJob
+	Headers CreateDocumentExportJob202ResponseHeaders
+}
+
+func (response CreateDocumentExportJob202JSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob400ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob401ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob403ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob404ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob409ApplicationProblemPlusJSONResponse struct {
+	IdempotencyRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob409ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob422ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentExportJob503ApplicationProblemPlusJSONResponse struct {
+	ExportRendererUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentExportJob503ApplicationProblemPlusJSONResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55131,6 +56783,123 @@ func (response CreateSpace422ApplicationProblemPlusJSONResponse) VisitCreateSpac
 	return err
 }
 
+type ListProjectTransferJobsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectTransferJobsParams
+}
+
+type ListProjectTransferJobsResponseObject interface {
+	VisitListProjectTransferJobsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectTransferJobs200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectTransferJobs200JSONResponse struct {
+	Body    TransferJobList
+	Headers ListProjectTransferJobs200ResponseHeaders
+}
+
+func (response ListProjectTransferJobs200JSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectTransferJobs400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectTransferJobs400ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectTransferJobs401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectTransferJobs401ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectTransferJobs403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectTransferJobs403ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectTransferJobs404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectTransferJobs404ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectTransferJobs422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectTransferJobs422ApplicationProblemPlusJSONResponse) VisitListProjectTransferJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AskPublicSiteAiRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Body   *AskPublicSiteAiJSONRequestBody
@@ -64583,6 +66352,158 @@ func (response CreateDocument422ApplicationProblemPlusJSONResponse) VisitCreateD
 	return err
 }
 
+type CreateSpaceExportJobRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  CreateSpaceExportJobParams
+	Body    *CreateSpaceExportJobJSONRequestBody
+}
+
+type CreateSpaceExportJobResponseObject interface {
+	VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error
+}
+
+type CreateSpaceExportJob202ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateSpaceExportJob202JSONResponse struct {
+	Body    TransferJob
+	Headers CreateSpaceExportJob202ResponseHeaders
+}
+
+func (response CreateSpaceExportJob202JSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob400ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob401ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob403ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob404ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob409ApplicationProblemPlusJSONResponse struct {
+	IdempotencyRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob409ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob422ApplicationProblemPlusJSONResponse struct {
+	ExportScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob422ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSpaceExportJob503ApplicationProblemPlusJSONResponse struct {
+	ExportRendererUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSpaceExportJob503ApplicationProblemPlusJSONResponse) VisitCreateSpaceExportJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateSpaceFolderRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	Params  CreateSpaceFolderParams
@@ -65834,6 +67755,389 @@ func (response ReplaceTeamMembers428ApplicationProblemPlusJSONResponse) VisitRep
 	return err
 }
 
+type GetTransferJobRequestObject struct {
+	JobId TransferJobId `json:"jobId"`
+}
+
+type GetTransferJobResponseObject interface {
+	VisitGetTransferJobResponse(w http.ResponseWriter) error
+}
+
+type GetTransferJob200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetTransferJob200JSONResponse struct {
+	Body    TransferJob
+	Headers GetTransferJob200ResponseHeaders
+}
+
+func (response GetTransferJob200JSONResponse) VisitGetTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJob401ApplicationProblemPlusJSONResponse) VisitGetTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJob403ApplicationProblemPlusJSONResponse) VisitGetTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJob404ApplicationProblemPlusJSONResponse) VisitGetTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJobArtifactRequestObject struct {
+	JobId TransferJobId `json:"jobId"`
+}
+
+type GetTransferJobArtifactResponseObject interface {
+	VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error
+}
+
+type GetTransferJobArtifact200ResponseHeaders struct {
+	CacheControl       string
+	ContentDisposition string
+}
+
+type GetTransferJobArtifact200ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       GetTransferJobArtifact200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetTransferJobArtifact200ApplicationpdfResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTransferJobArtifact200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse struct {
+	Body          io.Reader
+	Headers       GetTransferJobArtifact200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetTransferJobArtifact200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTransferJobArtifact200ApplicationzipResponse struct {
+	Body          io.Reader
+	Headers       GetTransferJobArtifact200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetTransferJobArtifact200ApplicationzipResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Content-Disposition", fmt.Sprint(response.Headers.ContentDisposition))
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTransferJobArtifact401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJobArtifact401ApplicationProblemPlusJSONResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJobArtifact403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJobArtifact403ApplicationProblemPlusJSONResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJobArtifact404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJobArtifact404ApplicationProblemPlusJSONResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJobArtifact409ApplicationProblemPlusJSONResponse struct {
+	TransferArtifactUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJobArtifact409ApplicationProblemPlusJSONResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTransferJobArtifact410ApplicationProblemPlusJSONResponse struct {
+	TransferArtifactExpiredApplicationProblemPlusJSONResponse
+}
+
+func (response GetTransferJobArtifact410ApplicationProblemPlusJSONResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJobRequestObject struct {
+	JobId TransferJobId `json:"jobId"`
+}
+
+type CancelTransferJobResponseObject interface {
+	VisitCancelTransferJobResponse(w http.ResponseWriter) error
+}
+
+type CancelTransferJob200ResponseHeaders struct {
+	CacheControl string
+}
+
+type CancelTransferJob200JSONResponse struct {
+	Body    TransferJob
+	Headers CancelTransferJob200ResponseHeaders
+}
+
+func (response CancelTransferJob200JSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob400ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob401ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob403ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob404ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob409ApplicationProblemPlusJSONResponse struct {
+	TransferJobConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob409ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTransferJob422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CancelTransferJob422ApplicationProblemPlusJSONResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetAiJob Read an asynchronous AI job status and staged result
@@ -65968,6 +68272,12 @@ type StrictServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(ctx context.Context, request ApplyEditorialActionRequestObject) (ApplyEditorialActionResponseObject, error)
+	// ExportDocument Export one Document as Markdown or Word bytes synchronously
+	// (POST /documents/{documentId}/export)
+	ExportDocument(ctx context.Context, request ExportDocumentRequestObject) (ExportDocumentResponseObject, error)
+	// CreateDocumentExportJob Enqueue asynchronous Typst PDF export for one Document
+	// (POST /documents/{documentId}/export-jobs)
+	CreateDocumentExportJob(ctx context.Context, request CreateDocumentExportJobRequestObject) (CreateDocumentExportJobResponseObject, error)
 	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
 	// (GET /documents/{documentId}/governance)
 	GetDocumentGovernance(ctx context.Context, request GetDocumentGovernanceRequestObject) (GetDocumentGovernanceResponseObject, error)
@@ -66295,6 +68605,9 @@ type StrictServerInterface interface {
 	// CreateSpace Create a Space owned by the path Project
 	// (POST /projects/{projectId}/spaces)
 	CreateSpace(ctx context.Context, request CreateSpaceRequestObject) (CreateSpaceResponseObject, error)
+	// ListProjectTransferJobs List Project export and import transfer jobs
+	// (GET /projects/{projectId}/transfer-jobs)
+	ListProjectTransferJobs(ctx context.Context, request ListProjectTransferJobsRequestObject) (ListProjectTransferJobsResponseObject, error)
 	// AskPublicSiteAi Stream grounded Site reader Q&A answer as SSE (P9-T008)
 	// (POST /public/sites/{siteId}/ai/ask)
 	AskPublicSiteAi(ctx context.Context, request AskPublicSiteAiRequestObject) (AskPublicSiteAiResponseObject, error)
@@ -66502,6 +68815,9 @@ type StrictServerInterface interface {
 	// CreateDocument Create a Document and initial Locale WorkingCopy in the path Space
 	// (POST /spaces/{spaceId}/documents)
 	CreateDocument(ctx context.Context, request CreateDocumentRequestObject) (CreateDocumentResponseObject, error)
+	// CreateSpaceExportJob Enqueue asynchronous whole-Space or subtree export
+	// (POST /spaces/{spaceId}/export-jobs)
+	CreateSpaceExportJob(ctx context.Context, request CreateSpaceExportJobRequestObject) (CreateSpaceExportJobResponseObject, error)
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(ctx context.Context, request CreateSpaceFolderRequestObject) (CreateSpaceFolderResponseObject, error)
@@ -66529,6 +68845,15 @@ type StrictServerInterface interface {
 	// ReplaceTeamMembers Replace the full Team member list
 	// (PUT /teams/{teamId}/members)
 	ReplaceTeamMembers(ctx context.Context, request ReplaceTeamMembersRequestObject) (ReplaceTeamMembersResponseObject, error)
+	// GetTransferJob Read one transfer job with progress, warnings and artifact
+	// (GET /transfer-jobs/{jobId})
+	GetTransferJob(ctx context.Context, request GetTransferJobRequestObject) (GetTransferJobResponseObject, error)
+	// GetTransferJobArtifact Stream a retained export artifact under Core authorization
+	// (GET /transfer-jobs/{jobId}/artifact)
+	GetTransferJobArtifact(ctx context.Context, request GetTransferJobArtifactRequestObject) (GetTransferJobArtifactResponseObject, error)
+	// CancelTransferJob Cancel a not-yet-terminal transfer job
+	// (POST /transfer-jobs/{jobId}/cancel)
+	CancelTransferJob(ctx context.Context, request CancelTransferJobRequestObject) (CancelTransferJobResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -67860,6 +70185,73 @@ func (sh *strictHandler) ApplyEditorialAction(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ApplyEditorialActionResponseObject); ok {
 		if err := validResponse.VisitApplyEditorialActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportDocument operation middleware
+func (sh *strictHandler) ExportDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ExportDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body ExportDocumentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportDocument(ctx, request.(ExportDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportDocumentResponseObject); ok {
+		if err := validResponse.VisitExportDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentExportJob operation middleware
+func (sh *strictHandler) CreateDocumentExportJob(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentExportJobParams) {
+	var request CreateDocumentExportJobRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body CreateDocumentExportJobJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentExportJob(ctx, request.(CreateDocumentExportJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentExportJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentExportJobResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentExportJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -71127,6 +73519,33 @@ func (sh *strictHandler) CreateSpace(w http.ResponseWriter, r *http.Request, pro
 	}
 }
 
+// ListProjectTransferJobs operation middleware
+func (sh *strictHandler) ListProjectTransferJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectTransferJobsParams) {
+	var request ListProjectTransferJobsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectTransferJobs(ctx, request.(ListProjectTransferJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectTransferJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectTransferJobsResponseObject); ok {
+		if err := validResponse.VisitListProjectTransferJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // AskPublicSiteAi operation middleware
 func (sh *strictHandler) AskPublicSiteAi(w http.ResponseWriter, r *http.Request, siteId Id) {
 	var request AskPublicSiteAiRequestObject
@@ -73190,6 +75609,40 @@ func (sh *strictHandler) CreateDocument(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// CreateSpaceExportJob operation middleware
+func (sh *strictHandler) CreateSpaceExportJob(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceExportJobParams) {
+	var request CreateSpaceExportJobRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	var body CreateSpaceExportJobJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateSpaceExportJob(ctx, request.(CreateSpaceExportJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSpaceExportJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSpaceExportJobResponseObject); ok {
+		if err := validResponse.VisitCreateSpaceExportJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // CreateSpaceFolder operation middleware
 func (sh *strictHandler) CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams) {
 	var request CreateSpaceFolderRequestObject
@@ -73460,6 +75913,84 @@ func (sh *strictHandler) ReplaceTeamMembers(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReplaceTeamMembersResponseObject); ok {
 		if err := validResponse.VisitReplaceTeamMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTransferJob operation middleware
+func (sh *strictHandler) GetTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId) {
+	var request GetTransferJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTransferJob(ctx, request.(GetTransferJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTransferJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTransferJobResponseObject); ok {
+		if err := validResponse.VisitGetTransferJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTransferJobArtifact operation middleware
+func (sh *strictHandler) GetTransferJobArtifact(w http.ResponseWriter, r *http.Request, jobId TransferJobId) {
+	var request GetTransferJobArtifactRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTransferJobArtifact(ctx, request.(GetTransferJobArtifactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTransferJobArtifact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTransferJobArtifactResponseObject); ok {
+		if err := validResponse.VisitGetTransferJobArtifactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelTransferJob operation middleware
+func (sh *strictHandler) CancelTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId) {
+	var request CancelTransferJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelTransferJob(ctx, request.(CancelTransferJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelTransferJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelTransferJobResponseObject); ok {
+		if err := validResponse.VisitCancelTransferJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

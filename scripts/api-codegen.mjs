@@ -44,6 +44,26 @@ export const inputs = [
   "scripts/api-codegen.mjs",
 ];
 
+/** oapi-codegen names a non-JSON response envelope after its media type with
+ * `SchemaNameToTypeName`, i.e. `ToCamelCase` over the type name. That normalizer
+ * drops characters outside its separator set (a `/` is dropped, not a boundary)
+ * and only uppercases letters at the start or after a separator. Mirror it so a
+ * binary export response names the envelope the generator actually declared.
+ * @param {string} mediaType @returns {string} */
+export function mediaTypeTypeName(mediaType) {
+  const separators = "-#@!$&=.+:;_~ (){}[]";
+  let result = "";
+  let capNext = true;
+  for (const character of mediaType) {
+    if (/[A-Z0-9]/.test(character)) result += character;
+    if (/[a-z]/.test(character))
+      result += capNext ? character.toUpperCase() : character;
+    capNext = separators.includes(character);
+  }
+  return result;
+}
+
+/** Relocate KDoc $defs without dropping any assertion. Never a replacement contract.
 /** Relocate KDoc $defs without dropping any assertion. Never a replacement contract.
  * @param {any} raw @param {any} kdoc @returns {any} */
 export function generatorView(raw, kdoc) {
@@ -179,14 +199,27 @@ export async function generate(action, repository = root) {
             replay += `case ${status}: var response coreapi.${name}${status}Response; return response, populate(&response, e)\n`;
             continue;
           }
-          assert.equal(media.length, 1);
-          const suffix =
-            media[0] === "application/json"
-              ? "JSONResponse"
-              : media[0] === "text/event-stream"
-                ? "TexteventStreamResponse"
-                : "ApplicationProblemPlusJSONResponse";
-          replay += `case ${status}: var response coreapi.${name}${status}${suffix}; return response, populate(&response, e)\n`;
+          /** @param {string} contentType @returns {string} */
+          const envelope = (contentType) =>
+            contentType === "application/json"
+              ? `${name}${status}JSONResponse`
+              : contentType === "application/problem+json"
+                ? `${name}${status}ApplicationProblemPlusJSONResponse`
+                : contentType === "text/event-stream"
+                  ? `${name}${status}TexteventStreamResponse`
+                  : `${name}${status}${mediaTypeTypeName(contentType)}Response`;
+          if (media.length === 1) {
+            replay += `case ${status}: var response coreapi.${envelope(media[0])}; return response, populate(&response, e)\n`;
+            continue;
+          }
+          // One status may offer alternative representations (a stream that is
+          // Markdown or ZIP depending on embedded Assets, or PDF/ZIP/ZIP for the
+          // whole-Space job). The recorded content type selects the envelope.
+          assert.equal(status, "200", "multi-media non-success response");
+          replay += `case ${status}: switch responseContentType(e) {\n`;
+          for (const contentType of media)
+            replay += `case "${contentType}": var response coreapi.${envelope(contentType)}; return response, populate(&response, e)\n`;
+          replay += `}; return nil, fmt.Errorf("unhandled fixture content type %q for ${op.operationId}", responseContentType(e))\n`;
         }
         replay += `}; return nil, fmt.Errorf("unhandled fixture status %d for ${method}", e.Response.Status)\n}\n`;
       }

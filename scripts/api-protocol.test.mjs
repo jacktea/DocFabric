@@ -83,7 +83,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P9-T003 adds 31 Phase 9 AI authoring/translate/apply exchanges and 1 idempotency sequence (0.83.0).
   // P2-T086 adds content two-stage deletion, trash, preflight, and FAQ variant exchanges (0.84.0).
   // P9-T008 adds hybrid searchMode + Grounded RAG Q&A SSE exchanges (0.85.0).
-  assert.equal(report.cases, 1695);
+  // P2-T103 (0.88.0) adds 51 export / transfer job exchanges.
+  assert.equal(report.cases, 1754);
   assert.equal(report.sequences, 50);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

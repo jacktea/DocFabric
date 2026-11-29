@@ -66,6 +66,7 @@
     "0062_ai_foundation.sql",
     "0063_content_deletion_and_trash.sql",
     "0064_ai_embedding_chunks.sql",
-    "0065_publication_deletion.sql"
+    "0065_publication_deletion.sql",
+    "0066_document_transfer_jobs.sql"
   ]
 }

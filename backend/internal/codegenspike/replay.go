@@ -4,6 +4,7 @@ package codegenspike
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -48,6 +49,16 @@ func equalJSON(a, b []byte) bool {
 		return false
 	}
 	return reflect.DeepEqual(left, right)
+}
+
+// responseContentType is the recorded fixture media type of the response. A
+// status may declare alternative representations (a Markdown export is
+// `text/markdown` or `application/zip` depending on embedded Assets, and the
+// whole-Space job downloads PDF, Word ZIP or Markdown ZIP), so the strict
+// adapter dispatches on the recorded content type, exactly as the generator
+// named the envelopes.
+func responseContentType(e Exchange) string {
+	return e.Response.Input.Headers["content-type"]
 }
 
 // pathText renders a fixture or typed path value exactly as it appears on
@@ -120,13 +131,30 @@ func populate(response interface{}, e Exchange) error {
 	v := reflect.ValueOf(response).Elem()
 	body := v.FieldByName("Body")
 	headers := v.FieldByName("Headers")
+	contentLength := v.FieldByName("ContentLength")
 	if body.IsValid() {
 		if body.Type() == reflect.TypeOf((*io.Reader)(nil)).Elem() {
-			var text string
-			if err := json.Unmarshal(e.Response.Input.Body, &text); err != nil {
-				return err
+			// A binary fixture body is base64 text of the exact bytes, so the probe
+			// streams real bytes with their real length. Text bodies (Markdown,
+			// SSE) stay verbatim.
+			if isBinaryFixtureContentType(responseContentType(e)) {
+				var encoded string
+				if err := json.Unmarshal(e.Response.Input.Body, &encoded); err != nil {
+					return err
+				}
+				decoded, err := base64.StdEncoding.DecodeString(encoded)
+				if err != nil {
+					return err
+				}
+				body.Set(reflect.ValueOf(bytes.NewReader(decoded)))
+				contentLength.SetInt(int64(len(decoded)))
+			} else {
+				var text string
+				if err := json.Unmarshal(e.Response.Input.Body, &text); err != nil {
+					return err
+				}
+				body.Set(reflect.ValueOf(strings.NewReader(text)))
 			}
-			body.Set(reflect.ValueOf(strings.NewReader(text)))
 		} else if err := json.Unmarshal(e.Response.Input.Body, body.Addr().Interface()); err != nil {
 			return err
 		}
@@ -136,6 +164,22 @@ func populate(response interface{}, e Exchange) error {
 	if !headers.IsValid() {
 		return nil
 	}
+	fillResponseHeaders(headers, e)
+	return nil
+}
+
+// isBinaryFixtureContentType separates exact-byte fixtures (PDF, ZIP, OOXML)
+// from textual ones; only the former are base64 encoded in a fixture.
+func isBinaryFixtureContentType(contentType string) bool {
+	return !strings.HasPrefix(contentType, "text/") &&
+		!strings.HasPrefix(contentType, "application/json") &&
+		!strings.HasPrefix(contentType, "application/problem+json")
+}
+
+// fillResponseHeaders copies recorded response headers into the generated
+// envelope struct; a header the fixture leaves out keeps its zero value, which
+// is what an optional header means.
+func fillResponseHeaders(headers reflect.Value, e Exchange) {
 	for i := 0; i < headers.NumField(); i++ {
 		field := headers.Type().Field(i).Name
 		for name, value := range e.Response.Input.Headers {
@@ -144,7 +188,6 @@ func populate(response interface{}, e Exchange) error {
 			}
 		}
 	}
-	return nil
 }
 
 // Handler only replays a named fixture after verifying its complete HTTP input.

@@ -189,6 +189,15 @@ test(
       const isStream =
         typeof contentType === "string" &&
         contentType.startsWith("text/event-stream");
+      // Non-JSON success bodies (Markdown text, ZIP, OOXML, PDF) are read as
+      // text so the client does not attempt JSON parsing. A binary export body
+      // is then base64 text of the exact bytes and is compared decoded.
+      const nonJsonBody =
+        typeof contentType === "string" &&
+        !contentType.startsWith("text/event-stream") &&
+        !contentType.startsWith("application/json") &&
+        !contentType.startsWith("application/problem+json");
+      const isBinary = nonJsonBody && !String(contentType).startsWith("text/");
       const result = await /** @type {any} */ (client).request(
         e.method,
         e.route,
@@ -203,7 +212,13 @@ test(
             "X-Spike-Case": e.id,
             Authorization: "Bearer fixture-only",
           },
-          ...(isStream ? { parseAs: "text" } : {}),
+          ...(isStream
+            ? { parseAs: "text" }
+            : isBinary
+              ? { parseAs: "arrayBuffer" }
+              : nonJsonBody
+                ? { parseAs: "text" }
+                : {}),
           // Login endpoints answer with a 303 to an external IdP/return URL;
           // the API client must surface it, never follow it.
           redirect: "manual",
@@ -217,11 +232,23 @@ test(
       // A content-free response (e.g. 204) carries no JSON body; the fixtures
       // represent that as null while the client reports undefined.
       const body = result.data ?? result.error ?? null;
-      assert.deepEqual(
-        body,
-        e.response.input.body,
-        `${e.id}: complete generated response body`,
-      );
+      // A binary body crosses the client as bytes; the fixture records the same
+      // bytes as base64 text, which is also what the protocol validator compares.
+      const fixtureBody = isBinary
+        ? Buffer.from(body).toString("base64")
+        : body;
+      if (isBinary)
+        assert.equal(
+          fixtureBody,
+          e.response.input.body,
+          `${e.id}: complete binary response body`,
+        );
+      else
+        assert.deepEqual(
+          body,
+          e.response.input.body,
+          `${e.id}: complete generated response body`,
+        );
       for (const [name, value] of Object.entries(e.response.input.headers))
         assert.equal(
           result.response.headers.get(name),
@@ -239,7 +266,7 @@ test(
                 result.response.headers.get(name),
               ]),
             ),
-            body,
+            body: fixtureBody,
           },
         },
       };

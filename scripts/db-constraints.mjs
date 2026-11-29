@@ -1881,7 +1881,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b132\b/, // 0060 retires 3 tables to 125; 0062 adds 5 AI foundation tables to 130; 0064 adds 2 chunk tables to 132.
+      /\b133\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133.
     );
     assert.equal(
       query(
@@ -3003,6 +3003,144 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
+
+    // P2-T103 (0066): document transfer job enum/shape constraints. Every
+    // negative case below must be rejected by the database itself, not only by
+    // the HTTP contract, so no direct SQL or replay path can park a job that no
+    // Worker can honestly consume.
+    query(
+      db,
+      `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at)
+         VALUES ('trj_valid_export','org','project','export','export_space_pdf','queued',clock_timestamp()+interval '24 hours');
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,input_payload,expires_at)
+         VALUES ('trj_valid_import','org','project','import','import_markdown_zip','pending_confirm','{"locale":"en"}'::jsonb,clock_timestamp()+interval '1 hour');
+       UPDATE document_transfer_jobs SET
+         status='succeeded',
+         artifact_storage_key='transfer/exports/project/trj_valid_export.pdf',
+         artifact_media_type='application/pdf',
+         artifact_filename='handbook.pdf',
+         artifact_size_bytes=1024,
+         artifact_sha256=repeat('a',64),
+         progress_current=3,
+         progress_total=3
+       WHERE id='trj_valid_export';
+       INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at)
+         VALUES ('trj_expired','org','project','export','export_space_markdown_zip','expired','transfer/exports/x.zip','application/zip','x.zip',0,repeat('b',64),clock_timestamp()+interval '24 hours');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT direction||':'||job_type||':'||status FROM document_transfer_jobs WHERE id='trj_valid_export';`,
+      ),
+      "export:export_space_pdf:succeeded",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT status FROM document_transfer_jobs WHERE id='trj_valid_import';`,
+      ),
+      "pending_confirm",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN
+           ('document_transfer_jobs_worker_claim',
+            'document_transfer_jobs_project_created',
+            'document_transfer_jobs_expires_cleanup');`,
+      ),
+      "3",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_bad_direction','org','project','archive','export_space_pdf',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_check/,
+      ],
+      [
+        // An unknown job type violates both the closed enum and the
+        // direction/type pair; PostgreSQL does not promise which check reports
+        // first, so either rejection is the contract being enforced.
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_bad_type','org','project','export','export_space_pandoc',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_(job_type|direction_type)_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_bad_status','org','project','export','export_space_pdf','paused',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_status_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_cross_direction','org','project','export','import_markdown_zip',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_type_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_export_confirm','org','project','export','export_space_pdf','pending_confirm',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_direction_status_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,input_payload,expires_at) VALUES ('trj_input_array','org','project','export','export_space_pdf','[]'::jsonb,clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_input_payload_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,preview_payload,expires_at) VALUES ('trj_preview_scalar','org','project','import','import_markdown_zip','"preview"'::jsonb,clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_preview_payload_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,result_payload,expires_at) VALUES ('trj_result_array','org','project','export','export_space_pdf','[1]'::jsonb,clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_result_payload_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,artifact_storage_key,expires_at) VALUES ('trj_partial_artifact','org','project','export','export_space_pdf','transfer/exports/x.pdf',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_artifact_shape_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at) VALUES ('trj_negative_size','org','project','export','export_space_pdf','k','application/pdf','a.pdf',-1,repeat('a',64),clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_artifact_shape_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at) VALUES ('trj_bad_digest','org','project','export','export_space_pdf','k','application/pdf','a.pdf',1,'NOT-A-SHA',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_artifact_shape_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,artifact_sha256,expires_at) VALUES ('trj_bad_media_type','org','project','export','export_space_pdf','k','PDF','a.pdf',1,repeat('a',64),clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_artifact_shape_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_success_without_artifact','org','project','export','export_space_pdf','succeeded',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_succeeded_artifact_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,status,expires_at) VALUES ('trj_expired_without_artifact','org','project','export','export_space_pdf','expired',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_expired_artifact_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,progress_current,expires_at) VALUES ('trj_negative_progress','org','project','export','export_space_pdf',-1,clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_progress_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,max_attempts,expires_at) VALUES ('trj_zero_attempts','org','project','export','export_space_pdf',0,clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_attempts_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_past_expiry','org','project','export','export_space_pdf',clock_timestamp()-interval '1 hour')`,
+        /document_transfer_jobs_expiry_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,error_code,expires_at) VALUES ('trj_blank_error','org','project','export','export_space_pdf','   ',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_error_code_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,error_message,expires_at) VALUES ('trj_long_error','org','project','export','export_space_pdf',repeat('x',1001),clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_error_message_check/,
+      ],
+      [
+        `INSERT INTO document_transfer_jobs(id,organization_id,project_id,direction,job_type,expires_at) VALUES ('trj_missing_project','org','missing-project','export','export_space_pdf',clock_timestamp()+interval '1 hour')`,
+        /document_transfer_jobs_project_id_fkey/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    console.log(
+      "PASS: 0066 document_transfer_jobs rejects invalid direction/job_type/status enums, cross-direction pairs, export pending_confirm, non-object JSONB payloads, partial or negative artifact metadata, malformed media type/digest, succeeded/expired jobs without an artifact, negative progress, zero max_attempts, past expiry and blank error fields.",
+    );
 
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.`,

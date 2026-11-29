@@ -49,6 +49,37 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.ApplyAiJob(context.Background(), coreapi.ApplyAiJobRequestObject{JobId: "j"})
 			return err
 		}},
+		// P2-T103 declared the export contract and its storage; the execution
+		// pipeline (P2-T104..P2-T106) is not implemented, so these must report
+		// the gap instead of streaming an empty artifact.
+		{"ExportDocument", func() error {
+			_, err := api.ExportDocument(context.Background(), coreapi.ExportDocumentRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"CreateDocumentExportJob", func() error {
+			_, err := api.CreateDocumentExportJob(context.Background(), coreapi.CreateDocumentExportJobRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"CreateSpaceExportJob", func() error {
+			_, err := api.CreateSpaceExportJob(context.Background(), coreapi.CreateSpaceExportJobRequestObject{SpaceId: "s"})
+			return err
+		}},
+		{"ListProjectTransferJobs", func() error {
+			_, err := api.ListProjectTransferJobs(context.Background(), coreapi.ListProjectTransferJobsRequestObject{ProjectId: "p"})
+			return err
+		}},
+		{"GetTransferJob", func() error {
+			_, err := api.GetTransferJob(context.Background(), coreapi.GetTransferJobRequestObject{JobId: "j"})
+			return err
+		}},
+		{"CancelTransferJob", func() error {
+			_, err := api.CancelTransferJob(context.Background(), coreapi.CancelTransferJobRequestObject{JobId: "j"})
+			return err
+		}},
+		{"GetTransferJobArtifact", func() error {
+			_, err := api.GetTransferJobArtifact(context.Background(), coreapi.GetTransferJobArtifactRequestObject{JobId: "j"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

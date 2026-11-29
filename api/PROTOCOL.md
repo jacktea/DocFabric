@@ -1,5 +1,20 @@
 # Core HTTP protocol — P0-T010
 
+## P2-T103 — 文档导出与传输任务契约（0.88.0）
+
+OpenAPI `0.88.0`（238 操作 / 764 contract cases / 1754 protocol cases / 50 protocol sequences）additively introduces the management-side Document export surface and reuses one durable job table for both phases ([ADR-061](../docs/adr/ADR-061-document-import-export-and-typst-publishing.md) D2/D3/D6):
+
+- **同步单篇导出（`exportDocument`，`POST /documents/{documentId}/export`）**：请求体 `DocumentExportRequest` 固定 `format`（`markdown` | `docx`）、`locale`、`source`（`working_copy` | `approved` | `revision`）与必填可空 `revision`；`source=revision` 时 `revision` 必须是正整数，另外两种来源必须是 `null`（OpenAPI `if/then/else` 与后端校验一致，避免"看起来指定了修订却没生效"）。响应为二进制流：`format=markdown` 且正文不含 Asset 引用时 `text/markdown`，含图时 `application/zip`（`<name>.md` + `assets/`），`format=docx` 恒为 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`；`Content-Disposition` 为 RFC 6266 `attachment; filename="…"`。这是**读操作**：不产生 Revision、Publication、editorial 状态或任务行，也不写审计事件；已归档 Project/Space 仍可导出用于留存。缺失 Locale 变体、缺失已批准修订均为 `404`，绝不跨 Locale 合并或静默回退。既有正文为空时返回可识别错误码 `EXPORT_EMPTY_SCOPE`（`422`），不产出空文件。
+- **告警摘要（`X-DocFabric-Export-Warnings`）**：同步导出为单一字节流，无法在体内携带摘要，因此 200 响应**必选**该响应头，值为告警码数组的 JSON 文本（无损时为 `[]`）。封闭告警码集合 `ExportWarningCode`：`missing_locale`、`no_approved_revision`、`snippet_unavailable`、`document_ref_unavailable`、`image_unavailable`、`table_merged_cells_flattened`、`math_degraded`、`link_target_outside_scope`、`attachment_metadata_only`、`filename_normalized`。告警只描述降级，不代表授权变化。
+- **异步单篇 PDF（`createDocumentExportJob`，`POST /documents/{documentId}/export-jobs`）**：请求体 `DocumentPdfExportRequest`（`locale`、`source`、`revision`、可空 `pdfOptions`），必填 `Idempotency-Key`，成功返回 `202 TransferJob`。仅 `Editor+` 可触发；未部署离线 Typst 工具链时返回 `503 EXPORT_RENDERER_UNAVAILABLE`，不排队无法执行的任务（Markdown/Word 同步导出不受影响）。
+- **异步整库/子树导出（`createSpaceExportJob`，`POST /spaces/{spaceId}/export-jobs`）**：请求体 `SpaceExportRequest` 固定 `format`（`pdf` | `docx_zip` | `markdown_zip`）、单一目标 `locale`、`contentMode`（`approved` | `latest_draft`）与可空 `rootNodeId`；`pdfOptions` 仅对 `format=pdf` 有意义，另外两种格式必须为 `null`（否则 `422`），避免调用方误以为 ZIP 遵守了 PDF 版式。仅 `Editor+` 可批量导出；`Viewer`/`Reviewer` 为 `403`。导出树按调用者实时 Document 权限裁剪：无权文档**静默排除**，绝不进入制品、计数或 `warnings[].documentIds`。`contentMode=approved` 仅收录目标 Locale 已批准修订，缺失时记 `missing_locale` / `no_approved_revision` 而非混入草稿；裁剪后无可见文档的空目录自动剪枝；若最终没有任何可导出文档则 `422 EXPORT_EMPTY_SCOPE`（准入时看起来非空、Worker 裁剪后为空的同一任务以相同错误码失败）。
+- **任务列表/详情/取消/鉴权下载**：`listProjectTransferJobs`（`GET /projects/{projectId}/transfer-jobs`，游标分页，`createdAt DESC`，支持 `direction`/`status`/`jobType` 过滤，无权限 `403`）、`getTransferJob`（`GET /transfer-jobs/{jobId}`，不可见任务 `404` 掩码）、`cancelTransferJob`（`POST /transfer-jobs/{jobId}/cancel`，仅发起人或项目管理员；终态返回 `409 TRANSFER_JOB_NOT_CANCELLABLE`，归档冻结写操作 `409 ARCHIVED`，但已产出制品仍可下载）、`getTransferJobArtifact`（`GET /transfer-jobs/{jobId}/artifact`，仅发起人或项目管理员且需实时项目访问权；无字节 `409 TRANSFER_ARTIFACT_UNAVAILABLE`，过期 `410 TRANSFER_ARTIFACT_EXPIRED`）。
+- **零公开链接**：制品下载只走上述 Core 鉴权接口并恒为 `Cache-Control: no-store`；**绝不签发**签名 URL、公开分享链接或能力令牌。`TransferJobArtifact` 只暴露 `mediaType`/`filename`/`byteSize`/`sha256`/`expiresAt`/`downloadAvailable`，不暴露存储键。
+- **`pdfOptions` 封闭集合（`PdfOptions`）**：`paperSize`（`A4` | `Letter`）、`includeCover`、`coverTitle`（≤120）、`coverSubtitle`（≤200）、`coverLogoAssetId`、`includeToc`、`tocDepth`（1..4）、`numberSections`、`headerText`/`footerText`（≤120）。未列出的键一律 `422`，不静默忽略。
+- **数据库前向迁移 `0066_document_transfer_jobs.sql`**：历史 `0001`–`0065` 逐字节不变，新增 `document_transfer_jobs`（66 迁移 / 133 表 / 42 `z_core_change`），闭合 `direction`/`job_type`/`status` 枚举、方向与任务类型配对、JSONB 三槽对象约束、制品元数据全有或全无（含 `artifact_sha256` 64 位小写十六进制、非负字节数、`artifact_media_type` 形状）、`succeeded`/`expired` 导出必须有制品、进度与重试边界、`expires_at > created_at`，并建立 Worker 领取 `(status, available_at)`、项目任务 `(project_id, created_at DESC)` 与过期清理 `(expires_at) WHERE artifact_storage_key IS NOT NULL` 三个索引。阶段 2 复用同一张表：`direction='import'`、`import_markdown_zip` 与 `preview_payload` 已预留，但 `0.88.0` **不含任何导入端点**（归 `P2-T109` 的 `0.89.0`）。
+
+以上端点在本任务仅完成契约、迁移与生成物；运行时导出流水线（含 `EXPORT_RENDERER_UNAVAILABLE` 与 `TRANSFER_ARTIFACT_*` 的实际产生路径）归 `P2-T104`～`P2-T106`，在此之前处理器如实返回 `501`，不伪造制品或任务。
+
 ## P9-T008 — 双端混合检索与 Grounded RAG 问答契约（0.85.0）
 
 OpenAPI `0.85.0` additively extends search responses and introduces dual-end Grounded RAG SSE endpoints (ADR-030, ADR-041, ADR-059 D3/D6/D7):
@@ -624,10 +639,15 @@ JSON Pointer input positions and fixed codes only. All error schemas are closed.
 | 409    | ARCHIVED                                         | Authorized write blocked by Project/Space/Document archive                                |
 | 409    | DOCUMENT_CONFLICT                                | Approval comparison context changed, or Revision POST saved version stale                 |
 | 409    | IDEMPOTENCY_KEY_REUSED / IDEMPOTENCY_IN_PROGRESS | Different intent under key / original still running                                       |
+| 409    | TRANSFER_JOB_NOT_CANCELLABLE                     | Transfer job already succeeded, failed, cancelled or expired                              |
+| 409    | TRANSFER_ARTIFACT_UNAVAILABLE                    | Transfer job produced no downloadable bytes yet; nothing streamed                         |
+| 410    | TRANSFER_ARTIFACT_EXPIRED                        | Artifact retention elapsed and the object was reclaimed; re-run the export                |
 | 412    | DOCUMENT_CONFLICT / RESOURCE_CONFLICT            | False If-Match on draft / metadata representation                                         |
 | 422    | VALIDATION_FAILED                                | Invalid semantic input; safe positional errors                                            |
+| 422    | EXPORT_EMPTY_SCOPE                               | Trimmed export scope contains no exportable Document; no empty book/archive               |
 | 428    | PRECONDITION_REQUIRED                            | Required If-Match missing                                                                 |
 | 503    | STORAGE_UNAVAILABLE                              | Object storage write/read failed after authorization; no metadata committed, key reusable |
+| 503    | EXPORT_RENDERER_UNAVAILABLE                      | Offline Typst toolchain absent; nothing queued, key reusable                              |
 
 Normal write evaluation: authenticate; resolve effective permissions and mask
 invisible/absent target as 404; deny an action on a visible target as 403; reject

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.87.0
+  version: 0.88.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -107,6 +107,17 @@ info:
     POST /projects/{projectId}/ai/ask and POST /public/sites/{siteId}/ai/ask. See
     api/PROTOCOL.md and ADR-009/010/011/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053/056/057/058/059/060
     for implemented scope and credential semantics.
+    P2-T103 (ADR-061) additively introduces the management-side document export
+    contract: synchronous single-Document Markdown/Word export, asynchronous
+    single-Document Typst PDF jobs, whole-Space or subtree asynchronous export
+    (PDF / Word ZIP / Markdown ZIP), and the shared transfer job list, detail,
+    cancel and authorization-gated artifact download surface. Export is a read
+    that never creates a Revision, a Publication or an editorial state change,
+    and archived Projects/Spaces stay exportable for archival retention. Bulk
+    export trims the tree by the caller's live Document permissions with zero
+    leakage into artifacts, counts or warnings, and artifacts are never reachable
+    through a public or signed link. Stage-2 import reuse of the same job table is
+    reserved in migration 0066 without any import endpoint here.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -124,6 +135,7 @@ tags:
   - name: Organizations
   - name: Analytics
   - name: AI
+  - name: Transfers
 paths:
   /sites/{siteId}/history:
     {
@@ -9568,6 +9580,275 @@ paths:
         "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/export:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [Transfers]
+      operationId: exportDocument
+      summary: Export one Document as Markdown or Word bytes synchronously
+      description: >-
+        Synchronous single-Document export (ADR-061 D2/D3). A read: it creates
+        no Revision, Publication or transfer job, emits no core change event and
+        writes no row. Requires live read permission on the Document; archived
+        Projects and Spaces stay exportable for archival retention (ADR-061 D6).
+        `format=markdown` answers `text/markdown` when the KDoc body references
+        no Asset and `application/zip` (`<name>.md` plus `assets/…`) when it
+        does; `format=docx` always answers the OOXML Word media type.
+        `source=working_copy` exports the current draft, `approved` exports the
+        approved Revision (`404` when the Locale has none) and `revision`
+        exports that exact immutable Revision. `revision` must be null for the
+        first two sources and a number for the third. Locales are never merged:
+        a missing variant is `404`. `X-DocFabric-Export-Warnings` always carries
+        the JSON array of degradation codes (`[]` when lossless) so a lossy
+        export is recognizable without downloading it. An empty body is `422
+        EXPORT_EMPTY_SCOPE` rather than an empty file.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentExportRequest" }
+      responses:
+        "200":
+          description: >-
+            Exact exported bytes. The media type selects the packaging rule and
+            `Content-Disposition` names the download.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+            X-DocFabric-Export-Warnings:
+              { $ref: "#/components/headers/ExportWarnings" }
+          content:
+            text/markdown:
+              schema:
+                {
+                  type: string,
+                  description: "UTF-8 Markdown source bytes; not base64",
+                }
+            application/zip:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ExportScopeRejected" }
+  /documents/{documentId}/export-jobs:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    post:
+      tags: [Transfers]
+      operationId: createDocumentExportJob
+      summary: Enqueue asynchronous Typst PDF export for one Document
+      description: >-
+        Queues one `export_document_pdf` transfer job (`202`) for the
+        `docfabric-worker` Typst pipeline. Requires Editor or higher permission
+        on the Document. `source=revision` pins that exact Revision; the Worker
+        resolves the KDoc under the caller's captured read scope and never
+        widens it afterwards. The job's `expiresAt` is its artifact retention
+        deadline (24 hours by default, ADR-061 D2). Archived Projects/Spaces
+        remain exportable (ADR-061 D6). Without the offline Typst toolchain the
+        request is refused with `503 EXPORT_RENDERER_UNAVAILABLE` instead of
+        queueing work that can never run.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentPdfExportRequest" }
+      responses:
+        "202":
+          description: Queued single-Document PDF export job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdempotencyRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/ExportRendererUnavailable" }
+  /spaces/{spaceId}/export-jobs:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Transfers]
+      operationId: createSpaceExportJob
+      summary: Enqueue asynchronous whole-Space or subtree export
+      description: >-
+        Queues one `export_space_pdf`, `export_space_docx_zip` or
+        `export_space_markdown_zip` job (`202`) covering the whole Space or the
+        subtree rooted at `rootNodeId`. Requires Editor or higher permission on
+        the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6).
+        The produced tree is trimmed by the caller's live Document permissions:
+        documents the caller cannot read are silently excluded and never appear
+        in the artifact, in the counted totals or in `warnings[].documentIds`
+        (ADR-061 D3). `contentMode=approved` collects only Documents with an
+        approved Revision in the requested single Locale and reports
+        `missing_locale` / `no_approved_revision` instead of silently mixing in
+        drafts; `latest_draft` collects the current draft. Folders left without
+        a visible Document are pruned. A scope with no exportable Document is
+        `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code
+        when trimming empties a scope that looked non-empty at admission. Never
+        builds an empty book or archive. `pdfOptions` is only meaningful for
+        `format=pdf` and must be null for the two ZIP formats.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceExportRequest" }
+      responses:
+        "202":
+          description: Queued whole-Space or subtree export job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/IdempotencyRejected" }
+        "422": { $ref: "#/components/responses/ExportScopeRejected" }
+        "503": { $ref: "#/components/responses/ExportRendererUnavailable" }
+  /projects/{projectId}/transfer-jobs:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Transfers]
+      operationId: listProjectTransferJobs
+      summary: List Project export and import transfer jobs
+      description: >-
+        Project members with read access page their Project's transfer jobs
+        newest first (`createdAt DESC`, the project task drawer order),
+        optionally filtered by `direction`, `status` or `jobType`. A caller
+        without Project access sees `403`; the list never mixes Projects and
+        never exposes artifact bytes, the storage key or another initiator's
+        warnings.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+        - name: direction
+          in: query
+          schema: { $ref: "#/components/schemas/TransferJobDirection" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/TransferJobStatus" }
+        - name: jobType
+          in: query
+          schema: { $ref: "#/components/schemas/TransferJobType" }
+      responses:
+        "200":
+          description: Cursor page of Project transfer jobs, newest first
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJobList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /transfer-jobs/{jobId}:
+    parameters:
+      - { $ref: "#/components/parameters/TransferJobId" }
+    get:
+      tags: [Transfers]
+      operationId: getTransferJob
+      summary: Read one transfer job with progress, warnings and artifact
+      description: >-
+        Requires read access to the owning Project; an invisible job is masked
+        `404`. Returns live progress counters, the structured warning list and
+        the artifact metadata (media type, filename, size, digest, retention
+        deadline) but never the storage key or bytes. A job whose retention
+        elapsed reports `status=expired` here and `410
+        TRANSFER_ARTIFACT_EXPIRED` on download.
+      responses:
+        "200":
+          description: Transfer job state, warnings and artifact metadata
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /transfer-jobs/{jobId}/cancel:
+    parameters:
+      - { $ref: "#/components/parameters/TransferJobId" }
+    post:
+      tags: [Transfers]
+      operationId: cancelTransferJob
+      summary: Cancel a not-yet-terminal transfer job
+      description: >-
+        The initiator or a Project administrator may cancel a `pending_confirm`,
+        `queued` or `running` job; the response is the job with
+        `status=cancelled`. Terminal states (`succeeded`, `failed`, `cancelled`,
+        `expired`) return `409 TRANSFER_JOB_NOT_CANCELLABLE`, and an archived
+        Project/Space freezes queue mutations with `409 ARCHIVED` while still
+        allowing the already-produced artifact to be downloaded. Cancelling
+        never deletes a stored artifact; retention cleanup owns object deletion.
+      responses:
+        "200":
+          description: Cancelled transfer job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/TransferJobConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /transfer-jobs/{jobId}/artifact:
+    parameters:
+      - { $ref: "#/components/parameters/TransferJobId" }
+    get:
+      tags: [Transfers]
+      operationId: getTransferJobArtifact
+      summary: Stream a retained export artifact under Core authorization
+      description: >-
+        Streams the retained artifact of a succeeded export job. Only the job
+        initiator or a Project administrator may download it, and only while
+        holding live access to the Project; otherwise the job is masked `404`
+        or refused `403`. No signed URL, public link or capability token is ever
+        issued (ADR-061 D2) and `Cache-Control` is always `no-store`. A job that
+        produced no bytes yet is `409 TRANSFER_ARTIFACT_UNAVAILABLE`; after
+        `expiresAt` the object is gone and the download is `410
+        TRANSFER_ARTIFACT_EXPIRED`. The response media type is the artifact's
+        own and `Content-Disposition` names the file.
+      responses:
+        "200":
+          description: Exact artifact bytes under Core authorization
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Content-Disposition:
+              { $ref: "#/components/headers/ContentDisposition" }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            application/zip:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/TransferArtifactUnavailable" }
+        "410": { $ref: "#/components/responses/TransferArtifactExpired" }
 components:
   securitySchemes:
     bearerAuth:
@@ -9740,6 +10021,12 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    TransferJobId:
+      name: jobId
+      in: path
+      required: true
+      description: Document transfer job identity, distinct from an AI job
+      schema: { $ref: "#/components/schemas/Id" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -9777,6 +10064,32 @@ components:
       description: Unix epoch seconds when the active AI sliding-window budget resets
       required: true
       schema: { type: string, pattern: "^[1-9][0-9]*$" }
+    ContentDisposition:
+      description: >-
+        Attachment download filename. Always an RFC 6266 `attachment` with a
+        quoted ASCII-safe filename; non-ASCII names are additionally provided
+        via `filename*=UTF-8''…` by the producer, never by header injection.
+      required: true
+      schema:
+        {
+          type: string,
+          pattern: '^attachment; filename="[^"\r\n]{1,255}"',
+          maxLength: 512,
+        }
+    ExportWarnings:
+      description: >-
+        JSON array of export degradation codes; `[]` means the export was
+        lossless. Always present on a synchronous export because a binary body
+        cannot carry a warning summary of its own. It stays a header string
+        rather than a second body format so the download remains one byte
+        stream.
+      required: true
+      schema:
+        {
+          type: string,
+          maxLength: 1024,
+          pattern: '^\[("(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)"(,"(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)")*)?\]$',
+        }
   responses:
     OrganizationProfileResult:
       description: Organization profile and its current representation validator
@@ -10077,7 +10390,465 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ApplyAiJobConflictProblem" }
+    ExportRendererUnavailable:
+      description: >-
+        The offline Typst PDF toolchain is not deployed for this Worker, so the
+        job cannot run. Nothing was queued and the same Idempotency-Key may be
+        retried after the deployment is fixed; Markdown and Word export stay
+        fully available.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/ExportRendererUnavailableProblem" }
+    ExportScopeRejected:
+      description: >-
+        Export scope rejected after authorization: the trimmed scope contains no
+        exportable Document, or the requested revision/source combination is
+        impossible. No artifact was produced and no job was queued.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ExportScopeProblem" }
+    TransferArtifactExpired:
+      description: >-
+        The artifact retention window elapsed and the object was reclaimed, so
+        the bytes no longer exist. Re-running the export is the only recovery;
+        no capability or signed link can revive it.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/TransferArtifactExpiredProblem" }
+    TransferArtifactUnavailable:
+      description: >-
+        The job has not produced downloadable bytes yet (queued, running or
+        failed) or its artifact belongs to another direction. Nothing was
+        streamed.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/TransferArtifactUnavailableProblem" }
+    TransferJobConflict:
+      description: >-
+        Transfer job cannot change state: it is already terminal
+        (`TRANSFER_JOB_NOT_CANCELLABLE`) or the owning Project/Space is archived
+        (`ARCHIVED`). No mutation happened.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/TransferJobConflictProblem" }
   schemas:
+    TransferJobDirection:
+      type: string
+      enum: [export, import]
+      description: >-
+        Job family. Phase 2 batch P2-E24 defines export only; `import` is
+        reserved by migration 0066 for the stage-2 import pipeline and is
+        never produced by this contract.
+    TransferJobType:
+      type: string
+      enum:
+        [
+          export_document_pdf,
+          export_space_pdf,
+          export_space_docx_zip,
+          export_space_markdown_zip,
+          import_markdown_zip,
+        ]
+      description: >-
+        Exact producer job type, closed and paired with `direction`: an export
+        job is never typed `import_markdown_zip` and the reverse (DB constraint
+        `document_transfer_jobs_direction_type_check`).
+    TransferJobStatus:
+      type: string
+      enum:
+        [
+          pending_confirm,
+          queued,
+          running,
+          succeeded,
+          failed,
+          cancelled,
+          expired,
+        ]
+      description: >-
+        `pending_confirm` exists only for the stage-2 two-step import preview;
+        an export job starts `queued`. `expired` means the artifact retention
+        window elapsed and the stored object was reclaimed.
+    ExportWarningCode:
+      type: string
+      enum:
+        [
+          missing_locale,
+          no_approved_revision,
+          snippet_unavailable,
+          document_ref_unavailable,
+          image_unavailable,
+          table_merged_cells_flattened,
+          math_degraded,
+          link_target_outside_scope,
+          attachment_metadata_only,
+          filename_normalized,
+        ]
+      # Explicit Go names: `missing_locale`/`no_approved_revision` also exist on
+      # NavigationUnusableReason, and an implicit collision would rename that
+      # existing enum's constants. Naming this enum alone keeps the already
+      # published Go identifiers stable.
+      x-enum-varnames:
+        - ExportWarningMissingLocale
+        - ExportWarningNoApprovedRevision
+        - ExportWarningSnippetUnavailable
+        - ExportWarningDocumentRefUnavailable
+        - ExportWarningImageUnavailable
+        - ExportWarningTableMergedCellsFlattened
+        - ExportWarningMathDegraded
+        - ExportWarningLinkTargetOutsideScope
+        - ExportWarningAttachmentMetadataOnly
+        - ExportWarningFilenameNormalized
+      description: >-
+        Structured degradation reasons. A warning never silently substitutes a
+        different Locale or a draft for an approved Revision; it records that a
+        node was skipped, degraded or renamed (ADR-061 D3/D4).
+    ExportWarning:
+      type: object
+      additionalProperties: false
+      required: [code, message, documentIds]
+      properties:
+        code: { $ref: "#/components/schemas/ExportWarningCode" }
+        message: { type: string, minLength: 1, maxLength: 500 }
+        documentIds:
+          type: array
+          maxItems: 1000
+          description: >-
+            Documents affected by this warning. Always empty for
+            permission-trimmed Documents: an unreadable Document never appears
+            here or in any count (ADR-061 D3).
+          items: { $ref: "#/components/schemas/Id" }
+    ExportWarningList:
+      type: array
+      maxItems: 1000
+      items: { $ref: "#/components/schemas/ExportWarning" }
+    PdfPaperSize:
+      type: string
+      enum: [A4, Letter]
+    PdfOptions:
+      type: object
+      additionalProperties: false
+      description: >-
+        Presentation-only options for the built-in technical-handbook template
+        (ADR-061 D4). Defaults are applied by the Worker; the contract rejects
+        unknown keys rather than silently ignoring them.
+      properties:
+        paperSize: { $ref: "#/components/schemas/PdfPaperSize" }
+        includeCover: { type: boolean }
+        coverTitle:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 120 }
+            - { type: "null" }
+        coverSubtitle:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 200 }
+            - { type: "null" }
+        coverLogoAssetId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        includeToc: { type: boolean }
+        tocDepth: { type: integer, minimum: 1, maximum: 4 }
+        numberSections: { type: boolean }
+        headerText:
+          anyOf:
+            - { type: string, maxLength: 120 }
+            - { type: "null" }
+        footerText:
+          anyOf:
+            - { type: string, maxLength: 120 }
+            - { type: "null" }
+    DocumentExportSource:
+      type: string
+      enum: [working_copy, approved, revision]
+      description: >-
+        Exact content basis. `working_copy` is the editable draft, `approved`
+        the approved Revision in that Locale, `revision` one exact immutable
+        Revision. Export never approves, reviews or publishes.
+    DocumentExportFormat:
+      type: string
+      enum: [markdown, docx]
+    DocumentExportRequest:
+      type: object
+      additionalProperties: false
+      required: [format, locale, source, revision]
+      description: >-
+        Synchronous single-Document export. `revision` is required (nullable) so
+        the basis is always explicit: it stays null for `working_copy` and
+        `approved` and is a revision number for `revision`.
+      properties:
+        format: { $ref: "#/components/schemas/DocumentExportFormat" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        source: { $ref: "#/components/schemas/DocumentExportSource" }
+        revision:
+          anyOf:
+            - { $ref: "#/components/schemas/RevisionNumber" }
+            - { type: "null" }
+      allOf:
+        - if:
+            properties:
+              source: { const: revision }
+            required: [source]
+          then:
+            properties:
+              revision: { $ref: "#/components/schemas/RevisionNumber" }
+          else:
+            properties:
+              revision: { type: "null" }
+    DocumentPdfExportRequest:
+      type: object
+      additionalProperties: false
+      required: [locale, source, revision, pdfOptions]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        source: { $ref: "#/components/schemas/DocumentExportSource" }
+        revision:
+          anyOf:
+            - { $ref: "#/components/schemas/RevisionNumber" }
+            - { type: "null" }
+        pdfOptions:
+          anyOf:
+            - { $ref: "#/components/schemas/PdfOptions" }
+            - { type: "null" }
+      allOf:
+        - if:
+            properties:
+              source: { const: revision }
+            required: [source]
+          then:
+            properties:
+              revision: { $ref: "#/components/schemas/RevisionNumber" }
+          else:
+            properties:
+              revision: { type: "null" }
+    SpaceExportFormat:
+      type: string
+      enum: [pdf, docx_zip, markdown_zip]
+    SpaceContentMode:
+      type: string
+      enum: [approved, latest_draft]
+      description: >-
+        Whole-scope collection mode. `approved` collects only approved Revisions
+        in the single requested Locale and warns instead of falling back to a
+        draft or another Locale; `latest_draft` collects the current draft.
+    SpaceExportRequest:
+      type: object
+      additionalProperties: false
+      required: [format, locale, contentMode, rootNodeId, pdfOptions]
+      description: >-
+        Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is
+        meaningful only for `format=pdf` and must be null for the two ZIP
+        formats so a caller cannot believe ZIP output honoured PDF layout.
+      properties:
+        format: { $ref: "#/components/schemas/SpaceExportFormat" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        contentMode: { $ref: "#/components/schemas/SpaceContentMode" }
+        rootNodeId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        pdfOptions:
+          anyOf:
+            - { $ref: "#/components/schemas/PdfOptions" }
+            - { type: "null" }
+      allOf:
+        - if:
+            properties:
+              format: { const: pdf }
+            required: [format]
+          then: {}
+          else:
+            properties:
+              pdfOptions: { type: "null" }
+    TransferJobArtifact:
+      type: object
+      additionalProperties: false
+      description: >-
+        Artifact metadata only. The storage key is internal and never leaves
+        Core; bytes are reachable exclusively through the authorized download
+        operation.
+      required:
+        [mediaType, filename, byteSize, sha256, expiresAt, downloadAvailable]
+      properties:
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        expiresAt: { type: string, format: date-time }
+        downloadAvailable:
+          type: boolean
+          description: >-
+            False once the retention window elapsed (status becomes `expired`);
+            the download operation then answers `410`.
+    TransferJob:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          jobId,
+          organizationId,
+          projectId,
+          spaceId,
+          createdByUserId,
+          direction,
+          jobType,
+          status,
+          locale,
+          progressCurrent,
+          progressTotal,
+          attempts,
+          maxAttempts,
+          warnings,
+          artifact,
+          errorCode,
+          errorMessage,
+          expiresAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        jobId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        createdByUserId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        direction: { $ref: "#/components/schemas/TransferJobDirection" }
+        jobType: { $ref: "#/components/schemas/TransferJobType" }
+        status: { $ref: "#/components/schemas/TransferJobStatus" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        progressCurrent: { type: integer, minimum: 0 }
+        progressTotal: { type: integer, minimum: 0 }
+        attempts: { type: integer, minimum: 0 }
+        maxAttempts: { type: integer, minimum: 1 }
+        warnings: { $ref: "#/components/schemas/ExportWarningList" }
+        artifact:
+          anyOf:
+            - { $ref: "#/components/schemas/TransferJobArtifact" }
+            - { type: "null" }
+        errorCode:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 64 }
+            - { type: "null" }
+        errorMessage:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 1000 }
+            - { type: "null" }
+        expiresAt:
+          type: string
+          format: date-time
+          description: Artifact retention deadline; download answers 410 after it.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TransferJobList:
+      type: object
+      additionalProperties: false
+      required: [projectId, items, nextCursor]
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TransferJob" }
+        nextCursor:
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/CursorToken" }
+    ExportRendererUnavailableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:export-renderer-unavailable",
+          }
+        title: { type: string, const: "PDF renderer unavailable" }
+        status: { type: integer, const: 503 }
+        code: { type: string, const: "EXPORT_RENDERER_UNAVAILABLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    ExportScopeProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ExportEmptyScopeProblem" }
+        - { $ref: "#/components/schemas/InvalidProblem" }
+    ExportEmptyScopeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:export-empty-scope" }
+        title: { type: string, const: "Nothing to export" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "EXPORT_EMPTY_SCOPE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TransferArtifactExpiredProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:transfer-artifact-expired",
+          }
+        title: { type: string, const: "Artifact expired" }
+        status: { type: integer, const: 410 }
+        code: { type: string, const: "TRANSFER_ARTIFACT_EXPIRED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TransferArtifactUnavailableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:transfer-artifact-unavailable",
+          }
+        title: { type: string, const: "Artifact not ready" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: "TRANSFER_ARTIFACT_UNAVAILABLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TransferJobConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/TransferJobNotCancellableProblem" }
+    TransferJobNotCancellableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:transfer-job-not-cancellable",
+          }
+        title: { type: string, const: "Transfer job cannot be cancelled" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: "TRANSFER_JOB_NOT_CANCELLABLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
     PublicationRollback:
       {
         "type": "object",

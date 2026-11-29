@@ -752,7 +752,9 @@ try {
     // Catalog page lists the pinned API and links it.
     await page.goto(siteUrl + "/v1/en/api");
     await page.locator('[data-test="api-catalog"]').waitFor();
-    await page.getByRole("heading", { name: "API Reference", level: 1 }).waitFor();
+    await page
+      .getByRole("heading", { name: "API Reference", level: 1 })
+      .waitFor();
     assert.equal(await page.locator(".api-catalog-card").count(), 2);
     await page
       .getByRole("link", { name: /Open API reference/ })

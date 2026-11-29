@@ -6894,3 +6894,221 @@ func (s *Server) ApplyAiJob(ctx context.Context, request coreapi.ApplyAiJobReque
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ExportDocument(ctx context.Context, request coreapi.ExportDocumentRequestObject) (coreapi.ExportDocumentResponseObject, error) {
+	e, err := prepare(ctx, "exportDocument", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		switch responseContentType(e) {
+		case "text/markdown":
+			var response coreapi.ExportDocument200TextmarkdownResponse
+			return response, populate(&response, e)
+		case "application/zip":
+			var response coreapi.ExportDocument200ApplicationzipResponse
+			return response, populate(&response, e)
+		case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+			var response coreapi.ExportDocument200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for exportDocument", responseContentType(e))
+	case 400:
+		var response coreapi.ExportDocument400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ExportDocument401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ExportDocument403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ExportDocument404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ExportDocument422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CreateDocumentExportJob(ctx context.Context, request coreapi.CreateDocumentExportJobRequestObject) (coreapi.CreateDocumentExportJobResponseObject, error) {
+	e, err := prepare(ctx, "createDocumentExportJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.CreateDocumentExportJob202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDocumentExportJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDocumentExportJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDocumentExportJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDocumentExportJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDocumentExportJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDocumentExportJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateDocumentExportJob503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CreateSpaceExportJob(ctx context.Context, request coreapi.CreateSpaceExportJobRequestObject) (coreapi.CreateSpaceExportJobResponseObject, error) {
+	e, err := prepare(ctx, "createSpaceExportJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.CreateSpaceExportJob202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateSpaceExportJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateSpaceExportJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateSpaceExportJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateSpaceExportJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateSpaceExportJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateSpaceExportJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.CreateSpaceExportJob503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListProjectTransferJobs(ctx context.Context, request coreapi.ListProjectTransferJobsRequestObject) (coreapi.ListProjectTransferJobsResponseObject, error) {
+	e, err := prepare(ctx, "listProjectTransferJobs", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectTransferJobs200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectTransferJobs400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectTransferJobs401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectTransferJobs403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectTransferJobs404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectTransferJobs422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) GetTransferJob(ctx context.Context, request coreapi.GetTransferJobRequestObject) (coreapi.GetTransferJobResponseObject, error) {
+	e, err := prepare(ctx, "getTransferJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetTransferJob200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetTransferJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetTransferJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetTransferJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CancelTransferJob(ctx context.Context, request coreapi.CancelTransferJobRequestObject) (coreapi.CancelTransferJobResponseObject, error) {
+	e, err := prepare(ctx, "cancelTransferJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.CancelTransferJob200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CancelTransferJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CancelTransferJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CancelTransferJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CancelTransferJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CancelTransferJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CancelTransferJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetTransferJobArtifact(ctx context.Context, request coreapi.GetTransferJobArtifactRequestObject) (coreapi.GetTransferJobArtifactResponseObject, error) {
+	e, err := prepare(ctx, "getTransferJobArtifact", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		switch responseContentType(e) {
+		case "application/pdf":
+			var response coreapi.GetTransferJobArtifact200ApplicationpdfResponse
+			return response, populate(&response, e)
+		case "application/zip":
+			var response coreapi.GetTransferJobArtifact200ApplicationzipResponse
+			return response, populate(&response, e)
+		case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+			var response coreapi.GetTransferJobArtifact200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse
+			return response, populate(&response, e)
+		}
+		return nil, fmt.Errorf("unhandled fixture content type %q for getTransferJobArtifact", responseContentType(e))
+	case 401:
+		var response coreapi.GetTransferJobArtifact401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetTransferJobArtifact403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetTransferJobArtifact404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GetTransferJobArtifact409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 410:
+		var response coreapi.GetTransferJobArtifact410ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

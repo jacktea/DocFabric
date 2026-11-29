@@ -60,18 +60,93 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P2-T086 (0.84.0) adds content two-stage deletion, trash, preflight, and FAQ variant contracts.
   // P9-T008 (0.85.0) adds hybrid search searchMode/anchors, AiAskRequest/AiCitation, and askProjectAi/askPublicSiteAi.
   // 0.86.0 adds deleteSitePublication, deletePublicationBuild, and deletePublicationRollback.
-  assert.equal(report.operations, 231);
-  assert.equal(report.cases, 732);
+  // 0.88.0 (P2-T103) adds the seven document export / transfer job operations.
+  assert.equal(report.operations, 238);
+  assert.equal(report.cases, 764);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    200,
+    211,
   );
+});
+
+test("0.88.0 additively defines document export and transfer job contracts", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.88.0");
+  for (const name of [
+    "DocumentExportRequest",
+    "DocumentExportFormat",
+    "DocumentExportSource",
+    "DocumentPdfExportRequest",
+    "SpaceExportRequest",
+    "SpaceExportFormat",
+    "SpaceContentMode",
+    "PdfOptions",
+    "PdfPaperSize",
+    "TransferJob",
+    "TransferJobList",
+    "TransferJobArtifact",
+    "TransferJobDirection",
+    "TransferJobType",
+    "TransferJobStatus",
+    "ExportWarning",
+    "ExportWarningCode",
+    "ExportEmptyScopeProblem",
+    "ExportRendererUnavailableProblem",
+    "TransferArtifactExpiredProblem",
+    "TransferArtifactUnavailableProblem",
+    "TransferJobConflictProblem",
+  ]) {
+    assert.ok(api.components.schemas[name], `missing schema ${name}`);
+  }
+  assert.deepEqual(api.components.schemas.TransferJobType.enum, [
+    "export_document_pdf",
+    "export_space_pdf",
+    "export_space_docx_zip",
+    "export_space_markdown_zip",
+    "import_markdown_zip",
+  ]);
+  assert.deepEqual(api.components.schemas.TransferJobStatus.enum, [
+    "pending_confirm",
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+    "expired",
+  ]);
+  assert.deepEqual(api.components.schemas.SpaceExportFormat.enum, [
+    "pdf",
+    "docx_zip",
+    "markdown_zip",
+  ]);
+  const exportOperation = api.paths["/documents/{documentId}/export"].post;
+  assert.deepEqual(
+    Object.keys(exportOperation.responses["200"].content).sort(),
+    [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/zip",
+      "text/markdown",
+    ],
+  );
+  assert.ok(exportOperation.responses["200"].headers["Content-Disposition"]);
+  assert.ok(
+    exportOperation.responses["200"].headers["X-DocFabric-Export-Warnings"],
+  );
+  assert.ok(api.paths["/documents/{documentId}/export-jobs"].post);
+  assert.ok(api.paths["/spaces/{spaceId}/export-jobs"].post);
+  assert.ok(api.paths["/projects/{projectId}/transfer-jobs"].get);
+  assert.ok(api.paths["/transfer-jobs/{jobId}"].get);
+  assert.ok(api.paths["/transfer-jobs/{jobId}/cancel"].post);
+  assert.ok(api.paths["/transfer-jobs/{jobId}/artifact"].get);
+  // The stage-2 import contract is not part of 0.88.0.
+  assert.equal(api.paths["/spaces/{spaceId}/import/preview"], undefined);
+  assert.equal(api.paths["/spaces/{spaceId}/import/commit"], undefined);
 });
 
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -82,7 +157,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -128,7 +203,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -183,7 +258,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -226,7 +301,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -286,7 +361,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -367,7 +442,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -391,7 +466,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.87.0");
+  assert.equal(api.info.version, "0.88.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

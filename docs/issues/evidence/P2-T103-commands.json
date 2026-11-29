@@ -1,0 +1,69 @@
+{
+  "issue": "P2-T103",
+  "date": "2026-11-29",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/document-import-export",
+  "baselineCommit": "1ba95fec",
+  "toolchain": {
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typetScript": "5.9.3",
+    "docker": "29.4.0"
+  },
+  "commands": [
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "OpenAPI 0.88.0 / 238 operations / 764 cases / 1754 protocol cases / 50 sequences; migration manifest 66 files; codegen reproducible"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Codegen check: 0.88.0, 238 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "empty database 66 ordered versions / 133 tables / replay / drift rejection / 0062→0064 and 0063→0064 probes"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "fresh + upgrade paths 133 tables; 0066 document_transfer_jobs constraint matrix rejected 17 illegal rows"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0,
+      "result": "prettier / tsc checkJs / gofmt / go vet / migration inputs all clean"
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Node contract suites (api-codegen 2027 fixture exchanges over 238 operations), workspace packages and Go modules green"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go modules plus workspace package builds green"
+    },
+    {
+      "command": "cd backend && go test ./internal/core/ -run TestOperationsReportNotImplemented",
+      "exitCode": 0,
+      "result": "seven export/transfer operations report ErrNotImplemented"
+    },
+    {
+      "command": "cd backend && go test ./internal/server/ -run 'TestRouterCoreRoutes|TestTransferRoutesReportBusinessGap'",
+      "exitCode": 0,
+      "result": "seven transfer routes bound and answer 501 instead of a fabricated artifact"
+    }
+  ],
+  "notes": [
+    "pnpm test was rerun to completion after a pre-existing flaky happy-dom teardown warning in packages/kdoc-editor/tests/react/kdocEditorPreview.test.ts (documented unverified: reproduces on the untouched baseline about 2 runs in 5).",
+    "Docker-based db:smoke/db:constraints used the pinned postgres@sha256:3267c505 image; containers were removed after each run."
+  ],
+  "reruns": {
+    "prettierGate": "一次链式失败来自新增文件未 Prettier 格式化（已修正后复跑）",
+    "happyDomFlake": "packages/kdoc-editor/tests/react/kdocEditorPreview.test.ts 存在既有 happy-dom teardown 竞态；未修改基线单独复跑 6 次失败 3 次，完整链 9 次尝试中 5 次因其失败、3 次全链 exit 0（最后一次为最终证据）"
+  }
+}

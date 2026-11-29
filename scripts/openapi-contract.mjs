@@ -447,6 +447,14 @@ export const routes = {
   // P9-T008 Phase 9 Grounded RAG Q&A SSE endpoints.
   askProjectAi: ["/projects/{projectId}/ai/ask", "post"],
   askPublicSiteAi: ["/public/sites/{siteId}/ai/ask", "post"],
+  // P2-T103 (0.88.0) management-side document export and transfer jobs.
+  exportDocument: ["/documents/{documentId}/export", "post"],
+  createDocumentExportJob: ["/documents/{documentId}/export-jobs", "post"],
+  createSpaceExportJob: ["/spaces/{spaceId}/export-jobs", "post"],
+  listProjectTransferJobs: ["/projects/{projectId}/transfer-jobs", "get"],
+  getTransferJob: ["/transfer-jobs/{jobId}", "get"],
+  cancelTransferJob: ["/transfer-jobs/{jobId}/cancel", "post"],
+  getTransferJobArtifact: ["/transfer-jobs/{jobId}/artifact", "get"],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -701,6 +709,13 @@ export function compileAPI(api) {
       );
     },
   });
+  // Binary response schemas (`format: binary`) are one opaque byte stream. The
+  // fixture carrying it is a string; its exact bytes are checked by the media
+  // type specific assertions, not by the JSON validator.
+  ajv.addFormat("binary", {
+    type: "string",
+    validate: (value) => typeof value === "string",
+  });
   ajv.addFormat("int64", { type: "number", validate: Number.isInteger });
   ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   const kdocSchema = JSON.parse(
@@ -792,26 +807,35 @@ export function compileAPI(api) {
       const response = deref(op.responses[String(status)]);
       assert(response, `Unspecified response status ${status}`);
       const hasContent = response.content !== undefined;
+      // Errors are always problem+json; a success is JSON, SSE or one of the
+      // declared binary representations (Markdown text, ZIP, OOXML, PDF). The
+      // recorded content type must be one of the declared alternatives so a
+      // fixture cannot smuggle an undeclared media type through.
+      const declared = Object.keys(response.content ?? {});
+      const recorded = String(
+        input.headers?.["content-type"] ??
+          input.headers?.["Content-Type"] ??
+          "",
+      );
       const media = !hasContent
         ? null
         : Number(status) >= 400
           ? "application/problem+json"
-          : response.content["text/event-stream"]
+          : declared.includes("text/event-stream")
             ? "text/event-stream"
-            : "application/json";
+            : declared.includes("application/json")
+              ? "application/json"
+              : declared.includes(recorded)
+                ? recorded
+                : null;
+      assert(
+        !hasContent || media !== null,
+        `Undeclared response media type "${recorded}" for ${operationId}`,
+      );
       const properties = {
         ...(hasContent
           ? {
-              "content-type":
-                media === "text/event-stream"
-                  ? {
-                      type: "string",
-                      enum: [
-                        "text/event-stream",
-                        "text/event-stream; charset=utf-8",
-                      ],
-                    }
-                  : { type: "string", const: media },
+              "content-type": { type: "string", const: media },
             }
           : {}),
         "cache-control": { type: "string", const: "no-store" },

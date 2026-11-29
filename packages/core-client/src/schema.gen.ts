@@ -3718,10 +3718,371 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Export one Document as Markdown or Word bytes synchronously
+     * @description Synchronous single-Document export (ADR-061 D2/D3). A read: it creates no Revision, Publication or transfer job, emits no core change event and writes no row. Requires live read permission on the Document; archived Projects and Spaces stay exportable for archival retention (ADR-061 D6). `format=markdown` answers `text/markdown` when the KDoc body references no Asset and `application/zip` (`<name>.md` plus `assets/…`) when it does; `format=docx` always answers the OOXML Word media type. `source=working_copy` exports the current draft, `approved` exports the approved Revision (`404` when the Locale has none) and `revision` exports that exact immutable Revision. `revision` must be null for the first two sources and a number for the third. Locales are never merged: a missing variant is `404`. `X-DocFabric-Export-Warnings` always carries the JSON array of degradation codes (`[]` when lossless) so a lossy export is recognizable without downloading it. An empty body is `422 EXPORT_EMPTY_SCOPE` rather than an empty file.
+     */
+    post: operations["exportDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/export-jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue asynchronous Typst PDF export for one Document
+     * @description Queues one `export_document_pdf` transfer job (`202`) for the `docfabric-worker` Typst pipeline. Requires Editor or higher permission on the Document. `source=revision` pins that exact Revision; the Worker resolves the KDoc under the caller's captured read scope and never widens it afterwards. The job's `expiresAt` is its artifact retention deadline (24 hours by default, ADR-061 D2). Archived Projects/Spaces remain exportable (ADR-061 D6). Without the offline Typst toolchain the request is refused with `503 EXPORT_RENDERER_UNAVAILABLE` instead of queueing work that can never run.
+     */
+    post: operations["createDocumentExportJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/export-jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue asynchronous whole-Space or subtree export
+     * @description Queues one `export_space_pdf`, `export_space_docx_zip` or `export_space_markdown_zip` job (`202`) covering the whole Space or the subtree rooted at `rootNodeId`. Requires Editor or higher permission on the Space; a `Viewer`/`Reviewer` bulk download is `403` (ADR-061 D6). The produced tree is trimmed by the caller's live Document permissions: documents the caller cannot read are silently excluded and never appear in the artifact, in the counted totals or in `warnings[].documentIds` (ADR-061 D3). `contentMode=approved` collects only Documents with an approved Revision in the requested single Locale and reports `missing_locale` / `no_approved_revision` instead of silently mixing in drafts; `latest_draft` collects the current draft. Folders left without a visible Document are pruned. A scope with no exportable Document is `422 EXPORT_EMPTY_SCOPE`; the Worker fails the job with the same code when trimming empties a scope that looked non-empty at admission. Never builds an empty book or archive. `pdfOptions` is only meaningful for `format=pdf` and must be null for the two ZIP formats.
+     */
+    post: operations["createSpaceExportJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/transfer-jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Project export and import transfer jobs
+     * @description Project members with read access page their Project's transfer jobs newest first (`createdAt DESC`, the project task drawer order), optionally filtered by `direction`, `status` or `jobType`. A caller without Project access sees `403`; the list never mixes Projects and never exposes artifact bytes, the storage key or another initiator's warnings.
+     */
+    get: operations["listProjectTransferJobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/transfer-jobs/{jobId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one transfer job with progress, warnings and artifact
+     * @description Requires read access to the owning Project; an invisible job is masked `404`. Returns live progress counters, the structured warning list and the artifact metadata (media type, filename, size, digest, retention deadline) but never the storage key or bytes. A job whose retention elapsed reports `status=expired` here and `410 TRANSFER_ARTIFACT_EXPIRED` on download.
+     */
+    get: operations["getTransferJob"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/transfer-jobs/{jobId}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a not-yet-terminal transfer job
+     * @description The initiator or a Project administrator may cancel a `pending_confirm`, `queued` or `running` job; the response is the job with `status=cancelled`. Terminal states (`succeeded`, `failed`, `cancelled`, `expired`) return `409 TRANSFER_JOB_NOT_CANCELLABLE`, and an archived Project/Space freezes queue mutations with `409 ARCHIVED` while still allowing the already-produced artifact to be downloaded. Cancelling never deletes a stored artifact; retention cleanup owns object deletion.
+     */
+    post: operations["cancelTransferJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/transfer-jobs/{jobId}/artifact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Stream a retained export artifact under Core authorization
+     * @description Streams the retained artifact of a succeeded export job. Only the job initiator or a Project administrator may download it, and only while holding live access to the Project; otherwise the job is masked `404` or refused `403`. No signed URL, public link or capability token is ever issued (ADR-061 D2) and `Cache-Control` is always `no-store`. A job that produced no bytes yet is `409 TRANSFER_ARTIFACT_UNAVAILABLE`; after `expiresAt` the object is gone and the download is `410 TRANSFER_ARTIFACT_EXPIRED`. The response media type is the artifact's own and `Content-Disposition` names the file.
+     */
+    get: operations["getTransferJobArtifact"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * @description Job family. Phase 2 batch P2-E24 defines export only; `import` is reserved by migration 0066 for the stage-2 import pipeline and is never produced by this contract.
+     * @enum {string}
+     */
+    TransferJobDirection: "export" | "import";
+    /**
+     * @description Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
+     * @enum {string}
+     */
+    TransferJobType:
+      | "export_document_pdf"
+      | "export_space_pdf"
+      | "export_space_docx_zip"
+      | "export_space_markdown_zip"
+      | "import_markdown_zip";
+    /**
+     * @description `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
+     * @enum {string}
+     */
+    TransferJobStatus:
+      | "pending_confirm"
+      | "queued"
+      | "running"
+      | "succeeded"
+      | "failed"
+      | "cancelled"
+      | "expired";
+    /**
+     * @description Structured degradation reasons. A warning never silently substitutes a different Locale or a draft for an approved Revision; it records that a node was skipped, degraded or renamed (ADR-061 D3/D4).
+     * @enum {string}
+     */
+    ExportWarningCode:
+      | "missing_locale"
+      | "no_approved_revision"
+      | "snippet_unavailable"
+      | "document_ref_unavailable"
+      | "image_unavailable"
+      | "table_merged_cells_flattened"
+      | "math_degraded"
+      | "link_target_outside_scope"
+      | "attachment_metadata_only"
+      | "filename_normalized";
+    ExportWarning: {
+      code: components["schemas"]["ExportWarningCode"];
+      message: string;
+      /** @description Documents affected by this warning. Always empty for permission-trimmed Documents: an unreadable Document never appears here or in any count (ADR-061 D3). */
+      documentIds: components["schemas"]["Id"][];
+    };
+    ExportWarningList: components["schemas"]["ExportWarning"][];
+    /** @enum {string} */
+    PdfPaperSize: "A4" | "Letter";
+    /** @description Presentation-only options for the built-in technical-handbook template (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them. */
+    PdfOptions: {
+      paperSize?: components["schemas"]["PdfPaperSize"];
+      includeCover?: boolean;
+      coverTitle?: string | null;
+      coverSubtitle?: string | null;
+      coverLogoAssetId?: components["schemas"]["Id"] | null;
+      includeToc?: boolean;
+      tocDepth?: number;
+      numberSections?: boolean;
+      headerText?: string | null;
+      footerText?: string | null;
+    };
+    /**
+     * @description Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.
+     * @enum {string}
+     */
+    DocumentExportSource: "working_copy" | "approved" | "revision";
+    /** @enum {string} */
+    DocumentExportFormat: "markdown" | "docx";
+    /** @description Synchronous single-Document export. `revision` is required (nullable) so the basis is always explicit: it stays null for `working_copy` and `approved` and is a revision number for `revision`. */
+    DocumentExportRequest: {
+      format: components["schemas"]["DocumentExportFormat"];
+      locale: components["schemas"]["Locale"];
+      source: components["schemas"]["DocumentExportSource"];
+      revision: components["schemas"]["RevisionNumber"] | null;
+    } & unknown;
+    DocumentPdfExportRequest: {
+      locale: components["schemas"]["Locale"];
+      source: components["schemas"]["DocumentExportSource"];
+      revision: components["schemas"]["RevisionNumber"] | null;
+      pdfOptions: components["schemas"]["PdfOptions"] | null;
+    } & unknown;
+    /** @enum {string} */
+    SpaceExportFormat: "pdf" | "docx_zip" | "markdown_zip";
+    /**
+     * @description Whole-scope collection mode. `approved` collects only approved Revisions in the single requested Locale and warns instead of falling back to a draft or another Locale; `latest_draft` collects the current draft.
+     * @enum {string}
+     */
+    SpaceContentMode: "approved" | "latest_draft";
+    /** @description Whole-Space (`rootNodeId` null) or subtree export. `pdfOptions` is meaningful only for `format=pdf` and must be null for the two ZIP formats so a caller cannot believe ZIP output honoured PDF layout. */
+    SpaceExportRequest: {
+      format: components["schemas"]["SpaceExportFormat"];
+      locale: components["schemas"]["Locale"];
+      contentMode: components["schemas"]["SpaceContentMode"];
+      rootNodeId: components["schemas"]["Id"] | null;
+      pdfOptions: components["schemas"]["PdfOptions"] | null;
+    } & unknown;
+    /** @description Artifact metadata only. The storage key is internal and never leaves Core; bytes are reachable exclusively through the authorized download operation. */
+    TransferJobArtifact: {
+      mediaType: components["schemas"]["MediaType"];
+      filename: string;
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      /** Format: date-time */
+      expiresAt: string;
+      /** @description False once the retention window elapsed (status becomes `expired`); the download operation then answers `410`. */
+      downloadAvailable: boolean;
+    };
+    TransferJob: {
+      jobId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"] | null;
+      createdByUserId: components["schemas"]["Id"] | null;
+      direction: components["schemas"]["TransferJobDirection"];
+      jobType: components["schemas"]["TransferJobType"];
+      status: components["schemas"]["TransferJobStatus"];
+      locale: components["schemas"]["Locale"] | null;
+      progressCurrent: number;
+      progressTotal: number;
+      attempts: number;
+      maxAttempts: number;
+      warnings: components["schemas"]["ExportWarningList"];
+      artifact: components["schemas"]["TransferJobArtifact"] | null;
+      errorCode: string | null;
+      errorMessage: string | null;
+      /**
+       * Format: date-time
+       * @description Artifact retention deadline; download answers 410 after it.
+       */
+      expiresAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    TransferJobList: {
+      projectId: components["schemas"]["Id"];
+      items: components["schemas"]["TransferJob"][];
+      nextCursor: null | components["schemas"]["CursorToken"];
+    };
+    ExportRendererUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:export-renderer-unavailable";
+      /** @constant */
+      title: "PDF renderer unavailable";
+      /** @constant */
+      status: 503;
+      /** @constant */
+      code: "EXPORT_RENDERER_UNAVAILABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    ExportScopeProblem:
+      | components["schemas"]["ExportEmptyScopeProblem"]
+      | components["schemas"]["InvalidProblem"];
+    ExportEmptyScopeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:export-empty-scope";
+      /** @constant */
+      title: "Nothing to export";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "EXPORT_EMPTY_SCOPE";
+      traceId: components["schemas"]["Id"];
+    };
+    TransferArtifactExpiredProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:transfer-artifact-expired";
+      /** @constant */
+      title: "Artifact expired";
+      /** @constant */
+      status: 410;
+      /** @constant */
+      code: "TRANSFER_ARTIFACT_EXPIRED";
+      traceId: components["schemas"]["Id"];
+    };
+    TransferArtifactUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:transfer-artifact-unavailable";
+      /** @constant */
+      title: "Artifact not ready";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "TRANSFER_ARTIFACT_UNAVAILABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    TransferJobConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["TransferJobNotCancellableProblem"];
+    TransferJobNotCancellableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:transfer-job-not-cancellable";
+      /** @constant */
+      title: "Transfer job cannot be cancelled";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "TRANSFER_JOB_NOT_CANCELLABLE";
+      traceId: components["schemas"]["Id"];
+    };
     PublicationRollback: {
       rollbackId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
@@ -8731,6 +9092,56 @@ export interface components {
         "application/problem+json": components["schemas"]["ApplyAiJobConflictProblem"];
       };
     };
+    /** @description The offline Typst PDF toolchain is not deployed for this Worker, so the job cannot run. Nothing was queued and the same Idempotency-Key may be retried after the deployment is fixed; Markdown and Word export stay fully available. */
+    ExportRendererUnavailable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ExportRendererUnavailableProblem"];
+      };
+    };
+    /** @description Export scope rejected after authorization: the trimmed scope contains no exportable Document, or the requested revision/source combination is impossible. No artifact was produced and no job was queued. */
+    ExportScopeRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ExportScopeProblem"];
+      };
+    };
+    /** @description The artifact retention window elapsed and the object was reclaimed, so the bytes no longer exist. Re-running the export is the only recovery; no capability or signed link can revive it. */
+    TransferArtifactExpired: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["TransferArtifactExpiredProblem"];
+      };
+    };
+    /** @description The job has not produced downloadable bytes yet (queued, running or failed) or its artifact belongs to another direction. Nothing was streamed. */
+    TransferArtifactUnavailable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["TransferArtifactUnavailableProblem"];
+      };
+    };
+    /** @description Transfer job cannot change state: it is already terminal (`TRANSFER_JOB_NOT_CANCELLABLE`) or the owning Project/Space is archived (`ARCHIVED`). No mutation happened. */
+    TransferJobConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["TransferJobConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -8766,6 +9177,8 @@ export interface components {
     LocalePath: components["schemas"]["Locale"];
     FaqId: components["schemas"]["Id"];
     ApiDefinitionId: components["schemas"]["Id"];
+    /** @description Document transfer job identity, distinct from an AI job */
+    TransferJobId: components["schemas"]["Id"];
   };
   requestBodies: never;
   headers: {
@@ -8787,6 +9200,10 @@ export interface components {
     XRateLimitRemaining: string;
     /** @description Unix epoch seconds when the active AI sliding-window budget resets */
     XRateLimitReset: string;
+    /** @description Attachment download filename. Always an RFC 6266 `attachment` with a quoted ASCII-safe filename; non-ASCII names are additionally provided via `filename*=UTF-8''…` by the producer, never by header injection. */
+    ContentDisposition: string;
+    /** @description JSON array of export degradation codes; `[]` means the export was lossless. Always present on a synchronous export because a binary body cannot carry a warning summary of its own. It stays a header string rather than a second body format so the download remains one byte stream. */
+    ExportWarnings: string;
   };
   pathItems: never;
 }
@@ -17247,6 +17664,240 @@ export interface operations {
       412: components["responses"]["DraftPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  exportDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentExportRequest"];
+      };
+    };
+    responses: {
+      /** @description Exact exported bytes. The media type selects the packaging rule and `Content-Disposition` names the download. */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          "X-DocFabric-Export-Warnings": components["headers"]["ExportWarnings"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/markdown": string;
+          "application/zip": string;
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ExportScopeRejected"];
+    };
+  };
+  createDocumentExportJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentPdfExportRequest"];
+      };
+    };
+    responses: {
+      /** @description Queued single-Document PDF export job */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["ExportRendererUnavailable"];
+    };
+  };
+  createSpaceExportJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SpaceExportRequest"];
+      };
+    };
+    responses: {
+      /** @description Queued whole-Space or subtree export job */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["ExportScopeRejected"];
+      503: components["responses"]["ExportRendererUnavailable"];
+    };
+  };
+  listProjectTransferJobs: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        direction?: components["schemas"]["TransferJobDirection"];
+        status?: components["schemas"]["TransferJobStatus"];
+        jobType?: components["schemas"]["TransferJobType"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cursor page of Project transfer jobs, newest first */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJobList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getTransferJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Transfer job state, warnings and artifact metadata */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  cancelTransferJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cancelled transfer job */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["TransferJobConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getTransferJobArtifact: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Exact artifact bytes under Core authorization */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Content-Disposition": components["headers"]["ContentDisposition"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+          "application/zip": string;
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["TransferArtifactUnavailable"];
+      410: components["responses"]["TransferArtifactExpired"];
     };
   };
 }
