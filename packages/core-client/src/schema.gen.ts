@@ -3875,6 +3875,100 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/spaces/{spaceId}/import/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preflight one Markdown/Word file or one Markdown archive for import
+     * @description Step 1 of the two-step import (ADR-061 D5). Requires Editor or higher permission on the Space: a Viewer or Reviewer is `403` and an archived Project/Space is `409 ARCHIVED`. The request is one `multipart/form-data` body with the upload part `file` and its original `fileName`; `.md` (`text/markdown`/`text/plain`), `.docx` (OOXML) and `.zip` (Markdown archive) are the only accepted formats, and anything else is `422 IMPORT_UNSUPPORTED_FORMAT`. A single `.md`/`.docx` is parsed synchronously into KDoc V1 and answered with `mode=single`: the suggested title, the exact body that a commit would write, the referenced image list and the structured degradation `warnings[]`. Nothing is written. A `.zip` is enumerated and answered with `mode=archive`: the complete prospective tree (folder/document kinds, directory-class document folding, per-node depth/size) plus the same-archive relative link statistics and warnings. A structural problem that still leaves an enumerable archive (path traversal, absolute path, expansion ratio, entry/file/document ceiling, tree depth above 10) answers `200` with `state=blocked` and `blockingErrors[]`: `previewJobId` and `expiresAt` are then null, so the archive can never be committed. A ready archive is staged under `transfer/imports/...` for one hour and answered with a `previewJobId` plus its `expiresAt`; the staged row is a `pending_confirm` `import_markdown_zip` transfer job that the initiator may inspect or cancel through the transfer job operations. This step creates no Document, Folder, Asset, Revision or Publication. `Idempotency-Key` replays the identical preview (including the same `previewJobId`) for that hour.
+     */
+    post: operations["previewSpaceImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/spaces/{spaceId}/import/commit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create one imported Document or enqueue a staged archive import
+     * @description Step 2 of the two-step import. `source=single_file` re-sends the exact previewed `.md`/`.docx` bytes with the preview's `sourceSha256`, the accepted `title`, an optional `slug` and the target `parentNodeId`/`position`, and answers `201` with the created draft Document: one transaction creates the Document identity, its single Locale variant, the draft WorkingCopy, the Space tree node and the Project Assets for the linked images. `source=archive_preview` names a ready `previewJobId` (and sends no file part) and answers `202` with that `pending_confirm` job advanced to `queued`, so the `docfabric-worker` creates the tree parent-before-child, uploads or deduplicates the images and rewrites the same-archive `documentLink` marks; progress, warnings and the final `ImportJobResult` are read through the transfer job operations. Neither shape creates a Revision, submits for review, approves or publishes. Requires Editor or higher permission; an archived Project/Space is `409 ARCHIVED`, and an expired, unknown or foreign staged preview is `410 IMPORT_PREVIEW_EXPIRED`. `importExternalImages` (default `true`) applies to this import only.
+     */
+    post: operations["commitSpaceImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/import/preview": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preflight a Markdown/Word overwrite of one Locale draft
+     * @description Step 1 of the in-document overwrite (ADR-061 D5). Requires Editor or higher permission on the Document and an unarchived Project/Space/variant: archived is `409 ARCHIVED`, an invisible Document is the same `404`, and a missing or archived Locale variant is also `404` (variants are never merged). The upload is one `multipart/form-data` body with `file` and its original `fileName`; `.md` and `.docx` are the only accepted formats (`422 IMPORT_UNSUPPORTED_FORMAT`; an archive upload is refused here with the same code). The answer carries the body that an apply would write, the referenced image list, the structured degradation `warnings[]`, the `sourceSha256` of the exact uploaded bytes and the current draft `workingCopyVersion` so the client can render the diff and then send that version as the strong `If-Match`. Nothing is written: no draft, Revision, review or Publication. `Idempotency-Key` replays the same assessment.
+     */
+    post: operations["previewDocumentImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/import/apply": {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Overwrite one Locale draft with an imported body under If-Match
+     * @description Step 2 of the in-document overwrite. Re-sends the exact previewed `.md` or `.docx` bytes with the preview's `sourceSha256` and the draft `workingCopyVersion` as the strong `If-Match`: missing is `428 PRECONDITION_REQUIRED`, malformed (weak tag, list or wildcard) is `400 MALFORMED_REQUEST`, and a stale value is `412 DOCUMENT_CONFLICT` with the current WorkingCopy conflict context that the existing conflict dialog already consumes. A `sourceSha256` that does not describe the uploaded bytes is `422` at `/sourceSha256`, so an apply can only write the bytes its preview was built from. Only `body` is replaced; `title`, `audience` and `approvedRevision` stay as they are, and no Revision, review submit, approval or Publication is created. Images are uploaded or reused by SHA-256 in the owning Project before the transaction (a failed image never leaves a partial draft). Requires Editor or higher permission; archived Project/Space is `409 ARCHIVED`.
+     */
+    post: operations["applyDocumentImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4004,6 +4098,8 @@ export interface components {
       attempts: number;
       maxAttempts: number;
       warnings: components["schemas"]["ExportWarningList"];
+      /** @description Final statistics of an `import_markdown_zip` job only. An export job, a staged `pending_confirm` preview and every not-yet-finished import job answer null. */
+      importResult?: components["schemas"]["ImportJobResult"] | null;
       artifact: components["schemas"]["TransferJobArtifact"] | null;
       errorCode: string | null;
       errorMessage: string | null;
@@ -8276,6 +8372,303 @@ export interface components {
       route?: components["schemas"]["NavigationRoute"] | null;
       snippet: string;
     };
+    /**
+     * @description Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; it is never a single Document.
+     * @enum {string}
+     */
+    ImportFormat: "markdown" | "docx" | "archive_markdown";
+    /**
+     * @description Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+     * @enum {string}
+     */
+    ImportSource: "single_file" | "archive_preview";
+    /**
+     * @description `blocked` archives are fully explained but not committable: the response carries at least one `blockingErrors[]` entry and no `previewJobId`.
+     * @enum {string}
+     */
+    ImportArchiveState: "ready" | "blocked";
+    /**
+     * @description Closed degradation vocabulary for import. A warning describes content that was dropped, flattened, downgraded or reused; it never silently changes the target Locale, the draft status or the image bytes.
+     * @enum {string}
+     */
+    ImportWarningCode:
+      | "html_stripped"
+      | "front_matter_removed"
+      | "style_ignored"
+      | "comment_removed"
+      | "tracked_changes_flattened"
+      | "text_box_flattened"
+      | "header_footer_ignored"
+      | "macro_ignored"
+      | "math_degraded"
+      | "table_merged_cells_flattened"
+      | "image_unavailable"
+      | "image_deduplicated"
+      | "external_image_skipped"
+      | "external_image_fetch_failed"
+      | "link_target_unresolved"
+      | "link_target_outside_archive"
+      | "path_normalized"
+      | "system_file_ignored"
+      | "empty_folder_skipped";
+    ImportWarning: {
+      code: components["schemas"]["ImportWarningCode"];
+      message: string;
+      /** @description Archive entry path, OOXML part name or URL this warning belongs to; null when the warning covers the whole upload. */
+      path: string | null;
+    };
+    ImportWarningList: components["schemas"]["ImportWarning"][];
+    /**
+     * @description The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT` (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422) and `IMPORT_PAYLOAD_TOO_LARGE` (413) also appear as `blockingErrors[]` codes when the archive is still enumerable; `IMPORT_PREVIEW_EXPIRED` (410) is commit-only.
+     * @enum {string}
+     */
+    ImportBlockingCode:
+      | "IMPORT_UNSUPPORTED_FORMAT"
+      | "IMPORT_ARCHIVE_UNSAFE"
+      | "IMPORT_TREE_DEPTH_EXCEEDED"
+      | "IMPORT_PREVIEW_EXPIRED"
+      | "IMPORT_PAYLOAD_TOO_LARGE";
+    ImportBlockingError: {
+      code: components["schemas"]["ImportBlockingCode"];
+      message: string;
+      path: string | null;
+    };
+    /**
+     * @description `embedded` is an OOXML `word/media/*` part, `local` a same-archive relative image, `external` an `http(s)://` reference.
+     * @enum {string}
+     */
+    ImportImageKind: "embedded" | "external" | "local";
+    /** @description One image reference the preview found. KDoc V1 `image` requires an `assetId`, so a preview body carries `placeholderAssetId` in that attr: it is a deterministic, preview-only identity that never names a stored Asset. The commit replaces every placeholder with the real `assetId`. `resolvedAssetId` is known at preview time only when the exact bytes already exist in the Project; that Asset is then reused (SHA-256 deduplication) and the reference also reports `image_deduplicated`. */
+    ImportImageRef: {
+      kind: components["schemas"]["ImportImageKind"];
+      /** @description Archive path, OOXML part name or absolute URL */
+      sourceRef: string;
+      altText: components["schemas"]["AltText"] | null;
+      mediaType: components["schemas"]["MediaType"] | null;
+      byteSize: number | null;
+      placeholderAssetId: components["schemas"]["Id"];
+      resolvedAssetId: components["schemas"]["Id"] | null;
+    };
+    /** @description Same-archive link accounting. `resolved` counts relative `.md` links that become KDoc `documentLink` marks, `unresolved` the relative links that degrade to plain text (each with a `link_target_unresolved` warning) and `external` absolute URLs left as ordinary links. */
+    ImportLinkStats: {
+      relativeTotal: number;
+      resolved: number;
+      unresolved: number;
+      external: number;
+    };
+    /** @description One prospective Space node. `path` is the normalized archive path without a leading slash; `depth` counts from the first level below the commit target (its limit is the Space tree maximum). `directoryFolded` marks a directory that becomes a document-class node because it carries its own entry file. */
+    ImportTreeNode: {
+      path: string;
+      kind: components["schemas"]["SpaceNodeKind"];
+      title: components["schemas"]["Name"];
+      depth: number;
+      directoryFolded: boolean;
+      entryPath: string | null;
+      documentCount: number;
+      byteSize: number;
+      children: components["schemas"]["ImportTreeNode"][];
+    };
+    /** @description One import upload. `fileName` is the client's original name and decides the format jointly with the bytes: the server never trusts the part content type alone, and a mismatch with the sniffed format is `422 IMPORT_UNSUPPORTED_FORMAT`. The whole multipart body is bounded by the declared import ceiling (`413 IMPORT_PAYLOAD_TOO_LARGE`). */
+    SpaceImportPreviewRequest: {
+      /** Format: binary */
+      file: string;
+      fileName: string;
+      /** @description Optional client-side digest. When present it must equal the received bytes, otherwise the upload is refused at `/contentSha256` before parsing; the response always returns the authoritative `sourceSha256`. */
+      contentSha256?: components["schemas"]["Sha256"] | null;
+    };
+    SingleDocumentImportPreview: {
+      /** @constant */
+      mode: "single";
+      /** @enum {string} */
+      format: "markdown" | "docx";
+      /** @description First heading, OOXML document title or file stem. Only a suggestion: the commit requires an explicit title and nothing is renamed implicitly. */
+      suggestedTitle: string;
+      /** @description The exact KDoc V1 body a commit would write, except that `image` nodes carry each reference's `placeholderAssetId`; the commit substitutes the real `assetId`. */
+      body: components["schemas"]["EditorialKDoc"];
+      images: components["schemas"]["ImportImageRef"][];
+      warnings: components["schemas"]["ImportWarningList"];
+      sourceSha256: components["schemas"]["Sha256"];
+      byteSize: number;
+    };
+    ArchiveImportPreview: {
+      /** @constant */
+      mode: "archive";
+      state: components["schemas"]["ImportArchiveState"];
+      /** @constant */
+      format: "archive_markdown";
+      tree: components["schemas"]["ImportTreeNode"][];
+      documentCount: number;
+      folderCount: number;
+      imageCount: number;
+      linkStats: components["schemas"]["ImportLinkStats"];
+      warnings: components["schemas"]["ImportWarningList"];
+      blockingErrors: components["schemas"]["ImportBlockingError"][];
+      sourceSha256: components["schemas"]["Sha256"];
+      byteSize: number;
+      /** @description Staged `pending_confirm` import job id. Non-null exactly when `state=ready`; it is the only value `commitSpaceImport` accepts. */
+      previewJobId: components["schemas"]["Id"] | null;
+      /** @description Staging deadline (one hour); non-null exactly when ready. */
+      expiresAt: string | null;
+    } & unknown;
+    /** @description `mode` selects the shape. A single file never returns a tree or a staging id; an archive never returns a single body. */
+    SpaceImportPreview:
+      | components["schemas"]["SingleDocumentImportPreview"]
+      | components["schemas"]["ArchiveImportPreview"];
+    /** @description The exact draft Document one synchronous import created. `ETag` quotes `workingCopyVersion`, exactly like `createDocument` and `saveWorkingCopy`; no Revision exists yet and no editorial state advanced. */
+    ImportedDocument: {
+      documentId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["Name"];
+      slug: components["schemas"]["ContentSlug"];
+      parentNodeId: components["schemas"]["Id"] | null;
+      position: number;
+      workingCopyVersion: components["schemas"]["VersionToken"];
+      warnings: components["schemas"]["ImportWarningList"];
+    };
+    /** @description Two shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends only `previewJobId`: a file, title or slug there is refused, and a single-file commit without the exact digest is refused at its pointer. */
+    SpaceImportCommitRequest: {
+      source: components["schemas"]["ImportSource"];
+      locale: components["schemas"]["Locale"];
+      audience: components["schemas"]["Audience"];
+      /** @description Target parent folder or document in the owning Space; null means the Space root. For an archive this is the parent of its first level. */
+      parentNodeId: components["schemas"]["Id"] | null;
+      /** @description Single-file sibling slot; archives append their levels. */
+      position?: number | null;
+      /** @description Optional Project Asset folder for every uploaded/deduplicated image; null keeps them at the library root. */
+      assetFolderId?: components["schemas"]["Id"] | null;
+      /**
+       * @description Transfer `http(s)://` images into the Project Asset library; false keeps them as ordinary links with an `external_image_skipped` warning. Omitted means true.
+       * @default true
+       */
+      importExternalImages: boolean;
+      previewJobId?: components["schemas"]["Id"] | null;
+      /** Format: binary */
+      file?: string;
+      fileName?: string;
+      sourceSha256?: components["schemas"]["Sha256"];
+      title?: components["schemas"]["Name"];
+      slug?: components["schemas"]["ContentSlug"];
+    } & (unknown & unknown);
+    DocumentImportPreviewRequest: {
+      /** Format: binary */
+      file: string;
+      fileName: string;
+    };
+    /** @description Overwrite assessment for one exact Document/Locale draft. The diff source pair is the client's current draft body plus this `body`; `workingCopyVersion` is the value to quote into the apply `If-Match`. */
+    DocumentImportPreview: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      /** @enum {string} */
+      format: "markdown" | "docx";
+      suggestedTitle: string;
+      /** @description The exact KDoc V1 body an apply would write, with each `image` node carrying its reference's `placeholderAssetId`; the apply substitutes the real `assetId`. */
+      body: components["schemas"]["EditorialKDoc"];
+      images: components["schemas"]["ImportImageRef"][];
+      warnings: components["schemas"]["ImportWarningList"];
+      sourceSha256: components["schemas"]["Sha256"];
+      byteSize: number;
+      workingCopyVersion: components["schemas"]["VersionToken"];
+    };
+    /** @description The exact bytes the preview assessed plus the optional Asset destination and external-image choice. `sourceSha256` must describe `file`, so a different payload can never be applied under a preview's digest. */
+    DocumentImportApplyRequest: {
+      /** Format: binary */
+      file: string;
+      fileName: string;
+      sourceSha256: components["schemas"]["Sha256"];
+      assetFolderId?: components["schemas"]["Id"] | null;
+      /** @default true */
+      importExternalImages: boolean;
+    };
+    /** @description The replaced draft and its rotated version. `revisionCreated` is always false: an import apply is a WorkingCopy write, so the approved Revision, review state and every Publication stay untouched. */
+    DocumentImportApplyResult: {
+      workingCopy: components["schemas"]["WorkingCopy"];
+      warnings: components["schemas"]["ImportWarningList"];
+      /** @constant */
+      revisionCreated: false;
+    };
+    /** @description Final statistics of an `import_markdown_zip` job. Only import jobs carry it; export jobs omit the optional `TransferJob.importResult`. */
+    ImportJobResult: {
+      foldersCreated: number;
+      documentsCreated: number;
+      assetsUploaded: number;
+      assetsReused: number;
+      linksResolved: number;
+      linksUnresolved: number;
+      warnings: components["schemas"]["ImportWarningList"];
+    };
+    ImportUnsupportedFormatProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:import-unsupported-format";
+      /** @constant */
+      title: "Unsupported import format";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "IMPORT_UNSUPPORTED_FORMAT";
+      traceId: components["schemas"]["Id"];
+      acceptedFormats: components["schemas"]["ImportFormat"][];
+    };
+    ImportArchiveUnsafeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:import-archive-unsafe";
+      /** @constant */
+      title: "Archive cannot be imported";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "IMPORT_ARCHIVE_UNSAFE";
+      traceId: components["schemas"]["Id"];
+    };
+    ImportTreeDepthExceededProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:import-tree-depth-exceeded";
+      /** @constant */
+      title: "Archive tree is too deep";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "IMPORT_TREE_DEPTH_EXCEEDED";
+      traceId: components["schemas"]["Id"];
+      /** @constant */
+      maxDepth: 10;
+      depth: number;
+    };
+    ImportPreviewExpiredProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:import-preview-expired";
+      /** @constant */
+      title: "Import preview expired";
+      /** @constant */
+      status: 410;
+      /** @constant */
+      code: "IMPORT_PREVIEW_EXPIRED";
+      traceId: components["schemas"]["Id"];
+    };
+    ImportPayloadTooLargeProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:import-payload-too-large";
+      /** @constant */
+      title: "Import payload too large";
+      /** @constant */
+      status: 413;
+      /** @constant */
+      code: "IMPORT_PAYLOAD_TOO_LARGE";
+      traceId: components["schemas"]["Id"];
+      /** @enum {string} */
+      scope: "single_file" | "archive_upload" | "archive_expanded";
+      limitBytes: number;
+    };
+    ImportRejectedProblem:
+      | components["schemas"]["ImportUnsupportedFormatProblem"]
+      | components["schemas"]["ImportArchiveUnsafeProblem"]
+      | components["schemas"]["ImportTreeDepthExceededProblem"]
+      | components["schemas"]["InvalidProblem"];
+    ImportCommitProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -9140,6 +9533,46 @@ export interface components {
       };
       content: {
         "application/problem+json": components["schemas"]["TransferJobConflictProblem"];
+      };
+    };
+    /** @description Import refused before any write: unsupported format, an archive that cannot be enumerated safely, a tree deeper than the Space limit, or a hand-rolled request that violates the declared shape. `blockingErrors[]` inside a successful archive preview uses the same closed vocabulary. */
+    ImportRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ImportRejectedProblem"];
+      };
+    };
+    /** @description Declared import size ceiling exceeded: one `.md`/`.docx` upload, the archive upload, or the archive's total expanded bytes. `scope` names which ceiling and `limitBytes` the configured value; nothing was parsed or written. */
+    ImportPayloadTooLarge: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ImportPayloadTooLargeProblem"];
+      };
+    };
+    /** @description The staged archive preview is unknown, belongs to another caller/scope, was already committed or its one-hour staging window elapsed. Re-upload is the only recovery; no Document, Folder or Asset was created. */
+    ImportPreviewExpired: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ImportPreviewExpiredProblem"];
+      };
+    };
+    /** @description Import commit cannot proceed: the owning Project/Space is archived (`ARCHIVED`) or the `Idempotency-Key` was already used for another request (`IDEMPOTENCY_KEY_REUSED`/`IDEMPOTENCY_IN_PROGRESS`). No mutation happened. */
+    ImportCommitConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ImportCommitProblem"];
       };
     };
   };
@@ -17898,6 +18331,178 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["TransferArtifactUnavailable"];
       410: components["responses"]["TransferArtifactExpired"];
+    };
+  };
+  previewSpaceImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["SpaceImportPreviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Structured import preview; nothing was written */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpaceImportPreview"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+    };
+  };
+  commitSpaceImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        spaceId: components["parameters"]["SpaceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["SpaceImportCommitRequest"];
+      };
+    };
+    responses: {
+      /** @description Imported draft Document created synchronously */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportedDocument"];
+        };
+      };
+      /** @description Staged archive import queued for the Worker */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransferJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportCommitConflict"];
+      410: components["responses"]["ImportPreviewExpired"];
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+    };
+  };
+  previewDocumentImport: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["DocumentImportPreviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Overwrite preview; `ETag` quotes the current draft `workingCopyVersion`, the exact value apply must send back. */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentImportPreview"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+    };
+  };
+  applyDocumentImport: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+      };
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["DocumentImportApplyRequest"];
+      };
+    };
+    responses: {
+      /** @description Replaced draft body with its rotated concurrency basis */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentImportApplyResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportCommitConflict"];
+      412: components["responses"]["DraftPreconditionFailed"];
+      413: components["responses"]["ImportPayloadTooLarge"];
+      422: components["responses"]["ImportRejected"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
 }

@@ -198,6 +198,39 @@ test(
         !contentType.startsWith("application/json") &&
         !contentType.startsWith("application/problem+json");
       const isBinary = nonJsonBody && !String(contentType).startsWith("text/");
+      // P2-T109: a multipart upload fixture records its parts as one object. The
+      // generated client must send real parts (a FormData body), never JSON, so
+      // the probe can verify the declared file plus every text field.
+      const multipart =
+        e.request.body !== undefined &&
+        api.paths[e.route][e.method.toLowerCase()].requestBody?.content?.[
+          "multipart/form-data"
+        ] !== undefined;
+      let requestBody = e.request.body;
+      if (multipart) {
+        requestBody = new FormData();
+        const fields = { ...e.request.body };
+        // The filename parameter is the multipart part's own name; the contract
+        // also declares an explicit `fileName` text field, which stays a field.
+        // Only a single-file upload carries the binary part; an archive commit
+        // sends the staged previewJobId and no file at all.
+        if (fields.file !== null && fields.file !== undefined) {
+          requestBody.append(
+            "file",
+            new Blob([fields.file], { type: "application/octet-stream" }),
+            fields.fileName ?? "upload.bin",
+          );
+        }
+        delete fields.file;
+        // A multipart text part cannot be null: the fixture records null for a
+        // part the other commit shape carries, which means "absent here".
+        for (const [name, value] of Object.entries(fields))
+          if (value !== null && value !== undefined)
+            requestBody.append(
+              name,
+              typeof value === "string" ? value : JSON.stringify(value),
+            );
+      }
       const result = await /** @type {any} */ (client).request(
         e.method,
         e.route,
@@ -207,7 +240,7 @@ test(
             query: e.request.query,
             header: e.request.headers,
           },
-          body: e.request.body,
+          body: requestBody,
           headers: {
             "X-Spike-Case": e.id,
             Authorization: "Bearer fixture-only",

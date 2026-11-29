@@ -459,7 +459,10 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "confirmSiteAudienceRisk" ||
         operation === "activateSitePublication" ||
         operation === "rollbackSitePublication" ||
-        operation === "deactivateSite",
+        operation === "deactivateSite" ||
+        // P2-T109: the two import commits are POST creation/apply commands.
+        operation === "commitSpaceImport" ||
+        operation === "applyDocumentImport",
       "idempotency error on non-POST",
     );
   if (body.code === "STORAGE_UNAVAILABLE")
@@ -553,6 +556,9 @@ export function checkResponseSemantics(operation, status, input) {
         "saveFaqWorkingCopy",
         "createFaqRevision",
         "applyAiJob",
+        // P2-T109: an import apply is a WorkingCopy write under If-Match, so a
+        // stale draft is the same 412 DOCUMENT_CONFLICT shape.
+        "applyDocumentImport",
       ].includes(operation),
       "document conflict on wrong operation",
     );
@@ -687,20 +693,25 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         request.query?.locale !== c.locale)
     )
       errors.push("conflict differs from requested identity/Locale");
+    // An import apply replaces the whole body and never asserts an approved
+    // basis, so its rejected context reports the current basis as-is. The 412
+    // proof is the strong If-Match, exactly like saveWorkingCopy.
+    const importApply = operationId === "applyDocumentImport";
     if (
+      !importApply &&
       (operationId !== "applyAiJob" ||
         request.body?.expectedApprovedRevision !== undefined) &&
       request.body?.expectedApprovedRevision !== c.expectedApprovedRevision
     )
       errors.push("conflict does not echo request approval basis");
-    const versionMatches = [
-      "saveWorkingCopy",
-      "saveFaqWorkingCopy",
-      "applyAiJob",
-    ].includes(operationId)
+    const versionMatches = importApply
       ? request.headers?.["if-match"] === c.latestETag
-      : request.body?.expectedWorkingCopyVersion ===
-        c.latestWorkingCopy.workingCopyVersion;
+      : ["saveWorkingCopy", "saveFaqWorkingCopy", "applyAiJob"].includes(
+            operationId,
+          )
+        ? request.headers?.["if-match"] === c.latestETag
+        : request.body?.expectedWorkingCopyVersion ===
+          c.latestWorkingCopy.workingCopyVersion;
     if (response.status === 412 && versionMatches)
       errors.push("412 requires false If-Match");
     if (

@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -122,33 +124,77 @@ func TestRouterCoreRoutes(t *testing.T) {
 func TestTransferRoutesReportBusinessGap(t *testing.T) {
 	router := NewRouter(stubPinger{}, core.New())
 	requests := []struct {
-		method string
-		path   string
-		body   string
-		header map[string]string
+		method      string
+		path        string
+		body        string
+		header      map[string]string
+		contentType string
 	}{
 		{
 			http.MethodPost,
 			"/api/v1/documents/d-1/export",
 			`{"format":"markdown","locale":"en","source":"working_copy","revision":null}`,
 			nil,
+			"",
 		},
 		{
 			http.MethodPost,
 			"/api/v1/documents/d-1/export-jobs",
 			`{"locale":"en","source":"working_copy","revision":null,"pdfOptions":null}`,
 			map[string]string{"Idempotency-Key": "export-job-key-01"},
+			"",
 		},
 		{
 			http.MethodPost,
 			"/api/v1/spaces/s-1/export-jobs",
 			`{"format":"pdf","locale":"en","contentMode":"approved","rootNodeId":null,"pdfOptions":null}`,
 			map[string]string{"Idempotency-Key": "export-job-key-02"},
+			"",
 		},
-		{http.MethodGet, "/api/v1/projects/p-1/transfer-jobs", "", nil},
-		{http.MethodGet, "/api/v1/transfer-jobs/trj_1", "", nil},
-		{http.MethodPost, "/api/v1/transfer-jobs/trj_1/cancel", "", nil},
-		{http.MethodGet, "/api/v1/transfer-jobs/trj_1/artifact", "", nil},
+		{http.MethodGet, "/api/v1/projects/p-1/transfer-jobs", "", nil, ""},
+		{http.MethodGet, "/api/v1/transfer-jobs/trj_1", "", nil, ""},
+		{http.MethodPost, "/api/v1/transfer-jobs/trj_1/cancel", "", nil, ""},
+		{http.MethodGet, "/api/v1/transfer-jobs/trj_1/artifact", "", nil, ""},
+		// P2-T109 freezes the four import operations. The no-pool skeleton has no
+		// policy transaction, so the multipart body reaches the generated strict
+		// handler and the gap sentinel answers 501 -- never a fake preview, job
+		// or draft. A real database evaluates Editor+/archived/invisible first.
+		{
+			http.MethodPost,
+			"/api/v1/spaces/s-1/import/preview",
+			importMultipartBody(t, map[string]string{"fileName": "install.md"}),
+			map[string]string{"Idempotency-Key": "import-preview-key-01"},
+			"multipart/form-data; boundary=docfabricimport",
+		},
+		{
+			http.MethodPost,
+			"/api/v1/spaces/s-1/import/commit",
+			importMultipartBody(t, map[string]string{
+				"source": "archive_preview", "locale": "en", "audience": "Internal",
+				"previewJobId": "trj_import1",
+			}),
+			map[string]string{"Idempotency-Key": "import-commit-key-01"},
+			"multipart/form-data; boundary=docfabricimport",
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/import/preview?locale=en",
+			importMultipartBody(t, map[string]string{"fileName": "guide.md"}),
+			map[string]string{"Idempotency-Key": "import-overwrite-preview-01"},
+			"multipart/form-data; boundary=docfabricimport",
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/import/apply?locale=en",
+			importMultipartBody(t, map[string]string{
+				"fileName": "guide.md", "sourceSha256": strings.Repeat("a", 64),
+			}),
+			map[string]string{
+				"Idempotency-Key": "import-overwrite-apply-01",
+				"If-Match":        `"wc-1"`,
+			},
+			"multipart/form-data; boundary=docfabricimport",
+		},
 	}
 	for _, request := range requests {
 		recorder := httptest.NewRecorder()
@@ -158,7 +204,11 @@ func TestTransferRoutesReportBusinessGap(t *testing.T) {
 			httpRequest.Header.Set(name, value)
 		}
 		if request.body != "" {
-			httpRequest.Header.Set("Content-Type", "application/json")
+			contentType := request.contentType
+			if contentType == "" {
+				contentType = "application/json"
+			}
+			httpRequest.Header.Set("Content-Type", contentType)
 		}
 		router.ServeHTTP(recorder, httpRequest)
 		if recorder.Code != http.StatusNotImplemented {
@@ -170,6 +220,36 @@ func TestTransferRoutesReportBusinessGap(t *testing.T) {
 			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
 		}
 	}
+}
+
+// importMultipartBody builds one minimal multipart/form-data body for the
+// no-pool import routes. Only the part names the contract declares appear; a
+// file part carries a couple of Markdown bytes.
+func importMultipartBody(t *testing.T, fields map[string]string) string {
+	t.Helper()
+	buffer := &bytes.Buffer{}
+	writer := multipart.NewWriter(buffer)
+	if err := writer.SetBoundary("docfabricimport"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := fields["fileName"]; ok {
+		part, err := writer.CreateFormFile("file", fields["fileName"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write([]byte("# Import\n\nUploaded body.\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, value := range fields {
+		if err := writer.WriteField(name, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buffer.String()
 }
 
 type coreStub struct {

@@ -259,7 +259,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E25
 
-管理端文档导入导出阶段 2：全格式两步预检导入闭环（2026-11-29 立项规划；阶段 1 `P2-T108` 已收口，**`P2-T109` 为 `Ready` 待授权开工（交接 [P2-T109-next-session.md](../handoffs/P2-T109-next-session.md)），`P2-T110`～`P2-T113` 为 `Planned`**）。[ADR-061](../../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../../design/document-import-export-spec.md) · [实施计划](../../plans/document-import-export-plan.md)。交付单篇 Markdown、带图片/目录树的 Markdown ZIP（双向对称目录类文档折叠 + 同包相对链接转 `documentLink` + 10 层深度与 ZIP Bomb 拦截）及 Word `.docx` 两步预检确认导入，支持新建文档/建树与文档内 `KdocDiffView` + `If-Match` 乐观锁覆盖草稿、项目内图片 SHA-256 去重与可选 SSRF 安全外链转存（OpenAPI `0.89.0`）。不改变既有历史阶段 Gate。
+管理端文档导入导出阶段 2：全格式两步预检导入闭环（2026-11-29 立项规划；阶段 1 `P2-T108` 已收口；`P2-T109` 已完成阶段 2 导入契约收口——OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入操作、27 Schema、5 导入错误码与 19 项降级告警分类、策略先行护栏，零迁移变更，`Done` / `self_review_passed`（自审，证据 [P2-T109.md](../evidence/P2-T109.md)）；**`P2-T110` 为 `Ready` 待授权开工（交接 [P2-T110-next-session.md](../handoffs/P2-T110-next-session.md)），`P2-T111`～`P2-T113` 为 `Planned`**）。[ADR-061](../../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../../design/document-import-export-spec.md) · [实施计划](../../plans/document-import-export-plan.md)。交付单篇 Markdown、带图片/目录树的 Markdown ZIP（双向对称目录类文档折叠 + 同包相对链接转 `documentLink` + 10 层深度与 ZIP Bomb 拦截）及 Word `.docx` 两步预检确认导入，支持新建文档/建树与文档内 `KdocDiffView` + `If-Match` 乐观锁覆盖草稿、项目内图片 SHA-256 去重与可选 SSRF 安全外链转存（OpenAPI `0.89.0`）。不改变既有历史阶段 Gate。
 
 - [P2-T109 — 文档导入契约收口（OpenAPI 0.89.0 预检/确认/覆盖 `If-Match`）](P2-T109.md)
 - [P2-T110 — 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树 / OOXML `.docx`）](P2-T110.md)

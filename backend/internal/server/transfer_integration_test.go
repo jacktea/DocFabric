@@ -12,9 +12,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -620,4 +622,117 @@ func TestDocumentExportIntegration(t *testing.T) {
 	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id='xp' AND event_type='transfer.job.v1'") != "2" {
 		t.Fatalf("expected exactly two dispatch events")
 	}
+
+	// 16) P2-T109 import policy boundary on the real stack. The parsers,
+	//     staging, Asset deduplication and If-Match draft write are P2-T110/
+	//     P2-T111, so an allowed import still returns the honest 501 sentinel.
+	//     What is proven here is that authorization and the archive guard run
+	//     *before* that sentinel: a Viewer is 403, a non-member is the same 404
+	//     as an absent Space, and an archived Project/Space is 409 ARCHIVED.
+	//     No job row, Asset, Document or draft is created by any of them.
+	importPost := func(path, user string, fields map[string]string) result {
+		t.Helper()
+		payload := &bytes.Buffer{}
+		writer := multipart.NewWriter(payload)
+		if fileName, ok := fields["fileName"]; ok {
+			part, err := writer.CreateFormFile("file", fileName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = part.Write([]byte("# Import\n\nUploaded body.\n"))
+		}
+		for name, value := range fields {
+			if name == "fileName" {
+				continue
+			}
+			if err := writer.WriteField(name, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1"+path, payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		req.Header.Set("Idempotency-Key", "import-policy-"+randomSuffix())
+		// The generated strict binding requires the declared If-Match header
+		// before any handler runs; a syntactically valid strong tag is enough to
+		// reach the policy preflight (the draft comparison itself is P2-T111).
+		if strings.HasSuffix(path, "/import/apply?locale=en") {
+			req.Header.Set("If-Match", `"wc1"`)
+		}
+		if token := tokens[user]; token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		response, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		data, err := io.ReadAll(response.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Every declared import refusal is no-store. The 501 business-gap
+		// sentinel is not a contract response, so it carries no protocol header.
+		if response.StatusCode != http.StatusNotImplemented && response.Header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("%s: missing Cache-Control no-store", path)
+		}
+		return result{status: response.StatusCode, body: data, headers: response.Header}
+	}
+	previewFields := map[string]string{"fileName": "install.md"}
+	for _, path := range []string{"/spaces/xs/import/preview", "/spaces/xs/import/commit"} {
+		if r := importPost(path, "xv", previewFields); r.status != 403 || problemCode(r) != "FORBIDDEN" {
+			t.Fatalf("%s as viewer = %d %s", path, r.status, r.body)
+		}
+		if r := importPost(path, "xx", previewFields); r.status != 404 || problemCode(r) != "NOT_FOUND" {
+			t.Fatalf("%s as outsider = %d %s", path, r.status, r.body)
+		}
+		if r := importPost(path, "xe", previewFields); r.status != 501 {
+			t.Fatalf("%s as editor = %d %s, want the honest gap", path, r.status, r.body)
+		}
+	}
+	for _, path := range []string{
+		"/documents/xd1/import/preview?locale=en",
+		"/documents/xd1/import/apply?locale=en",
+	} {
+		if r := importPost(path, "xr", previewFields); r.status != 403 || problemCode(r) != "FORBIDDEN" {
+			t.Fatalf("%s as reviewer = %d %s", path, r.status, r.body)
+		}
+		if r := importPost(path, "xe", previewFields); r.status != 501 {
+			t.Fatalf("%s as editor = %d %s, want the honest gap", path, r.status, r.body)
+		}
+	}
+	if r := importPost("/spaces/xsh/import/preview", "xv", previewFields); r.status != 404 {
+		t.Fatalf("restricted Space import as viewer = %d %s", r.status, r.body)
+	}
+	// An archived Project/Space keeps export available but freezes import
+	// (ADR-061 D6): the Editor+ caller is still 409 ARCHIVED, never 501.
+	exec(`UPDATE spaces SET lifecycle='archived' WHERE id='xsa'`)
+	if r := importPost("/spaces/xsa/import/preview", "xe", previewFields); r.status != 409 || problemCode(r) != "ARCHIVED" {
+		t.Fatalf("archived Space import = %d %s", r.status, r.body)
+	}
+	if r := importPost("/documents/xda/import/preview?locale=en", "xe", previewFields); r.status != 409 || problemCode(r) != "ARCHIVED" {
+		t.Fatalf("archived Document import = %d %s", r.status, r.body)
+	}
+	exec(`UPDATE spaces SET lifecycle='active' WHERE id='xsa'`)
+	exec(`UPDATE projects SET lifecycle='archived' WHERE id='xarch'`)
+	if r := importPost("/spaces/xsa/import/preview", "xe", previewFields); r.status != 409 || problemCode(r) != "ARCHIVED" {
+		t.Fatalf("archived Project import = %d %s", r.status, r.body)
+	}
+	exec(`UPDATE projects SET lifecycle='active' WHERE id='xarch'`)
+	if count("SELECT count(*) FROM document_transfer_jobs WHERE project_id IN ('xp','xarch')") != 2 {
+		t.Fatalf("a refused import preview must not create an import job")
+	}
+	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id IN ('xp','xarch') AND event_type='transfer.job.v1'") != "2" {
+		t.Fatalf("a refused import preview must not emit an event")
+	}
+}
+
+// randomSuffix keeps each import policy request on a distinct Idempotency-Key.
+func randomSuffix() string {
+	return strconv.FormatInt(time.Now().UnixNano(), 36)
 }

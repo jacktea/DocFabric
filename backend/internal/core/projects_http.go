@@ -268,6 +268,14 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && r.Method == "GET"
 		transferJobCancel := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "cancel" && r.Method == "POST"
 		transferJobArtifact := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "artifact" && r.Method == "GET"
+		// P2-T109 (ADR-061 D5): the four import operations. Their policy runs in
+		// pendingHandler (Editor+, archived 409, invisible 404) and the handler
+		// then reports the honest business gap until P2-T111 lands.
+		spaceImportPreview := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "import" && segment[3] == "preview" && r.Method == "POST"
+		spaceImportCommit := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "import" && segment[3] == "commit" && r.Method == "POST"
+		documentImportPreview := len(segment) == 4 && segment[0] == "documents" && segment[2] == "import" && segment[3] == "preview" && r.Method == "POST"
+		documentImportApply := len(segment) == 4 && segment[0] == "documents" && segment[2] == "import" && segment[3] == "apply" && r.Method == "POST"
+		importRoute := spaceImportPreview || spaceImportCommit || documentImportPreview || documentImportApply
 		transferRoute := documentExport || documentExportJob || spaceExportJob || projectTransferJobs || transferJob || transferJobCancel || transferJobArtifact
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		projectAnalytics := len(segment) == 3 && segment[0] == "projects" && segment[2] == "analytics" && r.Method == "GET"
@@ -333,6 +341,16 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
+			a.pendingHandler(w, r, fallback)
+			return
+		}
+		// P2-T109 import uploads are multipart/form-data and still report the
+		// honest business gap until P2-T111 implements the parsers, staging,
+		// Asset deduplication and If-Match draft write. The shared policy
+		// preflight runs first (Editor+ only, archived 409, invisible 404) and
+		// only an allowed request reaches the generated handler's 501. The body
+		// stays untouched here: the strict handler owns r.MultipartReader().
+		if importRoute {
 			a.pendingHandler(w, r, fallback)
 			return
 		}

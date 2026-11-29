@@ -8,12 +8,18 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 type pendingKey struct{}
 type pendingTarget struct {
 	project, space, document, action string
 	write                            bool
+	// editorOnly narrows an import beyond the generic `edit` action: ADR-061 D6
+	// allows import for Editor and Administrator only, while this product lets a
+	// Reviewer edit drafts. The effective role therefore decides, not `edit`.
+	editorOnly bool
 }
 
 func pendingFromContext(ctx context.Context) pendingTarget {
@@ -37,6 +43,21 @@ func (a *API) pendingHandler(w http.ResponseWriter, r *http.Request, fallback ht
 		}
 		if t.write {
 			t.action = "edit"
+		}
+	}
+	// P2-T109 declares the four import operations. Their parsers, staging,
+	// image deduplication and If-Match draft write land in P2-T110/P2-T111, so
+	// the allowed request still ends in the honest 501 sentinel. The policy is
+	// evaluated first anyway: a Viewer/Reviewer import is 403, an invisible
+	// Space/Document is 404 and an archived Project/Space is 409, exactly as the
+	// frozen contract declares.
+	if len(p) == 4 && p[2] == "import" && (p[3] == "preview" || p[3] == "commit" || p[3] == "apply") && r.Method == "POST" {
+		t.action, t.write, t.editorOnly = "edit", true, true
+		switch p[0] {
+		case "spaces":
+			t.space, matched = p[1], true
+		case "documents":
+			t.document, matched = p[1], true
 		}
 	}
 	if !matched {
@@ -82,6 +103,19 @@ func (s *projectSession) pending(t pendingTarget) (*projectResponse, error) {
 	r, err := s.permissions(t.project, q, false)
 	if err != nil || r.status >= 400 {
 		return r, err
+	}
+	if t.editorOnly {
+		view, ok := r.body.(coreapi.PermissionView)
+		if !ok {
+			return problem("INTERNAL_ERROR"), nil
+		}
+		roles := make([]string, 0, len(view.Sources))
+		for _, source := range view.Sources {
+			roles = append(roles, string(source.Role))
+		}
+		if effective := highestRole(roles...); effective != "editor" && effective != "administrator" {
+			return problem("FORBIDDEN"), nil
+		}
 	}
 	if t.write {
 		scope, reject, e := s.permissionScope(t.project, q)

@@ -7112,3 +7112,147 @@ func (s *Server) GetTransferJobArtifact(ctx context.Context, request coreapi.Get
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) PreviewSpaceImport(ctx context.Context, request coreapi.PreviewSpaceImportRequestObject) (coreapi.PreviewSpaceImportResponseObject, error) {
+	e, err := prepare(ctx, "previewSpaceImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PreviewSpaceImport200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PreviewSpaceImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PreviewSpaceImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PreviewSpaceImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PreviewSpaceImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PreviewSpaceImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.PreviewSpaceImport413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PreviewSpaceImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CommitSpaceImport(ctx context.Context, request coreapi.CommitSpaceImportRequestObject) (coreapi.CommitSpaceImportResponseObject, error) {
+	e, err := prepare(ctx, "commitSpaceImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CommitSpaceImport201JSONResponse
+		return response, populate(&response, e)
+	case 202:
+		var response coreapi.CommitSpaceImport202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CommitSpaceImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CommitSpaceImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CommitSpaceImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CommitSpaceImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CommitSpaceImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 410:
+		var response coreapi.CommitSpaceImport410ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.CommitSpaceImport413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CommitSpaceImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PreviewDocumentImport(ctx context.Context, request coreapi.PreviewDocumentImportRequestObject) (coreapi.PreviewDocumentImportResponseObject, error) {
+	e, err := prepare(ctx, "previewDocumentImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PreviewDocumentImport200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PreviewDocumentImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PreviewDocumentImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PreviewDocumentImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PreviewDocumentImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PreviewDocumentImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.PreviewDocumentImport413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PreviewDocumentImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ApplyDocumentImport(ctx context.Context, request coreapi.ApplyDocumentImportRequestObject) (coreapi.ApplyDocumentImportResponseObject, error) {
+	e, err := prepare(ctx, "applyDocumentImport", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ApplyDocumentImport200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ApplyDocumentImport400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ApplyDocumentImport401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ApplyDocumentImport403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ApplyDocumentImport404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ApplyDocumentImport409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ApplyDocumentImport412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 413:
+		var response coreapi.ApplyDocumentImport413ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ApplyDocumentImport422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.ApplyDocumentImport428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

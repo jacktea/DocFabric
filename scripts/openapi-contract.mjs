@@ -455,6 +455,11 @@ export const routes = {
   getTransferJob: ["/transfer-jobs/{jobId}", "get"],
   cancelTransferJob: ["/transfer-jobs/{jobId}/cancel", "post"],
   getTransferJobArtifact: ["/transfer-jobs/{jobId}/artifact", "get"],
+  // P2-T109 (0.89.0) stage-2 import preflight/commit and overwrite apply.
+  previewSpaceImport: ["/spaces/{spaceId}/import/preview", "post"],
+  commitSpaceImport: ["/spaces/{spaceId}/import/commit", "post"],
+  previewDocumentImport: ["/documents/{documentId}/import/preview", "post"],
+  applyDocumentImport: ["/documents/{documentId}/import/apply", "post"],
 };
 
 // Anonymous login/session operations and the management operations that may
@@ -920,9 +925,18 @@ export function compileAPI(api) {
       if (params.some((p) => p.required)) required.push(location);
     }
     if (op.requestBody) {
-      properties.body = deref(op.requestBody).content[
-        "application/json"
-      ].schema;
+      // P2-T109 adds the four import operations. A multipart upload is recorded
+      // as one JSON object of its declared parts (a binary part is its exact
+      // UTF-8 fixture text), so the same Ajv pass still judges every declared
+      // field, `additionalProperties: false` and the if/then shape rules.
+      const body = deref(op.requestBody).content;
+      const media = body["application/json"]
+        ? "application/json"
+        : body["multipart/form-data"]
+          ? "multipart/form-data"
+          : null;
+      assert(media, `Undeclared request media type for ${operationId}`);
+      properties.body = body[media].schema;
       if (op.requestBody.required) required.push("body");
     }
     return validate(

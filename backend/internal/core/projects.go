@@ -220,6 +220,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "transfer-job-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true}
 	}
+	// P2-T109 import operations: only the two document-scoped ones declare the
+	// exact Locale query parameter. The Space-scoped preview/commit take none,
+	// so an unknown query parameter stays MALFORMED_REQUEST there.
+	if operation == "document-import-preview" || operation == "document-import-apply" {
+		allowed["locale"] = true
+	}
 
 	if strings.HasPrefix(operation, "faq-") {
 		if operation == "faq-list" {

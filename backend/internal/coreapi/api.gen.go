@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -1202,6 +1203,36 @@ func (e ApiDefinitionValidationDiagnosticSeverity) Valid() bool {
 	}
 }
 
+// Defines values for ArchiveImportPreviewFormat.
+const (
+	ArchiveImportPreviewFormatArchiveMarkdown ArchiveImportPreviewFormat = "archive_markdown"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveImportPreviewFormat enum.
+func (e ArchiveImportPreviewFormat) Valid() bool {
+	switch e {
+	case ArchiveImportPreviewFormatArchiveMarkdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArchiveImportPreviewMode.
+const (
+	ArchiveImportPreviewModeArchive ArchiveImportPreviewMode = "archive"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveImportPreviewMode enum.
+func (e ArchiveImportPreviewMode) Valid() bool {
+	switch e {
+	case ArchiveImportPreviewModeArchive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchivedProblemCode.
 const (
 	ARCHIVED ArchivedProblemCode = "ARCHIVED"
@@ -2200,16 +2231,16 @@ func (e DocumentConflictType) Valid() bool {
 
 // Defines values for DocumentExportFormat.
 const (
-	Docx     DocumentExportFormat = "docx"
-	Markdown DocumentExportFormat = "markdown"
+	DocumentExportFormatDocx     DocumentExportFormat = "docx"
+	DocumentExportFormatMarkdown DocumentExportFormat = "markdown"
 )
 
 // Valid indicates whether the value is a known member of the DocumentExportFormat enum.
 func (e DocumentExportFormat) Valid() bool {
 	switch e {
-	case Docx:
+	case DocumentExportFormatDocx:
 		return true
-	case Markdown:
+	case DocumentExportFormatMarkdown:
 		return true
 	default:
 		return false
@@ -2231,6 +2262,39 @@ func (e DocumentExportSource) Valid() bool {
 	case DocumentExportSourceRevision:
 		return true
 	case DocumentExportSourceWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentImportApplyResultRevisionCreated.
+const (
+	False DocumentImportApplyResultRevisionCreated = false
+)
+
+// Valid indicates whether the value is a known member of the DocumentImportApplyResultRevisionCreated enum.
+func (e DocumentImportApplyResultRevisionCreated) Valid() bool {
+	switch e {
+	case False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentImportPreviewFormat.
+const (
+	DocumentImportPreviewFormatDocx     DocumentImportPreviewFormat = "docx"
+	DocumentImportPreviewFormatMarkdown DocumentImportPreviewFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the DocumentImportPreviewFormat enum.
+func (e DocumentImportPreviewFormat) Valid() bool {
+	switch e {
+	case DocumentImportPreviewFormatDocx:
+		return true
+	case DocumentImportPreviewFormatMarkdown:
 		return true
 	default:
 		return false
@@ -3695,6 +3759,516 @@ const (
 func (e IdentityProviderHasAccountsProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemIdentityProviderHasAccounts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportArchiveState.
+const (
+	ImportArchiveStateBlocked ImportArchiveState = "blocked"
+	ImportArchiveStateReady   ImportArchiveState = "ready"
+)
+
+// Valid indicates whether the value is a known member of the ImportArchiveState enum.
+func (e ImportArchiveState) Valid() bool {
+	switch e {
+	case ImportArchiveStateBlocked:
+		return true
+	case ImportArchiveStateReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportArchiveUnsafeProblemCode.
+const (
+	IMPORTARCHIVEUNSAFE ImportArchiveUnsafeProblemCode = "IMPORT_ARCHIVE_UNSAFE"
+)
+
+// Valid indicates whether the value is a known member of the ImportArchiveUnsafeProblemCode enum.
+func (e ImportArchiveUnsafeProblemCode) Valid() bool {
+	switch e {
+	case IMPORTARCHIVEUNSAFE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportArchiveUnsafeProblemStatus.
+const (
+	ImportArchiveUnsafeProblemStatusN422 ImportArchiveUnsafeProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the ImportArchiveUnsafeProblemStatus enum.
+func (e ImportArchiveUnsafeProblemStatus) Valid() bool {
+	switch e {
+	case ImportArchiveUnsafeProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportArchiveUnsafeProblemTitle.
+const (
+	ArchiveCannotBeImported ImportArchiveUnsafeProblemTitle = "Archive cannot be imported"
+)
+
+// Valid indicates whether the value is a known member of the ImportArchiveUnsafeProblemTitle enum.
+func (e ImportArchiveUnsafeProblemTitle) Valid() bool {
+	switch e {
+	case ArchiveCannotBeImported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportArchiveUnsafeProblemType.
+const (
+	UrnDocfabricProblemImportArchiveUnsafe ImportArchiveUnsafeProblemType = "urn:docfabric:problem:import-archive-unsafe"
+)
+
+// Valid indicates whether the value is a known member of the ImportArchiveUnsafeProblemType enum.
+func (e ImportArchiveUnsafeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemImportArchiveUnsafe:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportBlockingCode.
+const (
+	ImportBlockingCodeImportArchiveUnsafe     ImportBlockingCode = "IMPORT_ARCHIVE_UNSAFE"
+	ImportBlockingCodeImportPayloadTooLarge   ImportBlockingCode = "IMPORT_PAYLOAD_TOO_LARGE"
+	ImportBlockingCodeImportPreviewExpired    ImportBlockingCode = "IMPORT_PREVIEW_EXPIRED"
+	ImportBlockingCodeImportTreeDepthExceeded ImportBlockingCode = "IMPORT_TREE_DEPTH_EXCEEDED"
+	ImportBlockingCodeImportUnsupportedFormat ImportBlockingCode = "IMPORT_UNSUPPORTED_FORMAT"
+)
+
+// Valid indicates whether the value is a known member of the ImportBlockingCode enum.
+func (e ImportBlockingCode) Valid() bool {
+	switch e {
+	case ImportBlockingCodeImportArchiveUnsafe:
+		return true
+	case ImportBlockingCodeImportPayloadTooLarge:
+		return true
+	case ImportBlockingCodeImportPreviewExpired:
+		return true
+	case ImportBlockingCodeImportTreeDepthExceeded:
+		return true
+	case ImportBlockingCodeImportUnsupportedFormat:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportFormat.
+const (
+	ImportFormatArchiveMarkdown ImportFormat = "archive_markdown"
+	ImportFormatDocx            ImportFormat = "docx"
+	ImportFormatMarkdown        ImportFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the ImportFormat enum.
+func (e ImportFormat) Valid() bool {
+	switch e {
+	case ImportFormatArchiveMarkdown:
+		return true
+	case ImportFormatDocx:
+		return true
+	case ImportFormatMarkdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportImageKind.
+const (
+	ImportImageKindEmbedded ImportImageKind = "embedded"
+	ImportImageKindExternal ImportImageKind = "external"
+	ImportImageKindLocal    ImportImageKind = "local"
+)
+
+// Valid indicates whether the value is a known member of the ImportImageKind enum.
+func (e ImportImageKind) Valid() bool {
+	switch e {
+	case ImportImageKindEmbedded:
+		return true
+	case ImportImageKindExternal:
+		return true
+	case ImportImageKindLocal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPayloadTooLargeProblemCode.
+const (
+	IMPORTPAYLOADTOOLARGE ImportPayloadTooLargeProblemCode = "IMPORT_PAYLOAD_TOO_LARGE"
+)
+
+// Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemCode enum.
+func (e ImportPayloadTooLargeProblemCode) Valid() bool {
+	switch e {
+	case IMPORTPAYLOADTOOLARGE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPayloadTooLargeProblemScope.
+const (
+	ImportPayloadTooLargeProblemScopeArchiveExpanded ImportPayloadTooLargeProblemScope = "archive_expanded"
+	ImportPayloadTooLargeProblemScopeArchiveUpload   ImportPayloadTooLargeProblemScope = "archive_upload"
+	ImportPayloadTooLargeProblemScopeSingleFile      ImportPayloadTooLargeProblemScope = "single_file"
+)
+
+// Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemScope enum.
+func (e ImportPayloadTooLargeProblemScope) Valid() bool {
+	switch e {
+	case ImportPayloadTooLargeProblemScopeArchiveExpanded:
+		return true
+	case ImportPayloadTooLargeProblemScopeArchiveUpload:
+		return true
+	case ImportPayloadTooLargeProblemScopeSingleFile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPayloadTooLargeProblemStatus.
+const (
+	N413 ImportPayloadTooLargeProblemStatus = 413
+)
+
+// Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemStatus enum.
+func (e ImportPayloadTooLargeProblemStatus) Valid() bool {
+	switch e {
+	case N413:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPayloadTooLargeProblemTitle.
+const (
+	ImportPayloadTooLargeProblemTitleImportPayloadTooLarge ImportPayloadTooLargeProblemTitle = "Import payload too large"
+)
+
+// Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemTitle enum.
+func (e ImportPayloadTooLargeProblemTitle) Valid() bool {
+	switch e {
+	case ImportPayloadTooLargeProblemTitleImportPayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPayloadTooLargeProblemType.
+const (
+	UrnDocfabricProblemImportPayloadTooLarge ImportPayloadTooLargeProblemType = "urn:docfabric:problem:import-payload-too-large"
+)
+
+// Valid indicates whether the value is a known member of the ImportPayloadTooLargeProblemType enum.
+func (e ImportPayloadTooLargeProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemImportPayloadTooLarge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPreviewExpiredProblemCode.
+const (
+	IMPORTPREVIEWEXPIRED ImportPreviewExpiredProblemCode = "IMPORT_PREVIEW_EXPIRED"
+)
+
+// Valid indicates whether the value is a known member of the ImportPreviewExpiredProblemCode enum.
+func (e ImportPreviewExpiredProblemCode) Valid() bool {
+	switch e {
+	case IMPORTPREVIEWEXPIRED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPreviewExpiredProblemStatus.
+const (
+	ImportPreviewExpiredProblemStatusN410 ImportPreviewExpiredProblemStatus = 410
+)
+
+// Valid indicates whether the value is a known member of the ImportPreviewExpiredProblemStatus enum.
+func (e ImportPreviewExpiredProblemStatus) Valid() bool {
+	switch e {
+	case ImportPreviewExpiredProblemStatusN410:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPreviewExpiredProblemTitle.
+const (
+	ImportPreviewExpiredProblemTitleImportPreviewExpired ImportPreviewExpiredProblemTitle = "Import preview expired"
+)
+
+// Valid indicates whether the value is a known member of the ImportPreviewExpiredProblemTitle enum.
+func (e ImportPreviewExpiredProblemTitle) Valid() bool {
+	switch e {
+	case ImportPreviewExpiredProblemTitleImportPreviewExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportPreviewExpiredProblemType.
+const (
+	UrnDocfabricProblemImportPreviewExpired ImportPreviewExpiredProblemType = "urn:docfabric:problem:import-preview-expired"
+)
+
+// Valid indicates whether the value is a known member of the ImportPreviewExpiredProblemType enum.
+func (e ImportPreviewExpiredProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemImportPreviewExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportSource.
+const (
+	ImportSourceArchivePreview ImportSource = "archive_preview"
+	ImportSourceSingleFile     ImportSource = "single_file"
+)
+
+// Valid indicates whether the value is a known member of the ImportSource enum.
+func (e ImportSource) Valid() bool {
+	switch e {
+	case ImportSourceArchivePreview:
+		return true
+	case ImportSourceSingleFile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTreeDepthExceededProblemCode.
+const (
+	IMPORTTREEDEPTHEXCEEDED ImportTreeDepthExceededProblemCode = "IMPORT_TREE_DEPTH_EXCEEDED"
+)
+
+// Valid indicates whether the value is a known member of the ImportTreeDepthExceededProblemCode enum.
+func (e ImportTreeDepthExceededProblemCode) Valid() bool {
+	switch e {
+	case IMPORTTREEDEPTHEXCEEDED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTreeDepthExceededProblemMaxDepth.
+const (
+	N10 ImportTreeDepthExceededProblemMaxDepth = 10
+)
+
+// Valid indicates whether the value is a known member of the ImportTreeDepthExceededProblemMaxDepth enum.
+func (e ImportTreeDepthExceededProblemMaxDepth) Valid() bool {
+	switch e {
+	case N10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTreeDepthExceededProblemStatus.
+const (
+	ImportTreeDepthExceededProblemStatusN422 ImportTreeDepthExceededProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the ImportTreeDepthExceededProblemStatus enum.
+func (e ImportTreeDepthExceededProblemStatus) Valid() bool {
+	switch e {
+	case ImportTreeDepthExceededProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTreeDepthExceededProblemTitle.
+const (
+	ArchiveTreeIsTooDeep ImportTreeDepthExceededProblemTitle = "Archive tree is too deep"
+)
+
+// Valid indicates whether the value is a known member of the ImportTreeDepthExceededProblemTitle enum.
+func (e ImportTreeDepthExceededProblemTitle) Valid() bool {
+	switch e {
+	case ArchiveTreeIsTooDeep:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportTreeDepthExceededProblemType.
+const (
+	UrnDocfabricProblemImportTreeDepthExceeded ImportTreeDepthExceededProblemType = "urn:docfabric:problem:import-tree-depth-exceeded"
+)
+
+// Valid indicates whether the value is a known member of the ImportTreeDepthExceededProblemType enum.
+func (e ImportTreeDepthExceededProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemImportTreeDepthExceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportUnsupportedFormatProblemCode.
+const (
+	IMPORTUNSUPPORTEDFORMAT ImportUnsupportedFormatProblemCode = "IMPORT_UNSUPPORTED_FORMAT"
+)
+
+// Valid indicates whether the value is a known member of the ImportUnsupportedFormatProblemCode enum.
+func (e ImportUnsupportedFormatProblemCode) Valid() bool {
+	switch e {
+	case IMPORTUNSUPPORTEDFORMAT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportUnsupportedFormatProblemStatus.
+const (
+	ImportUnsupportedFormatProblemStatusN422 ImportUnsupportedFormatProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the ImportUnsupportedFormatProblemStatus enum.
+func (e ImportUnsupportedFormatProblemStatus) Valid() bool {
+	switch e {
+	case ImportUnsupportedFormatProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportUnsupportedFormatProblemTitle.
+const (
+	UnsupportedImportFormat ImportUnsupportedFormatProblemTitle = "Unsupported import format"
+)
+
+// Valid indicates whether the value is a known member of the ImportUnsupportedFormatProblemTitle enum.
+func (e ImportUnsupportedFormatProblemTitle) Valid() bool {
+	switch e {
+	case UnsupportedImportFormat:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportUnsupportedFormatProblemType.
+const (
+	UrnDocfabricProblemImportUnsupportedFormat ImportUnsupportedFormatProblemType = "urn:docfabric:problem:import-unsupported-format"
+)
+
+// Valid indicates whether the value is a known member of the ImportUnsupportedFormatProblemType enum.
+func (e ImportUnsupportedFormatProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemImportUnsupportedFormat:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportWarningCode.
+const (
+	ImportWarningCommentRemoved            ImportWarningCode = "comment_removed"
+	ImportWarningEmptyFolderSkipped        ImportWarningCode = "empty_folder_skipped"
+	ImportWarningExternalImageFetchFailed  ImportWarningCode = "external_image_fetch_failed"
+	ImportWarningExternalImageSkipped      ImportWarningCode = "external_image_skipped"
+	ImportWarningFrontMatterRemoved        ImportWarningCode = "front_matter_removed"
+	ImportWarningHTMLStripped              ImportWarningCode = "html_stripped"
+	ImportWarningHeaderFooterIgnored       ImportWarningCode = "header_footer_ignored"
+	ImportWarningImageDeduplicated         ImportWarningCode = "image_deduplicated"
+	ImportWarningImageUnavailable          ImportWarningCode = "image_unavailable"
+	ImportWarningLinkTargetOutsideArchive  ImportWarningCode = "link_target_outside_archive"
+	ImportWarningLinkTargetUnresolved      ImportWarningCode = "link_target_unresolved"
+	ImportWarningMacroIgnored              ImportWarningCode = "macro_ignored"
+	ImportWarningMathDegraded              ImportWarningCode = "math_degraded"
+	ImportWarningPathNormalized            ImportWarningCode = "path_normalized"
+	ImportWarningStyleIgnored              ImportWarningCode = "style_ignored"
+	ImportWarningSystemFileIgnored         ImportWarningCode = "system_file_ignored"
+	ImportWarningTableMergedCellsFlattened ImportWarningCode = "table_merged_cells_flattened"
+	ImportWarningTextBoxFlattened          ImportWarningCode = "text_box_flattened"
+	ImportWarningTrackedChangesFlattened   ImportWarningCode = "tracked_changes_flattened"
+)
+
+// Valid indicates whether the value is a known member of the ImportWarningCode enum.
+func (e ImportWarningCode) Valid() bool {
+	switch e {
+	case ImportWarningCommentRemoved:
+		return true
+	case ImportWarningEmptyFolderSkipped:
+		return true
+	case ImportWarningExternalImageFetchFailed:
+		return true
+	case ImportWarningExternalImageSkipped:
+		return true
+	case ImportWarningFrontMatterRemoved:
+		return true
+	case ImportWarningHTMLStripped:
+		return true
+	case ImportWarningHeaderFooterIgnored:
+		return true
+	case ImportWarningImageDeduplicated:
+		return true
+	case ImportWarningImageUnavailable:
+		return true
+	case ImportWarningLinkTargetOutsideArchive:
+		return true
+	case ImportWarningLinkTargetUnresolved:
+		return true
+	case ImportWarningMacroIgnored:
+		return true
+	case ImportWarningMathDegraded:
+		return true
+	case ImportWarningPathNormalized:
+		return true
+	case ImportWarningStyleIgnored:
+		return true
+	case ImportWarningSystemFileIgnored:
+		return true
+	case ImportWarningTableMergedCellsFlattened:
+		return true
+	case ImportWarningTextBoxFlattened:
+		return true
+	case ImportWarningTrackedChangesFlattened:
 		return true
 	default:
 		return false
@@ -5930,6 +6504,39 @@ func (e ServingState) Valid() bool {
 	}
 }
 
+// Defines values for SingleDocumentImportPreviewFormat.
+const (
+	SingleDocumentImportPreviewFormatDocx     SingleDocumentImportPreviewFormat = "docx"
+	SingleDocumentImportPreviewFormatMarkdown SingleDocumentImportPreviewFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the SingleDocumentImportPreviewFormat enum.
+func (e SingleDocumentImportPreviewFormat) Valid() bool {
+	switch e {
+	case SingleDocumentImportPreviewFormatDocx:
+		return true
+	case SingleDocumentImportPreviewFormatMarkdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SingleDocumentImportPreviewMode.
+const (
+	SingleDocumentImportPreviewModeSingle SingleDocumentImportPreviewMode = "single"
+)
+
+// Valid indicates whether the value is a known member of the SingleDocumentImportPreviewMode enum.
+func (e SingleDocumentImportPreviewMode) Valid() bool {
+	switch e {
+	case SingleDocumentImportPreviewModeSingle:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiteAudienceRiskAccessMode.
 const (
 	SiteAudienceRiskAccessModePublic     SiteAudienceRiskAccessMode = "public"
@@ -6820,13 +7427,13 @@ func (e TransferArtifactExpiredProblemCode) Valid() bool {
 
 // Defines values for TransferArtifactExpiredProblemStatus.
 const (
-	N410 TransferArtifactExpiredProblemStatus = 410
+	TransferArtifactExpiredProblemStatusN410 TransferArtifactExpiredProblemStatus = 410
 )
 
 // Valid indicates whether the value is a known member of the TransferArtifactExpiredProblemStatus enum.
 func (e TransferArtifactExpiredProblemStatus) Valid() bool {
 	switch e {
-	case N410:
+	case TransferArtifactExpiredProblemStatusN410:
 		return true
 	default:
 		return false
@@ -8368,6 +8975,40 @@ type ApproveSnippetRevision struct {
 	ExpectedApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"expectedApprovedRevision"`
 }
 
+// ArchiveImportPreview defines model for ArchiveImportPreview.
+type ArchiveImportPreview struct {
+	BlockingErrors []ImportBlockingError `json:"blockingErrors"`
+	ByteSize       int                   `json:"byteSize"`
+	DocumentCount  int                   `json:"documentCount"`
+
+	// ExpiresAt Staging deadline (one hour); non-null exactly when ready.
+	ExpiresAt   nullable.Nullable[time.Time] `json:"expiresAt"`
+	FolderCount int                          `json:"folderCount"`
+	Format      ArchiveImportPreviewFormat   `json:"format"`
+	ImageCount  int                          `json:"imageCount"`
+
+	// LinkStats Same-archive link accounting. `resolved` counts relative `.md` links that become KDoc `documentLink` marks, `unresolved` the relative links that degrade to plain text (each with a `link_target_unresolved` warning) and `external` absolute URLs left as ordinary links.
+	LinkStats ImportLinkStats          `json:"linkStats"`
+	Mode      ArchiveImportPreviewMode `json:"mode"`
+
+	// PreviewJobId Staged `pending_confirm` import job id. Non-null exactly when `state=ready`; it is the only value `commitSpaceImport` accepts.
+	PreviewJobId nullable.Nullable[Id] `json:"previewJobId"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256 Sha256 `json:"sourceSha256"`
+
+	// State `blocked` archives are fully explained but not committable: the response carries at least one `blockingErrors[]` entry and no `previewJobId`.
+	State    ImportArchiveState `json:"state"`
+	Tree     []ImportTreeNode   `json:"tree"`
+	Warnings ImportWarningList  `json:"warnings"`
+}
+
+// ArchiveImportPreviewFormat defines model for ArchiveImportPreview.Format.
+type ArchiveImportPreviewFormat string
+
+// ArchiveImportPreviewMode defines model for ArchiveImportPreview.Mode.
+type ArchiveImportPreviewMode string
+
 // ArchivedProblem defines model for ArchivedProblem.
 type ArchivedProblem struct {
 	Code    ArchivedProblemCode   `json:"code"`
@@ -9403,6 +10044,57 @@ type DocumentHealth struct {
 	Summary HealthIssueSummary `json:"summary"`
 }
 
+// DocumentImportApplyRequest The exact bytes the preview assessed plus the optional Asset destination and external-image choice. `sourceSha256` must describe `file`, so a different payload can never be applied under a preview's digest.
+type DocumentImportApplyRequest struct {
+	AssetFolderId        nullable.Nullable[Id] `json:"assetFolderId,omitempty"`
+	File                 openapi_types.File    `json:"file"`
+	FileName             string                `json:"fileName"`
+	ImportExternalImages *bool                 `json:"importExternalImages,omitempty"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256 Sha256 `json:"sourceSha256"`
+}
+
+// DocumentImportApplyResult The replaced draft and its rotated version. `revisionCreated` is always false: an import apply is a WorkingCopy write, so the approved Revision, review state and every Publication stay untouched.
+type DocumentImportApplyResult struct {
+	RevisionCreated DocumentImportApplyResultRevisionCreated `json:"revisionCreated"`
+	Warnings        ImportWarningList                        `json:"warnings"`
+
+	// WorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
+	WorkingCopy WorkingCopy `json:"workingCopy"`
+}
+
+// DocumentImportApplyResultRevisionCreated defines model for DocumentImportApplyResult.RevisionCreated.
+type DocumentImportApplyResultRevisionCreated bool
+
+// DocumentImportPreview Overwrite assessment for one exact Document/Locale draft. The diff source pair is the client's current draft body plus this `body`; `workingCopyVersion` is the value to quote into the apply `If-Match`.
+type DocumentImportPreview struct {
+	// Body The exact KDoc V1 body an apply would write, with each `image` node carrying its reference's `placeholderAssetId`; the apply substitutes the real `assetId`.
+	Body       EditorialKDoc               `json:"body"`
+	ByteSize   int                         `json:"byteSize"`
+	DocumentId Id                          `json:"documentId"`
+	Format     DocumentImportPreviewFormat `json:"format"`
+	Images     []ImportImageRef            `json:"images"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256       Sha256            `json:"sourceSha256"`
+	SuggestedTitle     string            `json:"suggestedTitle"`
+	Warnings           ImportWarningList `json:"warnings"`
+	WorkingCopyVersion VersionToken      `json:"workingCopyVersion"`
+}
+
+// DocumentImportPreviewFormat defines model for DocumentImportPreview.Format.
+type DocumentImportPreviewFormat string
+
+// DocumentImportPreviewRequest defines model for DocumentImportPreviewRequest.
+type DocumentImportPreviewRequest struct {
+	File     openapi_types.File `json:"file"`
+	FileName string             `json:"fileName"`
+}
+
 // DocumentList defines model for DocumentList.
 type DocumentList struct {
 	Items      []Document                     `json:"items"`
@@ -10318,6 +11010,30 @@ type ImportApiDefinitionRevision struct {
 	Document string `json:"document"`
 }
 
+// ImportArchiveState `blocked` archives are fully explained but not committable: the response carries at least one `blockingErrors[]` entry and no `previewJobId`.
+type ImportArchiveState string
+
+// ImportArchiveUnsafeProblem defines model for ImportArchiveUnsafeProblem.
+type ImportArchiveUnsafeProblem struct {
+	Code    ImportArchiveUnsafeProblemCode   `json:"code"`
+	Status  ImportArchiveUnsafeProblemStatus `json:"status"`
+	Title   ImportArchiveUnsafeProblemTitle  `json:"title"`
+	TraceId Id                               `json:"traceId"`
+	Type    ImportArchiveUnsafeProblemType   `json:"type"`
+}
+
+// ImportArchiveUnsafeProblemCode defines model for ImportArchiveUnsafeProblem.Code.
+type ImportArchiveUnsafeProblemCode string
+
+// ImportArchiveUnsafeProblemStatus defines model for ImportArchiveUnsafeProblem.Status.
+type ImportArchiveUnsafeProblemStatus int
+
+// ImportArchiveUnsafeProblemTitle defines model for ImportArchiveUnsafeProblem.Title.
+type ImportArchiveUnsafeProblemTitle string
+
+// ImportArchiveUnsafeProblemType defines model for ImportArchiveUnsafeProblem.Type.
+type ImportArchiveUnsafeProblemType string
+
 // ImportAssetFromUrl External HTTP(S) image source to fetch server-side and persist as a new Asset in the path Project. Omitted name is derived from the URL path and detected image type; omitted defaultAltText is empty.
 type ImportAssetFromUrl struct {
 	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
@@ -10327,6 +11043,212 @@ type ImportAssetFromUrl struct {
 	FolderId nullable.Nullable[Id] `json:"folderId,omitempty"`
 	Name     *Name                 `json:"name,omitempty"`
 	Url      string                `json:"url"`
+}
+
+// ImportBlockingCode The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT` (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422) and `IMPORT_PAYLOAD_TOO_LARGE` (413) also appear as `blockingErrors[]` codes when the archive is still enumerable; `IMPORT_PREVIEW_EXPIRED` (410) is commit-only.
+type ImportBlockingCode string
+
+// ImportBlockingError defines model for ImportBlockingError.
+type ImportBlockingError struct {
+	// Code The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT` (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422) and `IMPORT_PAYLOAD_TOO_LARGE` (413) also appear as `blockingErrors[]` codes when the archive is still enumerable; `IMPORT_PREVIEW_EXPIRED` (410) is commit-only.
+	Code    ImportBlockingCode        `json:"code"`
+	Message string                    `json:"message"`
+	Path    nullable.Nullable[string] `json:"path"`
+}
+
+// ImportCommitProblem defines model for ImportCommitProblem.
+type ImportCommitProblem struct {
+	union json.RawMessage
+}
+
+// ImportFormat Provider format of one import upload. `archive_markdown` is a `.zip` whose entries are Markdown and images; it is never a single Document.
+type ImportFormat string
+
+// ImportImageKind `embedded` is an OOXML `word/media/*` part, `local` a same-archive relative image, `external` an `http(s)://` reference.
+type ImportImageKind string
+
+// ImportImageRef One image reference the preview found. KDoc V1 `image` requires an `assetId`, so a preview body carries `placeholderAssetId` in that attr: it is a deterministic, preview-only identity that never names a stored Asset. The commit replaces every placeholder with the real `assetId`. `resolvedAssetId` is known at preview time only when the exact bytes already exist in the Project; that Asset is then reused (SHA-256 deduplication) and the reference also reports `image_deduplicated`.
+type ImportImageRef struct {
+	AltText  nullable.Nullable[AltText] `json:"altText"`
+	ByteSize nullable.Nullable[int]     `json:"byteSize"`
+
+	// Kind `embedded` is an OOXML `word/media/*` part, `local` a same-archive relative image, `external` an `http(s)://` reference.
+	Kind               ImportImageKind              `json:"kind"`
+	MediaType          nullable.Nullable[MediaType] `json:"mediaType"`
+	PlaceholderAssetId Id                           `json:"placeholderAssetId"`
+	ResolvedAssetId    nullable.Nullable[Id]        `json:"resolvedAssetId"`
+
+	// SourceRef Archive path, OOXML part name or absolute URL
+	SourceRef string `json:"sourceRef"`
+}
+
+// ImportJobResult Final statistics of an `import_markdown_zip` job. Only import jobs carry it; export jobs omit the optional `TransferJob.importResult`.
+type ImportJobResult struct {
+	AssetsReused     int               `json:"assetsReused"`
+	AssetsUploaded   int               `json:"assetsUploaded"`
+	DocumentsCreated int               `json:"documentsCreated"`
+	FoldersCreated   int               `json:"foldersCreated"`
+	LinksResolved    int               `json:"linksResolved"`
+	LinksUnresolved  int               `json:"linksUnresolved"`
+	Warnings         ImportWarningList `json:"warnings"`
+}
+
+// ImportLinkStats Same-archive link accounting. `resolved` counts relative `.md` links that become KDoc `documentLink` marks, `unresolved` the relative links that degrade to plain text (each with a `link_target_unresolved` warning) and `external` absolute URLs left as ordinary links.
+type ImportLinkStats struct {
+	External      int `json:"external"`
+	RelativeTotal int `json:"relativeTotal"`
+	Resolved      int `json:"resolved"`
+	Unresolved    int `json:"unresolved"`
+}
+
+// ImportPayloadTooLargeProblem defines model for ImportPayloadTooLargeProblem.
+type ImportPayloadTooLargeProblem struct {
+	Code       ImportPayloadTooLargeProblemCode   `json:"code"`
+	LimitBytes int                                `json:"limitBytes"`
+	Scope      ImportPayloadTooLargeProblemScope  `json:"scope"`
+	Status     ImportPayloadTooLargeProblemStatus `json:"status"`
+	Title      ImportPayloadTooLargeProblemTitle  `json:"title"`
+	TraceId    Id                                 `json:"traceId"`
+	Type       ImportPayloadTooLargeProblemType   `json:"type"`
+}
+
+// ImportPayloadTooLargeProblemCode defines model for ImportPayloadTooLargeProblem.Code.
+type ImportPayloadTooLargeProblemCode string
+
+// ImportPayloadTooLargeProblemScope defines model for ImportPayloadTooLargeProblem.Scope.
+type ImportPayloadTooLargeProblemScope string
+
+// ImportPayloadTooLargeProblemStatus defines model for ImportPayloadTooLargeProblem.Status.
+type ImportPayloadTooLargeProblemStatus int
+
+// ImportPayloadTooLargeProblemTitle defines model for ImportPayloadTooLargeProblem.Title.
+type ImportPayloadTooLargeProblemTitle string
+
+// ImportPayloadTooLargeProblemType defines model for ImportPayloadTooLargeProblem.Type.
+type ImportPayloadTooLargeProblemType string
+
+// ImportPreviewExpiredProblem defines model for ImportPreviewExpiredProblem.
+type ImportPreviewExpiredProblem struct {
+	Code    ImportPreviewExpiredProblemCode   `json:"code"`
+	Status  ImportPreviewExpiredProblemStatus `json:"status"`
+	Title   ImportPreviewExpiredProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    ImportPreviewExpiredProblemType   `json:"type"`
+}
+
+// ImportPreviewExpiredProblemCode defines model for ImportPreviewExpiredProblem.Code.
+type ImportPreviewExpiredProblemCode string
+
+// ImportPreviewExpiredProblemStatus defines model for ImportPreviewExpiredProblem.Status.
+type ImportPreviewExpiredProblemStatus int
+
+// ImportPreviewExpiredProblemTitle defines model for ImportPreviewExpiredProblem.Title.
+type ImportPreviewExpiredProblemTitle string
+
+// ImportPreviewExpiredProblemType defines model for ImportPreviewExpiredProblem.Type.
+type ImportPreviewExpiredProblemType string
+
+// ImportRejectedProblem defines model for ImportRejectedProblem.
+type ImportRejectedProblem struct {
+	union json.RawMessage
+}
+
+// ImportSource Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+type ImportSource string
+
+// ImportTreeDepthExceededProblem defines model for ImportTreeDepthExceededProblem.
+type ImportTreeDepthExceededProblem struct {
+	Code     ImportTreeDepthExceededProblemCode     `json:"code"`
+	Depth    int                                    `json:"depth"`
+	MaxDepth ImportTreeDepthExceededProblemMaxDepth `json:"maxDepth"`
+	Status   ImportTreeDepthExceededProblemStatus   `json:"status"`
+	Title    ImportTreeDepthExceededProblemTitle    `json:"title"`
+	TraceId  Id                                     `json:"traceId"`
+	Type     ImportTreeDepthExceededProblemType     `json:"type"`
+}
+
+// ImportTreeDepthExceededProblemCode defines model for ImportTreeDepthExceededProblem.Code.
+type ImportTreeDepthExceededProblemCode string
+
+// ImportTreeDepthExceededProblemMaxDepth defines model for ImportTreeDepthExceededProblem.MaxDepth.
+type ImportTreeDepthExceededProblemMaxDepth int
+
+// ImportTreeDepthExceededProblemStatus defines model for ImportTreeDepthExceededProblem.Status.
+type ImportTreeDepthExceededProblemStatus int
+
+// ImportTreeDepthExceededProblemTitle defines model for ImportTreeDepthExceededProblem.Title.
+type ImportTreeDepthExceededProblemTitle string
+
+// ImportTreeDepthExceededProblemType defines model for ImportTreeDepthExceededProblem.Type.
+type ImportTreeDepthExceededProblemType string
+
+// ImportTreeNode One prospective Space node. `path` is the normalized archive path without a leading slash; `depth` counts from the first level below the commit target (its limit is the Space tree maximum). `directoryFolded` marks a directory that becomes a document-class node because it carries its own entry file.
+type ImportTreeNode struct {
+	ByteSize        int                       `json:"byteSize"`
+	Children        []ImportTreeNode          `json:"children"`
+	Depth           int                       `json:"depth"`
+	DirectoryFolded bool                      `json:"directoryFolded"`
+	DocumentCount   int                       `json:"documentCount"`
+	EntryPath       nullable.Nullable[string] `json:"entryPath"`
+	Kind            SpaceNodeKind             `json:"kind"`
+	Path            string                    `json:"path"`
+	Title           Name                      `json:"title"`
+}
+
+// ImportUnsupportedFormatProblem defines model for ImportUnsupportedFormatProblem.
+type ImportUnsupportedFormatProblem struct {
+	AcceptedFormats []ImportFormat                       `json:"acceptedFormats"`
+	Code            ImportUnsupportedFormatProblemCode   `json:"code"`
+	Status          ImportUnsupportedFormatProblemStatus `json:"status"`
+	Title           ImportUnsupportedFormatProblemTitle  `json:"title"`
+	TraceId         Id                                   `json:"traceId"`
+	Type            ImportUnsupportedFormatProblemType   `json:"type"`
+}
+
+// ImportUnsupportedFormatProblemCode defines model for ImportUnsupportedFormatProblem.Code.
+type ImportUnsupportedFormatProblemCode string
+
+// ImportUnsupportedFormatProblemStatus defines model for ImportUnsupportedFormatProblem.Status.
+type ImportUnsupportedFormatProblemStatus int
+
+// ImportUnsupportedFormatProblemTitle defines model for ImportUnsupportedFormatProblem.Title.
+type ImportUnsupportedFormatProblemTitle string
+
+// ImportUnsupportedFormatProblemType defines model for ImportUnsupportedFormatProblem.Type.
+type ImportUnsupportedFormatProblemType string
+
+// ImportWarning defines model for ImportWarning.
+type ImportWarning struct {
+	// Code Closed degradation vocabulary for import. A warning describes content that was dropped, flattened, downgraded or reused; it never silently changes the target Locale, the draft status or the image bytes.
+	Code    ImportWarningCode `json:"code"`
+	Message string            `json:"message"`
+
+	// Path Archive entry path, OOXML part name or URL this warning belongs to; null when the warning covers the whole upload.
+	Path nullable.Nullable[string] `json:"path"`
+}
+
+// ImportWarningCode Closed degradation vocabulary for import. A warning describes content that was dropped, flattened, downgraded or reused; it never silently changes the target Locale, the draft status or the image bytes.
+type ImportWarningCode string
+
+// ImportWarningList defines model for ImportWarningList.
+type ImportWarningList = []ImportWarning
+
+// ImportedDocument The exact draft Document one synchronous import created. `ETag` quotes `workingCopyVersion`, exactly like `createDocument` and `saveWorkingCopy`; no Revision exists yet and no editorial state advanced.
+type ImportedDocument struct {
+	DocumentId Id `json:"documentId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale       Locale                `json:"locale"`
+	ParentNodeId nullable.Nullable[Id] `json:"parentNodeId"`
+	Position     int                   `json:"position"`
+	ProjectId    Id                    `json:"projectId"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug               ContentSlug       `json:"slug"`
+	SpaceId            Id                `json:"spaceId"`
+	Title              Name              `json:"title"`
+	Warnings           ImportWarningList `json:"warnings"`
+	WorkingCopyVersion VersionToken      `json:"workingCopyVersion"`
 }
 
 // InputIssue defines model for InputIssue.
@@ -12456,6 +13378,29 @@ type SetSiteDefaultRuntimeConflictProblem struct {
 // Sha256 Lowercase hex SHA-256 of the exact stored bytes
 type Sha256 = string
 
+// SingleDocumentImportPreview defines model for SingleDocumentImportPreview.
+type SingleDocumentImportPreview struct {
+	// Body The exact KDoc V1 body a commit would write, except that `image` nodes carry each reference's `placeholderAssetId`; the commit substitutes the real `assetId`.
+	Body     EditorialKDoc                     `json:"body"`
+	ByteSize int                               `json:"byteSize"`
+	Format   SingleDocumentImportPreviewFormat `json:"format"`
+	Images   []ImportImageRef                  `json:"images"`
+	Mode     SingleDocumentImportPreviewMode   `json:"mode"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256 Sha256 `json:"sourceSha256"`
+
+	// SuggestedTitle First heading, OOXML document title or file stem. Only a suggestion: the commit requires an explicit title and nothing is renamed implicitly.
+	SuggestedTitle string            `json:"suggestedTitle"`
+	Warnings       ImportWarningList `json:"warnings"`
+}
+
+// SingleDocumentImportPreviewFormat defines model for SingleDocumentImportPreview.Format.
+type SingleDocumentImportPreviewFormat string
+
+// SingleDocumentImportPreviewMode defines model for SingleDocumentImportPreview.Mode.
+type SingleDocumentImportPreviewMode string
+
 // Site defines model for Site.
 type Site struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Space tree nodes (folders and parent documents) have no ACL. Detailed permission matrix is Phase 1.
@@ -13270,6 +14215,53 @@ type SpaceFolderDeleteProblem struct {
 	union json.RawMessage
 }
 
+// SpaceImportCommitRequest Two shapes in one multipart body. `source=single_file` re-sends the previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted `title`, optional `slug` and optional `position`. `source=archive_preview` sends only `previewJobId`: a file, title or slug there is refused, and a single-file commit without the exact digest is refused at its pointer.
+type SpaceImportCommitRequest struct {
+	// AssetFolderId Optional Project Asset folder for every uploaded/deduplicated image; null keeps them at the library root.
+	AssetFolderId nullable.Nullable[Id] `json:"assetFolderId,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience            `json:"audience"`
+	File     *openapi_types.File `json:"file,omitempty"`
+	FileName *string             `json:"fileName,omitempty"`
+
+	// ImportExternalImages Transfer `http(s)://` images into the Project Asset library; false keeps them as ordinary links with an `external_image_skipped` warning. Omitted means true.
+	ImportExternalImages *bool `json:"importExternalImages,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// ParentNodeId Target parent folder or document in the owning Space; null means the Space root. For an archive this is the parent of its first level.
+	ParentNodeId nullable.Nullable[Id] `json:"parentNodeId"`
+
+	// Position Single-file sibling slot; archives append their levels.
+	Position     nullable.Nullable[int] `json:"position,omitempty"`
+	PreviewJobId nullable.Nullable[Id]  `json:"previewJobId,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug *ContentSlug `json:"slug,omitempty"`
+
+	// Source Which commit shape the body describes. `single_file` carries the exact previewed bytes and answers 201; `archive_preview` carries a staged `previewJobId` and answers 202.
+	Source ImportSource `json:"source"`
+
+	// SourceSha256 Lowercase hex SHA-256 of the exact stored bytes
+	SourceSha256 *Sha256 `json:"sourceSha256,omitempty"`
+	Title        *Name   `json:"title,omitempty"`
+}
+
+// SpaceImportPreview `mode` selects the shape. A single file never returns a tree or a staging id; an archive never returns a single body.
+type SpaceImportPreview struct {
+	union json.RawMessage
+}
+
+// SpaceImportPreviewRequest One import upload. `fileName` is the client's original name and decides the format jointly with the bytes: the server never trusts the part content type alone, and a mismatch with the sniffed format is `422 IMPORT_UNSUPPORTED_FORMAT`. The whole multipart body is bounded by the declared import ceiling (`413 IMPORT_PAYLOAD_TOO_LARGE`).
+type SpaceImportPreviewRequest struct {
+	// ContentSha256 Optional client-side digest. When present it must equal the received bytes, otherwise the upload is refused at `/contentSha256` before parsing; the response always returns the authoritative `sourceSha256`.
+	ContentSha256 nullable.Nullable[Sha256] `json:"contentSha256,omitempty"`
+	File          openapi_types.File        `json:"file"`
+	FileName      string                    `json:"fileName"`
+}
+
 // SpaceList defines model for SpaceList.
 type SpaceList struct {
 	Items      []Space                        `json:"items"`
@@ -13582,7 +14574,10 @@ type TransferJob struct {
 
 	// ExpiresAt Artifact retention deadline; download answers 410 after it.
 	ExpiresAt time.Time `json:"expiresAt"`
-	JobId     Id        `json:"jobId"`
+
+	// ImportResult Final statistics of an `import_markdown_zip` job only. An export job, a staged `pending_confirm` preview and every not-yet-finished import job answer null.
+	ImportResult nullable.Nullable[ImportJobResult] `json:"importResult,omitempty"`
+	JobId        Id                                 `json:"jobId"`
 
 	// JobType Exact producer job type, closed and paired with `direction`: an export job is never typed `import_markdown_zip` and the reverse (DB constraint `document_transfer_jobs_direction_type_check`).
 	JobType         TransferJobType           `json:"jobType"`
@@ -14093,6 +15088,18 @@ type IdentityConflict = IdentityConflictProblem
 // IdentityRejected defines model for IdentityRejected.
 type IdentityRejected = IdentityRejectedProblem
 
+// ImportCommitConflict defines model for ImportCommitConflict.
+type ImportCommitConflict = ImportCommitProblem
+
+// ImportPayloadTooLarge defines model for ImportPayloadTooLarge.
+type ImportPayloadTooLarge = ImportPayloadTooLargeProblem
+
+// ImportPreviewExpired defines model for ImportPreviewExpired.
+type ImportPreviewExpired = ImportPreviewExpiredProblem
+
+// ImportRejected defines model for ImportRejected.
+type ImportRejected = ImportRejectedProblem
+
 // Invalid defines model for Invalid.
 type Invalid = InvalidProblem
 
@@ -14370,6 +15377,27 @@ type CreateDocumentExportJobParams struct {
 type UpdateDocumentGovernanceParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ApplyDocumentImportParams defines parameters for ApplyDocumentImport.
+type ApplyDocumentImportParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// PreviewDocumentImportParams defines parameters for PreviewDocumentImport.
+type PreviewDocumentImportParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale `form:"locale" json:"locale"`
+
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // PurgeDocumentParams defines parameters for PurgeDocument.
@@ -15439,6 +16467,18 @@ type CreateSpaceFolderParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// CommitSpaceImportParams defines parameters for CommitSpaceImport.
+type CommitSpaceImportParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// PreviewSpaceImportParams defines parameters for PreviewSpaceImport.
+type PreviewSpaceImportParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // DeleteSpaceFolderParams defines parameters for DeleteSpaceFolder.
 type DeleteSpaceFolderParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -15534,6 +16574,12 @@ type CreateDocumentExportJobJSONRequestBody = DocumentPdfExportRequest
 
 // UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
 type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
+
+// ApplyDocumentImportMultipartRequestBody defines body for ApplyDocumentImport for multipart/form-data ContentType.
+type ApplyDocumentImportMultipartRequestBody = DocumentImportApplyRequest
+
+// PreviewDocumentImportMultipartRequestBody defines body for PreviewDocumentImport for multipart/form-data ContentType.
+type PreviewDocumentImportMultipartRequestBody = DocumentImportPreviewRequest
 
 // PurgeDocumentJSONRequestBody defines body for PurgeDocument for application/json ContentType.
 type PurgeDocumentJSONRequestBody = ConfirmTrashActionRequest
@@ -15768,6 +16814,12 @@ type CreateSpaceExportJobJSONRequestBody = SpaceExportRequest
 
 // CreateSpaceFolderJSONRequestBody defines body for CreateSpaceFolder for application/json ContentType.
 type CreateSpaceFolderJSONRequestBody = CreateSpaceFolder
+
+// CommitSpaceImportMultipartRequestBody defines body for CommitSpaceImport for multipart/form-data ContentType.
+type CommitSpaceImportMultipartRequestBody = SpaceImportCommitRequest
+
+// PreviewSpaceImportMultipartRequestBody defines body for PreviewSpaceImport for multipart/form-data ContentType.
+type PreviewSpaceImportMultipartRequestBody = SpaceImportPreviewRequest
 
 // UpdateSpaceNodeJSONRequestBody defines body for UpdateSpaceNode for application/json ContentType.
 type UpdateSpaceNodeJSONRequestBody = UpdateSpaceNode
@@ -16869,6 +17921,208 @@ func (t IdentityRejectedProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdentityRejectedProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the ImportCommitProblem as a ArchivedProblem
+func (t ImportCommitProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the ImportCommitProblem as the provided ArchivedProblem
+func (t *ImportCommitProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the ImportCommitProblem, using the provided ArchivedProblem
+func (t *ImportCommitProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the ImportCommitProblem as a KeyReusedProblem
+func (t ImportCommitProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the ImportCommitProblem as the provided KeyReusedProblem
+func (t *ImportCommitProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the ImportCommitProblem, using the provided KeyReusedProblem
+func (t *ImportCommitProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the ImportCommitProblem as a KeyPendingProblem
+func (t ImportCommitProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the ImportCommitProblem as the provided KeyPendingProblem
+func (t *ImportCommitProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the ImportCommitProblem, using the provided KeyPendingProblem
+func (t *ImportCommitProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ImportCommitProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ImportCommitProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsImportUnsupportedFormatProblem returns the union data inside the ImportRejectedProblem as a ImportUnsupportedFormatProblem
+func (t ImportRejectedProblem) AsImportUnsupportedFormatProblem() (ImportUnsupportedFormatProblem, error) {
+	var body ImportUnsupportedFormatProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromImportUnsupportedFormatProblem overwrites any union data inside the ImportRejectedProblem as the provided ImportUnsupportedFormatProblem
+func (t *ImportRejectedProblem) FromImportUnsupportedFormatProblem(v ImportUnsupportedFormatProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeImportUnsupportedFormatProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided ImportUnsupportedFormatProblem
+func (t *ImportRejectedProblem) MergeImportUnsupportedFormatProblem(v ImportUnsupportedFormatProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsImportArchiveUnsafeProblem returns the union data inside the ImportRejectedProblem as a ImportArchiveUnsafeProblem
+func (t ImportRejectedProblem) AsImportArchiveUnsafeProblem() (ImportArchiveUnsafeProblem, error) {
+	var body ImportArchiveUnsafeProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromImportArchiveUnsafeProblem overwrites any union data inside the ImportRejectedProblem as the provided ImportArchiveUnsafeProblem
+func (t *ImportRejectedProblem) FromImportArchiveUnsafeProblem(v ImportArchiveUnsafeProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeImportArchiveUnsafeProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided ImportArchiveUnsafeProblem
+func (t *ImportRejectedProblem) MergeImportArchiveUnsafeProblem(v ImportArchiveUnsafeProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsImportTreeDepthExceededProblem returns the union data inside the ImportRejectedProblem as a ImportTreeDepthExceededProblem
+func (t ImportRejectedProblem) AsImportTreeDepthExceededProblem() (ImportTreeDepthExceededProblem, error) {
+	var body ImportTreeDepthExceededProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromImportTreeDepthExceededProblem overwrites any union data inside the ImportRejectedProblem as the provided ImportTreeDepthExceededProblem
+func (t *ImportRejectedProblem) FromImportTreeDepthExceededProblem(v ImportTreeDepthExceededProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeImportTreeDepthExceededProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided ImportTreeDepthExceededProblem
+func (t *ImportRejectedProblem) MergeImportTreeDepthExceededProblem(v ImportTreeDepthExceededProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the ImportRejectedProblem as a InvalidProblem
+func (t ImportRejectedProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the ImportRejectedProblem as the provided InvalidProblem
+func (t *ImportRejectedProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the ImportRejectedProblem, using the provided InvalidProblem
+func (t *ImportRejectedProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ImportRejectedProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ImportRejectedProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -19536,6 +20790,68 @@ func (t SpaceFolderDeleteProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SpaceFolderDeleteProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSingleDocumentImportPreview returns the union data inside the SpaceImportPreview as a SingleDocumentImportPreview
+func (t SpaceImportPreview) AsSingleDocumentImportPreview() (SingleDocumentImportPreview, error) {
+	var body SingleDocumentImportPreview
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSingleDocumentImportPreview overwrites any union data inside the SpaceImportPreview as the provided SingleDocumentImportPreview
+func (t *SpaceImportPreview) FromSingleDocumentImportPreview(v SingleDocumentImportPreview) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSingleDocumentImportPreview performs a merge with any union data inside the SpaceImportPreview, using the provided SingleDocumentImportPreview
+func (t *SpaceImportPreview) MergeSingleDocumentImportPreview(v SingleDocumentImportPreview) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchiveImportPreview returns the union data inside the SpaceImportPreview as a ArchiveImportPreview
+func (t SpaceImportPreview) AsArchiveImportPreview() (ArchiveImportPreview, error) {
+	var body ArchiveImportPreview
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchiveImportPreview overwrites any union data inside the SpaceImportPreview as the provided ArchiveImportPreview
+func (t *SpaceImportPreview) FromArchiveImportPreview(v ArchiveImportPreview) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchiveImportPreview performs a merge with any union data inside the SpaceImportPreview, using the provided ArchiveImportPreview
+func (t *SpaceImportPreview) MergeArchiveImportPreview(v ArchiveImportPreview) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SpaceImportPreview) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SpaceImportPreview) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -23151,6 +24467,12 @@ type ServerInterface interface {
 	// GetDocumentHealth Evaluate current broken links and dependency health
 	// (GET /documents/{documentId}/health)
 	GetDocumentHealth(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ApplyDocumentImport Overwrite one Locale draft with an imported body under If-Match
+	// (POST /documents/{documentId}/import/apply)
+	ApplyDocumentImport(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyDocumentImportParams)
+	// PreviewDocumentImport Preflight a Markdown/Word overwrite of one Locale draft
+	// (POST /documents/{documentId}/import/preview)
+	PreviewDocumentImport(w http.ResponseWriter, r *http.Request, documentId DocumentId, params PreviewDocumentImportParams)
 	// PurgeDocument Permanently purge a trashed Document and its immutable revisions
 	// (DELETE /documents/{documentId}/purge)
 	PurgeDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params PurgeDocumentParams)
@@ -23685,6 +25007,12 @@ type ServerInterface interface {
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CreateSpaceFolderParams)
+	// CommitSpaceImport Create one imported Document or enqueue a staged archive import
+	// (POST /spaces/{spaceId}/import/commit)
+	CommitSpaceImport(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CommitSpaceImportParams)
+	// PreviewSpaceImport Preflight one Markdown/Word file or one Markdown archive for import
+	// (POST /spaces/{spaceId}/import/preview)
+	PreviewSpaceImport(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params PreviewSpaceImportParams)
 	// DeleteSpaceFolder Delete an empty, unreferenced folder node from the Space tree
 	// (DELETE /spaces/{spaceId}/nodes/{nodeId})
 	DeleteSpaceFolder(w http.ResponseWriter, r *http.Request, spaceId SpaceId, nodeId NodeId, params DeleteSpaceFolderParams)
@@ -25647,6 +26975,163 @@ func (siw *ServerInterfaceWrapper) GetDocumentHealth(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDocumentHealth(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyDocumentImport operation middleware
+func (siw *ServerInterfaceWrapper) ApplyDocumentImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyDocumentImportParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyDocumentImport(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewDocumentImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewDocumentImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewDocumentImportParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewDocumentImport(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34714,6 +36199,114 @@ func (siw *ServerInterfaceWrapper) CreateSpaceFolder(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// CommitSpaceImport operation middleware
+func (siw *ServerInterfaceWrapper) CommitSpaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommitSpaceImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitSpaceImport(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewSpaceImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSpaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId SpaceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", r.PathValue("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewSpaceImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSpaceImport(w, r, spaceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteSpaceFolder operation middleware
 func (siw *ServerInterfaceWrapper) DeleteSpaceFolder(w http.ResponseWriter, r *http.Request) {
 
@@ -35315,6 +36908,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/import/apply", wrapper.ApplyDocumentImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/import/preview", wrapper.PreviewDocumentImport)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/purge", wrapper.PurgeDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/restore", wrapper.RestoreDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
@@ -35493,6 +37088,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/documents", wrapper.CreateDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/export-jobs", wrapper.CreateSpaceExportJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/folders", wrapper.CreateSpaceFolder)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/import/commit", wrapper.CommitSpaceImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/spaces/{spaceId}/import/preview", wrapper.PreviewSpaceImport)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.DeleteSpaceFolder)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/spaces/{spaceId}/nodes/{nodeId}", wrapper.UpdateSpaceNode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spaces/{spaceId}/trash", wrapper.ListSpaceTrash)
@@ -35672,6 +37269,42 @@ type IdentityRejectedApplicationProblemPlusJSONResponse struct {
 	Body IdentityRejectedProblem
 
 	Headers IdentityRejectedResponseHeaders
+}
+
+type ImportCommitConflictResponseHeaders struct {
+	CacheControl string
+}
+type ImportCommitConflictApplicationProblemPlusJSONResponse struct {
+	Body ImportCommitProblem
+
+	Headers ImportCommitConflictResponseHeaders
+}
+
+type ImportPayloadTooLargeResponseHeaders struct {
+	CacheControl string
+}
+type ImportPayloadTooLargeApplicationProblemPlusJSONResponse struct {
+	Body ImportPayloadTooLargeProblem
+
+	Headers ImportPayloadTooLargeResponseHeaders
+}
+
+type ImportPreviewExpiredResponseHeaders struct {
+	CacheControl string
+}
+type ImportPreviewExpiredApplicationProblemPlusJSONResponse struct {
+	Body ImportPreviewExpiredProblem
+
+	Headers ImportPreviewExpiredResponseHeaders
+}
+
+type ImportRejectedResponseHeaders struct {
+	CacheControl string
+}
+type ImportRejectedApplicationProblemPlusJSONResponse struct {
+	Body ImportRejectedProblem
+
+	Headers ImportRejectedResponseHeaders
 }
 
 type InvalidResponseHeaders struct {
@@ -42331,6 +43964,348 @@ type GetDocumentHealth422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetDocumentHealth422ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImportRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ApplyDocumentImportParams
+	Body       *multipart.Reader
+}
+
+type ApplyDocumentImportResponseObject interface {
+	VisitApplyDocumentImportResponse(w http.ResponseWriter) error
+}
+
+type ApplyDocumentImport200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ApplyDocumentImport200JSONResponse struct {
+	Body    DocumentImportApplyResult
+	Headers ApplyDocumentImport200ResponseHeaders
+}
+
+func (response ApplyDocumentImport200JSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport400ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport401ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport403ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport404ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport409ApplicationProblemPlusJSONResponse struct {
+	ImportCommitConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport409ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport412ApplicationProblemPlusJSONResponse struct {
+	DraftPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport412ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport413ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport422ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyDocumentImport428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyDocumentImport428ApplicationProblemPlusJSONResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImportRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     PreviewDocumentImportParams
+	Body       *multipart.Reader
+}
+
+type PreviewDocumentImportResponseObject interface {
+	VisitPreviewDocumentImportResponse(w http.ResponseWriter) error
+}
+
+type PreviewDocumentImport200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type PreviewDocumentImport200JSONResponse struct {
+	Body    DocumentImportPreview
+	Headers PreviewDocumentImport200ResponseHeaders
+}
+
+func (response PreviewDocumentImport200JSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport400ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport401ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport403ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport404ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport409ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport413ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewDocumentImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewDocumentImport422ApplicationProblemPlusJSONResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -66641,6 +68616,351 @@ func (response CreateSpaceFolder422ApplicationProblemPlusJSONResponse) VisitCrea
 	return err
 }
 
+type CommitSpaceImportRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  CommitSpaceImportParams
+	Body    *multipart.Reader
+}
+
+type CommitSpaceImportResponseObject interface {
+	VisitCommitSpaceImportResponse(w http.ResponseWriter) error
+}
+
+type CommitSpaceImport201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CommitSpaceImport201JSONResponse struct {
+	Body    ImportedDocument
+	Headers CommitSpaceImport201ResponseHeaders
+}
+
+func (response CommitSpaceImport201JSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport202ResponseHeaders struct {
+	CacheControl string
+}
+
+type CommitSpaceImport202JSONResponse struct {
+	Body    TransferJob
+	Headers CommitSpaceImport202ResponseHeaders
+}
+
+func (response CommitSpaceImport202JSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport400ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport401ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport403ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport404ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport409ApplicationProblemPlusJSONResponse struct {
+	ImportCommitConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport409ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport410ApplicationProblemPlusJSONResponse struct {
+	ImportPreviewExpiredApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport410ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport413ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitSpaceImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitSpaceImport422ApplicationProblemPlusJSONResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImportRequestObject struct {
+	SpaceId SpaceId `json:"spaceId"`
+	Params  PreviewSpaceImportParams
+	Body    *multipart.Reader
+}
+
+type PreviewSpaceImportResponseObject interface {
+	VisitPreviewSpaceImportResponse(w http.ResponseWriter) error
+}
+
+type PreviewSpaceImport200ResponseHeaders struct {
+	CacheControl string
+}
+
+type PreviewSpaceImport200JSONResponse struct {
+	Body    SpaceImportPreview
+	Headers PreviewSpaceImport200ResponseHeaders
+}
+
+func (response PreviewSpaceImport200JSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport400ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport401ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport403ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport404ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport409ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport413ApplicationProblemPlusJSONResponse struct {
+	ImportPayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport413ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSpaceImport422ApplicationProblemPlusJSONResponse struct {
+	ImportRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSpaceImport422ApplicationProblemPlusJSONResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteSpaceFolderRequestObject struct {
 	SpaceId SpaceId `json:"spaceId"`
 	NodeId  NodeId  `json:"nodeId"`
@@ -68287,6 +70607,12 @@ type StrictServerInterface interface {
 	// GetDocumentHealth Evaluate current broken links and dependency health
 	// (GET /documents/{documentId}/health)
 	GetDocumentHealth(ctx context.Context, request GetDocumentHealthRequestObject) (GetDocumentHealthResponseObject, error)
+	// ApplyDocumentImport Overwrite one Locale draft with an imported body under If-Match
+	// (POST /documents/{documentId}/import/apply)
+	ApplyDocumentImport(ctx context.Context, request ApplyDocumentImportRequestObject) (ApplyDocumentImportResponseObject, error)
+	// PreviewDocumentImport Preflight a Markdown/Word overwrite of one Locale draft
+	// (POST /documents/{documentId}/import/preview)
+	PreviewDocumentImport(ctx context.Context, request PreviewDocumentImportRequestObject) (PreviewDocumentImportResponseObject, error)
 	// PurgeDocument Permanently purge a trashed Document and its immutable revisions
 	// (DELETE /documents/{documentId}/purge)
 	PurgeDocument(ctx context.Context, request PurgeDocumentRequestObject) (PurgeDocumentResponseObject, error)
@@ -68821,6 +71147,12 @@ type StrictServerInterface interface {
 	// CreateSpaceFolder Create a folder node in the Space unified tree
 	// (POST /spaces/{spaceId}/folders)
 	CreateSpaceFolder(ctx context.Context, request CreateSpaceFolderRequestObject) (CreateSpaceFolderResponseObject, error)
+	// CommitSpaceImport Create one imported Document or enqueue a staged archive import
+	// (POST /spaces/{spaceId}/import/commit)
+	CommitSpaceImport(ctx context.Context, request CommitSpaceImportRequestObject) (CommitSpaceImportResponseObject, error)
+	// PreviewSpaceImport Preflight one Markdown/Word file or one Markdown archive for import
+	// (POST /spaces/{spaceId}/import/preview)
+	PreviewSpaceImport(ctx context.Context, request PreviewSpaceImportRequestObject) (PreviewSpaceImportResponseObject, error)
 	// DeleteSpaceFolder Delete an empty, unreferenced folder node from the Space tree
 	// (DELETE /spaces/{spaceId}/nodes/{nodeId})
 	DeleteSpaceFolder(ctx context.Context, request DeleteSpaceFolderRequestObject) (DeleteSpaceFolderResponseObject, error)
@@ -70338,6 +72670,74 @@ func (sh *strictHandler) GetDocumentHealth(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDocumentHealthResponseObject); ok {
 		if err := validResponse.VisitGetDocumentHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyDocumentImport operation middleware
+func (sh *strictHandler) ApplyDocumentImport(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyDocumentImportParams) {
+	var request ApplyDocumentImportRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApplyDocumentImport(ctx, request.(ApplyDocumentImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyDocumentImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyDocumentImportResponseObject); ok {
+		if err := validResponse.VisitApplyDocumentImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewDocumentImport operation middleware
+func (sh *strictHandler) PreviewDocumentImport(w http.ResponseWriter, r *http.Request, documentId DocumentId, params PreviewDocumentImportParams) {
+	var request PreviewDocumentImportRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewDocumentImport(ctx, request.(PreviewDocumentImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewDocumentImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewDocumentImportResponseObject); ok {
+		if err := validResponse.VisitPreviewDocumentImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -75670,6 +78070,74 @@ func (sh *strictHandler) CreateSpaceFolder(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSpaceFolderResponseObject); ok {
 		if err := validResponse.VisitCreateSpaceFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CommitSpaceImport operation middleware
+func (sh *strictHandler) CommitSpaceImport(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params CommitSpaceImportParams) {
+	var request CommitSpaceImportRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CommitSpaceImport(ctx, request.(CommitSpaceImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CommitSpaceImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CommitSpaceImportResponseObject); ok {
+		if err := validResponse.VisitCommitSpaceImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewSpaceImport operation middleware
+func (sh *strictHandler) PreviewSpaceImport(w http.ResponseWriter, r *http.Request, spaceId SpaceId, params PreviewSpaceImportParams) {
+	var request PreviewSpaceImportRequestObject
+
+	request.SpaceId = spaceId
+	request.Params = params
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewSpaceImport(ctx, request.(PreviewSpaceImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewSpaceImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewSpaceImportResponseObject); ok {
+		if err := validResponse.VisitPreviewSpaceImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

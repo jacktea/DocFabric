@@ -4899,13 +4899,21 @@
       "phase": 2,
       "epic": "P2-E25",
       "title": "文档导入契约收口（OpenAPI 0.89.0 预检/确认/覆盖 If-Match）",
-      "status": "Ready",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P2-T108"
       ],
       "path": "phase-2/P2-T109.md",
-      "handoff": "handoffs/P2-T109-next-session.md"
+      "handoff": "handoffs/P2-T110-next-session.md",
+      "owner": "pi (deepseek-v4.1-flash)",
+      "baseline": "codex/document-import-export@3fc79581",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T109.md"
+      ]
     },
     {
       "id": "P2-T110",
@@ -4917,7 +4925,8 @@
       "depends_on": [
         "P2-T109"
       ],
-      "path": "phase-2/P2-T110.md"
+      "path": "phase-2/P2-T110.md",
+      "handoff": "handoffs/P2-T110-next-session.md"
     },
     {
       "id": "P2-T111",

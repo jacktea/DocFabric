@@ -19533,8 +19533,12 @@
               "approved": 1,
               "archived": 0
             },
-            "locales": { "en": 1 },
-            "spaces": { "space-1": 1 }
+            "locales": {
+              "en": 1
+            },
+            "spaces": {
+              "space-1": 1
+            }
           }
         }
       },
@@ -19576,8 +19580,14 @@
             }
           ],
           "facets": {
-            "kinds": { "document": 1, "faq": 0, "api_contract": 0 },
-            "locales": { "en": 1 },
+            "kinds": {
+              "document": 1,
+              "faq": 0,
+              "api_contract": 0
+            },
+            "locales": {
+              "en": 1
+            },
             "faqCategories": {}
           }
         }
@@ -19595,7 +19605,10 @@
         "body": {
           "query": "How do I rotate a bearer token?",
           "history": [
-            { "role": "user", "content": "Where are tokens managed?" },
+            {
+              "role": "user",
+              "content": "Where are tokens managed?"
+            },
             {
               "role": "assistant",
               "content": "Tokens are managed under Organization API Tokens."
@@ -20489,6 +20502,1053 @@
         "body": "UEsDBAoAAAAAAAAAAAA="
       },
       "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-request",
+      "operationId": "previewSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md",
+          "contentSha256": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-request-archive",
+      "operationId": "previewSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-archive-0001"
+        },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.zip"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-invalid-unknown-part",
+      "operationId": "previewSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0002"
+        },
+        "body": {
+          "file": "IyBB",
+          "fileName": "a.md",
+          "archivePassword": "secret"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewSpaceImport-invalid-digest",
+      "operationId": "previewSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0003"
+        },
+        "body": {
+          "file": "IyBB",
+          "fileName": "a.md",
+          "contentSha256": "ABC"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewSpaceImport-response",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "single",
+          "format": "markdown",
+          "suggestedTitle": "安装指南",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "heading",
+                "id": "h-install",
+                "attrs": {
+                  "level": 1
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "安装指南"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "从仓库安装 DocFabric。"
+                  }
+                ]
+              },
+              {
+                "type": "image",
+                "id": "img-diagram",
+                "attrs": {
+                  "assetId": "import-placeholder-1",
+                  "altText": "部署示意图"
+                }
+              }
+            ]
+          },
+          "images": [
+            {
+              "kind": "local",
+              "sourceRef": "assets/diagram.png",
+              "altText": "部署示意图",
+              "mediaType": "image/png",
+              "byteSize": 4821,
+              "placeholderAssetId": "import-placeholder-1",
+              "resolvedAssetId": null
+            }
+          ],
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "byteSize": 1024
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-response-archive",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "archive",
+          "state": "ready",
+          "format": "archive_markdown",
+          "tree": [
+            {
+              "path": "guide",
+              "kind": "document",
+              "title": "Guide",
+              "depth": 1,
+              "directoryFolded": true,
+              "entryPath": "guide/guide.md",
+              "documentCount": 2,
+              "byteSize": 2048,
+              "children": [
+                {
+                  "path": "guide/install",
+                  "kind": "document",
+                  "title": "install",
+                  "depth": 1,
+                  "directoryFolded": false,
+                  "entryPath": "guide/install.md",
+                  "documentCount": 1,
+                  "byteSize": 1024,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "path": "images",
+              "kind": "folder",
+              "title": "images",
+              "depth": 1,
+              "directoryFolded": false,
+              "entryPath": null,
+              "documentCount": 0,
+              "byteSize": 4821,
+              "children": []
+            }
+          ],
+          "documentCount": 2,
+          "folderCount": 1,
+          "imageCount": 1,
+          "linkStats": {
+            "relativeTotal": 3,
+            "resolved": 2,
+            "unresolved": 0,
+            "external": 1
+          },
+          "warnings": [],
+          "blockingErrors": [],
+          "sourceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "byteSize": 5120,
+          "previewJobId": "trj_import1",
+          "expiresAt": "2026-11-29T11:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-response-archive-blocked",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "archive",
+          "state": "blocked",
+          "format": "archive_markdown",
+          "tree": [
+            {
+              "path": "guide/install",
+              "kind": "document",
+              "title": "install",
+              "depth": 1,
+              "directoryFolded": false,
+              "entryPath": "guide/install.md",
+              "documentCount": 1,
+              "byteSize": 1024,
+              "children": []
+            }
+          ],
+          "documentCount": 1,
+          "folderCount": 0,
+          "imageCount": 0,
+          "linkStats": {
+            "relativeTotal": 0,
+            "resolved": 0,
+            "unresolved": 0,
+            "external": 0
+          },
+          "warnings": [],
+          "blockingErrors": [
+            {
+              "code": "IMPORT_TREE_DEPTH_EXCEEDED",
+              "message": "archive tree depth 11 exceeds the Space maximum of 10",
+              "path": "a/b/c/d/e/f/g/h/i/j/k.md"
+            }
+          ],
+          "sourceSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "byteSize": 2048,
+          "previewJobId": null,
+          "expiresAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-invalid-blocked-with-id",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "archive",
+          "state": "ready",
+          "format": "archive_markdown",
+          "tree": [
+            {
+              "path": "guide/install",
+              "kind": "document",
+              "title": "install",
+              "depth": 1,
+              "directoryFolded": false,
+              "entryPath": "guide/install.md",
+              "documentCount": 1,
+              "byteSize": 1024,
+              "children": []
+            }
+          ],
+          "documentCount": 1,
+          "folderCount": 0,
+          "imageCount": 0,
+          "linkStats": {
+            "relativeTotal": 0,
+            "resolved": 0,
+            "unresolved": 0,
+            "external": 0
+          },
+          "warnings": [],
+          "blockingErrors": [
+            {
+              "code": "IMPORT_TREE_DEPTH_EXCEEDED",
+              "message": "archive tree depth 11 exceeds the Space maximum of 10",
+              "path": "a/b/c/d/e/f/g/h/i/j/k.md"
+            }
+          ],
+          "sourceSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "byteSize": 2048,
+          "previewJobId": null,
+          "expiresAt": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewSpaceImport-invalid-single-with-tree",
+      "operationId": "previewSpaceImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "mode": "single",
+          "format": "markdown",
+          "suggestedTitle": "安装指南",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "heading",
+                "id": "h-install",
+                "attrs": {
+                  "level": 1
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "安装指南"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "从仓库安装 DocFabric。"
+                  }
+                ]
+              },
+              {
+                "type": "image",
+                "id": "img-diagram",
+                "attrs": {
+                  "assetId": "import-placeholder-1",
+                  "altText": "部署示意图"
+                }
+              }
+            ]
+          },
+          "images": [
+            {
+              "kind": "local",
+              "sourceRef": "assets/diagram.png",
+              "altText": "部署示意图",
+              "mediaType": "image/png",
+              "byteSize": 4821,
+              "placeholderAssetId": "import-placeholder-1",
+              "resolvedAssetId": null
+            }
+          ],
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "byteSize": 1024,
+          "tree": []
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitSpaceImport-request",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-single-0001"
+        },
+        "body": {
+          "source": "single_file",
+          "locale": "zh-CN",
+          "audience": "Customer",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "assetFolderId": "folder-assets",
+          "importExternalImages": false,
+          "previewJobId": null,
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md",
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "安装指南",
+          "slug": "install-guide"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-request-archive",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-archive-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "assetFolderId": null,
+          "importExternalImages": true,
+          "previewJobId": "trj_import1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-invalid-archive-with-file",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-archive-0002"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "assetFolderId": null,
+          "importExternalImages": true,
+          "previewJobId": "trj_import1",
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": null,
+          "sourceSha256": null,
+          "title": null,
+          "slug": null,
+          "position": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitSpaceImport-invalid-single-with-preview",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-single-0002"
+        },
+        "body": {
+          "source": "single_file",
+          "locale": "zh-CN",
+          "audience": "Customer",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "assetFolderId": "folder-assets",
+          "importExternalImages": false,
+          "previewJobId": "trj_import1",
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md",
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "安装指南",
+          "slug": "install-guide"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitSpaceImport-invalid-single-without-digest",
+      "operationId": "commitSpaceImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-single-0003"
+        },
+        "body": {
+          "source": "single_file",
+          "locale": "zh-CN",
+          "audience": "Customer",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "assetFolderId": "folder-assets",
+          "importExternalImages": false,
+          "previewJobId": null,
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md",
+          "title": "安装指南",
+          "slug": "install-guide"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitSpaceImport-response",
+      "operationId": "commitSpaceImport",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-imported\""
+        },
+        "body": {
+          "documentId": "doc-imported",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "locale": "zh-CN",
+          "title": "安装指南",
+          "slug": "install-guide",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "workingCopyVersion": "wc-imported",
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-response-archive",
+      "operationId": "commitSpaceImport",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "trj_import1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "createdByUserId": "user-1",
+          "direction": "import",
+          "jobType": "import_markdown_zip",
+          "status": "queued",
+          "locale": "en",
+          "progressCurrent": 0,
+          "progressTotal": 3,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "warnings": [],
+          "artifact": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "expiresAt": "2026-11-29T11:00:00Z",
+          "createdAt": "2026-11-29T10:00:00Z",
+          "updatedAt": "2026-11-29T10:05:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-invalid-version",
+      "operationId": "commitSpaceImport",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-imported\""
+        },
+        "body": {
+          "documentId": "doc-imported",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "locale": "zh-CN",
+          "title": "安装指南",
+          "slug": "install-guide",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "workingCopyVersion": "has space",
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewDocumentImport-request",
+      "operationId": "previewDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-invalid-missing-file",
+      "operationId": "previewDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0002"
+        },
+        "body": {
+          "fileName": "user-guide.md"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewDocumentImport-response",
+      "operationId": "previewDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-current\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "locale": "en",
+          "format": "markdown",
+          "suggestedTitle": "安装指南",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "heading",
+                "id": "h-install",
+                "attrs": {
+                  "level": 1
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "安装指南"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "从仓库安装 DocFabric。"
+                  }
+                ]
+              },
+              {
+                "type": "image",
+                "id": "img-diagram",
+                "attrs": {
+                  "assetId": "import-placeholder-1",
+                  "altText": "部署示意图"
+                }
+              }
+            ]
+          },
+          "images": [
+            {
+              "kind": "local",
+              "sourceRef": "assets/diagram.png",
+              "altText": "部署示意图",
+              "mediaType": "image/png",
+              "byteSize": 4821,
+              "placeholderAssetId": "import-placeholder-1",
+              "resolvedAssetId": null
+            }
+          ],
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "byteSize": 1024,
+          "workingCopyVersion": "wc-current"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-invalid-version",
+      "operationId": "previewDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-current\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "locale": "en",
+          "format": "markdown",
+          "suggestedTitle": "安装指南",
+          "body": {
+            "schema": "kdoc",
+            "version": 1,
+            "type": "document",
+            "content": [
+              {
+                "type": "heading",
+                "id": "h-install",
+                "attrs": {
+                  "level": 1
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "安装指南"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "id": "p-intro",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "从仓库安装 DocFabric。"
+                  }
+                ]
+              },
+              {
+                "type": "image",
+                "id": "img-diagram",
+                "attrs": {
+                  "assetId": "import-placeholder-1",
+                  "altText": "部署示意图"
+                }
+              }
+            ]
+          },
+          "images": [
+            {
+              "kind": "local",
+              "sourceRef": "assets/diagram.png",
+              "altText": "部署示意图",
+              "mediaType": "image/png",
+              "byteSize": 4821,
+              "placeholderAssetId": "import-placeholder-1",
+              "resolvedAssetId": null
+            }
+          ],
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "byteSize": 1024,
+          "workingCopyVersion": ""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyDocumentImport-request",
+      "operationId": "applyDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "assetFolderId": null,
+          "importExternalImages": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-invalid-missing-if-match",
+      "operationId": "applyDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0002"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRl",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyDocumentImport-invalid-weak-if-match",
+      "operationId": "applyDocumentImport",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0003",
+          "if-match": "W/\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRl",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyDocumentImport-response",
+      "operationId": "applyDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-applied\""
+        },
+        "body": {
+          "workingCopy": {
+            "documentId": "doc-1",
+            "locale": "en",
+            "workingCopyVersion": "wc-applied",
+            "approvedRevision": 17,
+            "title": "User guide",
+            "audience": "Customer",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "heading",
+                  "id": "h-install",
+                  "attrs": {
+                    "level": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装指南"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "从仓库安装 DocFabric。"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "img-diagram",
+                  "attrs": {
+                    "assetId": "import-placeholder-1",
+                    "altText": "部署示意图"
+                  }
+                }
+              ]
+            }
+          },
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "revisionCreated": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-invalid-revision-created",
+      "operationId": "applyDocumentImport",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-applied\""
+        },
+        "body": {
+          "workingCopy": {
+            "documentId": "doc-1",
+            "locale": "en",
+            "workingCopyVersion": "wc-applied",
+            "approvedRevision": 17,
+            "title": "User guide",
+            "audience": "Customer",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "heading",
+                  "id": "h-install",
+                  "attrs": {
+                    "level": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装指南"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "从仓库安装 DocFabric。"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "img-diagram",
+                  "attrs": {
+                    "assetId": "import-placeholder-1",
+                    "altText": "部署示意图"
+                  }
+                }
+              ]
+            }
+          },
+          "warnings": [
+            {
+              "code": "html_stripped",
+              "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+              "path": "install.md"
+            }
+          ],
+          "revisionCreated": true
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.88.0
+  version: 0.89.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -118,6 +118,16 @@ info:
     leakage into artifacts, counts or warnings, and artifacts are never reachable
     through a public or signed link. Stage-2 import reuse of the same job table is
     reserved in migration 0066 without any import endpoint here.
+    P2-T109 (ADR-061 D5/D6) opens that reserved seam as the stage-2 import
+    contract: one Markdown/Word/archive preflight, one commit that answers 201
+    for a single Document or 202 for a staged Markdown archive, and the
+    document-scoped overwrite preflight plus strong If-Match apply. Import only
+    ever writes drafts (never a Revision, review submit or Publication), is
+    Editor+ only, and is 409 ARCHIVED on an archived Project/Space. Import
+    failures use one closed vocabulary (IMPORT_UNSUPPORTED_FORMAT,
+    IMPORT_ARCHIVE_UNSAFE, IMPORT_TREE_DEPTH_EXCEEDED, IMPORT_PREVIEW_EXPIRED,
+    IMPORT_PAYLOAD_TOO_LARGE), and an archive with blocking errors stays
+    uncommittable because it has no previewJobId.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -9849,6 +9859,217 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/TransferArtifactUnavailable" }
         "410": { $ref: "#/components/responses/TransferArtifactExpired" }
+  /spaces/{spaceId}/import/preview:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Transfers]
+      operationId: previewSpaceImport
+      summary: Preflight one Markdown/Word file or one Markdown archive for import
+      description: >-
+        Step 1 of the two-step import (ADR-061 D5). Requires Editor or higher
+        permission on the Space: a Viewer or Reviewer is `403` and an archived
+        Project/Space is `409 ARCHIVED`. The request is one `multipart/form-data`
+        body with the upload part `file` and its original `fileName`; `.md`
+        (`text/markdown`/`text/plain`), `.docx` (OOXML) and `.zip` (Markdown
+        archive) are the only accepted formats, and anything else is `422
+        IMPORT_UNSUPPORTED_FORMAT`. A single `.md`/`.docx` is parsed
+        synchronously into KDoc V1 and answered with `mode=single`: the
+        suggested title, the exact body that a commit would write, the
+        referenced image list and the structured degradation `warnings[]`.
+        Nothing is written. A `.zip` is enumerated and answered with
+        `mode=archive`: the complete prospective tree (folder/document kinds,
+        directory-class document folding, per-node depth/size) plus the
+        same-archive relative link statistics and warnings. A structural
+        problem that still leaves an enumerable archive (path traversal,
+        absolute path, expansion ratio, entry/file/document ceiling, tree depth
+        above 10) answers `200` with `state=blocked` and `blockingErrors[]`:
+        `previewJobId` and `expiresAt` are then null, so the archive can never
+        be committed. A ready archive is staged under `transfer/imports/...`
+        for one hour and answered with a `previewJobId` plus its `expiresAt`;
+        the staged row is a `pending_confirm` `import_markdown_zip` transfer
+        job that the initiator may inspect or cancel through the transfer job
+        operations. This step creates no Document, Folder, Asset, Revision or
+        Publication. `Idempotency-Key` replays the identical preview (including
+        the same `previewJobId`) for that hour.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/SpaceImportPreviewRequest" }
+      responses:
+        "200":
+          description: Structured import preview; nothing was written
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceImportPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+  /spaces/{spaceId}/import/commit:
+    parameters:
+      - { $ref: "#/components/parameters/SpaceId" }
+    post:
+      tags: [Transfers]
+      operationId: commitSpaceImport
+      summary: Create one imported Document or enqueue a staged archive import
+      description: >-
+        Step 2 of the two-step import. `source=single_file` re-sends the exact
+        previewed `.md`/`.docx` bytes with the preview's `sourceSha256`, the
+        accepted `title`, an optional `slug` and the target
+        `parentNodeId`/`position`, and answers `201` with the created draft
+        Document: one transaction creates the Document identity, its single
+        Locale variant, the draft WorkingCopy, the Space tree node and the
+        Project Assets for the linked images. `source=archive_preview` names a
+        ready `previewJobId` (and sends no file part) and answers `202` with
+        that `pending_confirm` job advanced to `queued`, so the
+        `docfabric-worker` creates the tree parent-before-child, uploads or
+        deduplicates the images and rewrites the same-archive `documentLink`
+        marks; progress, warnings and the final `ImportJobResult` are read
+        through the transfer job operations. Neither shape creates a Revision,
+        submits for review, approves or publishes. Requires Editor or higher
+        permission; an archived Project/Space is `409 ARCHIVED`, and an
+        expired, unknown or foreign staged preview is `410
+        IMPORT_PREVIEW_EXPIRED`. `importExternalImages` (default `true`)
+        applies to this import only.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/SpaceImportCommitRequest" }
+      responses:
+        "201":
+          description: Imported draft Document created synchronously
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportedDocument" }
+        "202":
+          description: Staged archive import queued for the Worker
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ImportCommitConflict" }
+        "410": { $ref: "#/components/responses/ImportPreviewExpired" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+  /documents/{documentId}/import/preview:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    post:
+      tags: [Transfers]
+      operationId: previewDocumentImport
+      summary: Preflight a Markdown/Word overwrite of one Locale draft
+      description: >-
+        Step 1 of the in-document overwrite (ADR-061 D5). Requires Editor or
+        higher permission on the Document and an unarchived
+        Project/Space/variant: archived is `409 ARCHIVED`, an invisible
+        Document is the same `404`, and a missing or archived Locale variant is
+        also `404` (variants are never merged). The upload is one
+        `multipart/form-data` body with `file` and its original `fileName`;
+        `.md` and `.docx` are the only accepted formats (`422
+        IMPORT_UNSUPPORTED_FORMAT`; an archive upload is refused here with the
+        same code). The answer carries the body that an apply would write, the
+        referenced image list, the structured degradation `warnings[]`, the
+        `sourceSha256` of the exact uploaded bytes and the current draft
+        `workingCopyVersion` so the client can render the diff and then send
+        that version as the strong `If-Match`. Nothing is written: no draft,
+        Revision, review or Publication. `Idempotency-Key` replays the same
+        assessment.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              { $ref: "#/components/schemas/DocumentImportPreviewRequest" }
+      responses:
+        "200":
+          description: >-
+            Overwrite preview; `ETag` quotes the current draft
+            `workingCopyVersion`, the exact value apply must send back.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentImportPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+  /documents/{documentId}/import/apply:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/Locale" }
+    post:
+      tags: [Transfers]
+      operationId: applyDocumentImport
+      summary: Overwrite one Locale draft with an imported body under If-Match
+      description: >-
+        Step 2 of the in-document overwrite. Re-sends the exact previewed `.md`
+        or `.docx` bytes with the preview's `sourceSha256` and the draft
+        `workingCopyVersion` as the strong `If-Match`: missing is `428
+        PRECONDITION_REQUIRED`, malformed (weak tag, list or wildcard) is `400
+        MALFORMED_REQUEST`, and a stale value is `412 DOCUMENT_CONFLICT` with
+        the current WorkingCopy conflict context that the existing conflict
+        dialog already consumes. A `sourceSha256` that does not describe the
+        uploaded bytes is `422` at `/sourceSha256`, so an apply can only write
+        the bytes its preview was built from. Only `body` is replaced;
+        `title`, `audience` and `approvedRevision` stay as they are, and no
+        Revision, review submit, approval or Publication is created. Images are
+        uploaded or reused by SHA-256 in the owning Project before the
+        transaction (a failed image never leaves a partial draft). Requires
+        Editor or higher permission; archived Project/Space is `409 ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/DocumentImportApplyRequest" }
+      responses:
+        "200":
+          description: Replaced draft body with its rotated concurrency basis
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentImportApplyResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ImportCommitConflict" }
+        "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
+        "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
+        "422": { $ref: "#/components/responses/ImportRejected" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
 components:
   securitySchemes:
     bearerAuth:
@@ -10444,6 +10665,49 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/TransferJobConflictProblem" }
+    ImportRejected:
+      description: >-
+        Import refused before any write: unsupported format, an archive that
+        cannot be enumerated safely, a tree deeper than the Space limit, or a
+        hand-rolled request that violates the declared shape. `blockingErrors[]`
+        inside a successful archive preview uses the same closed vocabulary.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ImportRejectedProblem" }
+    ImportPayloadTooLarge:
+      description: >-
+        Declared import size ceiling exceeded: one `.md`/`.docx` upload, the
+        archive upload, or the archive's total expanded bytes. `scope` names
+        which ceiling and `limitBytes` the configured value; nothing was
+        parsed or written.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ImportPayloadTooLargeProblem" }
+    ImportPreviewExpired:
+      description: >-
+        The staged archive preview is unknown, belongs to another caller/scope,
+        was already committed or its one-hour staging window elapsed. Re-upload
+        is the only recovery; no Document, Folder or Asset was created.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ImportPreviewExpiredProblem" }
+    ImportCommitConflict:
+      description: >-
+        Import commit cannot proceed: the owning Project/Space is archived
+        (`ARCHIVED`) or the `Idempotency-Key` was already used for another
+        request (`IDEMPOTENCY_KEY_REUSED`/`IDEMPOTENCY_IN_PROGRESS`). No
+        mutation happened.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ImportCommitProblem" }
   schemas:
     TransferJobDirection:
       type: string
@@ -10743,6 +11007,14 @@ components:
         attempts: { type: integer, minimum: 0 }
         maxAttempts: { type: integer, minimum: 1 }
         warnings: { $ref: "#/components/schemas/ExportWarningList" }
+        importResult:
+          anyOf:
+            - { $ref: "#/components/schemas/ImportJobResult" }
+            - { type: "null" }
+          description: >-
+            Final statistics of an `import_markdown_zip` job only. An export
+            job, a staged `pending_confirm` preview and every not-yet-finished
+            import job answer null.
         artifact:
           anyOf:
             - { $ref: "#/components/schemas/TransferJobArtifact" }
@@ -20723,3 +20995,668 @@ components:
             - { $ref: "#/components/schemas/NavigationRoute" }
             - { type: "null" }
         snippet: { type: string }
+    ImportFormat:
+      type: string
+      enum: [markdown, docx, archive_markdown]
+      description: >-
+        Provider format of one import upload. `archive_markdown` is a `.zip`
+        whose entries are Markdown and images; it is never a single Document.
+    ImportSource:
+      type: string
+      enum: [single_file, archive_preview]
+      description: >-
+        Which commit shape the body describes. `single_file` carries the exact
+        previewed bytes and answers 201; `archive_preview` carries a staged
+        `previewJobId` and answers 202.
+    ImportArchiveState:
+      type: string
+      enum: [ready, blocked]
+      description: >-
+        `blocked` archives are fully explained but not committable: the response
+        carries at least one `blockingErrors[]` entry and no `previewJobId`.
+    ImportWarningCode:
+      type: string
+      enum:
+        [
+          html_stripped,
+          front_matter_removed,
+          style_ignored,
+          comment_removed,
+          tracked_changes_flattened,
+          text_box_flattened,
+          header_footer_ignored,
+          macro_ignored,
+          math_degraded,
+          table_merged_cells_flattened,
+          image_unavailable,
+          image_deduplicated,
+          external_image_skipped,
+          external_image_fetch_failed,
+          link_target_unresolved,
+          link_target_outside_archive,
+          path_normalized,
+          system_file_ignored,
+          empty_folder_skipped,
+        ]
+      # Explicit Go names: `math_degraded` and `image_unavailable` already exist
+      # on ExportWarningCode, and the two enums must keep separate constants.
+      x-enum-varnames:
+        - ImportWarningHTMLStripped
+        - ImportWarningFrontMatterRemoved
+        - ImportWarningStyleIgnored
+        - ImportWarningCommentRemoved
+        - ImportWarningTrackedChangesFlattened
+        - ImportWarningTextBoxFlattened
+        - ImportWarningHeaderFooterIgnored
+        - ImportWarningMacroIgnored
+        - ImportWarningMathDegraded
+        - ImportWarningTableMergedCellsFlattened
+        - ImportWarningImageUnavailable
+        - ImportWarningImageDeduplicated
+        - ImportWarningExternalImageSkipped
+        - ImportWarningExternalImageFetchFailed
+        - ImportWarningLinkTargetUnresolved
+        - ImportWarningLinkTargetOutsideArchive
+        - ImportWarningPathNormalized
+        - ImportWarningSystemFileIgnored
+        - ImportWarningEmptyFolderSkipped
+      description: >-
+        Closed degradation vocabulary for import. A warning describes content
+        that was dropped, flattened, downgraded or reused; it never silently
+        changes the target Locale, the draft status or the image bytes.
+    ImportWarning:
+      type: object
+      additionalProperties: false
+      required: [code, message, path]
+      properties:
+        code: { $ref: "#/components/schemas/ImportWarningCode" }
+        message: { type: string, minLength: 1, maxLength: 500 }
+        path:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 1024 }
+            - { type: "null" }
+          description: >-
+            Archive entry path, OOXML part name or URL this warning belongs to;
+            null when the warning covers the whole upload.
+    ImportWarningList:
+      type: array
+      maxItems: 1000
+      items: { $ref: "#/components/schemas/ImportWarning" }
+    ImportBlockingCode:
+      type: string
+      enum:
+        [
+          IMPORT_UNSUPPORTED_FORMAT,
+          IMPORT_ARCHIVE_UNSAFE,
+          IMPORT_TREE_DEPTH_EXCEEDED,
+          IMPORT_PREVIEW_EXPIRED,
+          IMPORT_PAYLOAD_TOO_LARGE,
+        ]
+      x-enum-varnames:
+        - ImportUnsupportedFormat
+        - ImportArchiveUnsafe
+        - ImportTreeDepthExceeded
+        - ImportPreviewExpired
+        - ImportPayloadTooLarge
+      description: >-
+        The one closed import refusal vocabulary. `IMPORT_UNSUPPORTED_FORMAT`
+        (422), `IMPORT_ARCHIVE_UNSAFE` (422), `IMPORT_TREE_DEPTH_EXCEEDED` (422)
+        and `IMPORT_PAYLOAD_TOO_LARGE` (413) also appear as `blockingErrors[]`
+        codes when the archive is still enumerable; `IMPORT_PREVIEW_EXPIRED`
+        (410) is commit-only.
+    ImportBlockingError:
+      type: object
+      additionalProperties: false
+      required: [code, message, path]
+      properties:
+        code: { $ref: "#/components/schemas/ImportBlockingCode" }
+        message: { type: string, minLength: 1, maxLength: 500 }
+        path:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 1024 }
+            - { type: "null" }
+    ImportImageKind:
+      type: string
+      enum: [embedded, external, local]
+      description: >-
+        `embedded` is an OOXML `word/media/*` part, `local` a same-archive
+        relative image, `external` an `http(s)://` reference.
+    ImportImageRef:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          kind,
+          sourceRef,
+          altText,
+          mediaType,
+          byteSize,
+          placeholderAssetId,
+          resolvedAssetId,
+        ]
+      description: >-
+        One image reference the preview found. KDoc V1 `image` requires an
+        `assetId`, so a preview body carries `placeholderAssetId` in that attr:
+        it is a deterministic, preview-only identity that never names a stored
+        Asset. The commit replaces every placeholder with the real `assetId`.
+        `resolvedAssetId` is known at preview time only when the exact bytes
+        already exist in the Project; that Asset is then reused (SHA-256
+        deduplication) and the reference also reports `image_deduplicated`.
+      properties:
+        kind: { $ref: "#/components/schemas/ImportImageKind" }
+        sourceRef:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Archive path, OOXML part name or absolute URL
+        altText:
+          anyOf:
+            - { $ref: "#/components/schemas/AltText" }
+            - { type: "null" }
+        mediaType:
+          anyOf:
+            - { $ref: "#/components/schemas/MediaType" }
+            - { type: "null" }
+        byteSize:
+          anyOf:
+            - { type: integer, minimum: 0, maximum: 9007199254740991 }
+            - { type: "null" }
+        placeholderAssetId:
+          $ref: "#/components/schemas/Id"
+        resolvedAssetId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+    ImportLinkStats:
+      type: object
+      additionalProperties: false
+      required: [relativeTotal, resolved, unresolved, external]
+      description: >-
+        Same-archive link accounting. `resolved` counts relative `.md` links
+        that become KDoc `documentLink` marks, `unresolved` the relative links
+        that degrade to plain text (each with a `link_target_unresolved`
+        warning) and `external` absolute URLs left as ordinary links.
+      properties:
+        relativeTotal: { type: integer, minimum: 0 }
+        resolved: { type: integer, minimum: 0 }
+        unresolved: { type: integer, minimum: 0 }
+        external: { type: integer, minimum: 0 }
+    ImportTreeNode:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          path,
+          kind,
+          title,
+          depth,
+          directoryFolded,
+          entryPath,
+          documentCount,
+          byteSize,
+          children,
+        ]
+      description: >-
+        One prospective Space node. `path` is the normalized archive path
+        without a leading slash; `depth` counts from the first level below the
+        commit target (its limit is the Space tree maximum). `directoryFolded`
+        marks a directory that becomes a document-class node because it carries
+        its own entry file.
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          pattern: "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\u0000-\\u001f]+$"
+        kind: { $ref: "#/components/schemas/SpaceNodeKind" }
+        title: { $ref: "#/components/schemas/Name" }
+        depth: { type: integer, minimum: 1, maximum: 10 }
+        directoryFolded: { type: boolean }
+        entryPath:
+          anyOf:
+            - { type: string, minLength: 1, maxLength: 1024 }
+            - { type: "null" }
+        documentCount: { type: integer, minimum: 0 }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        children:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ImportTreeNode" }
+    SpaceImportPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [file, fileName]
+      description: >-
+        One import upload. `fileName` is the client's original name and decides
+        the format jointly with the bytes: the server never trusts the part
+        content type alone, and a mismatch with the sniffed format is `422
+        IMPORT_UNSUPPORTED_FORMAT`. The whole multipart body is bounded by the
+        declared import ceiling (`413 IMPORT_PAYLOAD_TOO_LARGE`).
+      properties:
+        file: { type: string, format: binary }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        contentSha256:
+          anyOf:
+            - { $ref: "#/components/schemas/Sha256" }
+            - { type: "null" }
+          description: >-
+            Optional client-side digest. When present it must equal the
+            received bytes, otherwise the upload is refused at `/contentSha256`
+            before parsing; the response always returns the authoritative
+            `sourceSha256`.
+    SingleDocumentImportPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          mode,
+          format,
+          suggestedTitle,
+          body,
+          images,
+          warnings,
+          sourceSha256,
+          byteSize,
+        ]
+      properties:
+        mode: { type: string, const: single }
+        format:
+          type: string
+          enum: [markdown, docx]
+        suggestedTitle:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: >-
+            First heading, OOXML document title or file stem. Only a suggestion:
+            the commit requires an explicit title and nothing is renamed
+            implicitly.
+        body:
+          $ref: "#/components/schemas/EditorialKDoc"
+          description: >-
+            The exact KDoc V1 body a commit would write, except that `image`
+            nodes carry each reference's `placeholderAssetId`; the commit
+            substitutes the real `assetId`.
+        images:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ImportImageRef" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+    ArchiveImportPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          mode,
+          state,
+          format,
+          tree,
+          documentCount,
+          folderCount,
+          imageCount,
+          linkStats,
+          warnings,
+          blockingErrors,
+          sourceSha256,
+          byteSize,
+          previewJobId,
+          expiresAt,
+        ]
+      properties:
+        mode: { type: string, const: archive }
+        state: { $ref: "#/components/schemas/ImportArchiveState" }
+        format: { type: string, const: archive_markdown }
+        tree:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ImportTreeNode" }
+        documentCount: { type: integer, minimum: 0, maximum: 500 }
+        folderCount: { type: integer, minimum: 0, maximum: 2000 }
+        imageCount: { type: integer, minimum: 0, maximum: 2000 }
+        linkStats: { $ref: "#/components/schemas/ImportLinkStats" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        blockingErrors:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/ImportBlockingError" }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        previewJobId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Staged `pending_confirm` import job id. Non-null exactly when
+            `state=ready`; it is the only value `commitSpaceImport` accepts.
+        expiresAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+          description: Staging deadline (one hour); non-null exactly when ready.
+      allOf:
+        - if:
+            properties: { state: { const: ready } }
+            required: [state]
+          then:
+            properties:
+              blockingErrors: { type: array, maxItems: 0 }
+              previewJobId: { $ref: "#/components/schemas/Id" }
+              expiresAt: { type: string, format: date-time }
+          else:
+            properties:
+              blockingErrors: { type: array, minItems: 1 }
+              previewJobId: { type: "null" }
+              expiresAt: { type: "null" }
+    SpaceImportPreview:
+      oneOf:
+        - { $ref: "#/components/schemas/SingleDocumentImportPreview" }
+        - { $ref: "#/components/schemas/ArchiveImportPreview" }
+      description: >-
+        `mode` selects the shape. A single file never returns a tree or a
+        staging id; an archive never returns a single body.
+    ImportedDocument:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          projectId,
+          spaceId,
+          locale,
+          title,
+          slug,
+          parentNodeId,
+          position,
+          workingCopyVersion,
+          warnings,
+        ]
+      description: >-
+        The exact draft Document one synchronous import created. `ETag` quotes
+        `workingCopyVersion`, exactly like `createDocument` and `saveWorkingCopy`;
+        no Revision exists yet and no editorial state advanced.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/Name" }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+        parentNodeId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        position: { type: integer, minimum: 1 }
+        workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+    SpaceImportCommitRequest:
+      type: object
+      additionalProperties: false
+      required: [source, locale, audience, parentNodeId]
+      description: >-
+        Two shapes in one multipart body. `source=single_file` re-sends the
+        previewed bytes (`file`, `fileName`, `sourceSha256`) with the accepted
+        `title`, optional `slug` and optional `position`. `source=archive_preview`
+        sends only `previewJobId`: a file, title or slug there is refused, and a
+        single-file commit without the exact digest is refused at its pointer.
+      properties:
+        source: { $ref: "#/components/schemas/ImportSource" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        parentNodeId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Target parent folder or document in the owning Space; null means the
+            Space root. For an archive this is the parent of its first level.
+        position:
+          anyOf:
+            - { type: integer, minimum: 1 }
+            - { type: "null" }
+          description: Single-file sibling slot; archives append their levels.
+        assetFolderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Optional Project Asset folder for every uploaded/deduplicated image;
+            null keeps them at the library root.
+        importExternalImages:
+          type: boolean
+          default: true
+          description: >-
+            Transfer `http(s)://` images into the Project Asset library; false
+            keeps them as ordinary links with an `external_image_skipped`
+            warning. Omitted means true.
+        previewJobId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        file: { type: string, format: binary }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        title: { $ref: "#/components/schemas/Name" }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+      allOf:
+        - if:
+            properties: { source: { const: archive_preview } }
+            required: [source]
+          then:
+            required: [previewJobId]
+            properties:
+              previewJobId: { $ref: "#/components/schemas/Id" }
+              file: { type: "null" }
+              fileName: { type: "null" }
+              sourceSha256: { type: "null" }
+              title: { type: "null" }
+              slug: { type: "null" }
+              position: { type: "null" }
+        - if:
+            properties: { source: { const: single_file } }
+            required: [source]
+          then:
+            required: [file, fileName, sourceSha256, title]
+            properties:
+              previewJobId: { type: "null" }
+              file: { type: string, format: binary }
+              fileName: { type: string, minLength: 1, maxLength: 255 }
+              sourceSha256: { $ref: "#/components/schemas/Sha256" }
+              title: { $ref: "#/components/schemas/Name" }
+    DocumentImportPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [file, fileName]
+      properties:
+        file: { type: string, format: binary }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+    DocumentImportPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          locale,
+          format,
+          suggestedTitle,
+          body,
+          images,
+          warnings,
+          sourceSha256,
+          byteSize,
+          workingCopyVersion,
+        ]
+      description: >-
+        Overwrite assessment for one exact Document/Locale draft. The diff
+        source pair is the client's current draft body plus this `body`;
+        `workingCopyVersion` is the value to quote into the apply `If-Match`.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        format:
+          type: string
+          enum: [markdown, docx]
+        suggestedTitle: { type: string, minLength: 1, maxLength: 200 }
+        body:
+          $ref: "#/components/schemas/EditorialKDoc"
+          description: >-
+            The exact KDoc V1 body an apply would write, with each `image`
+            node carrying its reference's `placeholderAssetId`; the apply
+            substitutes the real `assetId`.
+        images:
+          type: array
+          maxItems: 2000
+          items: { $ref: "#/components/schemas/ImportImageRef" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        byteSize: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+    DocumentImportApplyRequest:
+      type: object
+      additionalProperties: false
+      required: [file, fileName, sourceSha256]
+      description: >-
+        The exact bytes the preview assessed plus the optional Asset
+        destination and external-image choice. `sourceSha256` must describe
+        `file`, so a different payload can never be applied under a preview's
+        digest.
+      properties:
+        file: { type: string, format: binary }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        sourceSha256: { $ref: "#/components/schemas/Sha256" }
+        assetFolderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        importExternalImages:
+          type: boolean
+          default: true
+    DocumentImportApplyResult:
+      type: object
+      additionalProperties: false
+      required: [workingCopy, warnings, revisionCreated]
+      description: >-
+        The replaced draft and its rotated version. `revisionCreated` is always
+        false: an import apply is a WorkingCopy write, so the approved Revision,
+        review state and every Publication stay untouched.
+      properties:
+        workingCopy: { $ref: "#/components/schemas/WorkingCopy" }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+        revisionCreated: { type: boolean, const: false }
+    ImportJobResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          foldersCreated,
+          documentsCreated,
+          assetsUploaded,
+          assetsReused,
+          linksResolved,
+          linksUnresolved,
+          warnings,
+        ]
+      description: >-
+        Final statistics of an `import_markdown_zip` job. Only import jobs carry
+        it; export jobs omit the optional `TransferJob.importResult`.
+      properties:
+        foldersCreated: { type: integer, minimum: 0 }
+        documentsCreated: { type: integer, minimum: 0 }
+        assetsUploaded: { type: integer, minimum: 0 }
+        assetsReused: { type: integer, minimum: 0 }
+        linksResolved: { type: integer, minimum: 0 }
+        linksUnresolved: { type: integer, minimum: 0 }
+        warnings: { $ref: "#/components/schemas/ImportWarningList" }
+    ImportUnsupportedFormatProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, acceptedFormats]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:import-unsupported-format",
+          }
+        title: { type: string, const: "Unsupported import format" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "IMPORT_UNSUPPORTED_FORMAT" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        acceptedFormats:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: "#/components/schemas/ImportFormat" }
+    ImportArchiveUnsafeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          { type: string, const: "urn:docfabric:problem:import-archive-unsafe" }
+        title: { type: string, const: "Archive cannot be imported" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "IMPORT_ARCHIVE_UNSAFE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    ImportTreeDepthExceededProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, maxDepth, depth]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:import-tree-depth-exceeded",
+          }
+        title: { type: string, const: "Archive tree is too deep" }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "IMPORT_TREE_DEPTH_EXCEEDED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        maxDepth: { type: integer, const: 10 }
+        depth: { type: integer, minimum: 11 }
+    ImportPreviewExpiredProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:import-preview-expired",
+          }
+        title: { type: string, const: "Import preview expired" }
+        status: { type: integer, const: 410 }
+        code: { type: string, const: "IMPORT_PREVIEW_EXPIRED" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    ImportPayloadTooLargeProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, scope, limitBytes]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:import-payload-too-large",
+          }
+        title: { type: string, const: "Import payload too large" }
+        status: { type: integer, const: 413 }
+        code: { type: string, const: "IMPORT_PAYLOAD_TOO_LARGE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        scope:
+          type: string
+          enum: [single_file, archive_upload, archive_expanded]
+        limitBytes:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    ImportRejectedProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ImportUnsupportedFormatProblem" }
+        - { $ref: "#/components/schemas/ImportArchiveUnsafeProblem" }
+        - { $ref: "#/components/schemas/ImportTreeDepthExceededProblem" }
+        - { $ref: "#/components/schemas/InvalidProblem" }
+    ImportCommitProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }

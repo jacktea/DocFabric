@@ -81,6 +81,25 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.GetTransferJobArtifact(context.Background(), coreapi.GetTransferJobArtifactRequestObject{JobId: "j"})
 			return err
 		}},
+		// P2-T109 froze the four stage-2 import operations in OpenAPI 0.89.0.
+		// The parsers, staging, Asset deduplication and If-Match draft write are
+		// P2-T110/P2-T111, so the skeleton reports the same honest gap.
+		{"PreviewSpaceImport", func() error {
+			_, err := api.PreviewSpaceImport(context.Background(), coreapi.PreviewSpaceImportRequestObject{SpaceId: "s"})
+			return err
+		}},
+		{"CommitSpaceImport", func() error {
+			_, err := api.CommitSpaceImport(context.Background(), coreapi.CommitSpaceImportRequestObject{SpaceId: "s"})
+			return err
+		}},
+		{"PreviewDocumentImport", func() error {
+			_, err := api.PreviewDocumentImport(context.Background(), coreapi.PreviewDocumentImportRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"ApplyDocumentImport", func() error {
+			_, err := api.ApplyDocumentImport(context.Background(), coreapi.ApplyDocumentImportRequestObject{DocumentId: "d"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

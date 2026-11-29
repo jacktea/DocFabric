@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -41,6 +44,10 @@ type Server struct{}
 type key struct{}
 type captured struct {
 	exchange Exchange
+	// multipart marks a fixture whose request body is multipart/form-data. The
+	// typed request only carries the part stream, so the probe compares the
+	// parsed parts instead of a JSON body.
+	multipart bool
 }
 
 func equalJSON(a, b []byte) bool {
@@ -82,7 +89,7 @@ func prepare(ctx context.Context, operation string, typed interface{}) (Exchange
 	}
 	v := reflect.ValueOf(typed)
 	body := v.FieldByName("Body")
-	if len(e.Request.Body) != 0 {
+	if len(e.Request.Body) != 0 && !c.multipart {
 		encoded, err := json.Marshal(body.Interface())
 		if err != nil || !equalJSON(e.Request.Body, encoded) {
 			return e, fmt.Errorf("typed request body drift for %s: %s", e.ID, encoded)
@@ -190,6 +197,79 @@ func fillResponseHeaders(headers reflect.Value, e Exchange) {
 	}
 }
 
+// multipartUpload is one parsed fixture part set: every declared text part plus
+// the exact bytes of the binary "file" part, both keyed by part name.
+type multipartUpload struct {
+	parts map[string]string
+}
+
+// parseMultipartParts validates the declared multipart body against the fixture
+// object. The fixture records a binary part as its exact UTF-8 text, so a part
+// value and a fixture value compare as the same string.
+func parseMultipartParts(contentType string, raw []byte, expected json.RawMessage) (bool, string) {
+	media, params, err := mime.ParseMediaType(contentType)
+	if err != nil || media != "multipart/form-data" || params["boundary"] == "" {
+		return false, "not multipart/form-data"
+	}
+	// A nullable part (the archive commit shape) is recorded as null and means
+	// "this part is absent for this shape", so only non-null values are required.
+	var declared map[string]json.RawMessage
+	if err := json.Unmarshal(expected, &declared); err != nil {
+		return false, "fixture body is not a part object"
+	}
+	want := map[string]string{}
+	for name, raw := range declared {
+		if string(raw) == "null" {
+			continue
+		}
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			// Non-string parts (a numeric position, a boolean switch) travel as
+			// their decimal/JSON text on the wire.
+			value = string(raw)
+		}
+		want[name] = value
+	}
+	reader := multipart.NewReader(bytes.NewReader(raw), params["boundary"])
+	got := map[string]string{}
+	for {
+		part, err := reader.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return false, "unreadable multipart part"
+		}
+		data, err := io.ReadAll(part)
+		_ = part.Close()
+		if err != nil {
+			return false, "unreadable multipart part body"
+		}
+		if _, duplicate := got[part.FormName()]; duplicate {
+			return false, "duplicate multipart part " + part.FormName()
+		}
+		got[part.FormName()] = string(data)
+	}
+	names := make([]string, 0, len(want))
+	for name := range want {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		value, ok := got[name]
+		if !ok {
+			return false, "missing multipart part " + name
+		}
+		if value != want[name] {
+			return false, "multipart part drift " + name
+		}
+	}
+	if len(got) != len(want) {
+		return false, "undeclared multipart part"
+	}
+	return true, ""
+}
+
 // Handler only replays a named fixture after verifying its complete HTTP input.
 func Handler(exchanges []Exchange) http.Handler {
 	index := map[string]Exchange{}
@@ -268,11 +348,18 @@ func Handler(exchanges []Exchange) http.Handler {
 			}
 		}
 		wire, _ := io.ReadAll(r.Body)
-		if len(e.Request.Body) != 0 && !equalJSON(wire, e.Request.Body) {
+		multipart := strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data")
+		if multipart {
+			ok, reason := parseMultipartParts(r.Header.Get("Content-Type"), wire, e.Request.Body)
+			if !ok {
+				http.Error(w, "wire body drift: "+reason, 500)
+				return
+			}
+		} else if len(e.Request.Body) != 0 && !equalJSON(wire, e.Request.Body) {
 			http.Error(w, "wire body drift", 500)
 			return
 		}
 		r.Body = io.NopCloser(bytes.NewReader(wire))
-		router.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, captured{e})))
+		router.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, captured{exchange: e, multipart: multipart})))
 	})
 }

@@ -62725,6 +62725,2244 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-200",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "mode": "single",
+            "format": "markdown",
+            "suggestedTitle": "安装指南",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "heading",
+                  "id": "h-install",
+                  "attrs": {
+                    "level": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装指南"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "从仓库安装 DocFabric。"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "img-diagram",
+                  "attrs": {
+                    "assetId": "import-placeholder-1",
+                    "altText": "部署示意图"
+                  }
+                }
+              ]
+            },
+            "images": [
+              {
+                "kind": "local",
+                "sourceRef": "assets/diagram.png",
+                "altText": "部署示意图",
+                "mediaType": "image/png",
+                "byteSize": 4821,
+                "placeholderAssetId": "import-placeholder-1",
+                "resolvedAssetId": null
+              }
+            ],
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ],
+            "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "byteSize": 1024
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-200-archive",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-archive-0001"
+        },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "handbook.zip"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "mode": "archive",
+            "state": "ready",
+            "format": "archive_markdown",
+            "tree": [
+              {
+                "path": "guide",
+                "kind": "document",
+                "title": "Guide",
+                "depth": 1,
+                "directoryFolded": true,
+                "entryPath": "guide/guide.md",
+                "documentCount": 2,
+                "byteSize": 2048,
+                "children": [
+                  {
+                    "path": "guide/install",
+                    "kind": "document",
+                    "title": "install",
+                    "depth": 1,
+                    "directoryFolded": false,
+                    "entryPath": "guide/install.md",
+                    "documentCount": 1,
+                    "byteSize": 1024,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "path": "images",
+                "kind": "folder",
+                "title": "images",
+                "depth": 1,
+                "directoryFolded": false,
+                "entryPath": null,
+                "documentCount": 0,
+                "byteSize": 4821,
+                "children": []
+              }
+            ],
+            "documentCount": 2,
+            "folderCount": 1,
+            "imageCount": 1,
+            "linkStats": {
+              "relativeTotal": 3,
+              "resolved": 2,
+              "unresolved": 0,
+              "external": 1
+            },
+            "warnings": [],
+            "blockingErrors": [],
+            "sourceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteSize": 5120,
+            "previewJobId": "trj_import1",
+            "expiresAt": "2026-11-29T11:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-200-archive-blocked",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-archive-0002"
+        },
+        "body": {
+          "file": "UEsDBAoAAAAAAAAAAAA=",
+          "fileName": "deep.zip"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "mode": "archive",
+            "state": "blocked",
+            "format": "archive_markdown",
+            "tree": [
+              {
+                "path": "guide/install",
+                "kind": "document",
+                "title": "install",
+                "depth": 1,
+                "directoryFolded": false,
+                "entryPath": "guide/install.md",
+                "documentCount": 1,
+                "byteSize": 1024,
+                "children": []
+              }
+            ],
+            "documentCount": 1,
+            "folderCount": 0,
+            "imageCount": 0,
+            "linkStats": {
+              "relativeTotal": 0,
+              "resolved": 0,
+              "unresolved": 0,
+              "external": 0
+            },
+            "warnings": [],
+            "blockingErrors": [
+              {
+                "code": "IMPORT_TREE_DEPTH_EXCEEDED",
+                "message": "archive tree depth 11 exceeds the Space maximum of 10",
+                "path": "a/b/c/d/e/f/g/h/i/j/k.md"
+              }
+            ],
+            "sourceSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "byteSize": 2048,
+            "previewJobId": null,
+            "expiresAt": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-400",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-401",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-403",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-404",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-409",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-413",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-payload-too-large",
+            "title": "Import payload too large",
+            "status": 413,
+            "code": "IMPORT_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "scope": "single_file",
+            "limitBytes": 20971520
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-422-format",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-unsupported-format",
+            "title": "Unsupported import format",
+            "status": 422,
+            "code": "IMPORT_UNSUPPORTED_FORMAT",
+            "traceId": "trace-1",
+            "acceptedFormats": ["markdown", "docx"]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-422-archive-unsafe",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-archive-unsafe",
+            "title": "Archive cannot be imported",
+            "status": 422,
+            "code": "IMPORT_ARCHIVE_UNSAFE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-422-depth",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-tree-depth-exceeded",
+            "title": "Archive tree is too deep",
+            "status": 422,
+            "code": "IMPORT_TREE_DEPTH_EXCEEDED",
+            "traceId": "trace-1",
+            "maxDepth": 10,
+            "depth": 11
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewSpaceImport-invalid-archive-ready-with-error",
+      "operationId": "previewSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-preview-single-0001"
+        },
+        "body": {
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "mode": "archive",
+            "state": "ready",
+            "format": "archive_markdown",
+            "tree": [
+              {
+                "path": "guide",
+                "kind": "document",
+                "title": "Guide",
+                "depth": 1,
+                "directoryFolded": true,
+                "entryPath": "guide/guide.md",
+                "documentCount": 2,
+                "byteSize": 2048,
+                "children": [
+                  {
+                    "path": "guide/install",
+                    "kind": "document",
+                    "title": "install",
+                    "depth": 1,
+                    "directoryFolded": false,
+                    "entryPath": "guide/install.md",
+                    "documentCount": 1,
+                    "byteSize": 1024,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "path": "images",
+                "kind": "folder",
+                "title": "images",
+                "depth": 1,
+                "directoryFolded": false,
+                "entryPath": null,
+                "documentCount": 0,
+                "byteSize": 4821,
+                "children": []
+              }
+            ],
+            "documentCount": 2,
+            "folderCount": 1,
+            "imageCount": 1,
+            "linkStats": {
+              "relativeTotal": 3,
+              "resolved": 2,
+              "unresolved": 0,
+              "external": 1
+            },
+            "warnings": [],
+            "blockingErrors": [
+              {
+                "code": "IMPORT_ARCHIVE_UNSAFE",
+                "message": "entry path escapes the archive",
+                "path": "../etc/passwd"
+              }
+            ],
+            "sourceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "byteSize": 5120,
+            "previewJobId": "trj_import1",
+            "expiresAt": "2026-11-29T11:00:00Z"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitSpaceImport-201",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-single-0001"
+        },
+        "body": {
+          "source": "single_file",
+          "locale": "zh-CN",
+          "audience": "Customer",
+          "parentNodeId": "folder-1",
+          "position": 1,
+          "assetFolderId": "folder-assets",
+          "importExternalImages": false,
+          "previewJobId": null,
+          "file": "IyBJbnN0YWxsYXRpb24KCkluc3RhbGwgRG9jRmFicmljLgo=",
+          "fileName": "install.md",
+          "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "安装指南",
+          "slug": "install-guide"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-imported\""
+          },
+          "body": {
+            "documentId": "doc-imported",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "locale": "zh-CN",
+            "title": "安装指南",
+            "slug": "install-guide",
+            "parentNodeId": "folder-1",
+            "position": 1,
+            "workingCopyVersion": "wc-imported",
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-202",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-archive-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "assetFolderId": null,
+          "importExternalImages": true,
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "trj_import1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "createdByUserId": "user-1",
+            "direction": "import",
+            "jobType": "import_markdown_zip",
+            "status": "queued",
+            "locale": "en",
+            "progressCurrent": 0,
+            "progressTotal": 3,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "warnings": [],
+            "artifact": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "expiresAt": "2026-11-29T11:00:00Z",
+            "createdAt": "2026-11-29T10:00:00Z",
+            "updatedAt": "2026-11-29T10:05:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-400",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-401",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-403",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-404",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-409",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-410",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 410,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-preview-expired",
+            "title": "Import preview expired",
+            "status": 410,
+            "code": "IMPORT_PREVIEW_EXPIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-413",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-payload-too-large",
+            "title": "Import payload too large",
+            "status": 413,
+            "code": "IMPORT_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "scope": "single_file",
+            "limitBytes": 20971520
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-422",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/fileName",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-409-key-reused",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-422-unsupported",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-child-0001"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": "folder-1",
+          "previewJobId": "trj_import1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-unsupported-format",
+            "title": "Unsupported import format",
+            "status": 422,
+            "code": "IMPORT_UNSUPPORTED_FORMAT",
+            "traceId": "trace-1",
+            "acceptedFormats": ["markdown", "docx"]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitSpaceImport-invalid-archive-missing-preview",
+      "operationId": "commitSpaceImport",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "idempotency-key": "import-commit-archive-0009"
+        },
+        "body": {
+          "source": "archive_preview",
+          "locale": "en",
+          "audience": "Internal",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "trj_import1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "createdByUserId": "user-1",
+            "direction": "import",
+            "jobType": "import_markdown_zip",
+            "status": "queued",
+            "locale": "en",
+            "progressCurrent": 0,
+            "progressTotal": 3,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "warnings": [],
+            "artifact": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "expiresAt": "2026-11-29T11:00:00Z",
+            "createdAt": "2026-11-29T10:00:00Z",
+            "updatedAt": "2026-11-29T10:05:00Z"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "previewDocumentImport-200",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-current\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "locale": "en",
+            "format": "markdown",
+            "suggestedTitle": "安装指南",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "heading",
+                  "id": "h-install",
+                  "attrs": {
+                    "level": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装指南"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "从仓库安装 DocFabric。"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "img-diagram",
+                  "attrs": {
+                    "assetId": "import-placeholder-1",
+                    "altText": "部署示意图"
+                  }
+                }
+              ]
+            },
+            "images": [
+              {
+                "kind": "local",
+                "sourceRef": "assets/diagram.png",
+                "altText": "部署示意图",
+                "mediaType": "image/png",
+                "byteSize": 4821,
+                "placeholderAssetId": "import-placeholder-1",
+                "resolvedAssetId": null
+              }
+            ],
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ],
+            "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "byteSize": 1024,
+            "workingCopyVersion": "wc-current"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-400",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-401",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-403",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-404",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-409",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-413",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-payload-too-large",
+            "title": "Import payload too large",
+            "status": 413,
+            "code": "IMPORT_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "scope": "single_file",
+            "limitBytes": 20971520
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-422",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-unsupported-format",
+            "title": "Unsupported import format",
+            "status": 422,
+            "code": "IMPORT_UNSUPPORTED_FORMAT",
+            "traceId": "trace-1",
+            "acceptedFormats": ["markdown", "docx"]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "previewDocumentImport-invalid-stale-version",
+      "operationId": "previewDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-preview-0001"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-current\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "locale": "en",
+            "format": "markdown",
+            "suggestedTitle": "安装指南",
+            "body": {
+              "schema": "kdoc",
+              "version": 1,
+              "type": "document",
+              "content": [
+                {
+                  "type": "heading",
+                  "id": "h-install",
+                  "attrs": {
+                    "level": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "安装指南"
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "id": "p-intro",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "从仓库安装 DocFabric。"
+                    }
+                  ]
+                },
+                {
+                  "type": "image",
+                  "id": "img-diagram",
+                  "attrs": {
+                    "assetId": "import-placeholder-1",
+                    "altText": "部署示意图"
+                  }
+                }
+              ]
+            },
+            "images": [
+              {
+                "kind": "local",
+                "sourceRef": "assets/diagram.png",
+                "altText": "部署示意图",
+                "mediaType": "image/png",
+                "byteSize": 4821,
+                "placeholderAssetId": "import-placeholder-1",
+                "resolvedAssetId": null
+              }
+            ],
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ],
+            "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "byteSize": 1024,
+            "workingCopyVersion": "wc-other"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "applyDocumentImport-200",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-applied\""
+          },
+          "body": {
+            "workingCopy": {
+              "documentId": "doc-1",
+              "locale": "en",
+              "workingCopyVersion": "wc-applied",
+              "approvedRevision": 17,
+              "title": "User guide",
+              "audience": "Customer",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "heading",
+                    "id": "h-install",
+                    "attrs": {
+                      "level": 1
+                    },
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "安装指南"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "id": "p-intro",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "从仓库安装 DocFabric。"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "image",
+                    "id": "img-diagram",
+                    "attrs": {
+                      "assetId": "import-placeholder-1",
+                      "altText": "部署示意图"
+                    }
+                  }
+                ]
+              }
+            },
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ],
+            "revisionCreated": false
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-400",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-401",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-403",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-404",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-409",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-413",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 413,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-payload-too-large",
+            "title": "Import payload too large",
+            "status": 413,
+            "code": "IMPORT_PAYLOAD_TOO_LARGE",
+            "traceId": "trace-1",
+            "scope": "single_file",
+            "limitBytes": 20971520
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-422",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/fileName",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-428",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0428"
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-412",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-old\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:document-conflict",
+            "title": "Document changed",
+            "status": 412,
+            "code": "DOCUMENT_CONFLICT",
+            "traceId": "trace-1",
+            "conflict": {
+              "documentId": "doc-1",
+              "locale": "en",
+              "expectedApprovedRevision": null,
+              "latestWorkingCopy": {
+                "documentId": "doc-1",
+                "locale": "en",
+                "workingCopyVersion": "wc-current",
+                "approvedRevision": null,
+                "title": "User guide",
+                "audience": "Customer",
+                "body": {
+                  "schema": "kdoc",
+                  "version": 1,
+                  "type": "document",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "id": "intro",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "User guide"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "latestETag": "\"wc-current\"",
+              "approvedBase": null,
+              "comparable": true
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-409-key-reused",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:idempotency-key-reused",
+            "title": "Key already used for another request",
+            "status": 409,
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-422-unsupported",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:import-unsupported-format",
+            "title": "Unsupported import format",
+            "status": 422,
+            "code": "IMPORT_UNSUPPORTED_FORMAT",
+            "traceId": "trace-1",
+            "acceptedFormats": ["markdown", "docx"]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "applyDocumentImport-invalid-revision-created",
+      "operationId": "applyDocumentImport",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en"
+        },
+        "headers": {
+          "idempotency-key": "import-overwrite-apply-0001",
+          "if-match": "\"wc-current\""
+        },
+        "body": {
+          "file": "IyBVc2VyIGd1aWRlCgpSZWFkIHRoZSBndWlkZS4K",
+          "fileName": "user-guide.md",
+          "sourceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-applied\""
+          },
+          "body": {
+            "workingCopy": {
+              "documentId": "doc-1",
+              "locale": "en",
+              "workingCopyVersion": "wc-applied",
+              "approvedRevision": 17,
+              "title": "User guide",
+              "audience": "Customer",
+              "body": {
+                "schema": "kdoc",
+                "version": 1,
+                "type": "document",
+                "content": [
+                  {
+                    "type": "heading",
+                    "id": "h-install",
+                    "attrs": {
+                      "level": 1
+                    },
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "安装指南"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "id": "p-intro",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "从仓库安装 DocFabric。"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "image",
+                    "id": "img-diagram",
+                    "attrs": {
+                      "assetId": "import-placeholder-1",
+                      "altText": "部署示意图"
+                    }
+                  }
+                ]
+              }
+            },
+            "warnings": [
+              {
+                "code": "html_stripped",
+                "message": "1 raw HTML tag was removed because KDoc V1 forbids arbitrary HTML",
+                "path": "install.md"
+              }
+            ],
+            "revisionCreated": true
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [
