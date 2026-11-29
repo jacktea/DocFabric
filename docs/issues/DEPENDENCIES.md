@@ -339,13 +339,13 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-11-29 P2-E24 & P2-E25 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）
 
-`P2-T103`～`P2-T113` 于 2026-11-29 完成 `/grill-me` 拍板与 `/plan` 批准立项（仅立项落盘，零业务代码/契约/迁移变更）。按两阶段交付：阶段 1 `P2-E24`（`P2-T103`～`P2-T108`，底座 + 全格式导出与整库带目录 Typst PDF，OpenAPI `0.88.0` / 迁移 `0066`）→ 阶段 2 `P2-E25`（`P2-T109`～`P2-T113`，全格式两步预检导入与双向对称建树，OpenAPI `0.89.0`）。当前 `P2-T103` 为 `Ready` 待授权开工（交接 [P2-T103-next-session.md](handoffs/P2-T103-next-session.md)），其余 `Planned`。[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../design/document-import-export-spec.md) · [实施计划](../plans/document-import-export-plan.md)
+`P2-T103`～`P2-T113` 于 2026-11-29 完成 `/grill-me` 拍板与 `/plan` 批准立项（仅立项落盘，零业务代码/契约/迁移变更）。按两阶段交付：阶段 1 `P2-E24`（`P2-T103`～`P2-T108`，底座 + 全格式导出与整库带目录 Typst PDF，OpenAPI `0.88.0` / 迁移 `0066`）→ 阶段 2 `P2-E25`（`P2-T109`～`P2-T113`，全格式两步预检导入与双向对称建树，OpenAPI `0.89.0`）。`P2-T103` 已完成（`Done` / `self_review_passed`，自审）：OpenAPI `0.88.0` / 迁移 `0066`（66 迁移 / 133 表）；`P2-T104`（纯 Go 导出转换引擎）与 `P2-T105`（Typst PDF 出版引擎与 `worker` 离线容器升级）亦已完成（`Done` / `self_review_passed`，自审）；`P2-T106` 现为 `Ready` 待授权开工（交接 [P2-T106-next-session.md](handoffs/P2-T106-next-session.md)），`P2-T107`～`P2-T113` 为 `Planned`。[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../design/document-import-export-spec.md) · [实施计划](../plans/document-import-export-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
-| [P2-T103](phase-2/P2-T103.md) | P2-T079（Done）, P2-T090（Done）, P2-T102（Done） |
-| [P2-T104](phase-2/P2-T104.md) | P2-T103 |
-| [P2-T105](phase-2/P2-T105.md) | P2-T103 |
+| [P2-T103](phase-2/P2-T103.md) | P2-T079（Done）, P2-T090（Done）, P2-T102（Done）→ **Done** |
+| [P2-T104](phase-2/P2-T104.md) | P2-T103（Done）→ **Done** |
+| [P2-T105](phase-2/P2-T105.md) | P2-T103（Done）→ **Done** |
 | [P2-T106](phase-2/P2-T106.md) | P2-T104, P2-T105 |
 | [P2-T107](phase-2/P2-T107.md) | P2-T106 |
 | [P2-T108](phase-2/P2-T108.md) | P2-T107 |

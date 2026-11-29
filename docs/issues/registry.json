@@ -4767,7 +4767,7 @@
       "phase": 2,
       "epic": "P2-E24",
       "title": "文档导出契约与传输任务底座（OpenAPI 0.88.0 / 迁移 0066）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T079",
@@ -4775,44 +4775,72 @@
         "P2-T102"
       ],
       "path": "phase-2/P2-T103.md",
-      "handoff": "handoffs/P2-T103-next-session.md"
+      "handoff": "handoffs/P2-T104-next-session.md",
+      "owner": "pi (DeepSeek-V4.1-Flash)",
+      "baseline": "codex/document-import-export@1ba95fec",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T103.md",
+        "evidence/P2-T103-commands.json"
+      ]
     },
     {
       "id": "P2-T104",
       "phase": 2,
       "epic": "P2-E24",
       "title": "纯 Go 导出转换引擎（树/权限/引用解析、Markdown/ZIP 与 OOXML .docx）",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P2-T103"
       ],
-      "path": "phase-2/P2-T104.md"
+      "path": "phase-2/P2-T104.md",
+      "handoff": "handoffs/P2-T105-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-import-export@1ba95fec",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T104.md"
+      ]
     },
     {
       "id": "P2-T105",
       "phase": 2,
       "epic": "P2-E24",
       "title": "Typst PDF 出版引擎与 worker 离线容器升级",
-      "status": "Planned",
+      "status": "Done",
       "specification": "outline",
       "depends_on": [
         "P2-T103"
       ],
-      "path": "phase-2/P2-T105.md"
+      "path": "phase-2/P2-T105.md",
+      "handoff": "handoffs/P2-T105-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-import-export@1ba95fec",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T105.md"
+      ]
     },
     {
       "id": "P2-T106",
       "phase": 2,
       "epic": "P2-E24",
       "title": "Core 导出 API、Worker 异步导出流水线与制品留存清理",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": [
         "P2-T104",
         "P2-T105"
       ],
-      "path": "phase-2/P2-T106.md"
+      "path": "phase-2/P2-T106.md",
+      "handoff": "handoffs/P2-T106-next-session.md"
     },
     {
       "id": "P2-T107",

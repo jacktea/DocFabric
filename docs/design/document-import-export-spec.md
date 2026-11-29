@@ -1,6 +1,6 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 功能规格（Spec）
 
-- 状态：**Planned — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113`），`P2-T103` 为 `Ready` 待授权开工；零业务代码与契约修改。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113`）。阶段 1 已完成三项：`P2-T103` 契约与底座（OpenAPI `0.88.0` / 迁移 `0066`）、`P2-T104` 纯 Go 导出转换引擎（Markdown/ZIP 与 OOXML `.docx`）与 `P2-T105` Typst PDF 出版引擎与 `worker` 离线容器升级，均 `Done` / `self_review_passed`（自审）；`P2-T106` 为 `Ready` 待授权开工，`P2-T107`～`P2-T113` 为 `Planned`。**
 - 关联决策：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md)
 - 实施计划：[document-import-export-plan.md](../plans/document-import-export-plan.md)
 - 交付顺序：**阶段 1（`P2-E24`：底座 + 全格式导出闭环）→ 阶段 2（`P2-E25`：全格式导入闭环）**
