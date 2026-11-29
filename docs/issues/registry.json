@@ -4833,26 +4833,35 @@
       "phase": 2,
       "epic": "P2-E24",
       "title": "Core 导出 API、Worker 异步导出流水线与制品留存清理",
-      "status": "Ready",
+      "status": "Done",
       "specification": "outline",
       "depends_on": [
         "P2-T104",
         "P2-T105"
       ],
       "path": "phase-2/P2-T106.md",
-      "handoff": "handoffs/P2-T106-next-session.md"
+      "handoff": "handoffs/P2-T107-next-session.md",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "baseline": "codex/document-import-export@528ffb7d",
+      "started_at": "2026-11-29",
+      "completed_at": "2026-11-29",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T106.md"
+      ]
     },
     {
       "id": "P2-T107",
       "phase": 2,
       "epic": "P2-E24",
       "title": "Admin-Web 全触点导出界面、整库配置弹窗与任务抽屉",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": [
         "P2-T106"
       ],
-      "path": "phase-2/P2-T107.md"
+      "path": "phase-2/P2-T107.md",
+      "handoff": "handoffs/P2-T107-next-session.md"
     },
     {
       "id": "P2-T108",

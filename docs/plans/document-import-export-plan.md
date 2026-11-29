@@ -1,7 +1,7 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 实施计划
 
 - 日期：2026-11-29
-- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 前三项已交付：`P2-T103`（契约与底座：OpenAPI `0.88.0` / 迁移 `0066` / 66 迁移 / 133 表）、`P2-T104`（纯 Go 导出转换引擎：Markdown/ZIP 与 OOXML `.docx`）与 `P2-T105`（Typst PDF 出版引擎与 `worker` 离线容器升级），均 Done / `self_review_passed`（自审）；`P2-T106` 为 `Ready` 待授权开工，`P2-T107`～`P2-T113` 为 `Planned`；不重开既有历史 Gate。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 前四项已交付：`P2-T103`（契约与底座：OpenAPI `0.88.0` / 迁移 `0066` / 66 迁移 / 133 表）、`P2-T104`（纯 Go 导出转换引擎：Markdown/ZIP 与 OOXML `.docx`）、`P2-T105`（Typst PDF 出版引擎与 `worker` 离线容器升级）与 `P2-T106`（Core 导出 API、Worker 异步导出流水线与 24h 制品留存清理），均 Done / `self_review_passed`（自审）；`P2-T107` 为 `Ready` 待授权开工，`P2-T108`～`P2-T113` 为 `Planned`；不重开既有历史 Gate。**
 - 关联文档：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [功能规格](../design/document-import-export-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e24)
 - 拟定批次：
   - **阶段 1 — `P2-E24`（底座与全格式导出闭环）**：`P2-T103`～`P2-T108`（6 个 Issue，优先满足生产交付）
