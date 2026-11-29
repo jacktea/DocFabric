@@ -62,10 +62,64 @@ EXPOSE 8080
 # distroless image has no shell, curl or wget.
 ENTRYPOINT ["/usr/local/bin/docfabric-server"]
 
+# ------------------------------------------------------------- worker assets
+# Download and SHA-256 verify the static Typst binary and offline mitex
+# package in a separate stage so curl/xz stay out of the final worker image.
+FROM debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS worker-assets
+
+ARG TARGETARCH
+ARG TYPST_VERSION=v0.15.1
+ARG TYPST_SHA256_AMD64=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+ARG TYPST_SHA256_ARM64=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee
+ARG MITEX_VERSION=0.2.7
+ARG MITEX_SHA256=0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      xz-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && case "${TARGETARCH}" in \
+         amd64) TYPST_TARGET="x86_64-unknown-linux-musl"; TYPST_SHA256="${TYPST_SHA256_AMD64}" ;; \
+         arm64) TYPST_TARGET="aarch64-unknown-linux-musl"; TYPST_SHA256="${TYPST_SHA256_ARM64}" ;; \
+         *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+       esac \
+    && mkdir -p /tmp/typst /out/packages/preview/mitex/${MITEX_VERSION} \
+    && curl -fsSL "https://github.com/typst/typst/releases/download/${TYPST_VERSION}/typst-${TYPST_TARGET}.tar.xz" -o /tmp/typst.tar.xz \
+    && echo "${TYPST_SHA256}  /tmp/typst.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1 \
+    && install -m 0755 /tmp/typst/typst /out/typst \
+    && curl -fsSL "https://packages.typst.org/preview/mitex-${MITEX_VERSION}.tar.gz" -o /tmp/mitex.tar.gz \
+    && echo "${MITEX_SHA256}  /tmp/mitex.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/mitex.tar.gz -C /out/packages/preview/mitex/${MITEX_VERSION} \
+    && rm -rf /tmp/typst /tmp/typst.tar.xz /tmp/mitex.tar.gz
+
 # ------------------------------------------------------------------- worker
-FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS worker
+# Pinned debian:bookworm-slim digest, non-root uid 65532, offline Typst, Noto
+# CJK + monospace fonts, and pre-cached mitex package (P2-T105 / ADR-061 D1).
+FROM debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS worker
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      fonts-noto-cjk \
+      fonts-jetbrains-mono \
+      fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 65532 -r nonroot \
+    && useradd -u 65532 -g 65532 -r -d /tmp -s /usr/sbin/nologin nonroot
 
 COPY --from=build /out/docfabric-worker /usr/local/bin/docfabric-worker
+COPY --from=worker-assets /out/typst /usr/local/bin/typst
+COPY --from=worker-assets /out/packages /usr/local/share/typst/packages
+
+ENV DOCFABRIC_TYPST_BIN=/usr/local/bin/typst \
+    DOCFABRIC_TYPST_FONT_DIR=/usr/share/fonts \
+    DOCFABRIC_TYPST_PACKAGE_CACHE=/usr/local/share/typst/packages \
+    TYPST_PACKAGE_CACHE_PATH=/usr/local/share/typst/packages \
+    HOME=/tmp
+
+USER 65532:65532
+
 # The worker has no HTTP port by design; the compose healthcheck runs
 # `docfabric-worker healthcheck`, which validates the database dependency.
 ENTRYPOINT ["/usr/local/bin/docfabric-worker"]

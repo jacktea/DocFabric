@@ -26,6 +26,9 @@ const (
 	// DefaultAnalyticsRetentionInterval is the P8-T004 aggregate + 90-day purge
 	// cadence. The worker also runs once at startup.
 	DefaultAnalyticsRetentionInterval = time.Hour
+	// DefaultExportTimeout bounds Typst PDF compilation and whole-Space export
+	// jobs (ADR-061 D1/D4).
+	DefaultExportTimeout = 5 * time.Minute
 )
 
 // Config is the validated worker configuration. Like the server config it
@@ -74,6 +77,12 @@ type Config struct {
 	// OIDCSecretKey is the optional 32-byte AES-256-GCM key used to decrypt
 	// organization_ai_settings API keys when set in the worker environment.
 	OIDCSecretKey []byte
+	// TypstBin, TypstFontDir, TypstPackageCache, and ExportTimeout configure
+	// the offline Typst PDF publisher (P2-T105 / ADR-061).
+	TypstBin          string
+	TypstFontDir      string
+	TypstPackageCache string
+	ExportTimeout     time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -210,6 +219,21 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, aiErr
 	}
 	cfg.AI = aiCfg
+
+	if v, ok := optionalEnv(getenv, "DOCFABRIC_TYPST_BIN"); ok {
+		cfg.TypstBin = v
+	}
+	if v, ok := optionalEnv(getenv, "DOCFABRIC_TYPST_FONT_DIR"); ok {
+		cfg.TypstFontDir = v
+	}
+	if v, ok := optionalEnv(getenv, "DOCFABRIC_TYPST_PACKAGE_CACHE"); ok {
+		cfg.TypstPackageCache = v
+	}
+	exportTimeout, err := durationOrDefault(getenv, "DOCFABRIC_EXPORT_TIMEOUT", DefaultExportTimeout)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ExportTimeout = exportTimeout
 
 	return cfg, nil
 }

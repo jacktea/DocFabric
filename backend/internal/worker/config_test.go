@@ -42,7 +42,8 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.RetryBackoff != DefaultRetryBackoff || cfg.ShutdownWait != DefaultShutdownWait ||
 		cfg.LogLevel != DefaultLogLevel || cfg.DatabasePort != DefaultDatabasePort ||
 		cfg.ConnectTimeout != DefaultConnectTimeout || cfg.Concurrency != DefaultConcurrency ||
-		cfg.AIConcurrency != DefaultAIConcurrency {
+		cfg.AIConcurrency != DefaultAIConcurrency || cfg.ExportTimeout != DefaultExportTimeout ||
+		cfg.TypstBin != "" || cfg.TypstFontDir != "" || cfg.TypstPackageCache != "" {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 	if cfg.DatabaseHost != "db.local" || cfg.DatabaseUser != "postgres" || cfg.DatabaseName != "docfabric" {
@@ -82,6 +83,10 @@ func TestLoadConfigOverrides(t *testing.T) {
 		"DOCFABRIC_WORKER_CONCURRENCY", "6",
 		"DOCFABRIC_WORKER_AI_CONCURRENCY", "3",
 		"DOCFABRIC_LOG_LEVEL", "WARN",
+		"DOCFABRIC_TYPST_BIN", "/usr/local/bin/typst",
+		"DOCFABRIC_TYPST_FONT_DIR", "/usr/share/fonts",
+		"DOCFABRIC_TYPST_PACKAGE_CACHE", "/usr/local/share/typst/packages",
+		"DOCFABRIC_EXPORT_TIMEOUT", "3m",
 	))
 	if err != nil {
 		t.Fatalf("valid overrides rejected: %v", err)
@@ -90,7 +95,11 @@ func TestLoadConfigOverrides(t *testing.T) {
 		cfg.RetryBackoff != 2*time.Second || cfg.ShutdownWait != 45*time.Second ||
 		cfg.Concurrency != 6 || cfg.AIConcurrency != 3 ||
 		cfg.LogLevel != "warn" || cfg.DatabasePort != "6543" ||
-		cfg.ConnectTimeout != 9*time.Second {
+		cfg.ConnectTimeout != 9*time.Second ||
+		cfg.TypstBin != "/usr/local/bin/typst" ||
+		cfg.TypstFontDir != "/usr/share/fonts" ||
+		cfg.TypstPackageCache != "/usr/local/share/typst/packages" ||
+		cfg.ExportTimeout != 3*time.Minute {
 		t.Fatalf("overrides not applied: %+v", cfg)
 	}
 	if cfg.MeiliEndpoint != "http://127.0.0.1:7700" || cfg.MeiliAPIKey != "smoke-key" {
@@ -130,6 +139,9 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_WORKER_AI_CONCURRENCY", "0"},
 		{"DOCFABRIC_WORKER_AI_CONCURRENCY", "17"},
 		{"DOCFABRIC_LOG_LEVEL", "chatty"},
+		{"DOCFABRIC_EXPORT_TIMEOUT", "0s"},
+		{"DOCFABRIC_EXPORT_TIMEOUT", "-10s"},
+		{"DOCFABRIC_EXPORT_TIMEOUT", "never"},
 	}
 	for _, pair := range cases {
 		getenv := func(key string) (string, bool) {
