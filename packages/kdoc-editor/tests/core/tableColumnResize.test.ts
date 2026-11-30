@@ -1,0 +1,86 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { computeColumnResizeFrame } from "../../src/core/tableColumnResize.ts";
+
+// A Word-imported table: KDoc colwidth totals 551px while the width:100%
+// table renders at ~819px, so the browser stretches every column by ~1.49x.
+const STORED = [53, 140, 60, 62, 87, 149];
+const RENDERED = [78.77, 208.09, 89.18, 92.15, 129.31, 221.49];
+
+const sum = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0);
+const boundary = (widths: number[], column: number): number =>
+  sum(widths.slice(0, column + 1));
+
+test("a dragged boundary tracks the pointer on a browser-stretched table", () => {
+  const renderedTotal = Math.round(sum(RENDERED));
+  const storedTotal = sum(STORED);
+  for (const dx of [-90, -40, 40, 120]) {
+    const frame = computeColumnResizeFrame(RENDERED, STORED, 1, dx);
+    assert.equal(sum(frame.stored), storedTotal, `stored total stays ${dx}`);
+    assert.equal(
+      sum(frame.rendered),
+      renderedTotal,
+      `rendered total stays ${dx}`,
+    );
+    const moved = boundary(frame.rendered, 1) - boundary(RENDERED, 1);
+    assert.ok(
+      Math.abs(moved - dx) <= 1.5,
+      `boundary must follow the pointer: dx=${dx} moved=${moved}`,
+    );
+    // The columns left of the dragged boundary must not move.
+    assert.ok(
+      Math.abs(frame.rendered[0] - Math.round(RENDERED[0])) <= 1,
+      `left column stays put for dx=${dx}`,
+    );
+    assert.ok(
+      frame.stored.every((width) => Number.isInteger(width) && width >= 1),
+    );
+  }
+});
+
+test("a zero-distance press keeps the stored widths untouched", () => {
+  const frame = computeColumnResizeFrame(RENDERED, STORED, 1, 0);
+  assert.deepEqual(frame.stored, STORED);
+});
+
+test("dragging the last column grows the columns on its left", () => {
+  const frame = computeColumnResizeFrame(RENDERED, STORED, 5, -60);
+  assert.equal(sum(frame.stored), sum(STORED));
+  assert.ok(
+    Math.abs(frame.rendered[5] - (RENDERED[5] - 60)) <= 1.5,
+    "last column shrinks by the pointer delta",
+  );
+  assert.ok(frame.rendered[0] > RENDERED[0], "left columns absorb the change");
+});
+
+test("growing a column never squeezes its right neighbours below 70px", () => {
+  const frame = computeColumnResizeFrame(RENDERED, STORED, 1, 400);
+  assert.equal(sum(frame.stored), sum(STORED));
+  for (let column = 2; column < RENDERED.length; column += 1) {
+    assert.ok(
+      frame.rendered[column] >= 70,
+      `column ${column} keeps the 70px drag floor, got ${frame.rendered[column]}`,
+    );
+  }
+});
+
+test("tables without stored colwidth use the rendered scale", () => {
+  const rendered = [410.4, 409.6];
+  const stored = rendered.map((width) => Math.round(width));
+  const frame = computeColumnResizeFrame(rendered, stored, 0, 120);
+  assert.deepEqual(frame.stored, frame.rendered);
+  assert.deepEqual(frame.stored, [530, 290]);
+});
+
+test("wide tables never emit colwidth above the contract maximum", () => {
+  const rendered = [410.4, 409.6];
+  const stored = [2000, 2000];
+  const frame = computeColumnResizeFrame(rendered, stored, 0, -300);
+  for (const width of frame.stored) {
+    assert.ok(
+      width >= 1 && width <= 2000,
+      `colwidth ${width} stays in 1..2000`,
+    );
+  }
+});

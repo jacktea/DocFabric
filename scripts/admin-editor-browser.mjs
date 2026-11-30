@@ -5590,6 +5590,27 @@ export async function editorScreenshots(baseUrl, outputDir) {
       t031HandleBox.y + t031HandleBox.height / 2 + 4,
       { steps: 10 },
     );
+    // 拖拽预览必须跟随指针：被拖列右缘与蓝线（手柄中线）都在指针 ±2px 内。
+    // 2026-11-30 回归：Word 导入表的 colwidth 合计远小于 width:100% 渲染宽度，
+    // 旧实现按渲染宽度写回导致蓝线大幅落后于指针。
+    const t031PointerX = t031HandleBox.x + t031HandleBox.width / 2 + 120;
+    const t031PreviewRight = await t031Cell00.evaluate(
+      (el) => el.getBoundingClientRect().right,
+    );
+    assert.ok(
+      Math.abs(
+        t031PreviewRight - (t031Cell00Box.x + t031Cell00Box.width + 120),
+      ) <= 2,
+      "the dragged column edge follows the pointer during the preview",
+    );
+    const t031PreviewHandleBox = await t031Handle.boundingBox();
+    assert.ok(t031PreviewHandleBox, "the dragged handle stays measurable");
+    assert.ok(
+      Math.abs(
+        t031PreviewHandleBox.x + t031PreviewHandleBox.width / 2 - t031PointerX,
+      ) <= 2,
+      "the resize guide line stays under the pointer during the preview",
+    );
     await page.mouse.up();
     const t031ExpectedWidth = Math.min(
       2000,
