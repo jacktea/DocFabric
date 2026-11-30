@@ -4024,18 +4024,28 @@ export interface components {
     ExportWarningList: components["schemas"]["ExportWarning"][];
     /** @enum {string} */
     PdfPaperSize: "A4" | "Letter";
-    /** @description Presentation-only options for the built-in technical-handbook template (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them. */
+    /**
+     * @description Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
+     * @enum {string}
+     */
+    PdfTemplate: "technical_handbook" | "executive_report" | "compact_print";
+    /** @description Presentation-only options for the built-in Typst PDF templates (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them. */
     PdfOptions: {
+      template?: components["schemas"]["PdfTemplate"];
       paperSize?: components["schemas"]["PdfPaperSize"];
       includeCover?: boolean;
       coverTitle?: string | null;
       coverSubtitle?: string | null;
       coverLogoAssetId?: components["schemas"]["Id"] | null;
+      coverImageAssetId?: components["schemas"]["Id"] | null;
+      coverFooterText?: string | null;
       includeToc?: boolean;
       tocDepth?: number;
       numberSections?: boolean;
+      pageBreakPerDocument?: boolean;
       headerText?: string | null;
       footerText?: string | null;
+      accentColor?: string | null;
     };
     /**
      * @description Exact content basis. `working_copy` is the editable draft, `approved` the approved Revision in that Locale, `revision` one exact immutable Revision. Export never approves, reviews or publishes.

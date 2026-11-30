@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -964,11 +965,12 @@ func TestInDocumentAnchorLinksAndMissingTargetDegradation(t *testing.T) {
 			t.Fatalf("qpdf inspect failed: %v\n%s", qErr, string(out))
 		}
 		qdf := string(out)
-		if strings.Count(qdf, "/Subtype /Link") != 4 {
-			t.Fatalf("expected 4 Link annotations (3 internal /Dest + 1 external /URI), got %d in:\n%s", strings.Count(qdf, "/Subtype /Link"), qdf)
+		// Typst emits one /Subtype /Link rect per wrapped line, so a wrapped URI may produce >=1 URI annotation.
+		if strings.Count(qdf, "/Subtype /Link") < 4 {
+			t.Fatalf("expected at least 4 Link annotations (3 internal /Dest + >=1 external /URI), got %d in:\n%s", strings.Count(qdf, "/Subtype /Link"), qdf)
 		}
 		if strings.Count(qdf, "/Dest ") < 3 {
-			t.Fatalf("expected at least 3 internal /Dest link destinations in PDF annotations")
+			t.Fatalf("expected at least 3 internal /Dest link destinations in PDF annotations, got %d", strings.Count(qdf, "/Dest "))
 		}
 		for _, wantDest := range []string{
 			"/Dest (blk-doc-anchor-sec-summary)",
@@ -1108,11 +1110,14 @@ func TestLocaleMatrixZhAndEnAndTypographyParams(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		`size: 10.5pt`,
+		`if is-compact { 9.5pt } else { 10.5pt }`,
 		`cjk-latin-spacing: auto`,
-		`leading: 0.85em, spacing: 1.2em, justify: true`,
+		`leading: body-leading, spacing: body-spacing, justify: true`,
+		`if is-exec { 0.9em } else { 0.85em }`,
+		`if is-exec { 1.25em } else { 1.2em }`,
 		`left: 22mm, right: 22mm`,
-		`if it.level == 1 { 0.6em }`,
+		`if it.level == 1 { if is-exec { 1.25em } else { 1.15em } }`,
+		`sticky: true`,
 		`Page #counter(page).display("1") of #counter(page).final().first()`,
 		`else { "Contents" }`,
 		`思源黑体`,
@@ -1123,6 +1128,9 @@ func TestLocaleMatrixZhAndEnAndTypographyParams(t *testing.T) {
 	}
 	if strings.Contains(tplData, `let body-fonts = ("Noto Sans CJK SC", "Noto Serif CJK SC"`) {
 		t.Fatalf("body-fonts must not mix Noto Serif CJK SC with Noto Sans CJK SC")
+	}
+	if strings.Contains(tplData, `DocFabric Technical Handbook`) {
+		t.Fatalf("template.typ must not hardcode 'DocFabric Technical Handbook' in cover footer")
 	}
 
 	binPath, err := exec.LookPath("typst")
@@ -1190,5 +1198,315 @@ func TestLocaleMatrixZhAndEnAndTypographyParams(t *testing.T) {
 				t.Fatalf("zh-single PDF missing '第1页/共1页':\n%s", txt)
 			}
 		}
+	}
+}
+
+func TestSpaceBookPaginationFoldersAndDirDocs(t *testing.T) {
+	t.Parallel()
+
+	simpleDoc := func(id, title, bodyText string) *transfer.DocumentContent {
+		return &transfer.DocumentContent{
+			DocumentID: id,
+			Locale:     "zh-CN",
+			Title:      title,
+			Body: map[string]any{
+				"schema":  "kdoc",
+				"version": float64(1),
+				"type":    "document",
+				"content": []any{
+					map[string]any{
+						"type":    "paragraph",
+						"id":      id + "-p1",
+						"content": []any{map[string]any{"type": "text", "text": bodyText}},
+					},
+				},
+			},
+		}
+	}
+
+	bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "sp-page",
+		SpaceName:   "Pagination Space",
+		ProjectName: "DocFabric",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeApproved,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID:       "fld-1",
+				Kind:     transfer.NodeKindFolder,
+				Title:    "第一部分",
+				Position: 1,
+				Children: []*transfer.TreeNodeInput{
+					{
+						ID:                  "doc-1",
+						DocumentID:          "doc-1",
+						Kind:                transfer.NodeKindDocument,
+						Title:               "文档一",
+						Position:            1,
+						Readable:            true,
+						HasLocale:           true,
+						HasApprovedRevision: true,
+						Content:             simpleDoc("doc-1", "文档一", "第一篇正文"),
+					},
+					{
+						ID:                  "doc-2",
+						DocumentID:          "doc-2",
+						Kind:                transfer.NodeKindDocument,
+						Title:               "文档二",
+						Position:            2,
+						Readable:            true,
+						HasLocale:           true,
+						HasApprovedRevision: true,
+						Content:             simpleDoc("doc-2", "文档二", "第二篇正文"),
+						Children: []*transfer.TreeNodeInput{
+							{
+								ID:                  "doc-2-child",
+								DocumentID:          "doc-2-child",
+								Kind:                transfer.NodeKindDocument,
+								Title:               "文档二子篇",
+								Position:            1,
+								Readable:            true,
+								HasLocale:           true,
+								HasApprovedRevision: true,
+								Content:             simpleDoc("doc-2-child", "文档二子篇", "子篇正文"),
+							},
+						},
+					},
+				},
+			},
+			{
+				ID:       "fld-2",
+				Kind:     transfer.NodeKindFolder,
+				Title:    "第二部分",
+				Position: 2,
+				Children: []*transfer.TreeNodeInput{
+					{
+						ID:       "fld-2a",
+						Kind:     transfer.NodeKindFolder,
+						Title:    "子分组",
+						Position: 1,
+						Children: []*transfer.TreeNodeInput{
+							{
+								ID:                  "doc-3",
+								DocumentID:          "doc-3",
+								Kind:                transfer.NodeKindDocument,
+								Title:               "文档三",
+								Position:            1,
+								Readable:            true,
+								HasLocale:           true,
+								HasApprovedRevision: true,
+								Content:             simpleDoc("doc-3", "文档三", "第三篇正文"),
+							},
+						},
+					},
+				},
+			},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle err: %v", err)
+	}
+
+	// Default for Space books: pageBreakPerDocument=true
+	pkgDefault, err := typst.Generate(bundle, typst.Options{SingleDocument: false, CoverDate: "2026-11-30"})
+	if err != nil {
+		t.Fatalf("Generate default err: %v", err)
+	}
+	src := pkgDefault.MainTypst
+	// No pagebreak between Folder 1 and Doc 1
+	if strings.Contains(src, "<sec-fld-1>\n\n#pagebreak(weak: true)") {
+		t.Fatalf("must not emit pagebreak between Folder 1 and its first child doc:\n%s", src)
+	}
+	// Pagebreak before Doc 2, before Doc 2 child, and before Folder 2 (but NOT between Folder 2 / Subfolder 2a / Doc 3)
+	for _, want := range []string{
+		"#pagebreak(weak: true)\n\n#heading(level: 2)[文档二] <doc-doc-2>",
+		"#pagebreak(weak: true)\n\n#heading(level: 3)[文档二子篇] <doc-doc-2-child>",
+		"#pagebreak(weak: true)\n\n#heading(level: 1)[第二部分] <sec-fld-2>",
+	} {
+		if !strings.Contains(src, want) {
+			t.Fatalf("missing expected pagebreak sequence %q in:\n%s", want, src)
+		}
+	}
+	if strings.Contains(src, "<sec-fld-2>\n\n#pagebreak(weak: true)") ||
+		strings.Contains(src, "<sec-fld-2a>\n\n#pagebreak(weak: true)") {
+		t.Fatalf("must not emit pagebreak between nested empty folder headings and first child doc:\n%s", src)
+	}
+
+	// Explicit false disables document pagebreaks
+	pageBreakOff := false
+	pkgNoBreak, err := typst.Generate(bundle, typst.Options{
+		SingleDocument: false,
+		CoverDate:      "2026-11-30",
+		PdfOptions:     &coreapi.PdfOptions{PageBreakPerDocument: &pageBreakOff},
+	})
+	if err != nil {
+		t.Fatalf("Generate no-break err: %v", err)
+	}
+	if strings.Contains(pkgNoBreak.MainTypst, "#pagebreak(weak: true)") {
+		t.Fatalf("expected no pagebreak in body when pageBreakPerDocument=false:\n%s", pkgNoBreak.MainTypst)
+	}
+}
+
+func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
+	t.Parallel()
+
+	makeDoc := func(id, title, text string) *transfer.DocumentContent {
+		return &transfer.DocumentContent{
+			DocumentID: id,
+			Locale:     "zh-CN",
+			Title:      title,
+			Body: map[string]any{
+				"schema":  "kdoc",
+				"version": float64(1),
+				"type":    "document",
+				"content": []any{
+					map[string]any{
+						"type":    "paragraph",
+						"id":      id + "-p1",
+						"content": []any{map[string]any{"type": "text", "text": text}},
+					},
+					map[string]any{
+						"type":  "callout",
+						"id":    id + "-c1",
+						"attrs": map[string]any{"kind": "info"},
+						"content": []any{
+							map[string]any{"type": "paragraph", "id": id + "-cp1", "content": []any{map[string]any{"type": "text", "text": "模板提示框"}}},
+						},
+					},
+					map[string]any{
+						"type": "steps",
+						"id":   id + "-s1",
+						"content": []any{
+							map[string]any{"type": "step", "id": id + "-st1", "content": []any{
+								map[string]any{"type": "paragraph", "id": id + "-sp1", "content": []any{map[string]any{"type": "text", "text": "步骤内容"}}},
+							}},
+						},
+					},
+				},
+			},
+		}
+	}
+
+	bundle, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+		SpaceID:     "sp-tpl",
+		SpaceName:   "整洁架构手册",
+		ProjectName: "AirEdge 帮助中心",
+		Locale:      "zh-CN",
+		ContentMode: transfer.ContentModeApproved,
+		Roots: []*transfer.TreeNodeInput{
+			{
+				ID: "d1", DocumentID: "d1", Kind: transfer.NodeKindDocument, Title: "第一章", Position: 1,
+				Readable: true, HasLocale: true, HasApprovedRevision: true, Content: makeDoc("d1", "第一章", "第一章内容。"),
+			},
+			{
+				ID: "d2", DocumentID: "d2", Kind: transfer.NodeKindDocument, Title: "第二章", Position: 2,
+				Readable: true, HasLocale: true, HasApprovedRevision: true, Content: makeDoc("d2", "第二章", "第二章内容。"),
+			},
+		},
+	}, testResolver())
+	if err != nil {
+		t.Fatalf("BuildSpaceBundle err: %v", err)
+	}
+
+	logoAsset, _ := testResolver().ResolveAsset(context.Background(), "asset-logo")
+	coverAsset, _ := testResolver().ResolveAsset(context.Background(), "asset-dashboard-cn")
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed in current host environment")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	pdftotextPath, pdfErr := exec.LookPath("pdftotext")
+	tmpDir := t.TempDir()
+
+	templates := []coreapi.PdfTemplate{
+		coreapi.TechnicalHandbook,
+		coreapi.ExecutiveReport,
+		coreapi.CompactPrint,
+	}
+	for _, tpl := range templates {
+		tplCopy := tpl
+		pkg, err := typst.Generate(bundle, typst.Options{
+			SingleDocument:  false,
+			CoverLogoAsset:  logoAsset,
+			CoverImageAsset: coverAsset,
+			CoverDate:       "2026-11-30",
+			PdfOptions: &coreapi.PdfOptions{
+				Template:        &tplCopy,
+				CoverFooterText: nullable.NewNullableWithValue("© 2026 AirEdge 内部参考"),
+				AccentColor:     nullable.NewNullableWithValue("#0F766E"),
+			},
+		})
+		if err != nil {
+			t.Fatalf("Generate(%s) err: %v", tpl, err)
+		}
+		for _, want := range []string{
+			fmt.Sprintf(`template: %q`, tpl),
+			`cover-logo: "assets/cover-logo.png"`,
+			`cover-image: "assets/cover-image.png"`,
+			`cover-footer: "© 2026 AirEdge 内部参考"`,
+			`accent-color: "#0F766E"`,
+		} {
+			if !strings.Contains(pkg.MainTypst, want) {
+				t.Fatalf("template %s missing %q in MainTypst:\n%s", tpl, want, pkg.MainTypst)
+			}
+		}
+
+		res, err := compiler.Compile(context.Background(), pkg)
+		if err != nil {
+			t.Fatalf("compile(%s) err: %v", tpl, err)
+		}
+		if !strings.HasPrefix(string(res.PDF), "%PDF-") {
+			t.Fatalf("compile(%s) invalid PDF header", tpl)
+		}
+		if pdfErr == nil {
+			pdfPath := filepath.Join(tmpDir, string(tpl)+".pdf")
+			if err := os.WriteFile(pdfPath, res.PDF, 0o600); err != nil {
+				t.Fatalf("write pdf err: %v", err)
+			}
+			txtBytes, err := exec.Command(pdftotextPath, pdfPath, "-").CombinedOutput()
+			if err != nil {
+				t.Fatalf("pdftotext(%s) err: %v", tpl, err)
+			}
+			txt := string(txtBytes)
+			if !strings.Contains(txt, "AirEdge 内部参考") {
+				t.Fatalf("pdf(%s) missing custom cover footer:\n%s", tpl, txt)
+			}
+			if strings.Contains(txt, "DocFabric Technical Handbook") {
+				t.Fatalf("pdf(%s) unexpectedly contains hardcoded footer:\n%s", tpl, txt)
+			}
+			// Cover (p1) + TOC (p2) + Doc1 (p3) + Doc2 (p4) => 4 pages because pageBreakPerDocument=true
+			compact := strings.ReplaceAll(txt, " ", "")
+			if !strings.Contains(compact, "第4页/共4页") {
+				t.Fatalf("pdf(%s) expected 4 pages with pageBreakPerDocument=true, got text:\n%s", tpl, txt)
+			}
+		}
+	}
+
+	// Missing cover image asset resolves gracefully with image_unavailable warning
+	missingID := coreapi.Id("asset-missing")
+	resMissing, err := typst.ExportPDF(context.Background(), bundle, typst.Options{
+		SingleDocument: false,
+		PdfOptions: &coreapi.PdfOptions{
+			CoverImageAssetId: nullable.NewNullableWithValue(missingID),
+		},
+	}, testResolver(), compiler)
+	if err != nil {
+		t.Fatalf("ExportPDF with missing cover image should degrade gracefully, got err: %v", err)
+	}
+	foundWarn := false
+	for _, w := range resMissing.Warnings {
+		if w.Code == coreapi.ExportWarningImageUnavailable && strings.Contains(w.Message, "cover image") {
+			foundWarn = true
+			break
+		}
+	}
+	if !foundWarn {
+		t.Fatalf("expected ExportWarningImageUnavailable for missing cover image, got %+v", resMissing.Warnings)
 	}
 }

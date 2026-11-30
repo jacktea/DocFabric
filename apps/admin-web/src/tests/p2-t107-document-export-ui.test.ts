@@ -420,7 +420,7 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
     /hasChildren &&\s*canExportSubtree &&\s*onExportSubtree/,
   );
 
-  // ExportSpaceModal: PDF book options + AssetPickerModal for coverLogoAssetId
+  // ExportSpaceModal: PDF book options, 3 templates, cover logo + cover image, cover footer & per-document page break
   assert.match(exportSpaceSrc, /value:\s*"pdf"/);
   assert.match(exportSpaceSrc, /value:\s*"docx_zip"/);
   assert.match(exportSpaceSrc, /value:\s*"markdown_zip"/);
@@ -428,15 +428,23 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
     exportSpaceSrc,
     /data-testid=\{`export-space-format-\$\{opt\.value\}`\}/,
   );
+  assert.match(exportSpaceSrc, /value:\s*"technical_handbook"/);
+  assert.match(exportSpaceSrc, /value:\s*"executive_report"/);
+  assert.match(exportSpaceSrc, /value:\s*"compact_print"/);
+  assert.match(exportSpaceSrc, /export-pdf-template-\$\{tpl\.value\}/);
   assert.match(exportSpaceSrc, /export-space-locale/);
   assert.match(exportSpaceSrc, /export-space-content-mode/);
   assert.match(exportSpaceSrc, /export-pdf-paper-size/);
   assert.match(exportSpaceSrc, /export-pdf-cover-title/);
   assert.match(exportSpaceSrc, /export-pdf-cover-subtitle/);
+  assert.match(exportSpaceSrc, /export-pdf-cover-footer/);
+  assert.match(exportSpaceSrc, /export-space-pick-logo-btn/);
+  assert.match(exportSpaceSrc, /export-space-pick-cover-image-btn/);
   assert.match(exportSpaceSrc, /<AssetPickerModal\b/);
   assert.match(exportSpaceSrc, /export-pdf-include-cover/);
   assert.match(exportSpaceSrc, /export-pdf-include-toc/);
   assert.match(exportSpaceSrc, /export-pdf-number-sections/);
+  assert.match(exportSpaceSrc, /export-pdf-page-break/);
   assert.match(exportSpaceSrc, /export-pdf-header-text/);
   assert.match(exportSpaceSrc, /export-pdf-footer-text/);
 

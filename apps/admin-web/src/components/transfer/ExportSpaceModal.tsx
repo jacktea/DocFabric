@@ -22,6 +22,7 @@ import {
   emitTransferJobsChanged,
   type PdfOptions,
   type PdfPaperSize,
+  type PdfTemplate,
   type SpaceContentMode,
   type SpaceExportFormat,
   type TransferJob,
@@ -44,6 +45,41 @@ export interface ExportSpaceModalProps {
   onClose: () => void;
   onSubmitted?: (job: TransferJob) => void;
 }
+
+const PDF_TEMPLATE_OPTIONS: readonly {
+  value: PdfTemplate;
+  title: string;
+  description: string;
+  defaultAccent: string;
+}[] = [
+  {
+    value: "technical_handbook",
+    title: "现代技术手册（默认）",
+    description: "左对齐现代封面、思源黑体正文、适合产品文档与研发指南",
+    defaultAccent: "#1D4ED8",
+  },
+  {
+    value: "executive_report",
+    title: "正式交付报告",
+    description: "衬线标题层级与双线封底栏、宽裕留白，适合对外白皮书与方案",
+    defaultAccent: "#0F766E",
+  },
+  {
+    value: "compact_print",
+    title: "紧凑打印版",
+    description: "紧凑字号与页边距、白底细框低墨耗，适合打印装订与参考附录",
+    defaultAccent: "#334155",
+  },
+];
+
+const ACCENT_PRESETS: readonly { value: string; label: string }[] = [
+  { value: "", label: "跟随模板默认" },
+  { value: "#1D4ED8", label: "钴蓝" },
+  { value: "#0F766E", label: "墨青" },
+  { value: "#4338CA", label: "靛紫" },
+  { value: "#B91C1C", label: "赤红" },
+  { value: "#334155", label: "深岩灰" },
+];
 
 const FORMAT_OPTIONS: readonly {
   value: SpaceExportFormat;
@@ -120,20 +156,31 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
   const [locale, setLocale] = useState<string>(localeOptions[0]);
   const [contentMode, setContentMode] = useState<SpaceContentMode>("approved");
 
-  // PDF 书稿选项（整库默认全开）
+  // PDF 书稿选项（整库默认全开，默认按文档分页）
+  const [pdfTemplate, setPdfTemplate] =
+    useState<PdfTemplate>("technical_handbook");
   const [paperSize, setPaperSize] = useState<PdfPaperSize>("A4");
+  const [accentColor, setAccentColor] = useState<string>("");
   const [includeCover, setIncludeCover] = useState(true);
   const [coverTitle, setCoverTitle] = useState(initialTitle);
   const [coverSubtitle, setCoverSubtitle] = useState(initialSubtitle);
   const [coverLogoAssetId, setCoverLogoAssetId] = useState<string | null>(null);
   const [coverLogoName, setCoverLogoName] = useState<string | null>(null);
+  const [coverImageAssetId, setCoverImageAssetId] = useState<string | null>(
+    null,
+  );
+  const [coverImageName, setCoverImageName] = useState<string | null>(null);
+  const [coverFooterText, setCoverFooterText] = useState("");
   const [includeToc, setIncludeToc] = useState(true);
   const [tocDepth, setTocDepth] = useState<number>(3);
   const [numberSections, setNumberSections] = useState(true);
+  const [pageBreakPerDocument, setPageBreakPerDocument] = useState(true);
   const [headerText, setHeaderText] = useState("");
   const [footerText, setFooterText] = useState("");
 
-  const [logoPickerOpen, setLogoPickerOpen] = useState(false);
+  const [assetPickerTarget, setAssetPickerTarget] = useState<
+    "logo" | "image" | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -146,14 +193,19 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
     format,
     locale,
     contentMode,
+    pdfTemplate,
     paperSize,
+    accentColor,
     includeCover,
     coverTitle,
     coverSubtitle,
     coverLogoAssetId,
+    coverImageAssetId,
+    coverFooterText,
     includeToc,
     tocDepth,
     numberSections,
+    pageBreakPerDocument,
     headerText,
     footerText,
   ]);
@@ -182,16 +234,21 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
     const pdfOptions: PdfOptions | null =
       format === "pdf"
         ? {
+            template: pdfTemplate,
             paperSize,
             includeCover,
             coverTitle: coverTitle.trim() || null,
             coverSubtitle: coverSubtitle.trim() || null,
             coverLogoAssetId: coverLogoAssetId || null,
+            coverImageAssetId: coverImageAssetId || null,
+            coverFooterText: coverFooterText.trim() || null,
             includeToc,
             tocDepth,
             numberSections,
+            pageBreakPerDocument,
             headerText: headerText.trim() || null,
             footerText: footerText.trim() || null,
+            accentColor: accentColor.trim() || null,
           }
         : null;
 
@@ -382,6 +439,52 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                   </span>
                 </div>
 
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-medium">排版模板</Label>
+                  <RadioGroup
+                    value={pdfTemplate}
+                    onValueChange={(v) => setPdfTemplate(v as PdfTemplate)}
+                    className="grid gap-2 sm:grid-cols-3"
+                  >
+                    {PDF_TEMPLATE_OPTIONS.map((tpl) => {
+                      const id = `export-pdf-template-${tpl.value}`;
+                      const selected = pdfTemplate === tpl.value;
+                      return (
+                        <Label
+                          key={tpl.value}
+                          htmlFor={id}
+                          className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 transition-colors ${
+                            selected
+                              ? "border-primary bg-accent/50"
+                              : "border-border bg-surface hover:bg-muted/30"
+                          }`}
+                        >
+                          <RadioGroupItem
+                            id={id}
+                            value={tpl.value}
+                            disabled={submitting}
+                            className="mt-0.5"
+                            data-testid={`export-pdf-template-${tpl.value}`}
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                              <span
+                                className="inline-block size-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: tpl.defaultAccent }}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{tpl.title}</span>
+                            </div>
+                            <p className="text-[11px] font-normal leading-snug text-muted-foreground">
+                              {tpl.description}
+                            </p>
+                          </div>
+                        </Label>
+                      );
+                    })}
+                  </RadioGroup>
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="export-pdf-paper-size">纸张尺寸</Label>
@@ -416,8 +519,43 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                   </div>
                 </div>
 
+                {/* 主题强调色 */}
+                <div className="space-y-1.5">
+                  <Label>主题强调色（可选）</Label>
+                  <div
+                    className="flex flex-wrap items-center gap-1.5"
+                    role="group"
+                    aria-label="选择 PDF 主题强调色"
+                  >
+                    {ACCENT_PRESETS.map((preset) => {
+                      const active = accentColor === preset.value;
+                      return (
+                        <Button
+                          key={preset.value || "default"}
+                          type="button"
+                          variant={active ? "secondary" : "outline"}
+                          size="xs"
+                          disabled={submitting}
+                          aria-pressed={active}
+                          data-testid={`export-pdf-accent-${preset.value ? preset.value.slice(1).toLowerCase() : "default"}`}
+                          onClick={() => setAccentColor(preset.value)}
+                        >
+                          {preset.value && (
+                            <span
+                              className="inline-block size-2.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: preset.value }}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{preset.label}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* 独立排版开关 */}
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                     <Label
                       htmlFor="export-pdf-include-cover"
@@ -465,6 +603,22 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       onCheckedChange={setNumberSections}
                     />
                   </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                    <Label
+                      htmlFor="export-pdf-page-break"
+                      className="cursor-pointer text-[13px]"
+                    >
+                      新文档独立起页
+                    </Label>
+                    <Switch
+                      id="export-pdf-page-break"
+                      data-testid="export-pdf-page-break"
+                      checked={pageBreakPerDocument}
+                      disabled={submitting}
+                      onCheckedChange={setPageBreakPerDocument}
+                    />
+                  </div>
                 </div>
 
                 {includeCover && (
@@ -499,55 +653,118 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                 )}
 
                 {includeCover && (
-                  <div className="space-y-1.5">
-                    <Label>封面 Logo（可选 · 来自项目素材库）</Label>
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-                      <ConsoleIcon
-                        name="image"
-                        size={16}
-                        className="text-muted-foreground"
-                      />
-                      <span
-                        className="min-w-0 flex-1 truncate text-[13px] text-foreground"
-                        data-testid="export-pdf-logo-summary"
-                      >
-                        {coverLogoAssetId
-                          ? `${coverLogoName ?? "已选素材"} (${coverLogoAssetId})`
-                          : "未设置封面 Logo"}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={submitting}
-                        data-testid="export-space-pick-logo-btn"
-                        onClick={() => setLogoPickerOpen(true)}
-                      >
-                        选择素材库 Logo
-                      </Button>
-                      {coverLogoAssetId && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>封面 Logo（可选 · 小尺寸品牌徽标）</Label>
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                        <ConsoleIcon
+                          name="grade"
+                          size={16}
+                          className="text-muted-foreground"
+                        />
+                        <span
+                          className="min-w-0 flex-1 truncate text-[13px] text-foreground"
+                          data-testid="export-pdf-logo-summary"
+                        >
+                          {coverLogoAssetId
+                            ? `${coverLogoName ?? "已选 Logo"} (${coverLogoAssetId})`
+                            : "未设置封面 Logo"}
+                        </span>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           disabled={submitting}
-                          data-testid="export-space-clear-logo-btn"
-                          onClick={() => {
-                            setCoverLogoAssetId(null);
-                            setCoverLogoName(null);
-                          }}
+                          data-testid="export-space-pick-logo-btn"
+                          onClick={() => setAssetPickerTarget("logo")}
                         >
-                          清除
+                          选择 Logo
                         </Button>
-                      )}
+                        {coverLogoAssetId && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={submitting}
+                            data-testid="export-space-clear-logo-btn"
+                            onClick={() => {
+                              setCoverLogoAssetId(null);
+                              setCoverLogoName(null);
+                            }}
+                          >
+                            清除
+                          </Button>
+                        )}
+                      </div>
                     </div>
+
+                    <div className="space-y-1.5">
+                      <Label>封面主图（可选 · 封面视觉插图）</Label>
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                        <ConsoleIcon
+                          name="image"
+                          size={16}
+                          className="text-muted-foreground"
+                        />
+                        <span
+                          className="min-w-0 flex-1 truncate text-[13px] text-foreground"
+                          data-testid="export-pdf-cover-image-summary"
+                        >
+                          {coverImageAssetId
+                            ? `${coverImageName ?? "已选封面图"} (${coverImageAssetId})`
+                            : "未设置封面主图"}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting}
+                          data-testid="export-space-pick-cover-image-btn"
+                          onClick={() => setAssetPickerTarget("image")}
+                        >
+                          选择封面图
+                        </Button>
+                        {coverImageAssetId && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={submitting}
+                            data-testid="export-space-clear-cover-image-btn"
+                            onClick={() => {
+                              setCoverImageAssetId(null);
+                              setCoverImageName(null);
+                            }}
+                          >
+                            清除
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {includeCover && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="export-pdf-cover-footer">
+                      封面底部文案（可选）
+                    </Label>
+                    <Input
+                      id="export-pdf-cover-footer"
+                      data-testid="export-pdf-cover-footer"
+                      value={coverFooterText}
+                      maxLength={120}
+                      disabled={submitting}
+                      placeholder="例如：© 2026 团队名称 · 内部参考（留空仅右下角显示导出日期）"
+                      onChange={(e) => setCoverFooterText(e.target.value)}
+                    />
                   </div>
                 )}
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="export-pdf-header-text">
-                      自定义页眉文案（可选）
+                      正文页眉文案（可选）
                     </Label>
                     <Input
                       id="export-pdf-header-text"
@@ -555,13 +772,13 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       value={headerText}
                       maxLength={120}
                       disabled={submitting}
-                      placeholder="例如：内部技术参考文档"
+                      placeholder="留空时默认使用封面主标题"
                       onChange={(e) => setHeaderText(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="export-pdf-footer-text">
-                      自定义页脚文案（可选）
+                      正文页脚文案（可选）
                     </Label>
                     <Input
                       id="export-pdf-footer-text"
@@ -569,7 +786,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                       value={footerText}
                       maxLength={120}
                       disabled={submitting}
-                      placeholder="例如：© DocFabric（自动附带页码）"
+                      placeholder="例如：© AirEdge（右侧自动附带页码）"
                       onChange={(e) => setFooterText(e.target.value)}
                     />
                   </div>
@@ -608,22 +825,37 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
         </form>
       </ModalDialog>
 
-      {logoPickerOpen && (
+      {assetPickerTarget && (
         <AssetPickerModal
           projectId={projectId}
           assetService={assetService}
           mode="image"
           hideAltText
-          title="选择 PDF 封面 Logo"
-          confirmLabel="设为封面 Logo"
-          initialAssetId={coverLogoAssetId ?? undefined}
+          title={
+            assetPickerTarget === "logo"
+              ? "选择 PDF 封面 Logo"
+              : "选择 PDF 封面主图"
+          }
+          confirmLabel={
+            assetPickerTarget === "logo" ? "设为封面 Logo" : "设为封面主图"
+          }
+          initialAssetId={
+            (assetPickerTarget === "logo"
+              ? coverLogoAssetId
+              : coverImageAssetId) ?? undefined
+          }
           demo={demo}
           onSelect={(result) => {
-            setCoverLogoAssetId(result.assetId);
-            setCoverLogoName(result.assetName);
-            setLogoPickerOpen(false);
+            if (assetPickerTarget === "logo") {
+              setCoverLogoAssetId(result.assetId);
+              setCoverLogoName(result.assetName);
+            } else {
+              setCoverImageAssetId(result.assetId);
+              setCoverImageName(result.assetName);
+            }
+            setAssetPickerTarget(null);
           }}
-          onClose={() => setLogoPickerOpen(false)}
+          onClose={() => setAssetPickerTarget(null)}
         />
       )}
     </>

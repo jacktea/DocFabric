@@ -10802,14 +10802,21 @@ components:
     PdfPaperSize:
       type: string
       enum: [A4, Letter]
+    PdfTemplate:
+      type: string
+      enum: [technical_handbook, executive_report, compact_print]
+      description: >-
+        Built-in Typst PDF template preset (ADR-061 D4). Defaults to
+        `technical_handbook` when omitted.
     PdfOptions:
       type: object
       additionalProperties: false
       description: >-
-        Presentation-only options for the built-in technical-handbook template
+        Presentation-only options for the built-in Typst PDF templates
         (ADR-061 D4). Defaults are applied by the Worker; the contract rejects
         unknown keys rather than silently ignoring them.
       properties:
+        template: { $ref: "#/components/schemas/PdfTemplate" }
         paperSize: { $ref: "#/components/schemas/PdfPaperSize" }
         includeCover: { type: boolean }
         coverTitle:
@@ -10824,9 +10831,18 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/Id" }
             - { type: "null" }
+        coverImageAssetId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        coverFooterText:
+          anyOf:
+            - { type: string, maxLength: 120 }
+            - { type: "null" }
         includeToc: { type: boolean }
         tocDepth: { type: integer, minimum: 1, maximum: 4 }
         numberSections: { type: boolean }
+        pageBreakPerDocument: { type: boolean }
         headerText:
           anyOf:
             - { type: string, maxLength: 120 }
@@ -10834,6 +10850,10 @@ components:
         footerText:
           anyOf:
             - { type: string, maxLength: 120 }
+            - { type: "null" }
+        accentColor:
+          anyOf:
+            - { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
             - { type: "null" }
     DocumentExportSource:
       type: string

@@ -187,7 +187,7 @@ func (s *projectSession) createDocumentExportJob(documentID string) (*projectRes
 	if _, err := loader.SingleBundle(s.ctx, meta, request.source, request.revision); err != nil {
 		return exportSourceFailure(err)
 	}
-	if reject := s.checkCoverLogo(row.project, request.pdfOptions); reject != nil {
+	if reject := s.checkCoverAssets(row.project, request.pdfOptions); reject != nil {
 		return reject, nil
 	}
 	if s.api.rendererUnavailable() {
@@ -266,7 +266,7 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 		// scope is refused before any work is queued), not a per-field error.
 		return invalid(""), nil
 	}
-	if reject := s.checkCoverLogo(project, request.pdfOptions); reject != nil {
+	if reject := s.checkCoverAssets(project, request.pdfOptions); reject != nil {
 		return reject, nil
 	}
 	jobType := map[string]string{
@@ -306,24 +306,34 @@ func (s *projectSession) createSpaceExportJob(spaceID string) (*projectResponse,
 	return &projectResponse{status: 202, body: transferJobView(job, s.principal)}, nil
 }
 
-// checkCoverLogo confirms an optional PDF cover logo belongs to this Project and
-// is a raster/SVG image; a foreign or non-image Asset is 422 at its pointer.
-func (s *projectSession) checkCoverLogo(project string, options *coreapi.PdfOptions) *projectResponse {
-	if options == nil || !options.CoverLogoAssetId.IsSpecified() || options.CoverLogoAssetId.IsNull() {
+// checkCoverAssets confirms optional PDF cover logo/image assets belong to
+// this Project and use a supported raster/SVG image media type.
+func (s *projectSession) checkCoverAssets(project string, options *coreapi.PdfOptions) *projectResponse {
+	if options == nil {
 		return nil
 	}
-	assetID, err := options.CoverLogoAssetId.Get()
+	if reject := s.checkCoverAsset(project, options.CoverLogoAssetId, "/pdfOptions/coverLogoAssetId"); reject != nil {
+		return reject
+	}
+	return s.checkCoverAsset(project, options.CoverImageAssetId, "/pdfOptions/coverImageAssetId")
+}
+
+func (s *projectSession) checkCoverAsset(project string, ref nullable.Nullable[coreapi.Id], pointer string) *projectResponse {
+	if !ref.IsSpecified() || ref.IsNull() {
+		return nil
+	}
+	assetID, err := ref.Get()
 	if err != nil || !idPattern.MatchString(string(assetID)) {
-		return invalid("/pdfOptions/coverLogoAssetId")
+		return invalid(pointer)
 	}
 	var mediaType string
 	err = s.tx.QueryRow(s.ctx, `SELECT v.media_type FROM asset_versions v JOIN assets a ON a.id=v.asset_id
  WHERE v.asset_id=$1 AND a.project_id=$2
    AND v.version=(SELECT max(version) FROM asset_versions WHERE asset_id=$1)`, string(assetID), project).Scan(&mediaType)
 	if errors.Is(err, pgx.ErrNoRows) {
-		reject := invalid("/pdfOptions/coverLogoAssetId")
+		reject := invalid(pointer)
 		reject.body.(map[string]any)["errors"] = []map[string]string{
-			{"pointer": "/pdfOptions/coverLogoAssetId", "code": "asset_unavailable"},
+			{"pointer": pointer, "code": "asset_unavailable"},
 		}
 		return reject
 	}
@@ -334,9 +344,9 @@ func (s *projectSession) checkCoverLogo(project string, options *coreapi.PdfOpti
 	case "image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml":
 		return nil
 	default:
-		reject := invalid("/pdfOptions/coverLogoAssetId")
+		reject := invalid(pointer)
 		reject.body.(map[string]any)["errors"] = []map[string]string{
-			{"pointer": "/pdfOptions/coverLogoAssetId", "code": "unsupported_media_type"},
+			{"pointer": pointer, "code": "unsupported_media_type"},
 		}
 		return reject
 	}

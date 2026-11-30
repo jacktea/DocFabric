@@ -84,6 +84,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
     "SpaceContentMode",
     "PdfOptions",
     "PdfPaperSize",
+    "PdfTemplate",
     "TransferJob",
     "TransferJobList",
     "TransferJobArtifact",
@@ -140,6 +141,64 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
   assert.ok(api.paths["/transfer-jobs/{jobId}"].get);
   assert.ok(api.paths["/transfer-jobs/{jobId}/cancel"].post);
   assert.ok(api.paths["/transfer-jobs/{jobId}/artifact"].get);
+  // Additive PdfOptions fields (templates, cover image, cover footer, per-document page break, accent color).
+  assert.deepEqual(api.components.schemas.PdfTemplate.enum, [
+    "technical_handbook",
+    "executive_report",
+    "compact_print",
+  ]);
+  const validate = compileAPI(api).validateOperation;
+  assert.equal(
+    validate("createSpaceExportJob", "request", {
+      path: { spaceId: "space-1" },
+      headers: { "idempotency-key": "test-pdf-options-0001" },
+      body: {
+        format: "pdf",
+        locale: "zh-CN",
+        contentMode: "approved",
+        rootNodeId: null,
+        pdfOptions: {
+          template: "executive_report",
+          paperSize: "A4",
+          includeCover: true,
+          coverLogoAssetId: "asset-logo-1",
+          coverImageAssetId: "asset-cover-1",
+          coverFooterText: "© 2026 AirEdge",
+          pageBreakPerDocument: true,
+          accentColor: "#0F766E",
+        },
+      },
+    }).valid,
+    true,
+  );
+  assert.equal(
+    validate("createSpaceExportJob", "request", {
+      path: { spaceId: "space-1" },
+      headers: { "idempotency-key": "test-pdf-options-0002" },
+      body: {
+        format: "pdf",
+        locale: "zh-CN",
+        contentMode: "approved",
+        rootNodeId: null,
+        pdfOptions: { template: "unknown_tpl" },
+      },
+    }).valid,
+    false,
+  );
+  assert.equal(
+    validate("createSpaceExportJob", "request", {
+      path: { spaceId: "space-1" },
+      headers: { "idempotency-key": "test-pdf-options-0003" },
+      body: {
+        format: "pdf",
+        locale: "zh-CN",
+        contentMode: "approved",
+        rootNodeId: null,
+        pdfOptions: { accentColor: "red" },
+      },
+    }).valid,
+    false,
+  );
   // The stage-2 import contract belongs to 0.89.0 (asserted in its own test).
 });
 

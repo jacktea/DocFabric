@@ -5178,6 +5178,27 @@ func (e PdfPaperSize) Valid() bool {
 	}
 }
 
+// Defines values for PdfTemplate.
+const (
+	CompactPrint      PdfTemplate = "compact_print"
+	ExecutiveReport   PdfTemplate = "executive_report"
+	TechnicalHandbook PdfTemplate = "technical_handbook"
+)
+
+// Valid indicates whether the value is a known member of the PdfTemplate enum.
+func (e PdfTemplate) Valid() bool {
+	switch e {
+	case CompactPrint:
+		return true
+	case ExecutiveReport:
+		return true
+	case TechnicalHandbook:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PermissionAction.
 const (
 	PermissionActionActivate          PermissionAction = "activate"
@@ -12269,22 +12290,32 @@ type PasswordLoginResult struct {
 // PasswordLoginResultStatus defines model for PasswordLoginResult.Status.
 type PasswordLoginResultStatus string
 
-// PdfOptions Presentation-only options for the built-in technical-handbook template (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them.
+// PdfOptions Presentation-only options for the built-in Typst PDF templates (ADR-061 D4). Defaults are applied by the Worker; the contract rejects unknown keys rather than silently ignoring them.
 type PdfOptions struct {
-	CoverLogoAssetId nullable.Nullable[Id]     `json:"coverLogoAssetId,omitempty"`
-	CoverSubtitle    nullable.Nullable[string] `json:"coverSubtitle,omitempty"`
-	CoverTitle       nullable.Nullable[string] `json:"coverTitle,omitempty"`
-	FooterText       nullable.Nullable[string] `json:"footerText,omitempty"`
-	HeaderText       nullable.Nullable[string] `json:"headerText,omitempty"`
-	IncludeCover     *bool                     `json:"includeCover,omitempty"`
-	IncludeToc       *bool                     `json:"includeToc,omitempty"`
-	NumberSections   *bool                     `json:"numberSections,omitempty"`
-	PaperSize        *PdfPaperSize             `json:"paperSize,omitempty"`
-	TocDepth         *int                      `json:"tocDepth,omitempty"`
+	AccentColor          nullable.Nullable[string] `json:"accentColor,omitempty"`
+	CoverFooterText      nullable.Nullable[string] `json:"coverFooterText,omitempty"`
+	CoverImageAssetId    nullable.Nullable[Id]     `json:"coverImageAssetId,omitempty"`
+	CoverLogoAssetId     nullable.Nullable[Id]     `json:"coverLogoAssetId,omitempty"`
+	CoverSubtitle        nullable.Nullable[string] `json:"coverSubtitle,omitempty"`
+	CoverTitle           nullable.Nullable[string] `json:"coverTitle,omitempty"`
+	FooterText           nullable.Nullable[string] `json:"footerText,omitempty"`
+	HeaderText           nullable.Nullable[string] `json:"headerText,omitempty"`
+	IncludeCover         *bool                     `json:"includeCover,omitempty"`
+	IncludeToc           *bool                     `json:"includeToc,omitempty"`
+	NumberSections       *bool                     `json:"numberSections,omitempty"`
+	PageBreakPerDocument *bool                     `json:"pageBreakPerDocument,omitempty"`
+	PaperSize            *PdfPaperSize             `json:"paperSize,omitempty"`
+
+	// Template Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
+	Template *PdfTemplate `json:"template,omitempty"`
+	TocDepth *int         `json:"tocDepth,omitempty"`
 }
 
 // PdfPaperSize defines model for PdfPaperSize.
 type PdfPaperSize string
+
+// PdfTemplate Built-in Typst PDF template preset (ADR-061 D4). Defaults to `technical_handbook` when omitted.
+type PdfTemplate string
 
 // PermissionAction defines model for PermissionAction.
 type PermissionAction string

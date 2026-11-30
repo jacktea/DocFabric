@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"net/url"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -22,21 +23,26 @@ import (
 	"golang.org/x/image/webp"
 )
 
+var hexColorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
 //go:embed template.typ
 var embeddedTemplate string
 
-// Options controls Typst technical-handbook rendering, mapping directly to
+// Options controls Typst PDF rendering, mapping directly to
 // coreapi.PdfOptions plus resolved presentation metadata.
 type Options struct {
 	// SingleDocument adjusts defaults when exporting one document rather than
-	// a multi-document Space/subtree book (includeCover/includeToc/numberSections
-	// default to false for single-doc, true for Space books).
+	// a multi-document Space/subtree book (includeCover/includeToc/numberSections/
+	// pageBreakPerDocument default to false for single-doc, true for Space books).
 	SingleDocument bool
 	// PdfOptions holds the OpenAPI PdfOptions overrides.
 	PdfOptions *coreapi.PdfOptions
-	// CoverLogoAsset is the pre-resolved, permission-checked logo asset when
-	// PdfOptions.CoverLogoAssetId is set.
+	// CoverLogoAsset is the pre-resolved, permission-checked brand logo asset
+	// when PdfOptions.CoverLogoAssetId is set.
 	CoverLogoAsset *transfer.ExportAsset
+	// CoverImageAsset is the pre-resolved, permission-checked cover hero image
+	// asset when PdfOptions.CoverImageAssetId is set.
+	CoverImageAsset *transfer.ExportAsset
 	// CoverDate overrides the cover footer date string (defaults to UTC YYYY-MM-DD).
 	CoverDate string
 }
@@ -58,18 +64,23 @@ type SourcePackage struct {
 }
 
 type resolvedOptions struct {
-	paper          string
-	includeCover   bool
-	coverTitle     string
-	coverSubtitle  string
-	coverLogoPath  string
-	coverDate      string
-	locale         string
-	includeToc     bool
-	tocDepth       int
-	numberSections bool
-	headerText     string
-	footerText     string
+	template        string
+	paper           string
+	includeCover    bool
+	coverTitle      string
+	coverSubtitle   string
+	coverLogoPath   string
+	coverImagePath  string
+	coverFooter     string
+	coverDate       string
+	locale          string
+	includeToc      bool
+	tocDepth        int
+	numberSections  bool
+	pageBreakPerDoc bool
+	headerText      string
+	footerText      string
+	accentColor     string
 }
 
 var calloutKinds = map[string]string{
@@ -117,17 +128,22 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		g.assetFiles[assetID] = rel
 		files = append(files, SourceFile{RelPath: rel, Data: data})
 	}
-	if opts.CoverLogoAsset != nil && len(opts.CoverLogoAsset.Data) > 0 {
-		if existing, ok := g.assetFiles[opts.CoverLogoAsset.AssetID]; ok {
-			ro.coverLogoPath = existing
-		} else {
-			ext := extForAsset(opts.CoverLogoAsset.Filename, opts.CoverLogoAsset.MediaType)
-			logoRel := path.Join("assets", "cover-logo"+ext)
-			logoRel, data := prepareSandboxAsset(logoRel, opts.CoverLogoAsset.MediaType, opts.CoverLogoAsset.Data)
-			ro.coverLogoPath = logoRel
-			files = append(files, SourceFile{RelPath: logoRel, Data: data})
+	stageCoverAsset := func(asset *transfer.ExportAsset, namePrefix string) string {
+		if asset == nil || len(asset.Data) == 0 {
+			return ""
 		}
+		if existing, ok := g.assetFiles[asset.AssetID]; ok {
+			return existing
+		}
+		ext := extForAsset(asset.Filename, asset.MediaType)
+		rel := path.Join("assets", namePrefix+ext)
+		rel, data := prepareSandboxAsset(rel, asset.MediaType, asset.Data)
+		files = append(files, SourceFile{RelPath: rel, Data: data})
+		return rel
 	}
+	ro.coverLogoPath = stageCoverAsset(opts.CoverLogoAsset, "cover-logo")
+	ro.coverImagePath = stageCoverAsset(opts.CoverImageAsset, "cover-image")
+	g.ro = ro
 
 	var bodyBuf strings.Builder
 	if opts.SingleDocument && len(bundle.OrderedDocs) == 1 {
@@ -143,6 +159,7 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	}
 	mainBuf.WriteString(`#import "template.typ": *` + "\n\n")
 	mainBuf.WriteString("#show: docfabric-handbook.with(\n")
+	fmt.Fprintf(&mainBuf, "  template: %s,\n", typstString(ro.template))
 	fmt.Fprintf(&mainBuf, "  paper: %s,\n", typstString(ro.paper))
 	fmt.Fprintf(&mainBuf, "  include-cover: %t,\n", ro.includeCover)
 	fmt.Fprintf(&mainBuf, "  cover-title: %s,\n", typstString(ro.coverTitle))
@@ -152,7 +169,14 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 	} else {
 		mainBuf.WriteString("  cover-logo: none,\n")
 	}
+	if ro.coverImagePath != "" {
+		fmt.Fprintf(&mainBuf, "  cover-image: %s,\n", typstString(ro.coverImagePath))
+	} else {
+		mainBuf.WriteString("  cover-image: none,\n")
+	}
+	fmt.Fprintf(&mainBuf, "  cover-footer: %s,\n", typstString(ro.coverFooter))
 	fmt.Fprintf(&mainBuf, "  cover-date: %s,\n", typstString(ro.coverDate))
+	fmt.Fprintf(&mainBuf, "  accent-color: %s,\n", typstString(ro.accentColor))
 	fmt.Fprintf(&mainBuf, "  locale: %s,\n", typstString(ro.locale))
 	fmt.Fprintf(&mainBuf, "  include-toc: %t,\n", ro.includeToc)
 	fmt.Fprintf(&mainBuf, "  toc-depth: %d,\n", ro.tocDepth)
@@ -173,13 +197,15 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOptions {
 	isSingle := opts.SingleDocument
 	ro := resolvedOptions{
-		paper:          "a4",
-		includeCover:   !isSingle,
-		includeToc:     !isSingle,
-		tocDepth:       3,
-		numberSections: !isSingle,
-		coverDate:      opts.CoverDate,
-		locale:         typstLangCode(bundle.Locale),
+		template:        string(coreapi.TechnicalHandbook),
+		paper:           "a4",
+		includeCover:    !isSingle,
+		includeToc:      !isSingle,
+		tocDepth:        3,
+		numberSections:  !isSingle,
+		pageBreakPerDoc: !isSingle,
+		coverDate:       opts.CoverDate,
+		locale:          typstLangCode(bundle.Locale),
 	}
 	if ro.coverDate == "" {
 		ro.coverDate = time.Now().UTC().Format("2006-01-02")
@@ -197,6 +223,9 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 	p := opts.PdfOptions
 	if p == nil {
 		return ro
+	}
+	if p.Template != nil && p.Template.Valid() {
+		ro.template = string(*p.Template)
 	}
 	if p.PaperSize != nil && *p.PaperSize == coreapi.Letter {
 		ro.paper = "us-letter"
@@ -216,6 +245,9 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 			ro.coverSubtitle = strings.TrimSpace(p.CoverSubtitle.MustGet())
 		}
 	}
+	if p.CoverFooterText.IsSpecified() && !p.CoverFooterText.IsNull() {
+		ro.coverFooter = strings.TrimSpace(p.CoverFooterText.MustGet())
+	}
 	if p.IncludeToc != nil {
 		ro.includeToc = *p.IncludeToc
 	}
@@ -225,11 +257,19 @@ func resolvePDFOptions(bundle *transfer.ExportBundle, opts Options) resolvedOpti
 	if p.NumberSections != nil {
 		ro.numberSections = *p.NumberSections
 	}
+	if p.PageBreakPerDocument != nil {
+		ro.pageBreakPerDoc = *p.PageBreakPerDocument
+	}
 	if p.HeaderText.IsSpecified() && !p.HeaderText.IsNull() {
 		ro.headerText = strings.TrimSpace(p.HeaderText.MustGet())
 	}
 	if p.FooterText.IsSpecified() && !p.FooterText.IsNull() {
 		ro.footerText = strings.TrimSpace(p.FooterText.MustGet())
+	}
+	if p.AccentColor.IsSpecified() && !p.AccentColor.IsNull() {
+		if c := strings.TrimSpace(p.AccentColor.MustGet()); hexColorRe.MatchString(c) {
+			ro.accentColor = strings.ToUpper(c)
+		}
 	}
 	return ro
 }
@@ -290,13 +330,15 @@ func extForAsset(filename, mediaType string) string {
 }
 
 type generator struct {
-	bundle      *transfer.ExportBundle
-	opts        Options
-	ro          resolvedOptions
-	usesMitex   bool
-	usedLabels  map[string]bool
-	assetFiles  map[string]string
-	directBlock map[string]map[string]bool
+	bundle             *transfer.ExportBundle
+	opts               Options
+	ro                 resolvedOptions
+	usesMitex          bool
+	hasEmittedDoc      bool
+	inFreshFolderGroup bool
+	usedLabels         map[string]bool
+	assetFiles         map[string]string
+	directBlock        map[string]map[string]bool
 }
 
 func (g *generator) claimLabel(candidate string) (string, bool) {
@@ -337,6 +379,9 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 			continue
 		}
 		if n.Kind == transfer.NodeKindFolder {
+			if g.ro.pageBreakPerDoc && g.hasEmittedDoc && !g.inFreshFolderGroup {
+				b.WriteString("#pagebreak(weak: true)\n\n")
+			}
 			title := n.Title
 			if title == "" {
 				title = n.Slug
@@ -349,11 +394,17 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 				fmt.Fprintf(b, " <%s>", lbl)
 			}
 			b.WriteString("\n\n")
+			g.inFreshFolderGroup = true
 			g.writeTreeNodes(b, n.Children, depth+1)
 			continue
 		}
 
-		// Document node: emit document heading at tree depth and offset internal headings.
+		// Document node: start on a fresh page when enabled (unless we are
+		// directly under a newly emitted folder heading with no prior body),
+		// then emit the document heading at tree depth and offset internal headings.
+		if g.ro.pageBreakPerDoc && g.hasEmittedDoc && !g.inFreshFolderGroup {
+			b.WriteString("#pagebreak(weak: true)\n\n")
+		}
 		title := n.Title
 		if title == "" {
 			title = n.Slug
@@ -367,6 +418,8 @@ func (g *generator) writeTreeNodes(b *strings.Builder, nodes []*transfer.ExportN
 		}
 		b.WriteString("\n\n")
 		g.writeBlocks(b, n, n.ResolvedBlocks, depth, true)
+		g.hasEmittedDoc = true
+		g.inFreshFolderGroup = false
 
 		if len(n.Children) > 0 {
 			g.writeTreeNodes(b, n.Children, depth+1)
@@ -727,7 +780,7 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 			typAlign, imgExpr, escapeTypstMarkup(alt))
 		return
 	}
-	fmt.Fprintf(b, "#align(%s, %s)\n\n", typAlign, imgExpr)
+	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
 func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, headingOffset int, allowLabels bool) {

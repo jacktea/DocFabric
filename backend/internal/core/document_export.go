@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -20,6 +21,8 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/transfer/source"
 	"github.com/oapi-codegen/nullable"
 )
+
+var pdfHexColorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 var documentExportFormats = map[string]bool{"markdown": true, "docx": true}
 var documentExportSources = map[string]bool{"working_copy": true, "approved": true, "revision": true}
@@ -122,17 +125,28 @@ func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projec
 	}
 	for key := range strict {
 		switch key {
-		case "paperSize", "includeCover", "coverTitle", "coverSubtitle", "coverLogoAssetId",
-			"includeToc", "tocDepth", "numberSections", "headerText", "footerText":
+		case "template", "paperSize", "includeCover", "coverTitle", "coverSubtitle",
+			"coverLogoAssetId", "coverImageAssetId", "coverFooterText",
+			"includeToc", "tocDepth", "numberSections", "pageBreakPerDocument",
+			"headerText", "footerText", "accentColor":
 		default:
 			return invalid("/pdfOptions/" + key)
 		}
+	}
+	if options.Template != nil && !options.Template.Valid() {
+		return invalid("/pdfOptions/template")
 	}
 	if options.PaperSize != nil && *options.PaperSize != coreapi.A4 && *options.PaperSize != coreapi.Letter {
 		return invalid("/pdfOptions/paperSize")
 	}
 	if options.TocDepth != nil && (*options.TocDepth < 1 || *options.TocDepth > 4) {
 		return invalid("/pdfOptions/tocDepth")
+	}
+	if options.AccentColor.IsSpecified() && !options.AccentColor.IsNull() {
+		color, err := options.AccentColor.Get()
+		if err != nil || !pdfHexColorPattern.MatchString(color) {
+			return invalid("/pdfOptions/accentColor")
+		}
 	}
 	texts := []struct {
 		key   string
@@ -141,6 +155,7 @@ func validatePdfOptions(raw json.RawMessage, options coreapi.PdfOptions) *projec
 	}{
 		{"coverTitle", options.CoverTitle, 120},
 		{"coverSubtitle", options.CoverSubtitle, 200},
+		{"coverFooterText", options.CoverFooterText, 120},
 		{"headerText", options.HeaderText, 120},
 		{"footerText", options.FooterText, 120},
 	}

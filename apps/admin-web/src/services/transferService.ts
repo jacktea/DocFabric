@@ -9,6 +9,7 @@ export type TransferJobStatus = Schemas["TransferJobStatus"];
 export type ExportWarningCode = Schemas["ExportWarningCode"];
 export type ExportWarning = Schemas["ExportWarning"];
 export type PdfPaperSize = Schemas["PdfPaperSize"];
+export type PdfTemplate = Schemas["PdfTemplate"];
 export type PdfOptions = Schemas["PdfOptions"];
 export type DocumentExportSource = Schemas["DocumentExportSource"];
 export type DocumentExportFormat = Schemas["DocumentExportFormat"];
@@ -451,11 +452,25 @@ function validationHint(problem: unknown): string | undefined {
       ? "所选封面 Logo 素材格式不受支持，仅支持 PNG / JPEG / WebP / GIF / SVG。"
       : "所选封面 Logo 素材不存在或无权访问，请重新选择。";
   }
+  if (pointer.includes("coverImageAssetId")) {
+    return code === "unsupported_media_type"
+      ? "所选封面图片格式不受支持，仅支持 PNG / JPEG / WebP / GIF / SVG。"
+      : "所选封面图片不存在或无权访问，请重新选择。";
+  }
   if (pointer.includes("coverTitle")) {
     return "封面主标题长度不能超过 120 个字符。";
   }
   if (pointer.includes("coverSubtitle")) {
     return "封面副标题长度不能超过 200 个字符。";
+  }
+  if (pointer.includes("coverFooterText")) {
+    return "封面底部文案长度不能超过 120 个字符。";
+  }
+  if (pointer.includes("accentColor")) {
+    return "主题强调色必须是 6 位十六进制颜色值（例如 #1D4ED8）。";
+  }
+  if (pointer.includes("template")) {
+    return "所选 PDF 模板不受支持，请重新选择内置模板。";
   }
   if (pointer.includes("headerText") || pointer.includes("footerText")) {
     return "页眉或页脚文案长度不能超过 120 个字符。";
