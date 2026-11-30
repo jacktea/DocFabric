@@ -1997,12 +1997,12 @@ try {
     (await page.getByText("暂无待审修订").count()) >= 1,
     "with every earlier review approved, the aggregate shows the honest empty state (summary bar and review section)",
   );
-  /** @param {string} route */
-  const overviewApiCount = async (route) => {
+  /** @param {string} route @param {Record<string, string>} [extra] */
+  const overviewApiCount = async (route, extra = {}) => {
     const items = [];
     let cursor = null;
     do {
-      const q = new URLSearchParams({ limit: "100" });
+      const q = new URLSearchParams({ limit: "100", ...extra });
       if (cursor) q.set("cursor", cursor);
       const response = await contractFetch(`${base}${route}?${q}`, {
         headers: { Authorization: auth.Authorization },
@@ -2014,12 +2014,15 @@ try {
     } while (cursor);
     return items.length;
   };
-  const [apiDocuments, apiSpaces, apiSnippets, apiAssets] = await Promise.all([
-    overviewApiCount("/projects/project-airplm/documents"),
-    overviewApiCount("/projects/project-airplm/spaces"),
-    overviewApiCount("/projects/project-airplm/snippets"),
-    overviewApiCount("/projects/project-airplm/assets"),
-  ]);
+  const [apiSpaces, apiSnippets, apiFaqs, apiApiDefinitions] =
+    await Promise.all([
+      overviewApiCount("/projects/project-airplm/spaces"),
+      overviewApiCount("/projects/project-airplm/snippets"),
+      overviewApiCount("/projects/project-airplm/faqs"),
+      overviewApiCount("/projects/project-airplm/api-definitions", {
+        lifecycle: "all",
+      }),
+    ]);
   /** @param {string} testId @param {number} expected */
   const assertOverviewCount = async (testId, expected) => {
     assert.equal(
@@ -2028,12 +2031,12 @@ try {
       `${testId} must equal the direct contract read`,
     );
   };
-  await assertOverviewCount("overview-stat-documents", apiDocuments);
+  await assertOverviewCount("overview-stat-spaces", apiSpaces);
+  await assertOverviewCount("overview-stat-faq", apiFaqs);
+  await assertOverviewCount("overview-stat-api", apiApiDefinitions);
   await assertOverviewCount("overview-stat-snippets", apiSnippets);
-  await assertOverviewCount("overview-count-spaces", apiSpaces);
-  await assertOverviewCount("overview-count-assets", apiAssets);
   console.log(
-    `PASS: P2-T014 overview — aggregation caliber matches direct contract reads (documents=${apiDocuments}, spaces=${apiSpaces}, snippets=${apiSnippets}, assets=${apiAssets})`,
+    `PASS: P2-T014 overview — aggregation caliber matches direct contract reads (spaces=${apiSpaces}, faqs=${apiFaqs}, apiDefinitions=${apiApiDefinitions}, snippets=${apiSnippets})`,
   );
 
   // A newly submitted exact revision moves the aggregate from the empty
@@ -2077,8 +2080,8 @@ try {
       .count()) === 1,
     "the pending row pins the exact open revision",
   );
-  // The aggregate grows with the new document.
-  await assertOverviewCount("overview-stat-documents", apiDocuments + 1);
+  // The new document feeds the pending-review aggregate (asserted above);
+  // the stat cards no longer carry a documents count, nothing further to pin.
   // Click-through lands on the real editor route for the exact review target.
   await page.getByRole("button", { name: "打开审阅" }).click();
   await page.waitForFunction(() =>

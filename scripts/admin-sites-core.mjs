@@ -2914,7 +2914,7 @@ try {
       (previewCount > 0 ? 1 : 0) +
       (mainSite.currentPublicationId !== null ? 1 : 0);
     await openAs("overview");
-    await page.getByTestId("overview-stat-documents").waitFor();
+    await page.getByTestId("overview-stat-spaces").waitFor();
     // The derivation settles the entry decision; the hidden settled marker
     // only renders once the aggregate has been computed from real reads.
     await page.getByTestId("onboarding-settled").waitFor({ state: "attached" });

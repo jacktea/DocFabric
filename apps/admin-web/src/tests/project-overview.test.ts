@@ -12,12 +12,13 @@ import {
   siteCardSlots,
 } from "../services/overviewService.ts";
 import type {
-  CoreAsset,
   CoreDocument,
   CoreProject,
   CoreSnippet,
   CoreSpace,
 } from "../services/overviewService.ts";
+import { FixtureFaqService } from "../services/faqService.ts";
+import { FixtureApiDefinitionService } from "../services/apiDefinitionService.ts";
 
 const authorization: CoreProject["authorization"] = {
   principalId: "user-1",
@@ -72,14 +73,6 @@ const snippet = (snippetId: string): CoreSnippet => ({
   projectId: "project-airplm",
   name: `片段 ${snippetId}`,
   lifecycle: "active",
-  authorization,
-});
-const asset = (assetId: string): CoreAsset => ({
-  assetId,
-  projectId: "project-airplm",
-  name: `素材 ${assetId}`,
-  defaultAltText: "alt",
-  currentVersion: 1,
   authorization,
 });
 const project = (overrides: Partial<CoreProject> = {}): CoreProject => ({
@@ -169,20 +162,20 @@ test("P2-T014: each (document, locale) variant is one pending-review row", () =>
   );
 });
 
-test("P2-T014: counts cover frozen capabilities only; FAQ/API/members stay explicitly null", () => {
+test("P2-T014: counts cover the four open content modules; members stay explicitly null", () => {
   const counts = overviewCounts(
     [doc({ documentId: "d1" }), doc({ documentId: "d2" })],
     [snippet("s1")],
     [space("sp1"), space("sp2"), space("sp3")],
-    [asset("a1")],
+    7,
+    4,
   );
   assert.deepEqual(counts, {
     documents: 2,
     snippets: 1,
     spaces: 3,
-    assets: 1,
-    faq: null,
-    apiDefinitions: null,
+    faq: 7,
+    apiDefinitions: 4,
     members: null,
   });
 });
@@ -201,8 +194,6 @@ test("P2-T014: site region is exactly three fixed not-open slots without pseudo 
 
 test("P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open, pending from documents only)", async () => {
   const { value } = await new FixtureOverviewService().load("project-airplm");
-  assert.equal(value.counts.faq, null);
-  assert.equal(value.counts.apiDefinitions, null);
   assert.equal(value.counts.members, null);
   assert.equal(value.sites.length, 3);
   assert(value.sites.every((s) => !s.available));
@@ -212,7 +203,15 @@ test("P2-T014: fixture aggregate mirrors the frozen caliber (site slots not open
   assert.equal(value.counts.documents, 5);
   assert.equal(value.counts.spaces, 2);
   assert.equal(value.counts.snippets, 2);
-  assert.equal(value.counts.assets, 1);
+  // FAQ / API 定义计数复用各自 fixture 服务：与演示 FAQ/API 页一致
+  const faqs = await new FixtureFaqService().listFaqs("project-airplm");
+  assert.equal(value.counts.faq, faqs.items.length);
+  const apiDefinitions =
+    await new FixtureApiDefinitionService().listApiDefinitions(
+      "project-airplm",
+      { lifecycle: "all", limit: 100 },
+    );
+  assert.equal(value.counts.apiDefinitions, apiDefinitions.items.length);
 });
 
 test("P2-T014: HTTP service paginates every list fully and aggregates counts", async () => {
@@ -247,7 +246,9 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
           ]
         : route.endsWith("/snippets")
           ? [snippet(`s-${seen}`), snippet(`s-${seen}-b`)]
-          : [asset(`a-${seen}`), asset(`a-${seen}-b`)];
+          : route.endsWith("/faqs") || route.endsWith("/api-definitions")
+            ? [{ id: `${seen}-1` }, { id: `${seen}-2` }]
+            : [];
     return Response.json({ items, nextCursor: next });
   }) as typeof fetch;
   try {
@@ -258,16 +259,26 @@ test("P2-T014: HTTP service paginates every list fully and aggregates counts", a
     assert.equal(aggregate.value.pendingReviews.length, 3);
     assert.equal(aggregate.value.counts.spaces, 6);
     assert.equal(aggregate.value.counts.snippets, 6);
-    assert.equal(aggregate.value.counts.assets, 6);
-    assert.equal(aggregate.value.counts.faq, null);
-    // 每个列表恰好 3 次请求（两页 + 终止确认）
-    for (const route of ["/spaces", "/documents", "/snippets", "/assets"]) {
+    assert.equal(aggregate.value.counts.faq, 6);
+    assert.equal(aggregate.value.counts.apiDefinitions, 6);
+    // 每个列表恰好 3 次请求（两页 + 终止确认）；素材不再进总览聚合
+    for (const route of [
+      "/spaces",
+      "/documents",
+      "/snippets",
+      "/faqs",
+      "/api-definitions",
+    ]) {
       assert.equal(
         calls.filter((c) => c.startsWith(`/projects/p1${route}`)).length,
         3,
         route,
       );
     }
+    assert(
+      calls.every((c) => !c.includes("/assets")),
+      "the overview no longer fetches assets",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

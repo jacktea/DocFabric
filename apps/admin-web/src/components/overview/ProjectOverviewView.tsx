@@ -46,7 +46,7 @@ interface ProjectOverviewViewProps {
   demo?: boolean;
 }
 
-/** 四张内容统计卡（原型 48767a8c 首行）：数字卡带查看全部，未开放卡只呈状态。 */
+/** 四张内容统计卡（原型 48767a8c 首行）：数字卡带查看全部；读取失败不冒充 0。 */
 function ContentStatCard(props: {
   label: string;
   testId?: string;
@@ -472,68 +472,35 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         </section>
       )}
 
-      {/* 内容统计四卡（文档 / FAQ / API 定义 / 复用内容） */}
+      {/* 内容统计四卡（知识空间 / FAQ / API 定义 / 复用内容） */}
       <section
         aria-label="内容统计"
         className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
       >
         <ContentStatCard
-          label="文档"
-          testId="overview-stat-documents"
-          value={counts.documents}
-          onOpenAll={() => navigate("documents")}
+          label="知识空间"
+          testId="overview-stat-spaces"
+          value={counts.spaces}
+          onOpenAll={() => navigate("spaces")}
         />
-        <ContentStatCard label="FAQ" />
-        <ContentStatCard label="API 定义" />
+        <ContentStatCard
+          label="FAQ"
+          testId="overview-stat-faq"
+          value={counts.faq}
+          onOpenAll={() => navigate("faq")}
+        />
+        <ContentStatCard
+          label="API 定义"
+          testId="overview-stat-api"
+          value={counts.apiDefinitions}
+          onOpenAll={() => navigate("api")}
+        />
         <ContentStatCard
           label="复用内容"
           testId="overview-stat-snippets"
           value={counts.snippets}
           onOpenAll={() => navigate("snippets")}
         />
-      </section>
-
-      {/* 资源条：已冻结能力的真实计数 */}
-      <section
-        aria-label="资源统计"
-        className="console-panel px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums"
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => navigate("spaces")}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Icon
-            name="folder_shared"
-            size={15}
-            className="text-muted-foreground"
-          />
-          知识空间
-          <strong
-            className="text-foreground"
-            data-testid="overview-count-spaces"
-          >
-            {counts.spaces}
-          </strong>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => navigate("assets")}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Icon name="perm_media" size={15} className="text-muted-foreground" />
-          素材库
-          <strong
-            className="text-foreground"
-            data-testid="overview-count-assets"
-          >
-            {counts.assets}
-          </strong>
-        </Button>
       </section>
 
       {/* 发布站点：最多 3 个固定槽位，V1 显式未开放 */}
