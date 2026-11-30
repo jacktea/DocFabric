@@ -1028,6 +1028,34 @@
       "evidence": "docs/issues/evidence/P2-T107.md"
     },
     {
+      "path": "apps/admin-web/src/components/transfer/ImportFileDropzone.tsx",
+      "issue": "P2-T112",
+      "status": "Done",
+      "baseline_sha256": "8ae4e1730e0f8feb0e83a38421691b05eebd91635363a68191cccc943e76388f",
+      "evidence": "docs/issues/evidence/P2-T112.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/ImportOverwriteModal.tsx",
+      "issue": "P2-T112",
+      "status": "Done",
+      "baseline_sha256": "eea9fd68138b637b3b9aafe04f806514e3ce52ebe0aee223ca34686182055548",
+      "evidence": "docs/issues/evidence/P2-T112.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/ImportSpaceWizardModal.tsx",
+      "issue": "P2-T112",
+      "status": "Done",
+      "baseline_sha256": "51bb5bdade8f1decaf56d83d18c2ba5b97da911ff8f740488c0862208af45f74",
+      "evidence": "docs/issues/evidence/P2-T112.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/transfer/ImportWarningsPanel.tsx",
+      "issue": "P2-T112",
+      "status": "Done",
+      "baseline_sha256": "55761208ff131c9cb9513402cfc955d35105c34423e9aae37f892b6658ee0775",
+      "evidence": "docs/issues/evidence/P2-T112.md"
+    },
+    {
       "path": "apps/admin-web/src/components/transfer/TransferJobsDrawer.tsx",
       "issue": "P2-T107",
       "status": "Done",

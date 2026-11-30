@@ -71,6 +71,8 @@ interface SpaceTreePanelProps {
   canManageTree: boolean;
   canCreateDocument: boolean;
   canExportSubtree?: boolean;
+  canImport?: boolean;
+  importDisabledReason?: string | null;
   readOnlyHint?: string;
   treeConflict?: TreeConflictBanner | null;
   actionFeedback?: string | null;
@@ -94,6 +96,7 @@ interface SpaceTreePanelProps {
   onOpenReview: (node: SpaceTreeNodeItem) => void;
   onCopyDocumentLink: (node: SpaceTreeNodeItem) => void;
   onExportSubtree?: (node: SpaceTreeNodeItem) => void;
+  onImportAtNode?: (node: SpaceTreeNodeItem) => void;
   trashCount?: number;
   onOpenTrash?: () => void;
   /** 受控面板宽度（px）；缺省时从 LayoutPreferenceProvider 读取（默认 256px）。 */
@@ -114,6 +117,8 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   canManageTree,
   canCreateDocument,
   canExportSubtree = false,
+  canImport = false,
+  importDisabledReason = null,
   readOnlyHint,
   treeConflict,
   actionFeedback,
@@ -131,6 +136,7 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
   onOpenReview,
   onCopyDocumentLink,
   onExportSubtree,
+  onImportAtNode,
   trashCount = 0,
   onOpenTrash,
   width,
@@ -796,6 +802,17 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                   新建子文档
                                 </DropdownMenuItem>
                               )}
+                              {canImport && onImportAtNode && (
+                                <DropdownMenuItem
+                                  disabled={Boolean(importDisabledReason)}
+                                  title={importDisabledReason ?? undefined}
+                                  data-testid={`tree-import-node-${node.nodeId}`}
+                                  onSelect={() => onImportAtNode(node)}
+                                >
+                                  <ConsoleIcon name="file_upload" size={14} />
+                                  导入到此节点下
+                                </DropdownMenuItem>
+                              )}
                               {canExportSubtree && onExportSubtree && (
                                 <DropdownMenuItem
                                   data-testid={`tree-export-subtree-${node.nodeId}`}
@@ -898,6 +915,17 @@ export const SpaceTreePanel: React.FC<SpaceTreePanelProps> = ({
                                 >
                                   <ConsoleIcon name="add" size={14} />
                                   新建子文档
+                                </DropdownMenuItem>
+                              )}
+                              {canImport && onImportAtNode && (
+                                <DropdownMenuItem
+                                  disabled={Boolean(importDisabledReason)}
+                                  title={importDisabledReason ?? undefined}
+                                  data-testid={`tree-import-node-${node.nodeId}`}
+                                  onSelect={() => onImportAtNode(node)}
+                                >
+                                  <ConsoleIcon name="file_upload" size={14} />
+                                  导入到此节点下
                                 </DropdownMenuItem>
                               )}
                               {canCreateDocument && (

@@ -151,6 +151,10 @@ const NATIVE_INPUT_WHITELIST = new Map([
     "Native <input type=file/checkbox> for OpenAPI file upload and dry-run/overwrite options.",
   ],
   [
+    "apps/admin-web/src/components/transfer/ImportFileDropzone.tsx",
+    "Native <input type=file> for Markdown / Word / ZIP import file selection.",
+  ],
+  [
     "apps/admin-web/src/components/assets/AssetManagementView.tsx",
     "Native <input type=file> asset uploader and [data-asset-select] row/card batch-selection checkboxes.",
   ],

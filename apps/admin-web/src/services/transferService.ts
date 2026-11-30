@@ -21,6 +21,197 @@ export type TransferJobArtifact = Schemas["TransferJobArtifact"];
 export type TransferJob = Schemas["TransferJob"];
 export type TransferJobList = Schemas["TransferJobList"];
 
+export type Audience = Schemas["Audience"];
+export type WorkingCopy = Schemas["WorkingCopy"];
+export type ConflictContext = Schemas["ConflictContext"];
+export type ImportFormat = Schemas["ImportFormat"];
+export type ImportSource = Schemas["ImportSource"];
+export type ImportArchiveState = Schemas["ImportArchiveState"];
+export type ImportWarningCode = Schemas["ImportWarningCode"];
+export type ImportWarning = Schemas["ImportWarning"];
+export type ImportBlockingCode = Schemas["ImportBlockingCode"];
+export type ImportBlockingError = Schemas["ImportBlockingError"];
+export type ImportImageKind = Schemas["ImportImageKind"];
+export type ImportImageRef = Schemas["ImportImageRef"];
+export type ImportLinkStats = Schemas["ImportLinkStats"];
+export type ImportTreeNode = Schemas["ImportTreeNode"];
+export type SingleDocumentImportPreview =
+  Schemas["SingleDocumentImportPreview"];
+export type ArchiveImportPreview = Schemas["ArchiveImportPreview"];
+export type SpaceImportPreview = Schemas["SpaceImportPreview"];
+export type ImportedDocument = Schemas["ImportedDocument"];
+export type DocumentImportPreview = Schemas["DocumentImportPreview"];
+export type DocumentImportApplyResult = Schemas["DocumentImportApplyResult"];
+export type ImportJobResult = Schemas["ImportJobResult"];
+
+export const IMPORT_SINGLE_FILE_MAX_BYTES = 20 * 1024 * 1024;
+export const IMPORT_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
+
+export interface SpaceImportPreviewInput {
+  file: File | Blob;
+  fileName: string;
+  contentSha256?: string | null;
+}
+
+export type SpaceImportCommitInput =
+  | {
+      source: "single_file";
+      locale: string;
+      audience: Audience;
+      parentNodeId: string | null;
+      position?: number | null;
+      assetFolderId?: string | null;
+      importExternalImages?: boolean;
+      file: File | Blob;
+      fileName: string;
+      sourceSha256: string;
+      title: string;
+      slug?: string | null;
+    }
+  | {
+      source: "archive_preview";
+      previewJobId: string;
+      locale: string;
+      audience: Audience;
+      parentNodeId: string | null;
+      assetFolderId?: string | null;
+      importExternalImages?: boolean;
+    };
+
+export type SpaceImportCommitResult =
+  | {
+      kind: "single";
+      document: ImportedDocument;
+      etag: string;
+    }
+  | {
+      kind: "archive";
+      job: TransferJob;
+    };
+
+export interface DocumentImportPreviewInput {
+  file: File | Blob;
+  fileName: string;
+}
+
+export interface DocumentImportPreviewResult {
+  preview: DocumentImportPreview;
+  etag: string;
+}
+
+export interface DocumentImportApplyInput {
+  file: File | Blob;
+  fileName: string;
+  sourceSha256: string;
+  assetFolderId?: string | null;
+  importExternalImages?: boolean;
+}
+
+export interface DocumentImportApplyResponse {
+  result: DocumentImportApplyResult;
+  etag: string;
+}
+
+export type ImportFileValidationResult =
+  | {
+      ok: true;
+      kind: "single" | "archive";
+      format: ImportFormat;
+      limitBytes: number;
+    }
+  | {
+      ok: false;
+      code: ImportBlockingCode;
+      message: string;
+      limitBytes?: number;
+      acceptedFormats?: ImportFormat[];
+    };
+
+function importFormatLabel(format: ImportFormat): string {
+  switch (format) {
+    case "markdown":
+      return "Markdown (.md/.markdown)";
+    case "docx":
+      return "Word (.docx)";
+    case "archive_markdown":
+      return "Markdown 压缩包 (.zip)";
+  }
+}
+
+function formatBytesText(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/**
+ * Pure client-side preflight validation for selected import files.
+ * Mirrors Core limits (20 MiB single `.md`/`.docx`, 100 MiB `.zip` archive).
+ */
+export function validateImportFileSelection(
+  file: { name: string; size: number },
+  scope: "space" | "document",
+): ImportFileValidationResult {
+  const trimmed = file.name.trim().toLowerCase();
+  const dotIdx = trimmed.lastIndexOf(".");
+  const ext = dotIdx >= 0 ? trimmed.slice(dotIdx) : "";
+  const acceptedFormats: ImportFormat[] =
+    scope === "space"
+      ? ["markdown", "docx", "archive_markdown"]
+      : ["markdown", "docx"];
+
+  let format: ImportFormat | null = null;
+  if (ext === ".md" || ext === ".markdown") {
+    format = "markdown";
+  } else if (ext === ".docx") {
+    format = "docx";
+  } else if (ext === ".zip" && scope === "space") {
+    format = "archive_markdown";
+  }
+
+  if (!format) {
+    return {
+      ok: false,
+      code: "IMPORT_UNSUPPORTED_FORMAT",
+      acceptedFormats,
+      message:
+        scope === "space"
+          ? "不支持的文件格式，请选择 Markdown (.md/.markdown)、Word (.docx) 或 Markdown 压缩包 (.zip)。"
+          : "不支持的文件格式，覆盖当前草稿仅支持单篇 Markdown (.md/.markdown) 或 Word (.docx)，不支持 .zip 压缩包。",
+    };
+  }
+
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return {
+      ok: false,
+      code: "IMPORT_UNSUPPORTED_FORMAT",
+      acceptedFormats,
+      message: "所选文件为空（0 字节），请选择包含有效正文内容的文件。",
+    };
+  }
+
+  const limitBytes =
+    format === "archive_markdown"
+      ? IMPORT_ARCHIVE_MAX_BYTES
+      : IMPORT_SINGLE_FILE_MAX_BYTES;
+  if (file.size > limitBytes) {
+    return {
+      ok: false,
+      code: "IMPORT_PAYLOAD_TOO_LARGE",
+      limitBytes,
+      message: `文件「${file.name}」大小 ${formatBytesText(file.size)} 超出上限（${formatBytesText(limitBytes)}）。`,
+    };
+  }
+
+  return {
+    ok: true,
+    kind: format === "archive_markdown" ? "archive" : "single",
+    format,
+    limitBytes,
+  };
+}
+
 export interface DocumentSyncExportResult {
   blob: Blob;
   filename: string;
@@ -44,6 +235,7 @@ export interface ListProjectTransferJobsParams {
 
 export const TRANSFER_JOBS_CHANGED_EVENT = "docfabric:transfer-jobs-changed";
 export const OPEN_TRANSFER_DRAWER_EVENT = "docfabric:open-transfer-drawer";
+export const IMPORT_COMPLETED_EVENT = "docfabric:import-completed";
 
 export interface TransferJobsChangedDetail {
   projectId?: string;
@@ -53,6 +245,13 @@ export interface TransferJobsChangedDetail {
 export interface OpenTransferDrawerDetail {
   projectId?: string;
   jobId?: string;
+}
+
+export interface ImportCompletedDetail {
+  projectId?: string;
+  spaceId?: string;
+  jobId?: string;
+  documentId?: string;
 }
 
 export function emitTransferJobsChanged(
@@ -70,6 +269,15 @@ export function emitOpenTransferDrawer(detail: OpenTransferDrawerDetail = {}) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
     new CustomEvent<OpenTransferDrawerDetail>(OPEN_TRANSFER_DRAWER_EVENT, {
+      detail,
+    }),
+  );
+}
+
+export function emitImportCompleted(detail: ImportCompletedDetail = {}) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<ImportCompletedDetail>(IMPORT_COMPLETED_EVENT, {
       detail,
     }),
   );
@@ -186,6 +394,49 @@ function problemField(problem: unknown, key: string): string | undefined {
   return typeof val === "string" && val.trim() ? val.trim() : undefined;
 }
 
+function problemNumber(problem: unknown, key: string): number | undefined {
+  if (!problem || typeof problem !== "object" || !(key in problem)) {
+    return undefined;
+  }
+  const val = (problem as Record<string, unknown>)[key];
+  return typeof val === "number" && Number.isFinite(val) ? val : undefined;
+}
+
+function problemAcceptedFormats(problem: unknown): ImportFormat[] | undefined {
+  if (
+    !problem ||
+    typeof problem !== "object" ||
+    !("acceptedFormats" in problem)
+  ) {
+    return undefined;
+  }
+  const raw = (problem as { acceptedFormats?: unknown }).acceptedFormats;
+  if (!Array.isArray(raw)) return undefined;
+  const formats: ImportFormat[] = [];
+  for (const item of raw) {
+    if (item === "markdown" || item === "docx" || item === "archive_markdown") {
+      formats.push(item);
+    }
+  }
+  return formats.length > 0 ? formats : undefined;
+}
+
+function problemConflict(problem: unknown): ConflictContext | undefined {
+  if (!problem || typeof problem !== "object" || !("conflict" in problem)) {
+    return undefined;
+  }
+  const raw = (problem as { conflict?: unknown }).conflict;
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    !("latestWorkingCopy" in raw) ||
+    !("latestETag" in raw)
+  ) {
+    return undefined;
+  }
+  return raw as ConflictContext;
+}
+
 function validationHint(problem: unknown): string | undefined {
   if (!problem || typeof problem !== "object" || !("errors" in problem)) {
     return undefined;
@@ -215,6 +466,24 @@ function validationHint(problem: unknown): string | undefined {
   if (pointer.includes("locale")) {
     return "请提供有效且合法的目标语言代码。";
   }
+  if (pointer.includes("slug")) {
+    return "文档 Slug 格式不合法，仅允许小写字母、数字与连字符。";
+  }
+  if (pointer.includes("title")) {
+    return "文档标题不能为空且长度不能超过 200 个字符。";
+  }
+  if (pointer.includes("sourceSha256") || pointer.includes("contentSha256")) {
+    return "文件内容摘要校验未通过，请重新上传文件后再试。";
+  }
+  if (pointer.includes("parentNodeId")) {
+    return "所选父节点不存在、不可见或层级超限，请重新选择目录位置。";
+  }
+  if (pointer.includes("assetFolderId")) {
+    return "所选目标素材文件夹不存在或不属于当前项目，请重新选择。";
+  }
+  if (pointer.includes("file")) {
+    return "上传文件内容无效或不符合 KDoc 约束，请检查文件后重试。";
+  }
   return undefined;
 }
 
@@ -234,8 +503,49 @@ export function formatTransferErrorMessage(
       return "导出制品尚未生成或暂不可用（409），请稍后重试。";
     case "TRANSFER_JOB_NOT_CANCELLABLE":
       return "任务已结束或处于终态，当前不可取消（409）。";
+    case "IMPORT_UNSUPPORTED_FORMAT": {
+      const accepted = problemAcceptedFormats(problem);
+      const formatText = accepted
+        ? accepted.map(importFormatLabel).join("、")
+        : "Markdown (.md)、Word (.docx) 或 Markdown 压缩包 (.zip)";
+      return `不支持的导入文件格式（422），仅支持：${formatText}。`;
+    }
+    case "IMPORT_ARCHIVE_UNSAFE":
+      return "压缩包未通过安全校验（422，可能存在路径穿越、绝对路径、文件数或解压膨胀比超限）。";
+    case "IMPORT_TREE_DEPTH_EXCEEDED": {
+      const depth = problemNumber(problem, "depth");
+      const maxDepth = problemNumber(problem, "maxDepth") ?? 10;
+      return depth !== undefined
+        ? `压缩包目录树深度超出限制（当前 ${depth} 层，最大允许 ${maxDepth} 层，422）。`
+        : `压缩包目录树深度超出 ${maxDepth} 层限制（422）。`;
+    }
+    case "IMPORT_PREVIEW_EXPIRED":
+      return "导入预检已过期、已提交或失效（410），请重新上传文件。";
+    case "IMPORT_PAYLOAD_TOO_LARGE": {
+      const scope = problemField(problem, "scope");
+      const limitBytes = problemNumber(problem, "limitBytes");
+      const scopeLabel =
+        scope === "single_file"
+          ? "单篇文件"
+          : scope === "archive_upload"
+            ? "压缩包上传体积"
+            : scope === "archive_expanded"
+              ? "压缩包解压体积"
+              : "导入文件";
+      const limitText =
+        limitBytes !== undefined
+          ? `（上限 ${formatBytesText(limitBytes)}）`
+          : "";
+      return `导入文件超出大小限制（413，范围：${scopeLabel}${limitText}）。`;
+    }
+    case "DOCUMENT_CONFLICT":
+      return "当前草稿已被其他人更新（412 并发冲突），已保留本地与导入预览内容，请对比最新服务器草稿后再确认。";
+    case "PRECONDITION_REQUIRED":
+      return "缺少并发版本校验头 If-Match（428），请重新预检后再应用覆盖。";
+    case "CONTENT_SLUG_CONFLICT":
+      return "目标知识空间内已存在相同 Slug（409），请修改 Slug 后重试。";
     case "ARCHIVED":
-      return "所属项目或知识空间已归档，排队中/运行中的任务不可取消（409）；既有导出制品仍可下载。";
+      return "所属项目、知识空间或当前语言变体已归档（409），导入、新建与取消操作已冻结；既有导出制品仍可下载。";
     case "IDEMPOTENCY_KEY_REUSED":
       return "幂等键与已有请求冲突（409），请刷新后重试。";
     case "STORAGE_UNAVAILABLE":
@@ -244,17 +554,23 @@ export function formatTransferErrorMessage(
       break;
   }
   if (status === 401) return "登录已失效，请重新登录。";
-  if (status === 403) return "无权执行当前导出、取消或下载操作（403）。";
+  if (status === 403)
+    return "无权执行当前导入、导出、取消或下载操作（403，导入与整库导出需 Editor 及以上权限）。";
   if (status === 404)
-    return "目标文档、知识空间或传输任务不存在或已无访问权限（404）。";
-  if (status === 409)
-    return "请求与任务当前状态冲突（409），请刷新任务列表后重试。";
+    return "目标文档、知识空间、语言变体或传输任务不存在或已无访问权限（404）。";
+  if (status === 409) return "请求与目标当前状态冲突（409），请刷新后重试。";
   if (status === 410)
-    return "导出制品已超过 24 小时留存期（410），请重新发起导出。";
+    return "导入预检或导出制品已过期（410），请重新上传或重新发起。";
+  if (status === 412)
+    return "当前草稿版本已变化（412 并发冲突），已保留本地内容，请先对比服务器草稿。";
+  if (status === 413)
+    return "导入文件体积超出限制（413），请拆分或压缩后重试。";
+  if (status === 428)
+    return "缺少并发版本前置条件 If-Match（428），请重新预检。";
   if (status === 422) {
     return (
       validationHint(problem) ??
-      "导出配置或目标范围校验未通过（422），请检查后重试。"
+      "导入导出配置、格式或目录校验未通过（422），请检查后重试。"
     );
   }
   if (status === 503) {
@@ -271,6 +587,12 @@ export class TransferError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly problem: unknown;
+  readonly conflict?: ConflictContext;
+  readonly acceptedFormats?: ImportFormat[];
+  readonly scope?: "single_file" | "archive_upload" | "archive_expanded";
+  readonly limitBytes?: number;
+  readonly maxDepth?: number;
+  readonly depth?: number;
 
   constructor(status: number, problem: unknown) {
     super(formatTransferErrorMessage(status, problem));
@@ -278,6 +600,19 @@ export class TransferError extends Error {
     this.status = status;
     this.code = problemField(problem, "code");
     this.problem = problem;
+    this.conflict = problemConflict(problem);
+    this.acceptedFormats = problemAcceptedFormats(problem);
+    const rawScope = problemField(problem, "scope");
+    if (
+      rawScope === "single_file" ||
+      rawScope === "archive_upload" ||
+      rawScope === "archive_expanded"
+    ) {
+      this.scope = rawScope;
+    }
+    this.limitBytes = problemNumber(problem, "limitBytes");
+    this.maxDepth = problemNumber(problem, "maxDepth");
+    this.depth = problemNumber(problem, "depth");
   }
 }
 
@@ -312,6 +647,33 @@ export interface TransferService {
     fallbackFilename?: string,
     signal?: AbortSignal,
   ): Promise<TransferArtifactDownload>;
+  previewSpaceImport(
+    spaceId: string,
+    input: SpaceImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceImportPreview>;
+  commitSpaceImport(
+    spaceId: string,
+    input: SpaceImportCommitInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceImportCommitResult>;
+  previewDocumentImport(
+    documentId: string,
+    locale: string,
+    input: DocumentImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentImportPreviewResult>;
+  applyDocumentImport(
+    documentId: string,
+    locale: string,
+    input: DocumentImportApplyInput,
+    ifMatch: string,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentImportApplyResponse>;
 }
 
 async function readProblemResponse(res: Response): Promise<unknown> {
@@ -572,6 +934,190 @@ export class HttpTransferService implements TransferService {
     );
     return { blob, filename, mediaType };
   }
+
+  private async requestMultipartRaw(
+    path: string,
+    form: FormData,
+    headers: Record<string, string>,
+    signal?: AbortSignal,
+  ): Promise<Response> {
+    const res = await this.transport(`${this.baseUrl}${path}`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      signal,
+      headers: {
+        Accept: "application/json, application/problem+json",
+        ...this.getHeaders(),
+        ...headers,
+      },
+      body: form,
+    });
+    if (!res.ok) {
+      if (res.status === 401 && typeof window !== "undefined") {
+        window.dispatchEvent(unauthorizedEvent());
+      }
+      const problem = await readProblemResponse(res);
+      throw new TransferError(res.status, problem);
+    }
+    return res;
+  }
+
+  async previewSpaceImport(
+    spaceId: string,
+    input: SpaceImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceImportPreview> {
+    const key = idempotencyKey ?? createTransferIdempotencyKey("spcimpprev");
+    const form = new FormData();
+    form.append("file", input.file, input.fileName);
+    form.append("fileName", input.fileName);
+    if (input.contentSha256) {
+      form.append("contentSha256", input.contentSha256);
+    }
+    const res = await this.requestMultipartRaw(
+      `/spaces/${encodeURIComponent(spaceId)}/import/preview`,
+      form,
+      { "Idempotency-Key": key },
+      signal,
+    );
+    return (await res.json()) as SpaceImportPreview;
+  }
+
+  async commitSpaceImport(
+    spaceId: string,
+    input: SpaceImportCommitInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<SpaceImportCommitResult> {
+    const key = idempotencyKey ?? createTransferIdempotencyKey("spcimpcom");
+    const form = new FormData();
+    form.append("source", input.source);
+    form.append("locale", input.locale);
+    form.append("audience", input.audience);
+    if (input.parentNodeId) {
+      form.append("parentNodeId", input.parentNodeId);
+    }
+    if (input.assetFolderId) {
+      form.append("assetFolderId", input.assetFolderId);
+    }
+    form.append(
+      "importExternalImages",
+      String(input.importExternalImages ?? true),
+    );
+    if (input.source === "single_file") {
+      form.append("file", input.file, input.fileName);
+      form.append("fileName", input.fileName);
+      form.append("sourceSha256", input.sourceSha256);
+      form.append("title", input.title);
+      if (input.slug && input.slug.trim()) {
+        form.append("slug", input.slug.trim());
+      }
+      if (input.position !== undefined && input.position !== null) {
+        form.append("position", String(input.position));
+      }
+    } else {
+      form.append("previewJobId", input.previewJobId);
+    }
+
+    const res = await this.requestMultipartRaw(
+      `/spaces/${encodeURIComponent(spaceId)}/import/commit`,
+      form,
+      { "Idempotency-Key": key },
+      signal,
+    );
+    const body = (await res.json()) as ImportedDocument | TransferJob;
+    if (res.status === 202 || ("jobId" in body && !("documentId" in body))) {
+      return { kind: "archive", job: body as TransferJob };
+    }
+    const doc = body as ImportedDocument;
+    const rawEtag = res.headers.get("ETag")?.trim();
+    const etag =
+      rawEtag && /^"[^"\r\n]+"$/.test(rawEtag)
+        ? rawEtag
+        : `"${doc.workingCopyVersion}"`;
+    return { kind: "single", document: doc, etag };
+  }
+
+  async previewDocumentImport(
+    documentId: string,
+    locale: string,
+    input: DocumentImportPreviewInput,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentImportPreviewResult> {
+    const key = idempotencyKey ?? createTransferIdempotencyKey("docimpprev");
+    const form = new FormData();
+    form.append("file", input.file, input.fileName);
+    form.append("fileName", input.fileName);
+    const res = await this.requestMultipartRaw(
+      `/documents/${encodeURIComponent(documentId)}/import/preview?locale=${encodeURIComponent(locale)}`,
+      form,
+      { "Idempotency-Key": key },
+      signal,
+    );
+    const preview = (await res.json()) as DocumentImportPreview;
+    const rawEtag = res.headers.get("ETag")?.trim();
+    const etag =
+      rawEtag && /^"[^"\r\n]+"$/.test(rawEtag)
+        ? rawEtag
+        : `"${preview.workingCopyVersion}"`;
+    return { preview, etag };
+  }
+
+  async applyDocumentImport(
+    documentId: string,
+    locale: string,
+    input: DocumentImportApplyInput,
+    ifMatch: string,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentImportApplyResponse> {
+    const trimmedMatch = ifMatch.trim();
+    if (!trimmedMatch) {
+      throw new TransferError(428, {
+        code: "PRECONDITION_REQUIRED",
+        status: 428,
+        title: "Precondition Required",
+      });
+    }
+    if (!/^"[^"\r\n]+"$/.test(trimmedMatch)) {
+      throw new TransferError(400, {
+        code: "MALFORMED_REQUEST",
+        status: 400,
+        title: "Malformed If-Match ETag",
+      });
+    }
+    const key = idempotencyKey ?? createTransferIdempotencyKey("docimpapp");
+    const form = new FormData();
+    form.append("file", input.file, input.fileName);
+    form.append("fileName", input.fileName);
+    form.append("sourceSha256", input.sourceSha256);
+    if (input.assetFolderId) {
+      form.append("assetFolderId", input.assetFolderId);
+    }
+    form.append(
+      "importExternalImages",
+      String(input.importExternalImages ?? true),
+    );
+    const res = await this.requestMultipartRaw(
+      `/documents/${encodeURIComponent(documentId)}/import/apply?locale=${encodeURIComponent(locale)}`,
+      form,
+      {
+        "Idempotency-Key": key,
+        "If-Match": trimmedMatch,
+      },
+      signal,
+    );
+    const result = (await res.json()) as DocumentImportApplyResult;
+    const rawEtag = res.headers.get("ETag")?.trim();
+    const etag =
+      rawEtag && /^"[^"\r\n]+"$/.test(rawEtag)
+        ? rawEtag
+        : `"${result.workingCopy.workingCopyVersion}"`;
+    return { result, etag };
+  }
 }
 
 /**
@@ -769,12 +1315,265 @@ export class FixtureTransferService implements TransferService {
       mediaType: job.artifact.mediaType,
     };
   }
+
+  async previewSpaceImport(
+    _spaceId: string,
+    input: SpaceImportPreviewInput,
+  ): Promise<SpaceImportPreview> {
+    const check = validateImportFileSelection(
+      { name: input.fileName, size: input.file.size || 128 },
+      "space",
+    );
+    if (!check.ok) {
+      throw new TransferError(
+        check.code === "IMPORT_PAYLOAD_TOO_LARGE" ? 413 : 422,
+        {
+          code: check.code,
+          status: check.code === "IMPORT_PAYLOAD_TOO_LARGE" ? 413 : 422,
+          acceptedFormats: check.acceptedFormats,
+          limitBytes: check.limitBytes,
+        },
+      );
+    }
+    const sha = "a".repeat(64);
+    if (check.kind === "archive") {
+      const jobId = `trj-fixture-imp-${++this.seq}`;
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      return {
+        mode: "archive",
+        state: "ready",
+        format: "archive_markdown",
+        tree: [
+          {
+            path: "guide",
+            kind: "document",
+            title: "快速入门",
+            depth: 1,
+            directoryFolded: true,
+            entryPath: "guide/guide.md",
+            documentCount: 2,
+            byteSize: 2048,
+            children: [
+              {
+                path: "guide/install.md",
+                kind: "document",
+                title: "安装步骤",
+                depth: 2,
+                directoryFolded: false,
+                entryPath: "guide/install.md",
+                documentCount: 1,
+                byteSize: 1024,
+                children: [],
+              },
+            ],
+          },
+        ],
+        documentCount: 2,
+        folderCount: 0,
+        imageCount: 0,
+        linkStats: {
+          relativeTotal: 1,
+          resolved: 1,
+          unresolved: 0,
+          external: 0,
+        },
+        warnings: [],
+        blockingErrors: [],
+        sourceSha256: sha,
+        byteSize: input.file.size || 2048,
+        previewJobId: jobId,
+        expiresAt,
+      };
+    }
+    const stem =
+      input.fileName.replace(/\.(md|markdown|docx)$/i, "") || "导入文档";
+    return {
+      mode: "single",
+      format: check.format === "docx" ? "docx" : "markdown",
+      suggestedTitle: stem,
+      body: {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "heading",
+            id: "imp_h1",
+            attrs: { level: 1 },
+            content: [{ type: "text", text: stem }],
+          },
+          {
+            type: "paragraph",
+            id: "imp_p1",
+            attrs: {},
+            content: [{ type: "text", text: "Fixture 导入预检正文。" }],
+          },
+        ],
+      },
+      images: [],
+      warnings: [],
+      sourceSha256: sha,
+      byteSize: input.file.size || 128,
+    };
+  }
+
+  async commitSpaceImport(
+    spaceId: string,
+    input: SpaceImportCommitInput,
+  ): Promise<SpaceImportCommitResult> {
+    if (input.source === "single_file") {
+      const docId = `d_fixture_imp_${++this.seq}`;
+      const version = `wc_fixture_${this.seq}`;
+      return {
+        kind: "single",
+        etag: `"${version}"`,
+        document: {
+          documentId: docId,
+          projectId: "project-airplm",
+          spaceId,
+          locale: input.locale,
+          title: input.title,
+          slug: input.slug?.trim() || `imported-${this.seq}`,
+          parentNodeId: input.parentNodeId,
+          position: input.position ?? 1,
+          workingCopyVersion: version,
+          warnings: [],
+        },
+      };
+    }
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const job: TransferJob = {
+      jobId: input.previewJobId,
+      organizationId: "org-demo",
+      projectId: "project-airplm",
+      spaceId,
+      createdByUserId: "user-admin",
+      direction: "import",
+      jobType: "import_markdown_zip",
+      status: "succeeded",
+      locale: input.locale,
+      progressCurrent: 2,
+      progressTotal: 2,
+      attempts: 1,
+      maxAttempts: 3,
+      warnings: [],
+      importResult: {
+        foldersCreated: 0,
+        documentsCreated: 2,
+        assetsUploaded: 0,
+        assetsReused: 0,
+        linksResolved: 1,
+        linksUnresolved: 0,
+        warnings: [],
+      },
+      artifact: null,
+      errorCode: null,
+      errorMessage: null,
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.jobs.set(job.jobId, job);
+    return { kind: "archive", job };
+  }
+
+  async previewDocumentImport(
+    documentId: string,
+    locale: string,
+    input: DocumentImportPreviewInput,
+  ): Promise<DocumentImportPreviewResult> {
+    const check = validateImportFileSelection(
+      { name: input.fileName, size: input.file.size || 128 },
+      "document",
+    );
+    if (!check.ok) {
+      throw new TransferError(
+        check.code === "IMPORT_PAYLOAD_TOO_LARGE" ? 413 : 422,
+        {
+          code: check.code,
+          status: check.code === "IMPORT_PAYLOAD_TOO_LARGE" ? 413 : 422,
+          acceptedFormats: check.acceptedFormats,
+          limitBytes: check.limitBytes,
+        },
+      );
+    }
+    const version = "wc_fixture_preview";
+    return {
+      etag: `"${version}"`,
+      preview: {
+        documentId,
+        locale,
+        format: check.format === "docx" ? "docx" : "markdown",
+        suggestedTitle: input.fileName.replace(/\.(md|markdown|docx)$/i, ""),
+        body: {
+          schema: "kdoc",
+          version: 1,
+          type: "document",
+          content: [
+            {
+              type: "paragraph",
+              id: "imp_ovr_p1",
+              attrs: {},
+              content: [{ type: "text", text: "Fixture 导入覆盖预览段落。" }],
+            },
+          ],
+        },
+        images: [],
+        warnings: [],
+        sourceSha256: "b".repeat(64),
+        byteSize: input.file.size || 128,
+        workingCopyVersion: version,
+      },
+    };
+  }
+
+  async applyDocumentImport(
+    documentId: string,
+    locale: string,
+    _input: DocumentImportApplyInput,
+    ifMatch: string,
+  ): Promise<DocumentImportApplyResponse> {
+    if (!ifMatch.trim()) {
+      throw new TransferError(428, { code: "PRECONDITION_REQUIRED" });
+    }
+    const newVersion = `wc_fixture_applied_${++this.seq}`;
+    return {
+      etag: `"${newVersion}"`,
+      result: {
+        revisionCreated: false,
+        warnings: [],
+        workingCopy: {
+          documentId,
+          locale,
+          workingCopyVersion: newVersion,
+          title: "Fixture Updated Title",
+          audience: "Internal",
+          approvedRevision: null,
+          body: {
+            schema: "kdoc",
+            version: 1,
+            type: "document",
+            content: [
+              {
+                type: "paragraph",
+                id: "imp_ovr_p1",
+                attrs: {},
+                content: [{ type: "text", text: "Fixture 导入覆盖后正文。" }],
+              },
+            ],
+          },
+        },
+      },
+    };
+  }
 }
 
 export const httpTransferService = new HttpTransferService();
+export const fixtureTransferService = new FixtureTransferService();
 
 export function createTransferService(demo: boolean): TransferService {
-  return demo ? new FixtureTransferService() : httpTransferService;
+  return demo ? fixtureTransferService : httpTransferService;
 }
 
 export function isTransferJobActive(status: TransferJobStatus): boolean {

@@ -21,6 +21,15 @@ import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
 import { DeleteDocumentModal } from "../trash/DeleteDocumentModal.tsx";
+import { ImportSpaceWizardModal } from "../transfer/ImportSpaceWizardModal.tsx";
+import {
+  canRoleImport,
+  filterImportableSpaces,
+} from "../transfer/importWizardModel.ts";
+import {
+  IMPORT_COMPLETED_EVENT,
+  type ImportCompletedDetail,
+} from "../../services/transferService.ts";
 import { HttpEditorService } from "../../services/editorService.ts";
 import {
   FixtureTrashService,
@@ -32,6 +41,10 @@ import {
   AlertDescription,
   Button,
   ConsoleIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -111,6 +124,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   // 弹窗状态
   const [createModalOpen, setCreateModalOpen] = useState(initialCreateOpen);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const importDropdownTriggerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const writableSpaces = spaces.filter(
     (space) =>
@@ -120,6 +135,15 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const canCreate =
     currentProject.status === "active" &&
     (docService.demo || writableSpaces.length > 0);
+  const importableSpaces = filterImportableSpaces(spaces, docService.demo);
+  const hasImportRoleInAnySpace =
+    docService.demo || spaces.some((space) => canRoleImport(space.role, false));
+  const importDisabledReason =
+    currentProject.status === "archived"
+      ? "当前项目已归档，导入操作已冻结。"
+      : importableSpaces.length === 0 && hasImportRoleInAnySpace
+        ? "当前项目下暂无处于活跃态的可导入知识空间（已归档空间禁止导入）。"
+        : null;
 
   // 分页状态
   const [pageSize, setPageSize] = useState(50);
@@ -155,6 +179,17 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     void load();
     return () => listRequest.current?.abort();
   }, [load]);
+
+  useEffect(() => {
+    const onImportDone = (event: Event) => {
+      const detail = (event as CustomEvent<ImportCompletedDetail>).detail;
+      if (detail?.projectId && detail.projectId !== currentProject.id) return;
+      void load();
+    };
+    window.addEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
+    return () =>
+      window.removeEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
+  }, [currentProject.id, load]);
 
   // 快捷视图统计指标（"我的文档"判定与"长期草稿"口径由服务按契约能力提供）
   const savedViewCounts = useMemo(() => {
@@ -282,10 +317,47 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         description: `跨知识空间查看、筛选与批量排查 ${currentProject.name} 的文档，主写作入口位于各知识空间工作台。`,
         actions: (
           <>
-            <Button variant="outline" disabled title="文档导入暂未开放">
-              <ConsoleIcon name="file_upload" size={16} />
-              导入文档
-            </Button>
+            {hasImportRoleInAnySpace && !error && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    ref={importDropdownTriggerRef}
+                    variant="outline"
+                    disabled={
+                      Boolean(importDisabledReason) ||
+                      importableSpaces.length === 0
+                    }
+                    title={
+                      importDisabledReason ??
+                      "导入 Markdown / Word / Markdown 压缩包"
+                    }
+                    data-testid="doc-import-dropdown-btn"
+                  >
+                    <ConsoleIcon name="file_upload" size={16} />
+                    <span>导入文档</span>
+                    <ConsoleIcon name="expand_more" size={14} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuItem
+                    data-testid="doc-create-import-item"
+                    onSelect={() => setImportModalOpen(true)}
+                  >
+                    <ConsoleIcon name="file_upload" size={14} />
+                    <span>导入单篇 (.md/.docx) 或压缩包 (.zip)…</span>
+                  </DropdownMenuItem>
+                  {canCreate && (
+                    <DropdownMenuItem
+                      data-testid="doc-create-blank-item"
+                      onSelect={openCreate}
+                    >
+                      <ConsoleIcon name="add" size={14} />
+                      <span>新建空白文档</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             {canCreate && !error && (
               <Button variant="outline" onClick={openCreate}>
                 <ConsoleIcon name="add" size={16} />
@@ -410,6 +482,39 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           service={docService}
         />
       )}
+      {importModalOpen &&
+        hasImportRoleInAnySpace &&
+        !importDisabledReason &&
+        importableSpaces.length > 0 &&
+        !error && (
+          <ImportSpaceWizardModal
+            projectId={currentProject.id}
+            spaces={importableSpaces}
+            defaultSpaceId={
+              filters.spaceId &&
+              filters.spaceId !== "all" &&
+              importableSpaces.some((s) => s.id === filters.spaceId)
+                ? filters.spaceId
+                : importableSpaces[0]?.id
+            }
+            demo={docService.demo}
+            fallbackFocusElement={importDropdownTriggerRef.current}
+            onClose={() => setImportModalOpen(false)}
+            onSingleImported={() => {
+              resetPage();
+              void load();
+            }}
+            onNavigateDocument={(spcId, docId, loc) => {
+              window.location.hash = buildSpaceDocHash({
+                projectId: currentProject.id,
+                spaceId: spcId,
+                documentId: docId,
+                locale: loc,
+                demo: docService.demo ? "editor" : false,
+              });
+            }}
+          />
+        )}
       {deleteTarget && (
         <DeleteDocumentModal
           open

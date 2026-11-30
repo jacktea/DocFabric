@@ -11,6 +11,8 @@ import {
 import { ContentEditorHeader } from "./ContentEditorHeader.tsx";
 import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
 import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
+import { ImportOverwriteModal } from "../transfer/ImportOverwriteModal.tsx";
+import { canImportFromEditorActions } from "../transfer/importWizardModel.ts";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -901,6 +903,7 @@ function EditorWorkspace({
     | "duplicate"
     | "delete_document"
     | "edit_reference"
+    | "import_overwrite"
     | null
   >(null);
   const moreMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -2715,6 +2718,18 @@ function EditorWorkspace({
         moreAriaLabel="更多文档操作"
         moreMenuItems={
           <>
+            {canImportFromEditorActions(s.snapshot.actions) &&
+              !s.snapshot.frozen &&
+              !previewMode && (
+                <DropdownMenuItem
+                  disabled={s.offline}
+                  data-testid="editor-import-overwrite-item"
+                  onSelect={() => setModal("import_overwrite")}
+                >
+                  <ConsoleIcon name="file_upload" size={14} />
+                  导入覆盖草稿
+                </DropdownMenuItem>
+              )}
             <DropdownMenuItem
               disabled={s.offline}
               onSelect={() => setModal("duplicate")}
@@ -5223,6 +5238,44 @@ function EditorWorkspace({
           }}
         />
       )}
+      {modal === "import_overwrite" &&
+        canImportFromEditorActions(s.snapshot.actions) &&
+        !s.snapshot.frozen && (
+          <ImportOverwriteModal
+            projectId={s.snapshot.document.projectId}
+            documentId={d.documentId}
+            documentTitle={s.draft.title || d.title || d.locale}
+            locale={d.locale}
+            currentDraft={s.draft}
+            dirty={s.dirty}
+            demo={s.service.demo}
+            assetService={assetService}
+            previewHost={previewHost}
+            fallbackFocusElement={moreMenuTriggerRef.current}
+            onClose={() => setModal(null)}
+            onApplied={() => {
+              setModal(null);
+              s.dirty = false;
+              try {
+                s.discardLocalCache();
+              } catch {
+                /* ignore */
+              }
+              onDocumentMutated?.();
+              onReload();
+            }}
+            onReloadServerDraft={() => {
+              setModal(null);
+              s.dirty = false;
+              try {
+                s.discardLocalCache();
+              } catch {
+                /* ignore */
+              }
+              onReload();
+            }}
+          />
+        )}
       {modal === "duplicate" && (
         <DuplicateDocumentModal
           projectId={s.snapshot.document.projectId}

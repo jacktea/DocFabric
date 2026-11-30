@@ -1,10 +1,61 @@
 import type {
   ExportWarningCode,
+  ImportBlockingCode,
+  ImportBlockingError,
+  ImportWarningCode,
   TransferJob,
   TransferJobStatus,
   TransferJobType,
 } from "../../services/transferService.ts";
 import type { StatusTone } from "../patterns/index.ts";
+
+export const IMPORT_WARNING_LABELS: Record<ImportWarningCode, string> = {
+  html_stripped: "已移除不受支持的原始 HTML 标签",
+  front_matter_removed: "已移除文档头部 Front Matter 元数据",
+  style_ignored: "已忽略无法映射的文档内联样式",
+  comment_removed: "已移除 Word 文档批注",
+  tracked_changes_flattened: "已将修订追踪展平为最终文本",
+  text_box_flattened: "已将浮动文本框展平为正文段落",
+  header_footer_ignored: "已忽略页眉与页脚内容",
+  macro_ignored: "已忽略文档宏或脚本内容",
+  math_degraded: "复杂数学公式已降级为源码块",
+  table_merged_cells_flattened: "复杂合并单元格已按规范展平",
+  image_unavailable: "部分图片缺失或格式不受支持（已降级占位）",
+  image_deduplicated: "图片内容命中项目素材库 SHA-256 去重复用",
+  external_image_skipped: "已跳过外链图片转存并保留普通超链接",
+  external_image_fetch_failed:
+    "外链图片抓取失败或被安全策略拦截（已降级为超链接）",
+  link_target_unresolved: "同包相对路径链接目标未找到（已降级为纯文本）",
+  link_target_outside_archive: "链接指向压缩包外部路径（已降级保留文本）",
+  path_normalized: "路径或文件名已做跨平台安全规范化",
+  system_file_ignored: "已忽略系统隐藏文件（如 __MACOSX / .DS_Store）",
+  empty_folder_skipped: "已跳过不包含有效文档的空目录",
+};
+
+export function importWarningLabel(code: ImportWarningCode): string {
+  return IMPORT_WARNING_LABELS[code] ?? code;
+}
+
+export function importBlockingCodeLabel(code: ImportBlockingCode): string {
+  switch (code) {
+    case "IMPORT_UNSUPPORTED_FORMAT":
+      return "文件格式不受支持";
+    case "IMPORT_ARCHIVE_UNSAFE":
+      return "压缩包安全校验未通过";
+    case "IMPORT_TREE_DEPTH_EXCEEDED":
+      return "目录树深度超过 10 层上限";
+    case "IMPORT_PREVIEW_EXPIRED":
+      return "预检暂存已过期";
+    case "IMPORT_PAYLOAD_TOO_LARGE":
+      return "文件或解压体积超出限制";
+  }
+}
+
+export function formatImportBlockingError(err: ImportBlockingError): string {
+  const title = importBlockingCodeLabel(err.code);
+  const pathPart = err.path ? ` [${err.path}]` : "";
+  return `${title}${pathPart}：${err.message}`;
+}
 
 export function transferJobTypeLabel(jobType: TransferJobType): string {
   switch (jobType) {
@@ -110,15 +161,30 @@ export function formatTransferFailureReason(
   if (job.errorCode === "EXPORT_RENDERER_UNAVAILABLE") {
     return "PDF 渲染引擎（Typst）不可用，请改用 Markdown / Word 导出或联系管理员。";
   }
+  if (job.errorCode === "IMPORT_PREVIEW_EXPIRED") {
+    return "批量导入预检暂存包已超过 1 小时留存期并被清理，请重新上传 ZIP 压缩包。";
+  }
+  if (job.errorCode === "IMPORT_ARCHIVE_UNSAFE") {
+    return "压缩包未通过安全校验（路径穿越、体积或数量超限），请修正后重新导入。";
+  }
+  if (job.errorCode === "IMPORT_TREE_DEPTH_EXCEEDED") {
+    return "目标目录加上压缩包内层级超过 10 层最大树深度限制。";
+  }
+  if (job.errorCode === "IMPORT_JOB_INTERRUPTED") {
+    return "批量导入任务在执行期间中断，请检查后重新导入。";
+  }
+  if (job.errorCode === "ARCHIVED") {
+    return "所属项目或知识空间已归档，无法继续执行导入写入。";
+  }
   if (job.errorMessage && job.errorMessage.trim()) {
     return job.errorCode
       ? `${job.errorMessage}（${job.errorCode}）`
       : job.errorMessage;
   }
   if (job.errorCode) {
-    return `导出失败（${job.errorCode}）`;
+    return `任务失败（${job.errorCode}）`;
   }
-  return "导出执行失败，请重试或查看服务端日志。";
+  return "任务执行失败，请重试或查看服务端日志。";
 }
 
 export function canCancelTransferJob(job: TransferJob): boolean {

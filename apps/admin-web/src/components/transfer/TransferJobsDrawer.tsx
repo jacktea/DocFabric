@@ -18,6 +18,7 @@ import { AsyncState, StatusBadge } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   createTransferService,
+  emitImportCompleted,
   isTransferJobActive,
   TRANSFER_JOBS_CHANGED_EVENT,
   triggerBrowserDownload,
@@ -33,6 +34,7 @@ import {
   formatRetentionRemaining,
   formatTransferByteSize,
   formatTransferFailureReason,
+  importWarningLabel,
   isTransferArtifactExpired,
   transferJobStatusMeta,
   transferJobTypeLabel,
@@ -52,8 +54,9 @@ export interface TransferJobsDrawerProps {
 
 const STATUS_FILTER_OPTIONS: readonly { value: string; label: string }[] = [
   { value: "", label: "全部状态" },
+  { value: "pending_confirm", label: "待确认" },
   { value: "queued", label: "排队中" },
-  { value: "running", label: "生成中" },
+  { value: "running", label: "处理中" },
   { value: "succeeded", label: "已完成" },
   { value: "failed", label: "失败" },
   { value: "cancelled", label: "已取消" },
@@ -94,6 +97,8 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
   const wasOpenRef = useRef(open);
   const aliveRef = useRef(true);
   const fetchGenRef = useRef(0);
+  const activeImportJobIdsRef = useRef<Set<string>>(new Set());
+  const notifiedImportJobIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     aliveRef.current = true;
@@ -102,6 +107,30 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
       fetchGenRef.current++;
     };
   }, []);
+
+  const trackImportCompletions = useCallback(
+    (items: TransferJob[]) => {
+      for (const job of items) {
+        if (job.direction !== "import") continue;
+        if (job.status === "queued" || job.status === "running") {
+          activeImportJobIdsRef.current.add(job.jobId);
+        } else if (
+          job.status === "succeeded" &&
+          activeImportJobIdsRef.current.has(job.jobId) &&
+          !notifiedImportJobIdsRef.current.has(job.jobId)
+        ) {
+          notifiedImportJobIdsRef.current.add(job.jobId);
+          activeImportJobIdsRef.current.delete(job.jobId);
+          emitImportCompleted({
+            projectId: job.projectId || projectId,
+            spaceId: job.spaceId ?? undefined,
+            jobId: job.jobId,
+          });
+        }
+      }
+    },
+    [projectId],
+  );
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -151,6 +180,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
         });
         if (!aliveRef.current || gen !== fetchGenRef.current) return;
         setJobs(res.items);
+        trackImportCompletions(res.items);
         setNextCursor(res.nextCursor ?? null);
         setLoadError(null);
         if (!statusFilter) {
@@ -186,6 +216,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
       if (detail?.projectId && detail.projectId !== projectId) return;
       if (detail?.job) {
         const incoming = detail.job;
+        trackImportCompletions([incoming]);
         setJobs((prev) => {
           const exists = prev.some((item) => item.jobId === incoming.jobId);
           if (exists) {
@@ -440,9 +471,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                 暂无匹配的导入导出任务
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                在文档编辑页导出 PDF
-                或知识空间顶栏发起整库导出后，任务进度与可下载文件将显示在此处（保留
-                24 小时）。
+                在知识空间导入文档或压缩包、或发起单篇/整库导出后，任务进度与结果将显示在此处。
               </p>
             </div>
           ) : (
@@ -569,6 +598,99 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                         <StatusBadge tone="neutral">
                           制品已过期（超过 24h 留存期）
                         </StatusBadge>
+                      </div>
+                    )}
+
+                    {job.importResult && (
+                      <div
+                        className="space-y-2 rounded-lg border border-border/80 bg-muted/25 px-3 py-2 text-xs"
+                        data-testid={`transfer-job-import-result-${job.jobId}`}
+                      >
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-foreground">
+                          <span>
+                            新建文档{" "}
+                            <strong className="font-semibold">
+                              {job.importResult.documentsCreated}
+                            </strong>{" "}
+                            篇
+                          </span>
+                          <span>
+                            文件夹{" "}
+                            <strong className="font-semibold">
+                              {job.importResult.foldersCreated}
+                            </strong>{" "}
+                            个
+                          </span>
+                          <span>
+                            素材上传{" "}
+                            <strong className="font-semibold">
+                              {job.importResult.assetsUploaded}
+                            </strong>{" "}
+                            / 复用{" "}
+                            <strong className="font-semibold">
+                              {job.importResult.assetsReused}
+                            </strong>
+                          </span>
+                          <span>
+                            内链重写{" "}
+                            <strong className="font-semibold">
+                              {job.importResult.linksResolved}
+                            </strong>
+                            {job.importResult.linksUnresolved > 0
+                              ? `（未解析 ${job.importResult.linksUnresolved}）`
+                              : ""}
+                          </span>
+                        </div>
+                        {job.importResult.warnings.length > 0 && (
+                          <div className="space-y-1 rounded-md border border-warning-border/70 bg-warning-surface/40 px-2.5 py-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-medium text-warning-surface-foreground">
+                                导入降级与提示（
+                                {job.importResult.warnings.length} 项）
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                data-testid={`transfer-job-import-warnings-toggle-${job.jobId}`}
+                                onClick={() =>
+                                  setExpandedWarnings((prev) => ({
+                                    ...prev,
+                                    [`imp:${job.jobId}`]:
+                                      !prev[`imp:${job.jobId}`],
+                                  }))
+                                }
+                              >
+                                {expandedWarnings[`imp:${job.jobId}`]
+                                  ? "收起明细"
+                                  : "展开明细"}
+                              </Button>
+                            </div>
+                            {expandedWarnings[`imp:${job.jobId}`] && (
+                              <ul
+                                className="space-y-1 border-t border-warning-border/50 pt-1 text-[11px] text-warning-surface-foreground"
+                                data-testid={`transfer-job-import-warnings-list-${job.jobId}`}
+                              >
+                                {job.importResult.warnings.map((w, idx) => (
+                                  <li
+                                    key={`${w.code}-${idx}`}
+                                    className="space-y-0.5 break-words"
+                                  >
+                                    <div className="font-medium">
+                                      · {importWarningLabel(w.code)}
+                                      {w.path ? ` (${w.path})` : ""}
+                                    </div>
+                                    {w.message && (
+                                      <div className="pl-2.5 text-muted-foreground">
+                                        {w.message}
+                                      </div>
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 

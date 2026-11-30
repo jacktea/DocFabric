@@ -25,7 +25,17 @@ export function OverlayFocusRestorer({
   React.useEffect(
     () => () => {
       const opener = openerRef.current;
-      if (opener?.isConnected && opener !== document.body) {
+      const openerInClosedMenu = Boolean(
+        opener?.closest(
+          '[role="menu"][data-state="closed"], [role="menu"][hidden]',
+        ),
+      );
+      const openerFocusable =
+        Boolean(opener?.isConnected) &&
+        opener !== document.body &&
+        !openerInClosedMenu &&
+        (opener ? opener.getClientRects().length > 0 : false);
+      if (openerFocusable && opener) {
         opener.focus({ preventScroll: true });
         return;
       }

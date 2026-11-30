@@ -80,6 +80,15 @@ import { SpaceTrashTab } from "./SpaceTrashTab.tsx";
 import { SpaceTreePanel, type TreeConflictBanner } from "./SpaceTreePanel.tsx";
 import { SpaceFolderView } from "./SpaceFolderView.tsx";
 import { ExportSpaceModal } from "../transfer/ExportSpaceModal.tsx";
+import { ImportSpaceWizardModal } from "../transfer/ImportSpaceWizardModal.tsx";
+import {
+  canRoleImport,
+  getSpaceImportDisabledReason,
+} from "../transfer/importWizardModel.ts";
+import {
+  IMPORT_COMPLETED_EVENT,
+  type ImportCompletedDetail,
+} from "../../services/transferService.ts";
 import {
   CreateFolderModal,
   DeleteFolderModal,
@@ -327,6 +336,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   const [exportScope, setExportScope] = useState<{
     rootNode: SpaceTreeNodeItem | null;
   } | null>(null);
+  const [importWizardState, setImportWizardState] = useState<{
+    parentNodeId: string | null;
+  } | null>(null);
   const [trashCount, setTrashCount] = useState(0);
 
   // 编辑器未保存保护（Dirty Guard）
@@ -501,6 +513,19 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     ],
   );
 
+  // 异步 ZIP 导入任务完成时自动刷新目录树
+  useEffect(() => {
+    const onImportDone = (event: Event) => {
+      const detail = (event as CustomEvent<ImportCompletedDetail>).detail;
+      if (detail?.spaceId && detail.spaceId !== spaceId) return;
+      if (detail?.projectId && detail.projectId !== currentProject.id) return;
+      void refreshTreeOnly();
+    };
+    window.addEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
+    return () =>
+      window.removeEventListener(IMPORT_COMPLETED_EVENT, onImportDone);
+  }, [spaceId, currentProject.id, refreshTreeOnly]);
+
   // 同空间切换语言时仅静默刷新目录树标题投影，不重新置 loading 卸载左树
   useEffect(() => {
     if (
@@ -599,11 +624,20 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     !projectArchived &&
     !isArchived &&
     (!contractMode || (space?.role !== undefined && space.role !== "viewer"));
-  // ADR-061 D6: 整库导出仅限 Space 有效 Editor+（Viewer/Reviewer 隐藏，归档 Space 仍可用）
+  // ADR-061 D6: 整库导出与导入均仅限 Space 有效 Editor+（Viewer/Reviewer 隐藏）
+  // 归档 Space 仍允许导出，但导入禁用并给出明确提示
   const effectiveSpaceRole = space?.role ?? currentProject.role;
   const canBulkExport = contractMode
     ? space?.role === "editor" || space?.role === "administrator"
     : effectiveSpaceRole !== "viewer" && effectiveSpaceRole !== "reviewer";
+  const canImportSpace = canRoleImport(
+    contractMode ? space?.role : effectiveSpaceRole,
+    !contractMode,
+  );
+  const importDisabledReason = getSpaceImportDisabledReason({
+    projectArchived,
+    spaceArchived: isArchived,
+  });
 
   // 直接移动 / 键盘排序：严格带强 If-Match，412 冲突时保留意图提示并允许一键刷新
   const handleDirectMove = useCallback(
@@ -870,6 +904,13 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       canManageTree={canAuthor}
       canCreateDocument={canAuthor}
       canExportSubtree={canBulkExport}
+      canImport={canImportSpace}
+      importDisabledReason={importDisabledReason}
+      onImportAtNode={(node) => {
+        if (importDisabledReason) return;
+        setMobileTreeOpen(false);
+        setImportWizardState({ parentNodeId: node.nodeId });
+      }}
       onExportSubtree={(node) => {
         setMobileTreeOpen(false);
         setExportScope({ rootNode: node });
@@ -1094,6 +1135,25 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
               </div>
 
               <div className="flex w-full min-w-0 shrink items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+                {canImportSpace && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={Boolean(importDisabledReason)}
+                    title={
+                      importDisabledReason ??
+                      "导入 Markdown / Word / Markdown 压缩包"
+                    }
+                    data-testid="space-import-btn"
+                    onClick={() => setImportWizardState({ parentNodeId: null })}
+                    className="h-7 shrink-0 gap-1 whitespace-nowrap"
+                  >
+                    <ConsoleIcon name="file_upload" size={13} />
+                    <span className="hidden sm:inline">导入文档</span>
+                    <span className="sm:hidden">导入</span>
+                  </Button>
+                )}
                 {canBulkExport && (
                   <Button
                     type="button"
@@ -1186,17 +1246,40 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 </>
               }
               actions={
-                canBulkExport ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="space-detail-export-btn"
-                    onClick={() => setExportScope({ rootNode: null })}
-                  >
-                    <ConsoleIcon name="download" size={14} />
-                    导出知识库
-                  </Button>
+                canImportSpace || canBulkExport ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canImportSpace && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={Boolean(importDisabledReason)}
+                        title={
+                          importDisabledReason ??
+                          "导入 Markdown / Word / Markdown 压缩包"
+                        }
+                        data-testid="space-detail-import-btn"
+                        onClick={() =>
+                          setImportWizardState({ parentNodeId: null })
+                        }
+                      >
+                        <ConsoleIcon name="file_upload" size={14} />
+                        导入文档
+                      </Button>
+                    )}
+                    {canBulkExport && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid="space-detail-export-btn"
+                        onClick={() => setExportScope({ rootNode: null })}
+                      >
+                        <ConsoleIcon name="download" size={14} />
+                        导出知识库
+                      </Button>
+                    )}
+                  </div>
                 ) : undefined
               }
             />
@@ -1393,6 +1476,25 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                           <ConsoleIcon name="create_new_folder" size={14} />
                           新建文件夹
                         </Button>
+                        {canImportSpace && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={Boolean(importDisabledReason)}
+                            title={
+                              importDisabledReason ??
+                              "导入 Markdown / Word / Markdown 压缩包"
+                            }
+                            data-testid="space-empty-import-btn"
+                            onClick={() =>
+                              setImportWizardState({ parentNodeId: null })
+                            }
+                          >
+                            <ConsoleIcon name="file_upload" size={14} />
+                            导入文档
+                          </Button>
+                        )}
                       </div>
                     )}
                   </Card>
@@ -1712,6 +1814,27 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
           rootNode={exportScope.rootNode}
           demo={demo}
           onClose={() => setExportScope(null)}
+        />
+      )}
+
+      {importWizardState && canImportSpace && !importDisabledReason && (
+        <ImportSpaceWizardModal
+          projectId={currentProject.id}
+          spaces={[space]}
+          defaultSpaceId={space.id}
+          lockSpace
+          defaultParentNodeId={importWizardState.parentNodeId}
+          initialTreeNodes={treeNodes}
+          demo={demo}
+          spaceService={spaceService}
+          onClose={() => setImportWizardState(null)}
+          onSingleImported={() => {
+            void refreshTreeOnly();
+          }}
+          onNavigateDocument={(_spcId, docId, loc) => {
+            onSelectTab("workspace");
+            onSelectDocument(docId, { locale: loc });
+          }}
         />
       )}
     </div>
