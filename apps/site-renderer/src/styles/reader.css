@@ -2995,7 +2995,9 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.95rem 1.15rem;
+  /* 右侧留出折叠箭头的空间（箭头由 ::after 绘制，与 FAQ 列表页同源）。 */
+  padding: 0.95rem 2.6rem 0.95rem 1.15rem;
+  position: relative;
   cursor: pointer;
   list-style: none;
   font-size: 0.9375rem;
@@ -3005,6 +3007,25 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 
 .hc-faq-summary::-webkit-details-marker {
   display: none;
+}
+
+/* 与 .faq-item summary::after 同款：CSS 绘制的箭头，展开时旋转 180°。
+   旧实现用字面量「▾」字符，跨字体/平台会渲染成带方框的替代字形。 */
+.hc-faq-summary::after {
+  content: "";
+  position: absolute;
+  right: 1.15rem;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--reader-muted);
+  border-bottom: 1.5px solid var(--reader-muted);
+  transform: translateY(-50%) rotate(45deg);
+  transition: transform 0.18s var(--reader-ease);
+}
+
+.hc-faq-item[open] > .hc-faq-summary::after {
+  transform: translateY(-50%) rotate(225deg);
 }
 
 .hc-faq-summary:hover {

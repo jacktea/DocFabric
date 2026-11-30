@@ -913,6 +913,26 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
     /<div class="hc-faq-panel">\s*<div class="kdoc-body">\s*<p id="faq-p1"/,
     "home FAQ answer is wrapped in .kdoc-body",
   );
+  // 首页折叠箭头与 FAQ 列表页同款：由 CSS ::after 绘制并在展开时旋转，
+  // 不再依赖「▾」字面量（跨字体可能渲染成带方框的替代字形）。
+  assert.ok(
+    !home.body.includes("hc-faq-chevron") && !home.body.includes("▾"),
+    "home FAQ chevron is drawn by CSS, not a literal glyph",
+  );
+  const readerCss = fs.readFileSync(
+    new URL("../styles/reader.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    readerCss,
+    /\.hc-faq-summary::after\s*\{[^}]*border-right/,
+    "home FAQ summary draws a CSS chevron",
+  );
+  assert.match(
+    readerCss,
+    /\.hc-faq-item\[open\]\s*>\s*\.hc-faq-summary::after\s*\{[^}]*rotate\(225deg\)/,
+    "home FAQ chevron flips when the item opens",
+  );
 
   const faq = await httpReq(rendererPort, "/s/hc/en/faq", "hc.example.test");
   assert.equal(faq.status, 200);
