@@ -165,6 +165,9 @@ func Parse(docxBytes []byte, opts ParseOptions) (*ParsedDocument, error) {
 		"type":    "document",
 		"content": blocks,
 	}
+	// An empty Word heading/paragraph carries no inline runs: keep the JSON
+	// form an array (`content: []`) instead of `null`.
+	transfer.NormalizeKDocArrays(res.Body)
 
 	if err := transfer.ValidateKDocBody(res.Body); err != nil {
 		return nil, err

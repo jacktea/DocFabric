@@ -157,6 +157,40 @@ func IsValidTreeNodePath(p string) bool {
 	return true
 }
 
+// NormalizeKDocArrays rewrites every nil []any inside an emitted KDoc body to a
+// non-nil empty slice. The schema requires arrays for `content`, `marks` and
+// the table parts, and a nil Go slice serializes as JSON `null` on the next
+// round trip: a real Word file with an empty heading (or an empty paragraph or
+// list item from any parser) used to fail commit-time json→schema validation
+// with `content: must be array` even though the in-memory document validated.
+func NormalizeKDocArrays(body map[string]any) {
+	normalizeKDocValue(body)
+}
+
+func normalizeKDocValue(value any) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			list, isList := child.([]any)
+			if !isList {
+				normalizeKDocValue(child)
+				continue
+			}
+			if list == nil {
+				typed[key] = []any{}
+				continue
+			}
+			for _, item := range list {
+				normalizeKDocValue(item)
+			}
+		}
+	case []any:
+		for _, item := range typed {
+			normalizeKDocValue(item)
+		}
+	}
+}
+
 // ValidateKDocBody runs formal KDoc V1 schema + duplicate block ID + documentLink
 // occurrence + documentRef integrity checks on a KDoc document map.
 func ValidateKDocBody(body map[string]any) error {

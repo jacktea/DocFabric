@@ -444,9 +444,11 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
                   <Badge variant="secondary">
                     {preview.format === "docx" ? "Word (.docx)" : "Markdown"}
                   </Badge>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="min-w-0 font-mono text-[11px] text-muted-foreground">
                     {formatTransferByteSize(preview.byteSize)} · ETag{" "}
-                    {previewEtag}
+                    {/* 真实栈的强 ETag 是长不透明令牌：必须允许换行，否则窄视口下
+                        会把 grid 单元格撑宽并让弹窗出现横向溢出（P2-T113 实测）。 */}
+                    <span className="break-all">{previewEtag}</span>
                   </span>
                 </div>
                 <FormField
@@ -541,8 +543,12 @@ export const ImportOverwriteModal: React.FC<ImportOverwriteModalProps> = ({
             </Button>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                将携带强 If-Match（{previewEtag}）覆盖草稿
+              <span className="min-w-0 text-[11px] text-muted-foreground">
+                {/* 强 ETag 是长不透明令牌，必须允许断行，避免窄视口撑宽底部操作行
+                    （P2-T113 实测 390px 溢出 117px）。 */}
+                将携带强 If-Match（
+                <span className="break-all">{previewEtag}</span>
+                ）覆盖草稿
               </span>
               <Button
                 type="button"

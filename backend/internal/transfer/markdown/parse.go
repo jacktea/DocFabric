@@ -105,6 +105,9 @@ func Parse(raw []byte, opts ParseOptions) (*ParsedDocument, error) {
 		"type":    "document",
 		"content": blocks,
 	}
+	// An empty heading, paragraph or list item carries no inline nodes: keep the
+	// JSON form an array (`content: []`) instead of `null`.
+	transfer.NormalizeKDocArrays(res.Body)
 
 	if !opts.DeferLinks {
 		resolveSingleDocLinks(res, opts.EntryPath)

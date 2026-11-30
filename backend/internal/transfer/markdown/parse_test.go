@@ -483,3 +483,76 @@ func TestZipSecurityDefensesDepthAndLinkDegradation(t *testing.T) {
 	}
 	_ = os.ErrNotExist
 }
+
+// P2-T113 验收暴露的同一类缺陷回归（Markdown 侧）：空标题、空列表项与空引用块
+// 没有 inline 节点，解析器必须输出 `content: []`，否则 JSON 往返后
+// `content: null` 会被 schema 拒绝并让提交失败。
+func TestMarkdownEmptyBlocksEmitJSONArrays(t *testing.T) {
+	t.Parallel()
+
+	source := "# 有标题\n\n##\n\n- \n\n> \n\n正文。\n"
+	parsed, err := markdown.Parse([]byte(source), markdown.ParseOptions{FileName: "edge.md", EntryPath: "edge.md"})
+	if err != nil {
+		t.Fatalf("markdown.Parse: %v", err)
+	}
+	assertValidKDoc(t, parsed.Body)
+
+	rawJSON, _ := json.Marshal(parsed.Body)
+	if strings.Contains(string(rawJSON), `"content":null`) {
+		t.Fatalf("empty blocks must serialize content as [] not null: %s", rawJSON)
+	}
+
+	blocks, _ := parsed.Body["content"].([]any)
+	seenEmpty := 0
+	for _, item := range blocks {
+		block, _ := item.(map[string]any)
+		switch block["type"] {
+		case "heading", "paragraph":
+			content, ok := block["content"].([]any)
+			if !ok {
+				t.Fatalf("block content must be an array: %+v", block)
+			}
+			if len(content) == 0 {
+				seenEmpty++
+			}
+		case "blockquote":
+			items, _ := block["content"].([]any)
+			if len(items) != 1 {
+				t.Fatalf("expected one paragraph inside the empty quote: %+v", block)
+			}
+			inner, _ := items[0].(map[string]any)
+			innerContent, ok := inner["content"].([]any)
+			if !ok {
+				t.Fatalf("blockquote paragraph content must be an array: %+v", inner)
+			}
+			if len(innerContent) != 0 {
+				t.Fatalf("expected the quoted paragraph to stay empty: %+v", inner)
+			}
+		case "bulletList":
+			items, _ := block["content"].([]any)
+			if len(items) != 1 {
+				t.Fatalf("expected one empty list item: %+v", block)
+			}
+			listItem, _ := items[0].(map[string]any)
+			itemContent, ok := listItem["content"].([]any)
+			if !ok {
+				t.Fatalf("list item content must be an array: %+v", listItem)
+			}
+			if len(itemContent) != 1 {
+				t.Fatalf("expected one paragraph inside the empty list item: %+v", listItem)
+			}
+			inner, _ := itemContent[0].(map[string]any)
+			innerContent, ok := inner["content"].([]any)
+			if !ok {
+				t.Fatalf("list item paragraph content must be an array: %+v", inner)
+			}
+			if len(innerContent) != 0 {
+				t.Fatalf("expected the list item paragraph to stay empty: %+v", inner)
+			}
+			seenEmpty++
+		}
+	}
+	if seenEmpty < 2 {
+		t.Fatalf("expected the empty heading and empty list item preserved, got %d (%s)", seenEmpty, rawJSON)
+	}
+}

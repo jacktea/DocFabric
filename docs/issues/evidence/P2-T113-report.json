@@ -1,0 +1,2197 @@
+{
+  "task": "P2-T113",
+  "epic": "P2-E25",
+  "generatedAt": "2026-11-30T09:13:11.255Z",
+  "baseline": "205805527956914077c9a30a862e7d8a9a00c935",
+  "environment": {
+    "rustfs": {
+      "container": "docfabric-p2t113-9171-storage",
+      "bucket": "docfabric-p2t113"
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796029762318,
+      "label": "round-1",
+      "startedAt": "2026-11-30T09:09:22.318Z",
+      "finishedAt": "2026-11-30T09:11:15.932Z",
+      "result": "pass",
+      "baseline": "205805527956914077c9a30a862e7d8a9a00c935",
+      "environment": {
+        "rustfs": {
+          "container": "docfabric-p2t113-6676-storage",
+          "bucket": "docfabric-p2t113"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+          "uiDocumentId": "d_06h2qdvj6ptp2ftp",
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+          "realDocx": {
+            "path": "/Users/xiaogang/Downloads/20251128 面向研制保证的协同组件建设项目实施方案- 产研更新.docx",
+            "sha256": "80e06c858e81fdfb66595016468f831c953e466b8691afd972903a5d65084bd8",
+            "byteSize": 3774406,
+            "images": 15,
+            "tables": 8,
+            "warnings": [
+              "header_footer_ignored"
+            ],
+            "documentId": "d_06h2qdvrfhcxzza6",
+            "dedupWarning": true
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Space → Markdown ZIP → 新 Space 双向往返闭环",
+          "roundtrip": {
+            "sourceSpace": "spc-p2t113-rt-src",
+            "targetSpace": "spc-p2t113-rt-target",
+            "entries": 5,
+            "documentsCreated": 4,
+            "foldersCreated": 1,
+            "linkTarget": "d_06h2qdw2h1dw7ayj",
+            "assetSha256": "4ea8b1067d43dfde6c58d12c5fa8b4e8782b6ab0bf804878e9247245d8122b1b",
+            "sourceDocs": {
+              "quickStart": "d_06h2qdvyb5cwqh2w",
+              "install": "d_06h2qdvyhrpanpds",
+              "overview": "d_06h2qdvyr9yw65hx",
+              "leaf": "d_06h2qdvy5rm5b7d5"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "图片去重/外链降级/恶意归档拦截/暂存过期 410",
+          "dedup": {
+            "reusedAssetId": "a_06h2qdv5c6t796gq",
+            "assetsUploaded": 0
+          },
+          "expired": {
+            "jobId": "trj_06h2qdwqa09adhff",
+            "status": "failed"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+          "coverage": {
+            "threeViews": {
+              "unified": "true",
+              "split": "true",
+              "source": "true"
+            },
+            "normalApply": true,
+            "conflictRecovered": true,
+            "revisionsAdded": 0,
+            "decisionsAdded": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+          "viewerEditorReadable": true,
+          "reviewerEditorReadable": true,
+          "归档 SpaceEntry": "disabled",
+          "归档 Project 空间Entry": "disabled",
+          "search": {
+            "title": "单篇 MD 导入验收（UI）",
+            "documentId": "d_06h2qdvj6ptp2ftp"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "theme": "pine",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "theme": "midnight",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "theme": "pine",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "theme": "midnight",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 8,
+          "title": "导出回归（P2-T114）：中英 PDF 目录/页脚 + 文内锚点内链",
+          "pdf": {
+            "zh": {
+              "bytes": 30227,
+              "links": 8,
+              "footer": "第2页/共4页"
+            },
+            "en": {
+              "bytes": 35737,
+              "links": 4,
+              "footer": "Page 2 of 3"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 9,
+          "title": "零写入与零契约边界核对",
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "applied": 66,
+        "tables": 133
+      },
+      "containers": {
+        "workerBuildReused": true,
+        "workerImage": "docfabric-worker:p2t113",
+        "workerBuildOk": true
+      },
+      "artifacts": [
+        {
+          "scene": 2,
+          "path": "/Users/xiaogang/Downloads/20251128 面向研制保证的协同组件建设项目实施方案- 产研更新.docx",
+          "sha256": "80e06c858e81fdfb66595016468f831c953e466b8691afd972903a5d65084bd8",
+          "byteSize": 3774406,
+          "images": 15,
+          "tables": 8,
+          "warnings": [
+            "header_footer_ignored"
+          ],
+          "documentId": "d_06h2qdvrfhcxzza6",
+          "dedupWarning": true
+        },
+        {
+          "scene": 3,
+          "zipEntries": 5,
+          "sourceSpace": "spc-p2t113-rt-src",
+          "targetSpace": "spc-p2t113-rt-target",
+          "entries": 5,
+          "documentsCreated": 4,
+          "foldersCreated": 1,
+          "linkTarget": "d_06h2qdw2h1dw7ayj",
+          "assetSha256": "4ea8b1067d43dfde6c58d12c5fa8b4e8782b6ab0bf804878e9247245d8122b1b",
+          "sourceDocs": {
+            "quickStart": "d_06h2qdvyb5cwqh2w",
+            "install": "d_06h2qdvyhrpanpds",
+            "overview": "d_06h2qdvyr9yw65hx",
+            "leaf": "d_06h2qdvy5rm5b7d5"
+          }
+        },
+        {
+          "scene": 8,
+          "zh": {
+            "bytes": 30227,
+            "links": 8,
+            "footer": "第2页/共4页"
+          },
+          "en": {
+            "bytes": 35737,
+            "links": 4,
+            "footer": "Page 2 of 3"
+          }
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        }
+      ],
+      "checks": [
+        {
+          "label": "隔离 PostgreSQL 就绪：66 迁移 / 133 表（p2t113_stack）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t113）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 与 identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:53861",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t113）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:53862",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "可控图片 HTTP Mock 就绪于 127.0.0.1:53878（SSRF 应在拨号前拦截，命中数须为 0）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "三个真实素材与一个目标素材目录就绪（Core → RustFS / PostgreSQL）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Word 保真源文档就绪（Heading 1-3 / 多级列表 / 合并表格 / 内嵌图）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PDF 回归空间：中英双语已批准文档 + 文内锚点 + 跨文档链接就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "主空间发布基线文档与站点发布空间（Public 来源）就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "已激活 Publication 基线就绪（site site_06h2qdv7qfwvnkww / publication pub_06h2qdv7tkk8ga6d / build bld_06h2qdv7vmaqwh2d）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零写入基线：document_revisions=7 / document_editorial_decisions=14",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 API：预检→确认 201（d_06h2qdvfh9w3typy），外链图 SSRF 降级不阻断、零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 UI：两步向导 → 落库 → 编辑器打开（d_06h2qdvj6ptp2ftp）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2a UI：Word 不受控元素（页眉/文本框/修订追踪）预检告警 → 回导保真（Heading/多级列表/合并表格/内嵌图）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2b API+UI：用户真实 Word（3.60MB / 15 图 / 8 表）导入、二次导入去重、编辑器打开",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "往返源空间就绪：纯 Folder + 目录类文档（带子文档/图片）+ 跨文档链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 UI：documentLink 浮层预览 → 打开目标跳转到新文档",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4a-1 目标素材目录：新图片上传 1 个素材并落入目录（assetCount=1，项目素材 17→18）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4a-2 SHA-256 去重：assetsUploaded=0 / assetsReused=1 / image_deduplicated / 复用素材 a_06h2qdv5c6t796gq",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4b 外链降级：SSRF 拦截（含 metadata/私网靶点）+ 抓取失败均不阻断导入并降级为链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4c 关闭抓图开关：external_image_skipped 降级为链接、导入成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4d 11 层超深 ZIP：预检 blocked + 提交禁用 + API 不可提交",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4e 路径穿越/绝对路径/非法 ZIP 全部预检拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4f 暂存包过期：commit 410 + UI 重传引导回到上传步骤",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5a API：预检强 ETag → 428/412 语义 → 应用只改草稿（revisionCreated=false）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5b UI：融合/并排/源码三视图 → If-Match 应用只替换草稿正文",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5c UI：412 → 冲突保留 → 显式确认恢复（本地导入内容替换服务器草稿）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5d 零写入不变量：覆盖不生成 Revision/决策，Publication 字节不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6a viewer：4 个导入端点 403 + 全部导入入口隐藏",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6a reviewer：4 个导入端点 403 + 全部导入入口隐藏",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6b 归档 Space/Project：导入 409 ARCHIVED + UI 入口禁用并说明原因",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6c 导入后管理端搜索命中新文档；已激活 Publication（ETag/字节/激活头）零变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 4 组合 × 4 表面：0 横向溢出 / axe 0 / Escape 焦点恢复 / 0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 中英整库 PDF：目录/页脚 locale 文案、文内锚点与跨文档内部跳转、Noto CJK（zh 30227B / en 35737B）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 导出回归（P2-T114）：中英 PDF 目录/页脚 + 文内锚点内链",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 零写入：导入不生成 Revision/决策；OpenAPI 0.89.0 / 迁移 66 / 133 表 / Publication 不变",
+          "status": "pass",
+          "detail": {
+            "revisions": 16,
+            "revisionsBaseline": 7,
+            "editorialDecisions": 32,
+            "decisionsBaseline": 14,
+            "openapiVersion": "0.89.0",
+            "migrations": 66,
+            "tables": 133,
+            "documents": 32,
+            "assets": 18,
+            "transferJobs": [
+              "export:succeeded=3",
+              "import:failed=2",
+              "import:succeeded=4"
+            ],
+            "publicationUnchanged": true
+          }
+        },
+        {
+          "label": "S9 零写入与零契约边界核对",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroWriteGuard": {
+        "revisions": 16,
+        "revisionsBaseline": 7,
+        "editorialDecisions": 32,
+        "decisionsBaseline": 14,
+        "openapiVersion": "0.89.0",
+        "migrations": 66,
+        "tables": 133,
+        "documents": 32,
+        "assets": 18,
+        "transferJobs": [
+          "export:succeeded=3",
+          "import:failed=2",
+          "import:succeeded=4"
+        ],
+        "publicationUnchanged": true
+      },
+      "publicationGuard": {
+        "baseline": {
+          "siteId": "site_06h2qdv7qfwvnkww",
+          "publicationId": "pub_06h2qdv7tkk8ga6d",
+          "etag": "\"461132aa078d387d0f8235313e757406d2873e0b0043c05eccf95d7893b2b668\"",
+          "bodySha256": "bcc57c13f77e8b5ea1d8cae105530f448866724836f30db4782a687067b70c83",
+          "currentPublicationId": "pub_06h2qdv7tkk8ga6d",
+          "activations": 1,
+          "activationHeadVersion": "l5hbzs8Ofs5QSNqIGUG-prklfawoQfPH2CPg1osbASM",
+          "approvedRevision": "1"
+        },
+        "afterScene6": {
+          "etag": "\"461132aa078d387d0f8235313e757406d2873e0b0043c05eccf95d7893b2b668\"",
+          "bodySha256": "bcc57c13f77e8b5ea1d8cae105530f448866724836f30db4782a687067b70c83",
+          "currentPublicationId": "pub_06h2qdv7tkk8ga6d",
+          "activations": 1
+        }
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "422 /\\/spaces\\/.+\\/import\\/(preview|commit)$/",
+          "410 /\\/spaces\\/.+\\/import\\/commit$/",
+          "412 /\\/documents\\/.+\\/import\\/apply/",
+          "403 /\\/spaces\\/.+\\/import\\/(preview|commit)$/",
+          "403 /\\/documents\\/.+\\/import\\/(preview|apply)/",
+          "409 /\\/spaces\\/.+\\/import\\/(preview|commit)$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:53862/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 410,
+            "source": "http://127.0.0.1:53862/api/v1/spaces/spc-p2t113-main/import/commit",
+            "text": "Failed to load resource: the server responded with a status of 410 (Gone)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 412,
+            "source": "http://127.0.0.1:53862/api/v1/documents/d_06h2qdx0kfcje0m4/import/apply?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 401,
+            "source": "http://127.0.0.1:53862/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 401,
+            "source": "http://127.0.0.1:53862/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:53862/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1796029876994,
+      "label": "round-2",
+      "startedAt": "2026-11-30T09:11:16.994Z",
+      "finishedAt": "2026-11-30T09:13:11.243Z",
+      "result": "pass",
+      "baseline": "205805527956914077c9a30a862e7d8a9a00c935",
+      "environment": {
+        "rustfs": {
+          "container": "docfabric-p2t113-9171-storage",
+          "bucket": "docfabric-p2t113"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+          "uiDocumentId": "d_06h2qe9kshfc9skc",
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+          "realDocx": {
+            "path": "/Users/xiaogang/Downloads/20251128 面向研制保证的协同组件建设项目实施方案- 产研更新.docx",
+            "sha256": "80e06c858e81fdfb66595016468f831c953e466b8691afd972903a5d65084bd8",
+            "byteSize": 3774406,
+            "images": 15,
+            "tables": 8,
+            "warnings": [
+              "header_footer_ignored"
+            ],
+            "documentId": "d_06h2qe9t7bz6m384",
+            "dedupWarning": true
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "Space → Markdown ZIP → 新 Space 双向往返闭环",
+          "roundtrip": {
+            "sourceSpace": "spc-p2t113-rt-src",
+            "targetSpace": "spc-p2t113-rt-target",
+            "entries": 5,
+            "documentsCreated": 4,
+            "foldersCreated": 1,
+            "linkTarget": "d_06h2qea4cnjff7hc",
+            "assetSha256": "4ea8b1067d43dfde6c58d12c5fa8b4e8782b6ab0bf804878e9247245d8122b1b",
+            "sourceDocs": {
+              "quickStart": "d_06h2qea077098kgn",
+              "install": "d_06h2qea0cnqknzxb",
+              "overview": "d_06h2qea0j8tmnbkh",
+              "leaf": "d_06h2qea00gnphscq"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "图片去重/外链降级/恶意归档拦截/暂存过期 410",
+          "dedup": {
+            "reusedAssetId": "a_06h2qe9657ctacp2",
+            "assetsUploaded": 0
+          },
+          "expired": {
+            "jobId": "trj_06h2qeas3sjzgk9w",
+            "status": "failed"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+          "coverage": {
+            "threeViews": {
+              "unified": "true",
+              "split": "true",
+              "source": "true"
+            },
+            "normalApply": true,
+            "conflictRecovered": true,
+            "revisionsAdded": 0,
+            "decisionsAdded": 0
+          },
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+          "viewerEditorReadable": true,
+          "reviewerEditorReadable": true,
+          "归档 SpaceEntry": "disabled",
+          "归档 Project 空间Entry": "disabled",
+          "search": {
+            "title": "单篇 MD 导入验收（UI）",
+            "documentId": "d_06h2qe9kshfc9skc"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 7,
+          "title": "视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+          "matrix": [
+            {
+              "viewport": "1440x900",
+              "theme": "pine",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "1440x900",
+              "theme": "midnight",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "theme": "pine",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            },
+            {
+              "viewport": "390x844",
+              "theme": "midnight",
+              "axe": {
+                "wizardStep1": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardStep2": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "wizardBlocked": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "overwrite": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                },
+                "drawer": {
+                  "critical": 0,
+                  "serious": 0,
+                  "all": 0
+                }
+              }
+            }
+          ],
+          "status": "pass"
+        },
+        {
+          "id": 8,
+          "title": "导出回归（P2-T114）：中英 PDF 目录/页脚 + 文内锚点内链",
+          "pdf": {
+            "zh": {
+              "bytes": 30227,
+              "links": 8,
+              "footer": "第2页/共4页"
+            },
+            "en": {
+              "bytes": 35737,
+              "links": 4,
+              "footer": "Page 2 of 3"
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 9,
+          "title": "零写入与零契约边界核对",
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "applied": 66,
+        "tables": 133
+      },
+      "containers": {
+        "workerBuildReused": true,
+        "workerImage": "docfabric-worker:p2t113",
+        "workerBuildOk": true
+      },
+      "artifacts": [
+        {
+          "scene": 2,
+          "path": "/Users/xiaogang/Downloads/20251128 面向研制保证的协同组件建设项目实施方案- 产研更新.docx",
+          "sha256": "80e06c858e81fdfb66595016468f831c953e466b8691afd972903a5d65084bd8",
+          "byteSize": 3774406,
+          "images": 15,
+          "tables": 8,
+          "warnings": [
+            "header_footer_ignored"
+          ],
+          "documentId": "d_06h2qe9t7bz6m384",
+          "dedupWarning": true
+        },
+        {
+          "scene": 3,
+          "zipEntries": 5,
+          "sourceSpace": "spc-p2t113-rt-src",
+          "targetSpace": "spc-p2t113-rt-target",
+          "entries": 5,
+          "documentsCreated": 4,
+          "foldersCreated": 1,
+          "linkTarget": "d_06h2qea4cnjff7hc",
+          "assetSha256": "4ea8b1067d43dfde6c58d12c5fa8b4e8782b6ab0bf804878e9247245d8122b1b",
+          "sourceDocs": {
+            "quickStart": "d_06h2qea077098kgn",
+            "install": "d_06h2qea0cnqknzxb",
+            "overview": "d_06h2qea0j8tmnbkh",
+            "leaf": "d_06h2qea00gnphscq"
+          }
+        },
+        {
+          "scene": 8,
+          "zh": {
+            "bytes": 30227,
+            "links": 8,
+            "footer": "第2页/共4页"
+          },
+          "en": {
+            "bytes": 35737,
+            "links": 4,
+            "footer": "Page 2 of 3"
+          }
+        }
+      ],
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "appearance": "light",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "appearance": "dark",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "appearance": "light",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "appearance": "dark",
+          "wizardSingle": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": [],
+            "step2": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "wizardBlocked": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "overwrite": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "drawer": {
+            "documentOverflowPx": 0,
+            "rootOverflowPx": 0,
+            "offenders": []
+          },
+          "axe": {
+            "wizardStep1": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardStep2": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "wizardBlocked": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "overwrite": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "focusRestored": {
+            "wizard": "space-import-btn",
+            "overwrite": "editor-more-menu",
+            "drawer": "topbar-transfer-jobs-btn"
+          },
+          "escapeClosed": {
+            "wizard": true,
+            "overwrite": true,
+            "drawer": true
+          },
+          "errors": []
+        }
+      ],
+      "checks": [
+        {
+          "label": "隔离 PostgreSQL 就绪：66 迁移 / 133 表（p2t113_stack）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t113）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 与 identity-bootstrap 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:54172",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t113）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:54173",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "可控图片 HTTP Mock 就绪于 127.0.0.1:54196（SSRF 应在拨号前拦截，命中数须为 0）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "三个真实素材与一个目标素材目录就绪（Core → RustFS / PostgreSQL）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "Word 保真源文档就绪（Heading 1-3 / 多级列表 / 合并表格 / 内嵌图）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "PDF 回归空间：中英双语已批准文档 + 文内锚点 + 跨文档链接就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "主空间发布基线文档与站点发布空间（Public 来源）就绪",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "已激活 Publication 基线就绪（site site_06h2qe97rsb3hd29 / publication pub_06h2qe97w0avb9cd / build bld_06h2qe97x9d92ymd）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零写入基线：document_revisions=7 / document_editorial_decisions=14",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 API：预检→确认 201（d_06h2qe9gwktm247f），外链图 SSRF 降级不阻断、零 Revision",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 UI：两步向导 → 落库 → 编辑器打开（d_06h2qe9kshfc9skc）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2a UI：Word 不受控元素（页眉/文本框/修订追踪）预检告警 → 回导保真（Heading/多级列表/合并表格/内嵌图）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2b API+UI：用户真实 Word（3.60MB / 15 图 / 8 表）导入、二次导入去重、编辑器打开",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "往返源空间就绪：纯 Folder + 目录类文档（带子文档/图片）+ 跨文档链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 UI：documentLink 浮层预览 → 打开目标跳转到新文档",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4a-1 目标素材目录：新图片上传 1 个素材并落入目录（assetCount=1，项目素材 17→18）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4a-2 SHA-256 去重：assetsUploaded=0 / assetsReused=1 / image_deduplicated / 复用素材 a_06h2qe9657ctacp2",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4b 外链降级：SSRF 拦截（含 metadata/私网靶点）+ 抓取失败均不阻断导入并降级为链接",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4c 关闭抓图开关：external_image_skipped 降级为链接、导入成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4d 11 层超深 ZIP：预检 blocked + 提交禁用 + API 不可提交",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4e 路径穿越/绝对路径/非法 ZIP 全部预检拦截",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4f 暂存包过期：commit 410 + UI 重传引导回到上传步骤",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5a API：预检强 ETag → 428/412 语义 → 应用只改草稿（revisionCreated=false）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5b UI：融合/并排/源码三视图 → If-Match 应用只替换草稿正文",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5c UI：412 → 冲突保留 → 显式确认恢复（本地导入内容替换服务器草稿）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5d 零写入不变量：覆盖不生成 Revision/决策，Publication 字节不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6a viewer：4 个导入端点 403 + 全部导入入口隐藏",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6a reviewer：4 个导入端点 403 + 全部导入入口隐藏",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6b 归档 Space/Project：导入 409 ARCHIVED + UI 入口禁用并说明原因",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6c 导入后管理端搜索命中新文档；已激活 Publication（ETag/字节/激活头）零变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 4 组合 × 4 表面：0 横向溢出 / axe 0 / Escape 焦点恢复 / 0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 中英整库 PDF：目录/页脚 locale 文案、文内锚点与跨文档内部跳转、Noto CJK（zh 30227B / en 35737B）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S8 导出回归（P2-T114）：中英 PDF 目录/页脚 + 文内锚点内链",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S9 零写入：导入不生成 Revision/决策；OpenAPI 0.89.0 / 迁移 66 / 133 表 / Publication 不变",
+          "status": "pass",
+          "detail": {
+            "revisions": 16,
+            "revisionsBaseline": 7,
+            "editorialDecisions": 32,
+            "decisionsBaseline": 14,
+            "openapiVersion": "0.89.0",
+            "migrations": 66,
+            "tables": 133,
+            "documents": 32,
+            "assets": 18,
+            "transferJobs": [
+              "export:succeeded=3",
+              "import:failed=2",
+              "import:succeeded=4"
+            ],
+            "publicationUnchanged": true
+          }
+        },
+        {
+          "label": "S9 零写入与零契约边界核对",
+          "status": "pass",
+          "detail": null
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroWriteGuard": {
+        "revisions": 16,
+        "revisionsBaseline": 7,
+        "editorialDecisions": 32,
+        "decisionsBaseline": 14,
+        "openapiVersion": "0.89.0",
+        "migrations": 66,
+        "tables": 133,
+        "documents": 32,
+        "assets": 18,
+        "transferJobs": [
+          "export:succeeded=3",
+          "import:failed=2",
+          "import:succeeded=4"
+        ],
+        "publicationUnchanged": true
+      },
+      "publicationGuard": {
+        "baseline": {
+          "siteId": "site_06h2qe97rsb3hd29",
+          "publicationId": "pub_06h2qe97w0avb9cd",
+          "etag": "\"3713d9499497fc6fc33ff670dfdb1d5fe8ff6d3152e08f251706db2185ebb1b9\"",
+          "bodySha256": "e224bc91e50db072d8a94ffb3f437f007b02d38ef007bcce00f7cb60db7da73b",
+          "currentPublicationId": "pub_06h2qe97w0avb9cd",
+          "activations": 1,
+          "activationHeadVersion": "4BE0R9eTKboOBnVjrlgabf5OUcCIzcg55MQbMtegAVY",
+          "approvedRevision": "1"
+        },
+        "afterScene6": {
+          "etag": "\"3713d9499497fc6fc33ff670dfdb1d5fe8ff6d3152e08f251706db2185ebb1b9\"",
+          "bodySha256": "e224bc91e50db072d8a94ffb3f437f007b02d38ef007bcce00f7cb60db7da73b",
+          "currentPublicationId": "pub_06h2qe97w0avb9cd",
+          "activations": 1
+        }
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/",
+          "404 /\\/organizations\\/.+\\/identity-provider$/",
+          "403 /\\/organizations\\/.+\\/identity-provider$/",
+          "422 /\\/spaces\\/.+\\/import\\/(preview|commit)$/",
+          "410 /\\/spaces\\/.+\\/import\\/commit$/",
+          "412 /\\/documents\\/.+\\/import\\/apply/",
+          "403 /\\/spaces\\/.+\\/import\\/(preview|commit)$/",
+          "403 /\\/documents\\/.+\\/import\\/(preview|apply)/",
+          "409 /\\/spaces\\/.+\\/import\\/(preview|commit)$/"
+        ],
+        "occurrences": [
+          {
+            "scene": "login",
+            "status": 401,
+            "source": "http://127.0.0.1:54173/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 单篇 Markdown 两步预检导入（API + UI 向导 + 编辑器）",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 真实 .docx 单篇导入（Word 不受控元素 + 用户真实文档）",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S3 Space → Markdown ZIP → 新 Space 双向往返闭环",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S4 图片去重/外链降级/恶意归档拦截/暂存过期 410",
+            "status": 410,
+            "source": "http://127.0.0.1:54173/api/v1/spaces/spc-p2t113-main/import/commit",
+            "text": "Failed to load resource: the server responded with a status of 410 (Gone)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S5 覆盖草稿：KdocDiffView 三视图 + If-Match + 412 冲突保留恢复",
+            "status": 412,
+            "source": "http://127.0.0.1:54173/api/v1/documents/d_06h2qeb2gx75kdyw/import/apply?locale=zh-CN",
+            "text": "Failed to load resource: the server responded with a status of 412 (Precondition Failed)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 401,
+            "source": "http://127.0.0.1:54173/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 401,
+            "source": "http://127.0.0.1:54173/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 403,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 权限/归档与检索联动：403/409、搜索命中、Publication 零变化",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S7 视口与无障碍矩阵（1440/390 × 明/暗）+ 键盘焦点",
+            "status": 404,
+            "source": "http://127.0.0.1:54173/api/v1/organizations/org-p2t113/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 98,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

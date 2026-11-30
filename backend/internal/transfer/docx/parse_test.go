@@ -410,10 +410,10 @@ func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	for name, data := range map[string][]byte{
-		"word/document.xml":           []byte(docXML),
-		"word/styles.xml":             []byte(stylesXML),
+		"word/document.xml":            []byte(docXML),
+		"word/styles.xml":              []byte(stylesXML),
 		"word/_rels/document.xml.rels": []byte(relsXML),
-		"word/media/pic.png":          pngBytes,
+		"word/media/pic.png":           pngBytes,
 	} {
 		fw, _ := zw.Create(name)
 		_, _ = fw.Write(data)
@@ -437,5 +437,69 @@ func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
 	}
 	if len(extParsed.Images) != 1 || extParsed.Images[0].AltText.MustGet() != "External Word Caption" {
 		t.Fatalf("expected folded image ref AltText, got %+v", extParsed.Images)
+	}
+}
+
+// P2-T113 验收暴露的真实缺陷回归：真实 Word 文件中的空标题/空段落没有 inline
+// run，解析器曾把 content 写成 nil slice，JSON 序列化为 `content: null`；提交
+// 阶段（JSON round trip 后过 schema）因此 422 拒绝整次导入。空块必须序列化为
+// `content: []`。
+func TestDocxEmptyHeadingAndParagraphEmitJSONArrays(t *testing.T) {
+	t.Parallel()
+
+	stylesXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style>
+</w:styles>`
+
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr></w:p>
+    <w:p><w:r><w:t>Real heading</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t></w:t></w:r></w:p>
+    <w:p/>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml": documentXML,
+		"word/styles.xml":   stylesXML,
+	})
+
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "empty-headings.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	// 该断言先 JSON 往返再跑 schema：nil slice 会在这一步暴露为 `content: null`。
+	assertDocxValidKDoc(t, parsed.Body)
+
+	rawJSON, _ := json.Marshal(parsed.Body)
+	if strings.Contains(string(rawJSON), `"content":null`) {
+		t.Fatalf("empty blocks must serialize content as [] not null: %s", rawJSON)
+	}
+
+	blocks, _ := parsed.Body["content"].([]any)
+	emptyHeadings := 0
+	for _, item := range blocks {
+		block, _ := item.(map[string]any)
+		if block["type"] != "heading" {
+			continue
+		}
+		content, ok := block["content"].([]any)
+		if !ok {
+			t.Fatalf("heading content must be an array: %+v", block)
+		}
+		if len(content) == 0 && content == nil {
+			t.Fatalf("heading content must be a non-nil empty array: %+v", block)
+		}
+		if len(content) == 0 {
+			emptyHeadings++
+		}
+	}
+	if emptyHeadings != 2 {
+		t.Fatalf("expected two empty headings preserved, got %d (blocks=%s)", emptyHeadings, rawJSON)
 	}
 }
