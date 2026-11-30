@@ -4979,6 +4979,20 @@
       ]
     },
     {
+      "id": "P2-T114",
+      "phase": 2,
+      "epic": "P2-E25",
+      "title": "导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T104",
+        "P2-T105"
+      ],
+      "path": "phase-2/P2-T114.md",
+      "handoff": "handoffs/P2-T114-next-session.md"
+    },
+    {
       "id": "P2-T113",
       "phase": 2,
       "epic": "P2-E25",
@@ -4986,7 +5000,8 @@
       "status": "Ready",
       "specification": "outline",
       "depends_on": [
-        "P2-T112"
+        "P2-T112",
+        "P2-T114"
       ],
       "path": "phase-2/P2-T113.md",
       "handoff": "handoffs/P2-T113-next-session.md"

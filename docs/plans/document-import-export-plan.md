@@ -1,11 +1,11 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 实施计划
 
 - 日期：2026-11-29
-- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 无损升级演练。阶段 2 已完成四项：`P2-T109`（导入契约收口：OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点 + 27 Schema + 5 导入错误码 + 19 降级告警分类 + 策略先行护栏，零迁移变更）、`P2-T110`（纯 Go 导入解析引擎：`goldmark` MD / 对称 ZIP 建树与 5 道安全防线 / OOXML `.docx` 解析与降级报告）、`P2-T111`（Core 两步预检与落盘、图片 SHA-256 去重/SSRF 降级、Worker 批量 ZIP 建树、暂存 1h 回收；`core:integration` 242/242 操作真实抓包），以及 `P2-T112`（Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI，683/683 `@docfabric/admin-web` 单测 + Chromium/axe 0 告警通过），四项均已 `Done` / `self_review_passed`（自审）；`P2-T113` 现为 `Ready` 待授权开工；不重开既有历史 Gate。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 无损升级演练。阶段 2 已完成四项：`P2-T109`（导入契约收口：OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点 + 27 Schema + 5 导入错误码 + 19 降级告警分类 + 策略先行护栏，零迁移变更）、`P2-T110`（纯 Go 导入解析引擎：`goldmark` MD / 对称 ZIP 建树与 5 道安全防线 / OOXML `.docx` 解析与降级报告）、`P2-T111`（Core 两步预检与落盘、图片 SHA-256 去重/SSRF 降级、Worker 批量 ZIP 建树、暂存 1h 回收；`core:integration` 242/242 操作真实抓包），以及 `P2-T112`（Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI，683/683 `@docfabric/admin-web` 单测 + Chromium/axe 0 告警通过），四项均已 `Done` / `self_review_passed`（自审）；2026-11-30 用户直报插入 `P2-T114`（导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案，`Ready` 待授权，交付顺序在 `P2-T113` 之前，`P2-T113` 已调整为其依赖）；`P2-T113` 现为 `Ready` 待授权开工；不重开既有历史 Gate。**
 - 关联文档：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [功能规格](../design/document-import-export-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e24)
 - 拟定批次：
   - **阶段 1 — `P2-E24`（底座与全格式导出闭环）**：`P2-T103`～`P2-T108`（6 个 Issue，优先满足生产交付）
-  - **阶段 2 — `P2-E25`（全格式导入闭环）**：`P2-T109`～`P2-T113`（5 个 Issue）
+  - **阶段 2 — `P2-E25`（全格式导入闭环）**：`P2-T109`～`P2-T113` + 用户直报插入项 `P2-T114`（交付顺序在 `P2-T113` 之前，共 6 个 Issue）
 
 ---
 
@@ -29,7 +29,8 @@ P2-T108
          └──▶ P2-T110（纯 Go 导入解析引擎：goldmark MD / 对称 ZIP 建树+内链重写 / OOXML .docx 解析与降级报告）
                 └──▶ P2-T111（Core 导入预检与确认落盘 + If-Match 覆盖 + 图片 SHA-256 去重/SSRF 抓图 + Worker 批量建树）
                        └──▶ P2-T112（Admin-Web 两步导入向导 + 文档内 KdocDiffView 覆盖预览与冲突恢复）
-                              └──▶ P2-T113（阶段 2 真实栈联合验收 + Space→MD ZIP→Space 往返闭环 + Chromium/axe）
+                              └──▶ P2-T114（2026-11-30 用户直报插入：导出 PDF 排版调优 + 文内锚点跳转修复 + 模板 locale 文案）
+                                     └──▶ P2-T113（阶段 2 真实栈联合验收 + Space→MD ZIP→Space 往返闭环 + Chromium/axe）
 ```
 
 > **分支建议**：启动 `P2-T103` 前，先基于最新合入基线（当前本地开发分支 `codex/admin-workspace-layout` 或合并后的 `main`）创建独立特性分支 `codex/document-import-export`；阶段 1 全部通过 `P2-T108` 联合验收后即可独立交付/合并，再继续阶段 2。
@@ -80,6 +81,7 @@ P2-T108
 | 阶段 2 `P2-E25` | **`P2-T110`** | 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树 / OOXML `.docx`） | MD 解析与 KDoc 校验、ZIP 双向对称树映射 + 10 层拦截 + 相对 `.md` 转 `documentLink` + ZIP Bomb 防护、OOXML `.docx` 解析与降级报告 | `go test ./internal/transfer/...`、往返一致性与恶意 ZIP 安全测试 |
 | 阶段 2 `P2-E25` | **`P2-T111`** | Core 两步预检与落盘服务、图片去重/SSRF 抓图与 Worker 批量导入 | 单篇同步预检/新建、`If-Match` 覆盖 412、ZIP 预检暂存 1h + Worker 异步建树、图片 SHA-256 去重与外链安全抓图降级 | `core:integration`、`go test ./internal/worker/...`、403/409/410/412 矩阵 |
 | 阶段 2 `P2-E25` | **`P2-T112`** | Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI | 空间/文档列表新建导入向导（树预览/降级列表/必填表单/素材目录/抓图开关）、文档内覆盖 Diff 对比与 412 冲突弹窗 | `admin-web` lint/test/build、键盘焦点与归档禁用回归 |
+| 阶段 2 `P2-E25` | **`P2-T114`** | 导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案（2026-11-30 插入项，交付顺序在本表 `P2-T113` 行之前） | `justify`/行距/段距/字号或边距与字体栈拍板（思源黑体=Noto Sans CJK SC 已内置）、`link` mark `href="#<blockId>"` 映射内部 `#link(<blk-…>)` 且无悬空 label、英文 locale 页脚 `Page X of Y`/目录 `Contents` | `mutool`/`qpdf` 内部跳转注解断言、`pdftotext -bbox-layout` 行距/行长实测、`go test ./internal/transfer/...`、根全项校验 |
 | 阶段 2 `P2-E25` | **`P2-T113`** | 阶段 2 文档导入全闭环与双向往返真实栈联合验收 | 单篇/ZIP/Word 新建与覆盖、`Space → MD ZIP → 新 Space` 完整往返验证、图片去重、外链降级、412/409/403、Chromium/axe | 连续两轮真实栈 E2E + axe 0 + 根全项校验 |
 
 ---
