@@ -56,6 +56,7 @@ const excerptRootTypes = new Set([
   "tabs",
   "details",
   "mathBlock",
+  "mermaidBlock",
 ]);
 
 /** Blocks that can never be frozen, no matter where they appear. */
@@ -83,6 +84,7 @@ const blockLabels: Record<string, string> = {
   tabs: "标签页",
   details: "折叠块",
   mathBlock: "数学公式",
+  mermaidBlock: "Mermaid 图表",
 };
 
 /**
@@ -164,6 +166,10 @@ function extractPlainText(node: UnknownNode): string {
   if (node.type === "inlineMath" || node.type === "mathBlock") {
     const latex = node.attrs?.latex;
     return typeof latex === "string" ? latex : "";
+  }
+  if (node.type === "mermaidBlock") {
+    const code = node.attrs?.code;
+    return typeof code === "string" ? code : "";
   }
   if (!Array.isArray(node.content)) return "";
   return node.content

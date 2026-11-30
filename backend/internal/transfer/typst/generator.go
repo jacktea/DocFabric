@@ -658,6 +658,14 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		}
 		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("LaTeX 公式源码", "LaTeX Formula Source")), typstString(strings.TrimSpace(latex)))
 
+	case "mermaidBlock":
+		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		code, _ := blk.Attrs["code"].(string)
+		if g.bundle != nil {
+			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", doc.DocumentID)
+		}
+		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("Mermaid 图表源码", "Mermaid Diagram Source")), typstString(strings.TrimRight(code, "\n")))
+
 	default:
 		if len(blk.Content) > 0 {
 			g.writeBlocks(b, doc, blk.Content, headingOffset, allowLabels)
@@ -1114,7 +1122,8 @@ func isLabelledBlockType(blockType string) bool {
 		"documentRef",
 		"apiRef",
 		"embed",
-		"mathBlock":
+		"mathBlock",
+		"mermaidBlock":
 		return true
 	default:
 		return false

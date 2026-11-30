@@ -91,6 +91,9 @@
         },
         {
           "$ref": "#/$defs/mathBlock"
+        },
+        {
+          "$ref": "#/$defs/mermaidBlock"
         }
       ]
     },
@@ -988,6 +991,34 @@
             }
           },
           "required": ["latex"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "id", "attrs"],
+      "additionalProperties": false
+    },
+    "mermaidBlock": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "mermaidBlock"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Mermaid diagram source code."
+            },
+            "align": {
+              "enum": ["left", "center", "right"],
+              "description": "Horizontal placement inside the mermaid block; omitted means center."
+            }
+          },
+          "required": ["code"],
           "additionalProperties": false
         }
       },

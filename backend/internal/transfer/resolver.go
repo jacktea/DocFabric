@@ -144,7 +144,7 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		blk.Inlines = s.resolveCodeInlines(rawInlines)
 		return blk, nil
 
-	case "divider", "mathBlock":
+	case "divider", "mathBlock", "mermaidBlock":
 		return blk, nil
 
 	case "image":

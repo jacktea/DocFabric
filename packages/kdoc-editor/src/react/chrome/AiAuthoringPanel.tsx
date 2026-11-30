@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { attachKdocTabs } from "@docfabric/kdoc-renderer";
+import { attachKdocMermaid, attachKdocTabs } from "@docfabric/kdoc-renderer";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Badge } from "@docfabric/ui/components/badge";
@@ -255,7 +255,12 @@ export function AiAuthoringPanel({
     ) {
       return;
     }
-    return attachKdocTabs(renderedPreviewRef.current);
+    const cleanupTabs = attachKdocTabs(renderedPreviewRef.current);
+    const cleanupMermaid = attachKdocMermaid(renderedPreviewRef.current);
+    return () => {
+      cleanupTabs();
+      cleanupMermaid();
+    };
   }, [previewTab, renderedPreviewHtml, status]);
 
   const runGenerate = useCallback(

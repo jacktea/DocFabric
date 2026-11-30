@@ -29,6 +29,9 @@ export interface KdocUiLabels {
   externalContent: string;
   viewOn: (provider: string) => string;
   emptyFormula: string;
+  emptyMermaid: string;
+  mermaidLabel: string;
+  mermaidSyntaxError: string;
   missingImage: string;
   missingAttachment: string;
   missingSnippet: string;
@@ -60,6 +63,9 @@ export const KDOC_ZH_LABELS: KdocUiLabels = {
   externalContent: "外部内容",
   viewOn: (provider) => `在 ${provider} 上查看`,
   emptyFormula: "空公式",
+  emptyMermaid: "空 Mermaid 图表",
+  mermaidLabel: "Mermaid 图表",
+  mermaidSyntaxError: "Mermaid 语法有误，已保留源码",
   missingImage: "此图片引用不可用。",
   missingAttachment: "此附件引用不可用。",
   missingSnippet: "固定引用不可用。",
@@ -96,6 +102,9 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
   externalContent: "External content",
   viewOn: (provider) => `View on ${provider}`,
   emptyFormula: "Empty formula",
+  emptyMermaid: "Empty Mermaid diagram",
+  mermaidLabel: "Mermaid diagram",
+  mermaidSyntaxError: "Mermaid syntax error; source preserved",
   missingImage: "This image reference is unavailable.",
   missingAttachment: "This attachment reference is unavailable.",
   missingSnippet: "This fixed reference is unavailable.",

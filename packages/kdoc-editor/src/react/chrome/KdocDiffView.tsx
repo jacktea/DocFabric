@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
+import { attachKdocMermaid } from "@docfabric/kdoc-renderer";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import { Badge } from "@docfabric/ui/components/badge";
 import { Button } from "@docfabric/ui/components/button";
@@ -688,6 +689,17 @@ export function KdocDiffView({
       expandedTableRowGroups,
       resolvedAssets,
       selectedTabs,
+    ],
+  );
+
+  useEffect(
+    () => attachKdocMermaid(rootRef.current),
+    [
+      diffResult,
+      activeExtraView,
+      activeViewId,
+      expandedContextGroups,
+      renderOptions,
     ],
   );
 

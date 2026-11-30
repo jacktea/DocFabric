@@ -667,6 +667,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
     <script>
       import {
         attachExcerptPopovers,
+        attachKdocMermaid,
         attachKdocTabs,
         revealKdocAnchor,
       } from "@docfabric/kdoc-renderer";
@@ -740,6 +741,8 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       attachExcerptPopovers(document.body);
       // 横向页签：同一份委托交互层，切换共享渲染器输出的静态面板。
       attachKdocTabs(document.body);
+      // Mermaid 扩展图表（饼图/甘特图/思维导图等）：浏览器渐进增强渲染。
+      attachKdocMermaid(document.body);
 
       function revealFragment() {
         const id = window.location.hash.slice(1);

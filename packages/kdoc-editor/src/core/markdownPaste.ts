@@ -352,6 +352,12 @@ function parseBlocks(lines: string[]): string {
         index += 1;
       }
       if (index < lines.length) index += 1;
+      if (language.toLowerCase() === "mermaid") {
+        out.push(
+          `<div data-type="mermaidBlock" data-mermaid-code="${escapeHtml(body.join("\n"))}"></div>`,
+        );
+        continue;
+      }
       out.push(
         `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ""}>${escapeHtml(body.join("\n"))}</code></pre>`,
       );

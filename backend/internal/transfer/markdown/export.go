@@ -313,6 +313,12 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		}
 		return "$$\n" + body + "\n$$"
 
+	case "mermaidBlock":
+		code, _ := blk.Attrs["code"].(string)
+		body := strings.TrimRight(code, "\n")
+		fence := codeFenceFor(body)
+		return fmt.Sprintf("%smermaid\n%s\n%s", fence, body, fence)
+
 	default:
 		if len(blk.Content) > 0 {
 			return c.renderBlocks(blk.Content)

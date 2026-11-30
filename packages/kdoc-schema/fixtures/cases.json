@@ -1150,6 +1150,32 @@
           "message": "unexpected property"
         }
       ]
+    },
+    {
+      "file": "cases/valid-mermaid-blocks.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-mermaid-block-missing-code.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'code'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-mermaid-block-align-value.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/attrs/align",
+          "code": "schema",
+          "message": "must be one of the allowed values"
+        }
+      ]
     }
   ]
 }

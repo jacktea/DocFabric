@@ -121,6 +121,14 @@ export const MARKDOWN_INPUT_PRIORITIES: readonly MarkdownSyntaxPriorityItem[] =
       requiresNodes: ["mathBlock"],
     },
     {
+      step: 2,
+      priority: 10,
+      id: "mermaidBlock",
+      label: "Mermaid 图表",
+      trigger: "```mermaid / ~~~mermaid + Space|Enter",
+      requiresNodes: ["mermaidBlock"],
+    },
+    {
       step: 3,
       priority: 11,
       id: "inlineCode",
@@ -543,6 +551,55 @@ function codeBlockInputRules(
   ];
 }
 
+function mermaidBlockInputRules(
+  mermaidBlockType: NodeType,
+  generateId: () => string,
+): InputRule[] {
+  const createRule = (find: RegExp, undoable: boolean) =>
+    new InputRule({
+      find,
+      undoable,
+      handler: ({ state, range }) => {
+        const $start = state.doc.resolve(range.from);
+        const paragraph = $start.parent;
+        if (
+          paragraph.type.name !== "paragraph" ||
+          range.from !== $start.start()
+        ) {
+          return null;
+        }
+        if (
+          !$start
+            .node(-1)
+            .canReplaceWith(
+              $start.index(-1),
+              $start.indexAfter(-1),
+              mermaidBlockType,
+            )
+        ) {
+          return null;
+        }
+        const blockPos = $start.before($start.depth);
+        const afterText = paragraph.textBetween(
+          range.to - $start.start(),
+          paragraph.content.size,
+          "\n",
+        );
+        const mermaidNode = mermaidBlockType.create({
+          id: resolveId(paragraph.attrs, generateId),
+          code: afterText,
+        });
+        const { tr } = state;
+        tr.replaceWith(blockPos, blockPos + paragraph.nodeSize, mermaidNode);
+        tr.setSelection(TextSelection.near(tr.doc.resolve(blockPos), 1));
+      },
+    });
+  return [
+    createRule(/^(?:```|~~~)mermaid\s$/i, true),
+    createRule(/^(?:```|~~~)mermaid\n$/i, false),
+  ];
+}
+
 function horizontalRuleInputRules(
   horizontalRuleType: NodeType,
   paragraphType: NodeType,
@@ -951,7 +1008,10 @@ export function createMarkdownInputRules(
     rules.push(blockquoteInputRule(nodes.blockquote, generateId));
   }
 
-  // Step 2: 结构扩展块（围栏代码块优先于行内反引号）
+  // Step 2: 结构扩展块（Mermaid 围栏优先于通用代码块，代码块优先于行内反引号）
+  if (nodes.mermaidBlock) {
+    rules.push(...mermaidBlockInputRules(nodes.mermaidBlock, generateId));
+  }
   if (nodes.codeBlock) {
     rules.push(...codeBlockInputRules(nodes.codeBlock, generateId));
   }

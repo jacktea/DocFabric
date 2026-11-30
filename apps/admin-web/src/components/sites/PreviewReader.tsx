@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   attachExcerptPopovers,
+  attachKdocMermaid,
   attachKdocTabs,
   renderKdocHtml,
   revealKdocAnchor,
@@ -274,6 +275,13 @@ export function PreviewReader({
     const container = article.current;
     if (!container) return;
     return attachKdocTabs(container);
+  }, [markup]);
+
+  // Mermaid 扩展图表：浏览器渐进增强渲染。
+  useEffect(() => {
+    const container = article.current;
+    if (!container) return;
+    return attachKdocMermaid(container);
   }, [markup]);
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {

@@ -21,6 +21,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { MathBlockNodeView, InlineMathNodeView } from "./mathNodeView.ts";
+import { MermaidBlockNodeView } from "./mermaidNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
@@ -87,6 +88,7 @@ export const leaves: Record<string, string[]> = {
   apiRef: ["apiDefinitionId", "operationId"],
   embed: ["provider", "resourceId"],
   mathBlock: ["latex", "align"],
+  mermaidBlock: ["code", "align"],
 };
 // P2-T024: prosemirror-tables 1.8.5 的 computeMap/findWidth 直接读取
 // cellNode.attrs.colspan/rowspan（缺省时 TableMap 全零，所有命令失灵），故
@@ -1048,7 +1050,9 @@ export const createEditorExtensions = (
             ["id", ...properties],
             name === "mathBlock"
               ? { id: null, latex: "", align: null }
-              : { id: null },
+              : name === "mermaidBlock"
+                ? { id: null, code: "", align: null }
+                : { id: null },
           ),
         ...(name === "mathBlock"
           ? {
@@ -1089,6 +1093,47 @@ export const createEditorExtensions = (
                 },
               ],
               addNodeView: () => (props) => new MathBlockNodeView(props),
+            }
+          : {}),
+        ...(name === "mermaidBlock"
+          ? {
+              parseHTML: () => [
+                {
+                  tag: "div[data-type='mermaidBlock']",
+                  getAttrs: (element) => {
+                    const el = element as HTMLElement;
+                    const code = el.getAttribute("data-mermaid-code") ?? "";
+                    const align = el.getAttribute("data-mermaid-align");
+                    return {
+                      code,
+                      align:
+                        align === "left" ||
+                        align === "center" ||
+                        align === "right"
+                          ? align
+                          : null,
+                    };
+                  },
+                },
+                {
+                  tag: "div.kdoc-mermaid-block[data-mermaid-code]",
+                  getAttrs: (element) => {
+                    const el = element as HTMLElement;
+                    const code = el.getAttribute("data-mermaid-code") ?? "";
+                    const align = el.getAttribute("data-mermaid-align");
+                    return {
+                      code,
+                      align:
+                        align === "left" ||
+                        align === "center" ||
+                        align === "right"
+                          ? align
+                          : null,
+                    };
+                  },
+                },
+              ],
+              addNodeView: () => (props) => new MermaidBlockNodeView(props),
             }
           : {}),
         // P2-T017：仅 image 挂显示期 NodeView（真实字节/诚实占位）；文档
@@ -1215,6 +1260,28 @@ export const createEditorExtensions = (
                 contenteditable: "false",
               },
               latex || "空公式",
+            ];
+          }
+          if (name === "mermaidBlock") {
+            const code =
+              typeof node.attrs.code === "string" ? node.attrs.code : "";
+            const align =
+              node.attrs.align === "left" ||
+              node.attrs.align === "center" ||
+              node.attrs.align === "right"
+                ? node.attrs.align
+                : "center";
+            return [
+              "div",
+              {
+                class: "kdoc-mermaid-block",
+                "data-block-id": blockId,
+                "data-node": name,
+                "data-mermaid-align": align,
+                "data-mermaid-code": code,
+                contenteditable: "false",
+              },
+              code || "空图表",
             ];
           }
           // embed：KDoc attrs 足以构造同一张外部内容卡（不依赖宿主解析）。
@@ -1521,7 +1588,7 @@ export const FAQ_ANSWER_RESTRICTION: EditorBlockRestriction = {
     "tabs",
     "tab",
   ],
-  leaves: ["image", "documentRef", "attachment", "mathBlock"],
+  leaves: ["image", "documentRef", "attachment", "mathBlock", "mermaidBlock"],
   allowHorizontalRule: true,
   allowMention: false,
   allowTables: true,
@@ -1610,6 +1677,12 @@ const stripDisplayOnlyAttrs = (value: JSONContent): JSONContent => {
     if (typeof attrs.latex !== "string") attrs.latex = "";
     value.attrs = attrs;
   }
+  if (value.type === "mermaidBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.code !== "string") attrs.code = "";
+    value.attrs = attrs;
+  }
   return value;
 };
 /**
@@ -1634,6 +1707,12 @@ const stripEmptyTextStyle = (value: JSONContent): JSONContent => {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.align === null || attrs.align === undefined) delete attrs.align;
     if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
+  if (value.type === "mermaidBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.code !== "string") attrs.code = "";
     value.attrs = attrs;
   }
   return value;
@@ -1670,6 +1749,12 @@ const normalizeOptionalMarkAttrs = (value: JSONContent): JSONContent => {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.align === null || attrs.align === undefined) delete attrs.align;
     if (typeof attrs.latex !== "string") attrs.latex = "";
+    value.attrs = attrs;
+  }
+  if (value.type === "mermaidBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.code !== "string") attrs.code = "";
     value.attrs = attrs;
   }
   return value;
@@ -1709,6 +1794,12 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
     if (typeof attrs.latex !== "string") attrs.latex = "";
     value.attrs = attrs;
   }
+  if (value.type === "mermaidBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (attrs.align === null || attrs.align === undefined) delete attrs.align;
+    if (typeof attrs.code !== "string") attrs.code = "";
+    value.attrs = attrs;
+  }
   return value;
 };
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
@@ -1745,6 +1836,7 @@ export const insertKinds = [
   ["table", "表格"],
   ["inlineMath", "行内公式 (LaTeX)"],
   ["mathBlock", "块级公式 (LaTeX)"],
+  ["mermaidBlock", "Mermaid 图表"],
   ["image", "图片引用 (Asset)"],
   // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
   // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。
@@ -1827,6 +1919,14 @@ export function blockContent(kind: string): JSONContent {
       attrs: {
         ...base.attrs,
         latex: "",
+      },
+    };
+  if (kind === "mermaidBlock")
+    return {
+      ...base,
+      attrs: {
+        ...base.attrs,
+        code: "",
       },
     };
   if (kind === "image")

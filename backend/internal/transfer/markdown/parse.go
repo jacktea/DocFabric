@@ -422,7 +422,11 @@ func (b *kdocBuilder) convertBlock(node ast.Node) []any {
 				lang = fields[0]
 			}
 		}
-		return []any{b.buildCodeBlock(lang, readNodeLines(n, b.source))}
+		code := readNodeLines(n, b.source)
+		if strings.EqualFold(lang, "mermaid") {
+			return []any{b.buildMermaidBlock(code)}
+		}
+		return []any{b.buildCodeBlock(lang, code)}
 
 	case *ast.CodeBlock:
 		return []any{b.buildCodeBlock("", readNodeLines(n, b.source))}
@@ -484,6 +488,17 @@ func (b *kdocBuilder) buildCodeBlock(lang, code string) map[string]any {
 		"id":      b.ids.NextBlockID(),
 		"attrs":   attrs,
 		"content": content,
+	}
+}
+
+func (b *kdocBuilder) buildMermaidBlock(code string) map[string]any {
+	code = strings.TrimSuffix(code, "\n")
+	return map[string]any{
+		"type": "mermaidBlock",
+		"id":   b.ids.NextBlockID(),
+		"attrs": map[string]any{
+			"code": code,
+		},
 	}
 }
 

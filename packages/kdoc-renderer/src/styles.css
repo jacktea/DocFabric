@@ -1066,6 +1066,86 @@
   color: var(--kdoc-math-error, #b91c1c);
 }
 
+/* ---------------------------------------------------------------- mermaid */
+
+.kdoc-body .kdoc-mermaid-block {
+  margin: var(--kdoc-gap-block) 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--kdoc-border);
+  background: var(--kdoc-page);
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--kdoc-text);
+}
+
+.kdoc-body .kdoc-mermaid-render {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.25rem;
+}
+
+.kdoc-body .kdoc-mermaid-block[data-mermaid-align="left"] .kdoc-mermaid-render {
+  justify-content: flex-start;
+}
+
+.kdoc-body
+  .kdoc-mermaid-block[data-mermaid-align="center"]
+  .kdoc-mermaid-render {
+  justify-content: center;
+}
+
+.kdoc-body
+  .kdoc-mermaid-block[data-mermaid-align="right"]
+  .kdoc-mermaid-render {
+  justify-content: flex-end;
+}
+
+.kdoc-body .kdoc-mermaid-render svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.kdoc-body .kdoc-mermaid-empty {
+  color: var(--kdoc-muted);
+  font-size: 0.875rem;
+}
+
+.kdoc-body .kdoc-mermaid-fallback {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-border);
+  background: var(--kdoc-container);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+}
+
+.kdoc-body .kdoc-mermaid-fallback-head {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-muted);
+  margin-bottom: 0.35rem;
+}
+
+.kdoc-body .kdoc-mermaid-fallback-code {
+  margin: 0;
+  font-family: var(--kdoc-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--kdoc-text);
+}
+
+.kdoc-body .kdoc-mermaid-error-msg {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--kdoc-math-error, #b91c1c);
+}
+
 /* Read-only surfaces must not expose interactive affordances that the shared
  * markup only provides for the editor chrome. */
 .kdoc-body[contenteditable="false"] .kdoc-copy {

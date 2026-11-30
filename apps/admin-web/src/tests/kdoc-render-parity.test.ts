@@ -347,6 +347,18 @@ test("code block, callout, tab and details keep their static shells", () => {
   );
   assert.match(math, /kdoc-math-block/);
   assert.match(math, /data-math-align="left"/);
+
+  const mermaid = specHtml(
+    specOf(
+      pmNodeOf({
+        type: "mermaidBlock",
+        id: "mmd1",
+        attrs: { code: "flowchart LR\n  A --> B", align: "left" },
+      }),
+    ),
+  );
+  assert.match(mermaid, /kdoc-mermaid-block/);
+  assert.match(mermaid, /data-mermaid-align="left"/);
 });
 
 test("mention is a neutral @ chip in the editor too", () => {

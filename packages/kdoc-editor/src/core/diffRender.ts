@@ -17,6 +17,7 @@ import {
   isContractColor,
   isContractFontSize,
   renderLatexToHtml,
+  renderMermaidToHtml,
   safeHref,
   spannedAttribute,
 } from "@docfabric/kdoc-renderer";
@@ -32,6 +33,7 @@ import {
   type KdocImageSideInfo,
   type KdocInlineRun,
   type KdocListDiffDetail,
+  type KdocMermaidDiffDetail,
   type KdocParagraphDiffDetail,
   type KdocResourceDiffDetail,
   type KdocSemanticBadge,
@@ -139,6 +141,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   apiRef: "API 引用",
   embed: "嵌入内容",
   mathBlock: "数学公式",
+  mermaidBlock: "Mermaid 图表",
   divider: "分隔线",
 };
 
@@ -843,6 +846,72 @@ function renderCodeBlockDiffHtml(
   )}</span><span class="kdoc-diff-code-stats">${statsParts.join(" ")}</span></figcaption><div class="kdoc-code-scroll kdoc-diff-code-scroll" tabindex="0"><table class="kdoc-diff-code-table"><tbody>${bodyHtml}</tbody></table></div></figure>`;
 }
 
+function renderMermaidDiffHtml(
+  block: KdocBlockDiff,
+  detail: KdocMermaidDiffDetail,
+  side: KdocDiffRenderSide,
+  options: KdocDiffRenderOptions,
+): string {
+  const showSourceDiff = detail.stats.added > 0 || detail.stats.removed > 0;
+  const activeCode =
+    side === "left"
+      ? detail.leftCode
+      : block.status === "removed"
+        ? detail.leftCode
+        : detail.rightCode;
+  const activeAlign =
+    side === "left"
+      ? detail.leftAlign
+      : block.status === "removed"
+        ? detail.leftAlign
+        : detail.rightAlign;
+  const rendered = renderMermaidToHtml(activeCode);
+
+  let diagramHtml: string;
+  if (!activeCode.trim()) {
+    diagramHtml = `<div class="kdoc-mermaid-block" data-mermaid-align="${activeAlign}" data-mermaid-code=""><div class="kdoc-mermaid-preview"><span class="kdoc-mermaid-empty">空图表</span></div></div>`;
+  } else if (rendered.ok && rendered.svg) {
+    diagramHtml = `<div class="kdoc-mermaid-block" data-mermaid-align="${activeAlign}" data-mermaid-code="${escapeHtml(
+      activeCode,
+    )}"><div class="kdoc-mermaid-preview"><div class="kdoc-mermaid-render">${rendered.svg}</div></div></div>`;
+  } else if (rendered.pendingBrowser) {
+    diagramHtml = `<div class="kdoc-mermaid-block" data-mermaid-align="${activeAlign}" data-mermaid-code="${escapeHtml(
+      activeCode,
+    )}" data-mermaid-pending="true"><div class="kdoc-mermaid-preview"><div class="kdoc-mermaid-render"><pre class="kdoc-mermaid-fallback-code"><code>${escapeHtml(
+      activeCode,
+    )}</code></pre></div></div></div>`;
+  } else {
+    diagramHtml = `<div class="kdoc-mermaid-block" data-mermaid-align="${activeAlign}" data-mermaid-code="${escapeHtml(
+      activeCode,
+    )}" data-mermaid-error="true"><div class="kdoc-mermaid-preview"><pre class="kdoc-mermaid-fallback-code"><code>${escapeHtml(
+      activeCode,
+    )}</code></pre></div><div class="kdoc-mermaid-error-msg">${escapeHtml(
+      rendered.error || "Mermaid 语法解析失败",
+    )}</div></div>`;
+  }
+
+  if (!showSourceDiff) {
+    return diagramHtml;
+  }
+
+  const sourceDiffHtml = renderCodeBlockDiffHtml(
+    block,
+    {
+      kind: "codeBlock",
+      leftLanguage: "mermaid",
+      rightLanguage: "mermaid",
+      languageChanged: false,
+      lines: detail.lines,
+      segments: detail.segments,
+      truncated: detail.truncated,
+      stats: detail.stats,
+    },
+    side,
+    options,
+  );
+  return `<div class="kdoc-diff-mermaid">${diagramHtml}<div class="kdoc-diff-mermaid-source">${sourceDiffHtml}</div></div>`;
+}
+
 /* ------------------------------------------------------------------ lists */
 
 function renderListDiffHtml(
@@ -1349,6 +1418,8 @@ function renderBlockContentHtml(
       return renderTableDiffHtml(block, block.detail, side, options);
     case "codeBlock":
       return renderCodeBlockDiffHtml(block, block.detail, side, options);
+    case "mermaidBlock":
+      return renderMermaidDiffHtml(block, block.detail, side, options);
     case "list":
       return renderListDiffHtml(block, block.detail, side, options);
     case "container":

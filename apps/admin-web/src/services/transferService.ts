@@ -298,6 +298,7 @@ const KNOWN_EXPORT_WARNING_CODES = new Set<string>([
   "image_unavailable",
   "table_merged_cells_flattened",
   "math_degraded",
+  "mermaid_degraded",
   "link_target_outside_scope",
   "attachment_metadata_only",
   "filename_normalized",

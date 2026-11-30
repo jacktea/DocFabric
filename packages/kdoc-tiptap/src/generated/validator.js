@@ -46,6 +46,7 @@ const schema31 = {
         { $ref: "#/$defs/apiRef" },
         { $ref: "#/$defs/embed" },
         { $ref: "#/$defs/mathBlock" },
+        { $ref: "#/$defs/mermaidBlock" },
       ],
       type: "object",
       discriminator: { propertyName: "type" },
@@ -725,6 +726,31 @@ const schema31 = {
       required: ["type", "id", "attrs"],
       additionalProperties: false,
     },
+    mermaidBlock: {
+      type: "object",
+      properties: {
+        type: { const: "mermaidBlock" },
+        id: { $ref: "#/$defs/id" },
+        attrs: {
+          type: "object",
+          properties: {
+            code: {
+              type: "string",
+              description: "Mermaid diagram source code.",
+            },
+            align: {
+              enum: ["left", "center", "right"],
+              description:
+                "Horizontal placement inside the mermaid block; omitted means center.",
+            },
+          },
+          required: ["code"],
+          additionalProperties: false,
+        },
+      },
+      required: ["type", "id", "attrs"],
+      additionalProperties: false,
+    },
     text: {
       type: "object",
       properties: {
@@ -928,6 +954,7 @@ const schema32 = {
     { $ref: "#/$defs/apiRef" },
     { $ref: "#/$defs/embed" },
     { $ref: "#/$defs/mathBlock" },
+    { $ref: "#/$defs/mermaidBlock" },
   ],
   type: "object",
   discriminator: { propertyName: "type" },
@@ -12617,6 +12644,275 @@ validate67.evaluated = {
   dynamicProps: false,
   dynamicItems: false,
 };
+const schema113 = {
+  type: "object",
+  properties: {
+    type: { const: "mermaidBlock" },
+    id: { $ref: "#/$defs/id" },
+    attrs: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "Mermaid diagram source code." },
+        align: {
+          enum: ["left", "center", "right"],
+          description:
+            "Horizontal placement inside the mermaid block; omitted means center.",
+        },
+      },
+      required: ["code"],
+      additionalProperties: false,
+    },
+  },
+  required: ["type", "id", "attrs"],
+  additionalProperties: false,
+};
+function validate68(
+  data,
+  {
+    instancePath = "",
+    parentData,
+    parentDataProperty,
+    rootData = data,
+    dynamicAnchors = {},
+  } = {},
+) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate68.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = undefined;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = undefined;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.type === undefined || !func0.call(data, "type")) {
+      const err0 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "type" },
+        message: "must have required property '" + "type" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    if (data.id === undefined || !func0.call(data, "id")) {
+      const err1 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "id" },
+        message: "must have required property '" + "id" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err1];
+      } else {
+        vErrors.push(err1);
+      }
+      errors++;
+    }
+    if (data.attrs === undefined || !func0.call(data, "attrs")) {
+      const err2 = {
+        instancePath,
+        schemaPath: "#/required",
+        keyword: "required",
+        params: { missingProperty: "attrs" },
+        message: "must have required property '" + "attrs" + "'",
+      };
+      if (vErrors === null) {
+        vErrors = [err2];
+      } else {
+        vErrors.push(err2);
+      }
+      errors++;
+    }
+    for (const key0 of Object.keys(data)) {
+      if (!(key0 === "type" || key0 === "id" || key0 === "attrs")) {
+        const err3 = {
+          instancePath,
+          schemaPath: "#/additionalProperties",
+          keyword: "additionalProperties",
+          params: { additionalProperty: key0 },
+          message: "must NOT have additional properties",
+        };
+        if (vErrors === null) {
+          vErrors = [err3];
+        } else {
+          vErrors.push(err3);
+        }
+        errors++;
+      }
+    }
+    if (data.type !== undefined && func0.call(data, "type")) {
+      if ("mermaidBlock" !== data.type) {
+        const err4 = {
+          instancePath: instancePath + "/type",
+          schemaPath: "#/properties/type/const",
+          keyword: "const",
+          params: { allowedValue: "mermaidBlock" },
+          message: "must be equal to constant",
+        };
+        if (vErrors === null) {
+          vErrors = [err4];
+        } else {
+          vErrors.push(err4);
+        }
+        errors++;
+      }
+    }
+    if (data.id !== undefined && func0.call(data, "id")) {
+      let data1 = data.id;
+      if (typeof data1 === "string") {
+        if (!pattern4.test(data1)) {
+          const err5 = {
+            instancePath: instancePath + "/id",
+            schemaPath: "#/$defs/id/pattern",
+            keyword: "pattern",
+            params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+            message:
+              'must match pattern "' +
+              "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" +
+              '"',
+          };
+          if (vErrors === null) {
+            vErrors = [err5];
+          } else {
+            vErrors.push(err5);
+          }
+          errors++;
+        }
+      } else {
+        const err6 = {
+          instancePath: instancePath + "/id",
+          schemaPath: "#/$defs/id/type",
+          keyword: "type",
+          params: { type: "string" },
+          message: "must be string",
+        };
+        if (vErrors === null) {
+          vErrors = [err6];
+        } else {
+          vErrors.push(err6);
+        }
+        errors++;
+      }
+    }
+    if (data.attrs !== undefined && func0.call(data, "attrs")) {
+      let data2 = data.attrs;
+      if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+        if (data2.code === undefined || !func0.call(data2, "code")) {
+          const err7 = {
+            instancePath: instancePath + "/attrs",
+            schemaPath: "#/properties/attrs/required",
+            keyword: "required",
+            params: { missingProperty: "code" },
+            message: "must have required property '" + "code" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err7];
+          } else {
+            vErrors.push(err7);
+          }
+          errors++;
+        }
+        for (const key1 of Object.keys(data2)) {
+          if (!(key1 === "code" || key1 === "align")) {
+            const err8 = {
+              instancePath: instancePath + "/attrs",
+              schemaPath: "#/properties/attrs/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key1 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err8];
+            } else {
+              vErrors.push(err8);
+            }
+            errors++;
+          }
+        }
+        if (data2.code !== undefined && func0.call(data2, "code")) {
+          if (typeof data2.code !== "string") {
+            const err9 = {
+              instancePath: instancePath + "/attrs/code",
+              schemaPath: "#/properties/attrs/properties/code/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err9];
+            } else {
+              vErrors.push(err9);
+            }
+            errors++;
+          }
+        }
+        if (data2.align !== undefined && func0.call(data2, "align")) {
+          let data4 = data2.align;
+          if (!(data4 === "left" || data4 === "center" || data4 === "right")) {
+            const err10 = {
+              instancePath: instancePath + "/attrs/align",
+              schemaPath: "#/properties/attrs/properties/align/enum",
+              keyword: "enum",
+              params: {
+                allowedValues: schema113.properties.attrs.properties.align.enum,
+              },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err10];
+            } else {
+              vErrors.push(err10);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err11 = {
+          instancePath: instancePath + "/attrs",
+          schemaPath: "#/properties/attrs/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err11];
+        } else {
+          vErrors.push(err11);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err12 = {
+      instancePath,
+      schemaPath: "#/type",
+      keyword: "type",
+      params: { type: "object" },
+      message: "must be object",
+    };
+    if (vErrors === null) {
+      vErrors = [err12];
+    } else {
+      vErrors.push(err12);
+    }
+    errors++;
+  }
+  validate68.errors = vErrors;
+  return errors === 0;
+}
+validate68.evaluated = {
+  props: true,
+  dynamicProps: false,
+  dynamicItems: false,
+};
 function validate21(
   data,
   {
@@ -13012,6 +13308,25 @@ function validate21(
             vErrors === null
               ? validate67.errors
               : vErrors.concat(validate67.errors);
+          errors = vErrors.length;
+        }
+        if (props0 !== true) {
+          props0 = true;
+        }
+      } else if (tag0 === "mermaidBlock") {
+        if (
+          !validate68(data, {
+            instancePath,
+            parentData,
+            parentDataProperty,
+            rootData,
+            dynamicAnchors,
+          })
+        ) {
+          vErrors =
+            vErrors === null
+              ? validate68.errors
+              : vErrors.concat(validate68.errors);
           errors = vErrors.length;
         }
         if (props0 !== true) {

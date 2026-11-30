@@ -33,6 +33,7 @@ import {
 } from "./types.ts";
 import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
+import { renderMermaidToHtml } from "./mermaid.ts";
 
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
@@ -288,6 +289,9 @@ function excerptPreviewText(nodes: KDocNode[] | undefined): string {
       const latex =
         typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
       if (latex) text += `$$${latex}$$`;
+    } else if (node.type === "mermaidBlock") {
+      const code = typeof node.attrs?.code === "string" ? node.attrs.code : "";
+      if (code) text += `[Mermaid] ${code}`;
     }
     if (node.content?.length) text += excerptPreviewText(node.content);
   }
@@ -721,6 +725,38 @@ function renderBlock(
       return `<div${idAttr(node, options)} class="kdoc-math-block" data-math-align="${align}" data-latex="${escapeHtml(
         latex,
       )}"${rendered.ok ? "" : ' data-math-error="true"'}>${inner}</div>`;
+    }
+
+    case "mermaidBlock": {
+      const code = typeof attrs.code === "string" ? attrs.code : "";
+      const align =
+        attrs.align === "left" ||
+        attrs.align === "center" ||
+        attrs.align === "right"
+          ? attrs.align
+          : "center";
+      const t = labelsOf(options);
+      if (!code.trim()) {
+        return `<div${idAttr(node, options)} class="kdoc-mermaid-block" data-mermaid-align="${align}" data-mermaid-code=""><div class="kdoc-mermaid-render"><span class="kdoc-mermaid-empty">${escapeHtml(
+          t.emptyMermaid,
+        )}</span></div></div>`;
+      }
+      const rendered = renderMermaidToHtml(code);
+      const isPending = Boolean(rendered.pendingBrowser && !rendered.svg);
+      const hasSyncError = !rendered.ok && !isPending;
+      const fallbackHtml = `<div class="kdoc-mermaid-fallback"><div class="kdoc-mermaid-fallback-head">${escapeHtml(
+        t.mermaidLabel,
+      )}</div><pre class="kdoc-mermaid-fallback-code"><code>${escapeHtml(
+        code,
+      )}</code></pre><div class="kdoc-mermaid-error-msg"${
+        rendered.error ? "" : " hidden"
+      }>${escapeHtml(rendered.error ?? t.mermaidSyntaxError)}</div></div>`;
+      const inner = rendered.svg ? rendered.svg : fallbackHtml;
+      return `<div${idAttr(node, options)} class="kdoc-mermaid-block" data-mermaid-align="${align}" data-mermaid-code="${escapeHtml(
+        code,
+      )}"${isPending ? ' data-mermaid-pending="true"' : ""}${
+        hasSyncError ? ' data-mermaid-error="true"' : ""
+      }><div class="kdoc-mermaid-render">${inner}</div></div>`;
     }
 
     default:

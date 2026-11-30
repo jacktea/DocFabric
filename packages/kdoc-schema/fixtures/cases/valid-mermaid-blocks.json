@@ -1,0 +1,22 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "mermaidBlock",
+      "id": "mermaid-block-1",
+      "attrs": {
+        "code": "graph TD\n  A[Start] --> B[End]"
+      }
+    },
+    {
+      "type": "mermaidBlock",
+      "id": "mermaid-block-2",
+      "attrs": {
+        "code": "",
+        "align": "left"
+      }
+    }
+  ]
+}

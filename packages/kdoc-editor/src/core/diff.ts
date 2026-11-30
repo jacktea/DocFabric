@@ -399,6 +399,23 @@ export interface KdocCodeBlockDiffDetail {
   };
 }
 
+export interface KdocMermaidDiffDetail {
+  kind: "mermaidBlock";
+  leftCode: string;
+  rightCode: string;
+  leftAlign: "left" | "center" | "right";
+  rightAlign: "left" | "center" | "right";
+  alignChanged: boolean;
+  lines: KdocCodeDiffLine[];
+  segments: KdocCodeDiffSegment[];
+  truncated: boolean;
+  stats: {
+    added: number;
+    removed: number;
+    unchanged: number;
+  };
+}
+
 export interface KdocListItemDiff {
   id: string;
   itemType: "listItem" | "taskItem" | "step";
@@ -495,6 +512,7 @@ export type KdocBlockDiffDetail =
   | KdocParagraphDiffDetail
   | KdocTableDiffDetail
   | KdocCodeBlockDiffDetail
+  | KdocMermaidDiffDetail
   | KdocListDiffDetail
   | KdocContainerDiffDetail
   | KdocTabsDiffDetail
@@ -793,6 +811,8 @@ function nodeReadableText(node: JSONContent | undefined): string {
         .join(":");
     case "mathBlock":
       return typeof node.attrs?.latex === "string" ? node.attrs.latex : "";
+    case "mermaidBlock":
+      return typeof node.attrs?.code === "string" ? node.attrs.code : "";
     case "inlineMath":
       return typeof node.attrs?.latex === "string"
         ? `$${node.attrs.latex}$`
@@ -2378,6 +2398,74 @@ function buildCodeBlockDiffDetail(
   };
 }
 
+function normalizeDiagramAlign(value: unknown): "left" | "center" | "right" {
+  return value === "left" || value === "right" ? value : "center";
+}
+
+function buildMermaidBlockDiffDetail(
+  leftNode: JSONContent | undefined,
+  rightNode: JSONContent | undefined,
+  options: ResolvedOptions,
+): { detail: KdocMermaidDiffDetail; badges: KdocSemanticBadge[] } {
+  const leftCode =
+    typeof leftNode?.attrs?.code === "string" ? leftNode.attrs.code : "";
+  const rightCode =
+    typeof rightNode?.attrs?.code === "string" ? rightNode.attrs.code : "";
+  const leftAlign = normalizeDiagramAlign(leftNode?.attrs?.align);
+  const rightAlign = normalizeDiagramAlign(rightNode?.attrs?.align);
+
+  const badges: KdocSemanticBadge[] = [];
+  const alignChanged =
+    Boolean(leftNode && rightNode) && leftAlign !== rightAlign;
+  if (Boolean(leftNode && rightNode) && leftCode !== rightCode) {
+    badges.push({
+      category: "attribute",
+      label: "图表源码变更",
+      before: leftCode,
+      after: rightCode,
+    });
+  }
+  if (alignChanged) {
+    badges.push({
+      category: "layout",
+      label: `对齐：${leftAlign} → ${rightAlign}`,
+      before: leftAlign,
+      after: rightAlign,
+    });
+  }
+
+  const { lines, truncated } = computeCodeLinesDiff(leftCode, rightCode);
+  const segments = buildCodeSegments(
+    lines,
+    options.codeCollapseThreshold,
+    options.codeContextLines,
+  );
+  let added = 0;
+  let removed = 0;
+  let unchanged = 0;
+  for (const line of lines) {
+    if (line.kind === "added") added += 1;
+    else if (line.kind === "removed") removed += 1;
+    else unchanged += 1;
+  }
+
+  return {
+    detail: {
+      kind: "mermaidBlock",
+      leftCode,
+      rightCode,
+      leftAlign,
+      rightAlign,
+      alignChanged,
+      lines,
+      segments,
+      truncated,
+      stats: { added, removed, unchanged },
+    },
+    badges,
+  };
+}
+
 /* ----------------------------------------------------------- block details */
 
 function formatImageAltLabel(info: KdocImageSideInfo): string {
@@ -2817,6 +2905,9 @@ function buildBlockDetail(
 
     case "codeBlock":
       return buildCodeBlockDiffDetail(leftNode, rightNode, options);
+
+    case "mermaidBlock":
+      return buildMermaidBlockDiffDetail(leftNode, rightNode, options);
 
     case "bulletList":
     case "orderedList":
@@ -3334,6 +3425,12 @@ function isDetailChanged(detail: KdocBlockDiffDetail): boolean {
     case "codeBlock":
       return (
         detail.languageChanged ||
+        detail.stats.added > 0 ||
+        detail.stats.removed > 0
+      );
+    case "mermaidBlock":
+      return (
+        detail.alignChanged ||
         detail.stats.added > 0 ||
         detail.stats.removed > 0
       );

@@ -529,7 +529,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             }
           : kind === "mathBlock"
             ? { keywords: "block math formula latex gongshi kuaiji" }
-            : {}),
+            : kind === "mermaidBlock"
+              ? {
+                  keywords:
+                    "mermaid diagram chart flowchart sequence class er state gantt tubiao liuchengtu",
+                }
+              : {}),
       }));
       return aiEnabled
         ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
@@ -1961,7 +1966,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         if (detailsEl) detailsEl.open = true;
       }
-      closeMenu(kind !== "mathBlock");
+      closeMenu(kind !== "mathBlock" && kind !== "mermaidBlock");
     };
 
     openInlineMathAtSelectionRef.current = () => {
@@ -2595,6 +2600,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       editor.isActive("attachment") ||
       editor.isActive("snippetRef") ||
       editor.isActive("mathBlock") ||
+      editor.isActive("mermaidBlock") ||
       editor.isActive("tab") ||
       editor.isActive("details");
 
@@ -2729,9 +2735,22 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         <SelectItem value="shell">shell</SelectItem>
                         <SelectItem value="javascript">javascript</SelectItem>
                         <SelectItem value="json">json</SelectItem>
+                        <SelectItem value="mermaid">mermaid</SelectItem>
                       </SelectContent>
                     </Select>
                   </label>
+                  {editor.getAttributes("codeBlock").language === "mermaid" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      className="ml-2"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => convertBlockTo("mermaidBlock")}
+                    >
+                      转为图表
+                    </Button>
+                  )}
                 </div>
               )}
               {editor.isActive("callout") && (
@@ -2919,6 +2938,84 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                           转为行内
                         </Button>
                       )}
+                    </div>
+                  );
+                })()}
+              {editor.isActive("mermaidBlock") &&
+                (() => {
+                  const attrs = editor.getAttributes("mermaidBlock");
+                  const currentAlign =
+                    attrs.align === "left" ||
+                    attrs.align === "center" ||
+                    attrs.align === "right"
+                      ? attrs.align
+                      : "center";
+                  return (
+                    <div
+                      className="flex items-center gap-2 text-xs"
+                      data-testid="mermaid-block-toolbar"
+                    >
+                      <span className="font-semibold text-slate-700">
+                        Mermaid 图表
+                      </span>
+                      <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+                        {(["left", "center", "right"] as const).map((align) => (
+                          <Button
+                            key={align}
+                            type="button"
+                            size="icon-xs"
+                            variant={
+                              currentAlign === align ? "secondary" : "ghost"
+                            }
+                            aria-pressed={currentAlign === align}
+                            aria-label={
+                              align === "left"
+                                ? "图表左对齐"
+                                : align === "center"
+                                  ? "图表居中"
+                                  : "图表右对齐"
+                            }
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() =>
+                              editor.commands.updateAttributes("mermaidBlock", {
+                                align: align === "center" ? null : align,
+                              })
+                            }
+                          >
+                            <EditorIcon name={`align-${align}`} size={13} />
+                          </Button>
+                        ))}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const id = attrs.id;
+                          const page = stageOf(rootRef.current);
+                          const el =
+                            typeof id === "string" && id && page
+                              ? page.querySelector<HTMLElement>(
+                                  `.tiptap .kdoc-mermaid-block[data-block-id="${id}"]`,
+                                )
+                              : null;
+                          el?.dispatchEvent(
+                            new CustomEvent("start-edit-mermaid"),
+                          );
+                        }}
+                      >
+                        编辑源码
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => convertBlockTo("codeBlock")}
+                      >
+                        转为代码块
+                      </Button>
                     </div>
                   );
                 })()}
@@ -3994,6 +4091,12 @@ function contextualStateKey(editor: Editor): string {
     const attrs = editor.getAttributes("mathBlock");
     parts.push(
       `mathBlock:${String(attrs.id ?? "")}:${String(attrs.align ?? "")}`,
+    );
+  }
+  if (editor.isActive("mermaidBlock")) {
+    const attrs = editor.getAttributes("mermaidBlock");
+    parts.push(
+      `mermaidBlock:${String(attrs.id ?? "")}:${String(attrs.align ?? "")}`,
     );
   }
   if (editor.isActive("tab")) {

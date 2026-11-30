@@ -665,6 +665,19 @@ export function kdocNodeToMarkdown(
       return body ? `$$${suffix}\n${body}\n$$` : `$$${suffix}\n$$`;
     }
 
+    case "mermaidBlock": {
+      const code = typeof attrs.code === "string" ? attrs.code : "";
+      const body = code.replace(/\n+$/, "");
+      const fence = codeFenceFor(body);
+      const align =
+        typeof attrs.align === "string" && attrs.align !== "center"
+          ? [`align=${attrs.align}`]
+          : [];
+      const suffix = formatBlockMetaSuffix(node, options, align);
+      const block = `${fence}mermaid\n${body}\n${fence}`;
+      return suffix ? `${block}\n${suffix.trimStart()}` : block;
+    }
+
     default: {
       const typeName = typeof node.type === "string" ? node.type : "unknown";
       const inner = node.content?.length

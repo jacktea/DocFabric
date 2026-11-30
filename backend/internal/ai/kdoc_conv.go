@@ -386,6 +386,19 @@ func (c *kdocConverter) sanitizeBlock(m map[string]any) map[string]any {
 			"attrs": mathAttrs,
 		}
 
+	case "mermaidBlock":
+		attrs, _ := m["attrs"].(map[string]any)
+		code := stringValue(attrs["code"])
+		mermaidAttrs := map[string]any{"code": code}
+		if align := stringValue(attrs["align"]); align == "left" || align == "center" || align == "right" {
+			mermaidAttrs["align"] = align
+		}
+		return map[string]any{
+			"type":  "mermaidBlock",
+			"id":    c.candidateID(m["id"]),
+			"attrs": mermaidAttrs,
+		}
+
 	case "blockquote":
 		children := c.ensureMinOneBlock(c.sanitizeBlockSlice(asAnySlice(m["content"])), m["text"])
 		if len(children) == 0 {
@@ -1022,11 +1035,19 @@ func (c *kdocConverter) parseMarkdownBlocks(lines []string) []map[string]any {
 			if i < len(lines) && strings.TrimSpace(lines[i]) == "```" {
 				i++
 			}
+			text := strings.Join(codeLines, "\n")
+			if strings.EqualFold(lang, "mermaid") {
+				blocks = append(blocks, map[string]any{
+					"type":  "mermaidBlock",
+					"id":    c.nextID(),
+					"attrs": map[string]any{"code": text},
+				})
+				continue
+			}
 			codeAttrs := map[string]any{}
 			if codeLangRe.MatchString(lang) {
 				codeAttrs["language"] = lang
 			}
-			text := strings.Join(codeLines, "\n")
 			content := make([]any, 0, 1)
 			if text != "" {
 				content = append(content, map[string]any{"type": "text", "text": text})

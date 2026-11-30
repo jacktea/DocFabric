@@ -433,6 +433,14 @@
       "attrs": { "latex": "E = mc^2", "align": "center" }
     },
     {
+      "type": "mermaidBlock",
+      "id": "rich-mermaid-block",
+      "attrs": {
+        "code": "flowchart LR\n  A[Draft] --> B[Published]",
+        "align": "center"
+      }
+    },
+    {
       "type": "paragraph",
       "id": "rich-inline-math-para",
       "content": [

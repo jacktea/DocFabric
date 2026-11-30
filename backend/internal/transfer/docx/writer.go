@@ -267,6 +267,8 @@ func (w *docWriter) writeBlock(b *strings.Builder, blk transfer.ResolvedBlock, i
 
 	case "mathBlock":
 		w.writeMathBlock(b, blk, indentTwips)
+	case "mermaidBlock":
+		w.writeMermaidBlock(b, blk, indentTwips)
 
 	default:
 		if len(blk.Content) > 0 {
@@ -939,6 +941,18 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 		Type:    "codeBlock",
 		Attrs:   map[string]any{"language": "latex"},
 		Inlines: []transfer.ResolvedInline{{Type: "text", Text: latex}},
+	}, indentTwips)
+}
+
+func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+	code, _ := blk.Attrs["code"].(string)
+	if w.bundle != nil {
+		w.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as source card in .docx", w.doc.DocumentID)
+	}
+	w.writeCodeBlock(b, transfer.ResolvedBlock{
+		Type:    "codeBlock",
+		Attrs:   map[string]any{"language": "mermaid"},
+		Inlines: []transfer.ResolvedInline{{Type: "text", Text: code}},
 	}, indentTwips)
 }
 

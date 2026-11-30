@@ -9,7 +9,11 @@ import {
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
-import { renderKdocHtml, type KDocNode } from "@docfabric/kdoc-renderer";
+import {
+  attachKdocMermaid,
+  renderKdocHtml,
+  type KDocNode,
+} from "@docfabric/kdoc-renderer";
 import {
   Alert,
   AlertDescription,
@@ -316,6 +320,11 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   } | null>(null);
   const [fullPreviewError, setFullPreviewError] = useState("");
   const fullBody = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!fullPreview || diffViewMode !== "full" || !fullBody.current) return;
+    return attachKdocMermaid(fullBody.current);
+  }, [fullPreview, diffViewMode]);
 
   useEffect(() => {
     if (!highlightBlockId || !fullPreview || diffViewMode !== "full") return;

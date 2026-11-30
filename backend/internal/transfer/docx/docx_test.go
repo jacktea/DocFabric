@@ -521,3 +521,64 @@ func TestDocxImageVisibleCaptionAndDefaultAltFallback(t *testing.T) {
 		t.Fatalf("expected exactly 2 Caption paragraphs (override + inherited), got %d:\n%s", got, docXML)
 	}
 }
+
+func TestDocxMermaidBlockExportWarningAndRoundTripImport(t *testing.T) {
+	t.Parallel()
+
+	srcCode := "flowchart LR\n  A[Start] --> B[Finish]"
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "mmd-docx-1",
+				"attrs": map[string]any{"code": srcCode},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-mmd",
+		Locale:     "zh-CN",
+		Title:      "Mermaid DOCX RoundTrip",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	hasWarn := false
+	for _, c := range bundle.WarningCodes() {
+		if c == coreapi.ExportWarningMermaidDegraded {
+			hasWarn = true
+			break
+		}
+	}
+	if !hasWarn {
+		t.Fatalf("expected ExportWarningMermaidDegraded warning, got %v", bundle.WarningCodes())
+	}
+
+	parsed, err := docx.Parse(res.Data, docx.ParseOptions{FileName: "mmd.docx"})
+	if err != nil {
+		t.Fatalf("ParseDOCX round-trip err: %v", err)
+	}
+	if _, err := transfer.ToCoreAPIKDoc(parsed.Body); err != nil {
+		t.Fatalf("ToCoreAPIKDoc err: %v", err)
+	}
+	blocks, _ := parsed.Body["content"].([]any)
+	if len(blocks) != 1 {
+		t.Fatalf("expected 1 block after round-trip, got %+v", blocks)
+	}
+	blk, _ := blocks[0].(map[string]any)
+	if blk["type"] != "mermaidBlock" {
+		t.Fatalf("expected mermaidBlock round-tripped from docx, got %+v", blk)
+	}
+	attrs, _ := blk["attrs"].(map[string]any)
+	if attrs["code"] != srcCode {
+		t.Fatalf("expected mermaid code %q, got %+v", srcCode, attrs)
+	}
+}

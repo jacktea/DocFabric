@@ -1443,6 +1443,15 @@ func (p *docxParser) tryParseSpecialSingleCellTable(tbl *xmlNode) map[string]any
 				lines = append(lines, txt)
 			}
 			joined := strings.Join(lines, "\n")
+			if strings.EqualFold(lang, "mermaid") {
+				return map[string]any{
+					"type": "mermaidBlock",
+					"id":   p.ids.NextBlockID(),
+					"attrs": map[string]any{
+						"code": joined,
+					},
+				}
+			}
 			attrs := map[string]any{}
 			if lang != "" {
 				attrs["language"] = lang

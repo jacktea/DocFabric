@@ -379,6 +379,12 @@ func full19BlockMatrixFixture() map[string]any {
 					map[string]any{"type": "inlineMath", "attrs": map[string]any{"latex": "e^{i\\pi}+1=0"}},
 				},
 			},
+			// 21. mermaidBlock (protected)
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "b_mermaid",
+				"attrs": map[string]any{"code": "flowchart LR\n  Draft --> Published", "align": "left"},
+			},
 		},
 	}
 }
@@ -483,6 +489,7 @@ func TestExtractAndApplyKDoc19BlockMatrixFidelity(t *testing.T) {
 		19: "apiRef",
 		20: "embed",
 		21: "mathBlock",
+		23: "mermaidBlock",
 	}
 	for idx, label := range protectedIndices {
 		srcRaw, _ := json.Marshal(srcBlocks[idx])

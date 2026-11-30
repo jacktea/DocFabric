@@ -91,6 +91,12 @@ func kdocNodeText(node map[string]any) string {
 			return strings.TrimSpace(latex)
 		}
 		return ""
+	case "mermaidBlock":
+		attrs, _ := node["attrs"].(map[string]any)
+		if code, _ := attrs["code"].(string); strings.TrimSpace(code) != "" {
+			return strings.TrimSpace(code)
+		}
+		return ""
 	case "image":
 		attrs, _ := node["attrs"].(map[string]any)
 		if alt, _ := attrs["altText"].(string); strings.TrimSpace(alt) != "" {

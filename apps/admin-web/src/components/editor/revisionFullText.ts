@@ -75,6 +75,7 @@ const FULL_TEXT_BLOCK_LABELS: Record<string, string> = {
   taskItem: "待办事项",
   image: "图片素材",
   mathBlock: "数学公式",
+  mermaidBlock: "Mermaid 图表",
   snippetRef: "片段引用",
   horizontalRule: "分隔线",
 };

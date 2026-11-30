@@ -111,6 +111,8 @@ export function exportWarningLabel(code: ExportWarningCode): string {
       return "含合并单元格的表格已按规范展平";
     case "math_degraded":
       return "部分复杂数学公式已降级为源码块";
+    case "mermaid_degraded":
+      return "部分 Mermaid 图表已降级为源码卡片";
     case "link_target_outside_scope":
       return "部分跨文档链接目标不在导出范围内（保留作者文字）";
     case "attachment_metadata_only":

@@ -69,6 +69,13 @@ export {
 export { highlightCode, normalizeCodeLanguage } from "./highlight.ts";
 export { renderLatexToHtml } from "./math.ts";
 export type { LatexRenderOptions, LatexRenderResult } from "./math.ts";
+export {
+  attachKdocMermaid,
+  detectMermaidDiagramType,
+  renderMermaidInBrowser,
+  renderMermaidToHtml,
+} from "./mermaid.ts";
+export type { MermaidDiagramTypeInfo, MermaidRenderResult } from "./mermaid.ts";
 export { CALLOUT_LABELS, EMBED_PROVIDER_LABELS } from "./types.ts";
 export {
   KDOC_EN_LABELS,

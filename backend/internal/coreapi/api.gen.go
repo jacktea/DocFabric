@@ -3113,6 +3113,7 @@ const (
 	ExportWarningImageUnavailable          ExportWarningCode = "image_unavailable"
 	ExportWarningLinkTargetOutsideScope    ExportWarningCode = "link_target_outside_scope"
 	ExportWarningMathDegraded              ExportWarningCode = "math_degraded"
+	ExportWarningMermaidDegraded           ExportWarningCode = "mermaid_degraded"
 	ExportWarningMissingLocale             ExportWarningCode = "missing_locale"
 	ExportWarningNoApprovedRevision        ExportWarningCode = "no_approved_revision"
 	ExportWarningSnippetUnavailable        ExportWarningCode = "snippet_unavailable"
@@ -3133,6 +3134,8 @@ func (e ExportWarningCode) Valid() bool {
 	case ExportWarningLinkTargetOutsideScope:
 		return true
 	case ExportWarningMathDegraded:
+		return true
+	case ExportWarningMermaidDegraded:
 		return true
 	case ExportWarningMissingLocale:
 		return true
@@ -11655,6 +11658,21 @@ type KDocMention struct {
 	Type interface{} `json:"type"`
 }
 
+// KDocMermaidBlock defines model for KDoc_mermaidBlock.
+type KDocMermaidBlock struct {
+	Attrs struct {
+		// Align Horizontal placement inside the mermaid block; omitted means center.
+		Align interface{} `json:"align,omitempty"`
+
+		// Code Mermaid diagram source code.
+		Code string `json:"code"`
+	} `json:"attrs"`
+
+	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+	Id   KDocId      `json:"id"`
+	Type interface{} `json:"type"`
+}
+
 // KDocOrderedList defines model for KDoc_orderedList.
 type KDocOrderedList struct {
 	Attrs struct {
@@ -18749,6 +18767,32 @@ func (t *KDocBlock) FromKDocMathBlock(v KDocMathBlock) error {
 
 // MergeKDocMathBlock performs a merge with any union data inside the KDocBlock, using the provided KDocMathBlock
 func (t *KDocBlock) MergeKDocMathBlock(v KDocMathBlock) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocMermaidBlock returns the union data inside the KDocBlock as a KDocMermaidBlock
+func (t KDocBlock) AsKDocMermaidBlock() (KDocMermaidBlock, error) {
+	var body KDocMermaidBlock
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocMermaidBlock overwrites any union data inside the KDocBlock as the provided KDocMermaidBlock
+func (t *KDocBlock) FromKDocMermaidBlock(v KDocMermaidBlock) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocMermaidBlock performs a merge with any union data inside the KDocBlock, using the provided KDocMermaidBlock
+func (t *KDocBlock) MergeKDocMermaidBlock(v KDocMermaidBlock) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

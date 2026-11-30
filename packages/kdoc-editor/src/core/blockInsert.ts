@@ -63,7 +63,7 @@ export function planBlockInsert(
       state.schema.nodes.paragraph.create({ id: paragraphId() }),
     );
   }
-  if (last.type.name === "mathBlock") {
+  if (last.type.name === "mathBlock" || last.type.name === "mermaidBlock") {
     tr.setSelection(NodeSelection.create(tr.doc, insertedEnd - last.nodeSize));
     return tr;
   }
@@ -91,11 +91,13 @@ export function insertKdocBlock(
   );
   if (!tr) return false;
   const last = Array.isArray(content) ? content[content.length - 1] : content;
-  const isEmptyMathBlock =
-    last?.type === "mathBlock" &&
-    (typeof last.attrs?.latex !== "string" || !last.attrs.latex.trim());
+  const isEmptyAutoOpenLeaf =
+    (last?.type === "mathBlock" &&
+      (typeof last.attrs?.latex !== "string" || !last.attrs.latex.trim())) ||
+    (last?.type === "mermaidBlock" &&
+      (typeof last.attrs?.code !== "string" || !last.attrs.code.trim()));
   editor.view.dispatch(tr.scrollIntoView());
-  if (!isEmptyMathBlock) {
+  if (!isEmptyAutoOpenLeaf) {
     editor.commands.focus();
   }
   return true;

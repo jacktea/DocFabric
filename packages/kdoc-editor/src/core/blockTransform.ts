@@ -38,6 +38,7 @@ export type BlockConvertTarget =
   | "bulletList"
   | "taskList"
   | "codeBlock"
+  | "mermaidBlock"
   | "blockquote"
   | "callout";
 
@@ -58,6 +59,7 @@ const CONVERTIBLE_KINDS = new Set([
   "bulletList",
   "taskList",
   "codeBlock",
+  "mermaidBlock",
   "blockquote",
   "callout",
 ]);
@@ -135,6 +137,14 @@ function flowToTextBlock(
       attrs: cleanAttrs({ id: part.attrs?.id, level }),
       content: textRuns(inlineToText(part.content)),
     };
+  if (part.type === "mermaidBlock")
+    return {
+      type,
+      attrs: cleanAttrs({ id: part.attrs?.id, level }),
+      content: textRuns(
+        typeof part.attrs?.code === "string" ? part.attrs.code : "",
+      ),
+    };
   return null;
 }
 
@@ -179,7 +189,7 @@ export function convertBlock(
     return [{ ...source, type: targetType, attrs: nextAttrs }];
   }
 
-  // 2) → paragraph / heading from a code block, list, quote or callout.
+  // 2) → paragraph / heading from a code block, mermaid block, list, quote or callout.
   if (textTarget) {
     if (sourceType === "codeBlock")
       return [
@@ -187,6 +197,16 @@ export function convertBlock(
           type: targetType,
           attrs: cleanAttrs({ id, level: targetLevel }),
           content: textRuns(inlineToText(source.content)),
+        },
+      ];
+    if (sourceType === "mermaidBlock")
+      return [
+        {
+          type: targetType,
+          attrs: cleanAttrs({ id, level: targetLevel }),
+          content: textRuns(
+            typeof source.attrs?.code === "string" ? source.attrs.code : "",
+          ),
         },
       ];
     const out: JSONContent[] = [];
@@ -213,6 +233,17 @@ export function convertBlock(
   // 3) → codeBlock: one code block with the plain text of every flowed part
   //    (joined by newlines, marks stripped); non-text parts stay as siblings.
   if (targetType === "codeBlock") {
+    if (sourceType === "mermaidBlock") {
+      return [
+        {
+          type: "codeBlock",
+          attrs: cleanAttrs({ id, language: "mermaid" }),
+          content: textRuns(
+            typeof source.attrs?.code === "string" ? source.attrs.code : "",
+          ),
+        },
+      ];
+    }
     const parts = flattenBlocks(source);
     const text = parts
       .filter((part) => TEXT_KINDS.has(part.type ?? ""))
@@ -227,6 +258,36 @@ export function convertBlock(
           language: source.attrs?.language as string | undefined,
         }),
         content: textRuns(text),
+      },
+      ...siblings,
+    ];
+  }
+
+  // 3b) → mermaidBlock: convert codeBlock / text blocks directly into a Mermaid diagram block.
+  if (targetType === "mermaidBlock") {
+    if (sourceType === "mermaidBlock") {
+      return [
+        {
+          type: "mermaidBlock",
+          attrs: cleanAttrs({
+            id,
+            code:
+              typeof source.attrs?.code === "string" ? source.attrs.code : "",
+            align: source.attrs?.align,
+          }),
+        },
+      ];
+    }
+    const parts = flattenBlocks(source);
+    const text = parts
+      .filter((part) => TEXT_KINDS.has(part.type ?? ""))
+      .map((part) => inlineToText(part.content))
+      .join("\n");
+    const siblings = parts.filter((part) => !TEXT_KINDS.has(part.type ?? ""));
+    return [
+      {
+        type: "mermaidBlock",
+        attrs: cleanAttrs({ id, code: text }),
       },
       ...siblings,
     ];
@@ -264,15 +325,21 @@ export function convertBlock(
         },
       ];
     }
-    if (TEXT_KINDS.has(sourceType)) {
+    if (TEXT_KINDS.has(sourceType) || sourceType === "mermaidBlock") {
       // One item wrapping one paragraph; headings demote to a paragraph
       // inside the item (a heading is a top-level structure), inline kept.
       const inner =
-        sourceType === "codeBlock"
+        sourceType === "codeBlock" || sourceType === "mermaidBlock"
           ? {
               type: "paragraph",
               attrs: {},
-              content: textRuns(inlineToText(source.content)),
+              content: textRuns(
+                sourceType === "mermaidBlock"
+                  ? typeof source.attrs?.code === "string"
+                    ? source.attrs.code
+                    : ""
+                  : inlineToText(source.content),
+              ),
             }
           : {
               ...source,
@@ -317,11 +384,17 @@ export function convertBlock(
     ];
   }
   const inner =
-    source.type === "codeBlock"
+    source.type === "codeBlock" || source.type === "mermaidBlock"
       ? {
           type: "paragraph",
           attrs: {},
-          content: textRuns(inlineToText(source.content)),
+          content: textRuns(
+            source.type === "mermaidBlock"
+              ? typeof source.attrs?.code === "string"
+                ? source.attrs.code
+                : ""
+              : inlineToText(source.content),
+          ),
         }
       : {
           ...source,

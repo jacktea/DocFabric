@@ -2969,6 +2969,167 @@
   margin-inline-start: 0;
 }
 
+/* Mermaid 图表编辑视图 & Diff 视图样式（mermaidBlock） */
+.kdoc-mermaid-block-editor {
+  position: relative;
+  border: 1px solid var(--kdoc-editor-control-border);
+  border-radius: 8px;
+  background: var(--kdoc-editor-surface);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+[data-kdoc-editor][data-editor-mode="edit"] .kdoc-mermaid-block-editor:hover,
+[data-kdoc-editor][data-editor-mode="edit"]
+  .kdoc-mermaid-block-editor.is-editing {
+  border-color: var(--kdoc-editor-accent);
+}
+
+.kdoc-mermaid-block-editor .kdoc-mermaid-preview {
+  position: relative;
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+[data-kdoc-editor][data-editor-mode="preview"]
+  .kdoc-mermaid-block-editor
+  .kdoc-mermaid-preview {
+  cursor: default;
+}
+
+.kdoc-mermaid-block-editor[data-mermaid-align="left"] .kdoc-mermaid-preview {
+  justify-content: flex-start;
+}
+
+.kdoc-mermaid-block-editor[data-mermaid-align="right"] .kdoc-mermaid-preview {
+  justify-content: flex-end;
+}
+
+.kdoc-mermaid-editor-panel {
+  border-top: 1px solid var(--kdoc-editor-control-border);
+  padding: 0.75rem;
+  background: var(--kdoc-editor-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-editor-panel[hidden] {
+  display: none;
+}
+
+.kdoc-mermaid-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-type-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-mermaid-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.kdoc-mermaid-chip {
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.kdoc-mermaid-chip:hover {
+  border-color: var(--kdoc-editor-accent);
+}
+
+.kdoc-mermaid-source-input {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+  font-family: var(--kdoc-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.kdoc-mermaid-error-banner {
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: 0.75rem;
+}
+
+.kdoc-mermaid-error-banner[hidden] {
+  display: none;
+}
+
+.kdoc-mermaid-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kdoc-mermaid-editor-hint {
+  font-size: 0.6875rem;
+  color: var(--kdoc-editor-muted);
+}
+
+.kdoc-mermaid-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kdoc-mermaid-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--kdoc-editor-control-border);
+  background: var(--kdoc-editor-surface);
+  color: var(--kdoc-editor-text);
+}
+
+.kdoc-mermaid-btn-done {
+  border-color: transparent;
+  background: var(--kdoc-editor-accent);
+  color: var(--kdoc-editor-surface);
+}
+
+.kdoc-diff-mermaid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kdoc-diff-mermaid-source {
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .kdoc-diff-split-header,
   .kdoc-diff-split-row {

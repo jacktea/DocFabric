@@ -4016,6 +4016,7 @@ export interface components {
       | "image_unavailable"
       | "table_merged_cells_flattened"
       | "math_degraded"
+      | "mermaid_degraded"
       | "link_target_outside_scope"
       | "attachment_metadata_only"
       | "filename_normalized";
@@ -8717,7 +8718,8 @@ export interface components {
       | components["schemas"]["KDoc_documentRef"]
       | components["schemas"]["KDoc_apiRef"]
       | components["schemas"]["KDoc_embed"]
-      | components["schemas"]["KDoc_mathBlock"];
+      | components["schemas"]["KDoc_mathBlock"]
+      | components["schemas"]["KDoc_mermaidBlock"];
     KDoc_inline:
       | components["schemas"]["KDoc_text"]
       | components["schemas"]["KDoc_hardBreak"]
@@ -9018,6 +9020,20 @@ export interface components {
         latex: string;
         /**
          * @description Horizontal placement inside the math block; omitted means center.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
+      };
+    };
+    KDoc_mermaidBlock: {
+      /** @constant */
+      type: "mermaidBlock";
+      id: components["schemas"]["KDoc_id"];
+      attrs: {
+        /** @description Mermaid diagram source code. */
+        code: string;
+        /**
+         * @description Horizontal placement inside the mermaid block; omitted means center.
          * @enum {unknown}
          */
         align?: "left" | "center" | "right";

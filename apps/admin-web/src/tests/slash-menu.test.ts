@@ -47,6 +47,7 @@ test("条目来源与 + 菜单同源且含新增项（附件/上传图片/行内
   assert.ok(kinds.includes("image"), "asset-picker image entry");
   assert.ok(kinds.includes("inlineMath"), "inlineMath entry");
   assert.ok(kinds.includes("mathBlock"), "mathBlock entry");
+  assert.ok(kinds.includes("mermaidBlock"), "mermaidBlock entry");
   assert.ok(kinds.includes("table"));
 });
 

@@ -147,6 +147,10 @@ function describeUnsupportedLeaf(node: JSONContent): string | null {
       const latex = typeof attrs.latex === "string" ? attrs.latex.trim() : "";
       return latex ? `$$${latex}$$` : "[公式]";
     }
+    case "mermaidBlock": {
+      const code = typeof attrs.code === "string" ? attrs.code.trim() : "";
+      return code ? `\`\`\`mermaid\n${code}\n\`\`\`` : "[Mermaid 图表]";
+    }
     case "image": {
       const alt = typeof attrs.altText === "string" ? attrs.altText.trim() : "";
       const assetId = typeof attrs.assetId === "string" ? attrs.assetId : "";

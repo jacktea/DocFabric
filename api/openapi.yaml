@@ -10345,7 +10345,7 @@ components:
         {
           type: string,
           maxLength: 1024,
-          pattern: '^\[("(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)"(,"(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)")*)?\]$',
+          pattern: '^\[("(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|mermaid_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)"(,"(missing_locale|no_approved_revision|snippet_unavailable|document_ref_unavailable|image_unavailable|table_merged_cells_flattened|math_degraded|mermaid_degraded|link_target_outside_scope|attachment_metadata_only|filename_normalized)")*)?\]$',
         }
   responses:
     OrganizationProfileResult:
@@ -10794,6 +10794,7 @@ components:
           image_unavailable,
           table_merged_cells_flattened,
           math_degraded,
+          mermaid_degraded,
           link_target_outside_scope,
           attachment_metadata_only,
           filename_normalized,
@@ -10810,6 +10811,7 @@ components:
         - ExportWarningImageUnavailable
         - ExportWarningTableMergedCellsFlattened
         - ExportWarningMathDegraded
+        - ExportWarningMermaidDegraded
         - ExportWarningLinkTargetOutsideScope
         - ExportWarningAttachmentMetadataOnly
         - ExportWarningFilenameNormalized

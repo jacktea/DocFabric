@@ -1,0 +1,15 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "mermaidBlock",
+      "id": "mermaid-block-align",
+      "attrs": {
+        "code": "graph TD\n  A --> B",
+        "align": "justify"
+      }
+    }
+  ]
+}

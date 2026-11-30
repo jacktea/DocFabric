@@ -505,3 +505,60 @@ func hasWarningCode(codes []coreapi.ExportWarningCode, target coreapi.ExportWarn
 	}
 	return false
 }
+
+func TestExportMarkdownMermaidBlockRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	srcCode := "sequenceDiagram\n  Author->>Reviewer: Request\n  Reviewer-->>Author: Approved"
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "mmd-exp-1",
+				"attrs": map[string]any{"code": srcCode, "align": "left"},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-mmd",
+		Locale:     "zh-CN",
+		Title:      "Mermaid MD RoundTrip",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	res, err := markdown.ExportSingleDocument(bundle, markdown.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument err: %v", err)
+	}
+	md := string(res.Data)
+	if !strings.Contains(md, "```mermaid\n"+srcCode+"\n```") {
+		t.Fatalf("expected fenced mermaid block in exported markdown:\n%s", md)
+	}
+	if hasWarningCode(bundle.WarningCodes(), coreapi.ExportWarningMermaidDegraded) {
+		t.Fatalf("markdown export should not emit mermaid_degraded warning")
+	}
+
+	parsed, err := markdown.Parse(res.Data, markdown.ParseOptions{FileName: "mmd.md"})
+	if err != nil {
+		t.Fatalf("re-import Parse err: %v", err)
+	}
+	blocks, _ := parsed.Body["content"].([]any)
+	found := false
+	for _, raw := range blocks {
+		blk, _ := raw.(map[string]any)
+		if blk["type"] == "mermaidBlock" {
+			attrs, _ := blk["attrs"].(map[string]any)
+			if attrs["code"] == srcCode {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("expected round-tripped mermaidBlock in %+v", blocks)
+	}
+}

@@ -1510,3 +1510,50 @@ func TestAllTemplatesCoverImageCoverFooterAndRealCompile(t *testing.T) {
 		t.Fatalf("expected ExportWarningImageUnavailable for missing cover image, got %+v", resMissing.Warnings)
 	}
 }
+
+func TestTypstGeneratesMermaidCodeboxAndDegradedWarning(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "mmd-pdf-1",
+				"attrs": map[string]any{"code": "flowchart LR\n  A --> B"},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-mmd",
+		Locale:     "zh-CN",
+		Title:      "Mermaid Export",
+		Body:       body,
+	}, testResolver())
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate err: %v", err)
+	}
+	if !strings.Contains(pkg.MainTypst, `#df-codebox("Mermaid 图表源码",`) {
+		t.Fatalf("expected mermaidBlock rendered as df-codebox in Typst:\n%s", pkg.MainTypst)
+	}
+	if !strings.Contains(pkg.MainTypst, `flowchart LR`) {
+		t.Fatalf("expected mermaid code inside Typst source box:\n%s", pkg.MainTypst)
+	}
+	codes := bundle.WarningCodes()
+	found := false
+	for _, c := range codes {
+		if c == coreapi.ExportWarningMermaidDegraded {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("expected ExportWarningMermaidDegraded warning, got %v", codes)
+	}
+}

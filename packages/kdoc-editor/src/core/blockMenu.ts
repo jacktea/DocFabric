@@ -37,6 +37,7 @@ export type BlockMenuIconName =
   | "tabs"
   | "details"
   | "sigma"
+  | "mermaid"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -123,6 +124,8 @@ export function blockTypeIcon(
       return "file-text";
     case "mathBlock":
       return "sigma";
+    case "mermaidBlock":
+      return "mermaid";
     default:
       return "text-type";
   }
@@ -173,6 +176,7 @@ const INSERT_META: Record<
   documentRef: { icon: "file-text", tone: "sky" },
   inlineMath: { icon: "sigma", tone: "indigo" },
   mathBlock: { icon: "sigma", tone: "indigo" },
+  mermaidBlock: { icon: "mermaid", tone: "indigo" },
 };
 
 const COMMON_ORDER: readonly string[] = [
@@ -182,6 +186,7 @@ const COMMON_ORDER: readonly string[] = [
   "table",
   "inlineMath",
   "mathBlock",
+  "mermaidBlock",
   "steps",
   "tabs",
   "details",
@@ -251,6 +256,7 @@ const RAW_CONVERT_GRID_ENTRIES: readonly ConvertGridEntry[] = [
   { target: "bulletList", label: "无序列表", icon: "bullet-list" },
   { target: "taskList", label: "任务列表", icon: "task-list" },
   { target: "codeBlock", label: "代码块", icon: "code-block" },
+  { target: "mermaidBlock", label: "Mermaid 图表", icon: "mermaid" },
   { target: "blockquote", label: "引用", icon: "quote" },
   { target: "callout", label: "提示 Callout", icon: "callout" },
 ];

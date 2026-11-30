@@ -556,3 +556,32 @@ func TestMarkdownEmptyBlocksEmitJSONArrays(t *testing.T) {
 		t.Fatalf("expected the empty heading and empty list item preserved, got %d (%s)", seenEmpty, rawJSON)
 	}
 }
+
+func TestParseMarkdownSupportsMermaidBlockAndKeepsOtherFencesAsCodeBlock(t *testing.T) {
+	t.Parallel()
+
+	src := "# Diagram\n\n```mermaid\nflowchart LR\n  Draft --> Approved\n```\n\n```go\nfunc main() {}\n```\n"
+	res, err := markdown.Parse([]byte(src), markdown.ParseOptions{FileName: "diagram.md"})
+	if err != nil {
+		t.Fatalf("Parse err: %v", err)
+	}
+	if _, err := transfer.ToCoreAPIKDoc(res.Body); err != nil {
+		t.Fatalf("ToCoreAPIKDoc err: %v", err)
+	}
+	content, _ := res.Body["content"].([]any)
+	if len(content) != 3 {
+		t.Fatalf("expected 3 blocks, got %d: %+v", len(content), content)
+	}
+	mmd, _ := content[1].(map[string]any)
+	if mmd["type"] != "mermaidBlock" {
+		t.Fatalf("expected block[1] mermaidBlock, got %+v", mmd)
+	}
+	attrs, _ := mmd["attrs"].(map[string]any)
+	if attrs["code"] != "flowchart LR\n  Draft --> Approved" {
+		t.Fatalf("unexpected mermaid code: %+v", attrs)
+	}
+	codeBlk, _ := content[2].(map[string]any)
+	if codeBlk["type"] != "codeBlock" {
+		t.Fatalf("expected block[2] codeBlock, got %+v", codeBlk)
+	}
+}

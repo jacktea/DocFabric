@@ -189,6 +189,13 @@ export const nodeSpecs = {
     attrs: true,
     attrsRequired: true,
   },
+  mermaidBlock: {
+    block: true,
+    content: false,
+    emptyContent: false,
+    attrs: true,
+    attrsRequired: true,
+  },
   text: {
     block: false,
     content: false,

@@ -264,6 +264,7 @@ func TestPlainText(t *testing.T) {
 			},
 			map[string]any{"type": "snippetRef", "id": "s1", "attrs": map[string]any{"snippetId": "sn_1", "revision": 3}},
 			map[string]any{"type": "mathBlock", "id": "m1", "attrs": map[string]any{"latex": "E = mc^2"}},
+			map[string]any{"type": "mermaidBlock", "id": "mmd1", "attrs": map[string]any{"code": "flowchart LR\nA-->B"}},
 			map[string]any{"type": "paragraph", "id": "p6", "content": []any{
 				map[string]any{"type": "text", "text": "Inline "},
 				map[string]any{"type": "inlineMath", "attrs": map[string]any{"latex": "a^2+b^2=c^2"}},
@@ -271,7 +272,7 @@ func TestPlainText(t *testing.T) {
 			map[string]any{"type": "divider", "id": "dv1"},
 		},
 	}
-	want := "Install AirPLM\nSign in, \nthen pick a space.\ndocfabric serve\nFirst step\nCell text\nArchitecture diagram\nCloud\nHosted setup\nTroubleshooting\nCheck logs\nE = mc^2\nInline a^2+b^2=c^2"
+	want := "Install AirPLM\nSign in, \nthen pick a space.\ndocfabric serve\nFirst step\nCell text\nArchitecture diagram\nCloud\nHosted setup\nTroubleshooting\nCheck logs\nE = mc^2\nflowchart LR\nA-->B\nInline a^2+b^2=c^2"
 	if got := PlainText(body); got != want {
 		t.Fatalf("PlainText mismatch:\n got %q\nwant %q", got, want)
 	}

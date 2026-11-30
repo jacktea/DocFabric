@@ -47,6 +47,11 @@ func (b *textBuilder) blocks(blocks []any) {
 				b.text.WriteString(latex)
 				b.lineBreak()
 			}
+		case "mermaidBlock":
+			if code := attrText(block, "code"); code != "" {
+				b.text.WriteString(code)
+				b.lineBreak()
+			}
 		case "image":
 			if alt := attrText(block, "altText"); alt != "" {
 				b.text.WriteString(alt)

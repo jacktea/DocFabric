@@ -147,6 +147,9 @@ test("all 30 planned node kinds work in their actual parent contexts", () => {
     }),
     node("embed", { attrs: { provider: "vimeo", resourceId: "123456789" } }),
     node("mathBlock", { attrs: { latex: "E = mc^2", align: "center" } }),
+    node("mermaidBlock", {
+      attrs: { code: "graph TD\n  A --> B", align: "center" },
+    }),
   ];
   const document = doc(content);
   valid(document);
@@ -159,7 +162,7 @@ test("all 30 planned node kinds work in their actual parent contexts", () => {
   };
   visit(document);
   const planned =
-    "document heading paragraph blockquote codeBlock divider bulletList orderedList listItem taskList taskItem image attachment table tableRow tableCell tableHeader callout steps step tabs tab details snippetRef documentRef apiRef embed mathBlock text hardBreak mention inlineMath".split(
+    "document heading paragraph blockquote codeBlock divider bulletList orderedList listItem taskList taskItem image attachment table tableRow tableCell tableHeader callout steps step tabs tab details snippetRef documentRef apiRef embed mathBlock mermaidBlock text hardBreak mention inlineMath".split(
       " ",
     );
   assert.deepEqual([...kinds].sort(), planned.sort());

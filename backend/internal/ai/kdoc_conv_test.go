@@ -252,3 +252,24 @@ func TestConvertAuthoringOutputSupportsMathBlockAndInlineMath(t *testing.T) {
 		t.Fatalf("expected mathBlock at index 1, got %+v", m1)
 	}
 }
+
+func TestConvertAuthoringOutputSupportsMermaidBlock(t *testing.T) {
+	raw := "Architecture flow:\n\n```mermaid\nflowchart LR\n  Client --> Server\n```"
+	res, err := ConvertAuthoringOutputToKDoc(raw, ConvertOptions{IDPrefix: "mmd_ai"})
+	if err != nil {
+		t.Fatalf("ConvertAuthoringOutputToKDoc failed: %v", err)
+	}
+	assertValidKDoc(t, res.Document)
+	blocks, _ := res.Document["content"].([]any)
+	if len(blocks) != 2 {
+		t.Fatalf("expected 2 blocks, got %d: %+v", len(blocks), blocks)
+	}
+	m1 := blocks[1].(map[string]any)
+	if m1["type"] != "mermaidBlock" {
+		t.Fatalf("expected mermaidBlock at index 1, got %+v", m1)
+	}
+	attrs, _ := m1["attrs"].(map[string]any)
+	if attrs["code"] != "flowchart LR\n  Client --> Server" {
+		t.Fatalf("unexpected mermaid code attrs: %+v", attrs)
+	}
+}

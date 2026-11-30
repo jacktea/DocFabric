@@ -577,3 +577,35 @@ test("mathBlock and inlineMath render KaTeX safely without trust escapes", () =>
   assert.match(html, /data-math-error="true"/);
   assert.doesNotMatch(html, /<a\b|href="javascript:/);
 });
+
+test("mermaidBlock renders core SVG diagrams synchronously and preserves safe fallback for extended/invalid diagrams", () => {
+  const html = renderKdocHtml([
+    {
+      type: "mermaidBlock",
+      id: "mm-1",
+      attrs: { code: "graph TD\n  A[Start] --> B[Done]", align: "left" },
+    },
+    {
+      type: "mermaidBlock",
+      id: "mm-empty",
+      attrs: { code: "" },
+    },
+    {
+      type: "mermaidBlock",
+      id: "mm-pie",
+      attrs: { code: 'pie title Pets\n  "Dogs" : 40\n  "Cats" : 60' },
+    },
+    {
+      type: "mermaidBlock",
+      id: "mm-xss",
+      attrs: { code: "graph LR\n  A[<script>alert(1)</script>] --> B[Safe]" },
+    },
+  ]);
+  assert.match(html, /class="kdoc-mermaid-block"/);
+  assert.match(html, /data-mermaid-align="left"/);
+  assert.match(html, /<svg\b[^>]*>/);
+  assert.doesNotMatch(html, /fonts\.googleapis\.com/);
+  assert.match(html, /空 Mermaid 图表/);
+  assert.match(html, /data-mermaid-pending="true"/);
+  assert.doesNotMatch(html, /<script\b/i);
+});

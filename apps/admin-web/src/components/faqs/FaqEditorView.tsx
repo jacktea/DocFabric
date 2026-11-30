@@ -175,6 +175,7 @@ const FAQ_INSERT_KINDS = [
   ["table", "表格"],
   ["inlineMath", "行内公式 (LaTeX)"],
   ["mathBlock", "块级公式 (LaTeX)"],
+  ["mermaidBlock", "Mermaid 图表"],
   ["steps", "步骤条 Steps"],
   ["tabs", "标签页 Tabs"],
   ["image", "图片引用 (Asset)"],

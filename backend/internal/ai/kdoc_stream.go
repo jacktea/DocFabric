@@ -648,6 +648,15 @@ func (b *streamPlanBuilder) buildBlockSegments(node map[string]any, opts blockEm
 		}
 		return []StreamSegment{{Kind: StreamSegStandalone, Text: "$$\n" + body + "\n$$"}}
 
+	case "mermaidBlock":
+		attrs, _ := node["attrs"].(map[string]any)
+		code, _ := attrs["code"].(string)
+		body := strings.TrimRight(code, "\n")
+		if opts.inTableCell {
+			return nil
+		}
+		return []StreamSegment{{Kind: StreamSegStandalone, Text: "```mermaid\n" + body + "\n```"}}
+
 	case "image":
 		attrs, _ := node["attrs"].(map[string]any)
 		if attrs != nil {
