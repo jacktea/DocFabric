@@ -495,6 +495,14 @@ func (c *renderContext) applyMark(text string, mark transfer.ResolvedMark) strin
 		if !isSafeHref(href) {
 			return text
 		}
+		trimmed := strings.TrimSpace(href)
+		if strings.HasPrefix(trimmed, "#") && c.doc != nil {
+			targetID := strings.TrimPrefix(trimmed, "#")
+			if headingText, found := c.doc.HeadingAnchors[targetID]; found && headingText != "" {
+				trimmed = "#" + githubHeadingSlug(headingText)
+			}
+			return fmt.Sprintf("[%s](%s)", escapeBracketText(text), escapeLinkDest(trimmed))
+		}
 		return fmt.Sprintf("[%s](%s)", escapeBracketText(text), escapeLinkDest(href))
 	case "documentLink":
 		target, ok := c.doc.LookupLinkTarget(mark.Attrs)

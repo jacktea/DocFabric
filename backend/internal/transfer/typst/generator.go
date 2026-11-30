@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"fmt"
 	"image/png"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -306,6 +307,13 @@ func (g *generator) claimLabel(candidate string) (string, bool) {
 	return candidate, true
 }
 
+func (g *generator) t(zh, en string) string {
+	if g.ro.locale == "zh" {
+		return zh
+	}
+	return en
+}
+
 func (g *generator) writeSingleDocument(b *strings.Builder, doc *transfer.ExportNode) {
 	if doc == nil {
 		return
@@ -454,10 +462,11 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 	case "attachment":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
 		if blk.Unavailable || blk.Asset == nil {
-			b.WriteString("#df-card(\"附件\", [附件不可用])\n\n")
+			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("附件", "Attachment")), escapeTypstMarkup(g.t("附件不可用", "Attachment unavailable")))
 			return
 		}
-		fmt.Fprintf(b, "#df-card(\"附件\", [#raw(%s, block: false) (%s, %s)])\n\n",
+		fmt.Fprintf(b, "#df-card(%s, [#raw(%s, block: false) (%s, %s)])\n\n",
+			typstString(g.t("附件", "Attachment")),
 			typstString(blk.Asset.Filename),
 			escapeTypstMarkup(blk.Asset.MediaType),
 			escapeTypstMarkup(formatByteSize(blk.Asset.ByteSize)),
@@ -485,7 +494,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 			g.writeBlocks(&inner, doc, step.Content, headingOffset, allowLabels)
 			bodyStr := strings.TrimSpace(inner.String())
 			if bodyStr == "" {
-				bodyStr = fmt.Sprintf("步骤 %d", idx+1)
+				bodyStr = fmt.Sprintf(g.t("步骤 %d", "Step %d"), idx+1)
 			}
 			fmt.Fprintf(b, "#df-step(%d, [\n%s\n])\n\n", idx+1, bodyStr)
 		}
@@ -506,7 +515,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
 		summary, _ := blk.Attrs["summary"].(string)
 		if strings.TrimSpace(summary) == "" {
-			summary = "详情"
+			summary = g.t("详情", "Details")
 		}
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, blk.Content, headingOffset, allowLabels)
@@ -515,7 +524,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 	case "snippetRef":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
 		if blk.Unavailable {
-			b.WriteString("#df-card(\"引用片段\", [引用片段不可用])\n\n")
+			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("引用片段", "Snippet")), escapeTypstMarkup(g.t("引用片段不可用", "Snippet unavailable")))
 			return
 		}
 		// Never emit duplicate <blk-...> labels inside expanded snippets.
@@ -524,12 +533,12 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 	case "documentRef":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
 		if blk.Unavailable || len(blk.DocumentRefBlocks) == 0 {
-			b.WriteString("#df-card(\"文档引用\", [引用内容不可用])\n\n")
+			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("文档引用", "Document Reference")), escapeTypstMarkup(g.t("引用内容不可用", "Referenced content unavailable")))
 			return
 		}
-		title := "文档引用"
+		title := g.t("文档引用", "Document Reference")
 		if blk.DocumentRefTitle != "" {
-			title = "引用: " + blk.DocumentRefTitle
+			title = g.t("引用: ", "Reference: ") + blk.DocumentRefTitle
 		}
 		var inner strings.Builder
 		g.writeBlocks(&inner, doc, blk.DocumentRefBlocks, headingOffset, false)
@@ -557,7 +566,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		} else {
 			desc = fmt.Sprintf("#raw(%s, block: false)", typstString(apiID))
 		}
-		fmt.Fprintf(b, "#df-card(\"API 引用\", [%s])\n\n", desc)
+		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("API 引用", "API Reference")), desc)
 
 	case "embed":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
@@ -566,12 +575,12 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		switch provider {
 		case "youtube":
 			href := "https://www.youtube.com/watch?v=" + resID
-			fmt.Fprintf(b, "#df-card(\"YouTube 视频\", [#link(%s)[%s]])\n\n", typstString(href), escapeTypstMarkup(href))
+			fmt.Fprintf(b, "#df-card(%s, [#link(%s)[%s]])\n\n", typstString(g.t("YouTube 视频", "YouTube Video")), typstString(href), escapeTypstMarkup(href))
 		case "vimeo":
 			href := "https://vimeo.com/" + resID
-			fmt.Fprintf(b, "#df-card(\"Vimeo 视频\", [#link(%s)[%s]])\n\n", typstString(href), escapeTypstMarkup(href))
+			fmt.Fprintf(b, "#df-card(%s, [#link(%s)[%s]])\n\n", typstString(g.t("Vimeo 视频", "Vimeo Video")), typstString(href), escapeTypstMarkup(href))
 		default:
-			b.WriteString("#df-card(\"嵌入内容\", [嵌入内容不可用])\n\n")
+			fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("嵌入内容", "Embed")), escapeTypstMarkup(g.t("嵌入内容不可用", "Embed unavailable")))
 		}
 
 	case "mathBlock":
@@ -594,7 +603,7 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 		if g.bundle != nil {
 			g.bundle.AddWarning(coreapi.ExportWarningMathDegraded, "complex mathBlock degraded to monospace box in PDF", doc.DocumentID)
 		}
-		fmt.Fprintf(b, "#df-codebox(\"LaTeX 公式源码\", %s)\n\n", typstString(strings.TrimSpace(latex)))
+		fmt.Fprintf(b, "#df-codebox(%s, %s)\n\n", typstString(g.t("LaTeX 公式源码", "LaTeX Formula Source")), typstString(strings.TrimSpace(latex)))
 
 	default:
 		if len(blk.Content) > 0 {
@@ -675,14 +684,16 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 	if blk.Unavailable || blk.Asset == nil {
 		label := strings.TrimSpace(alt)
 		if label == "" {
-			label = "图片不可用"
+			label = g.t("图片不可用", "Image unavailable")
+		} else {
+			label = g.t("图片不可用: ", "Image unavailable: ") + label
 		}
-		fmt.Fprintf(b, "#df-card(\"图片\", [%s])\n\n", escapeTypstMarkup("图片不可用: "+label))
+		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("图片", "Image")), escapeTypstMarkup(label))
 		return
 	}
 	relPath, ok := g.assetFiles[blk.Asset.AssetID]
 	if !ok || relPath == "" {
-		fmt.Fprintf(b, "#df-card(\"图片\", [图片不可用])\n\n")
+		fmt.Fprintf(b, "#df-card(%s, [%s])\n\n", typstString(g.t("图片", "Image")), escapeTypstMarkup(g.t("图片不可用", "Image unavailable")))
 		return
 	}
 
@@ -948,7 +959,11 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 			}
 		case "link":
 			href, _ := m.Attrs["href"].(string)
-			if isSafeExternalHref(href) {
+			if targetID, ok := parseInternalAnchorHref(href); ok {
+				if lbl := g.resolveLocalBlockLabel(doc, targetID); lbl != "" {
+					out = fmt.Sprintf("#link(<%s>)[%s]", lbl, out)
+				}
+			} else if isSafeExternalHref(href) {
 				out = fmt.Sprintf("#link(%s)[%s]", typstString(href), out)
 			}
 		case "documentLink":
@@ -963,6 +978,37 @@ func (g *generator) renderTextRun(doc *transfer.ExportNode, text string, marks [
 		}
 	}
 	return out
+}
+
+func parseInternalAnchorHref(href string) (string, bool) {
+	trimmed := strings.TrimSpace(href)
+	if !strings.HasPrefix(trimmed, "#") {
+		return "", false
+	}
+	target := strings.TrimSpace(strings.TrimPrefix(trimmed, "#"))
+	if target == "" {
+		return "", false
+	}
+	return target, true
+}
+
+func (g *generator) resolveLocalBlockLabel(doc *transfer.ExportNode, targetID string) string {
+	if doc == nil || targetID == "" {
+		return ""
+	}
+	blockSet := g.directBlock[doc.DocumentID]
+	if len(blockSet) == 0 {
+		return ""
+	}
+	resolvedID := targetID
+	if !blockSet[resolvedID] {
+		if decoded, err := url.PathUnescape(targetID); err == nil && decoded != "" && blockSet[decoded] {
+			resolvedID = decoded
+		} else {
+			return ""
+		}
+	}
+	return blockLabel(doc.DocumentID, resolvedID)
 }
 
 func (g *generator) resolveLinkLabel(target transfer.LinkTarget) string {
@@ -980,7 +1026,7 @@ func (g *generator) resolveLinkLabel(target transfer.LinkTarget) string {
 
 func collectDirectBlockIDs(blocks []transfer.ResolvedBlock, set map[string]bool) {
 	for _, blk := range blocks {
-		if blk.ID != "" && !set[blk.ID] {
+		if blk.ID != "" && isLabelledBlockType(blk.Type) && !set[blk.ID] {
 			set[blk.ID] = true
 		}
 		// Do not recurse into snippetRef/documentRef expanded payloads because
@@ -991,6 +1037,34 @@ func collectDirectBlockIDs(blocks []transfer.ResolvedBlock, set map[string]bool)
 		if len(blk.Content) > 0 {
 			collectDirectBlockIDs(blk.Content, set)
 		}
+	}
+}
+
+func isLabelledBlockType(blockType string) bool {
+	switch blockType {
+	case "heading",
+		"paragraph",
+		"blockquote",
+		"codeBlock",
+		"divider",
+		"bulletList",
+		"orderedList",
+		"taskList",
+		"image",
+		"attachment",
+		"table",
+		"callout",
+		"steps",
+		"tabs",
+		"details",
+		"snippetRef",
+		"documentRef",
+		"apiRef",
+		"embed",
+		"mathBlock":
+		return true
+	default:
+		return false
 	}
 }
 

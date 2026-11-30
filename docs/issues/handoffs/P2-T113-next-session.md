@@ -1,17 +1,18 @@
 # P2-T113 Handoff — 阶段 2 文档导入全闭环与双向往返真实栈联合验收（阶段 2 收口项）
 
 - 生成时间：2026-11-30
-- 基线分支与提交：`codex/document-import-export`（`P2-T103`～`P2-T112` 已完成并**本地提交**，未 push）
+- 基线分支与提交：`codex/document-import-export`（`P2-T103`～`P2-T112` 与插入项 `P2-T114` 均已完成并**本地提交**，未 push）
 - 下一待执行任务：**[`P2-T113`](../phase-2/P2-T113.md)**（阶段 2 文档导入全闭环与双向往返真实栈联合验收），在 [registry.json](../registry.json) 处于 **`Ready`**，等待新会话用户授权启动
 
 ## 1. 当前进度摘要
 
-阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已收口；阶段 2 `P2-E25` 已完成前四项：
+阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已收口；阶段 2 `P2-E25` 已完成五项（含 2026-11-30 用户直报插入项 `P2-T114`）：
 
 - **`P2-T109`**（Done / `self_review_passed`）：OpenAPI `0.89.0`（242 操作 / 790 cases / 1802 protocol cases / 50 sequences），4 个导入端点、27 个 Schema、5 个导入错误码、19 项 `ImportWarningCode`，零迁移变更。
 - **`P2-T110`**（Done / `self_review_passed`）：纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树 / OOXML `.docx`）。
 - **`P2-T111`**（Done / `self_review_passed`，证据 [P2-T111.md](../evidence/P2-T111.md)）：Core 4 端点真实实现（两步预检 + 确认落盘 + 强 `If-Match` 覆盖）+ 图片 SHA-256 去重/SSRF 降级 + Worker `import_markdown_zip` 批量建树 + 暂存 1h 回收；`core:integration` 242/242 操作真实抓包，3868 响应。
 - **`P2-T112`**（Done / `self_review_passed`，证据 [P2-T112.md](../evidence/P2-T112.md)）：Admin-Web 两步导入向导（`ImportSpaceWizardModal` 接入空间工作台/目录树节点/文档台账下拉）+ 文档内覆盖对比弹窗（`ImportOverwriteModal` 复用 `KdocDiffView` + `If-Match` + `412 ContentConflictDialog`）+ 任务抽屉 `importResult` 与自动刷新 + `OverlayFocusRestorer` 菜单焦点回退修复；`admin-web` 683/683 PASS，Chromium 1440/390 明暗双主题 + `@axe-core/playwright` 0 溢出 / 0 `critical`/`serious`。
+- **`P2-T114`**（Done / `self_review_passed`，证据 [P2-T114.md](../evidence/P2-T114.md)）：导出 PDF 排版调优（`10.5pt` + 四周边距 `22mm` + `leading: 0.85em` + `spacing: 1.2em` + `justify: true` + `cjk-latin-spacing: auto` + H1 `0.6em`，容器实测基线距 `16.62pt = 1.58×`、每行 `≤44` 汉字）、文内 `#<blockId>` 锚点跳转修复（零悬空 label）、英文 locale 页脚 `Page X of Y`/目录 `Contents` 与思源黑体（`Noto Sans CJK SC`）单正文字族拍板；`P2-T113` 联合验收需一并回归中英文导出 PDF 与文内锚点真实栈产物（需重新构建 `docfabric-worker` 镜像或确保包含更新后 `template.typ` / `generator.go` 的二进制）。
 
 `P2-T113` 为 `P2-E25` 与整个文档导入导出体系（`P2-E24` + `P2-E25`）的真实隔离全栈联合验收与收口任务。
 
@@ -44,10 +45,10 @@
 
 ```text
 请严格遵守 AGENTS.md 与 docs/README.md 的分层阅读协议，按 L0→L2 顺序加载：
-1. docs/issues/registry.json（确认 P2-T113 为 Ready，依赖 P2-T112 已 Done）
+1. docs/issues/registry.json（确认 P2-T113 为 Ready，依赖 P2-T112 与 P2-T114 均已 Done）
 2. docs/issues/phase-2/P2-T113.md 与 docs/issues/handoffs/P2-T113-next-session.md
 3. docs/adr/ADR-061-document-import-export-and-typst-publishing.md、docs/design/document-import-export-spec.md、docs/plans/document-import-export-plan.md
-4. docs/issues/evidence/P2-T108.md、docs/issues/evidence/P2-T108-acceptance.mjs（参照隔离全栈拓扑与连续两轮 E2E 门禁）、docs/issues/evidence/P2-T111.md 与 docs/issues/evidence/P2-T112.md
+4. docs/issues/evidence/P2-T108.md、docs/issues/evidence/P2-T108-acceptance.mjs（参照隔离全栈拓扑与连续两轮 E2E 门禁）、docs/issues/evidence/P2-T111.md、docs/issues/evidence/P2-T112.md 与 docs/issues/evidence/P2-T114.md
 
 任务目标：在当前分支 codex/document-import-export 上正式认领并完成 P2-T113「阶段 2 文档导入全闭环与双向往返真实栈联合验收」，并完成 P2-E25 批次收口。
 

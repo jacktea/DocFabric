@@ -353,5 +353,5 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T110](phase-2/P2-T110.md) | P2-T109（Done）→ **Done** |
 | [P2-T111](phase-2/P2-T111.md) | P2-T110（Done）→ **Done**（`self_review_passed`，自审） |
 | [P2-T112](phase-2/P2-T112.md) | P2-T111（Done）→ **Done**（`self_review_passed`，自审） |
-| [P2-T114](phase-2/P2-T114.md) | P2-T104（Done）, P2-T105（Done）→ **Ready**（2026-11-30 用户直报插入项，交付顺序在 `P2-T113` 之前） |
-| [P2-T113](phase-2/P2-T113.md) | P2-T112（Done）, P2-T114（Ready）→ **Ready** |
+| [P2-T114](phase-2/P2-T114.md) | P2-T104（Done）, P2-T105（Done）→ **Done**（2026-11-30 用户直报插入项，`self_review_passed`） |
+| [P2-T113](phase-2/P2-T113.md) | P2-T112（Done）, P2-T114（Done）→ **Ready** |

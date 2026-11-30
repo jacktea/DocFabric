@@ -402,6 +402,71 @@ func TestSpaceZipSymmetricPathsRelativeAssetsAndDocumentLinks(t *testing.T) {
 	}
 }
 
+func TestInDocumentAnchorLinkMarkRewritesHeadingSlug(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "heading",
+				"id":      "h-setup",
+				"attrs":   map[string]any{"level": float64(2)},
+				"content": []any{map[string]any{"type": "text", "text": "Quick Setup"}},
+			},
+			map[string]any{
+				"type": "paragraph",
+				"id":   "p-anchor",
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "Jump to Setup",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#h-setup"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " / "},
+					map[string]any{
+						"type": "text",
+						"text": "Jump to Body",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#p-target"}},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p-target",
+				"content": []any{map[string]any{"type": "text", "text": "Target paragraph."}},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-anchors",
+		Locale:     "en",
+		Title:      "Anchor MD",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	res, err := markdown.ExportSingleDocument(bundle, markdown.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument err: %v", err)
+	}
+	md := string(res.Data)
+	if !strings.Contains(md, "[Jump to Setup](#quick-setup)") {
+		t.Fatalf("expected heading anchor rewritten to GitHub heading slug:\n%s", md)
+	}
+	if !strings.Contains(md, "[Jump to Body](#p-target)") {
+		t.Fatalf("expected non-heading anchor preserved:\n%s", md)
+	}
+}
+
 func unzipEntries(t *testing.T, zipBytes []byte) map[string][]byte {
 	t.Helper()
 	r, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))

@@ -1,6 +1,6 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 功能规格（Spec）
 
-- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113`）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 升级演练。阶段 2 已完成四项：`P2-T109` 导入契约收口（OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点、27 个 Schema、5 个导入错误码与 19 项降级告警分类、零迁移变更；`Done` / `self_review_passed`）、`P2-T110` 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树与防线 / OOXML `.docx` 解析；`Done` / `self_review_passed`）、`P2-T111` Core 两步预检/落盘与 Worker 批量 ZIP 建树（`Done` / `self_review_passed`，自审），以及 `P2-T112` Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI（`Done` / `self_review_passed`，自审；仅余 `P2-T113`）；`P2-T113` 现为 `Ready` 待授权开工。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113` + 2026-11-30 插入项 `P2-T114`）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 升级演练。阶段 2 已完成五项：`P2-T109` 导入契约收口（OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点、27 个 Schema、5 个导入错误码与 19 项降级告警分类、零迁移变更；`Done` / `self_review_passed`）、`P2-T110` 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树与防线 / OOXML `.docx` 解析；`Done` / `self_review_passed`）、`P2-T111` Core 两步预检/落盘与 Worker 批量 ZIP 建树（`Done` / `self_review_passed`，自审）、`P2-T112` Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI（`Done` / `self_review_passed`，自审）以及 `P2-T114` 导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案（`Done` / `self_review_passed`，自审；仅余 `P2-T113`）；`P2-T113` 现为 `Ready` 待授权开工。**
 - 关联决策：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md)
 - 实施计划：[document-import-export-plan.md](../plans/document-import-export-plan.md)
 - 交付顺序：**阶段 1（`P2-E24`：底座 + 全格式导出闭环）→ 阶段 2（`P2-E25`：全格式导入闭环）**
@@ -48,7 +48,7 @@
 
 ### 2.4 Typst 出版级 PDF 规范与可配项
 
-- **内置 1 套出版级技术手册模板**，内置离线 `Noto Sans CJK SC` / `Noto Serif CJK SC` / 等宽代码字体与离线 `mitex` 公式包。
+- **内置 1 套出版级技术手册模板**，正文固定单字族无衬线黑体 `Noto Sans CJK SC`（思源黑体，配 `DejaVu Sans` 兜底，不与宋体混排；worker 镜像已预装 `Noto Sans/Serif CJK`、等宽代码字体与离线 `mitex` 公式包）。
 - **导出弹窗可配置项**（`pdfOptions`）：
   - `paperSize`：`A4`（默认）| `Letter`
   - `includeCover`：`boolean`（整库默认 `true`，单篇默认 `false`）
@@ -58,11 +58,12 @@
   - `includeToc`：`boolean`（整库默认 `true`，单篇默认 `false`）
   - `tocDepth`：`1..4`（默认 `3`）
   - `numberSections`：`boolean`（章节自动编号，整库默认 `true`，单篇默认 `false`）
-  - `headerText` / `footerText`：可选自定义页眉/页脚文案（如版权/密级说明，≤ 120 字符，默认页脚自动附带 `第 X 页 / 共 Y 页`）
+  - `headerText` / `footerText`：可选自定义页眉/页脚文案（如版权/密级说明，≤ 120 字符，默认页脚与目录标题随目标 `locale` 输出：`zh` 为 `第 X 页 / 共 Y 页` 与 `目录`，其余如 `en` 为 `Page X of Y` 与 `Contents`）
 - **核心排版特性**：
+  - 正文 `10.5pt`、四周边距 `22mm`、两端对齐（`justify: true`）、行距 `0.85em`（基线距 ≥1.5× 字号）、段间距 `1.2em`、`cjk-latin-spacing: auto`、H1 后间距 `0.6em`；
   - 封面页独立无页眉页脚，正文从第 1 页或目录后清晰分页；
   - 目录由 Typst 原生 `#outline()` 生成，携带**精确真实页码、可点击跳转**及 **PDF 左侧 Outline 书签树**；
-  - 章节层级按 Space 树深度自动映射与偏移（避免子文档 H1 压过父章节层级），支持跨文档 `documentLink` 重写为 PDF 内部 `#link(<doc-...>)` / `#link(<blk-...>)` 页码跳转链接；
+  - 章节层级按 Space 树深度自动映射与偏移（避免子文档 H1 压过父章节层级），支持跨文档 `documentLink` 及同文档 `#<blockId>` 锚点重写为 PDF 内部 `#link(<doc-...>)` / `#link(<blk-...>)` 页码跳转链接（目标缺失时中性降级为纯文本、零悬空 label）；
   - 代码块自动软换行防溢出页面边距，长表格支持跨页重复表头（`table.header(repeat: true)`）。
 
 ### 2.5 KDoc 20 类块在三格式中的静态映射矩阵

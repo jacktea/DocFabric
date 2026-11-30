@@ -1,11 +1,21 @@
 // DocFabric built-in technical-handbook Typst template (ADR-061 D4).
 // Consumed programmatically by backend/internal/transfer/typst/generator.go.
+//
+// Font stack decision (P2-T114):
+// - Body text uses sans-serif Hei ("Noto Sans CJK SC" = 思源黑体, Adobe Source Han Sans /
+//   Google Noto Sans CJK share the exact same glyphs under two release names).
+//   Rationale: technical handbooks mix CJK prose with code blocks, URLs, and Latin terms;
+//   single sans-serif body stack avoids dual-family (serif/sans) mixing.
+// - Worker container (deploy/docker/backend.Dockerfile) pre-installs `fonts-noto-cjk`
+//   (Noto Sans/Serif CJK .ttc), `fonts-dejavu-core`, and `fonts-jetbrains-mono`.
+//   Custom fonts can be added via DOCFABRIC_TYPST_FONT_DIR (`--font-path`) and the
+//   font family list below without changing Go code.
 
 #let df-callout-palette = (
-  info: (label: "信息", accent: rgb("#2563EB"), fill: rgb("#EFF6FF")),
-  tip: (label: "提示", accent: rgb("#059669"), fill: rgb("#ECFDF5")),
-  warning: (label: "警告", accent: rgb("#D97706"), fill: rgb("#FFFBEB")),
-  danger: (label: "危险", accent: rgb("#DC2626"), fill: rgb("#FEF2F2")),
+  info: (zh: "信息", en: "Info", accent: rgb("#2563EB"), fill: rgb("#EFF6FF")),
+  tip: (zh: "提示", en: "Tip", accent: rgb("#059669"), fill: rgb("#ECFDF5")),
+  warning: (zh: "警告", en: "Warning", accent: rgb("#D97706"), fill: rgb("#FFFBEB")),
+  danger: (zh: "危险", en: "Danger", accent: rgb("#DC2626"), fill: rgb("#FEF2F2")),
 )
 
 #let df-quote(body) = {
@@ -27,7 +37,10 @@
     radius: 4pt,
     inset: (x: 10pt, y: 8pt),
     [
-      #text(weight: "bold", size: 9.5pt, fill: pal.accent)[#pal.label]
+      #context {
+        let lbl = if text.lang == "zh" { pal.zh } else { pal.en }
+        text(weight: "bold", size: 9.5pt, fill: pal.accent)[#lbl]
+      }
       #v(3pt)
       #body
     ],
@@ -170,12 +183,15 @@
   footer-text: "",
   body,
 ) = {
-  let body-fonts = ("Noto Sans CJK SC", "Noto Serif CJK SC", "DejaVu Sans")
+  // Single sans-serif CJK body font stack (思源黑体 = Noto Sans CJK SC; never mix Serif).
+  let body-fonts = ("Noto Sans CJK SC", "DejaVu Sans")
   let mono-fonts = ("JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono CJK SC", "Noto Sans CJK SC")
 
   set document(title: cover-title)
-  set text(font: body-fonts, size: 10pt, fill: rgb("#0F172A"), lang: locale)
-  set par(leading: 0.68em, spacing: 0.9em, justify: false)
+  set text(font: body-fonts, size: 10.5pt, fill: rgb("#0F172A"), lang: locale, cjk-latin-spacing: auto)
+  // 10.5pt + 0.85em leading gives ~16.62pt baseline distance (~1.58x) with Noto Sans CJK SC;
+  // combined with 22mm side margins on A4 (166mm / 470.55pt width) this caps lines at <=44 Hanzi.
+  set par(leading: 0.85em, spacing: 1.2em, justify: true)
   set heading(numbering: if number-sections {
     (..nums) => {
       let pos = nums.pos()
@@ -197,15 +213,13 @@
       13.5pt
     } else if it.level == 3 {
       11.5pt
-    } else if it.level == 4 {
-      10.5pt
     } else {
-      10pt
+      10.5pt
     }
     set text(size: sz)
     v(if it.level == 1 { 1.1em } else { 0.8em }, weak: true)
     it
-    v(0.45em, weak: true)
+    v(if it.level == 1 { 0.6em } else { 0.45em }, weak: true)
   }
 
   show link: set text(fill: rgb("#1D4ED8"))
@@ -219,7 +233,7 @@
 
   set page(
     paper: paper,
-    margin: (top: 22mm, bottom: 22mm, left: 18mm, right: 18mm),
+    margin: (top: 22mm, bottom: 22mm, left: 22mm, right: 22mm),
   )
 
   if include-cover {
@@ -262,7 +276,7 @@
 
   set page(
     paper: paper,
-    margin: (top: 22mm, bottom: 22mm, left: 18mm, right: 18mm),
+    margin: (top: 22mm, bottom: 22mm, left: 22mm, right: 22mm),
     header: context [
       #if effective-header != "" [
         #set text(size: 8.5pt, fill: rgb("#64748B"))
@@ -279,14 +293,19 @@
         columns: (1fr, auto),
         align: (left, right),
         footer-text,
-        [第 #counter(page).display("1") 页 \/ 共 #counter(page).final().first() 页],
+        if locale == "zh" [
+          第 #counter(page).display("1") 页 \/ 共 #counter(page).final().first() 页
+        ] else [
+          Page #counter(page).display("1") of #counter(page).final().first()
+        ],
       )
     ],
   )
 
   if include-toc {
+    let toc-title = if locale == "zh" { "目录" } else { "Contents" }
     outline(
-      title: text(size: 15pt, weight: "bold", fill: rgb("#0F172A"))[目录],
+      title: text(size: 15pt, weight: "bold", fill: rgb("#0F172A"))[#toc-title],
       depth: toc-depth,
       indent: auto,
     )

@@ -788,3 +788,407 @@ func writeSourcePackageForTest(t *testing.T, dir string, pkg *typst.SourcePackag
 		}
 	}
 }
+
+func TestInDocumentAnchorLinksAndMissingTargetDegradation(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "heading",
+				"id":      "sec-intro",
+				"attrs":   map[string]any{"level": float64(1)},
+				"content": []any{map[string]any{"type": "text", "text": "Introduction"}},
+			},
+			map[string]any{
+				"type": "paragraph",
+				"id":   "p-links",
+				"content": []any{
+					map[string]any{
+						"type": "text",
+						"text": "Jump to Summary",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#sec-summary"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " | "},
+					map[string]any{
+						"type": "text",
+						"text": "Jump to Note",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#p-target"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " | "},
+					map[string]any{
+						"type": "text",
+						"text": "Missing Block",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#blk-does-not-exist"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " | "},
+					map[string]any{
+						"type": "text",
+						"text": "List Item Container",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#li-1"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " | "},
+					map[string]any{
+						"type": "text",
+						"text": "Snippet Inner Block",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "#snip-body-1"}},
+						},
+					},
+					map[string]any{"type": "text", "text": " | "},
+					map[string]any{
+						"type": "text",
+						"text": "External Anchor",
+						"marks": []any{
+							map[string]any{"type": "link", "attrs": map[string]any{"href": "https://example.org/docs#api"}},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "bulletList",
+				"id":   "ul-1",
+				"content": []any{
+					map[string]any{
+						"type": "listItem",
+						"id":   "li-1",
+						"content": []any{
+							map[string]any{
+								"type":    "paragraph",
+								"id":      "p-target",
+								"content": []any{map[string]any{"type": "text", "text": "Target paragraph inside list."}},
+							},
+						},
+					},
+				},
+			},
+			map[string]any{
+				"type": "snippetRef",
+				"id":   "sr-1",
+				"attrs": map[string]any{
+					"snippetId": "snip-1",
+					"revision":  float64(1),
+				},
+			},
+			map[string]any{
+				"type":  "heading",
+				"id":    "sec-summary",
+				"attrs": map[string]any{"level": float64(2)},
+				"content": []any{
+					map[string]any{"type": "text", "text": "Summary ("},
+					map[string]any{
+						"type":  "text",
+						"text":  "Back to Intro",
+						"marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": "#sec-intro"}}},
+					},
+					map[string]any{"type": "text", "text": ")"},
+				},
+			},
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-anchor",
+		Locale:     "en",
+		Title:      "Anchor Test",
+		Body:       body,
+	}, testResolver())
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true, CoverDate: "2026-11-30"})
+	if err != nil {
+		t.Fatalf("Generate err: %v", err)
+	}
+
+	src := pkg.MainTypst
+	for _, want := range []string{
+		`#link(<blk-doc-anchor-sec-summary>)[Jump to Summary]`,
+		`#link(<blk-doc-anchor-p-target>)[Jump to Note]`,
+		`#link(<blk-doc-anchor-sec-intro>)[Back to Intro]`,
+		`#link("https://example.org/docs#api")[External Anchor]`,
+		`Missing Block`,
+		`List Item Container`,
+		`Snippet Inner Block`,
+	} {
+		if !strings.Contains(src, want) {
+			t.Fatalf("expected %q in generated typst source:\n%s", want, src)
+		}
+	}
+	for _, forbid := range []string{
+		`blk-does-not-exist`,
+		`#link(<blk-doc-anchor-li-1>)`,
+		`#link(<blk-doc-anchor-snip-body-1>)`,
+	} {
+		if strings.Contains(src, forbid) {
+			t.Fatalf("forbidden dangling/unsafe link %q found in:\n%s", forbid, src)
+		}
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed in current host environment")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+	res, err := compiler.Compile(context.Background(), pkg)
+	if err != nil {
+		t.Fatalf("real typst compile anchor doc err: %v", err)
+	}
+	if !strings.HasPrefix(string(res.PDF), "%PDF-") {
+		t.Fatalf("expected %%PDF- header")
+	}
+	if qpdfPath, err := exec.LookPath("qpdf"); err == nil {
+		pdfPath := filepath.Join(t.TempDir(), "anchor.pdf")
+		if wrErr := os.WriteFile(pdfPath, res.PDF, 0o600); wrErr != nil {
+			t.Fatalf("write temp pdf: %v", wrErr)
+		}
+		out, qErr := exec.Command(qpdfPath, "--qdf", "--object-streams=disable", pdfPath, "-").CombinedOutput()
+		if qErr != nil {
+			t.Fatalf("qpdf inspect failed: %v\n%s", qErr, string(out))
+		}
+		qdf := string(out)
+		if strings.Count(qdf, "/Subtype /Link") != 4 {
+			t.Fatalf("expected 4 Link annotations (3 internal /Dest + 1 external /URI), got %d in:\n%s", strings.Count(qdf, "/Subtype /Link"), qdf)
+		}
+		if strings.Count(qdf, "/Dest ") < 3 {
+			t.Fatalf("expected at least 3 internal /Dest link destinations in PDF annotations")
+		}
+		for _, wantDest := range []string{
+			"/Dest (blk-doc-anchor-sec-summary)",
+			"/Dest (blk-doc-anchor-sec-intro)",
+		} {
+			if !strings.Contains(qdf, wantDest) {
+				t.Fatalf("expected internal destination %q in PDF annotations", wantDest)
+			}
+		}
+		if !strings.Contains(qdf, "https://example.org/docs#api") {
+			t.Fatalf("expected external URI annotation preserved alongside internal Dest links")
+		}
+	}
+}
+
+func TestLocaleMatrixZhAndEnAndTypographyParams(t *testing.T) {
+	t.Parallel()
+
+	makeDoc := func(docID, locale, title, h1Text, bodyText string) *transfer.DocumentContent {
+		return &transfer.DocumentContent{
+			DocumentID: docID,
+			Locale:     locale,
+			Title:      title,
+			Body: map[string]any{
+				"schema":  "kdoc",
+				"version": float64(1),
+				"type":    "document",
+				"content": []any{
+					map[string]any{
+						"type":    "heading",
+						"id":      docID + "-h1",
+						"attrs":   map[string]any{"level": float64(1)},
+						"content": []any{map[string]any{"type": "text", "text": h1Text}},
+					},
+					map[string]any{
+						"type":    "paragraph",
+						"id":      docID + "-p1",
+						"content": []any{map[string]any{"type": "text", "text": bodyText}},
+					},
+					map[string]any{
+						"type":  "callout",
+						"id":    docID + "-c1",
+						"attrs": map[string]any{"kind": "tip"},
+						"content": []any{
+							map[string]any{
+								"type":    "paragraph",
+								"id":      docID + "-cp1",
+								"content": []any{map[string]any{"type": "text", "text": "Callout note"}},
+							},
+						},
+					},
+					map[string]any{
+						"type":  "attachment",
+						"id":    docID + "-att1",
+						"attrs": map[string]any{"assetId": "missing-asset"},
+					},
+					map[string]any{
+						"type":  "details",
+						"id":    docID + "-d1",
+						"attrs": map[string]any{"summary": "More"},
+						"content": []any{
+							map[string]any{
+								"type":    "paragraph",
+								"id":      docID + "-dp1",
+								"content": []any{map[string]any{"type": "text", "text": "Hidden detail"}},
+							},
+						},
+					},
+				},
+			},
+		}
+	}
+
+	buildBook := func(locale, spaceName, docTitle, h1Text, bodyText string) *typst.SourcePackage {
+		rev := int64(1)
+		b, err := transfer.BuildSpaceBundle(context.Background(), transfer.SpaceBundleInput{
+			SpaceID:     "sp-" + locale,
+			SpaceName:   spaceName,
+			ProjectName: "DocFabric",
+			Locale:      locale,
+			ContentMode: transfer.ContentModeApproved,
+			Roots: []*transfer.TreeNodeInput{
+				{
+					ID:                  "doc-" + locale,
+					DocumentID:          "doc-" + locale,
+					Kind:                transfer.NodeKindDocument,
+					Title:               docTitle,
+					Position:            1,
+					Readable:            true,
+					HasLocale:           true,
+					HasApprovedRevision: true,
+					Content:             makeDoc("doc-"+locale, locale, docTitle, h1Text, bodyText),
+				},
+			},
+		}, nil)
+		_ = rev
+		if err != nil {
+			t.Fatalf("BuildSpaceBundle(%s) err: %v", locale, err)
+		}
+		pkg, err := typst.Generate(b, typst.Options{SingleDocument: false, CoverDate: "2026-11-30"})
+		if err != nil {
+			t.Fatalf("Generate(%s) err: %v", locale, err)
+		}
+		return pkg
+	}
+
+	buildSingle := func(locale, docTitle, h1Text, bodyText string) *typst.SourcePackage {
+		b, err := transfer.BuildSingleDocumentBundle(context.Background(), makeDoc("single-"+locale, locale, docTitle, h1Text, bodyText), nil)
+		if err != nil {
+			t.Fatalf("BuildSingleDocumentBundle(%s) err: %v", locale, err)
+		}
+		pkg, err := typst.Generate(b, typst.Options{SingleDocument: true, CoverDate: "2026-11-30"})
+		if err != nil {
+			t.Fatalf("Generate single(%s) err: %v", locale, err)
+		}
+		return pkg
+	}
+
+	zhSingle := buildSingle("zh-CN", "中文单篇", "概述", "中文正文测试段落内容。")
+	enSingle := buildSingle("en", "English Single", "Overview", "English prose body paragraph.")
+	zhBook := buildBook("zh-CN", "中文手册", "第一章", "中文小节", "中文整库正文段落内容。")
+	enBook := buildBook("en", "Clean Architecture", "Chapter One", "Introduction", "English book body paragraph.")
+
+	if !strings.Contains(zhBook.MainTypst, `locale: "zh"`) || !strings.Contains(zhBook.MainTypst, `#df-card("附件"`) {
+		t.Fatalf("expected zh locale and Chinese fallback labels in zhBook")
+	}
+	if !strings.Contains(enBook.MainTypst, `locale: "en"`) || !strings.Contains(enBook.MainTypst, `#df-card("Attachment"`) {
+		t.Fatalf("expected en locale and English fallback labels in enBook:\n%s", enBook.MainTypst)
+	}
+
+	// Verify template typography and font stack decisions in embedded template.typ.
+	var tplData string
+	for _, f := range enBook.Files {
+		if f.RelPath == "template.typ" {
+			tplData = string(f.Data)
+			break
+		}
+	}
+	for _, want := range []string{
+		`size: 10.5pt`,
+		`cjk-latin-spacing: auto`,
+		`leading: 0.85em, spacing: 1.2em, justify: true`,
+		`left: 22mm, right: 22mm`,
+		`if it.level == 1 { 0.6em }`,
+		`Page #counter(page).display("1") of #counter(page).final().first()`,
+		`else { "Contents" }`,
+		`思源黑体`,
+	} {
+		if !strings.Contains(tplData, want) {
+			t.Fatalf("template.typ missing expected %q", want)
+		}
+	}
+	if strings.Contains(tplData, `let body-fonts = ("Noto Sans CJK SC", "Noto Serif CJK SC"`) {
+		t.Fatalf("body-fonts must not mix Noto Serif CJK SC with Noto Sans CJK SC")
+	}
+
+	binPath, err := exec.LookPath("typst")
+	if err != nil {
+		t.Skip("typst binary not installed in current host environment")
+	}
+	compiler := typst.NewCompiler(typst.CompilerConfig{
+		BinPath:         binPath,
+		FontDir:         os.Getenv("DOCFABRIC_TYPST_FONT_DIR"),
+		PackageCacheDir: os.Getenv("DOCFABRIC_TYPST_PACKAGE_CACHE"),
+		Timeout:         60 * time.Second,
+	})
+
+	matrix := map[string]*typst.SourcePackage{
+		"zh-single": zhSingle,
+		"zh-book":   zhBook,
+		"en-single": enSingle,
+		"en-book":   enBook,
+	}
+	pdftotextPath, pdfErr := exec.LookPath("pdftotext")
+	tmpDir := t.TempDir()
+	for name, pkg := range matrix {
+		res, err := compiler.Compile(context.Background(), pkg)
+		if err != nil {
+			t.Fatalf("compile %s err: %v", name, err)
+		}
+		if !strings.HasPrefix(string(res.PDF), "%PDF-") {
+			t.Fatalf("%s expected %%PDF- prefix", name)
+		}
+		if pdfErr != nil {
+			continue
+		}
+		pdfPath := filepath.Join(tmpDir, name+".pdf")
+		if err := os.WriteFile(pdfPath, res.PDF, 0o600); err != nil {
+			t.Fatalf("write %s pdf: %v", name, err)
+		}
+		txtBytes, err := exec.Command(pdftotextPath, pdfPath, "-").CombinedOutput()
+		if err != nil {
+			t.Fatalf("pdftotext %s err: %v\n%s", name, err, string(txtBytes))
+		}
+		txt := string(txtBytes)
+		switch name {
+		case "en-book":
+			if !strings.Contains(txt, "Contents") || !strings.Contains(txt, "Page ") || !strings.Contains(txt, " of ") {
+				t.Fatalf("en-book PDF missing English Contents/Page X of Y:\n%s", txt)
+			}
+			if strings.Contains(txt, "目录") || strings.Contains(txt, "第 1 页") {
+				t.Fatalf("en-book PDF leaked Chinese TOC/footer:\n%s", txt)
+			}
+		case "en-single":
+			if !strings.Contains(txt, "Page 1 of 1") {
+				t.Fatalf("en-single PDF missing 'Page 1 of 1':\n%s", txt)
+			}
+		case "zh-book":
+			compact := strings.ReplaceAll(txt, " ", "")
+			if !strings.Contains(compact, "目录") || !strings.Contains(compact, "第2页/共3页") {
+				t.Fatalf("zh-book PDF missing Chinese 目录/页码:\n%s", txt)
+			}
+			if strings.Contains(txt, "Contents") || strings.Contains(txt, "Page ") {
+				t.Fatalf("zh-book PDF leaked English TOC/footer:\n%s", txt)
+			}
+		case "zh-single":
+			compact := strings.ReplaceAll(txt, " ", "")
+			if !strings.Contains(compact, "第1页/共1页") {
+				t.Fatalf("zh-single PDF missing '第1页/共1页':\n%s", txt)
+			}
+		}
+	}
+}
