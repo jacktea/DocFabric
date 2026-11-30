@@ -764,6 +764,85 @@ func TestDocumentExportIntegration(t *testing.T) {
 	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id IN ('xp','xarch') AND event_type='transfer.job.v1'") != "2" {
 		t.Fatalf("a refused import must not emit an event")
 	}
+
+	// 17) Record deletion (0.90.0): a terminal record can be purged early by
+	//     the initiator or a Project administrator together with its stored
+	//     bytes; a queued job is 409 TRANSFER_JOB_NOT_DELETABLE and a member
+	//     who is neither initiator nor administrator is masked 404.
+	deleteCapture := func(status int, r result) {
+		t.Helper()
+		// 204 responses are content-free: no content type, a null body.
+		encoded, _ := json.Marshal(map[string]any{
+			"operationId": "deleteTransferJob", "status": status,
+			"input": map[string]any{
+				"headers": map[string]string{"cache-control": r.headers.Get("Cache-Control")},
+				"body":    nil,
+			},
+		})
+		t.Logf("LIVE_CONTRACT %s", encoded)
+	}
+	// A fresh queued PDF job owned by xe (zh-CN draft, a distinct Idempotency-Key
+	// so no earlier fingerprint collides).
+	queuedDelete := request("POST", "/documents/xd1/export-jobs", "xe",
+		`{"locale":"zh-CN","source":"working_copy","revision":null,"pdfOptions":null}`,
+		map[string]string{"Idempotency-Key": "export-document-pdf-0002"})
+	if queuedDelete.status != 202 {
+		t.Fatalf("queued delete job = %d %s", queuedDelete.status, queuedDelete.body)
+	}
+	queuedID := transferJobID(queuedDelete)
+	if r := request("DELETE", "/transfer-jobs/"+queuedID, "xv", "", nil); r.status != 404 {
+		t.Fatalf("non-initiator delete = %d %s", r.status, r.body)
+	}
+	if r := request("DELETE", "/transfer-jobs/"+queuedID, "xe", "", nil); r.status != 409 || problemCode(r) != "TRANSFER_JOB_NOT_DELETABLE" {
+		t.Fatalf("queued delete = %d %s", r.status, r.body)
+	}
+	// The cancelled single-Document record: the initiator deletes it, and the
+	// row becomes unresolvable everywhere with one 204.
+	deleted := request("DELETE", "/transfer-jobs/"+documentJobID, "xv", "", nil)
+	if deleted.status != 204 {
+		t.Fatalf("cancelled record delete = %d %s", deleted.status, deleted.body)
+	}
+	deleteCapture(204, deleted)
+	if r := request("GET", "/transfer-jobs/"+documentJobID, "xv", "", nil); r.status != 404 {
+		t.Fatalf("deleted record detail = %d", r.status)
+	}
+	if r := request("DELETE", "/transfer-jobs/"+documentJobID, "xv", "", nil); r.status != 404 {
+		t.Fatalf("second delete = %d", r.status)
+	}
+	// A failed record owned by xe: the non-initiator member stays 404 while the
+	// Project administrator deletes it (the cancel boundary, mirrored).
+	exec(`UPDATE document_transfer_jobs
+ SET status='failed',error_code='EXPORT_EMPTY_SCOPE',updated_at=clock_timestamp()
+ WHERE id=$1`, queuedID)
+	if r := request("DELETE", "/transfer-jobs/"+queuedID, "xv", "", nil); r.status != 404 {
+		t.Fatalf("non-initiator failed delete = %d", r.status)
+	}
+	if r := request("DELETE", "/transfer-jobs/"+queuedID, "xa", "", nil); r.status != 204 {
+		t.Fatalf("administrator failed delete = %d %s", r.status, r.body)
+	}
+	// The succeeded-then-expired record with a real artifact tuple: deleting it
+	// reclaims the stored bytes, so the download is gone with the record.
+	if r := request("GET", "/transfer-jobs/"+spaceJobID, "xe", "", nil); r.status != 200 {
+		t.Fatalf("artifact record detail = %d", r.status)
+	}
+	exec(`UPDATE document_transfer_jobs SET status='expired' WHERE id=$1`, spaceJobID)
+	if r := request("DELETE", "/transfer-jobs/"+spaceJobID, "xe", "", nil); r.status != 204 {
+		t.Fatalf("expired record delete = %d %s", r.status, r.body)
+	}
+	if _, err := store.Get(ctx, key); err == nil {
+		t.Fatalf("stored artifact survived the record deletion")
+	}
+	if r := request("GET", "/transfer-jobs/"+spaceJobID+"/artifact", "xe", "", nil); r.status != 404 {
+		t.Fatalf("deleted record artifact = %d", r.status)
+	}
+	// Deletion rewrites no history: every dispatch event survives while the
+	// drawer rows are gone.
+	if count("SELECT count(*) FROM document_transfer_jobs WHERE project_id IN ('xp','xarch')") != 0 {
+		t.Fatalf("terminal records must be gone after deletion")
+	}
+	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id IN ('xp','xarch') AND event_type='transfer.job.v1'") != "3" {
+		t.Fatalf("deletion must not rewrite the dispatch history")
+	}
 }
 
 // importUploadDigest hashes the exact tiny Markdown body the policy probe uploads.

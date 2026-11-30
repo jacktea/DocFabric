@@ -552,6 +552,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.getTransferJob(id)
 	case "transfer-job-cancel":
 		response, err = s.cancelTransferJob(id)
+	case "transfer-job-delete":
+		response, err = s.deleteTransferJob(id)
 	case "transfer-job-artifact":
 		response, err = s.getTransferJobArtifact(id)
 	case ImportSpacePreviewOp, ImportSpaceCommitOp, ImportDocumentPreviewOp, ImportDocumentApplyOp:

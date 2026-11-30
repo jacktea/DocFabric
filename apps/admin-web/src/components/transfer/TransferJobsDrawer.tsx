@@ -14,7 +14,7 @@ import {
   Progress,
   toast,
 } from "@docfabric/ui";
-import { AsyncState, StatusBadge } from "../patterns/index.ts";
+import { AsyncState, StatusBadge, ConfirmAction } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   createTransferService,
@@ -29,6 +29,7 @@ import {
 } from "../../services/transferService.ts";
 import {
   canCancelTransferJob,
+  canDeleteTransferJob,
   canDownloadTransferJob,
   exportWarningLabel,
   formatRetentionRemaining,
@@ -88,6 +89,8 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TransferJob | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedWarnings, setExpandedWarnings] = useState<
     Record<string, boolean>
   >({});
@@ -329,6 +332,36 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
     }
   };
 
+  const handleDelete = async (job: TransferJob) => {
+    if (deletingId) return;
+    setDeletingId(job.jobId);
+    setActionError(null);
+    try {
+      await service.deleteTransferJob(job.jobId);
+      if (!aliveRef.current) return;
+      setJobs((prev) => prev.filter((item) => item.jobId !== job.jobId));
+      setDeleteTarget(null);
+      toast.success("已删除任务记录。");
+      // No `job` in the detail: other listeners reload instead of patching.
+      window.dispatchEvent(
+        new CustomEvent<TransferJobsChangedDetail>(
+          TRANSFER_JOBS_CHANGED_EVENT,
+          { detail: { projectId } },
+        ),
+      );
+    } catch (err) {
+      if (!aliveRef.current) return;
+      const msg =
+        err instanceof Error ? err.message : "删除任务记录失败，请稍后重试。";
+      setActionError(msg);
+      toast.error(msg);
+      setDeleteTarget(null);
+      void loadJobs(true);
+    } finally {
+      if (aliveRef.current) setDeletingId(null);
+    }
+  };
+
   if (!open) return null;
 
   return (
@@ -482,6 +515,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                 const expired = isTransferArtifactExpired(job);
                 const canDownload = canDownloadTransferJob(job);
                 const canCancel = canCancelTransferJob(job);
+                const canDelete = canDeleteTransferJob(job);
                 const pct =
                   job.progressTotal > 0
                     ? Math.min(
@@ -743,7 +777,7 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                       </div>
                     )}
 
-                    {(canDownload || canCancel) && (
+                    {(canDownload || canCancel || canDelete) && (
                       <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
                         {canCancel && (
                           <Button
@@ -779,6 +813,24 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
                             </span>
                           </Button>
                         )}
+                        {canDelete && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={deletingId === job.jobId}
+                            data-testid={`transfer-job-delete-${job.jobId}`}
+                            aria-label={`删除任务记录 ${transferJobTypeLabel(job.jobType)}`}
+                            onClick={() => setDeleteTarget(job)}
+                          >
+                            <ConsoleIcon name="delete" size={13} />
+                            <span>
+                              {deletingId === job.jobId
+                                ? "删除中…"
+                                : "删除记录"}
+                            </span>
+                          </Button>
+                        )}
                       </div>
                     )}
                   </article>
@@ -802,6 +854,33 @@ export const TransferJobsDrawer: React.FC<TransferJobsDrawerProps> = ({
             </div>
           )}
         </div>
+
+        <ConfirmAction
+          open={deleteTarget !== null}
+          onOpenChange={(next) => {
+            if (!next) setDeleteTarget(null);
+          }}
+          ariaLabel="删除任务记录确认"
+          title="删除这条任务记录？"
+          description="记录将从任务列表移除，其导出制品或导入暂存文件（若仍留存）会被立即删除，此操作不可恢复。已下载到本地的文件不受影响。"
+          details={
+            deleteTarget ? (
+              <span>
+                {transferJobTypeLabel(deleteTarget.jobType)} ·{" "}
+                {new Date(deleteTarget.createdAt).toLocaleString("zh-CN")}
+              </span>
+            ) : null
+          }
+          confirmLabel="确认删除"
+          cancelLabel="取消"
+          confirmVariant="destructive"
+          confirming={
+            deleteTarget !== null && deletingId === deleteTarget.jobId
+          }
+          onConfirm={() => {
+            if (deleteTarget) void handleDelete(deleteTarget);
+          }}
+        />
       </aside>
     </>
   );

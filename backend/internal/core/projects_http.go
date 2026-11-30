@@ -260,12 +260,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		// P2-T106 (ADR-061 D2/D3): synchronous Document export, async export jobs
-		// and the transfer job drawer / detail / cancel / authorized download.
+		// and the transfer job drawer / detail / record deletion / cancel /
+		// authorized download.
 		documentExport := len(segment) == 3 && segment[0] == "documents" && segment[2] == "export" && r.Method == "POST"
 		documentExportJob := len(segment) == 3 && segment[0] == "documents" && segment[2] == "export-jobs" && r.Method == "POST"
 		spaceExportJob := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "export-jobs" && r.Method == "POST"
 		projectTransferJobs := len(segment) == 3 && segment[0] == "projects" && segment[2] == "transfer-jobs" && r.Method == "GET"
-		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && r.Method == "GET"
+		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && (r.Method == "GET" || r.Method == "DELETE")
 		transferJobCancel := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "cancel" && r.Method == "POST"
 		transferJobArtifact := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "artifact" && r.Method == "GET"
 		// P2-T111 (ADR-061 D5): the four import operations. Authorization, the
@@ -1271,11 +1272,17 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitListProjectTransferJobsResponse(w)
 			}
-		case transferJob:
+		case transferJob && r.Method == "GET":
 			result, e := a.GetTransferJob(ctx, coreapi.GetTransferJobRequestObject{JobId: segment[1]})
 			err = e
 			if err == nil {
 				err = result.VisitGetTransferJobResponse(w)
+			}
+		case transferJob:
+			result, e := a.DeleteTransferJob(ctx, coreapi.DeleteTransferJobRequestObject{JobId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteTransferJobResponse(w)
 			}
 		case transferJobCancel:
 			result, e := a.CancelTransferJob(ctx, coreapi.CancelTransferJobRequestObject{JobId: segment[1]})
@@ -1670,6 +1677,10 @@ func (p *projectResponse) VisitCancelTransferJobResponse(w http.ResponseWriter) 
 	return p.write(w)
 }
 
+func (p *projectResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
 func (p *projectResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
@@ -1866,6 +1877,7 @@ func problem(code string) *projectResponse {
 		"TRANSFER_ARTIFACT_EXPIRED":     {410, "Artifact expired", "transfer-artifact-expired"},
 		"TRANSFER_ARTIFACT_UNAVAILABLE": {409, "Artifact not ready", "transfer-artifact-unavailable"},
 		"TRANSFER_JOB_NOT_CANCELLABLE":  {409, "Transfer job cannot be cancelled", "transfer-job-not-cancellable"},
+		"TRANSFER_JOB_NOT_DELETABLE":    {409, "Transfer record cannot be deleted", "transfer-job-not-deletable"},
 		// P9-T002/T003 AI foundation & authoring errors (ADR-059).
 		"AI_JOB_NOT_CANCELLABLE": {409, "AI job cannot be cancelled in its current state", "ai-job-not-cancellable"},
 		"AI_JOB_NOT_APPLICABLE":  {409, "AI job result cannot be applied in its current state", "ai-job-not-applicable"},

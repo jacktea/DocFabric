@@ -7629,6 +7629,66 @@ func (e TransferJobNotCancellableProblemType) Valid() bool {
 	}
 }
 
+// Defines values for TransferJobNotDeletableProblemCode.
+const (
+	TRANSFERJOBNOTDELETABLE TransferJobNotDeletableProblemCode = "TRANSFER_JOB_NOT_DELETABLE"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotDeletableProblemCode enum.
+func (e TransferJobNotDeletableProblemCode) Valid() bool {
+	switch e {
+	case TRANSFERJOBNOTDELETABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotDeletableProblemStatus.
+const (
+	TransferJobNotDeletableProblemStatusN409 TransferJobNotDeletableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotDeletableProblemStatus enum.
+func (e TransferJobNotDeletableProblemStatus) Valid() bool {
+	switch e {
+	case TransferJobNotDeletableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotDeletableProblemTitle.
+const (
+	TransferRecordCannotBeDeleted TransferJobNotDeletableProblemTitle = "Transfer record cannot be deleted"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotDeletableProblemTitle enum.
+func (e TransferJobNotDeletableProblemTitle) Valid() bool {
+	switch e {
+	case TransferRecordCannotBeDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransferJobNotDeletableProblemType.
+const (
+	UrnDocfabricProblemTransferJobNotDeletable TransferJobNotDeletableProblemType = "urn:docfabric:problem:transfer-job-not-deletable"
+)
+
+// Valid indicates whether the value is a known member of the TransferJobNotDeletableProblemType enum.
+func (e TransferJobNotDeletableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTransferJobNotDeletable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TransferJobStatus.
 const (
 	TransferJobStatusCancelled      TransferJobStatus = "cancelled"
@@ -14678,6 +14738,27 @@ type TransferJobNotCancellableProblemTitle string
 // TransferJobNotCancellableProblemType defines model for TransferJobNotCancellableProblem.Type.
 type TransferJobNotCancellableProblemType string
 
+// TransferJobNotDeletableProblem defines model for TransferJobNotDeletableProblem.
+type TransferJobNotDeletableProblem struct {
+	Code    TransferJobNotDeletableProblemCode   `json:"code"`
+	Status  TransferJobNotDeletableProblemStatus `json:"status"`
+	Title   TransferJobNotDeletableProblemTitle  `json:"title"`
+	TraceId Id                                   `json:"traceId"`
+	Type    TransferJobNotDeletableProblemType   `json:"type"`
+}
+
+// TransferJobNotDeletableProblemCode defines model for TransferJobNotDeletableProblem.Code.
+type TransferJobNotDeletableProblemCode string
+
+// TransferJobNotDeletableProblemStatus defines model for TransferJobNotDeletableProblem.Status.
+type TransferJobNotDeletableProblemStatus int
+
+// TransferJobNotDeletableProblemTitle defines model for TransferJobNotDeletableProblem.Title.
+type TransferJobNotDeletableProblemTitle string
+
+// TransferJobNotDeletableProblemType defines model for TransferJobNotDeletableProblem.Type.
+type TransferJobNotDeletableProblemType string
+
 // TransferJobStatus `pending_confirm` exists only for the stage-2 two-step import preview; an export job starts `queued`. `expired` means the artifact retention window elapsed and the stored object was reclaimed.
 type TransferJobStatus string
 
@@ -20939,6 +21020,32 @@ func (t *TransferJobConflictProblem) MergeTransferJobNotCancellableProblem(v Tra
 	return err
 }
 
+// AsTransferJobNotDeletableProblem returns the union data inside the TransferJobConflictProblem as a TransferJobNotDeletableProblem
+func (t TransferJobConflictProblem) AsTransferJobNotDeletableProblem() (TransferJobNotDeletableProblem, error) {
+	var body TransferJobNotDeletableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTransferJobNotDeletableProblem overwrites any union data inside the TransferJobConflictProblem as the provided TransferJobNotDeletableProblem
+func (t *TransferJobConflictProblem) FromTransferJobNotDeletableProblem(v TransferJobNotDeletableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTransferJobNotDeletableProblem performs a merge with any union data inside the TransferJobConflictProblem, using the provided TransferJobNotDeletableProblem
+func (t *TransferJobConflictProblem) MergeTransferJobNotDeletableProblem(v TransferJobNotDeletableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t TransferJobConflictProblem) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -25068,6 +25175,9 @@ type ServerInterface interface {
 	// ReplaceTeamMembers Replace the full Team member list
 	// (PUT /teams/{teamId}/members)
 	ReplaceTeamMembers(w http.ResponseWriter, r *http.Request, teamId TeamId, params ReplaceTeamMembersParams)
+	// DeleteTransferJob Delete one terminal transfer record and its stored artifact
+	// (DELETE /transfer-jobs/{jobId})
+	DeleteTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId)
 	// GetTransferJob Read one transfer job with progress, warnings and artifact
 	// (GET /transfer-jobs/{jobId})
 	GetTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId)
@@ -36692,6 +36802,32 @@ func (siw *ServerInterfaceWrapper) ReplaceTeamMembers(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteTransferJob operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTransferJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId TransferJobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTransferJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetTransferJob operation middleware
 func (siw *ServerInterfaceWrapper) GetTransferJob(w http.ResponseWriter, r *http.Request) {
 
@@ -37129,6 +37265,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/teams/{teamId}", wrapper.GetTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}", wrapper.UpdateTeam)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/teams/{teamId}/members", wrapper.ReplaceTeamMembers)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/transfer-jobs/{jobId}", wrapper.DeleteTransferJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transfer-jobs/{jobId}", wrapper.GetTransferJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transfer-jobs/{jobId}/artifact", wrapper.GetTransferJobArtifact)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/transfer-jobs/{jobId}/cancel", wrapper.CancelTransferJob)
@@ -70106,6 +70243,148 @@ func (response ReplaceTeamMembers428ApplicationProblemPlusJSONResponse) VisitRep
 	return err
 }
 
+type DeleteTransferJobRequestObject struct {
+	JobId TransferJobId `json:"jobId"`
+}
+
+type DeleteTransferJobResponseObject interface {
+	VisitDeleteTransferJobResponse(w http.ResponseWriter) error
+}
+
+type DeleteTransferJob204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteTransferJob204Response struct {
+	Headers DeleteTransferJob204ResponseHeaders
+}
+
+func (response DeleteTransferJob204Response) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteTransferJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob400ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob401ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob403ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob404ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob409ApplicationProblemPlusJSONResponse struct {
+	TransferJobConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob409ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob422ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTransferJob503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteTransferJob503ApplicationProblemPlusJSONResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTransferJobRequestObject struct {
 	JobId TransferJobId `json:"jobId"`
 }
@@ -71208,6 +71487,9 @@ type StrictServerInterface interface {
 	// ReplaceTeamMembers Replace the full Team member list
 	// (PUT /teams/{teamId}/members)
 	ReplaceTeamMembers(ctx context.Context, request ReplaceTeamMembersRequestObject) (ReplaceTeamMembersResponseObject, error)
+	// DeleteTransferJob Delete one terminal transfer record and its stored artifact
+	// (DELETE /transfer-jobs/{jobId})
+	DeleteTransferJob(ctx context.Context, request DeleteTransferJobRequestObject) (DeleteTransferJobResponseObject, error)
 	// GetTransferJob Read one transfer job with progress, warnings and artifact
 	// (GET /transfer-jobs/{jobId})
 	GetTransferJob(ctx context.Context, request GetTransferJobRequestObject) (GetTransferJobResponseObject, error)
@@ -78412,6 +78694,32 @@ func (sh *strictHandler) ReplaceTeamMembers(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReplaceTeamMembersResponseObject); ok {
 		if err := validResponse.VisitReplaceTeamMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTransferJob operation middleware
+func (sh *strictHandler) DeleteTransferJob(w http.ResponseWriter, r *http.Request, jobId TransferJobId) {
+	var request DeleteTransferJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteTransferJob(ctx, request.(DeleteTransferJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTransferJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTransferJobResponseObject); ok {
+		if err := validResponse.VisitDeleteTransferJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -17,6 +17,7 @@ import {
 } from "../services/transferService.ts";
 import {
   canCancelTransferJob,
+  canDeleteTransferJob,
   canDownloadTransferJob,
   exportWarningLabel,
   formatRetentionRemaining,
@@ -169,6 +170,27 @@ test("HttpTransferService sends exact sync/async payloads, Idempotency-Key, and 
       );
     }
 
+    if (url.endsWith("/transfer-jobs/trj-delete")) {
+      return new Response(null, {
+        status: 204,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
+    if (url.endsWith("/transfer-jobs/trj-queued")) {
+      return new Response(
+        JSON.stringify({
+          code: "TRANSFER_JOB_NOT_DELETABLE",
+          status: 409,
+          title: "Transfer record cannot be deleted",
+        }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      );
+    }
+
     return new Response(null, { status: 404 });
   };
 
@@ -266,6 +288,21 @@ test("HttpTransferService sends exact sync/async payloads, Idempotency-Key, and 
       err.code === "TRANSFER_JOB_NOT_CANCELLABLE",
   );
 
+  // 0.90.0 record deletion: DELETE with a 204 answer (no body to parse) and a
+  // closed 409 for a record the Worker may still touch.
+  await service.deleteTransferJob("trj-delete");
+  const deleteCall = calls.find((c) =>
+    c.url.endsWith("/transfer-jobs/trj-delete"),
+  );
+  assert.equal(deleteCall?.init.method, "DELETE");
+  await assert.rejects(
+    () => service.deleteTransferJob("trj-queued"),
+    (err: unknown) =>
+      err instanceof TransferError &&
+      err.status === 409 &&
+      err.code === "TRANSFER_JOB_NOT_DELETABLE",
+  );
+
   assert.match(formatTransferErrorMessage(403, {}), /403/);
   assert.match(formatTransferErrorMessage(404, {}), /404/);
   assert.match(formatTransferErrorMessage(409, { code: "ARCHIVED" }), /归档/);
@@ -350,9 +387,19 @@ test("FixtureTransferService and transferLabels support full export lifecycle, r
   assert.equal(spaceJob.jobType, "export_space_pdf");
   assert.equal(canDownloadTransferJob(spaceJob), true);
   assert.equal(canCancelTransferJob(spaceJob), false);
+  // The fixture job settles straight to succeeded: a terminal record is
+  // deletable, and deleting it empties the drawer and 404s on repeat.
+  assert.equal(canDeleteTransferJob(spaceJob), true);
+  await fixture.deleteTransferJob(spaceJob.jobId);
+  const afterDelete = await fixture.listProjectTransferJobs("project-airplm");
+  assert.equal(afterDelete.items.length, 0);
+  await assert.rejects(
+    () => fixture.deleteTransferJob(spaceJob.jobId),
+    (err: unknown) => err instanceof TransferError && err.status === 404,
+  );
 
   const list = await fixture.listProjectTransferJobs("project-airplm");
-  assert.equal(list.items.length, 1);
+  assert.equal(list.items.length, 0);
 
   const expiredJob: TransferJob = {
     ...spaceJob,
@@ -461,4 +508,64 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
   assert.match(drawerSrc, /transfer-job-download-/);
   assert.match(drawerSrc, /transfer-job-cancel-/);
   assert.match(drawerSrc, /transfer-job-expired-/);
+
+  // 0.90.0 record deletion: terminal-only affordance behind a destructive
+  // confirm dialog, with a per-job test id and the shared confirm pattern.
+  const baseJobLite: TransferJob = {
+    jobId: "trj-wire-1",
+    organizationId: "org-1",
+    projectId: "proj-1",
+    spaceId: null,
+    createdByUserId: "usr-1",
+    direction: "export",
+    jobType: "export_document_pdf",
+    status: "queued",
+    locale: "zh-CN",
+    progressCurrent: 0,
+    progressTotal: 1,
+    attempts: 0,
+    maxAttempts: 3,
+    warnings: [],
+    artifact: null,
+    errorCode: null,
+    errorMessage: null,
+    expiresAt: "2026-11-30T22:00:00Z",
+    createdAt: "2026-11-29T22:00:00Z",
+    updatedAt: "2026-11-29T22:00:00Z",
+  };
+  assert.match(drawerSrc, /const canDelete = canDeleteTransferJob\(job\)/);
+  assert.match(drawerSrc, /transfer-job-delete-\$\{job\.jobId\}/);
+  assert.match(drawerSrc, /<ConfirmAction\b/);
+  assert.match(drawerSrc, /deleteTransferJob\(job\.jobId\)/);
+  assert.match(drawerSrc, /ariaLabel="删除任务记录确认"/);
+  assert.match(drawerSrc, /confirmVariant="destructive"/);
+  assert.match(drawerSrc, /删除这条任务记录？/);
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "succeeded" }),
+    true,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "failed" }),
+    true,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "cancelled" }),
+    true,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "expired" }),
+    true,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "queued" }),
+    false,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "pending_confirm" }),
+    false,
+  );
+  assert.equal(
+    canDeleteTransferJob({ ...baseJobLite, status: "running" }),
+    false,
+  );
 });

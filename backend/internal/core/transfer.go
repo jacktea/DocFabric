@@ -49,6 +49,12 @@ func (a *API) CancelTransferJob(ctx context.Context, r coreapi.CancelTransferJob
 	return a.projectOperation(ctx, "transfer-job-cancel", r.JobId, r)
 }
 
+// DeleteTransferJob implements StrictServerInterface for removing one terminal
+// transfer record together with its stored artifact (0.90.0).
+func (a *API) DeleteTransferJob(ctx context.Context, r coreapi.DeleteTransferJobRequestObject) (coreapi.DeleteTransferJobResponseObject, error) {
+	return a.projectOperation(ctx, "transfer-job-delete", r.JobId, r)
+}
+
 // GetTransferJobArtifact implements StrictServerInterface for the
 // authorization-gated artifact download.
 func (a *API) GetTransferJobArtifact(ctx context.Context, r coreapi.GetTransferJobArtifactRequestObject) (coreapi.GetTransferJobArtifactResponseObject, error) {

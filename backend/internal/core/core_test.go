@@ -81,6 +81,12 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.GetTransferJobArtifact(context.Background(), coreapi.GetTransferJobArtifactRequestObject{JobId: "j"})
 			return err
 		}},
+		// 0.90.0 adds the terminal-record deletion; the real handler is
+		// exercised against the live stack by the transfer integration suite.
+		{"DeleteTransferJob", func() error {
+			_, err := api.DeleteTransferJob(context.Background(), coreapi.DeleteTransferJobRequestObject{JobId: "j"})
+			return err
+		}},
 		// P2-T109 froze the four stage-2 import operations in OpenAPI 0.89.0.
 		// The parsers, staging, Asset deduplication and If-Match draft write are
 		// P2-T110/P2-T111, so the skeleton reports the same honest gap.

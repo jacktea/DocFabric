@@ -835,6 +835,71 @@ func (s *projectSession) cancelTransferJob(jobID string) (*projectResponse, erro
 	return &projectResponse{status: 200, body: transferJobView(cancelled, s.principal)}, nil
 }
 
+// deleteTransferJob implements DELETE /transfer-jobs/{jobId} (0.90.0): the
+// initiator's or a Project administrator's early cleanup of one terminal
+// record. It reclaims the stored artifact (or an import's staged package)
+// before the retention sweep would and then deletes the drawer row; the
+// transfer.job.v1 dispatch history is never rewritten. Deletion is record
+// hygiene over an already-finished job, so an archived Project/Space does not
+// freeze it — the same cleanup the sweep performs ignores lifecycle too.
+func (s *projectSession) deleteTransferJob(jobID string) (*projectResponse, error) {
+	row, reject, err := s.loadTransferJob(jobID, "")
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	role, reject, err := s.transferProject(row.project)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	// Only the initiator or a Project administrator may delete; every other
+	// member sees the same masked 404 as a stranger (and a revoked initiator
+	// keeps nothing — including the right to purge the record).
+	if row.createdBy == nil || (*row.createdBy != s.principal && role != "administrator") {
+		return problem("NOT_FOUND"), nil
+	}
+	switch coreapi.TransferJobStatus(row.status) {
+	case coreapi.TransferJobStatusSucceeded, coreapi.TransferJobStatusFailed,
+		coreapi.TransferJobStatusCancelled, coreapi.TransferJobStatusExpired:
+	default:
+		// A record the Worker may still touch must never vanish under its
+		// progress updates: cancel first, then delete the terminal state.
+		return problem("TRANSFER_JOB_NOT_DELETABLE"), nil
+	}
+	// Collect the stored bytes: a succeeded/expired export's artifact tuple and
+	// an import job's staged upload package (the sweep's two lifetimes).
+	keys := make([]string, 0, 2)
+	if row.artifactKey != nil && *row.artifactKey != "" {
+		keys = append(keys, *row.artifactKey)
+	}
+	var preview struct {
+		StorageKey string `json:"storageKey"`
+	}
+	if json.Unmarshal(row.previewPayload, &preview) == nil && preview.StorageKey != "" &&
+		(row.artifactKey == nil || preview.StorageKey != *row.artifactKey) {
+		keys = append(keys, preview.StorageKey)
+	}
+	if s.storage != nil {
+		for _, key := range keys {
+			if err := s.storage.Delete(s.ctx, key); err != nil {
+				// Leave the row (and its retention sweep entry) untouched so the
+				// object deletion is retried instead of orphaning the bytes.
+				return problem("STORAGE_UNAVAILABLE"), nil
+			}
+		}
+	}
+	// The status guard is re-evaluated in the DELETE itself so a job that turns
+	// non-terminal between the reads above cannot be deleted by this caller.
+	cmd, err := s.tx.Exec(s.ctx, `DELETE FROM document_transfer_jobs
+ WHERE id=$1 AND status IN ('succeeded','failed','cancelled','expired')`, row.id)
+	if err != nil {
+		return nil, err
+	}
+	if cmd.RowsAffected() == 0 {
+		return problem("TRANSFER_JOB_NOT_DELETABLE"), nil
+	}
+	return &projectResponse{status: 204}, nil
+}
+
 // getTransferJobArtifact implements GET /transfer-jobs/{jobId}/artifact: a
 // live-authorized stream, never a signed URL or public link (ADR-061 D2).
 func (s *projectSession) getTransferJobArtifact(jobID string) (*projectResponse, error) {

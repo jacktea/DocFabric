@@ -7045,6 +7045,39 @@ func (s *Server) GetTransferJob(ctx context.Context, request coreapi.GetTransfer
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) DeleteTransferJob(ctx context.Context, request coreapi.DeleteTransferJobRequestObject) (coreapi.DeleteTransferJobResponseObject, error) {
+	e, err := prepare(ctx, "deleteTransferJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteTransferJob204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteTransferJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteTransferJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteTransferJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteTransferJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteTransferJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteTransferJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.DeleteTransferJob503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) CancelTransferJob(ctx context.Context, request coreapi.CancelTransferJobRequestObject) (coreapi.CancelTransferJobResponseObject, error) {
 	e, err := prepare(ctx, "cancelTransferJob", request)
 	if err != nil {

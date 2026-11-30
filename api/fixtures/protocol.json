@@ -64963,6 +64963,214 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "deleteTransferJob-204",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-400",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-401",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-403",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-404",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-409-not-deletable",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:transfer-job-not-deletable",
+            "title": "Transfer record cannot be deleted",
+            "status": 409,
+            "code": "TRANSFER_JOB_NOT_DELETABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-422",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/jobId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-503",
+      "operationId": "deleteTransferJob",
+      "request": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

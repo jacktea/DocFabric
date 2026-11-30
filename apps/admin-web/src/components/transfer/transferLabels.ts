@@ -195,6 +195,16 @@ export function canCancelTransferJob(job: TransferJob): boolean {
   );
 }
 
+/** Only a terminal record (never one the Worker still updates) can be deleted. */
+export function canDeleteTransferJob(job: TransferJob): boolean {
+  return (
+    job.status === "succeeded" ||
+    job.status === "failed" ||
+    job.status === "cancelled" ||
+    job.status === "expired"
+  );
+}
+
 export function canDownloadTransferJob(
   job: TransferJob,
   nowMs = Date.now(),

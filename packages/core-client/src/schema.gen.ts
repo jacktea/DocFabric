@@ -3823,7 +3823,11 @@ export interface paths {
     get: operations["getTransferJob"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete one terminal transfer record and its stored artifact
+     * @description Removes one terminal transfer record (`succeeded`, `failed`, `cancelled` or `expired`) from the Project's task drawer, reclaiming its stored artifact (or an import's staged upload) before the 24-hour retention sweep would. Only the job initiator or a Project administrator holding live Project access may delete; every other member sees the same masked `404` as a stranger, and a caller outside the Project after a membership removal is likewise masked `404`. A job that has not reached a terminal state (`pending_confirm`, `queued`, `running`) is `409 TRANSFER_JOB_NOT_DELETABLE` — cancel it first and wait for the terminal write, so a record can never vanish under the Worker's progress updates. Deletion is allowed on archived Projects and Spaces: it is record hygiene over an already-finished job, the same cleanup the retention sweep performs, and never touches Space content. The `transfer.job.v1` dispatch history in the outbox and the Worker's own logs are not rewritten; only the drawer record and its bytes are removed. The stored object is reclaimed first; a failing object deletion keeps the record (and its retention sweep entry) so the sweep retries, and answers `503 STORAGE_UNAVAILABLE`. The success answer is `204` with no body.
+     */
+    delete: operations["deleteTransferJob"];
     options?: never;
     head?: never;
     patch?: never;
@@ -4177,7 +4181,8 @@ export interface components {
     };
     TransferJobConflictProblem:
       | components["schemas"]["ArchivedProblem"]
-      | components["schemas"]["TransferJobNotCancellableProblem"];
+      | components["schemas"]["TransferJobNotCancellableProblem"]
+      | components["schemas"]["TransferJobNotDeletableProblem"];
     TransferJobNotCancellableProblem: {
       /** @constant */
       type: "urn:docfabric:problem:transfer-job-not-cancellable";
@@ -4187,6 +4192,17 @@ export interface components {
       status: 409;
       /** @constant */
       code: "TRANSFER_JOB_NOT_CANCELLABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    TransferJobNotDeletableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:transfer-job-not-deletable";
+      /** @constant */
+      title: "Transfer record cannot be deleted";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "TRANSFER_JOB_NOT_DELETABLE";
       traceId: components["schemas"]["Id"];
     };
     PublicationRollback: {
@@ -9535,7 +9551,7 @@ export interface components {
         "application/problem+json": components["schemas"]["TransferArtifactUnavailableProblem"];
       };
     };
-    /** @description Transfer job cannot change state: it is already terminal (`TRANSFER_JOB_NOT_CANCELLABLE`) or the owning Project/Space is archived (`ARCHIVED`). No mutation happened. */
+    /** @description Transfer job cannot change state: it is already terminal (`TRANSFER_JOB_NOT_CANCELLABLE`), not yet terminal so the record cannot be deleted (`TRANSFER_JOB_NOT_DELETABLE`), or the owning Project/Space is archived (`ARCHIVED`). No mutation happened. */
     TransferJobConflict: {
       headers: {
         "Cache-Control": components["headers"]["CacheControl"];
@@ -18279,6 +18295,35 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  deleteTransferJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Document transfer job identity, distinct from an AI job */
+        jobId: components["parameters"]["TransferJobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Transfer record deleted together with its stored bytes */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["TransferJobConflict"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
   cancelTransferJob: {

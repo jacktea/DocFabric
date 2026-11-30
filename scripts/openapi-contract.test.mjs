@@ -62,18 +62,19 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.86.0 adds deleteSitePublication, deletePublicationBuild, and deletePublicationRollback.
   // 0.88.0 (P2-T103) adds the seven document export / transfer job operations;
   // 0.89.0 (P2-T109) adds the four stage-2 import operations.
-  assert.equal(report.operations, 242);
-  assert.equal(report.cases, 790);
+  // 0.90.0 adds deleteTransferJob (one terminal record + its stored artifact).
+  assert.equal(report.operations, 243);
+  assert.equal(report.cases, 793);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    224,
+    225,
   );
 });
 
 test("0.88.0 additively defines document export and transfer job contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "DocumentExportRequest",
     "DocumentExportFormat",
@@ -204,7 +205,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
 
 test("0.89.0 freezes the four stage-2 import operations and their closed vocabularies", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const [operationId, path, method] of [
     ["previewSpaceImport", "/spaces/{spaceId}/import/preview", "post"],
     ["commitSpaceImport", "/spaces/{spaceId}/import/commit", "post"],
@@ -312,9 +313,67 @@ test("0.89.0 freezes the four stage-2 import operations and their closed vocabul
   );
 });
 
+test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.90.0");
+  const operation = api.paths["/transfer-jobs/{jobId}"]?.delete;
+  assert.ok(operation, "missing DELETE /transfer-jobs/{jobId}");
+  assert.equal(operation.operationId, "deleteTransferJob");
+  assert.equal(operation.tags[0], "Transfers");
+  // Exactly one success answer: the record is gone, no body.
+  assert.deepEqual(
+    Object.keys(operation.responses).filter((status) => Number(status) < 400),
+    ["204"],
+  );
+  assert.ok(!operation.responses["204"].content, "204 must declare no body");
+  assert.deepEqual(Object.keys(operation.responses).sort(), [
+    "204",
+    "400",
+    "401",
+    "403",
+    "404",
+    "409",
+    "422",
+    "503",
+  ]);
+  assert.equal(
+    operation.responses["503"].$ref,
+    "#/components/responses/StorageUnavailable",
+  );
+  assert.equal(
+    operation.responses["409"].$ref,
+    "#/components/responses/TransferJobConflict",
+  );
+  // The shared conflict problem grows the closed deletion answer.
+  const conflict = api.components.schemas.TransferJobConflictProblem;
+  assert.deepEqual(
+    conflict.oneOf.map((/** @type {any} */ s) => s.$ref),
+    [
+      "#/components/schemas/ArchivedProblem",
+      "#/components/schemas/TransferJobNotCancellableProblem",
+      "#/components/schemas/TransferJobNotDeletableProblem",
+    ],
+  );
+  const notDeletable = api.components.schemas.TransferJobNotDeletableProblem;
+  assert.equal(
+    notDeletable.properties.type.const,
+    "urn:docfabric:problem:transfer-job-not-deletable",
+  );
+  assert.equal(
+    notDeletable.properties.code.const,
+    "TRANSFER_JOB_NOT_DELETABLE",
+  );
+  assert.equal(notDeletable.properties.status.const, 409);
+  // GET stays untouched on the same path item.
+  assert.equal(
+    api.paths["/transfer-jobs/{jobId}"].get.operationId,
+    "getTransferJob",
+  );
+});
+
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -325,7 +384,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -371,7 +430,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -426,7 +485,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -469,7 +528,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -529,7 +588,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -610,7 +669,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -634,7 +693,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.89.0");
+  assert.equal(api.info.version, "0.90.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

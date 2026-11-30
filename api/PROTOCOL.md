@@ -1,5 +1,15 @@
 # Core HTTP protocol — P0-T010
 
+## 导出记录删除契约（0.90.0）
+
+OpenAPI `0.90.0`（243 操作 / 793 contract cases / 1810 protocol cases / 50 protocol sequences）为传输任务抽屉补上记录清理能力：`deleteTransferJob`（`DELETE /transfer-jobs/{jobId}`）删除一条**终态**任务记录（`succeeded` / `failed` / `cancelled` / `expired`）并提前回收其存储对象（导出制品或导入暂存包），不必等待 24 小时留存清理：
+
+- **权限与掩码**：只有任务发起人或在职 Project 管理员可以删除；其余成员与陌生人都得到同一 `404`（与取消操作一致的掩码规则，任务 id 不可探测）。发起人失去成员资格后同样 `404`——不能再处置任务或制品。
+- **状态边界**：非终态任务（`pending_confirm` / `queued` / `running`）返回 `409 TRANSFER_JOB_NOT_DELETABLE`（新增封闭 problem schema `TransferJobNotDeletableProblem`，并入 `TransferJobConflictProblem` oneOf）——先取消、等终态写完再删，记录绝不在 Worker 推进进度时消失；条件写守卫（`DELETE … WHERE status IN (终态)`）同时兜住并发竞态。
+- **归档不阻断**：归档 Project/Space 下仍可删除（这是记录卫生，与留存清理同等性质），不触碰 Space 内容；`transfer.job.v1` outbox 派发历史与 Worker 日志不改写。
+- **字节回收**：先删存储对象（缺失对象按幂等处理）再删行；对象删除失败时保留行返回 `503 STORAGE_UNAVAILABLE`，由留存清理重试。成功答案为 `204` 无响应体。
+- **运行时**：Core 会话事务内实现（`backend/internal/core/transfer_jobs.go`），真实栈矩阵见 `internal/server` 传输集成测试的第 17 阶段；无数据库迁移，不新增事件类型。
+
 ## P2-T109 — 文档导入契约（0.89.0）
 
 OpenAPI `0.89.0`（242 操作 / 790 contract cases / 1802 protocol cases / 50 protocol sequences）把迁移 `0066` 预留的 `direction='import'`、`job_type='import_markdown_zip'`、`status='pending_confirm'` 与 `preview_payload` 接成阶段 2 的两步导入契约（[ADR-061](../docs/adr/ADR-061-document-import-export-and-typst-publishing.md) D2/D5/D6）：

@@ -460,6 +460,9 @@ export const routes = {
   commitSpaceImport: ["/spaces/{spaceId}/import/commit", "post"],
   previewDocumentImport: ["/documents/{documentId}/import/preview", "post"],
   applyDocumentImport: ["/documents/{documentId}/import/apply", "post"],
+  // 0.90.0 deleteTransferJob removes one terminal transfer record and its
+  // stored artifact under the same initiator/administrator boundary as cancel.
+  deleteTransferJob: ["/transfer-jobs/{jobId}", "delete"],
 };
 
 // Anonymous login/session operations and the management operations that may

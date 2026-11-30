@@ -657,6 +657,7 @@ export interface TransferService {
   ): Promise<TransferJobList>;
   getTransferJob(jobId: string, signal?: AbortSignal): Promise<TransferJob>;
   cancelTransferJob(jobId: string, signal?: AbortSignal): Promise<TransferJob>;
+  deleteTransferJob(jobId: string, signal?: AbortSignal): Promise<void>;
   downloadTransferJobArtifact(
     jobId: string,
     fallbackFilename?: string,
@@ -910,6 +911,30 @@ export class HttpTransferService implements TransferService {
       `/transfer-jobs/${encodeURIComponent(jobId)}/cancel`,
       { method: "POST", signal },
     );
+  }
+
+  async deleteTransferJob(jobId: string, signal?: AbortSignal): Promise<void> {
+    const res = await this.transport(
+      `${this.baseUrl}/transfer-jobs/${encodeURIComponent(jobId)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+        cache: "no-store",
+        signal,
+        headers: {
+          Accept: "application/json, application/problem+json",
+          ...this.getHeaders(),
+        },
+      },
+    );
+    if (!res.ok) {
+      if (res.status === 401 && typeof window !== "undefined") {
+        window.dispatchEvent(unauthorizedEvent());
+      }
+      const problem = await readProblemResponse(res);
+      throw new TransferError(res.status, problem);
+    }
+    // 204 is the only success answer and carries no body to parse.
   }
 
   async downloadTransferJobArtifact(
@@ -1310,6 +1335,20 @@ export class FixtureTransferService implements TransferService {
     };
     this.jobs.set(jobId, updated);
     return updated;
+  }
+
+  async deleteTransferJob(jobId: string): Promise<void> {
+    const job = this.jobs.get(jobId);
+    if (!job) throw new TransferError(404, { code: "NOT_FOUND" });
+    if (
+      job.status === "pending_confirm" ||
+      job.status === "queued" ||
+      job.status === "running"
+    ) {
+      throw new TransferError(409, { code: "TRANSFER_JOB_NOT_DELETABLE" });
+    }
+    this.jobs.delete(jobId);
+    this.payloads.delete(jobId);
   }
 
   async downloadTransferJobArtifact(

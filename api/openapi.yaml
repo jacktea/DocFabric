@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.89.0
+  version: 0.90.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9794,6 +9794,42 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Transfers]
+      operationId: deleteTransferJob
+      summary: Delete one terminal transfer record and its stored artifact
+      description: >-
+        Removes one terminal transfer record (`succeeded`, `failed`,
+        `cancelled` or `expired`) from the Project's task drawer, reclaiming its
+        stored artifact (or an import's staged upload) before the 24-hour
+        retention sweep would. Only the job initiator or a Project
+        administrator holding live Project access may delete; every other member
+        sees the same masked `404` as a stranger, and a caller outside the
+        Project after a membership removal is likewise masked `404`. A job that
+        has not reached a terminal state (`pending_confirm`, `queued`,
+        `running`) is `409 TRANSFER_JOB_NOT_DELETABLE` — cancel it first and
+        wait for the terminal write, so a record can never vanish under the
+        Worker's progress updates. Deletion is allowed on archived Projects and
+        Spaces: it is record hygiene over an already-finished job, the same
+        cleanup the retention sweep performs, and never touches Space content.
+        The `transfer.job.v1` dispatch history in the outbox and the Worker's
+        own logs are not rewritten; only the drawer record and its bytes are
+        removed. The stored object is reclaimed first; a failing object
+        deletion keeps the record (and its retention sweep entry) so the sweep
+        retries, and answers `503 STORAGE_UNAVAILABLE`. The success answer is
+        `204` with no body.
+      responses:
+        "204":
+          description: Transfer record deleted together with its stored bytes
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/TransferJobConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /transfer-jobs/{jobId}/cancel:
     parameters:
       - { $ref: "#/components/parameters/TransferJobId" }
@@ -10658,8 +10694,9 @@ components:
     TransferJobConflict:
       description: >-
         Transfer job cannot change state: it is already terminal
-        (`TRANSFER_JOB_NOT_CANCELLABLE`) or the owning Project/Space is archived
-        (`ARCHIVED`). No mutation happened.
+        (`TRANSFER_JOB_NOT_CANCELLABLE`), not yet terminal so the record cannot
+        be deleted (`TRANSFER_JOB_NOT_DELETABLE`), or the owning Project/Space
+        is archived (`ARCHIVED`). No mutation happened.
       headers:
         Cache-Control: { $ref: "#/components/headers/CacheControl" }
       content:
@@ -11127,6 +11164,7 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/TransferJobNotCancellableProblem" }
+        - { $ref: "#/components/schemas/TransferJobNotDeletableProblem" }
     TransferJobNotCancellableProblem:
       type: object
       additionalProperties: false
@@ -11140,6 +11178,20 @@ components:
         title: { type: string, const: "Transfer job cannot be cancelled" }
         status: { type: integer, const: 409 }
         code: { type: string, const: "TRANSFER_JOB_NOT_CANCELLABLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TransferJobNotDeletableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:transfer-job-not-deletable",
+          }
+        title: { type: string, const: "Transfer record cannot be deleted" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: "TRANSFER_JOB_NOT_DELETABLE" }
         traceId: { $ref: "#/components/schemas/Id" }
     PublicationRollback:
       {

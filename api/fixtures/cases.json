@@ -21549,6 +21549,44 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "deleteTransferJob-request",
+      "operationId": "deleteTransferJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "trj_doc1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-response",
+      "operationId": "deleteTransferJob",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteTransferJob-invalid-query",
+      "operationId": "deleteTransferJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "trj_doc1"
+        },
+        "query": {
+          "purge": "true"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }
