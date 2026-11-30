@@ -13,11 +13,17 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: {
     port: 5173,
+    // Bind all interfaces so the dev console is reachable from LAN addresses.
     host: true,
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8080",
-        changeOrigin: true,
+        // Keep the browser's Host header (no changeOrigin). Core's CSRF check
+        // (ADR-043) accepts same-host Origins, so writes work from every
+        // address this dev server is reached by — localhost, 127.0.0.1 or a
+        // LAN IP — without adding plain-HTTP non-loopback entries to
+        // DOCFABRIC_CONSOLE_ORIGINS (rejected at startup by design).
+        changeOrigin: false,
       },
     },
   },

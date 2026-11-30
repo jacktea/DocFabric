@@ -45,6 +45,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  copyTextToClipboard,
   DataTable,
   FormField,
   ListPage,
@@ -219,10 +220,9 @@ export const ApiTokensView: React.FC<{
 
   const copy = async () => {
     if (!rawToken) return;
-    try {
-      await navigator.clipboard.writeText(rawToken);
+    if (await copyTextToClipboard(rawToken)) {
       setNotice("已复制到剪贴板。");
-    } catch {
+    } else {
       setNotice("复制失败；请手动选择令牌文本。");
     }
   };

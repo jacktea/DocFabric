@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { createCoreClient, type components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
@@ -715,7 +716,7 @@ export function siteStrongETag(value: string | null): value is string {
 
 function entrypointKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
+    return randomId();
   }
   return `site-entrypoint-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

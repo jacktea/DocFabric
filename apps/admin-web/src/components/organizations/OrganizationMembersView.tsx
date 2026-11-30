@@ -48,6 +48,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  copyTextToClipboard,
   DataTable,
   FormField,
   ListPage,
@@ -457,10 +458,9 @@ export const OrganizationMembersView: React.FC<
 
   const copyTemporaryPassword = async () => {
     if (!temporaryPassword) return;
-    try {
-      await navigator.clipboard.writeText(temporaryPassword);
+    if (await copyTextToClipboard(temporaryPassword)) {
       flashNotice("临时密码已复制到剪贴板。");
-    } catch {
+    } else {
       flashNotice("复制失败；请手动选择临时密码。");
     }
   };

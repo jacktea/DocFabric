@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { newBlockId } from "@docfabric/kdoc-editor/core";
 import { useRef, useState } from "react";
 import {
@@ -75,7 +76,7 @@ export function CreateFaqModal({
     if (previous.current?.fingerprint !== fingerprint) {
       previous.current = {
         fingerprint,
-        key: crypto.randomUUID(),
+        key: randomId(),
         block: newBlockId(),
       };
     }

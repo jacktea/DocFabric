@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { Card, ConsoleIcon as Icon, Button, Label, Input } from "@docfabric/ui";
 import {
   CopyableId,
@@ -488,7 +489,7 @@ function ArchiveProjectModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmText, setConfirmText] = useState("");
-  const [archiveKey] = useState(() => crypto.randomUUID());
+  const [archiveKey] = useState(() => randomId());
   const dialogFocus = useDialogFocus();
 
   const armed = confirmText.trim() === project.name;

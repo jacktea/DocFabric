@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { Tagged } from "./editorService.ts";
@@ -1294,7 +1295,7 @@ export class HttpSnippetService implements SnippetService {
     idempotencyKey?: string,
   ): Promise<CoreSnippet> {
     const headers: Record<string, string> = {
-      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+      "Idempotency-Key": idempotencyKey ?? randomId(),
     };
     const { data } = await this.request<CoreSnippet>(
       `/projects/${projectId}/snippets`,

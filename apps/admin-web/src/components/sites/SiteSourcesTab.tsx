@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
@@ -288,7 +289,7 @@ export function SiteSourcesTab({
       ...list,
       spaces.length > 0
         ? {
-            rowId: `source-${crypto.randomUUID()}`,
+            rowId: `source-${randomId()}`,
             kind: "space",
             label: spaces[0]?.name ?? "来源",
             spaceId: spaces[0]?.id ?? "",
@@ -297,7 +298,7 @@ export function SiteSourcesTab({
             apiDefinitionId: null,
           }
         : {
-            rowId: `source-${crypto.randomUUID()}`,
+            rowId: `source-${randomId()}`,
             kind: "api_definition",
             label: apiDefinitions[0]?.name ?? "API 定义",
             spaceId: "",

@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { contentSlugProblem } from "./contentSlug.ts";
 /**
  * Space Service Implementation for Space Management & Unified Tree (ADR-056)
@@ -1441,7 +1442,7 @@ export class HttpSpaceService implements SpaceService {
       `/projects/${encodeURIComponent(projectId)}/spaces`,
       {
         method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+        headers: { "Idempotency-Key": idempotencyKey ?? randomId() },
         body: JSON.stringify({ ...input, name: input.name.trim() }),
       },
     );
@@ -1472,7 +1473,7 @@ export class HttpSpaceService implements SpaceService {
       `/spaces/${encodeURIComponent(spaceId)}/archive`,
       {
         method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+        headers: { "Idempotency-Key": idempotencyKey ?? randomId() },
       },
     );
     return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
@@ -1514,7 +1515,7 @@ export class HttpSpaceService implements SpaceService {
       `/spaces/${encodeURIComponent(spaceId)}/folders`,
       {
         method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
+        headers: { "Idempotency-Key": idempotencyKey ?? randomId() },
         body: JSON.stringify(body),
       },
     );

@@ -29,6 +29,7 @@ import {
   AsyncState,
   ConfirmAction,
   CopyableId,
+  copyTextToClipboard,
   FormActions,
   FormField,
   Section,
@@ -345,10 +346,9 @@ export function OrganizationSettings({
   }
 
   async function copy(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyTextToClipboard(value)) {
       setClipboardMessage("已复制。");
-    } catch {
+    } else {
       setClipboardMessage("无法访问剪贴板，请从字段复制。");
     }
   }

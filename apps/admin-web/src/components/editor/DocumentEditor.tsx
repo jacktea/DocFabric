@@ -65,6 +65,7 @@ import {
 import {
   ConfirmAction,
   CopyableId,
+  copyTextToClipboard,
   ModalDialog,
   StatusBadge,
 } from "../patterns/index.ts";
@@ -2427,23 +2428,7 @@ function EditorWorkspace({
       }),
       window.location.href,
     ).toString();
-    void (async () => {
-      try {
-        await navigator.clipboard.writeText(link);
-      } catch {
-        // Clipboard API can be unavailable (insecure context): fall back to a
-        // transient textarea + execCommand copy, same as browsers' legacy path.
-        const helper = document.createElement("textarea");
-        helper.value = link;
-        document.body.appendChild(helper);
-        helper.select();
-        try {
-          document.execCommand("copy");
-        } finally {
-          helper.remove();
-        }
-      }
-    })();
+    void copyTextToClipboard(link);
   };
   const handleAssetPicked = ({
     assetId,
@@ -2757,7 +2742,7 @@ function EditorWorkspace({
                   demo: s.service.demo ? "editor" : false,
                 });
                 const url = `${window.location.origin}${window.location.pathname}#${hash}`;
-                void navigator.clipboard?.writeText(url).catch(() => undefined);
+                void copyTextToClipboard(url);
                 setNotice("已复制文档链接");
               }}
             >

@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Project } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
@@ -250,7 +251,7 @@ export function SiteManagementView({
     [createTemplate, setCreateTemplate] = useState<string>(templates[0].id),
     [createOwner, setCreateOwner] = useState("");
   const seq = useRef(0),
-    intent = useRef(crypto.randomUUID()),
+    intent = useRef(randomId()),
     createOwnerInitialized = useRef(false);
   useEffect(() => {
     if (context && !createOwnerInitialized.current) {
@@ -510,7 +511,7 @@ export function SiteManagementView({
     setCreateTemplate(templates[0].id);
     setCreateOwner(context.project.authorization.principalId);
     setError(null);
-    intent.current = crypto.randomUUID();
+    intent.current = randomId();
   };
   const createSite = () =>
     void mutate(async () => {
@@ -890,7 +891,7 @@ export function SiteManagementView({
               <form
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
                 onChange={() => {
-                  intent.current = crypto.randomUUID();
+                  intent.current = randomId();
                 }}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1671,7 +1672,7 @@ export function SiteManagementView({
                   const record = await client.deactivate(
                     selected.value.siteId,
                     deactivateReason,
-                    crypto.randomUUID(),
+                    randomId(),
                   );
                   const refreshed = await client.get(selected.value.siteId);
                   setSelected(refreshed);

@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import React, {
   useState,
   useEffect,
@@ -285,7 +286,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     setActionSuccess("");
     try {
       const ed = snapshot.editorial.value;
-      const key = crypto.randomUUID();
+      const key = randomId();
       const updated = await service.decide(
         documentId,
         locale,
@@ -339,7 +340,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     setActionSuccess("");
     try {
       const ed = snapshot.editorial.value;
-      const key = crypto.randomUUID();
+      const key = randomId();
       const updated = await service.decide(
         documentId,
         locale,

@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, unauthorizedEvent } from "./http.ts";
@@ -1660,7 +1661,7 @@ export class HttpAssetService implements AssetService {
   ): Promise<Asset> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+      "Idempotency-Key": idempotencyKey ?? randomId(),
     };
     const endpoint = `/projects/${projectId}/assets`;
     const { data } = onProgress
@@ -1684,7 +1685,7 @@ export class HttpAssetService implements AssetService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+          "Idempotency-Key": idempotencyKey ?? randomId(),
         },
         body: JSON.stringify(input),
       },
@@ -1732,7 +1733,7 @@ export class HttpAssetService implements AssetService {
   ): Promise<AssetVersion> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+      "Idempotency-Key": idempotencyKey ?? randomId(),
     };
     const endpoint = `/assets/${assetId}/versions`;
     const { data } = onProgress
@@ -1827,7 +1828,7 @@ export class HttpAssetService implements AssetService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+          "Idempotency-Key": idempotencyKey ?? randomId(),
         },
         body: JSON.stringify(input),
       },
@@ -1868,7 +1869,7 @@ export class HttpAssetService implements AssetService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+          "Idempotency-Key": idempotencyKey ?? randomId(),
         },
         body: JSON.stringify(input),
       },

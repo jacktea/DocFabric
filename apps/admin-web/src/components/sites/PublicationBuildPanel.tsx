@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   PublicationBuild,
@@ -168,7 +169,7 @@ export function PublicationBuildPanel({
       requestKey.current = {
         retryOf,
         autoActivate,
-        key: `build-${crypto.randomUUID()}`,
+        key: `build-${randomId()}`,
       };
     try {
       const result = await client.createActivationBuild(

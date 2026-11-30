@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
+import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import { ModalDialog } from "../patterns/ModalDialog.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
@@ -3032,9 +3033,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           const mode = discardConfirmMode;
           setDiscardConfirmMode(null);
           if (mode === "copy-and-reload") {
-            void navigator.clipboard
-              ?.writeText(questionRef.current)
-              .catch(() => {});
+            void copyTextToClipboard(questionRef.current);
             setNotice("本地问题已复制到剪贴板；已载入服务器最新草稿。");
           }
           setConflict(null);

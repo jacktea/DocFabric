@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import type { SiteRequestError } from "../../services/siteService.ts";
 import { PublicationHistoryPanel } from "./PublicationHistoryPanel.tsx";
@@ -258,10 +259,9 @@ export function SitePublicationTab({
           setBusy(false);
           return;
         }
-        pendingRiskConfirmKey.current ??=
-          `pub-risk-${siteId}-${crypto.randomUUID()}`
-            .replace(/[^A-Za-z0-9_-]/g, "")
-            .slice(0, 128);
+        pendingRiskConfirmKey.current ??= `pub-risk-${siteId}-${randomId()}`
+          .replace(/[^A-Za-z0-9_-]/g, "")
+          .slice(0, 128);
         try {
           await client.confirmAudienceRisk(
             siteId,
@@ -288,7 +288,7 @@ export function SitePublicationTab({
         }
       }
 
-      pendingSnapshotKey.current ??= `pb-snap-${siteId}-${crypto.randomUUID()}`
+      pendingSnapshotKey.current ??= `pb-snap-${siteId}-${randomId()}`
         .replace(/[^A-Za-z0-9_-]/g, "")
         .slice(0, 128);
       const created = await client.createPublication(

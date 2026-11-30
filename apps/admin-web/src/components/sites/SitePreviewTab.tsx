@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import {
   useCallback,
   useEffect,
@@ -68,7 +69,7 @@ export function SitePreviewTab({
   // content cannot flash while the next admission request is pending.
   const auth = useAuth();
   const session = useMemo(
-    () => crypto.randomUUID(),
+    () => randomId(),
     [
       site.value.siteId,
       auth.session?.principalId,
@@ -273,7 +274,7 @@ function SitePreviewSession({
     setBusy(true);
     setError(null);
     setVerified(false);
-    previewKey.current ??= "preview-" + crypto.randomUUID();
+    previewKey.current ??= "preview-" + randomId();
     let openedRiskDialog = false;
     try {
       const r = await client.createPreview(id, previewKey.current);
@@ -369,7 +370,7 @@ function SitePreviewSession({
     if (!pendingRisk || !administrator || !riskAcknowledged || busy) return;
     setBusy(true);
     setRiskError(null);
-    riskConfirmKey.current ??= `preview-risk-${id}-${crypto.randomUUID()}`
+    riskConfirmKey.current ??= `preview-risk-${id}-${randomId()}`
       .replace(/[^A-Za-z0-9_-]/g, "")
       .slice(0, 128);
     try {
@@ -400,7 +401,7 @@ function SitePreviewSession({
     const n = ++seq.current;
     setBusy(true);
     setError(null);
-    buildKey.current ??= "preview-build-" + crypto.randomUUID();
+    buildKey.current ??= "preview-build-" + randomId();
     try {
       const r = await client.previewBuild(
         id,

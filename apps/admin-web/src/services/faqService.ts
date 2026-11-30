@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { FIXTURE_DOCUMENTS as FIXTURE_DOCUMENT_ITEMS } from "../fixtures/mockData.ts";
@@ -55,7 +56,7 @@ export interface FaqConflictContext {
 }
 
 export function idempotencyKey(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+  return `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
 }
 
 function httpError(status: number, message: string): Error {
@@ -863,7 +864,7 @@ export class FixtureFaqService implements FaqService {
   ): Promise<CoreFaq> {
     if (!key)
       throw httpError(400, "MALFORMED_REQUEST: Idempotency-Key required");
-    const faqId = `faq-${crypto.randomUUID().slice(0, 8)}`;
+    const faqId = `faq-${randomId().slice(0, 8)}`;
     const locale = input.locale;
     const entry: FixtureFaqEntry = {
       faq: {
@@ -1245,7 +1246,7 @@ export class FixtureFaqService implements FaqService {
     ) {
       throw httpError(422, "VALIDATION_FAILED: /sortOrder");
     }
-    const categoryId = `cat-${crypto.randomUUID().slice(0, 8)}`;
+    const categoryId = `cat-${randomId().slice(0, 8)}`;
     const category: CoreFaqCategory = {
       categoryId,
       projectId,

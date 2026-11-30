@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   Button,
@@ -130,7 +131,7 @@ export function AssetCleanupControl({
 
   function start() {
     setPage([]);
-    const key = (startKey.current ??= crypto.randomUUID());
+    const key = (startKey.current ??= randomId());
     void request(async () => {
       const value = await service.startCleanup(projectId, key);
       startKey.current = null;

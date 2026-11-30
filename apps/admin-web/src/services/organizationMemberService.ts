@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import { apiFetch } from "./http.ts";
 import {
@@ -553,7 +554,7 @@ export class HttpOrganizationMemberService implements OrganizationMemberService 
 
 function idempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
+    return randomId();
   }
   return `org-member-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import {
   contentSlugHint,
   contentSlugPattern,
@@ -208,7 +209,7 @@ export function CreateDocumentModal({
     };
     const body = JSON.stringify(input);
     if (lastRequest.current?.body !== body)
-      lastRequest.current = { body, key: crypto.randomUUID() };
+      lastRequest.current = { body, key: randomId() };
     submittingRef.current = true;
     setSubmitting(true);
     setError("");

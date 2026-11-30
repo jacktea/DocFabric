@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import React, {
   useCallback,
   useEffect,
@@ -238,7 +239,7 @@ export const VariantTranslationModal: React.FC<
     };
     const bodyKey = JSON.stringify(payload);
     if (!lastRequest.current || lastRequest.current.body !== bodyKey) {
-      lastRequest.current = { body: bodyKey, key: crypto.randomUUID() };
+      lastRequest.current = { body: bodyKey, key: randomId() };
     }
     setSubmitting(true);
     setError("");

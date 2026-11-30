@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -181,7 +182,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
       };
       const bodyKey = JSON.stringify({ ...payload, aiSource: copyFromLocale });
       if (!lastRequest.current || lastRequest.current.body !== bodyKey) {
-        lastRequest.current = { body: bodyKey, key: crypto.randomUUID() };
+        lastRequest.current = { body: bodyKey, key: randomId() };
       }
       setSubmitting(true);
       setError("");
@@ -241,7 +242,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
 
     const bodyKey = JSON.stringify(payload);
     if (!lastRequest.current || lastRequest.current.body !== bodyKey) {
-      lastRequest.current = { body: bodyKey, key: crypto.randomUUID() };
+      lastRequest.current = { body: bodyKey, key: randomId() };
     }
 
     setSubmitting(true);

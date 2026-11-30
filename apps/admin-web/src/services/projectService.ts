@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type {
   CoreProject,
   CoreCreateProjectRequest,
@@ -476,7 +477,7 @@ export class HttpProjectService implements ProjectService {
     }
     const { data } = await this.request<CoreProject>("/projects", {
       method: "POST",
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { "Idempotency-Key": randomId() },
       body: JSON.stringify({
         organizationId: request.organizationId,
         name: request.name.trim(),
@@ -499,7 +500,7 @@ export class HttpProjectService implements ProjectService {
       `/projects/${encodeURIComponent(projectId)}/archive`,
       {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": randomId() },
       },
     );
     return adaptCoreProject(data);

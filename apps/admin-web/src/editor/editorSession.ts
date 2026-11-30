@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import {
   kdocToTiptap,
   tiptapToKdoc,
@@ -467,8 +468,8 @@ export class EditorSession {
       if (this.dirty) await this.save();
       const d = this.snapshot.draft.value;
       this.pending ??= {
-        freezeKey: crypto.randomUUID(),
-        submitKey: crypto.randomUUID(),
+        freezeKey: randomId(),
+        submitKey: randomId(),
         input: {
           expectedWorkingCopyVersion: d.workingCopyVersion,
           expectedApprovedRevision: d.approvedRevision,
@@ -533,7 +534,7 @@ export class EditorSession {
       await this.save();
       // An earlier save may have been in flight when the latest edit was made.
       if (this.dirty) await this.save();
-      this.archiveKey ??= crypto.randomUUID();
+      this.archiveKey ??= randomId();
       const d = this.snapshot.draft.value;
       this.snapshot.editorial = await this.service.decide(
         d.documentId,
@@ -568,7 +569,7 @@ export class EditorSession {
     this.busy = true;
     try {
       const ed = this.snapshot.editorial.value;
-      const key = crypto.randomUUID();
+      const key = randomId();
       this.snapshot.editorial = await this.service.decide(
         this.snapshot.document.documentId,
         ed.locale,
@@ -621,7 +622,7 @@ export class EditorSession {
     this.busy = true;
     try {
       const ed = this.snapshot.editorial.value;
-      const key = crypto.randomUUID();
+      const key = randomId();
       this.snapshot.editorial = await this.service.decide(
         this.snapshot.document.documentId,
         ed.locale,

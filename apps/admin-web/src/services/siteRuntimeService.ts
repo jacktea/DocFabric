@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { createCoreClient, type components } from "@docfabric/core-client";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
 
@@ -211,7 +212,7 @@ export class HttpSiteRuntimeService implements SiteRuntimeService {
 
 function idempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
+    return randomId();
   }
   return `site-runtime-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

@@ -6,7 +6,7 @@
 // 态），不进文档 JSON；失败零文档残留（比 air-editor 的"失败留错误节点"更
 // 强的不变量：任何时刻文档都是合法 KDoc）。
 // 直传产物 = 标准 createAsset（name + mediaType + base64 content，
-// Idempotency-Key 由 HttpAssetService 缺省补 crypto.randomUUID()），素材
+// Idempotency-Key 由 HttpAssetService 缺省补 randomId()），素材
 // 终身归属当前 Project（ADR-017），插入的 image 节点只携带 assetId。
 import type { KdocCreateAssetInput } from "./services.ts";
 

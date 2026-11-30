@@ -12,7 +12,12 @@ import {
   ConsoleIcon,
   Textarea,
 } from "@docfabric/ui";
-import { AsyncState, ModalDialog, StatusBadge } from "../patterns/index.ts";
+import {
+  AsyncState,
+  copyTextToClipboard,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 
 export interface ContentConflictCardInfo {
   title?: string | null;
@@ -106,10 +111,10 @@ export const ContentConflictDialog: React.FC<ContentConflictDialogProps> = ({
             type="button"
             variant="outline"
             onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(localCopyPayload);
+              const copied = await copyTextToClipboard(localCopyPayload);
+              if (copied) {
                 setCopyStatus("本地完整草稿已复制");
-              } catch {
+              } else {
                 setCopyFallback(true);
                 setCopyStatus("复制不可用，请选择下方完整草稿手动复制");
               }

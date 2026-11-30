@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { contentSlugProblem } from "./contentSlug.ts";
 /**
  * Document Service Implementation for Project-wide Document Management & Authoring
@@ -919,7 +920,7 @@ export class HttpDocumentService implements DocumentService {
 
   async createDocument(
     input: CreateDocumentInput,
-    key: string = crypto.randomUUID(),
+    key: string = randomId(),
   ): Promise<DocumentItem> {
     if (!input.spaceId) {
       throw new Error(
@@ -982,7 +983,7 @@ export class HttpDocumentService implements DocumentService {
   async duplicateDocument(
     documentId: string,
     input: CoreDuplicateDocumentRequest,
-    key: string = crypto.randomUUID(),
+    key: string = randomId(),
   ): Promise<DocumentItem> {
     const response = await this.request<CoreDocument>(
       `/documents/${encodeURIComponent(documentId)}/duplicate`,
@@ -1007,7 +1008,7 @@ export class HttpDocumentService implements DocumentService {
   async createDocumentVariant(
     documentId: string,
     input: CoreCreateDocumentVariantRequest,
-    key: string = crypto.randomUUID(),
+    key: string = randomId(),
   ): Promise<DocumentItem> {
     const response = await this.request<CoreDocument>(
       `/documents/${encodeURIComponent(documentId)}/variants`,

@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useEffect, useRef, useState } from "react";
 import type {
   ActivationComparison,
@@ -201,7 +202,7 @@ export function PublicationActivationPanel({
     if (!comparison) return;
     setBusy(true);
     setError(null);
-    key.current ??= `activate-${crypto.randomUUID()}`;
+    key.current ??= `activate-${randomId()}`;
     try {
       await client.activate(
         siteId,

@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import type { ApiDefinitionContract } from "./apiContractTypes.ts";
@@ -92,7 +93,7 @@ export interface ApiDefinitionService {
 }
 
 export function apiDefinitionIdempotencyKey(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+  return `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
 }
 
 interface ApiDefinitionProblemBody {
@@ -1580,7 +1581,7 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
         );
       }
     }
-    const id = `api-${crypto.randomUUID().slice(0, 8)}`;
+    const id = `api-${randomId().slice(0, 8)}`;
     this.addDefinition(
       id,
       input.slug,

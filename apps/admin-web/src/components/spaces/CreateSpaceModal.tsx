@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import {
   Dialog,
   DialogBody,
@@ -107,7 +108,7 @@ export function CreateSpaceModal({
       : { name };
     const body = JSON.stringify(input);
     if (lastRequest.current?.body !== body) {
-      lastRequest.current = { body, key: crypto.randomUUID() };
+      lastRequest.current = { body, key: randomId() };
     }
 
     submittingRef.current = true;

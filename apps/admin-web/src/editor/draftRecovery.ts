@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import type {
   EditorSnapshot,
@@ -44,7 +45,7 @@ export function validDraft(value: unknown): value is SaveDraft {
 /** Separate writer keys prevent tabs from erasing each other's unsaved inputs. */
 export class DraftRecoveryStore {
   readonly scope: string;
-  readonly writer = crypto.randomUUID();
+  readonly writer = randomId();
   readonly prefix: string;
   warning = "";
   private storage: Storage | null;
@@ -103,7 +104,7 @@ export class DraftRecoveryStore {
         schema: 1,
         scope: this.scope,
         writer: this.writer,
-        entryId: crypto.randomUUID(),
+        entryId: randomId(),
         generation,
         savedAt: Date.now(),
         etag,

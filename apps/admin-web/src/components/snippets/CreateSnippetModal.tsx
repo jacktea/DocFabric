@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useRef, useState } from "react";
 import {
   Alert,
@@ -72,7 +73,7 @@ export function CreateSnippetModal({
     };
     const body = JSON.stringify(input);
     if (previous.current?.body !== body)
-      previous.current = { body, key: crypto.randomUUID() };
+      previous.current = { body, key: randomId() };
     submitting.current = true;
     setBusy(true);
     setError("");

@@ -14,6 +14,7 @@ import type {
   PreviewDocument,
   PreviewManifest,
 } from "./sitePreview.ts";
+import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import {
   buildPreviewNavTree,
   collectPreviewAncestorKeys,
@@ -25,9 +26,8 @@ function copyCode(button: HTMLElement) {
   const figure = button.closest(".kdoc-code");
   const code = figure?.querySelector(".kdoc-code-text")?.textContent ?? "";
   if (!code) return;
-  const pending = navigator.clipboard?.writeText(code);
-  if (!pending) return;
-  void pending.then(() => {
+  void copyTextToClipboard(code).then((ok) => {
+    if (!ok) return;
     const previous = button.textContent;
     button.textContent = "已复制";
     button.classList.add("copied");

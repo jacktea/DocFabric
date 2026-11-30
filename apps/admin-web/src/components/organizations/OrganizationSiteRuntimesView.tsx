@@ -49,6 +49,7 @@ import {
   AsyncState,
   ConfirmAction,
   CopyableId,
+  copyTextToClipboard,
   FormActions,
   FormField,
   ListPage,
@@ -1096,10 +1097,9 @@ export const OrganizationSiteRuntimesView: React.FC<
   }
 
   async function copyGuide() {
-    try {
-      await navigator.clipboard.writeText(MANAGED_RENDERER_ENV);
+    if (await copyTextToClipboard(MANAGED_RENDERER_ENV)) {
       setGuideCopied("已复制环境变量。");
-    } catch {
+    } else {
       setGuideCopied("无法访问剪贴板，请从指引中手动复制。");
     }
   }

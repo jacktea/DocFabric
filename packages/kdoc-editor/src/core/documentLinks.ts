@@ -7,6 +7,7 @@ import {
 } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { shortId } from "./shortId.ts";
+import { randomId } from "./randomId.ts";
 
 export interface DocumentLinkTarget {
   documentId: string;
@@ -263,7 +264,7 @@ export function copyDocumentLinks(
   if (!containsLink) return false;
   const cut = event.type === "cut" && view.editable;
   const { dom, text, slice } = view.serializeForClipboard(selectionSlice);
-  const token = crypto.randomUUID();
+  const token = randomId();
   data.clearData();
   const marker = document.createElement("span");
   marker.dataset.docfabricClipboard = token;

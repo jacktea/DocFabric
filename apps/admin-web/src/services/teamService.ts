@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch } from "./http.ts";
@@ -93,7 +94,7 @@ export function teamHttpError(
 }
 
 export function teamIdempotencyKey(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+  return `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
 }
 
 export class HttpTeamService implements TeamService {
@@ -341,7 +342,7 @@ export class FixtureTeamService implements TeamService {
     if (!key) throw teamHttpError(400, {}, "fixture");
     if (!input.name.trim())
       throw teamHttpError(422, { code: "VALIDATION_FAILED" }, "fixture");
-    const teamId = `tm-${crypto.randomUUID().slice(0, 6)}`;
+    const teamId = `tm-${randomId().slice(0, 6)}`;
     this.add(
       teamId,
       input.name.trim(),

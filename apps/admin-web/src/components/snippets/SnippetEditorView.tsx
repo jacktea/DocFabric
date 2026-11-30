@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import {
   EditorProperties,
   useEditorProperties,
@@ -31,6 +32,7 @@ import {
 import type { JSONContent } from "@tiptap/core";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
+import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import { ModalDialog } from "../patterns/ModalDialog.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
@@ -112,7 +114,7 @@ const resolveDocumentTitle = (documentId: string): string | null =>
   FIXTURE_DOCUMENTS.find((d) => d.id === documentId)?.title ?? null;
 
 const idempotencyKey = (prefix: string) =>
-  `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+  `${prefix}-${randomId().replace(/-/g, "").slice(0, 24)}`;
 
 /**
  * ADR-018：每个 Locale 有独立工作副本与批准指针，创建时只开启一个 Locale；
@@ -345,20 +347,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       const link = `${window.location.origin}${window.location.pathname}#/project/${encodeURIComponent(
         (projectName ?? projectId).toLowerCase(),
       )}/snippets?${params.toString()}`;
-      try {
-        await navigator.clipboard.writeText(link);
-      } catch {
-        // Clipboard API 在非安全上下文不可用：回退到 textarea + execCommand。
-        const helper = document.createElement("textarea");
-        helper.value = link;
-        document.body.appendChild(helper);
-        helper.select();
-        try {
-          document.execCommand("copy");
-        } finally {
-          helper.remove();
-        }
-      }
+      await copyTextToClipboard(link);
     },
     [demoMode, projectId, projectName, snippetId],
   );

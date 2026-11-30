@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PublicationHistory,
@@ -154,7 +155,7 @@ export function PublicationHistoryPanel({
     const n = ++generation.current;
     setBusy(true);
     setError(null);
-    key.current ??= `rollback-${crypto.randomUUID()}`;
+    key.current ??= `rollback-${randomId()}`;
     pendingBody.current ??= {
       token: comparison.comparisonToken,
       policy,

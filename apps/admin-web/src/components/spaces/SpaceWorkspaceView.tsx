@@ -32,6 +32,7 @@ import type {
 import {
   AsyncState,
   CopyableId,
+  copyTextToClipboard,
   DetailHeader,
   DetailTabs,
   ModalDialog,
@@ -1001,11 +1002,9 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       onCopyDocumentLink={(node) => {
         if (!node.documentId) return;
         const link = `${window.location.origin}${window.location.pathname}#/projects/${encodeURIComponent(currentProject.id)}/spaces/${encodeURIComponent(space.id)}/docs/${encodeURIComponent(node.documentId)}?locale=${encodeURIComponent(effectiveEditorLocale)}`;
-        if (navigator.clipboard?.writeText) {
-          void navigator.clipboard.writeText(link).then(() => {
-            setActionFeedback("已复制规范文档链接到剪贴板");
-          });
-        }
+        void copyTextToClipboard(link).then((ok) => {
+          if (ok) setActionFeedback("已复制规范文档链接到剪贴板");
+        });
       }}
       width={options?.fullWidth ? undefined : spaceTreeWidth}
       onWidthChange={options?.fullWidth ? undefined : setSpaceTreeWidth}

@@ -1,3 +1,4 @@
+import { randomId } from "../../utils/randomId.ts";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Button,
@@ -529,14 +530,14 @@ const ProjectAssetLibrary: React.FC<
     const added: UploadQueueItem[] = Array.from(files).map((file) => {
       const mediaType = adminMediaTypeOf(file);
       const base: UploadQueueItem = {
-        id: crypto.randomUUID(),
+        id: randomId(),
         file,
         fileName: file.name,
         fileSize: file.size,
         mediaType,
         status: "pending",
         progress: 0,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: randomId(),
       };
       if (!mediaType)
         return {
@@ -1225,7 +1226,7 @@ const ProjectAssetLibrary: React.FC<
         previous.mediaType === mediaType &&
         previous.content === content
           ? previous.key
-          : crypto.randomUUID();
+          : randomId();
       replaceRequest.current = { assetId, mediaType, content, key };
       const newVersion = await service.replaceAsset(
         assetId,

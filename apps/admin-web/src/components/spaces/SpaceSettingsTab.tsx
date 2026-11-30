@@ -14,6 +14,7 @@ import {
   spaceMetadata,
   type SpaceFormFailure,
 } from "./SpaceMetadataFields.tsx";
+import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import { ArchiveSpaceModal } from "./ArchiveSpaceModal.tsx";
 
 interface SpaceSettingsTabProps {
@@ -237,14 +238,15 @@ export function SpaceSettingsTab({
                       size="sm"
                       type="button"
                       onClick={() => {
-                        void navigator.clipboard
-                          .writeText(JSON.stringify(value, null, 2))
-                          .then(() => setReadError("已复制本地设置。"))
-                          .catch(() =>
-                            setReadError(
-                              "无法访问剪贴板。可以从表单复制本地值。",
-                            ),
-                          );
+                        void copyTextToClipboard(
+                          JSON.stringify(value, null, 2),
+                        ).then((ok) =>
+                          setReadError(
+                            ok
+                              ? "已复制本地设置。"
+                              : "无法访问剪贴板。可以从表单复制本地值。",
+                          ),
+                        );
                       }}
                     >
                       复制本地值

@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import type { components } from "@docfabric/core-client";
 import { apiFetch, DEFAULT_API_BASE_URL, unauthorizedEvent } from "./http.ts";
 
@@ -286,11 +287,7 @@ export function emitImportCompleted(detail: ImportCompletedDetail = {}) {
 
 export function createTransferIdempotencyKey(prefix = "export"): string {
   const safePrefix = prefix.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 16) || "tx";
-  const raw =
-    typeof globalThis.crypto?.randomUUID === "function"
-      ? globalThis.crypto.randomUUID()
-      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-  return `${safePrefix}-${raw}`.slice(0, 128);
+  return `${safePrefix}-${randomId()}`.slice(0, 128);
 }
 
 const KNOWN_EXPORT_WARNING_CODES = new Set<string>([

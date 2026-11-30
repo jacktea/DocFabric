@@ -1,3 +1,4 @@
+import { randomId } from "../utils/randomId.ts";
 import { FIXTURE_DOCUMENTS, FIXTURE_SPACES } from "./mockData.ts";
 import {
   EditorError,
@@ -713,7 +714,7 @@ export class FixtureEditorService implements EditorService {
     ];
     d.locales = d.variants.map((v) => v.locale);
 
-    const wcVer = `demo-${crypto.randomUUID()}`;
+    const wcVer = `demo-${randomId()}`;
     this.customDrafts.set(`${documentId}|${input.locale}`, {
       value: {
         documentId,
@@ -735,11 +736,11 @@ export class FixtureEditorService implements EditorService {
         approvedRevision: null,
         decisions: [],
       },
-      etag: `"demo-e-${crypto.randomUUID()}"`,
+      etag: `"demo-e-${randomId()}"`,
     });
 
     const coreDoc = this.buildCoreDocument(d, input.locale, false);
-    const nextEtag = `"demo-doc-${crypto.randomUUID()}"`;
+    const nextEtag = `"demo-doc-${randomId()}"`;
     if (this.snapshot && this.snapshot.document.documentId === documentId) {
       this.snapshot.document = structuredClone(coreDoc);
       this.snapshot.documentEtag = nextEtag;
@@ -803,7 +804,7 @@ export class FixtureEditorService implements EditorService {
     };
     this.documents.push(duplicated);
     for (const v of copiedVariants) {
-      const wcVer = `demo-${crypto.randomUUID()}`;
+      const wcVer = `demo-${randomId()}`;
       this.customDrafts.set(`${newId}|${v.locale}`, {
         value: {
           documentId: newId,
@@ -823,7 +824,7 @@ export class FixtureEditorService implements EditorService {
         copiedVariants[0]?.locale ?? "zh-CN",
         false,
       ),
-      etag: `"demo-doc-${crypto.randomUUID()}"`,
+      etag: `"demo-doc-${randomId()}"`,
     };
   }
   async getDocument(id: string): Promise<Tagged<EditorSnapshot["document"]>> {
@@ -899,7 +900,7 @@ export class FixtureEditorService implements EditorService {
       input.reviewDate,
       input.expirationDate,
     );
-    const nextEtag = `"demo-gov-${crypto.randomUUID()}"`;
+    const nextEtag = `"demo-gov-${randomId()}"`;
     this.snapshot.governance = { value: next, etag: nextEtag };
     this.snapshot.document = {
       ...this.snapshot.document,
@@ -917,8 +918,8 @@ export class FixtureEditorService implements EditorService {
       throw new EditorError(409, null);
     if (this.scenario === "conflict" || etag !== this.snapshot.draft.etag)
       throw new EditorError(412, null);
-    const version = `demo-${crypto.randomUUID()}`;
-    const newDocEtag = `"demo-doc-${crypto.randomUUID()}"`;
+    const version = `demo-${randomId()}`;
+    const newDocEtag = `"demo-doc-${randomId()}"`;
     this.snapshot.draft = {
       value: {
         ...this.snapshot.draft.value,
@@ -1050,7 +1051,7 @@ export class FixtureEditorService implements EditorService {
         approvedRevision: nextApproved,
         decisions: [...ed.decisions, decision],
       },
-      etag: `"demo-e-${crypto.randomUUID()}"`,
+      etag: `"demo-e-${randomId()}"`,
     };
     if (nextApproved !== null) {
       this.snapshot.approvedRevisionSnapshot =
