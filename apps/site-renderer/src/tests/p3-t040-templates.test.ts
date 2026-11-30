@@ -933,6 +933,21 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
     /\.hc-faq-item\[open\]\s*>\s*\.hc-faq-summary::after\s*\{[^}]*rotate\(225deg\)/,
     "home FAQ chevron flips when the item opens",
   );
+  // FAQ 列表页卡片与首页一致：分类 chip 与问题标题同一行（窄屏整体换行）。
+  assert.match(
+    readerCss,
+    /\.faq-item-summary\s*\{[^}]*display:\s*flex/,
+    "FAQ index cards keep the category chips and question title in one row",
+  );
+  assert.ok(
+    !/\.faq-item-meta\s*\{[^}]*margin-bottom/.test(readerCss),
+    "FAQ index meta no longer forces the question onto its own line",
+  );
+  assert.match(
+    readerCss,
+    /\.faq-item summary::after\s*\{[^}]*translateY\(-50%\) rotate\(45deg\)/,
+    "FAQ index chevron stays vertically centered in the summary row",
+  );
 
   const faq = await httpReq(rendererPort, "/s/hc/en/faq", "hc.example.test");
   assert.equal(faq.status, 200);

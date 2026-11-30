@@ -2778,25 +2778,23 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   content: "";
   position: absolute;
   right: 1rem;
-  top: 1.05rem;
+  top: 50%;
   width: 7px;
   height: 7px;
   border-right: 1.5px solid var(--reader-muted);
   border-bottom: 1.5px solid var(--reader-muted);
-  transform: rotate(45deg);
+  transform: translateY(-50%) rotate(45deg);
   transition: transform 0.18s var(--reader-ease);
 }
 
 .faq-item[open] summary::after {
-  transform: rotate(225deg);
-  top: 1.15rem;
+  transform: translateY(-50%) rotate(225deg);
 }
 
 .faq-item-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  margin-bottom: 0.3rem;
 }
 
 .faq-chip {
@@ -2814,8 +2812,13 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   border-color: var(--reader-warn-border);
 }
 
+/* 与首页「精选常见问题」一致：分类 chip 与问题标题同一行，窄屏时整体换行。 */
 .faq-item-summary {
-  display: block;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-width: 0;
 }
 
 .faq-item-question {
