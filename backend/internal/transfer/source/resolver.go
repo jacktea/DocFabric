@@ -218,6 +218,41 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 	}, nil
 }
 
+// ResolveMermaid returns a browser-rendered light-theme PNG cached for this
+// Project and canonical Mermaid source SHA-256, or nil on cache miss.
+func (l *Loader) ResolveMermaid(ctx context.Context, codeSha256 string) (*transfer.MermaidRender, error) {
+	if l.Store == nil || strings.TrimSpace(codeSha256) == "" {
+		return nil, nil
+	}
+	var (
+		key, mediaType string
+		size           int64
+		wPx, hPx       int
+	)
+	err := l.Q.QueryRow(ctx, `SELECT object_key,media_type,byte_size,width_px,height_px
+ FROM mermaid_render_cache
+ WHERE project_id=$1 AND code_sha256=$2`, l.ProjectID, codeSha256).
+		Scan(&key, &mediaType, &size, &wPx, &hPx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	data, err := l.Store.Get(ctx, key)
+	if err != nil || int64(len(data)) != size {
+		return nil, nil
+	}
+	return &transfer.MermaidRender{
+		CodeSha256: codeSha256,
+		MediaType:  mediaType,
+		ByteSize:   size,
+		WidthPx:    wPx,
+		HeightPx:   hPx,
+		Data:       data,
+	}, nil
+}
+
 // ResolveUser maps a mention to the subject display name.
 func (l *Loader) ResolveUser(ctx context.Context, userID string) (string, bool) {
 	var name string

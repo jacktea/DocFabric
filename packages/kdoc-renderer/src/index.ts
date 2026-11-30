@@ -71,11 +71,18 @@ export { renderLatexToHtml } from "./math.ts";
 export type { LatexRenderOptions, LatexRenderResult } from "./math.ts";
 export {
   attachKdocMermaid,
+  canonicalMermaidCode,
   detectMermaidDiagramType,
+  hashMermaidCodeSha256,
   renderMermaidInBrowser,
   renderMermaidToHtml,
+  renderMermaidToPng,
 } from "./mermaid.ts";
-export type { MermaidDiagramTypeInfo, MermaidRenderResult } from "./mermaid.ts";
+export type {
+  MermaidDiagramTypeInfo,
+  MermaidPngResult,
+  MermaidRenderResult,
+} from "./mermaid.ts";
 export { CALLOUT_LABELS, EMBED_PROVIDER_LABELS } from "./types.ts";
 export {
   KDOC_EN_LABELS,

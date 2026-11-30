@@ -21,6 +21,7 @@ import {
   type DocumentExportSource,
   type TransferService,
 } from "../../services/transferService.ts";
+import { ensureMermaidCacheForScope } from "../../services/mermaidExportCache.ts";
 import {
   exportWarningLabel,
   formatTransferFailureReason,
@@ -95,6 +96,19 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     abortRef.current = controller;
     setBusyFormat(format);
     try {
+      if (format === "docx") {
+        await ensureMermaidCacheForScope(
+          service,
+          projectId,
+          {
+            documentId,
+            locale,
+            source,
+            revision: source === "revision" ? revision : null,
+          },
+          controller.signal,
+        );
+      }
       const result = await service.exportDocumentSync(
         documentId,
         {
@@ -137,6 +151,17 @@ export const DocumentExportMenu: React.FC<DocumentExportMenuProps> = ({
     abortRef.current = controller;
     setBusyFormat("pdf");
     try {
+      await ensureMermaidCacheForScope(
+        service,
+        projectId,
+        {
+          documentId,
+          locale,
+          source,
+          revision: source === "revision" ? revision : null,
+        },
+        controller.signal,
+      );
       const job = await service.createDocumentExportJob(
         documentId,
         {

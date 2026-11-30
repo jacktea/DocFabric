@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.90.0
+  version: 0.91.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9895,6 +9895,72 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/TransferArtifactUnavailable" }
         "410": { $ref: "#/components/responses/TransferArtifactExpired" }
+  /projects/{projectId}/mermaid-cache/missing:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Transfers]
+      operationId: findMissingMermaidRenders
+      summary: Resolve uncached Mermaid diagrams within an export or hash scope
+      description: >-
+        Finds Mermaid blocks inside a caller-readable Document or Space export
+        scope (or probes an explicit list of `codeSha256` hashes) that do not
+        yet have a rendered PNG in `mermaid_render_cache`. Unreadable Documents
+        are silently excluded with zero leakage, matching export scope trimming.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MermaidRenderMissingRequest" }
+      responses:
+        "200":
+          description: Distinct uncached Mermaid diagrams within the caller's readable scope
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/MermaidRenderMissingResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/mermaid-cache:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    put:
+      tags: [Transfers]
+      operationId: putMermaidRenderCache
+      summary: Store browser-rendered light-theme PNG diagrams for Mermaid exports
+      description: >-
+        Persists deduplicated, Project-scoped PNG renders produced by the
+        browser Mermaid renderer (using a fixed light print palette) so PDF
+        (Typst) and Word (`.docx`) exports embed crisp graphics instead of
+        degrading to source cards. Requires Editor or higher Project write
+        permission; an archived Project returns `409 ARCHIVED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/PutMermaidRenderCacheRequest" }
+      responses:
+        "200":
+          description: Cached Mermaid PNG counts
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/MermaidRenderCachePutResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /spaces/{spaceId}/import/preview:
     parameters:
       - { $ref: "#/components/parameters/SpaceId" }
@@ -11105,6 +11171,82 @@ components:
           oneOf:
             - { type: "null" }
             - { $ref: "#/components/schemas/CursorToken" }
+    MermaidRenderMissingRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Either probe explicit `hashes`, or resolve missing diagrams inside one
+        Document scope (`documentId`, `locale`, `source`, `revision`) or one
+        Space/subtree scope (`spaceId`, `rootNodeId`, `locale`, `contentMode`).
+      properties:
+        documentId: { $ref: "#/components/schemas/NullableId" }
+        spaceId: { $ref: "#/components/schemas/NullableId" }
+        rootNodeId: { $ref: "#/components/schemas/NullableId" }
+        locale:
+          anyOf:
+            - { $ref: "#/components/schemas/Locale" }
+            - { type: "null" }
+        source:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentExportSource" }
+            - { type: "null" }
+        revision: { $ref: "#/components/schemas/NullableRevisionNumber" }
+        contentMode:
+          anyOf:
+            - { $ref: "#/components/schemas/SpaceContentMode" }
+            - { type: "null" }
+        hashes:
+          anyOf:
+            - type: array
+              minItems: 1
+              maxItems: 200
+              items: { $ref: "#/components/schemas/Sha256" }
+            - { type: "null" }
+    MermaidRenderMissingItem:
+      type: object
+      additionalProperties: false
+      required: [codeSha256]
+      properties:
+        codeSha256: { $ref: "#/components/schemas/Sha256" }
+        code: { type: string, minLength: 1, maxLength: 50000 }
+    MermaidRenderMissingResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 500
+          items: { $ref: "#/components/schemas/MermaidRenderMissingItem" }
+    MermaidRenderCachePutItem:
+      type: object
+      additionalProperties: false
+      required: [codeSha256, mediaType, content]
+      properties:
+        codeSha256: { $ref: "#/components/schemas/Sha256" }
+        mediaType: { type: string, enum: ["image/png"] }
+        content:
+          type: string
+          minLength: 1
+          maxLength: 11200000
+          description: Base64-encoded PNG bytes (decoded 1..8 MiB)
+    PutMermaidRenderCacheRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/MermaidRenderCachePutItem" }
+    MermaidRenderCachePutResponse:
+      type: object
+      additionalProperties: false
+      required: [storedCount, skippedCount]
+      properties:
+        storedCount: { type: integer, minimum: 0 }
+        skippedCount: { type: integer, minimum: 0 }
     ExportRendererUnavailableProblem:
       type: object
       additionalProperties: false

@@ -99,12 +99,13 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 
 	ro := resolvePDFOptions(bundle, opts)
 	g := &generator{
-		bundle:      bundle,
-		opts:        opts,
-		ro:          ro,
-		usedLabels:  make(map[string]bool),
-		assetFiles:  make(map[string]string),
-		directBlock: make(map[string]map[string]bool),
+		bundle:       bundle,
+		opts:         opts,
+		ro:           ro,
+		usedLabels:   make(map[string]bool),
+		assetFiles:   make(map[string]string),
+		mermaidFiles: make(map[string]string),
+		directBlock:  make(map[string]map[string]bool),
 	}
 
 	// Pre-index direct block IDs per document so documentLink can decide whether
@@ -127,6 +128,19 @@ func Generate(bundle *transfer.ExportBundle, opts Options) (*SourcePackage, erro
 		rel, data := prepareSandboxAsset(asset.ZipPath, asset.MediaType, asset.Data)
 		g.assetFiles[assetID] = rel
 		files = append(files, SourceFile{RelPath: rel, Data: data})
+	}
+	for _, sha := range bundle.MermaidRenderOrder {
+		mr := bundle.MermaidRenders[sha]
+		if mr == nil || len(mr.Data) == 0 {
+			continue
+		}
+		short := sha
+		if len(short) > 16 {
+			short = short[:16]
+		}
+		rel := path.Join("assets", "mermaid-"+short+".png")
+		g.mermaidFiles[sha] = rel
+		files = append(files, SourceFile{RelPath: rel, Data: mr.Data})
 	}
 	stageCoverAsset := func(asset *transfer.ExportAsset, namePrefix string) string {
 		if asset == nil || len(asset.Data) == 0 {
@@ -338,6 +352,7 @@ type generator struct {
 	inFreshFolderGroup bool
 	usedLabels         map[string]bool
 	assetFiles         map[string]string
+	mermaidFiles       map[string]string
 	directBlock        map[string]map[string]bool
 }
 
@@ -660,6 +675,12 @@ func (g *generator) writeBlock(b *strings.Builder, doc *transfer.ExportNode, blk
 
 	case "mermaidBlock":
 		g.emitBlockAnchor(b, doc, blk.ID, allowLabels)
+		if blk.MermaidRender != nil {
+			if rel, ok := g.mermaidFiles[blk.MermaidRender.CodeSha256]; ok && rel != "" {
+				g.writeMermaidImage(b, blk, rel)
+				return
+			}
+		}
 		code, _ := blk.Attrs["code"].(string)
 		if g.bundle != nil {
 			g.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as monospace diagram source card in PDF", doc.DocumentID)
@@ -789,6 +810,32 @@ func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
 		return
 	}
 	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, align(%s, %s))\n\n", typAlign, imgExpr)
+}
+
+func (g *generator) writeMermaidImage(b *strings.Builder, blk transfer.ResolvedBlock, relPath string) {
+	align, _ := blk.Attrs["align"].(string)
+	typAlign := "center"
+	switch align {
+	case "left", "center", "right":
+		typAlign = align
+	}
+	mr := blk.MermaidRender
+	// Browser renders Mermaid PNG at 2x DPI (~192px/in), so divide by 2 for CSS px
+	// then convert to pt (3/4) capped inside the printable width/height box.
+	var sizeArgs string
+	if mr != nil && mr.WidthPx > 0 && mr.HeightPx > 0 {
+		wPt := min(460, max(60, mr.WidthPx*3/8))
+		hPt := wPt * mr.HeightPx / mr.WidthPx
+		if hPt > 620 {
+			sizeArgs = ", height: 620pt"
+		} else {
+			sizeArgs = fmt.Sprintf(", width: %dpt", wPt)
+		}
+	} else {
+		sizeArgs = `, fit: "contain"`
+	}
+	imgExpr := fmt.Sprintf("box(width: auto, image(%s%s))", typstString(relPath), sizeArgs)
+	fmt.Fprintf(b, "#block(above: 0.85em, below: 0.95em, width: 100%%, breakable: false, align(%s, %s))\n\n", typAlign, imgExpr)
 }
 
 func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk transfer.ResolvedBlock, headingOffset int, allowLabels bool) {

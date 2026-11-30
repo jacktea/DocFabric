@@ -1,5 +1,13 @@
 # Core HTTP protocol — P0-T010
 
+## Mermaid 渲染缓存契约（0.91.0）
+
+OpenAPI `0.91.0`（245 操作 / 800 contract cases / 1824 protocol cases / 50 protocol sequences）为 PDF（Typst）与 Word（`.docx`）文档导出提供浏览器预渲染图形缓存（Markdown 导出仍保留 ` ```mermaid ` 源码围栏与往返语义）：
+
+- **缺失检查 `findMissingMermaidRenders`（`POST /projects/{projectId}/mermaid-cache/missing`）**：支持显式 `hashes[]` 探测（编辑器保存前/后）或按调用者实时有效权限裁剪后的单篇范围（`documentId`+`locale`+`source`+`revision`）与整库/子树范围（`spaceId`+`rootNodeId`+`locale`+`contentMode`）扫描，只返回尚未命中 `mermaid_render_cache` 的去重 `{ codeSha256, code }`；不可读文档静默跳过且绝不泄露。
+- **写入缓存 `putMermaidRenderCache`（`PUT /projects/{projectId}/mermaid-cache`）**：按 `codeSha256`（对统一 `\n` 换行并 `.trim()` 后的源码做 SHA-256）写入固定浅色出版配色的 PNG（`image/png`，1..8 MiB），校验 PNG 头并解析真实像素宽高，写入 RustFS `transfer/mermaid-cache/<projectId>/<codeSha256>-v1.png` 与数据库表 `mermaid_render_cache`（前向迁移 `0067`）。遵循 Project 编辑权限（`Editor+` / `Reviewer`，`Viewer` 返回 `403`）与归档冻结（`409 ARCHIVED`）。对象存储失败返回 `503 STORAGE_UNAVAILABLE`。
+- **导出消费与安全兜底**：PDF / Word 导出解析 `mermaidBlock` 时优先按 `codeSha256` 从 `mermaid_render_cache` + RustFS 读取已缓存 PNG 嵌入图形（不再触发 `mermaid_degraded`）；未命中缓存时保留原源码卡片兜底并记录 `mermaid_degraded`。
+
 ## 导出记录删除契约（0.90.0）
 
 OpenAPI `0.90.0`（243 操作 / 793 contract cases / 1810 protocol cases / 50 protocol sequences）为传输任务抽屉补上记录清理能力：`deleteTransferJob`（`DELETE /transfer-jobs/{jobId}`）删除一条**终态**任务记录（`succeeded` / `failed` / `cancelled` / `expired`）并提前回收其存储对象（导出制品或导入暂存包），不必等待 24 小时留存清理：

@@ -74,8 +74,9 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "133");
+  assert.equal(tableCount, "134");
   const expectedTables = [
+    "mermaid_render_cache",
     "document_transfer_jobs",
     "ai_chunk_embedding_cache",
     "ai_chunk_projection_inbox",

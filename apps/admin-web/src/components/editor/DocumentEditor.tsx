@@ -13,6 +13,8 @@ import { RevisionHistoryModal } from "./RevisionHistoryModal.tsx";
 import { DocumentExportMenu } from "../transfer/DocumentExportMenu.tsx";
 import { ImportOverwriteModal } from "../transfer/ImportOverwriteModal.tsx";
 import { canImportFromEditorActions } from "../transfer/importWizardModel.ts";
+import { createTransferService } from "../../services/transferService.ts";
+import { syncMermaidCacheForKdocBody } from "../../services/mermaidExportCache.ts";
 import {
   getEditorPageWidthClass,
   useLayoutPreferencesOptional,
@@ -755,6 +757,31 @@ function EditorWorkspace({
   const [healthAttempt, setHealthAttempt] = useState(0);
   const healthSnapshotVersion = s.snapshot.draft.value.workingCopyVersion;
   const healthEditorialState = s.snapshot.editorial.value.editorialState;
+  const editorTransferService = useMemo(
+    () => createTransferService(s.service.demo),
+    [s.service.demo],
+  );
+  useEffect(() => {
+    if (s.service.demo || !s.writable || s.offline) return;
+    const controller = new AbortController();
+    void syncMermaidCacheForKdocBody(
+      editorTransferService,
+      s.snapshot.document.projectId,
+      s.snapshot.draft.value.body,
+      controller.signal,
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [
+    editorTransferService,
+    s.service.demo,
+    s.writable,
+    s.offline,
+    s.snapshot.document.projectId,
+    healthSnapshotVersion,
+    s.snapshot.draft.value.body,
+  ]);
   useEffect(() => {
     let live = true;
     if (healthRef.current) {

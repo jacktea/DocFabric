@@ -739,16 +739,19 @@ func writeCaptionTextRuns(b *strings.Builder, caption string) {
 }
 
 func (w *docWriter) ensureEmbeddedImage(asset *transfer.ExportAsset, reqW, reqH int) (rID string, cx, cy int64, ok bool) {
-	if existing, found := w.assetMedia[asset.AssetID]; found {
+	ext := strings.TrimPrefix(strings.ToLower(path.Ext(asset.ZipPath)), ".")
+	return w.ensureEmbeddedBytes("asset:"+asset.AssetID, asset.Data, ext, asset.MediaType, reqW, reqH)
+}
+
+func (w *docWriter) ensureEmbeddedBytes(cacheKey string, data []byte, ext, mediaType string, reqW, reqH int) (rID string, cx, cy int64, ok bool) {
+	if existing, found := w.assetMedia[cacheKey]; found {
 		cx, cy = scaleEMU(existing.widthPx, existing.heightPx, reqW, reqH)
 		return existing.rID, cx, cy, true
 	}
 
-	data := asset.Data
-	ext := strings.TrimPrefix(strings.ToLower(path.Ext(asset.ZipPath)), ".")
 	var pxW, pxH int
 
-	if ext == "svg" || strings.EqualFold(asset.MediaType, "image/svg+xml") {
+	if ext == "svg" || strings.EqualFold(mediaType, "image/svg+xml") {
 		pngBytes, svgW, svgH, err := rasterizeSVG(data)
 		if err != nil {
 			return "", 0, 0, false
@@ -781,7 +784,7 @@ func (w *docWriter) ensureEmbeddedImage(asset *transfer.ExportAsset, reqW, reqH 
 		Type:   relTypeImage,
 		Target: mediaRelTarget,
 	})
-	w.assetMedia[asset.AssetID] = assetMediaRef{rID: rID, widthPx: pxW, heightPx: pxH}
+	w.assetMedia[cacheKey] = assetMediaRef{rID: rID, widthPx: pxW, heightPx: pxH}
 	w.mediaFiles = append(w.mediaFiles, mediaEntry{
 		zipPath:  zipPath,
 		data:     data,
@@ -945,6 +948,37 @@ func (w *docWriter) writeMathBlock(b *strings.Builder, blk transfer.ResolvedBloc
 }
 
 func (w *docWriter) writeMermaidBlock(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
+	if blk.MermaidRender != nil && len(blk.MermaidRender.Data) > 0 {
+		reqW := 0
+		if blk.MermaidRender.WidthPx > 0 {
+			reqW = max(1, blk.MermaidRender.WidthPx/2)
+		}
+		rID, cx, cy, ok := w.ensureEmbeddedBytes(
+			"mermaid:"+blk.MermaidRender.CodeSha256,
+			blk.MermaidRender.Data,
+			"png",
+			blk.MermaidRender.MediaType,
+			reqW,
+			0,
+		)
+		if ok {
+			align, _ := blk.Attrs["align"].(string)
+			if align == "" {
+				align = "center"
+			}
+			b.WriteString(`<w:p>`)
+			if align != "" || indentTwips > 0 {
+				b.WriteString(`<w:pPr>`)
+				w.writeAlignAndIndent(b, align, indentTwips)
+				b.WriteString(`</w:pPr>`)
+			}
+			docPrID := w.nextImgSeq
+			w.nextImgSeq++
+			fmt.Fprintf(b, `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="Mermaid %d" descr="Mermaid Diagram"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="Mermaid %d"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:p>`,
+				cx, cy, docPrID, docPrID, docPrID, docPrID, xmlEscapeAttr(rID), cx, cy)
+			return
+		}
+	}
 	code, _ := blk.Attrs["code"].(string)
 	if w.bundle != nil {
 		w.bundle.AddWarning(coreapi.ExportWarningMermaidDegraded, "mermaidBlock exported as source card in .docx", w.doc.DocumentID)

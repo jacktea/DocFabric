@@ -487,6 +487,8 @@ export function checkResponseSemantics(operation, status, input) {
         // 0.90.0 deleteTransferJob reclaims the stored bytes before deleting
         // the record, so a failing object deletion is a real answer.
         "deleteTransferJob",
+        // 0.91.0 putMermaidRenderCache writes rendered PNG bytes to object storage.
+        "putMermaidRenderCache",
       ].includes(operation),
       "storage error on an operation that never touches object storage",
     );

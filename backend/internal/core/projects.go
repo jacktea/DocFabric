@@ -556,6 +556,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.deleteTransferJob(id)
 	case "transfer-job-artifact":
 		response, err = s.getTransferJobArtifact(id)
+	case opMermaidCacheMissing:
+		response, err = s.findMissingMermaidRenders(id)
+	case opMermaidCachePut:
+		response, err = s.putMermaidRenderCache(id)
 	case ImportSpacePreviewOp, ImportSpaceCommitOp, ImportDocumentPreviewOp, ImportDocumentApplyOp:
 		response, err = s.importOperation(operation, id, query, request)
 	case "site-runtime-list":

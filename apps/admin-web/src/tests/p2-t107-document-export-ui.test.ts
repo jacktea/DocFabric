@@ -16,6 +16,10 @@ import {
   type TransferJob,
 } from "../services/transferService.ts";
 import {
+  clearSessionMermaidCacheForTest,
+  extractUniqueMermaidDiagramsFromBody,
+} from "../services/mermaidExportCache.ts";
+import {
   canCancelTransferJob,
   canDeleteTransferJob,
   canDownloadTransferJob,
@@ -433,7 +437,7 @@ test("FixtureTransferService and transferLabels support full export lifecycle, r
   );
 });
 
-test("Admin-Web UI wiring covers Document-only single export, Space bulk role/archive semantics, and Project TransferJobsDrawer", () => {
+test("Admin-Web UI wiring covers Document-only single export, Space bulk role/archive semantics, and Project TransferJobsDrawer", async () => {
   const actionBarSrc = readSrc("components/editor/ContentEditorActionBar.tsx");
   const docEditorSrc = readSrc("components/editor/DocumentEditor.tsx");
   const faqEditorSrc = readSrc("components/faqs/FaqEditorView.tsx");
@@ -568,4 +572,49 @@ test("Admin-Web UI wiring covers Document-only single export, Space bulk role/ar
     canDeleteTransferJob({ ...baseJobLite, status: "running" }),
     false,
   );
+
+  // 0.91.0 Mermaid PNG cache extraction & UI pre-render wiring (only PDF/Word; Markdown keeps source).
+  clearSessionMermaidCacheForTest();
+  const extracted = await extractUniqueMermaidDiagramsFromBody({
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "mermaidBlock",
+        id: "m1",
+        attrs: { code: "flowchart LR\r\n  A --> B  " },
+      },
+      {
+        type: "callout",
+        id: "c1",
+        attrs: { kind: "info" },
+        content: [
+          {
+            type: "mermaidBlock",
+            id: "m2",
+            attrs: { code: "flowchart LR\n  A --> B" },
+          },
+          {
+            type: "mermaidBlock",
+            id: "m3",
+            attrs: { code: 'pie\n  "A": 10\n  "B": 20' },
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(extracted.length, 2);
+  assert.match(extracted[0].codeSha256, /^[0-9a-f]{64}$/);
+  assert.equal(extracted[0].code, "flowchart LR\n  A --> B");
+
+  const docMenuSrc = readSrc("components/transfer/DocumentExportMenu.tsx");
+  assert.match(docMenuSrc, /if \(format === "docx"\)/);
+  assert.match(docMenuSrc, /ensureMermaidCacheForScope/);
+  assert.match(
+    exportSpaceSrc,
+    /if \(format === "pdf" \|\| format === "docx_zip"\)/,
+  );
+  assert.match(exportSpaceSrc, /ensureMermaidCacheForScope/);
+  assert.match(docEditorSrc, /syncMermaidCacheForKdocBody/);
 });

@@ -1881,7 +1881,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b133\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133.
+      /\b134\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133; 0067 adds mermaid_render_cache to 134.
     );
     assert.equal(
       query(
@@ -3140,6 +3140,52 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     }
     console.log(
       "PASS: 0066 document_transfer_jobs rejects invalid direction/job_type/status enums, cross-direction pairs, export pending_confirm, non-object JSONB payloads, partial or negative artifact metadata, malformed media type/digest, succeeded/expired jobs without an artifact, negative progress, zero max_attempts, past expiry and blank error fields.",
+    );
+
+    // 0067: mermaid_render_cache constraints.
+    query(
+      db,
+      `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256,created_by_user_id)
+       VALUES ('project',repeat('b',64),'transfer/mermaid-cache/project/bbbb.png','image/png',128,400,200,repeat('c',64),'user');`,
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project','NOT-SHA','k','image/png',10,10,10,repeat('c',64))`,
+        /mermaid_render_cache_code_sha256_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,renderer_version,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),0,'k','image/png',10,10,10,repeat('c',64))`,
+        /mermaid_render_cache_renderer_version_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),'   ','image/png',10,10,10,repeat('c',64))`,
+        /mermaid_render_cache_object_key_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),'k','image/svg+xml',10,10,10,repeat('c',64))`,
+        /mermaid_render_cache_media_type_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),'k','image/png',0,10,10,repeat('c',64))`,
+        /mermaid_render_cache_byte_size_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),'k','image/png',10,0,10,repeat('c',64))`,
+        /mermaid_render_cache_dimensions_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('project',repeat('d',64),'k','image/png',10,10,10,'BAD')`,
+        /mermaid_render_cache_image_sha256_check/,
+      ],
+      [
+        `INSERT INTO mermaid_render_cache(project_id,code_sha256,object_key,media_type,byte_size,width_px,height_px,image_sha256) VALUES ('missing-project',repeat('d',64),'k','image/png',10,10,10,repeat('c',64))`,
+        /mermaid_render_cache_project_id_fkey/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    console.log(
+      "PASS: 0067 mermaid_render_cache enforces sha256/dimensions/size/media_type/project FK constraints.",
     );
 
     console.log(

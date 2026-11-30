@@ -86,7 +86,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P2-T103 (0.88.0) adds 51 export / transfer job exchanges; P2-T109 (0.89.0)
   // adds 48 stage-2 import exchanges (4 operations x success/denial matrix).
   // 0.90.0 adds 8 deleteTransferJob exchanges (204 + every declared 4xx/5xx).
-  assert.equal(report.cases, 1810);
+  // 0.91.0 adds 14 Mermaid render cache exchanges (2 operations x full status matrix).
+  assert.equal(report.cases, 1824);
   assert.equal(report.sequences, 50);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

@@ -65171,6 +65171,485 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-200",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "spaceId": "space-1",
+          "rootNodeId": null,
+          "locale": "zh-CN",
+          "contentMode": "approved"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+                "code": "flowchart LR\n  A --> B"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-400",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "hashes": [
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-401",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "hashes": [
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+          ]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-403",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "hashes": [
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-404",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "missing-project"
+        },
+        "body": {
+          "hashes": [
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "findMissingMermaidRenders-422",
+      "operationId": "findMissingMermaidRenders",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "hashes": [
+            "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/locale",
+                "code": "required"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-200",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "storedCount": 1,
+            "skippedCount": 0
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-400",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-401",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-403",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-404",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "missing-project"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-409",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-422",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/items/0/content",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "putMermaidRenderCache-503",
+      "operationId": "putMermaidRenderCache",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "items": [
+            {
+              "codeSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+              "mediaType": "image/png",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

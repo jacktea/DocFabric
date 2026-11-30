@@ -269,6 +269,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && (r.Method == "GET" || r.Method == "DELETE")
 		transferJobCancel := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "cancel" && r.Method == "POST"
 		transferJobArtifact := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "artifact" && r.Method == "GET"
+		mermaidCacheMissing := len(segment) == 4 && segment[0] == "projects" && segment[2] == "mermaid-cache" && segment[3] == "missing" && r.Method == "POST"
+		mermaidCachePut := len(segment) == 3 && segment[0] == "projects" && segment[2] == "mermaid-cache" && r.Method == "PUT"
 		// P2-T111 (ADR-061 D5): the four import operations. Authorization, the
 		// archived guard, the multipart parse, image ingestion and the draft write
 		// all happen inside the operation's own transaction; this router only
@@ -278,7 +280,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		documentImportPreview := len(segment) == 4 && segment[0] == "documents" && segment[2] == "import" && segment[3] == "preview" && r.Method == "POST"
 		documentImportApply := len(segment) == 4 && segment[0] == "documents" && segment[2] == "import" && segment[3] == "apply" && r.Method == "POST"
 		importRoute := spaceImportPreview || spaceImportCommit || documentImportPreview || documentImportApply
-		transferRoute := documentExport || documentExportJob || spaceExportJob || projectTransferJobs || transferJob || transferJobCancel || transferJobArtifact
+		transferRoute := documentExport || documentExportJob || spaceExportJob || projectTransferJobs || transferJob || transferJobCancel || transferJobArtifact || mermaidCacheMissing || mermaidCachePut
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		projectAnalytics := len(segment) == 3 && segment[0] == "projects" && segment[2] == "analytics" && r.Method == "GET"
 		projectGovernance := len(segment) == 3 && segment[0] == "projects" && segment[2] == "governance" && r.Method == "GET"
@@ -402,6 +404,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				}
 				if (apiDefinitionRevisions && r.Method == "POST") || apiDefinitionPreflight {
 					limit = 12 << 20
+				}
+				if mermaidCachePut {
+					limit = 16 << 20
 				}
 				body, ok := readJSONObject(w, r, limit)
 				if !ok {
@@ -1296,6 +1301,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetTransferJobArtifactResponse(w)
 			}
+		case mermaidCacheMissing:
+			result, e := a.FindMissingMermaidRenders(ctx, coreapi.FindMissingMermaidRendersRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitFindMissingMermaidRendersResponse(w)
+			}
+		case mermaidCachePut:
+			result, e := a.PutMermaidRenderCache(ctx, coreapi.PutMermaidRenderCacheRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitPutMermaidRenderCacheResponse(w)
+			}
 		case projectAnalytics:
 			result, e := a.GetProjectAnalytics(ctx, coreapi.GetProjectAnalyticsRequestObject{ProjectId: segment[1]})
 			err = e
@@ -1682,6 +1699,14 @@ func (p *projectResponse) VisitDeleteTransferJobResponse(w http.ResponseWriter) 
 }
 
 func (p *projectResponse) VisitGetTransferJobArtifactResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {

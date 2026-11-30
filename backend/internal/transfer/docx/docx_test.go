@@ -582,3 +582,80 @@ func TestDocxMermaidBlockExportWarningAndRoundTripImport(t *testing.T) {
 		t.Fatalf("expected mermaid code %q, got %+v", srcCode, attrs)
 	}
 }
+
+func TestDocxEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
+	t.Parallel()
+
+	srcCode := "flowchart LR\n  A[Start] --> B[Finish]"
+	expectedSha := transfer.MermaidCodeSha256(srcCode)
+	pngBytes := makeTestPNG(480, 180)
+	resolver := transfer.FuncResolver{
+		Mermaid: func(_ context.Context, sha string) (*transfer.MermaidRender, error) {
+			if sha != expectedSha {
+				return nil, nil
+			}
+			return &transfer.MermaidRender{
+				CodeSha256: sha,
+				MediaType:  "image/png",
+				ByteSize:   int64(len(pngBytes)),
+				WidthPx:    480,
+				HeightPx:   180,
+				Data:       pngBytes,
+			}, nil
+		},
+	}
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "mmd-docx-cached",
+				"attrs": map[string]any{"code": srcCode, "align": "center"},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-mmd-cached",
+		Locale:     "zh-CN",
+		Title:      "Mermaid Cached DOCX",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	for _, c := range bundle.WarningCodes() {
+		if c == coreapi.ExportWarningMermaidDegraded {
+			t.Fatalf("cached mermaid should not emit ExportWarningMermaidDegraded, got %v", bundle.WarningCodes())
+		}
+	}
+	zr, err := zip.NewReader(bytes.NewReader(res.Data), int64(len(res.Data)))
+	if err != nil {
+		t.Fatalf("zip.NewReader: %v", err)
+	}
+	var docXML string
+	var mediaFound bool
+	for _, f := range zr.File {
+		if f.Name == "word/media/image1.png" {
+			mediaFound = true
+		}
+		if f.Name == "word/document.xml" {
+			rc, _ := f.Open()
+			b, _ := io.ReadAll(rc)
+			_ = rc.Close()
+			docXML = string(b)
+		}
+	}
+	if !mediaFound {
+		t.Fatalf("expected word/media/image1.png in exported docx")
+	}
+	if !strings.Contains(docXML, `<w:drawing>`) {
+		t.Fatalf("expected <w:drawing> in exported docx document.xml:\n%s", docXML)
+	}
+}

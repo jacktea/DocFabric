@@ -28,6 +28,7 @@ import {
   type TransferJob,
   type TransferService,
 } from "../../services/transferService.ts";
+import { ensureMermaidCacheForScope } from "../../services/mermaidExportCache.ts";
 import type { SpaceTreeNodeItem } from "../../types.ts";
 import { nodeLabel } from "../spaces/spaceTreeModel.ts";
 
@@ -253,6 +254,19 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
         : null;
 
     try {
+      if (format === "pdf" || format === "docx_zip") {
+        await ensureMermaidCacheForScope(
+          transferService,
+          projectId,
+          {
+            spaceId,
+            rootNodeId: rootNode ? rootNode.nodeId : null,
+            locale: targetLocale,
+            contentMode,
+          },
+          controller.signal,
+        );
+      }
       const job = await transferService.createSpaceExportJob(
         spaceId,
         {

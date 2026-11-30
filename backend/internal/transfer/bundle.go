@@ -5,10 +5,13 @@ package transfer
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"path"
 	"sort"
+	"strings"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
@@ -109,6 +112,31 @@ type ExportAsset struct {
 	ZipPath string
 }
 
+// MermaidRender holds one deduplicated browser-rendered PNG diagram keyed by
+// canonical Mermaid source SHA-256.
+type MermaidRender struct {
+	CodeSha256 string
+	MediaType  string
+	ByteSize   int64
+	WidthPx    int
+	HeightPx   int
+	Data       []byte
+}
+
+// CanonicalMermaidCode normalizes line endings and surrounding whitespace so
+// frontend and backend compute identical SHA-256 cache keys.
+func CanonicalMermaidCode(code string) string {
+	s := strings.ReplaceAll(code, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
+	return strings.TrimSpace(s)
+}
+
+// MermaidCodeSha256 returns the lowercase hex SHA-256 of canonical Mermaid code.
+func MermaidCodeSha256(code string) string {
+	sum := sha256.Sum256([]byte(CanonicalMermaidCode(code)))
+	return hex.EncodeToString(sum[:])
+}
+
 // APIRefInfo supplies optional display metadata for apiRef blocks.
 type APIRefInfo struct {
 	APIDefinitionID string
@@ -128,6 +156,12 @@ type Resolver interface {
 	ResolveAPI(ctx context.Context, apiDefinitionID, operationID string) (*APIRefInfo, bool)
 }
 
+// MermaidResolver optionally resolves pre-rendered PNG diagrams by canonical
+// source sha256 without breaking existing Resolver implementations.
+type MermaidResolver interface {
+	ResolveMermaid(ctx context.Context, codeSha256 string) (*MermaidRender, error)
+}
+
 // FuncResolver is a convenient struct implementation of Resolver for tests and
 // lightweight callers.
 type FuncResolver struct {
@@ -136,6 +170,7 @@ type FuncResolver struct {
 	Asset       func(ctx context.Context, assetID string) (*ExportAsset, error)
 	User        func(ctx context.Context, userID string) (string, bool)
 	API         func(ctx context.Context, apiDefinitionID, operationID string) (*APIRefInfo, bool)
+	Mermaid     func(ctx context.Context, codeSha256 string) (*MermaidRender, error)
 }
 
 func (f FuncResolver) ResolveSnippet(ctx context.Context, snippetID string, revision int64) (*SnippetContent, error) {
@@ -171,6 +206,13 @@ func (f FuncResolver) ResolveAPI(ctx context.Context, apiDefinitionID, operation
 		return nil, false
 	}
 	return f.API(ctx, apiDefinitionID, operationID)
+}
+
+func (f FuncResolver) ResolveMermaid(ctx context.Context, codeSha256 string) (*MermaidRender, error) {
+	if f.Mermaid == nil {
+		return nil, nil
+	}
+	return f.Mermaid(ctx, codeSha256)
 }
 
 // ExportNode is a pruned, permission-trimmed node ready for format serialization.
@@ -224,19 +266,21 @@ type LinkTarget struct {
 // ExportBundle is the complete, self-contained domain payload produced by the
 // tree collector and static reference resolver.
 type ExportBundle struct {
-	SpaceID       string
-	SpaceName     string
-	ProjectName   string
-	RootNodeID    string
-	Locale        string
-	ContentMode   ContentMode
-	Nodes         []*ExportNode
-	Documents     map[string]*ExportNode
-	OrderedDocs   []*ExportNode
-	Assets        map[string]*ExportAsset
-	AssetOrder    []string
-	Warnings      []coreapi.ExportWarning
-	DocumentCount int
+	SpaceID            string
+	SpaceName          string
+	ProjectName        string
+	RootNodeID         string
+	Locale             string
+	ContentMode        ContentMode
+	Nodes              []*ExportNode
+	Documents          map[string]*ExportNode
+	OrderedDocs        []*ExportNode
+	Assets             map[string]*ExportAsset
+	AssetOrder         []string
+	MermaidRenders     map[string]*MermaidRender
+	MermaidRenderOrder []string
+	Warnings           []coreapi.ExportWarning
+	DocumentCount      int
 
 	assetDedup *NameDeduplicator
 	warnIndex  map[coreapi.ExportWarningCode]int
@@ -245,16 +289,17 @@ type ExportBundle struct {
 // NewExportBundle initializes an empty ExportBundle.
 func NewExportBundle(spaceID, spaceName, projectName, rootNodeID, locale string, mode ContentMode) *ExportBundle {
 	return &ExportBundle{
-		SpaceID:     spaceID,
-		SpaceName:   spaceName,
-		ProjectName: projectName,
-		RootNodeID:  rootNodeID,
-		Locale:      locale,
-		ContentMode: mode,
-		Documents:   make(map[string]*ExportNode),
-		Assets:      make(map[string]*ExportAsset),
-		assetDedup:  NewNameDeduplicator(),
-		warnIndex:   make(map[coreapi.ExportWarningCode]int),
+		SpaceID:        spaceID,
+		SpaceName:      spaceName,
+		ProjectName:    projectName,
+		RootNodeID:     rootNodeID,
+		Locale:         locale,
+		ContentMode:    mode,
+		Documents:      make(map[string]*ExportNode),
+		Assets:         make(map[string]*ExportAsset),
+		MermaidRenders: make(map[string]*MermaidRender),
+		assetDedup:     NewNameDeduplicator(),
+		warnIndex:      make(map[coreapi.ExportWarningCode]int),
 	}
 }
 

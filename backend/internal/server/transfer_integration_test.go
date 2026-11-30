@@ -9,8 +9,12 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -842,6 +846,111 @@ func TestDocumentExportIntegration(t *testing.T) {
 	}
 	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id IN ('xp','xarch') AND event_type='transfer.job.v1'") != "3" {
 		t.Fatalf("deletion must not rewrite the dispatch history")
+	}
+
+	// 18) Derived Mermaid PNG cache (0.91.0): findMissingMermaidRenders and
+	//     putMermaidRenderCache enforce Project/Space/Archive guards, persist
+	//     validated PNG bytes in RustFS + mermaid_render_cache, and let Word
+	//     (.docx) export embed the diagram without emitting mermaid_degraded.
+	mmdCode := "flowchart LR\n  Draft --> Approved"
+	mmdShaSum := sha256.Sum256([]byte(mmdCode))
+	mmdSha := hex.EncodeToString(mmdShaSum[:])
+	mmdBody, _ := json.Marshal(map[string]any{
+		"schema": "kdoc", "version": 1, "type": "document",
+		"content": []any{
+			map[string]any{"type": "heading", "id": "mh1", "attrs": map[string]any{"level": 1},
+				"content": []any{map[string]any{"type": "text", "text": "Mermaid Doc"}}},
+			map[string]any{"type": "mermaidBlock", "id": "mm1",
+				"attrs": map[string]any{"code": mmdCode, "align": "center"}},
+		},
+	})
+	exec(`UPDATE document_working_copies SET body=$1::jsonb WHERE document_id='xd1' AND locale='en'`, string(mmdBody))
+	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,body)
+ VALUES('xd1','en',2,'wc1','User Guide','Customer',$1::jsonb)`, string(mmdBody))
+	exec(`UPDATE document_variants SET approved_revision=2 WHERE document_id='xd1' AND locale='en'`)
+
+	// Viewer may check single-document scope, but Space scope stays Editor+.
+	docMissing := request("POST", "/projects/xp/mermaid-cache/missing", "xv",
+		`{"documentId":"xd1","locale":"en","source":"working_copy","revision":null}`, nil)
+	if docMissing.status != 200 || !strings.Contains(string(docMissing.body), mmdSha) {
+		t.Fatalf("viewer document missing check = %d %s", docMissing.status, docMissing.body)
+	}
+	if r := request("POST", "/projects/xp/mermaid-cache/missing", "xv",
+		`{"spaceId":"xs","rootNodeId":null,"locale":"en","contentMode":"approved"}`, nil); r.status != 403 {
+		t.Fatalf("viewer space missing check = %d %s", r.status, r.body)
+	}
+	spaceMissing := request("POST", "/projects/xp/mermaid-cache/missing", "xe",
+		`{"spaceId":"xs","rootNodeId":null,"locale":"en","contentMode":"approved"}`, nil)
+	if spaceMissing.status != 200 || !strings.Contains(string(spaceMissing.body), mmdSha) {
+		t.Fatalf("editor space missing check = %d %s", spaceMissing.status, spaceMissing.body)
+	}
+	capture("findMissingMermaidRenders", 200, spaceMissing)
+
+	// Build a real 240x80 PNG for putMermaidRenderCache.
+	mmdImg := image.NewRGBA(image.Rect(0, 0, 240, 80))
+	for y := 0; y < 80; y++ {
+		for x := 0; x < 240; x++ {
+			mmdImg.Set(x, y, color.RGBA{R: 29, G: 78, B: 216, A: 255})
+		}
+	}
+	var mmdPng bytes.Buffer
+	_ = png.Encode(&mmdPng, mmdImg)
+	mmdPngB64 := base64.StdEncoding.EncodeToString(mmdPng.Bytes())
+	putPayload, _ := json.Marshal(map[string]any{
+		"items": []map[string]any{
+			{"codeSha256": mmdSha, "mediaType": "image/png", "content": mmdPngB64},
+		},
+	})
+	if r := request("PUT", "/projects/xp/mermaid-cache", "xv", string(putPayload), nil); r.status != 403 {
+		t.Fatalf("viewer put mermaid cache = %d %s", r.status, r.body)
+	}
+	exec(`UPDATE projects SET lifecycle='archived' WHERE id='xarch'`)
+	if r := request("PUT", "/projects/xarch/mermaid-cache", "xe", string(putPayload), nil); r.status != 409 || problemCode(r) != "ARCHIVED" {
+		t.Fatalf("archived put mermaid cache = %d %s", r.status, r.body)
+	}
+	exec(`UPDATE projects SET lifecycle='active' WHERE id='xarch'`)
+	if r := request("PUT", "/projects/xp/mermaid-cache", "xe",
+		`{"items":[{"codeSha256":"`+mmdSha+`","mediaType":"image/png","content":"bm90LXBuZw=="}]}`, nil); r.status != 422 {
+		t.Fatalf("invalid png put mermaid cache = %d %s", r.status, r.body)
+	}
+
+	putRes := request("PUT", "/projects/xp/mermaid-cache", "xe", string(putPayload), nil)
+	if putRes.status != 200 || !strings.Contains(string(putRes.body), `"storedCount":1`) {
+		t.Fatalf("editor put mermaid cache = %d %s", putRes.status, putRes.body)
+	}
+	capture("putMermaidRenderCache", 200, putRes)
+	// Second put skips already cached sha, and missing check returns empty.
+	putReplay := request("PUT", "/projects/xp/mermaid-cache", "xe", string(putPayload), nil)
+	if putReplay.status != 200 || !strings.Contains(string(putReplay.body), `"skippedCount":1`) {
+		t.Fatalf("second put mermaid cache = %d %s", putReplay.status, putReplay.body)
+	}
+	hashCheck := request("POST", "/projects/xp/mermaid-cache/missing", "xe",
+		`{"hashes":["`+mmdSha+`"]}`, nil)
+	if hashCheck.status != 200 || !strings.Contains(string(hashCheck.body), `"items":[]`) {
+		t.Fatalf("post-put hash check = %d %s", hashCheck.status, hashCheck.body)
+	}
+
+	// Synchronous .docx export now embeds the cached PNG without mermaid_degraded.
+	docxWithMmd := request("POST", "/documents/xd1/export", "xv", exportBody("docx", "en", "working_copy", nil), nil)
+	if docxWithMmd.status != 200 {
+		t.Fatalf("docx export with cached mermaid = %d %s", docxWithMmd.status, docxWithMmd.body)
+	}
+	if strings.Contains(docxWithMmd.headers.Get("X-DocFabric-Export-Warnings"), "mermaid_degraded") {
+		t.Fatalf("cached mermaid docx export should not emit mermaid_degraded, got %s", docxWithMmd.headers.Get("X-DocFabric-Export-Warnings"))
+	}
+	zr, err := zip.NewReader(bytes.NewReader(docxWithMmd.body), int64(len(docxWithMmd.body)))
+	if err != nil {
+		t.Fatalf("open exported docx zip: %v", err)
+	}
+	hasEmbeddedPng := false
+	for _, f := range zr.File {
+		if f.Name == "word/media/image1.png" {
+			hasEmbeddedPng = true
+			break
+		}
+	}
+	if !hasEmbeddedPng {
+		t.Fatalf("expected word/media/image1.png inside exported docx")
 	}
 }
 

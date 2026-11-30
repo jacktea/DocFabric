@@ -1557,3 +1557,83 @@ func TestTypstGeneratesMermaidCodeboxAndDegradedWarning(t *testing.T) {
 		t.Fatalf("expected ExportWarningMermaidDegraded warning, got %v", codes)
 	}
 }
+
+func TestTypstEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
+	t.Parallel()
+
+	srcCode := "flowchart LR\n  A[Start] --> B[End]"
+	expectedSha := transfer.MermaidCodeSha256(srcCode)
+	pngImg := image.NewRGBA(image.Rect(0, 0, 320, 140))
+	for y := 0; y < 140; y++ {
+		for x := 0; x < 320; x++ {
+			pngImg.Set(x, y, color.RGBA{R: 30, G: 64, B: 175, A: 255})
+		}
+	}
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, pngImg); err != nil {
+		t.Fatalf("png.Encode: %v", err)
+	}
+	pngBytes := pngBuf.Bytes()
+
+	resolver := testResolver()
+	resolver.Mermaid = func(_ context.Context, sha string) (*transfer.MermaidRender, error) {
+		if sha != expectedSha {
+			return nil, nil
+		}
+		return &transfer.MermaidRender{
+			CodeSha256: sha,
+			MediaType:  "image/png",
+			ByteSize:   int64(len(pngBytes)),
+			WidthPx:    320,
+			HeightPx:   140,
+			Data:       pngBytes,
+		}, nil
+	}
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "mermaidBlock",
+				"id":    "mmd-cached-1",
+				"attrs": map[string]any{"code": srcCode, "align": "right"},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-mmd-cached",
+		Locale:     "zh-CN",
+		Title:      "Mermaid Cached Export",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate err: %v", err)
+	}
+	if strings.Contains(pkg.MainTypst, `#df-codebox(`) {
+		t.Fatalf("cached mermaid should render as image, not codebox:\n%s", pkg.MainTypst)
+	}
+	if !strings.Contains(pkg.MainTypst, `image("assets/mermaid-`) {
+		t.Fatalf("expected embedded mermaid image in Typst:\n%s", pkg.MainTypst)
+	}
+	for _, c := range bundle.WarningCodes() {
+		if c == coreapi.ExportWarningMermaidDegraded {
+			t.Fatalf("cached mermaid should not emit ExportWarningMermaidDegraded, got %v", bundle.WarningCodes())
+		}
+	}
+	foundFile := false
+	for _, f := range pkg.Files {
+		if strings.HasPrefix(f.RelPath, "assets/mermaid-") && bytes.Equal(f.Data, pngBytes) {
+			foundFile = true
+			break
+		}
+	}
+	if !foundFile {
+		t.Fatalf("expected mermaid PNG staged in SourcePackage.Files")
+	}
+}

@@ -3879,6 +3879,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/mermaid-cache/missing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resolve uncached Mermaid diagrams within an export or hash scope
+     * @description Finds Mermaid blocks inside a caller-readable Document or Space export scope (or probes an explicit list of `codeSha256` hashes) that do not yet have a rendered PNG in `mermaid_render_cache`. Unreadable Documents are silently excluded with zero leakage, matching export scope trimming.
+     */
+    post: operations["findMissingMermaidRenders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/mermaid-cache": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Store browser-rendered light-theme PNG diagrams for Mermaid exports
+     * @description Persists deduplicated, Project-scoped PNG renders produced by the browser Mermaid renderer (using a fixed light print palette) so PDF (Typst) and Word (`.docx`) exports embed crisp graphics instead of degrading to source cards. Requires Editor or higher Project write permission; an archived Project returns `409 ARCHIVED`.
+     */
+    put: operations["putMermaidRenderCache"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spaces/{spaceId}/import/preview": {
     parameters: {
       query?: never;
@@ -4132,6 +4176,38 @@ export interface components {
       projectId: components["schemas"]["Id"];
       items: components["schemas"]["TransferJob"][];
       nextCursor: null | components["schemas"]["CursorToken"];
+    };
+    /** @description Either probe explicit `hashes`, or resolve missing diagrams inside one Document scope (`documentId`, `locale`, `source`, `revision`) or one Space/subtree scope (`spaceId`, `rootNodeId`, `locale`, `contentMode`). */
+    MermaidRenderMissingRequest: {
+      documentId?: components["schemas"]["NullableId"];
+      spaceId?: components["schemas"]["NullableId"];
+      rootNodeId?: components["schemas"]["NullableId"];
+      locale?: components["schemas"]["Locale"] | null;
+      source?: components["schemas"]["DocumentExportSource"] | null;
+      revision?: components["schemas"]["NullableRevisionNumber"];
+      contentMode?: components["schemas"]["SpaceContentMode"] | null;
+      hashes?: components["schemas"]["Sha256"][] | null;
+    };
+    MermaidRenderMissingItem: {
+      codeSha256: components["schemas"]["Sha256"];
+      code?: string;
+    };
+    MermaidRenderMissingResponse: {
+      items: components["schemas"]["MermaidRenderMissingItem"][];
+    };
+    MermaidRenderCachePutItem: {
+      codeSha256: components["schemas"]["Sha256"];
+      /** @enum {string} */
+      mediaType: "image/png";
+      /** @description Base64-encoded PNG bytes (decoded 1..8 MiB) */
+      content: string;
+    };
+    PutMermaidRenderCacheRequest: {
+      items: components["schemas"]["MermaidRenderCachePutItem"][];
+    };
+    MermaidRenderCachePutResponse: {
+      storedCount: number;
+      skippedCount: number;
     };
     ExportRendererUnavailableProblem: {
       /** @constant */
@@ -18402,6 +18478,72 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["TransferArtifactUnavailable"];
       410: components["responses"]["TransferArtifactExpired"];
+    };
+  };
+  findMissingMermaidRenders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MermaidRenderMissingRequest"];
+      };
+    };
+    responses: {
+      /** @description Distinct uncached Mermaid diagrams within the caller's readable scope */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MermaidRenderMissingResponse"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  putMermaidRenderCache: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PutMermaidRenderCacheRequest"];
+      };
+    };
+    responses: {
+      /** @description Cached Mermaid PNG counts */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MermaidRenderCachePutResponse"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
   previewSpaceImport: {

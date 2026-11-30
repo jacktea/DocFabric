@@ -45,6 +45,14 @@ export type ImportedDocument = Schemas["ImportedDocument"];
 export type DocumentImportPreview = Schemas["DocumentImportPreview"];
 export type DocumentImportApplyResult = Schemas["DocumentImportApplyResult"];
 export type ImportJobResult = Schemas["ImportJobResult"];
+export type MermaidRenderMissingRequest =
+  Schemas["MermaidRenderMissingRequest"];
+export type MermaidRenderMissingResponse =
+  Schemas["MermaidRenderMissingResponse"];
+export type PutMermaidRenderCacheRequest =
+  Schemas["PutMermaidRenderCacheRequest"];
+export type MermaidRenderCachePutResponse =
+  Schemas["MermaidRenderCachePutResponse"];
 
 export const IMPORT_SINGLE_FILE_MAX_BYTES = 20 * 1024 * 1024;
 export const IMPORT_ARCHIVE_MAX_BYTES = 100 * 1024 * 1024;
@@ -688,6 +696,16 @@ export interface TransferService {
     idempotencyKey?: string,
     signal?: AbortSignal,
   ): Promise<DocumentImportApplyResponse>;
+  findMissingMermaidRenders(
+    projectId: string,
+    input: MermaidRenderMissingRequest,
+    signal?: AbortSignal,
+  ): Promise<MermaidRenderMissingResponse>;
+  putMermaidRenderCache(
+    projectId: string,
+    input: PutMermaidRenderCacheRequest,
+    signal?: AbortSignal,
+  ): Promise<MermaidRenderCachePutResponse>;
 }
 
 async function readProblemResponse(res: Response): Promise<unknown> {
@@ -1156,6 +1174,38 @@ export class HttpTransferService implements TransferService {
         : `"${result.workingCopy.workingCopyVersion}"`;
     return { result, etag };
   }
+
+  async findMissingMermaidRenders(
+    projectId: string,
+    input: MermaidRenderMissingRequest,
+    signal?: AbortSignal,
+  ): Promise<MermaidRenderMissingResponse> {
+    return this.requestJson<MermaidRenderMissingResponse>(
+      `/projects/${encodeURIComponent(projectId)}/mermaid-cache/missing`,
+      {
+        method: "POST",
+        signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      },
+    );
+  }
+
+  async putMermaidRenderCache(
+    projectId: string,
+    input: PutMermaidRenderCacheRequest,
+    signal?: AbortSignal,
+  ): Promise<MermaidRenderCachePutResponse> {
+    return this.requestJson<MermaidRenderCachePutResponse>(
+      `/projects/${encodeURIComponent(projectId)}/mermaid-cache`,
+      {
+        method: "PUT",
+        signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      },
+    );
+  }
 }
 
 /**
@@ -1618,6 +1668,17 @@ export class FixtureTransferService implements TransferService {
         },
       },
     };
+  }
+
+  async findMissingMermaidRenders(): Promise<MermaidRenderMissingResponse> {
+    return { items: [] };
+  }
+
+  async putMermaidRenderCache(
+    _projectId: string,
+    input: PutMermaidRenderCacheRequest,
+  ): Promise<MermaidRenderCachePutResponse> {
+    return { storedCount: input.items.length, skippedCount: 0 };
   }
 }
 

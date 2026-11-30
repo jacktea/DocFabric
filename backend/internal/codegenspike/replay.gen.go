@@ -7145,6 +7145,66 @@ func (s *Server) GetTransferJobArtifact(ctx context.Context, request coreapi.Get
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) FindMissingMermaidRenders(ctx context.Context, request coreapi.FindMissingMermaidRendersRequestObject) (coreapi.FindMissingMermaidRendersResponseObject, error) {
+	e, err := prepare(ctx, "findMissingMermaidRenders", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.FindMissingMermaidRenders200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.FindMissingMermaidRenders400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.FindMissingMermaidRenders401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.FindMissingMermaidRenders403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.FindMissingMermaidRenders404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.FindMissingMermaidRenders422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) PutMermaidRenderCache(ctx context.Context, request coreapi.PutMermaidRenderCacheRequestObject) (coreapi.PutMermaidRenderCacheResponseObject, error) {
+	e, err := prepare(ctx, "putMermaidRenderCache", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.PutMermaidRenderCache200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.PutMermaidRenderCache400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.PutMermaidRenderCache401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.PutMermaidRenderCache403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.PutMermaidRenderCache404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.PutMermaidRenderCache409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.PutMermaidRenderCache422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.PutMermaidRenderCache503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
 func (s *Server) PreviewSpaceImport(ctx context.Context, request coreapi.PreviewSpaceImportRequestObject) (coreapi.PreviewSpaceImportResponseObject, error) {
 	e, err := prepare(ctx, "previewSpaceImport", request)
 	if err != nil {

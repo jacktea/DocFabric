@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  canonicalMermaidCode,
+  hashMermaidCodeSha256,
   renderKdocHtml,
+  renderMermaidToPng,
   type KDocNode,
   type KdocRenderContext,
 } from "../src/index.ts";
@@ -608,4 +611,21 @@ test("mermaidBlock renders core SVG diagrams synchronously and preserves safe fa
   assert.match(html, /空 Mermaid 图表/);
   assert.match(html, /data-mermaid-pending="true"/);
   assert.doesNotMatch(html, /<script\b/i);
+});
+
+test("canonicalMermaidCode, hashMermaidCodeSha256 and renderMermaidToPng guards stay deterministic", async () => {
+  const a = canonicalMermaidCode("  flowchart LR\r\n  A --> B\r\n  ");
+  const b = canonicalMermaidCode("flowchart LR\n  A --> B");
+  assert.equal(a, b);
+  assert.equal(a, "flowchart LR\n  A --> B");
+  assert.equal(
+    await hashMermaidCodeSha256("flowchart LR\r\n  A --> B  "),
+    await hashMermaidCodeSha256("flowchart LR\n  A --> B"),
+  );
+  assert.match(await hashMermaidCodeSha256(a), /^[0-9a-f]{64}$/);
+  const emptyPng = await renderMermaidToPng("   ");
+  assert.equal(emptyPng.ok, false);
+  const nodePng = await renderMermaidToPng(a);
+  assert.equal(nodePng.ok, false);
+  assert.match(nodePng.error ?? "", /Browser DOM/);
 });

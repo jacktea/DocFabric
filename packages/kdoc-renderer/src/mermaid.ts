@@ -24,7 +24,32 @@ export interface MermaidRenderResult {
   error?: string;
 }
 
+export interface MermaidPngResult {
+  ok: boolean;
+  pngBase64: string;
+  widthPx: number;
+  heightPx: number;
+  diagramType: MermaidDiagramTypeInfo;
+  error?: string;
+}
+
 const MAX_MERMAID_LENGTH = 50_000;
+
+export function canonicalMermaidCode(code: string): string {
+  return (typeof code === "string" ? code : "").replace(/\r\n?/g, "\n").trim();
+}
+
+export async function hashMermaidCodeSha256(code: string): Promise<string> {
+  const canonical = canonicalMermaidCode(code);
+  const bytes = new TextEncoder().encode(canonical);
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("WebCrypto subtle.digest is unavailable");
+  }
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
 
 const DIAGRAM_TYPES: ReadonlyArray<{
   pattern: RegExp;
@@ -361,6 +386,206 @@ function isElementDark(el: Element): boolean {
     return true;
   }
   return Boolean(el.closest('[data-mode="dark"], .dark'));
+}
+
+const LIGHT_PRINT_PALETTE = {
+  bg: "#ffffff",
+  fg: "#1e293b",
+  line: "#475569",
+  accent: "#1d4ed8",
+  muted: "#64748b",
+  surface: "#f8fafc",
+  border: "#cbd5e1",
+  font: "Noto Sans SC, PingFang SC, Microsoft YaHei, system-ui, -apple-system, sans-serif",
+  transparent: false,
+} as const;
+
+function parsePositiveLength(raw: string | null): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.endsWith("%")) return null;
+  const n = Number.parseFloat(trimmed);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function normalizeSvgForRaster(rawSvg: string): {
+  svg: string;
+  width: number;
+  height: number;
+} {
+  const doc = new DOMParser().parseFromString(rawSvg, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.tagName.toLowerCase() !== "svg") {
+    return { svg: rawSvg, width: 640, height: 360 };
+  }
+  const vbRaw = (root.getAttribute("viewBox") ?? "")
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  let width =
+    vbRaw.length === 4 && Number.isFinite(vbRaw[2]) && vbRaw[2] > 0
+      ? vbRaw[2]
+      : (parsePositiveLength(root.getAttribute("width")) ?? 640);
+  let height =
+    vbRaw.length === 4 && Number.isFinite(vbRaw[3]) && vbRaw[3] > 0
+      ? vbRaw[3]
+      : (parsePositiveLength(root.getAttribute("height")) ?? 360);
+  width = Math.max(1, Math.ceil(width));
+  height = Math.max(1, Math.ceil(height));
+  root.setAttribute("width", String(width));
+  root.setAttribute("height", String(height));
+  const serialized = new XMLSerializer().serializeToString(root);
+  return { svg: serialized, width, height };
+}
+
+function encodeUtf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function svgToPngBase64(
+  rawSvg: string,
+  scale: number,
+  maxWidthPx: number,
+): Promise<{ pngBase64: string; widthPx: number; heightPx: number }> {
+  const { svg, width, height } = normalizeSvgForRaster(rawSvg);
+  const effectiveScale = Math.max(
+    1,
+    Math.min(scale, maxWidthPx / Math.max(1, width)),
+  );
+  const targetW = Math.max(1, Math.round(width * effectiveScale));
+  const targetH = Math.max(1, Math.round(height * effectiveScale));
+  const img = new Image();
+  const dataUrl = `data:image/svg+xml;base64,${encodeUtf8Base64(svg)}`;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () =>
+      reject(new Error("Failed to decode Mermaid SVG into image"));
+    img.src = dataUrl;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Canvas 2D context is unavailable");
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, targetW, targetH);
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+  const pngUrl = canvas.toDataURL("image/png");
+  const prefix = "data:image/png;base64,";
+  if (!pngUrl.startsWith(prefix)) {
+    throw new Error("Canvas failed to encode PNG");
+  }
+  return {
+    pngBase64: pngUrl.slice(prefix.length),
+    widthPx: targetW,
+    heightPx: targetH,
+  };
+}
+
+/**
+ * Browser-only Mermaid → light-theme high-DPI PNG renderer for PDF/Word export.
+ */
+export async function renderMermaidToPng(
+  code: string,
+  options: { scale?: number; maxWidthPx?: number } = {},
+): Promise<MermaidPngResult> {
+  const source = canonicalMermaidCode(code);
+  const diagramType = detectMermaidDiagramType(source);
+  if (!source) {
+    return {
+      ok: false,
+      pngBase64: "",
+      widthPx: 0,
+      heightPx: 0,
+      diagramType,
+      error: "Mermaid diagram source is empty",
+    };
+  }
+  if (source.length > MAX_MERMAID_LENGTH) {
+    return {
+      ok: false,
+      pngBase64: "",
+      widthPx: 0,
+      heightPx: 0,
+      diagramType,
+      error: `Mermaid 图表源码超出上限（${MAX_MERMAID_LENGTH} 字符）`,
+    };
+  }
+  if (typeof document === "undefined") {
+    return {
+      ok: false,
+      pngBase64: "",
+      widthPx: 0,
+      heightPx: 0,
+      diagramType,
+      error: "Browser DOM is required to rasterize Mermaid PNG",
+    };
+  }
+
+  let svg = "";
+  let syncError: string | undefined;
+  if (diagramType.coreSupported || diagramType.kind === "mermaid") {
+    try {
+      const rawSvg = renderMermaidSVG(source, LIGHT_PRINT_PALETTE);
+      svgCounter += 1;
+      svg = sanitizeAndScopeSvg(
+        rawSvg,
+        `km-exp-${shortCodeHash(source)}-${svgCounter}`,
+      );
+    } catch (err) {
+      syncError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  if (!svg) {
+    try {
+      const api = await getBrowserMermaid(false);
+      svgCounter += 1;
+      const renderId = `kdoc-mermaid-export-${shortCodeHash(source)}-${svgCounter}`;
+      const rendered = await api.render(renderId, source);
+      svg = rendered.svg;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        ok: false,
+        pngBase64: "",
+        widthPx: 0,
+        heightPx: 0,
+        diagramType,
+        error: message || syncError || "Mermaid render failed",
+      };
+    }
+  }
+
+  try {
+    const scale = options.scale ?? 2;
+    const maxWidthPx = options.maxWidthPx ?? 2400;
+    const png = await svgToPngBase64(svg, scale, maxWidthPx);
+    return {
+      ok: true,
+      pngBase64: png.pngBase64,
+      widthPx: png.widthPx,
+      heightPx: png.heightPx,
+      diagramType,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      pngBase64: "",
+      widthPx: 0,
+      heightPx: 0,
+      diagramType,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 /**

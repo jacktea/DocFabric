@@ -106,6 +106,14 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.ApplyDocumentImport(context.Background(), coreapi.ApplyDocumentImportRequestObject{DocumentId: "d"})
 			return err
 		}},
+		{"FindMissingMermaidRenders", func() error {
+			_, err := api.FindMissingMermaidRenders(context.Background(), coreapi.FindMissingMermaidRendersRequestObject{ProjectId: "p"})
+			return err
+		}},
+		{"PutMermaidRenderCache", func() error {
+			_, err := api.PutMermaidRenderCache(context.Background(), coreapi.PutMermaidRenderCacheRequestObject{ProjectId: "p"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

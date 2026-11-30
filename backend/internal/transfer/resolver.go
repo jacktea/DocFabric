@@ -28,6 +28,7 @@ type ResolvedBlock struct {
 	APIDisplayTitle   string
 	APIInfo           *APIRefInfo
 	Asset             *ExportAsset
+	MermaidRender     *MermaidRender
 }
 
 // ResolvedInline represents one inline node (text, hardBreak, mention, inlineMath).
@@ -144,7 +145,38 @@ func (s *resolveState) resolveBlock(raw map[string]any, snippetDepth, docRefDept
 		blk.Inlines = s.resolveCodeInlines(rawInlines)
 		return blk, nil
 
-	case "divider", "mathBlock", "mermaidBlock":
+	case "divider", "mathBlock":
+		return blk, nil
+
+	case "mermaidBlock":
+		code, _ := attrs["code"].(string)
+		canonical := CanonicalMermaidCode(code)
+		if canonical == "" || s.resolver == nil {
+			return blk, nil
+		}
+		mr, ok := s.resolver.(MermaidResolver)
+		if !ok {
+			return blk, nil
+		}
+		sha := MermaidCodeSha256(canonical)
+		if s.bundle != nil {
+			if cached, exists := s.bundle.MermaidRenders[sha]; exists {
+				blk.MermaidRender = cached
+				return blk, nil
+			}
+		}
+		rendered, err := mr.ResolveMermaid(s.ctx, sha)
+		if err != nil || rendered == nil || len(rendered.Data) == 0 {
+			return blk, nil
+		}
+		if s.bundle != nil {
+			if s.bundle.MermaidRenders == nil {
+				s.bundle.MermaidRenders = make(map[string]*MermaidRender)
+			}
+			s.bundle.MermaidRenders[sha] = rendered
+			s.bundle.MermaidRenderOrder = append(s.bundle.MermaidRenderOrder, sha)
+		}
+		blk.MermaidRender = rendered
 		return blk, nil
 
 	case "image":
@@ -464,6 +496,53 @@ func PlainTextFromInlines(inlines []ResolvedInline) string {
 		}
 	}
 	return b.String()
+}
+
+// MermaidDiagramRef represents one deduplicated Mermaid block extracted from a
+// permission-trimmed ExportBundle.
+type MermaidDiagramRef struct {
+	CodeSha256 string
+	Code       string
+}
+
+// CollectUniqueMermaidDiagrams walks every resolved block tree (including
+// expanded snippetRef/documentRef blocks) and returns distinct non-empty
+// Mermaid sources in deterministic encounter order.
+func CollectUniqueMermaidDiagrams(bundle *ExportBundle) []MermaidDiagramRef {
+	if bundle == nil {
+		return nil
+	}
+	seen := make(map[string]bool)
+	var out []MermaidDiagramRef
+	var walk func(blocks []ResolvedBlock)
+	walk = func(blocks []ResolvedBlock) {
+		for _, blk := range blocks {
+			if blk.Type == "mermaidBlock" {
+				code, _ := blk.Attrs["code"].(string)
+				canonical := CanonicalMermaidCode(code)
+				if canonical != "" {
+					sha := MermaidCodeSha256(canonical)
+					if !seen[sha] {
+						seen[sha] = true
+						out = append(out, MermaidDiagramRef{CodeSha256: sha, Code: canonical})
+					}
+				}
+			}
+			if len(blk.Content) > 0 {
+				walk(blk.Content)
+			}
+			if len(blk.SnippetBlocks) > 0 {
+				walk(blk.SnippetBlocks)
+			}
+			if len(blk.DocumentRefBlocks) > 0 {
+				walk(blk.DocumentRefBlocks)
+			}
+		}
+	}
+	for _, doc := range bundle.OrderedDocs {
+		walk(doc.ResolvedBlocks)
+	}
+	return out
 }
 
 func int64FromAny(v any) int64 {

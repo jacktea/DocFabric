@@ -463,6 +463,12 @@ export const routes = {
   // 0.90.0 deleteTransferJob removes one terminal transfer record and its
   // stored artifact under the same initiator/administrator boundary as cancel.
   deleteTransferJob: ["/transfer-jobs/{jobId}", "delete"],
+  // 0.91.0 persistent browser-rendered Mermaid PNG cache for PDF / Word export.
+  findMissingMermaidRenders: [
+    "/projects/{projectId}/mermaid-cache/missing",
+    "post",
+  ],
+  putMermaidRenderCache: ["/projects/{projectId}/mermaid-cache", "put"],
 };
 
 // Anonymous login/session operations and the management operations that may

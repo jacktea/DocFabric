@@ -1619,13 +1619,13 @@ func (e AssetMoveConflictProblemType) Valid() bool {
 
 // Defines values for AssetPreviewBytesMediaType.
 const (
-	Imagepng AssetPreviewBytesMediaType = "image/png"
+	AssetPreviewBytesMediaTypeImagepng AssetPreviewBytesMediaType = "image/png"
 )
 
 // Valid indicates whether the value is a known member of the AssetPreviewBytesMediaType enum.
 func (e AssetPreviewBytesMediaType) Valid() bool {
 	switch e {
-	case Imagepng:
+	case AssetPreviewBytesMediaTypeImagepng:
 		return true
 	default:
 		return false
@@ -4701,6 +4701,21 @@ const (
 func (e MalformedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemMalformedRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MermaidRenderCachePutItemMediaType.
+const (
+	MermaidRenderCachePutItemMediaTypeImagepng MermaidRenderCachePutItemMediaType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the MermaidRenderCachePutItemMediaType enum.
+func (e MermaidRenderCachePutItemMediaType) Valid() bool {
+	switch e {
+	case MermaidRenderCachePutItemMediaTypeImagepng:
 		return true
 	default:
 		return false
@@ -12035,6 +12050,52 @@ type MalformedProblemType string
 // MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 type MediaType = string
 
+// MermaidRenderCachePutItem defines model for MermaidRenderCachePutItem.
+type MermaidRenderCachePutItem struct {
+	// CodeSha256 Lowercase hex SHA-256 of the exact stored bytes
+	CodeSha256 Sha256 `json:"codeSha256"`
+
+	// Content Base64-encoded PNG bytes (decoded 1..8 MiB)
+	Content   string                             `json:"content"`
+	MediaType MermaidRenderCachePutItemMediaType `json:"mediaType"`
+}
+
+// MermaidRenderCachePutItemMediaType defines model for MermaidRenderCachePutItem.MediaType.
+type MermaidRenderCachePutItemMediaType string
+
+// MermaidRenderCachePutResponse defines model for MermaidRenderCachePutResponse.
+type MermaidRenderCachePutResponse struct {
+	SkippedCount int `json:"skippedCount"`
+	StoredCount  int `json:"storedCount"`
+}
+
+// MermaidRenderMissingItem defines model for MermaidRenderMissingItem.
+type MermaidRenderMissingItem struct {
+	Code *string `json:"code,omitempty"`
+
+	// CodeSha256 Lowercase hex SHA-256 of the exact stored bytes
+	CodeSha256 Sha256 `json:"codeSha256"`
+}
+
+// MermaidRenderMissingRequest Either probe explicit `hashes`, or resolve missing diagrams inside one Document scope (`documentId`, `locale`, `source`, `revision`) or one Space/subtree scope (`spaceId`, `rootNodeId`, `locale`, `contentMode`).
+type MermaidRenderMissingRequest struct {
+	ContentMode nullable.Nullable[SpaceContentMode] `json:"contentMode,omitempty"`
+	DocumentId  nullable.Nullable[NullableId]       `json:"documentId,omitempty"`
+	Hashes      nullable.Nullable[[]Sha256]         `json:"hashes,omitempty"`
+	Locale      nullable.Nullable[Locale]           `json:"locale,omitempty"`
+
+	// Revision Exact revision for this Document/Locale, or null when none
+	Revision   nullable.Nullable[NullableRevisionNumber] `json:"revision,omitempty"`
+	RootNodeId nullable.Nullable[NullableId]             `json:"rootNodeId,omitempty"`
+	Source     nullable.Nullable[DocumentExportSource]   `json:"source,omitempty"`
+	SpaceId    nullable.Nullable[NullableId]             `json:"spaceId,omitempty"`
+}
+
+// MermaidRenderMissingResponse defines model for MermaidRenderMissingResponse.
+type MermaidRenderMissingResponse struct {
+	Items []MermaidRenderMissingItem `json:"items"`
+}
+
 // MoveAssets defines model for MoveAssets.
 type MoveAssets struct {
 	// FolderId Target folder, or null for "未分组". A folder of another Project or an absent folder is a masked 404 for the whole request.
@@ -13109,6 +13170,11 @@ type PublicationSnapshotSummary struct {
 	RawReferences            int                            `json:"rawReferences"`
 	Snippets                 int                            `json:"snippets"`
 	Visible                  int                            `json:"visible"`
+}
+
+// PutMermaidRenderCacheRequest defines model for PutMermaidRenderCacheRequest.
+type PutMermaidRenderCacheRequest struct {
+	Items []MermaidRenderCachePutItem `json:"items"`
 }
 
 // ReaderAnalyticsFeedback defines model for ReaderAnalyticsFeedback.
@@ -16833,6 +16899,12 @@ type CreateFaqJSONRequestBody = CreateFaq
 
 // EmptyProjectFaqTrashJSONRequestBody defines body for EmptyProjectFaqTrash for application/json ContentType.
 type EmptyProjectFaqTrashJSONRequestBody = ConfirmTrashActionRequest
+
+// PutMermaidRenderCacheJSONRequestBody defines body for PutMermaidRenderCache for application/json ContentType.
+type PutMermaidRenderCacheJSONRequestBody = PutMermaidRenderCacheRequest
+
+// FindMissingMermaidRendersJSONRequestBody defines body for FindMissingMermaidRenders for application/json ContentType.
+type FindMissingMermaidRendersJSONRequestBody = MermaidRenderMissingRequest
 
 // UpdatePermissionsJSONRequestBody defines body for UpdatePermissions for application/json ContentType.
 type UpdatePermissionsJSONRequestBody = PermissionUpdate
@@ -24934,6 +25006,12 @@ type ServerInterface interface {
 	// ListProjectMembers List effective Project members and their role sources
 	// (GET /projects/{projectId}/members)
 	ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectMembersParams)
+	// PutMermaidRenderCache Store browser-rendered light-theme PNG diagrams for Mermaid exports
+	// (PUT /projects/{projectId}/mermaid-cache)
+	PutMermaidRenderCache(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// FindMissingMermaidRenders Resolve uncached Mermaid diagrams within an export or hash scope
+	// (POST /projects/{projectId}/mermaid-cache/missing)
+	FindMissingMermaidRenders(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetPermissionsParams)
@@ -32195,6 +32273,58 @@ func (siw *ServerInterfaceWrapper) ListProjectMembers(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// PutMermaidRenderCache operation middleware
+func (siw *ServerInterfaceWrapper) PutMermaidRenderCache(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMermaidRenderCache(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FindMissingMermaidRenders operation middleware
+func (siw *ServerInterfaceWrapper) FindMissingMermaidRenders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FindMissingMermaidRenders(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPermissions operation middleware
 func (siw *ServerInterfaceWrapper) GetPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -37214,6 +37344,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faqs/trash/empty", wrapper.EmptyProjectFaqTrash)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/governance", wrapper.ListProjectGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/mermaid-cache", wrapper.PutMermaidRenderCache)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/mermaid-cache/missing", wrapper.FindMissingMermaidRenders)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions/explain", wrapper.ExplainEffectivePermissions)
@@ -57268,6 +57400,274 @@ func (response ListProjectMembers422ApplicationProblemPlusJSONResponse) VisitLis
 	return err
 }
 
+type PutMermaidRenderCacheRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *PutMermaidRenderCacheJSONRequestBody
+}
+
+type PutMermaidRenderCacheResponseObject interface {
+	VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error
+}
+
+type PutMermaidRenderCache200ResponseHeaders struct {
+	CacheControl string
+}
+
+type PutMermaidRenderCache200JSONResponse struct {
+	Body    MermaidRenderCachePutResponse
+	Headers PutMermaidRenderCache200ResponseHeaders
+}
+
+func (response PutMermaidRenderCache200JSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache400ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache401ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache403ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache404ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache409ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache422ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMermaidRenderCache503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response PutMermaidRenderCache503ApplicationProblemPlusJSONResponse) VisitPutMermaidRenderCacheResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRendersRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *FindMissingMermaidRendersJSONRequestBody
+}
+
+type FindMissingMermaidRendersResponseObject interface {
+	VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error
+}
+
+type FindMissingMermaidRenders200ResponseHeaders struct {
+	CacheControl string
+}
+
+type FindMissingMermaidRenders200JSONResponse struct {
+	Body    MermaidRenderMissingResponse
+	Headers FindMissingMermaidRenders200ResponseHeaders
+}
+
+func (response FindMissingMermaidRenders200JSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRenders400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response FindMissingMermaidRenders400ApplicationProblemPlusJSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRenders401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response FindMissingMermaidRenders401ApplicationProblemPlusJSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRenders403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response FindMissingMermaidRenders403ApplicationProblemPlusJSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRenders404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response FindMissingMermaidRenders404ApplicationProblemPlusJSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FindMissingMermaidRenders422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response FindMissingMermaidRenders422ApplicationProblemPlusJSONResponse) VisitFindMissingMermaidRendersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPermissionsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    GetPermissionsParams
@@ -71246,6 +71646,12 @@ type StrictServerInterface interface {
 	// ListProjectMembers List effective Project members and their role sources
 	// (GET /projects/{projectId}/members)
 	ListProjectMembers(ctx context.Context, request ListProjectMembersRequestObject) (ListProjectMembersResponseObject, error)
+	// PutMermaidRenderCache Store browser-rendered light-theme PNG diagrams for Mermaid exports
+	// (PUT /projects/{projectId}/mermaid-cache)
+	PutMermaidRenderCache(ctx context.Context, request PutMermaidRenderCacheRequestObject) (PutMermaidRenderCacheResponseObject, error)
+	// FindMissingMermaidRenders Resolve uncached Mermaid diagrams within an export or hash scope
+	// (POST /projects/{projectId}/mermaid-cache/missing)
+	FindMissingMermaidRenders(ctx context.Context, request FindMissingMermaidRendersRequestObject) (FindMissingMermaidRendersResponseObject, error)
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(ctx context.Context, request GetPermissionsRequestObject) (GetPermissionsResponseObject, error)
@@ -75884,6 +76290,72 @@ func (sh *strictHandler) ListProjectMembers(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListProjectMembersResponseObject); ok {
 		if err := validResponse.VisitListProjectMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMermaidRenderCache operation middleware
+func (sh *strictHandler) PutMermaidRenderCache(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request PutMermaidRenderCacheRequestObject
+
+	request.ProjectId = projectId
+
+	var body PutMermaidRenderCacheJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutMermaidRenderCache(ctx, request.(PutMermaidRenderCacheRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMermaidRenderCache")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMermaidRenderCacheResponseObject); ok {
+		if err := validResponse.VisitPutMermaidRenderCacheResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FindMissingMermaidRenders operation middleware
+func (sh *strictHandler) FindMissingMermaidRenders(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request FindMissingMermaidRendersRequestObject
+
+	request.ProjectId = projectId
+
+	var body FindMissingMermaidRendersJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.FindMissingMermaidRenders(ctx, request.(FindMissingMermaidRendersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FindMissingMermaidRenders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FindMissingMermaidRendersResponseObject); ok {
+		if err := validResponse.VisitFindMissingMermaidRendersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
