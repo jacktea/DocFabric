@@ -392,15 +392,20 @@ function relatedDocsForPayload(
                   <span class="faq-item-question">{entry.title}</span>
                 </summary>
                 <div class="faq-item-body">
-                  <KDocRenderer
-                    nodes={payload.answer.content}
-                    manifest={manifest}
-                    bindings={payload.bindings}
-                    source={source}
-                    sourceLocale={payload.locale.target}
-                    uiLocale={shellLocale}
-                    pointerPrefix="/answer"
-                  />
+                  {/* The canonical KDoc presentation is scoped to
+                      `.kdoc-body`; without it the answer renders as raw HTML
+                      (unstyled tabs/table/steps). */}
+                  <div class="kdoc-body">
+                    <KDocRenderer
+                      nodes={payload.answer.content}
+                      manifest={manifest}
+                      bindings={payload.bindings}
+                      source={source}
+                      sourceLocale={payload.locale.target}
+                      uiLocale={shellLocale}
+                      pointerPrefix="/answer"
+                    />
+                  </div>
                   <div class="faq-card-footer">
                     <span class="faq-card-meta tabular">
                       {t.common.revision(entry.revision)} ·{" "}

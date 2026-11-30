@@ -905,6 +905,14 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
   );
   assert.ok(!home.body.includes("site_hc"), "no siteId leakage");
   assert.ok(!home.body.includes("127.0.0.1"), "no coreBaseUrl leakage");
+  // The home FAQ answer keeps the canonical `.kdoc-body` scope: every
+  // kdoc-renderer rule (tabs/steps/tables/typography) is rooted there, so a
+  // card without the wrapper renders raw HTML. Regression for the FAQ card.
+  assert.match(
+    home.body,
+    /<div class="hc-faq-panel">\s*<div class="kdoc-body">\s*<p id="faq-p1"/,
+    "home FAQ answer is wrapped in .kdoc-body",
+  );
 
   const faq = await httpReq(rendererPort, "/s/hc/en/faq", "hc.example.test");
   assert.equal(faq.status, 200);
@@ -912,6 +920,12 @@ test("help-center renders appearance, frozen logos/favicon, dynamic nav, and upg
   assert.match(faq.body, /Revision r5/);
   assert.match(faq.body, /Related document: Quickstart/);
   assert.match(faq.body, /action="\/s\/hc\/search"/);
+  // Same scope requirement for the FAQ index card.
+  assert.match(
+    faq.body,
+    /<div class="faq-item-body">\s*<div class="kdoc-body">\s*<p id="faq-p1"/,
+    "FAQ index card answer is wrapped in .kdoc-body",
+  );
 
   const doc = await httpReq(
     rendererPort,

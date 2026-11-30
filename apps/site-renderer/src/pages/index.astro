@@ -1020,15 +1020,20 @@ const firstDocNeighbors = firstDoc
                     </summary>
                     {payload && (
                       <div class="hc-faq-panel">
-                        <KDocRenderer
-                          nodes={payload.answer.content}
-                          manifest={manifest}
-                          bindings={payload.bindings}
-                          source={source}
-                          sourceLocale={payload.locale.target}
-                          uiLocale={targetLocale}
-                          pointerPrefix="/answer"
-                        />
+                        {/* The canonical KDoc presentation is scoped to
+                            `.kdoc-body`; without it the answer renders as raw
+                            HTML (unstyled tabs/table/steps). */}
+                        <div class="kdoc-body">
+                          <KDocRenderer
+                            nodes={payload.answer.content}
+                            manifest={manifest}
+                            bindings={payload.bindings}
+                            source={source}
+                            sourceLocale={payload.locale.target}
+                            uiLocale={targetLocale}
+                            pointerPrefix="/answer"
+                          />
+                        </div>
                         <p class="hc-faq-more">
                           <a href={withMountPrefix(mountPrefix, entry.route)}>
                             {t.home.faqReadMore}
