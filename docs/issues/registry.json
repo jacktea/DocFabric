@@ -4941,25 +4941,34 @@
       "phase": 2,
       "epic": "P2-E25",
       "title": "Core 两步预检与落盘服务、图片去重/SSRF 抓图与 Worker 批量导入",
-      "status": "Ready",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P2-T110"
       ],
       "path": "phase-2/P2-T111.md",
-      "handoff": "handoffs/P2-T111-next-session.md"
+      "handoff": "handoffs/P2-T111-next-session.md",
+      "owner": "pi (deepseek-v4.1-flash)",
+      "baseline": "codex/document-import-export@f344840a",
+      "started_at": "2026-11-30",
+      "completed_at": "2026-11-30",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T111.md"
+      ]
     },
     {
       "id": "P2-T112",
       "phase": 2,
       "epic": "P2-E25",
       "title": "Admin-Web 两步导入向导与文档 KdocDiffView 覆盖对比 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": [
         "P2-T111"
       ],
-      "path": "phase-2/P2-T112.md"
+      "path": "phase-2/P2-T112.md",
+      "handoff": "handoffs/P2-T112-next-session.md"
     },
     {
       "id": "P2-T113",

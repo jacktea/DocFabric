@@ -56,8 +56,11 @@ func RunTransferCleanup(ctx context.Context, pool Pool, store TransferStorage, l
 }
 
 // ProcessTransferCleanup deletes the stored objects of at most
-// transferCleanupBatch expired jobs and marks them expired. It reports whether
-// it did any work.
+// transferCleanupBatch expired jobs and marks them expired. It covers both
+// produced export artifacts and unaffected import staging packages: a
+// `pending_confirm` import preview nobody confirmed leaves its upload.zip under
+// transfer/imports/ until this sweep reclaims it. It reports whether it did any
+// work.
 func ProcessTransferCleanup(ctx context.Context, pool Pool, store TransferStorage, logger *slog.Logger) (bool, error) {
 	if logger == nil {
 		logger = slog.Default()
@@ -68,25 +71,32 @@ func ProcessTransferCleanup(ctx context.Context, pool Pool, store TransferStorag
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Only a succeeded job still owns its object: the sweep is the one place
-	// that transitions it to expired, so a second pass over an already expired
-	// row would issue a pointless idempotent DELETE every interval.
-	rows, err := tx.Query(ctx, `SELECT id,artifact_storage_key
+	// Two distinct lifetimes converge here. A succeeded export still owns its
+	// artifact tuple in artifact_storage_key, while an unconfirmed import holds
+	// its staging key in preview_payload->>'storageKey' (0066 reserves the
+	// artifact tuple for produced bytes). The sweep is the only writer of these
+	// terminal states.
+	rows, err := tx.Query(ctx, `SELECT id,
+ COALESCE(artifact_storage_key,preview_payload->>'storageKey'),
+ direction
  FROM document_transfer_jobs
- WHERE artifact_storage_key IS NOT NULL
-   AND status='succeeded'
-   AND expires_at <= clock_timestamp()
+ WHERE expires_at <= clock_timestamp()
+   AND (
+     (status='succeeded' AND artifact_storage_key IS NOT NULL)
+     OR (direction='import' AND status IN ('pending_confirm','queued'))
+   )
+   AND COALESCE(artifact_storage_key,preview_payload->>'storageKey') IS NOT NULL
  ORDER BY expires_at,id
  LIMIT $1
  FOR UPDATE SKIP LOCKED`, transferCleanupBatch)
 	if err != nil {
 		return false, err
 	}
-	type expiredJob struct{ id, key string }
+	type expiredJob struct{ id, key, direction string }
 	var jobs []expiredJob
 	for rows.Next() {
 		var job expiredJob
-		if err := rows.Scan(&job.id, &job.key); err != nil {
+		if err := rows.Scan(&job.id, &job.key, &job.direction); err != nil {
 			rows.Close()
 			return false, err
 		}
@@ -107,19 +117,31 @@ func ProcessTransferCleanup(ctx context.Context, pool Pool, store TransferStorag
 			cancel()
 			if deleteErr != nil {
 				// Leave the row untouched so the next sweep retries the object.
-				logger.Warn("transfer artifact deletion failed", "job_id", job.id, "error", deleteErr.Error())
+				logger.Warn("transfer object deletion failed", "job_id", job.id, "error", deleteErr.Error())
 				continue
 			}
 		}
-		// `expired` must still reference the object (0066 constraint), so the key
-		// stays recorded after the object itself is gone: the metadata is the
-		// historical record, the download answers 410.
-		if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
+		if job.direction == "import" {
+			// 0066 forbids `expired` without an artifact tuple (that tuple is
+			// reserved for produced export bytes), so an unconfirmed staging
+			// package is finalized as `failed` with the closed preview code: the
+			// commit answers IMPORT_PREVIEW_EXPIRED either way.
+			if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
+ SET status='failed',error_code='IMPORT_PREVIEW_EXPIRED',
+     error_message='the staged import preview expired before it was confirmed',
+     updated_at=clock_timestamp()
+ WHERE id=$1 AND status IN ('pending_confirm','queued')`, job.id); err != nil {
+				return true, err
+			}
+		} else if _, err := tx.Exec(ctx, `UPDATE document_transfer_jobs
  SET status='expired',updated_at=clock_timestamp()
  WHERE id=$1 AND status='succeeded'`, job.id); err != nil {
+			// `expired` must still reference the object, so the export key stays
+			// recorded after the bytes are gone: the metadata is the historical
+			// record and the download answers 410.
 			return true, err
 		}
-		logger.Info("transfer artifact expired", "job_id", job.id)
+		logger.Info("transfer object reclaimed", "job_id", job.id, "direction", job.direction)
 	}
 	return true, tx.Commit(ctx)
 }

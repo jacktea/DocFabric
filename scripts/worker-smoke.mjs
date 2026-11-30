@@ -363,6 +363,13 @@ try {
     "TestTransferJobSchedulerRespectsCancelAndExpiredLease",
     "TestTransferJobCleanupExpiresArtifacts",
     "TestTransferJobDeadLettersAfterMaxAttempts",
+    // P2-T111 archive import pipeline: tree rebuild, image deduplication,
+    // same-archive documentLink rewriting, staging deletion, unsafe/too-deep
+    // refusal and the unconfirmed-preview retention sweep.
+    "TestImportMarkdownZipBuildsTree",
+    "TestImportMarkdownZipUnsafeArchiveFails",
+    "TestImportMarkdownZipTooDeepArchiveFails",
+    "TestTransferCleanupReclaimsUnconfirmedImport",
   ])
     assert.match(goTests.stdout, new RegExp(`--- PASS: ${name}`));
   console.log(

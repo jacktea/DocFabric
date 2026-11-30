@@ -286,7 +286,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation|AiRagAndHybridSearch|DocumentExport)Integration",
+      "Test(Projects|Permissions|Spaces|SpaceTree|Versions|Documents|DocumentAuthoring|DocumentDeletion|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqDeletion|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|ApiDefinitionDeletion|Sites|SiteSources|SiteNavigation|SiteTheme|SiteAppearanceAndPublicationV3|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicationHistoryV3Compat|PublicationDeletion|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts|AiFoundation|AiAuthoring|AiVariantTranslation|AiRagAndHybridSearch|DocumentExport|SpaceImport|DocumentImport)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -557,35 +557,24 @@ try {
         .filter((op) => op && typeof op === "object" && "operationId" in op)
         .map((op) => op.operationId),
   );
-  // P2-T109 declares the four stage-2 import operations but their parsers,
-  // staging, Asset deduplication and If-Match draft write belong to
-  // P2-T110/P2-T111. They have no live 2xx capture yet, and pretending a 501 is
-  // a contract pass would be dishonest. The exemption is closed: every listed
-  // operation must still be declared by the formal contract, and any other
-  // uncovered operation keeps failing this gate.
-  const runtimePendingOperations = [
-    "previewSpaceImport",
-    "commitSpaceImport",
-    "previewDocumentImport",
-    "applyDocumentImport",
-  ];
-  for (const operation of runtimePendingOperations)
-    assert(
-      formalOperations.includes(operation),
-      `runtime-pending exemption names an undeclared operation: ${operation}`,
-    );
+  // P2-T111 wires the four stage-2 import operations to their real business
+  // handlers, so the P2-T109 runtime-pending exemption is gone: every declared
+  // operation must now produce at least one live HTTP capture.
   assert.deepEqual(
     [...coveredOperations].sort(),
-    formalOperations
-      .filter((op) => !runtimePendingOperations.includes(op))
-      .sort(),
-    `missing live HTTP operation coverage (missing: ${JSON.stringify(formalOperations.filter((op) => !coveredOperations.has(op) && !runtimePendingOperations.includes(op)))})`,
+    formalOperations.slice().sort(),
+    `missing live HTTP operation coverage (missing: ${JSON.stringify(formalOperations.filter((op) => !coveredOperations.has(op)))})`,
+  );
+  assert.equal(
+    formalOperations.length - coveredOperations.size,
+    0,
+    "every formal operation must have a live capture",
   );
   console.log(
-    `PASS: ${runtimePendingOperations.length} P2-T109 import operations are declared by OpenAPI 0.89.0 and stay runtime-pending (P2-T110/P2-T111); every other operation has a live capture.`,
+    "PASS: all four P2-T109 import operations are runtime-implemented by P2-T111; the runtime-pending exemption is retired and every declared operation has a live capture.",
   );
   console.log(
-    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} runtime-implemented operations covered (${formalOperations.length - coveredOperations.size} import operations stay declared-but-runtime-pending); ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
+    `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} runtime-implemented operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
   );
   const events = compileCoreEvents();
   const organizationChanges = query(`SELECT json_build_object(

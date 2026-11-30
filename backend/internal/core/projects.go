@@ -220,10 +220,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "transfer-job-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true}
 	}
-	// P2-T109 import operations: only the two document-scoped ones declare the
-	// exact Locale query parameter. The Space-scoped preview/commit take none,
-	// so an unknown query parameter stays MALFORMED_REQUEST there.
-	if operation == "document-import-preview" || operation == "document-import-apply" {
+	// P2-T111 import operations: only the two document-scoped ones declare the
+	// exact Locale query parameter. The Space-scoped preview/commit take none.
+	// Import is dispatched by the Core router (ImportHTTP), not projectOperation,
+	// because a multipart body cannot share the JSON reader.
+	if operation == ImportDocumentPreviewOp || operation == ImportDocumentApplyOp {
 		allowed["locale"] = true
 	}
 
@@ -553,6 +554,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.cancelTransferJob(id)
 	case "transfer-job-artifact":
 		response, err = s.getTransferJobArtifact(id)
+	case ImportSpacePreviewOp, ImportSpaceCommitOp, ImportDocumentPreviewOp, ImportDocumentApplyOp:
+		response, err = s.importOperation(operation, id, query, request)
 	case "site-runtime-list":
 		response, err = s.listOrganizationSiteRuntimes(id)
 	case "site-runtime-create":

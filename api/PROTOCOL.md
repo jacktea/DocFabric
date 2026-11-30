@@ -17,7 +17,18 @@ OpenAPI `0.89.0`（242 操作 / 790 contract cases / 1802 protocol cases / 50 pr
 - **零写入与边界**：四个操作均不生成 Revision、不提审、不批准、不改任何已激活 Publication；`Editor+` 之外 `403`，归档 `409 ARCHIVED`。`ImportJobResult` 只出现在 `import_markdown_zip` 任务上（`TransferJob.importResult` 可选字段，导出任务省略），统计 `foldersCreated`/`documentsCreated`/`assetsUploaded`/`assetsReused`/`linksResolved`/`linksUnresolved` 与最终 `warnings[]`。阶段 2 复用同一张 `document_transfer_jobs` 与既有任务查询/取消/下载接口，**不新增迁移**（`0066` 已预留全部列与约束）。
 - **上传传输规则**：四个操作都只接受 `multipart/form-data`；`file` 是二进制 part，其余字段是文本 part。`fileName` 的扩展名与字节嗅探必须一致，否则 `422 IMPORT_UNSUPPORTED_FORMAT`（服务端不信任 part 的 `Content-Type`）。整包受声明上限约束（`413 IMPORT_PAYLOAD_TOO_LARGE` 的 `scope` 说明命中的是单篇、归档上传还是解压总量）。预检契约把二进制 part 记为它的精确 UTF-8 夹具文本，因此同一份 Ajv 校验既能拒绝未知 part，也能验证 `additionalProperties: false` 与两形态的 `if/then` 规则。
 
-本任务只交付契约、协议 fixtures、生成物与最小编译接线；Markdown/ZIP/OOXML 解析引擎归 `P2-T110`，暂存/图片去重/Worker 建树/`If-Match` 落盘归 `P2-T111`，Admin-Web 向导与 Diff 覆盖 UI 归 `P2-T112`。真实处理器在 `P2-T111` 之前对**通过策略预检的请求**如实返回 `501`（`Viewer`/`Reviewer` 仍先得到 `403`、归档仍先得到 `409`、不可见目标仍先得到 `404`），不伪造预检、任务或草稿。
+### P2-T111 运行时实现（本契约已全部接通）
+
+四个操作均已由真实业务处理器实现（`backend/internal/core/document_import.go`、`transfer_assets.go`、`backend/internal/worker/transfer_import_jobs.go`），`core:integration` 因此取消了 4 条 runtime-pending 豁免：`pnpm core:integration` 现在要求 242 个声明操作 **100% 有真实 HTTP 抓包**（3868 个响应、114 个 joint）。
+
+- **权限与归档先于一切**：Space 范围（preview/commit）与文档范围（preview/apply）都在各自的认证事务里先解算 Project 准入、Space/Document 可见性（不可见即同一 `404`）与有效角色；`Viewer`/`Reviewer` 为 `403 FORBIDDEN`，归档 Project/Space/variant 为 `409 ARCHIVED`。`applyDocumentImport` 的 `If-Match` 判定排在授权之后、正文解析之前：缺失 `428`、弱标签/列表/通配符 `400`。
+- **图片入库与去重（`transfer_assets.go`）**：本地/内嵌图片按格式白名单（PNG/JPEG/WebP/GIF/SVG）与单图 `8 MiB` 上限校验后写入 RustFS 并建 `assets` + `asset_versions`；同 Project 内按字节流 SHA-256 命中**活跃** Asset（已退役 Asset 永不复用）即复用其 `assetId` 并记 `image_deduplicated`。外链图片在 `importExternalImages=true` 时复用 `asset_import.go` 的 SSRF 防护（解析期私有/环回/元数据地址拦截、拨号期 IP 固定、逐跳重定向复检）与 8 MiB/可解码校验后走同一去重；关闭开关记 `external_image_skipped`、抓取/SSRF/非图片失败记 `external_image_fetch_failed`，两者都安全降级为普通 `link`（保留 alt 文案与 URL），绝不阻断导入。未解析到字节的图片降级为「图片不可用」段落。对象总是先写存储再写元数据，事务回滚时用补偿删除避免孤儿对象。
+- **预检零写入**：单篇 `.md`/`.docx` 同步解析只读探测既有 Asset（仅填 `resolvedAssetId` 与 `image_deduplicated`）；`.zip` 预检在 `state=ready` 时暂存 `transfer/imports/<orgId>/<jobId>/upload.zip` 并写一条 `pending_confirm` 任务（`expires_at=now()+1h`），`state=blocked` 时不写任何对象或任务行。预检的 `Idempotency-Key` 在 24h 内回放同一 `previewJobId` 与同一 `expiresAt`。
+- **确认落盘**：`source=single_file` 校验 `sourceSha256` 与字节精确匹配后，在一个事务里依次写图片 Asset、Document 身份、单 Locale variant、草稿 WorkingCopy（空 `approvedRevision`/`draft`）、Space 树节点，返回 `201 ImportedDocument`（`ETag` 为带引号的 `workingCopyVersion`）；`source=archive_preview` 校验 `previewJobId` 归属/`pending_confirm` 状态/未过期后推进为 `queued` 并写 `transfer.job.v1` 事件，返回 `202 TransferJob`。未知/他人/已提交/过期预览统一 `410 IMPORT_PREVIEW_EXPIRED`。审计仍写既有 `core.change.v1` 词汇（`document-create` / `draft-save`），不扩展封闭枚举。
+- **Worker 批量建树（`transfer_import_jobs.go`）**：一个事务内按 `ParsedArchive.OrderedDocs` 父到子顺序建 Folder 与 Document（目录类文档折叠为带子节点的 `document`），按父节点实算 `ParentDepth` 并在预检期执行 10 层拦截；先给每篇分配真实 `documentId`，再把同包 `documentLink.attrs.documentId` 从 `imp_doc_*` 重写为真实身份、图片占位替换为真实 `assetId`，逐篇过 KDoc 校验后写草稿；`progress_current/progress_total` 随建树提交推进，结束后写 `ImportJobResult`（`foldersCreated`/`documentsCreated`/`assetsUploaded`/`assetsReused`/`linksResolved`/`linksUnresolved`/`warnings`）并**立即删除已消费的暂存 ZIP**。未确认的暂存包由既有 `transfer_cleanup` 在 1h TTL 到期后删除对象并将任务终结为 `IMPORT_PREVIEW_EXPIRED`（`0066` 不允许 import 行进入 `expired`，该状态专用于导出制品）。
+- **零副作用不变量**：导入的任何路径都不生成 Revision、不提审、不批准、不触碰 Publication；覆盖只替换草稿 `body`，`title`/`audience`/`approvedRevision` 保持原值，重复应用旧 `If-Match` 仍得 `412`。
+
+Markdown/ZIP/OOXML 解析引擎来自 `P2-T110`；Admin-Web 向导与 Diff 覆盖 UI 归 `P2-T112`。
 
 ## P2-T103 — 文档导出与传输任务契约（0.88.0）
 

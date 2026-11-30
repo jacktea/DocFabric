@@ -1,6 +1,6 @@
 # 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）— 功能规格（Spec）
 
-- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113`）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 升级演练。阶段 2 已完成两项：`P2-T109` 导入契约收口（OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点、27 个 Schema、5 个导入错误码与 19 项降级告警分类、零迁移变更；`Done` / `self_review_passed`）与 `P2-T110` 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树与防线 / OOXML `.docx` 解析；`Done` / `self_review_passed`）；`P2-T111` 现为 `Ready` 待授权开工，`P2-T112`～`P2-T113` 为 `Planned`。**
+- 状态：**In Progress — 已完成 `/grill-me` 拍板与 `/plan` 批准立项（2026-11-29），规划为阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）与阶段 2 `P2-E25`（`P2-T109`～`P2-T113`）。阶段 1 `P2-E24`（`P2-T103`～`P2-T108`）已全数收口并完成真实栈联合验收与 `0065→0066` 升级演练。阶段 2 已完成三项：`P2-T109` 导入契约收口（OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases，4 个导入端点、27 个 Schema、5 个导入错误码与 19 项降级告警分类、零迁移变更；`Done` / `self_review_passed`）与 `P2-T110` 纯 Go 导入解析引擎（`goldmark` MD / 对称 ZIP 建树与防线 / OOXML `.docx` 解析；`Done` / `self_review_passed`）；`P2-T111` 已完成 Core 两步预检/落盘、图片 SHA-256 去重与 SSRF 安全外链降级、Worker 批量 ZIP 建树与暂存 1h 回收（`Done` / `self_review_passed`，自审）；`P2-T112` 现为 `Ready` 待授权开工，`P2-T113` 为 `Planned`。**
 - 关联决策：[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md)
 - 实施计划：[document-import-export-plan.md](../plans/document-import-export-plan.md)
 - 交付顺序：**阶段 1（`P2-E24`：底座 + 全格式导出闭环）→ 阶段 2（`P2-E25`：全格式导入闭环）**

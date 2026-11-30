@@ -386,7 +386,7 @@ type transferJobInsert struct {
 
 // transferJobColumns lists the row projection every transfer query returns.
 const transferJobColumns = `id,organization_id,project_id,space_id,created_by_user_id,direction,job_type,status,
- input_payload,result_payload,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,
+ input_payload,preview_payload,result_payload,artifact_storage_key,artifact_media_type,artifact_filename,artifact_size_bytes,
  artifact_sha256,expires_at,progress_current,progress_total,attempts,max_attempts,error_code,error_message,
  created_at,updated_at`
 
@@ -440,6 +440,7 @@ type transferJobRow struct {
 	id, organization, project, direction, jobType, status string
 	space, createdBy                                      *string
 	inputPayload, resultPayload                           []byte
+	previewPayload                                        []byte
 	artifactKey, artifactMedia, artifactFilename          *string
 	artifactSize                                          *int64
 	artifactSha                                           *string
@@ -452,7 +453,7 @@ type transferJobRow struct {
 func scanTransferJob(row pgx.Row) (transferJobRow, error) {
 	var r transferJobRow
 	err := row.Scan(&r.id, &r.organization, &r.project, &r.space, &r.createdBy, &r.direction, &r.jobType, &r.status,
-		&r.inputPayload, &r.resultPayload, &r.artifactKey, &r.artifactMedia, &r.artifactFilename, &r.artifactSize,
+		&r.inputPayload, &r.previewPayload, &r.resultPayload, &r.artifactKey, &r.artifactMedia, &r.artifactFilename, &r.artifactSize,
 		&r.artifactSha, &r.expiresAt, &r.progressCurrent, &r.progressTotal, &r.attempts, &r.maxAttempts,
 		&r.errorCode, &r.errorMessage, &r.createdAt, &r.updatedAt)
 	return r, err
@@ -513,6 +514,47 @@ func (s *projectSession) transferProject(project string) (string, *projectRespon
 	return *role, nil, nil
 }
 
+// importJobView maps a staged or running import job. It reuses the export view
+// for every shared field and adds the ImportJobResult of a finished job; an
+// unfinished or staged job keeps `importResult` null, exactly as the contract
+// states.
+func importJobView(row transferJobRow, principal string) coreapi.TransferJob {
+	job := transferJobView(row, principal)
+	// An import job never carries ExportWarning; its diagnostics live in
+	// importResult.warnings, a disjoint closed enum.
+	job.Warnings = []coreapi.ExportWarning{}
+	initiator := row.createdBy != nil && *row.createdBy == principal
+	job.ImportResult = nullable.NewNullNullable[coreapi.ImportJobResult]()
+	if !initiator || len(row.resultPayload) == 0 {
+		return job
+	}
+	if coreapi.TransferJobStatus(row.status) != coreapi.TransferJobStatusSucceeded {
+		return job
+	}
+	var result struct {
+		FoldersCreated   int                     `json:"foldersCreated"`
+		DocumentsCreated int                     `json:"documentsCreated"`
+		AssetsUploaded   int                     `json:"assetsUploaded"`
+		AssetsReused     int                     `json:"assetsReused"`
+		LinksResolved    int                     `json:"linksResolved"`
+		LinksUnresolved  int                     `json:"linksUnresolved"`
+		Warnings         []coreapi.ImportWarning `json:"warnings"`
+	}
+	if json.Unmarshal(row.resultPayload, &result) != nil {
+		return job
+	}
+	job.ImportResult = nullable.NewNullableWithValue(coreapi.ImportJobResult{
+		FoldersCreated:   result.FoldersCreated,
+		DocumentsCreated: result.DocumentsCreated,
+		AssetsUploaded:   result.AssetsUploaded,
+		AssetsReused:     result.AssetsReused,
+		LinksResolved:    result.LinksResolved,
+		LinksUnresolved:  result.LinksUnresolved,
+		Warnings:         ImportWarningsOrEmpty(result.Warnings),
+	})
+	return job
+}
+
 // transferJobView maps a row to the contract representation.
 func transferJobView(row transferJobRow, principal string) coreapi.TransferJob {
 	initiator := row.createdBy != nil && *row.createdBy == principal
@@ -547,8 +589,9 @@ func transferJobView(row transferJobRow, principal string) coreapi.TransferJob {
 	}
 	// Warnings name Documents; they are the producer's own diagnostics and are
 	// only returned to the initiator (a Project administrator gets the job, not
-	// another member's warning list).
-	if initiator && len(row.resultPayload) > 0 {
+	// another member's warning list). An import job carries the ImportWarning
+	// vocabulary in importResult instead, because the two enums are disjoint.
+	if initiator && row.direction == "export" && len(row.resultPayload) > 0 {
 		var result struct {
 			Warnings []coreapi.ExportWarning `json:"warnings"`
 		}
@@ -668,7 +711,11 @@ func (s *projectSession) listProjectTransferJobs(project string, query map[strin
 			return nil, err
 		}
 		last = row
-		items = append(items, transferJobView(row, s.principal))
+		if row.direction == "import" {
+			items = append(items, importJobView(row, s.principal))
+		} else {
+			items = append(items, transferJobView(row, s.principal))
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -728,6 +775,9 @@ func (s *projectSession) getTransferJob(jobID string) (*projectResponse, error) 
 	}
 	if _, reject, err := s.transferProject(row.project); reject != nil || err != nil {
 		return reject, err
+	}
+	if row.direction == "import" {
+		return &projectResponse{status: 200, body: importJobView(row, s.principal)}, nil
 	}
 	return &projectResponse{status: 200, body: transferJobView(row, s.principal)}, nil
 }

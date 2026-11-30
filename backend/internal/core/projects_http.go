@@ -268,9 +268,10 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		transferJob := len(segment) == 2 && segment[0] == "transfer-jobs" && r.Method == "GET"
 		transferJobCancel := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "cancel" && r.Method == "POST"
 		transferJobArtifact := len(segment) == 3 && segment[0] == "transfer-jobs" && segment[2] == "artifact" && r.Method == "GET"
-		// P2-T109 (ADR-061 D5): the four import operations. Their policy runs in
-		// pendingHandler (Editor+, archived 409, invisible 404) and the handler
-		// then reports the honest business gap until P2-T111 lands.
+		// P2-T111 (ADR-061 D5): the four import operations. Authorization, the
+		// archived guard, the multipart parse, image ingestion and the draft write
+		// all happen inside the operation's own transaction; this router only
+		// dispatches the generated strict handler so it can own MultipartReader().
 		spaceImportPreview := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "import" && segment[3] == "preview" && r.Method == "POST"
 		spaceImportCommit := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "import" && segment[3] == "commit" && r.Method == "POST"
 		documentImportPreview := len(segment) == 4 && segment[0] == "documents" && segment[2] == "import" && segment[3] == "preview" && r.Method == "POST"
@@ -325,7 +326,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
 		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
-		if !(transferRoute || aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		if !(importRoute || transferRoute || aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -344,14 +345,23 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			a.pendingHandler(w, r, fallback)
 			return
 		}
-		// P2-T109 import uploads are multipart/form-data and still report the
-		// honest business gap until P2-T111 implements the parsers, staging,
-		// Asset deduplication and If-Match draft write. The shared policy
-		// preflight runs first (Editor+ only, archived 409, invisible 404) and
-		// only an allowed request reaches the generated handler's 501. The body
-		// stays untouched here: the strict handler owns r.MultipartReader().
+		// Import uploads are multipart/form-data: the JSON body readers below
+		// must not touch them. ImportHTTP builds the strict request object from
+		// the raw request so the operation owns authorization, the multipart
+		// parse and the write inside one authenticated transaction. It reports
+		// the real internal failure instead of a generic problem so an
+		// unrecoverable error stays diagnosable.
 		if importRoute {
-			a.pendingHandler(w, r, fallback)
+			switch {
+			case spaceImportPreview:
+				a.ImportHTTP(w, r, ImportSpacePreviewOp, segment[1])
+			case spaceImportCommit:
+				a.ImportHTTP(w, r, ImportSpaceCommitOp, segment[1])
+			case documentImportPreview:
+				a.ImportHTTP(w, r, ImportDocumentPreviewOp, segment[1])
+			default:
+				a.ImportHTTP(w, r, ImportDocumentApplyOp, segment[1])
+			}
 			return
 		}
 		if runtimeResolve {
@@ -1623,6 +1633,24 @@ func (p *projectResponse) VisitExportDocumentResponse(w http.ResponseWriter) err
 }
 
 func (p *projectResponse) VisitCreateDocumentExportJobResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+// P2-T111 import responses: the four import operations answer JSON only, so
+// every visitor reuses write() and the problem+json content type it derives.
+func (p *projectResponse) VisitPreviewSpaceImportResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCommitSpaceImportResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitPreviewDocumentImportResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitApplyDocumentImportResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 

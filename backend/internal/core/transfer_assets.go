@@ -1,0 +1,547 @@
+package core
+
+// P2-T111 (ADR-061 D5): import image ingestion shared by the synchronous
+// single-file commit, the in-document If-Match apply and the Worker's archive
+// batch import.
+//
+// Two invariants decide every branch here:
+//   - KDoc V1 `image` nodes may only carry an `assetId`, so every referenced
+//     image either becomes a Project Asset or is safely degraded to a link /
+//     text paragraph BEFORE the body is validated and written;
+//   - an image is an addition, never a reason to abort an import. A corrupt,
+//     oversized or unreachable image therefore records a structured warning
+//     instead of failing the whole upload.
+//
+// Deduplication is exact: the newest version of an active Asset in the same
+// Project carrying the same content SHA-256 is reused, so importing the same
+// Markdown tree twice does not multiply identical bytes in RustFS. A retired
+// Asset (cleanup tombstone) is never reused.
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"path"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/jacktea/DocFabric/backend/internal/ai"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/transfer"
+	"github.com/oapi-codegen/nullable"
+)
+
+const (
+	// ImportSingleFileLimit is the documented 20 MB ceiling for one .md/.docx
+	// upload (spec §4).
+	ImportSingleFileLimit int64 = 20 << 20
+	// ImportArchiveLimit is the documented 100 MB compressed archive ceiling.
+	ImportArchiveLimit int64 = 100 << 20
+	// ImportPreviewTTL is the staged two-step preview window (ADR-061 D2).
+	ImportPreviewTTL = time.Hour
+)
+
+var (
+	// ErrImportImageStorage marks object storage unavailability while an image
+	// is uploaded. The import degrades that image and keeps going.
+	ErrImportImageStorage  = errors.New("core: import image object storage unavailable")
+	errImportImageRejected = errors.New("core: import image was rejected by the media policy")
+	errImportBodyShape     = errors.New("core: import body is not a KDoc document")
+)
+
+// ImportImageOutcome is the resolved state of one upload's image references.
+type ImportImageOutcome struct {
+	// AssetIDs maps placeholderAssetId -> real stored Asset id. A reference
+	// without an entry could not be resolved and must be degraded.
+	AssetIDs map[string]string
+	// Warnings carries deduplication, skip and fetch degradations, always in
+	// the frozen ImportWarningCode vocabulary.
+	Warnings []coreapi.ImportWarning
+	// Uploaded and Reused are the batch statistics of ImportJobResult.
+	Uploaded int
+	Reused   int
+}
+
+func (o *ImportImageOutcome) warn(code coreapi.ImportWarningCode, message, sourceRef string) {
+	if len(o.Warnings) >= transfer.MaxImportWarnings {
+		return
+	}
+	o.Warnings = append(o.Warnings, transfer.NewImportWarning(code, message, sourceRef))
+}
+
+// ImportImagePipeline stores or reuses Project Assets inside one transaction.
+// Bytes are written to object storage BEFORE their metadata rows, and every
+// written object is registered so the caller can delete it when the
+// surrounding transaction rolls back.
+type ImportImagePipeline struct {
+	ctx    context.Context
+	tx     pgx.Tx
+	store  ObjectStore
+	client *http.Client
+	// allowLoopback mirrors ImportAssetFromUrl's test seam: an injected client
+	// also permits a loopback address so an httptest server can be fetched.
+	allowLoopback bool
+	cleanup       []func()
+}
+
+// NewImportImagePipeline binds the pipeline to one transaction and one object
+// store. client may be nil, in which case a SSRF-hardened client is used, and
+// a non-nil client is the documented test seam that also permits loopback.
+// Rollback must run when the surrounding transaction does not commit.
+func NewImportImagePipeline(ctx context.Context, tx pgx.Tx, store ObjectStore, client *http.Client) *ImportImagePipeline {
+	p := &ImportImagePipeline{ctx: ctx, tx: tx, store: store, client: client}
+	if client != nil {
+		p.allowLoopback = true
+	}
+	return p
+}
+
+// Rollback deletes every object this pipeline wrote; it is a no-op after a
+// successful commit.
+func (p *ImportImagePipeline) Rollback() {
+	for _, undo := range p.cleanup {
+		undo()
+	}
+	p.cleanup = nil
+}
+
+func (p *ImportImagePipeline) fetcher() *http.Client {
+	if p.client != nil {
+		return p.client
+	}
+	return newExternalImageHTTPClient(externalImageFetchTimeout)
+}
+
+// ImportImageMediaTypeAllowed reports whether a sniffed media type belongs to
+// the frozen PNG/JPEG/WebP/GIF/SVG import whitelist.
+func ImportImageMediaTypeAllowed(mediaType string) bool {
+	return transfer.SupportedImportImageMediaTypes[mediaType]
+}
+
+// ValidateImportImageBytes applies the whitelist and the 8 MiB per-image
+// ceiling to bytes already in hand (archive entries or OOXML media parts).
+func ValidateImportImageBytes(data []byte, hintedName string) (string, bool) {
+	if len(data) == 0 || len(data) > maxAssetBytes {
+		return "", false
+	}
+	mediaType, ok := transfer.SniffImportImageMediaType(data, hintedName)
+	if !ok || !ImportImageMediaTypeAllowed(mediaType) {
+		return "", false
+	}
+	return mediaType, true
+}
+
+// importImageRefName derives a stable, human-readable Asset name from one
+// reference: the archive/OOXML basename, or the URL stem plus detected type.
+func importImageRefName(ref coreapi.ImportImageRef, mediaType string) string {
+	if ref.Kind == coreapi.ImportImageKindExternal {
+		if mediaType == "" {
+			mediaType = "image/png"
+		}
+		return deriveImportedAssetName(ref.SourceRef, mediaType)
+	}
+	base := path.Base(strings.ReplaceAll(ref.SourceRef, "\\", "/"))
+	base = strings.TrimSpace(base)
+	if base == "" || base == "." || base == "/" {
+		base = "imported-image"
+	}
+	if utf8.RuneCountInString(base) > 200 {
+		base = string([]rune(base)[:200])
+	}
+	return base
+}
+
+func importAltText(ref coreapi.ImportImageRef) string {
+	if !ref.AltText.IsSpecified() || ref.AltText.IsNull() {
+		return ""
+	}
+	value, err := ref.AltText.Get()
+	if err != nil {
+		return ""
+	}
+	if utf8.RuneCountInString(value) > 2000 {
+		return string([]rune(value)[:2000])
+	}
+	return value
+}
+
+// FindImportAsset returns one live Asset of the Project whose newest version
+// carries exactly this content digest.
+func FindImportAsset(ctx context.Context, tx pgx.Tx, project, sha string) (string, bool, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT a.id FROM assets a
+ JOIN asset_versions v ON v.asset_id=a.id
+   AND v.version=(SELECT max(version) FROM asset_versions WHERE asset_id=a.id)
+ WHERE a.project_id=$1 AND v.sha256=$2
+   AND NOT EXISTS (SELECT 1 FROM asset_cleanup_candidates c
+     WHERE c.asset_id=a.id AND c.retired_at IS NOT NULL)
+ ORDER BY a.id COLLATE "C" LIMIT 1`, project, sha).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+// ResolveImportAssetFolder resolves the optional destination folder strictly
+// inside the owning Project. An absent or cross-Project folder is a masked 404.
+func ResolveImportAssetFolder(ctx context.Context, tx pgx.Tx, project, folderID string) (*string, *projectResponse, error) {
+	if folderID == "" {
+		return nil, nil, nil
+	}
+	if !idPattern.MatchString(folderID) {
+		return nil, invalid("/assetFolderId"), nil
+	}
+	var found string
+	err := tx.QueryRow(ctx, "SELECT id FROM asset_folders WHERE id=$1 AND project_id=$2 FOR SHARE", folderID, project).Scan(&found)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return &found, nil, nil
+}
+
+// importAssetObjectKey mirrors projectSession.storageKey for a standalone
+// store: version-specific and self-describing, exactly like Core uploads.
+func importAssetObjectKey(store ObjectStore, project, asset string, version int, sha string) string {
+	relative := "projects/" + project + "/assets/" + asset + "/" + strconv.Itoa(version) + "-" + sha
+	if store == nil {
+		return relative
+	}
+	return store.Key(relative)
+}
+
+func (p *ImportImagePipeline) storeObject(key string, in assetUpload) error {
+	if p.store == nil {
+		return ErrImportImageStorage
+	}
+	if err := p.store.Put(p.ctx, key, in.body, in.mediaType); err != nil {
+		slog.Default().Warn("import image object write failed; no metadata committed",
+			"operation", "put", "error", err.Error())
+		return ErrImportImageStorage
+	}
+	store := p.store
+	p.cleanup = append(p.cleanup, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if err := store.Delete(ctx, key); err != nil {
+			slog.Default().Error("orphaned import image object after failed commit; unreferenced and never served",
+				"key", key, "error", err.Error())
+		}
+	})
+	return nil
+}
+
+func (p *ImportImagePipeline) createImportAsset(project string, folder *string, name, altText, mediaType, sha string, data []byte) (string, error) {
+	id := newEntityID("a")
+	key := importAssetObjectKey(p.store, project, id, 1, sha)
+	if err := p.storeObject(key, assetUpload{name: name, altText: altText, mediaType: mediaType, sha: sha, body: data}); err != nil {
+		return "", err
+	}
+	if _, err := p.tx.Exec(p.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id)
+ VALUES($1,$2,$3,$4,$5,$6)`, id, project, name, altText, randomSecretToken(), folder); err != nil {
+		return "", err
+	}
+	if _, err := p.tx.Exec(p.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256)
+ VALUES($1,1,$2,$3,$4,$5)`, id, key, mediaType, len(data), sha); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// Resolve turns every image reference into a stored Asset id, uploading new
+// bytes, reusing an identical existing Asset and degrading every unresolvable
+// reference with a structured warning instead of failing the upload.
+func (p *ImportImagePipeline) Resolve(project string, folder *string, refs []coreapi.ImportImageRef, bytes map[string][]byte, fetchExternal bool) (ImportImageOutcome, error) {
+	out := ImportImageOutcome{AssetIDs: make(map[string]string, len(refs)), Warnings: []coreapi.ImportWarning{}}
+	for _, ref := range refs {
+		placeholder := string(ref.PlaceholderAssetId)
+		sourceRef := ref.SourceRef
+		var (
+			data      []byte
+			mediaType string
+		)
+		switch ref.Kind {
+		case coreapi.ImportImageKindExternal:
+			if !fetchExternal {
+				out.warn(coreapi.ImportWarningExternalImageSkipped,
+					fmt.Sprintf("external image %q was kept as an ordinary link because external image transfer is disabled", sourceRef), sourceRef)
+				continue
+			}
+			parsed, _, urlErr := validateExternalImageURL(sourceRef, p.allowLoopback, false)
+			if urlErr != nil {
+				out.warn(coreapi.ImportWarningExternalImageFetchFailed,
+					fmt.Sprintf("external image %q was refused by the SSRF policy and kept as an ordinary link: %v", sourceRef, urlErr), sourceRef)
+				continue
+			}
+			fetched, fetchErr := FetchExternalImportImage(p.ctx, p.fetcher(), parsed.String())
+			if fetchErr != nil {
+				detail := "could not be transferred"
+				switch {
+				case errors.Is(fetchErr, ai.ErrSSRFBlocked):
+					detail = "resolves to a blocked network address"
+				case errors.Is(fetchErr, errImportImageRejected):
+					detail = "is not an allowed image format or exceeds the size ceiling"
+				}
+				out.warn(coreapi.ImportWarningExternalImageFetchFailed,
+					fmt.Sprintf("external image %q %s and was kept as an ordinary link", sourceRef, detail), sourceRef)
+				continue
+			}
+			data, mediaType = fetched.Data, fetched.MediaType
+		default:
+			data = bytes[placeholder]
+			if len(data) == 0 {
+				out.warn(coreapi.ImportWarningImageUnavailable,
+					fmt.Sprintf("image %q has no bytes in this upload and was degraded to text", sourceRef), sourceRef)
+				continue
+			}
+			detected, ok := ValidateImportImageBytes(data, sourceRef)
+			if !ok {
+				out.warn(coreapi.ImportWarningImageUnavailable,
+					fmt.Sprintf("image %q is not an allowed image format within the size ceiling and was degraded to text", sourceRef), sourceRef)
+				continue
+			}
+			mediaType = detected
+		}
+		sum := sha256.Sum256(data)
+		sha := hex.EncodeToString(sum[:])
+		existing, hit, err := FindImportAsset(p.ctx, p.tx, project, sha)
+		if err != nil {
+			return out, err
+		}
+		if hit {
+			out.AssetIDs[placeholder] = existing
+			out.Reused++
+			out.warn(coreapi.ImportWarningImageDeduplicated,
+				fmt.Sprintf("image %q reuses existing Asset %s with identical content", sourceRef, existing), sourceRef)
+			continue
+		}
+		name := importImageRefName(ref, mediaType)
+		id, err := p.createImportAsset(project, folder, name, importAltText(ref), mediaType, sha, data)
+		if errors.Is(err, ErrImportImageStorage) {
+			out.warn(coreapi.ImportWarningImageUnavailable,
+				fmt.Sprintf("image %q could not be stored because object storage is unavailable", sourceRef), sourceRef)
+			continue
+		}
+		if err != nil {
+			return out, err
+		}
+		out.AssetIDs[placeholder] = id
+		out.Uploaded++
+	}
+	return out, nil
+}
+
+// ExternalImportImage is one successfully fetched, validated image blob.
+type ExternalImportImage struct {
+	Data      []byte
+	MediaType string
+	FinalURL  string
+}
+
+// FetchExternalImportImage downloads one Markdown http(s) image under the
+// shared SSRF policy plus the 8 MiB / whitelist / decodability checks. A
+// private or loopback target surfaces ai.ErrSSRFBlocked.
+func FetchExternalImportImage(ctx context.Context, client *http.Client, rawURL string) (ExternalImportImage, error) {
+	if client == nil {
+		client = newExternalImageHTTPClient(externalImageFetchTimeout)
+	}
+	fetched, reject := fetchAndValidateExternalImage(ctx, client, rawURL)
+	if reject != nil {
+		return ExternalImportImage{}, errImportImageRejected
+	}
+	return ExternalImportImage{Data: fetched.data, MediaType: fetched.mediaType, FinalURL: fetched.finalURL}, nil
+}
+
+// ReplaceImportImagePlaceholders walks a KDoc body and substitutes every image
+// placeholder with its resolved Asset id. An unresolved external image becomes
+// a link paragraph (keeping alt text and URL); an unresolved local/embedded
+// image becomes an explicit "image unavailable" paragraph. The input is never
+// mutated.
+func ReplaceImportImagePlaceholders(body map[string]any, resolved map[string]string, refs []coreapi.ImportImageRef) (map[string]any, error) {
+	clone, err := cloneKDocMap(body)
+	if err != nil {
+		return nil, err
+	}
+	if clone == nil {
+		return nil, errImportBodyShape
+	}
+	externalURLs := make(map[string]string, len(refs))
+	for _, ref := range refs {
+		if ref.Kind == coreapi.ImportImageKindExternal {
+			externalURLs[string(ref.PlaceholderAssetId)] = ref.SourceRef
+		}
+	}
+	var transform func(value any) any
+	transform = func(value any) any {
+		switch node := value.(type) {
+		case []any:
+			out := make([]any, 0, len(node))
+			for _, item := range node {
+				out = append(out, transform(item))
+			}
+			return out
+		case map[string]any:
+			if assetID, alt, ok := importImageSource(node); ok {
+				if real, hit := resolved[assetID]; hit && real != "" {
+					attrs, _ := node["attrs"].(map[string]any)
+					if attrs == nil {
+						attrs = map[string]any{}
+						node["attrs"] = attrs
+					}
+					attrs["assetId"] = real
+					return node
+				}
+				return importImageFallback(node, externalURLs[assetID], alt)
+			}
+			for key, item := range node {
+				// `attrs` never carries block ids; skipping it keeps image
+				// attribute maps assetId-only and everything else untouched.
+				if key == "attrs" {
+					continue
+				}
+				node[key] = transform(item)
+			}
+			return node
+		default:
+			return value
+		}
+	}
+	updated, ok := transform(clone).(map[string]any)
+	if !ok {
+		return nil, errImportBodyShape
+	}
+	return updated, nil
+}
+
+// RewriteDocumentLinkPlaceholders replaces every documentLink target that
+// still names a same-import placeholder with its real documentId.
+func RewriteDocumentLinkPlaceholders(body map[string]any, resolved map[string]string) {
+	var transform func(value any)
+	transform = func(value any) {
+		switch node := value.(type) {
+		case []any:
+			for _, item := range node {
+				transform(item)
+			}
+		case map[string]any:
+			if node["type"] == "documentLink" {
+				if attrs, ok := node["attrs"].(map[string]any); ok {
+					if docID, _ := attrs["documentId"].(string); docID != "" {
+						if real, hit := resolved[docID]; hit && real != "" {
+							attrs["documentId"] = real
+						}
+					}
+				}
+			}
+			for key, item := range node {
+				if key == "attrs" {
+					continue
+				}
+				transform(item)
+			}
+		}
+	}
+	transform(body)
+}
+
+// importImageFallback renders an unresolved image as ordinary content: a KDoc
+// link when the URL satisfies the frozen href pattern, otherwise plain text.
+// The block id is preserved so ids stay unique and references do not move.
+func importImageFallback(block map[string]any, href, alt string) map[string]any {
+	id, _ := block["id"].(string)
+	label := strings.TrimSpace(alt)
+	if label == "" {
+		if href != "" {
+			label = href
+		} else {
+			label = "image unavailable"
+		}
+	}
+	var inline map[string]any
+	if href != "" && transfer.IsSafeKDocLinkHref(href) {
+		inline = map[string]any{
+			"type":  "text",
+			"text":  label,
+			"marks": []any{map[string]any{"type": "link", "attrs": map[string]any{"href": href}}},
+		}
+	} else {
+		inline = map[string]any{"type": "text", "text": "[" + label + "]"}
+	}
+	return map[string]any{
+		"type":    "paragraph",
+		"id":      id,
+		"content": []any{inline},
+	}
+}
+
+// importImageSource returns the placeholder asset id and alt text of an image
+// block, when it is one.
+func importImageSource(node map[string]any) (string, string, bool) {
+	if node["type"] != "image" {
+		return "", "", false
+	}
+	attrs, ok := node["attrs"].(map[string]any)
+	if !ok {
+		return "", "", false
+	}
+	assetID, _ := attrs["assetId"].(string)
+	alt, _ := attrs["altText"].(string)
+	if assetID == "" {
+		return "", "", false
+	}
+	return assetID, alt, true
+}
+
+// MergeImportWarnings concatenates warning lists, capped at the frozen limit.
+func MergeImportWarnings(lists ...[]coreapi.ImportWarning) []coreapi.ImportWarning {
+	out := make([]coreapi.ImportWarning, 0, transfer.MaxImportWarnings)
+	for _, list := range lists {
+		for _, warning := range list {
+			if len(out) >= transfer.MaxImportWarnings {
+				return out
+			}
+			out = append(out, warning)
+		}
+	}
+	return out
+}
+
+// ImportWarningsOrEmpty normalizes a nil warning slice for the wire contract.
+func ImportWarningsOrEmpty(warnings []coreapi.ImportWarning) []coreapi.ImportWarning {
+	if warnings == nil {
+		return []coreapi.ImportWarning{}
+	}
+	return warnings
+}
+
+// importNullableID builds the nullable id used by image references.
+func importNullableID(value string) nullable.Nullable[coreapi.Id] {
+	if value == "" {
+		return nullable.NewNullNullable[coreapi.Id]()
+	}
+	return nullable.NewNullableWithValue(coreapi.Id(value))
+}
+
+// SlugFromTitle derives the readable slug base the Worker uses for imported
+// folders and Documents, reusing the exact Core allocator so an imported tree
+// and an API-created one never diverge.
+func SlugFromTitle(title, fallback string) string { return slugFromTitle(title, fallback) }
+
+// NewImportEntityID returns a Core-shaped identity for a Worker-side import.
+func NewImportEntityID(prefix string) string { return newEntityID(prefix) }
+
+// NewImportVersionToken returns a Core-shaped opaque version token.
+func NewImportVersionToken() string { return randomSecretToken() }

@@ -623,13 +623,12 @@ func TestDocumentExportIntegration(t *testing.T) {
 		t.Fatalf("expected exactly two dispatch events")
 	}
 
-	// 16) P2-T109 import policy boundary on the real stack. The parsers,
-	//     staging, Asset deduplication and If-Match draft write are P2-T110/
-	//     P2-T111, so an allowed import still returns the honest 501 sentinel.
-	//     What is proven here is that authorization and the archive guard run
-	//     *before* that sentinel: a Viewer is 403, a non-member is the same 404
-	//     as an absent Space, and an archived Project/Space is 409 ARCHIVED.
-	//     No job row, Asset, Document or draft is created by any of them.
+	// 16) P2-T111 import policy boundary on the real stack: the four operations
+	//     are wired to their real business handlers, so this suite now proves the
+	//     frozen admission matrix and the closed refusals end to end. The two
+	//     dedicated import suites (SpaceImport / DocumentImport) own the success
+	//     paths, image deduplication and the archive staging; this block keeps the
+	//     predecessor export fixture honest about the shared policy.
 	importPost := func(path, user string, fields map[string]string) result {
 		t.Helper()
 		payload := &bytes.Buffer{}
@@ -641,8 +640,11 @@ func TestDocumentExportIntegration(t *testing.T) {
 			}
 			_, _ = part.Write([]byte("# Import\n\nUploaded body.\n"))
 		}
+		cmpTag := fields["_ifMatch"]
 		for name, value := range fields {
-			if name == "fileName" {
+			// An underscore-prefixed key is a test-only header control, never a
+			// multipart field; `locale` travels as the query parameter.
+			if strings.HasPrefix(name, "_") || name == "locale" {
 				continue
 			}
 			if err := writer.WriteField(name, value); err != nil {
@@ -658,11 +660,8 @@ func TestDocumentExportIntegration(t *testing.T) {
 		}
 		req.Header.Set("Content-Type", writer.FormDataContentType())
 		req.Header.Set("Idempotency-Key", "import-policy-"+randomSuffix())
-		// The generated strict binding requires the declared If-Match header
-		// before any handler runs; a syntactically valid strong tag is enough to
-		// reach the policy preflight (the draft comparison itself is P2-T111).
-		if strings.HasSuffix(path, "/import/apply?locale=en") {
-			req.Header.Set("If-Match", `"wc1"`)
+		if cmpTag != "" {
+			req.Header.Set("If-Match", cmpTag)
 		}
 		if token := tokens[user]; token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
@@ -676,9 +675,9 @@ func TestDocumentExportIntegration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Every declared import refusal is no-store. The 501 business-gap
-		// sentinel is not a contract response, so it carries no protocol header.
-		if response.StatusCode != http.StatusNotImplemented && response.Header.Get("Cache-Control") != "no-store" {
+		// Every import answer, success or refusal, is a contract response and
+		// therefore carries no-store.
+		if response.Header.Get("Cache-Control") != "no-store" {
 			t.Fatalf("%s: missing Cache-Control no-store", path)
 		}
 		return result{status: response.StatusCode, body: data, headers: response.Header}
@@ -691,26 +690,59 @@ func TestDocumentExportIntegration(t *testing.T) {
 		if r := importPost(path, "xx", previewFields); r.status != 404 || problemCode(r) != "NOT_FOUND" {
 			t.Fatalf("%s as outsider = %d %s", path, r.status, r.body)
 		}
-		if r := importPost(path, "xe", previewFields); r.status != 501 {
-			t.Fatalf("%s as editor = %d %s, want the honest gap", path, r.status, r.body)
-		}
 	}
+	// The Editor's single-file preview is a real 200; a commit without the
+	// declared source shape is 422 at its own pointer.
+	singlePreview := importPost("/spaces/xs/import/preview", "xe", previewFields)
+	if singlePreview.status != 200 {
+		t.Fatalf("editor Space preview = %d %s", singlePreview.status, singlePreview.body)
+	}
+	if code := problemCode(importPost("/spaces/xs/import/commit", "xe", previewFields)); code != "VALIDATION_FAILED" {
+		t.Fatalf("shape-less commit problem = %q", code)
+	}
+	// The in-place overwrite carries a strong If-Match; a Reviewer must still get
+	// the policy 403 (authorization precedes every precondition).
 	for _, path := range []string{
 		"/documents/xd1/import/preview?locale=en",
 		"/documents/xd1/import/apply?locale=en",
 	} {
-		if r := importPost(path, "xr", previewFields); r.status != 403 || problemCode(r) != "FORBIDDEN" {
+		fields := map[string]string{"fileName": "install.md"}
+		if strings.Contains(path, "apply") {
+			fields["_ifMatch"] = `"wc1"`
+		}
+		if r := importPost(path, "xr", fields); r.status != 403 || problemCode(r) != "FORBIDDEN" {
 			t.Fatalf("%s as reviewer = %d %s", path, r.status, r.body)
 		}
-		if r := importPost(path, "xe", previewFields); r.status != 501 {
-			t.Fatalf("%s as editor = %d %s, want the honest gap", path, r.status, r.body)
-		}
+	}
+	documentPreview := importPost("/documents/xd1/import/preview?locale=en", "xe", previewFields)
+	if documentPreview.status != 200 {
+		t.Fatalf("editor document preview = %d %s", documentPreview.status, documentPreview.body)
+	}
+	if tag := documentPreview.headers.Get("ETag"); tag == "" {
+		t.Fatalf("document preview carries no ETag")
+	}
+	// A stale strong tag is the existing 412 DOCUMENT_CONFLICT; a missing one is
+	// the contract's 428 rather than a generated binding error.
+	applyFields := map[string]string{
+		"fileName":     "install.md",
+		"sourceSha256": importUploadDigest(),
+		"_ifMatch":     `"wc1"`,
+	}
+	stale := importPost("/documents/xd1/import/apply?locale=en", "xe", applyFields)
+	if stale.status != 412 || problemCode(stale) != "DOCUMENT_CONFLICT" {
+		t.Fatalf("stale apply = %d %s", stale.status, stale.body)
+	}
+	// A missing If-Match is 428 even though the body is otherwise complete.
+	delete(applyFields, "_ifMatch")
+	missingTag := importPost("/documents/xd1/import/apply?locale=en", "xe", applyFields)
+	if missingTag.status != 428 || problemCode(missingTag) != "PRECONDITION_REQUIRED" {
+		t.Fatalf("missing If-Match = %d %s", missingTag.status, missingTag.body)
 	}
 	if r := importPost("/spaces/xsh/import/preview", "xv", previewFields); r.status != 404 {
 		t.Fatalf("restricted Space import as viewer = %d %s", r.status, r.body)
 	}
 	// An archived Project/Space keeps export available but freezes import
-	// (ADR-061 D6): the Editor+ caller is still 409 ARCHIVED, never 501.
+	// (ADR-061 D6): the Editor+ caller is still 409 ARCHIVED.
 	exec(`UPDATE spaces SET lifecycle='archived' WHERE id='xsa'`)
 	if r := importPost("/spaces/xsa/import/preview", "xe", previewFields); r.status != 409 || problemCode(r) != "ARCHIVED" {
 		t.Fatalf("archived Space import = %d %s", r.status, r.body)
@@ -724,12 +756,20 @@ func TestDocumentExportIntegration(t *testing.T) {
 		t.Fatalf("archived Project import = %d %s", r.status, r.body)
 	}
 	exec(`UPDATE projects SET lifecycle='active' WHERE id='xarch'`)
+	// Every refusal above wrote nothing: still only the two export jobs and their
+	// two dispatch events exist for this Project.
 	if count("SELECT count(*) FROM document_transfer_jobs WHERE project_id IN ('xp','xarch')") != 2 {
-		t.Fatalf("a refused import preview must not create an import job")
+		t.Fatalf("a refused import must not create an import job")
 	}
 	if scalar("SELECT count(*)::text FROM outbox_events WHERE project_id IN ('xp','xarch') AND event_type='transfer.job.v1'") != "2" {
-		t.Fatalf("a refused import preview must not emit an event")
+		t.Fatalf("a refused import must not emit an event")
 	}
+}
+
+// importUploadDigest hashes the exact tiny Markdown body the policy probe uploads.
+func importUploadDigest() string {
+	sum := sha256.Sum256([]byte("# Import\n\nUploaded body.\n"))
+	return hex.EncodeToString(sum[:])
 }
 
 // randomSuffix keeps each import policy request on a distinct Idempotency-Key.

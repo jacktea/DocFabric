@@ -202,7 +202,7 @@ type transferJobRecord struct {
 	id, organization, project, jobType, direction, status string
 	space, createdBy                                      *string
 	input                                                 []byte
-	attempts, maxAttempts                                 int
+	attempts, maxAttempts, progressTotal                  int
 }
 
 // ProcessOne claims at most one due export job and runs it outside the claim
@@ -236,16 +236,15 @@ func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool
 	var rec transferJobRecord
 	err = tx.QueryRow(ctx, `
  SELECT id,organization_id,project_id,space_id,created_by_user_id,job_type,direction,status,
-        input_payload,attempts,max_attempts
+        input_payload,attempts,max_attempts,progress_total
  FROM document_transfer_jobs
- WHERE direction='export'
-   AND ((status='queued' AND available_at<=clock_timestamp())
+ WHERE ((status='queued' AND available_at<=clock_timestamp())
         OR (status='running' AND available_at<=clock_timestamp()))
  ORDER BY available_at,created_at,id
  LIMIT 1
  FOR UPDATE SKIP LOCKED`).
 		Scan(&rec.id, &rec.organization, &rec.project, &rec.space, &rec.createdBy, &rec.jobType,
-			&rec.direction, &rec.status, &rec.input, &rec.attempts, &rec.maxAttempts)
+			&rec.direction, &rec.status, &rec.input, &rec.attempts, &rec.maxAttempts, &rec.progressTotal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}
@@ -257,7 +256,7 @@ func (s *TransferScheduler) claim(ctx context.Context) (*transferJobRecord, bool
  SET status='failed',error_code=COALESCE(error_code,$2),error_message=COALESCE(error_message,$3),
      updated_at=clock_timestamp()
  WHERE id=$1 AND status IN ('queued','running')`,
-			rec.id, ErrorCodeJobInterrupted, "export job exceeded its attempts after a worker interruption"); err != nil {
+			rec.id, transferInterruptedCode(rec.direction), "transfer job exceeded its attempts after a worker interruption"); err != nil {
 			return nil, false, err
 		}
 		if err := tx.Commit(ctx); err != nil {
@@ -305,8 +304,17 @@ type transferArtifact struct {
 	filename  string
 }
 
-// execute runs one claimed job and records its terminal state.
+// execute runs one claimed job and records its terminal state. An import job is
+// dispatched to its own pipeline; every other direction/job_type pair is the
+// export producer.
 func (s *TransferScheduler) execute(ctx context.Context, job transferJobRecord) error {
+	if job.direction == "import" {
+		if job.jobType != "import_markdown_zip" {
+			return s.finishFailed(ctx, job, ErrorCodeImportPayloadInvalid,
+				"unsupported import job type", false)
+		}
+		return s.runImportJob(ctx, job)
+	}
 	var input transferJobInput
 	if err := json.Unmarshal(job.input, &input); err != nil {
 		return s.finishFailed(ctx, job, ErrorCodePayloadInvalid, "transfer job payload is not a valid export request", false)
@@ -492,6 +500,14 @@ func (s *TransferScheduler) finishFailed(ctx context.Context, job transferJobRec
 	}
 	s.logger.Warn("transfer job failed", "job_id", job.id, "job_type", job.jobType, "code", code, "error", message)
 	return nil
+}
+
+// transferInterruptedCode names the closed dead-letter code per direction.
+func transferInterruptedCode(direction string) string {
+	if direction == "import" {
+		return ErrorCodeImportJobInterrupted
+	}
+	return ErrorCodeJobInterrupted
 }
 
 const maxTransferErrorRunes = 1000
