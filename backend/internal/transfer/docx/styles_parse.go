@@ -302,6 +302,7 @@ type StyleSheet struct {
 
 type ResolvedParaStyle struct {
 	HeadingLevel int
+	IsCaption    bool
 	Para         ParaProps
 	Run          RunProps
 }
@@ -419,10 +420,23 @@ func (ss *StyleSheet) ResolveParagraphStyle(styleID string) ResolvedParaStyle {
 		if st.Para.OutlineLvl != nil && *st.Para.OutlineLvl >= 0 && *st.Para.OutlineLvl <= 5 {
 			out.HeadingLevel = *st.Para.OutlineLvl + 1
 		}
+		if isCaptionStyle(st) {
+			out.IsCaption = true
+		}
 		mergeParaProps(&out.Para, st.Para)
 		mergeRunProps(&out.Run, st.Run)
 	}
 	return out
+}
+
+func isCaptionStyle(st *StyleDef) bool {
+	for _, cand := range []string{st.ID, st.Name} {
+		clean := strings.ToLower(strings.TrimSpace(cand))
+		if clean == "caption" || clean == "题注" || clean == "图注" {
+			return true
+		}
+	}
+	return false
 }
 
 func (ss *StyleSheet) ResolveRunProps(charStyleID string, paraRun RunProps, rPrNode *xmlNode, inHyperlink bool) RunProps {

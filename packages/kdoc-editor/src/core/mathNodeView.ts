@@ -18,6 +18,9 @@ import {
   renderLatexToHtml,
   resetKdocPopoverPosition,
 } from "@docfabric/kdoc-renderer";
+import { shortId } from "./shortId.ts";
+
+const defaultBlockId = () => `b_${shortId()}`;
 
 type MathAlign = "left" | "center" | "right";
 
@@ -328,18 +331,214 @@ export class MathBlockNodeView {
   }
 }
 
+interface InlineMathPopoverOptions {
+  host: HTMLElement;
+  marker: () => HTMLElement;
+  initialLatex: string;
+  title?: string;
+  commitLabel?: string;
+  allowEmptyDelete?: boolean;
+  onCommit: (latex: string) => void;
+  onDelete?: () => void;
+  onToBlock?: () => void;
+  onClose?: (restoreFocus: boolean) => void;
+}
+
+interface MountedInlineMathPopover {
+  element: HTMLElement;
+  input: HTMLInputElement;
+  close: (restoreFocus: boolean) => void;
+}
+
+function mountInlineMathPopover(
+  options: InlineMathPopoverOptions,
+): MountedInlineMathPopover {
+  const popover = document.createElement("div");
+  popover.className = "kdoc-math-inline-popover";
+  popover.setAttribute("role", "dialog");
+  popover.setAttribute("aria-label", options.title ?? "编辑行内公式");
+
+  const header = document.createElement("div");
+  header.className = "kdoc-math-inline-header";
+
+  const label = document.createElement("label");
+  label.className = "kdoc-math-inline-label";
+  label.textContent = options.title ?? "行内 LaTeX 公式";
+
+  const hint = document.createElement("span");
+  hint.className = "kdoc-math-inline-hint";
+  hint.textContent = "Enter 确认 · Esc 取消 · $...$ 快捷输入";
+  header.append(label, hint);
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "kdoc-math-inline-input";
+  input.value = options.initialLatex;
+  input.placeholder = "例如：E = mc^2";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "行内 LaTeX 公式");
+
+  const preview = document.createElement("div");
+  preview.className = "kdoc-math-inline-preview kdoc-body";
+
+  const errorLine = document.createElement("div");
+  errorLine.className = "kdoc-math-source-error";
+  errorLine.setAttribute("role", "alert");
+  errorLine.hidden = true;
+
+  const actions = document.createElement("div");
+  actions.className = "kdoc-math-inline-actions";
+
+  if (options.onDelete) {
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "kdoc-math-btn";
+    removeBtn.textContent = "删除";
+    removeBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      options.onDelete?.();
+    });
+    actions.append(removeBtn);
+  }
+
+  if (options.onToBlock) {
+    const toBlockBtn = document.createElement("button");
+    toBlockBtn.type = "button";
+    toBlockBtn.className = "kdoc-math-btn";
+    toBlockBtn.textContent = "转为块级";
+    toBlockBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      options.onToBlock?.();
+    });
+    actions.append(toBlockBtn);
+  }
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.className = "kdoc-math-btn";
+  cancelBtn.textContent = "取消";
+
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.className = "kdoc-math-btn kdoc-math-btn-primary";
+  applyBtn.textContent = options.commitLabel ?? "应用";
+
+  actions.append(cancelBtn, applyBtn);
+  popover.append(header, input, preview, errorLine, actions);
+  options.host.append(popover);
+
+  const updatePreview = (latex: string) => {
+    if (!latex.trim()) {
+      preview.innerHTML = `<span class="kdoc-math-empty">输入 LaTeX 公式</span>`;
+      errorLine.hidden = true;
+      errorLine.textContent = "";
+      return;
+    }
+    const rendered = renderLatexToHtml(latex, { displayMode: false });
+    preview.innerHTML = rendered.html;
+    if (rendered.ok) {
+      errorLine.hidden = true;
+      errorLine.textContent = "";
+    } else {
+      errorLine.hidden = false;
+      errorLine.textContent = rendered.error ?? "语法有误";
+    }
+  };
+
+  let closed = false;
+  const reposition = () => {
+    if (closed) return;
+    positionKdocPopover(popover, options.marker());
+  };
+
+  const onDocPointerDown = (event: PointerEvent) => {
+    const target = event.target as Node | null;
+    if (!target) return;
+    const marker = options.marker();
+    if (
+      popover.contains(target) ||
+      (marker instanceof Node && marker.contains(target))
+    ) {
+      return;
+    }
+    close(false);
+  };
+
+  const close = (restoreFocus: boolean) => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("pointerdown", onDocPointerDown, true);
+    window.removeEventListener("resize", reposition);
+    window.removeEventListener("scroll", reposition, true);
+    resetKdocPopoverPosition(popover);
+    popover.remove();
+    options.onClose?.(restoreFocus);
+  };
+
+  const submit = () => {
+    const nextLatex = input.value.trim();
+    if (!nextLatex) {
+      if (options.allowEmptyDelete && options.onDelete) {
+        options.onDelete();
+        return;
+      }
+      errorLine.hidden = false;
+      errorLine.textContent = "请输入 LaTeX 公式";
+      input.focus();
+      return;
+    }
+    options.onCommit(nextLatex);
+  };
+
+  updatePreview(options.initialLatex);
+  reposition();
+
+  input.addEventListener("input", () => {
+    updatePreview(input.value);
+    reposition();
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      submit();
+    }
+  });
+
+  applyBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    submit();
+  });
+
+  cancelBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    close(true);
+  });
+
+  document.addEventListener("pointerdown", onDocPointerDown, true);
+  window.addEventListener("resize", reposition);
+  window.addEventListener("scroll", reposition, true);
+
+  input.focus();
+  input.select();
+
+  return { element: popover, input, close };
+}
+
 export class InlineMathNodeView {
   dom: HTMLElement;
   private node: ProseMirrorNode;
   private view: EditorView;
   private getPos: (() => number | undefined) | undefined;
   private renderSpan: HTMLElement;
-  private popover: HTMLElement | null = null;
-  private input: HTMLInputElement | null = null;
-  private livePreview: HTMLElement | null = null;
-  private errorLine: HTMLElement | null = null;
-  private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
-  private onViewportChange: (() => void) | null = null;
+  private mountedPopover: MountedInlineMathPopover | null = null;
 
   constructor(props: {
     node: ProseMirrorNode;
@@ -374,8 +573,8 @@ export class InlineMathNodeView {
       if (!this.view.editable) return;
       event.preventDefault();
       event.stopPropagation();
-      if (this.popover) {
-        this.input?.focus();
+      if (this.mountedPopover) {
+        this.mountedPopover.input.focus();
       } else {
         this.openPopover();
       }
@@ -406,138 +605,33 @@ export class InlineMathNodeView {
       `<code class="kdoc-math-error">${latex || "$...$"}</code>`;
   }
 
-  private updatePopoverPreview(latex: string) {
-    if (!this.livePreview || !this.errorLine) return;
-    if (!latex.trim()) {
-      this.livePreview.innerHTML = `<span class="kdoc-math-empty">输入 LaTeX 公式</span>`;
-      this.errorLine.hidden = true;
-      this.errorLine.textContent = "";
-      return;
-    }
-    const rendered = renderLatexToHtml(latex, { displayMode: false });
-    this.livePreview.innerHTML = rendered.html;
-    if (rendered.ok) {
-      this.errorLine.hidden = true;
-      this.errorLine.textContent = "";
-    } else {
-      this.errorLine.hidden = false;
-      this.errorLine.textContent = rendered.error ?? "语法有误";
-    }
-  }
-
   private openPopover() {
-    if (!this.view.editable || this.popover) return;
+    if (!this.view.editable || this.mountedPopover) return;
     const latex = getLatexAttr(this.node);
+    const host =
+      this.dom.closest<HTMLElement>("[data-kdoc-editor]") ?? document.body;
+    const pos = this.resolvePos();
+    const canConvertToBlock =
+      pos !== null &&
+      convertInlineMathToBlockTransaction(this.view.state, pos) !== null;
 
-    const popover = document.createElement("div");
-    popover.className = "kdoc-math-inline-popover";
-    popover.setAttribute("role", "dialog");
-    popover.setAttribute("aria-label", "编辑行内公式");
-
-    const label = document.createElement("label");
-    label.className = "kdoc-math-inline-label";
-    label.textContent = "行内 LaTeX 公式";
-
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "kdoc-math-inline-input";
-    input.value = latex;
-    input.placeholder = "例如：E = mc^2";
-    input.spellcheck = false;
-    input.setAttribute("aria-label", "行内 LaTeX 公式");
-
-    const preview = document.createElement("div");
-    preview.className = "kdoc-math-inline-preview kdoc-body";
-
-    const errorLine = document.createElement("div");
-    errorLine.className = "kdoc-math-source-error";
-    errorLine.setAttribute("role", "alert");
-    errorLine.hidden = true;
-
-    const actions = document.createElement("div");
-    actions.className = "kdoc-math-inline-actions";
-
-    const removeBtn = document.createElement("button");
-    removeBtn.type = "button";
-    removeBtn.className = "kdoc-math-btn";
-    removeBtn.textContent = "删除";
-
-    const cancelBtn = document.createElement("button");
-    cancelBtn.type = "button";
-    cancelBtn.className = "kdoc-math-btn";
-    cancelBtn.textContent = "取消";
-
-    const applyBtn = document.createElement("button");
-    applyBtn.type = "button";
-    applyBtn.className = "kdoc-math-btn kdoc-math-btn-primary";
-    applyBtn.textContent = "应用";
-
-    actions.append(removeBtn, cancelBtn, applyBtn);
-    popover.append(label, input, preview, errorLine, actions);
-
-    const host = this.dom.closest("[data-kdoc-editor]") ?? document.body;
-    host.append(popover);
-
-    this.popover = popover;
-    this.input = input;
-    this.livePreview = preview;
-    this.errorLine = errorLine;
-    this.updatePopoverPreview(latex);
-
-    const reposition = () => {
-      if (!this.popover) return;
-      positionKdocPopover(this.dom, this.popover);
-    };
-    reposition();
-
-    input.addEventListener("input", () => {
-      this.updatePopoverPreview(input.value);
-      reposition();
+    this.mountedPopover = mountInlineMathPopover({
+      host,
+      marker: () => this.dom,
+      initialLatex: latex,
+      title: "行内 LaTeX 公式",
+      commitLabel: "应用",
+      allowEmptyDelete: true,
+      onCommit: (nextLatex) => this.commitPopover(nextLatex),
+      onDelete: () => this.deleteNode(),
+      onToBlock: canConvertToBlock ? () => this.convertToBlock() : undefined,
+      onClose: (restoreFocus) => {
+        this.mountedPopover = null;
+        if (restoreFocus && !this.view.isDestroyed) {
+          this.view.focus();
+        }
+      },
     });
-
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        this.closePopover(true);
-        return;
-      }
-      if (event.key === "Enter") {
-        event.preventDefault();
-        event.stopPropagation();
-        this.commitPopover();
-      }
-    });
-
-    applyBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      this.commitPopover();
-    });
-
-    cancelBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      this.closePopover(true);
-    });
-
-    removeBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      this.deleteNode();
-    });
-
-    this.onDocPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (popover.contains(target) || this.dom.contains(target)) return;
-      this.closePopover(false);
-    };
-    this.onViewportChange = () => reposition();
-
-    document.addEventListener("pointerdown", this.onDocPointerDown, true);
-    window.addEventListener("resize", this.onViewportChange);
-    window.addEventListener("scroll", this.onViewportChange, true);
-
-    input.focus();
-    input.select();
   }
 
   private resolvePos(): number | null {
@@ -550,12 +644,7 @@ export class InlineMathNodeView {
     return null;
   }
 
-  private commitPopover() {
-    const nextLatex = (this.input?.value ?? "").trim();
-    if (!nextLatex) {
-      this.deleteNode();
-      return;
-    }
+  private commitPopover(nextLatex: string) {
     const pos = this.resolvePos();
     if (pos !== null && nextLatex !== getLatexAttr(this.node)) {
       const tr = this.view.state.tr.setNodeMarkup(pos, undefined, {
@@ -565,6 +654,27 @@ export class InlineMathNodeView {
       this.view.dispatch(tr);
     }
     this.closePopover(true);
+  }
+
+  private convertToBlock() {
+    const pos = this.resolvePos();
+    const pendingInput = this.mountedPopover?.input.value.trim() ?? "";
+    this.closePopover(false);
+    if (pos === null || this.view.isDestroyed) return;
+    let state = this.view.state;
+    if (pendingInput && pendingInput !== getLatexAttr(this.node)) {
+      const updateTr = state.tr.setNodeMarkup(pos, undefined, {
+        ...this.node.attrs,
+        latex: pendingInput,
+      });
+      this.view.dispatch(updateTr);
+      state = this.view.state;
+    }
+    const tr = convertInlineMathToBlockTransaction(state, pos);
+    if (tr) {
+      this.view.dispatch(tr.scrollIntoView());
+      this.view.focus();
+    }
   }
 
   private deleteNode() {
@@ -581,26 +691,7 @@ export class InlineMathNodeView {
   }
 
   private closePopover(restoreFocus: boolean) {
-    if (this.onDocPointerDown) {
-      document.removeEventListener("pointerdown", this.onDocPointerDown, true);
-      this.onDocPointerDown = null;
-    }
-    if (this.onViewportChange) {
-      window.removeEventListener("resize", this.onViewportChange);
-      window.removeEventListener("scroll", this.onViewportChange, true);
-      this.onViewportChange = null;
-    }
-    if (this.popover) {
-      resetKdocPopoverPosition(this.popover);
-      this.popover.remove();
-      this.popover = null;
-    }
-    this.input = null;
-    this.livePreview = null;
-    this.errorLine = null;
-    if (restoreFocus && !this.view.isDestroyed) {
-      this.view.focus();
-    }
+    this.mountedPopover?.close(restoreFocus);
   }
 
   update(node: ProseMirrorNode): boolean {
@@ -613,7 +704,7 @@ export class InlineMathNodeView {
   stopEvent(event: Event): boolean {
     const target = event.target;
     if (!(target instanceof Node)) return false;
-    return Boolean(this.popover?.contains(target));
+    return Boolean(this.mountedPopover?.element.contains(target));
   }
 
   ignoreMutation(): boolean {
@@ -623,6 +714,90 @@ export class InlineMathNodeView {
   destroy() {
     this.closePopover(false);
   }
+}
+
+export function openInlineMathCreationPopover(
+  view: EditorView,
+  options: {
+    from: number;
+    to: number;
+    initialLatex?: string;
+    host?: HTMLElement | null;
+    onClose?: () => void;
+  },
+): () => void {
+  if (!view.editable || view.isDestroyed) return () => {};
+  const host =
+    options.host ??
+    view.dom.closest<HTMLElement>("[data-kdoc-editor]") ??
+    document.body;
+
+  const makeRect = (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ): DOMRect =>
+    ({
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height,
+      x: left,
+      y: top,
+      toJSON: () => ({ left, top, width, height }),
+    }) as DOMRect;
+
+  const virtualMarker = (): HTMLElement => {
+    let rect: DOMRect;
+    try {
+      const coords = view.coordsAtPos(options.from);
+      rect = makeRect(
+        coords.left,
+        coords.top,
+        Math.max(2, coords.right - coords.left),
+        Math.max(16, coords.bottom - coords.top),
+      );
+    } catch {
+      rect = makeRect(80, 80, 2, 20);
+    }
+    return { getBoundingClientRect: () => rect } as unknown as HTMLElement;
+  };
+
+  let handle: MountedInlineMathPopover | null = null;
+  handle = mountInlineMathPopover({
+    host,
+    marker: virtualMarker,
+    initialLatex: options.initialLatex ?? "",
+    title: "插入行内 LaTeX 公式",
+    commitLabel: "插入",
+    allowEmptyDelete: false,
+    onCommit: (latex) => {
+      handle?.close(false);
+      if (view.isDestroyed) return;
+      const tr = applyInlineMathTransaction(
+        view.state,
+        options.from,
+        options.to,
+        latex,
+      );
+      if (tr) {
+        view.dispatch(tr.scrollIntoView());
+      }
+      view.focus();
+    },
+    onClose: (restoreFocus) => {
+      handle = null;
+      options.onClose?.();
+      if (restoreFocus && !view.isDestroyed) {
+        view.focus();
+      }
+    },
+  });
+
+  return () => handle?.close(false);
 }
 
 export function selectOrConvertInlineMath(
@@ -673,5 +848,94 @@ export function applyInlineMathTransaction(
       tr.doc.resolve(Math.min(from + node.nodeSize, tr.doc.content.size)),
     ),
   );
+  return tr;
+}
+
+export function convertInlineMathToBlockTransaction(
+  state: EditorState,
+  pos: number,
+  generateId: () => string = defaultBlockId,
+): Transaction | null {
+  const inlineMathType = state.schema.nodes.inlineMath;
+  const mathBlockType = state.schema.nodes.mathBlock;
+  if (!inlineMathType || !mathBlockType) return null;
+  const node = state.doc.nodeAt(pos);
+  if (!node || node.type !== inlineMathType) return null;
+  const latex = getLatexAttr(node).trim();
+  if (!latex) return null;
+
+  const $pos = state.doc.resolve(pos);
+  if ($pos.depth < 1) return null;
+  const parent = $pos.parent;
+  const parentPos = $pos.before($pos.depth);
+  const grandParent = $pos.node($pos.depth - 1);
+  const parentIndex = $pos.index($pos.depth - 1);
+
+  let onlyThisFormula = parent.type.name === "paragraph";
+  if (onlyThisFormula) {
+    parent.forEach((child, offset) => {
+      const childPos = parentPos + 1 + offset;
+      if (childPos === pos) return;
+      if (child.isText && !(child.text ?? "").trim()) return;
+      onlyThisFormula = false;
+    });
+  }
+
+  const blockId =
+    onlyThisFormula && typeof parent.attrs?.id === "string" && parent.attrs.id
+      ? parent.attrs.id
+      : generateId();
+  const blockNode = mathBlockType.create({ id: blockId, latex });
+  const tr = state.tr;
+
+  if (
+    onlyThisFormula &&
+    grandParent.canReplaceWith(parentIndex, parentIndex + 1, mathBlockType)
+  ) {
+    tr.replaceWith(parentPos, parentPos + parent.nodeSize, blockNode);
+    tr.setSelection(NodeSelection.create(tr.doc, parentPos));
+    return tr;
+  }
+
+  if (
+    !grandParent.canReplaceWith(parentIndex + 1, parentIndex + 1, mathBlockType)
+  ) {
+    return null;
+  }
+  const afterParentPos = parentPos + parent.nodeSize;
+  tr.insert(afterParentPos, blockNode);
+  tr.delete(pos, pos + node.nodeSize);
+  const nextBlockPos = afterParentPos - node.nodeSize;
+  tr.setSelection(NodeSelection.create(tr.doc, nextBlockPos));
+  return tr;
+}
+
+export function convertMathBlockToInlineTransaction(
+  state: EditorState,
+  pos: number,
+  generateId: () => string = defaultBlockId,
+): Transaction | null {
+  const mathBlockType = state.schema.nodes.mathBlock;
+  const inlineMathType = state.schema.nodes.inlineMath;
+  const paragraphType = state.schema.nodes.paragraph;
+  if (!mathBlockType || !inlineMathType || !paragraphType) return null;
+  const node = state.doc.nodeAt(pos);
+  if (!node || node.type !== mathBlockType) return null;
+  const latex = getLatexAttr(node).trim();
+  if (!latex) return null;
+
+  const $pos = state.doc.resolve(pos);
+  const parent = $pos.parent;
+  const index = $pos.index($pos.depth);
+  if (!parent.canReplaceWith(index, index + 1, paragraphType)) return null;
+
+  const blockId =
+    typeof node.attrs?.id === "string" && node.attrs.id
+      ? node.attrs.id
+      : generateId();
+  const inlineNode = inlineMathType.create({ latex });
+  const para = paragraphType.create({ id: blockId }, [inlineNode]);
+  const tr = state.tr.replaceWith(pos, pos + node.nodeSize, para);
+  tr.setSelection(TextSelection.create(tr.doc, pos + 1 + inlineNode.nodeSize));
   return tr;
 }

@@ -43,6 +43,7 @@ import {
   captureAiAnchor,
   changeIndent,
   contentForEditor,
+  convertMathBlockToInlineTransaction,
   copyBlockToClipboard,
   createTableContent,
   currentTableBorder,
@@ -76,6 +77,7 @@ import {
   moveSlashIndex,
   newBlockId,
   normalizeIndent,
+  openInlineMathCreationPopover,
   planBlockConvert,
   planSnippetCopyInsertTransaction,
   planSnippetDetachTransaction,
@@ -91,8 +93,9 @@ import {
   setDocumentLiveStream,
   setAlign,
   setTableBorder,
+  shouldOpenSlashOnKey,
+  slashContextAtCursor,
   slashInsertTarget,
-  slashQueryFromParagraph,
   revealTabSection,
   tableMetrics,
   toggleTableHeaderColumn,
@@ -505,6 +508,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       (view: EditorView, event: KeyboardEvent) => boolean
     >(() => false);
     const slashInsertRef = useRef<(kind: string) => void>(() => {});
+    const inlineMathPopoverCloseRef = useRef<(() => void) | null>(null);
+    const openInlineMathAtSelectionRef = useRef<() => void>(() => {});
 
     const menuItems = useMemo(
       () =>
@@ -517,9 +522,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const base = menuItems.map(([kind, label]) => ({
         kind,
         label,
-        ...(kind === "mathBlock"
-          ? { keywords: "math formula latex gongshi" }
-          : {}),
+        ...(kind === "inlineMath"
+          ? {
+              inline: true,
+              keywords: "inline math formula latex gongshi hangnei",
+            }
+          : kind === "mathBlock"
+            ? { keywords: "block math formula latex gongshi kuaiji" }
+            : {}),
       }));
       return aiEnabled
         ? [{ kind: "ai", label: "AI 写作 · 起草 / 续写 / 结构化" }, ...base]
@@ -557,12 +567,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       (e: Editor) => {
         setSlash((prev) => {
           if (!prev?.open) return prev;
-          const parent = e.state.selection.$from.parent;
-          const query = slashQueryFromParagraph(
-            parent.type.name === "paragraph" ? parent.textContent : null,
-          );
-          if (query === null) return null;
-          const count = filterSlashItems(slashItems, query).length;
+          const ctx = slashContextAtCursor(e.state);
+          if (!ctx) return null;
+          const count = filterSlashItems(slashItems, ctx.query, {
+            inlineOnly: ctx.inlineOnly,
+          }).length;
           return {
             open: true,
             index: Math.min(prev.index, Math.max(0, count - 1)),
@@ -777,9 +786,22 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         handleKeyDown: (view, event) => {
           if (slashKeyRef.current(view, event)) return true;
           if (
+            (event.metaKey || event.ctrlKey) &&
+            event.shiftKey &&
+            !event.altKey &&
+            event.key.toLowerCase() === "e"
+          ) {
+            event.preventDefault();
+            openInlineMathAtSelectionRef.current();
+            return true;
+          }
+          if (
             event.key === "/" &&
             !event.isComposing &&
-            view.state.selection.$from.parent.textContent === ""
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            shouldOpenSlashOnKey(view.state)
           ) {
             const page = stageOf(rootRef.current);
             if (page) {
@@ -840,6 +862,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     useEffect(() => {
       if (!disabled) return;
+      inlineMathPopoverCloseRef.current?.();
       setMenu(null);
       setSlash(null);
       setTablePicker(null);
@@ -850,6 +873,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setLinkPreview(null);
       setCropTarget(null);
     }, [disabled]);
+
+    useEffect(() => () => inlineMathPopoverCloseRef.current?.(), []);
 
     useEffect(() => {
       if (!aiEnabled) setAiSession(null);
@@ -1878,6 +1903,54 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           }
         }
       }
+      if (kind === "inlineMath") {
+        closeMenu(false);
+        const targetPos = insertAnchorPos(anchor);
+        const anchorNode = safeNodeAt(editor.state.doc, targetPos);
+        const { selection } = editor.state;
+        const selectionInsideAnchor =
+          selection.from >= targetPos &&
+          anchorNode &&
+          selection.to <= targetPos + anchorNode.nodeSize;
+        if (!forceAfter && anchorNode?.type.inlineContent) {
+          const caretPos = selectionInsideAnchor
+            ? selection.from
+            : targetPos + 1 + anchorNode.content.size;
+          const tr = editor.state.tr.setSelection(
+            TextSelection.create(editor.state.doc, caretPos),
+          );
+          editor.view.dispatch(tr);
+          inlineMathPopoverCloseRef.current?.();
+          inlineMathPopoverCloseRef.current = openInlineMathCreationPopover(
+            editor.view,
+            {
+              from: caretPos,
+              to: caretPos,
+              host: rootRef.current,
+              onClose: () => {
+                inlineMathPopoverCloseRef.current = null;
+              },
+            },
+          );
+          return;
+        }
+        const para = blockContent("paragraph");
+        insertBlockAt(targetPos, para, forceAfter);
+        const insertedAt = editor.state.selection.from;
+        inlineMathPopoverCloseRef.current?.();
+        inlineMathPopoverCloseRef.current = openInlineMathCreationPopover(
+          editor.view,
+          {
+            from: insertedAt,
+            to: insertedAt,
+            host: rootRef.current,
+            onClose: () => {
+              inlineMathPopoverCloseRef.current = null;
+            },
+          },
+        );
+        return;
+      }
       const content = blockContent(kind);
       insertBlockAt(insertAnchorPos(anchor), content, forceAfter);
       // 新插入的折叠块默认展开，让作者可直接编辑标题与正文；已有文档加载
@@ -1891,14 +1964,51 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       closeMenu(kind !== "mathBlock");
     };
 
+    openInlineMathAtSelectionRef.current = () => {
+      if (!editor || editor.isDestroyed || !editor.isEditable) return;
+      if (!editor.schema.nodes.inlineMath) return;
+      const target = selectOrConvertInlineMath(editor.state);
+      if (!target) return;
+      if (target.kind === "edit") {
+        const nodeDom = editor.view.nodeDOM(target.pos) as HTMLElement | null;
+        nodeDom?.dispatchEvent(new CustomEvent("start-edit-math"));
+        return;
+      }
+      if (target.kind === "convert") {
+        const tr = applyInlineMathTransaction(
+          editor.state,
+          target.from,
+          target.to,
+          target.latex,
+        );
+        if (tr) {
+          editor.view.dispatch(tr);
+          const nodeDom = editor.view.nodeDOM(
+            target.from,
+          ) as HTMLElement | null;
+          nodeDom?.dispatchEvent(new CustomEvent("start-edit-math"));
+        }
+        return;
+      }
+      inlineMathPopoverCloseRef.current?.();
+      inlineMathPopoverCloseRef.current = openInlineMathCreationPopover(
+        editor.view,
+        {
+          from: target.pos,
+          to: target.pos,
+          host: rootRef.current,
+          onClose: () => {
+            inlineMathPopoverCloseRef.current = null;
+          },
+        },
+      );
+    };
+
     slashKeyRef.current = (view, event) => {
       const current = slashRef.current;
       if (!current?.open) return false;
-      const parent = view.state.selection.$from.parent;
-      const query = slashQueryFromParagraph(
-        parent.type.name === "paragraph" ? parent.textContent : null,
-      );
-      if (query === null) {
+      const ctx = slashContextAtCursor(view.state);
+      if (!ctx) {
         setSlash(null);
         return false;
       }
@@ -1907,7 +2017,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         setSlash(null);
         return true;
       }
-      const items = filterSlashItems(slashItems, query);
+      const items = filterSlashItems(slashItems, ctx.query, {
+        inlineOnly: ctx.inlineOnly,
+      });
       if (items.length === 0) return false;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -1932,8 +2044,29 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     slashInsertRef.current = (kind: string) => {
       const currentSlashAnchor = slashAnchor;
+      const ctx = slashContextAtCursor(editor.state);
       setSlash(null);
       setSlashAnchor(null);
+      if (kind === "inlineMath" || ctx?.inlineOnly) {
+        if (ctx) {
+          editor.view.dispatch(editor.state.tr.delete(ctx.from, ctx.to));
+          if (kind === "inlineMath") {
+            inlineMathPopoverCloseRef.current?.();
+            inlineMathPopoverCloseRef.current = openInlineMathCreationPopover(
+              editor.view,
+              {
+                from: ctx.from,
+                to: ctx.from,
+                host: rootRef.current,
+                onClose: () => {
+                  inlineMathPopoverCloseRef.current = null;
+                },
+              },
+            );
+          }
+          return;
+        }
+      }
       const target = slashInsertTarget(
         editor.state.doc,
         editor.state.selection.$from,
@@ -2762,6 +2895,30 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       >
                         编辑源码
                       </Button>
+                      {editor.schema.nodes.inlineMath && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={
+                            typeof attrs.latex !== "string" ||
+                            !attrs.latex.trim()
+                          }
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            const tr = convertMathBlockToInlineTransaction(
+                              editor.state,
+                              selectionBlockPos(editor),
+                            );
+                            if (tr) {
+                              editor.view.dispatch(tr.scrollIntoView());
+                              editor.commands.focus();
+                            }
+                          }}
+                        >
+                          转为行内
+                        </Button>
+                      )}
                     </div>
                   );
                 })()}
@@ -2881,12 +3038,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           chromeOptions.slashMenu &&
           slashAnchor &&
           (() => {
-            const parent = editor.state.selection.$from.parent;
-            const query = slashQueryFromParagraph(
-              parent.type.name === "paragraph" ? parent.textContent : null,
-            );
-            if (query === null) return null;
-            const items = filterSlashItems(slashItems, query);
+            const ctx = slashContextAtCursor(editor.state);
+            if (!ctx) return null;
+            const items = filterSlashItems(slashItems, ctx.query, {
+              inlineOnly: ctx.inlineOnly,
+            });
             if (items.length === 0)
               return (
                 <div
@@ -2910,7 +3066,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 role="listbox"
                 aria-label="斜杠插入面板"
                 data-testid="slash-menu"
-                data-slash-query={query}
+                data-slash-query={ctx.query}
                 style={{ top: slashAnchor.top, left: slashAnchor.left }}
               >
                 {items.map((item, i) => (
@@ -3122,21 +3278,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   <IconButton
                     icon="sigma"
                     label="行内公式"
-                    title="将选中文字转为行内 LaTeX 公式"
+                    title="将选中文字转为行内 LaTeX 公式 (Cmd/Ctrl+Shift+E)"
                     data-testid="bubble-inline-math-btn"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      const target = selectOrConvertInlineMath(editor.state);
-                      if (target?.kind === "convert") {
-                        const tr = applyInlineMathTransaction(
-                          editor.state,
-                          target.from,
-                          target.to,
-                          target.latex,
-                        );
-                        if (tr) editor.view.dispatch(tr);
-                      }
-                    }}
+                    onClick={() => openInlineMathAtSelectionRef.current()}
                   />
                 )}
                 <span className="editor-bubble-sep" />

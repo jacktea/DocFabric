@@ -676,12 +676,13 @@ func (w *docWriter) writeDetails(b *strings.Builder, blk transfer.ResolvedBlock,
 }
 
 func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, indentTwips int) {
-	alt, _ := blk.Attrs["altText"].(string)
+	alt := transfer.EffectiveImageAltText(blk)
+	caption := strings.TrimSpace(alt)
 	align, _ := blk.Attrs["align"].(string)
 
 	if blk.Unavailable || blk.Asset == nil || len(blk.Asset.Data) == 0 {
-		label := alt
-		if strings.TrimSpace(label) == "" {
+		label := caption
+		if label == "" {
 			label = "图片不可用"
 		}
 		w.writeNeutralBox(b, "[图片不可用: "+label+"]", indentTwips)
@@ -691,14 +692,21 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	rID, cx, cy, ok := w.ensureEmbeddedImage(blk.Asset, intAttr(blk.Attrs, "width", 0), intAttr(blk.Attrs, "height", 0))
 	if !ok {
 		w.bundle.AddWarning(coreapi.ExportWarningImageUnavailable, fmt.Sprintf("unsupported or corrupt image %q", blk.Asset.AssetID), w.doc.DocumentID)
-		w.writeNeutralBox(b, "[图片不可用]", indentTwips)
+		if caption != "" {
+			w.writeNeutralBox(b, "[图片不可用: "+caption+"]", indentTwips)
+		} else {
+			w.writeNeutralBox(b, "[图片不可用]", indentTwips)
+		}
 		return
 	}
 
 	b.WriteString(`<w:p>`)
-	if align != "" || indentTwips > 0 {
+	if align != "" || indentTwips > 0 || caption != "" {
 		b.WriteString(`<w:pPr>`)
 		w.writeAlignAndIndent(b, align, indentTwips)
+		if caption != "" {
+			b.WriteString(`<w:keepNext/><w:spacing w:after="60"/>`)
+		}
 		b.WriteString(`</w:pPr>`)
 	}
 	docPrID := w.nextImgSeq
@@ -706,6 +714,26 @@ func (w *docWriter) writeImage(b *strings.Builder, blk transfer.ResolvedBlock, i
 	fmt.Fprintf(b, `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="Image %d" descr="%s"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="Image %d"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
 		cx, cy, docPrID, docPrID, xmlEscapeAttr(alt), docPrID, docPrID, xmlEscapeAttr(rID), cx, cy)
 	b.WriteString(`</w:p>`)
+
+	if caption != "" {
+		b.WriteString(`<w:p><w:pPr><w:pStyle w:val="Caption"/>`)
+		w.writeAlignAndIndent(b, align, indentTwips)
+		b.WriteString(`</w:pPr>`)
+		writeCaptionTextRuns(b, caption)
+		b.WriteString(`</w:p>`)
+	}
+}
+
+func writeCaptionTextRuns(b *strings.Builder, caption string) {
+	lines := strings.Split(caption, "\n")
+	for i, line := range lines {
+		if i > 0 {
+			b.WriteString(`<w:r><w:br/></w:r>`)
+		}
+		if line != "" {
+			fmt.Fprintf(b, `<w:r><w:t xml:space="preserve">%s</w:t></w:r>`, xmlEscapeText(line))
+		}
+	}
 }
 
 func (w *docWriter) ensureEmbeddedImage(asset *transfer.ExportAsset, reqW, reqH int) (rID string, cx, cy int64, ok bool) {

@@ -171,6 +171,7 @@ const INSERT_META: Record<
   details: { icon: "details", tone: "indigo" },
   snippetRef: { icon: "snippet", tone: "indigo" },
   documentRef: { icon: "file-text", tone: "sky" },
+  inlineMath: { icon: "sigma", tone: "indigo" },
   mathBlock: { icon: "sigma", tone: "indigo" },
 };
 
@@ -179,6 +180,7 @@ const COMMON_ORDER: readonly string[] = [
   "image-upload",
   "attachment",
   "table",
+  "inlineMath",
   "mathBlock",
   "steps",
   "tabs",

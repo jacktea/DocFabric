@@ -421,6 +421,21 @@ func (s *resolveState) ensureAsset(assetID string) (*ExportAsset, error) {
 	return &copyAsset, nil
 }
 
+// EffectiveImageAltText resolves an image block's description/caption text:
+// an explicit string attr (including "" to suppress the caption) overrides the
+// asset default, while an omitted or nil attr falls back to Asset.DefaultAltText.
+func EffectiveImageAltText(blk ResolvedBlock) string {
+	if raw, present := blk.Attrs["altText"]; present && raw != nil {
+		if alt, ok := raw.(string); ok {
+			return alt
+		}
+	}
+	if blk.Asset != nil {
+		return blk.Asset.DefaultAltText
+	}
+	return ""
+}
+
 func unavailableImageText(attrs map[string]any) string {
 	if alt, ok := attrs["altText"].(string); ok && strings.TrimSpace(alt) != "" {
 		return alt

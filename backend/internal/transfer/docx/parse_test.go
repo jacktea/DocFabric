@@ -321,3 +321,121 @@ func TestDocxStyleInheritanceAndUnsupportedElementWarnings(t *testing.T) {
 		}
 	}
 }
+
+func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := makeTestPNG(100, 50)
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "image",
+				"id":    "img1",
+				"attrs": map[string]any{"assetId": "asset-png", "altText": "Fig 1.2 同一时间段内的生产力", "align": "center"},
+			},
+			map[string]any{
+				"type":    "paragraph",
+				"id":      "p-after",
+				"content": []any{map[string]any{"type": "text", "text": "Following body paragraph."}},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID: assetID, Filename: "fig.png", MediaType: "image/png", ByteSize: int64(len(pngBytes)), Data: pngBytes,
+			}, nil
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-cap", Locale: "zh-CN", Title: "Caption RT", Body: body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	exp, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+
+	parsed, err := docx.Parse(exp.Data, docx.ParseOptions{FileName: "caption.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+
+	blocks, _ := parsed.Body["content"].([]any)
+	if len(blocks) != 2 {
+		raw, _ := json.Marshal(blocks)
+		t.Fatalf("expected exactly 2 blocks (image + following paragraph, no duplicate caption paragraph), got %d: %s", len(blocks), raw)
+	}
+	imgBlk, _ := blocks[0].(map[string]any)
+	if imgBlk["type"] != "image" {
+		t.Fatalf("expected first block image, got %+v", imgBlk)
+	}
+	attrs, _ := imgBlk["attrs"].(map[string]any)
+	if attrs["altText"] != "Fig 1.2 同一时间段内的生产力" {
+		t.Fatalf("expected altText preserved, got %+v", attrs)
+	}
+	if len(parsed.Images) != 1 || parsed.Images[0].AltText.MustGet() != "Fig 1.2 同一时间段内的生产力" {
+		t.Fatalf("unexpected parsed image refs: %+v", parsed.Images)
+	}
+
+	// Also verify an external .docx with Caption style and no docPr descr folds caption into image altText.
+	stylesXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/></w:style>
+</w:styles>`
+	relsXML := `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdImg1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/pic.png"/>
+</Relationships>`
+	docXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+            xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+            xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+            xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    <w:p><w:r><w:drawing><wp:inline><wp:extent cx="952500" cy="476250"/><wp:docPr id="1" name="Picture 1"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:blipFill><a:blip r:embed="rIdImg1"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr><w:r><w:t>External Word Caption</w:t></w:r></w:p>
+  </w:body>
+</w:document>`
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, data := range map[string][]byte{
+		"word/document.xml":           []byte(docXML),
+		"word/styles.xml":             []byte(stylesXML),
+		"word/_rels/document.xml.rels": []byte(relsXML),
+		"word/media/pic.png":          pngBytes,
+	} {
+		fw, _ := zw.Create(name)
+		_, _ = fw.Write(data)
+	}
+	_ = zw.Close()
+
+	extParsed, err := docx.Parse(buf.Bytes(), docx.ParseOptions{FileName: "ext.docx"})
+	if err != nil {
+		t.Fatalf("external docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, extParsed.Body)
+	extBlocks, _ := extParsed.Body["content"].([]any)
+	if len(extBlocks) != 1 {
+		raw, _ := json.Marshal(extBlocks)
+		t.Fatalf("expected 1 folded image block, got %d: %s", len(extBlocks), raw)
+	}
+	extImg, _ := extBlocks[0].(map[string]any)
+	extAttrs, _ := extImg["attrs"].(map[string]any)
+	if extAttrs["altText"] != "External Word Caption" {
+		t.Fatalf("expected folded altText 'External Word Caption', got %+v", extAttrs)
+	}
+	if len(extParsed.Images) != 1 || extParsed.Images[0].AltText.MustGet() != "External Word Caption" {
+		t.Fatalf("expected folded image ref AltText, got %+v", extParsed.Images)
+	}
+}

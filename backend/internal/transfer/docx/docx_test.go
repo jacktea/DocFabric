@@ -443,3 +443,81 @@ func TestDocxSpaceZipSymmetricStructure(t *testing.T) {
 		validateAllXMLParts(t, docxBytes)
 	}
 }
+
+func TestDocxImageVisibleCaptionAndDefaultAltFallback(t *testing.T) {
+	t.Parallel()
+
+	pngBytes := makeTestPNG(800, 400)
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "image",
+				"id":    "img-override",
+				"attrs": map[string]any{"assetId": "asset-chart", "altText": "Fig 1.2 同一时间段内的生产力", "align": "center"},
+			},
+			map[string]any{
+				"type":  "image",
+				"id":    "img-inherited",
+				"attrs": map[string]any{"assetId": "asset-chart"},
+			},
+			map[string]any{
+				"type":  "image",
+				"id":    "img-suppressed",
+				"attrs": map[string]any{"assetId": "asset-chart", "altText": ""},
+			},
+		},
+	}
+
+	resolver := transfer.FuncResolver{
+		Asset: func(_ context.Context, assetID string) (*transfer.ExportAsset, error) {
+			return &transfer.ExportAsset{
+				AssetID:        assetID,
+				Filename:       "chart.png",
+				MediaType:      "image/png",
+				ByteSize:       int64(len(pngBytes)),
+				Data:           pngBytes,
+				DefaultAltText: "Default Asset Description",
+			}, nil
+		},
+	}
+
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-img",
+		Locale:     "zh-CN",
+		Title:      "Image Captions",
+		Body:       body,
+	}, resolver)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+
+	entries := validateAllXMLParts(t, res.Data)
+	docXML := string(entries["word/document.xml"])
+	stylesXML := string(entries["word/styles.xml"])
+
+	if !strings.Contains(stylesXML, `w:styleId="Caption"`) {
+		t.Fatalf("styles.xml missing Caption style")
+	}
+	for _, want := range []string{
+		`descr="Fig 1.2 同一时间段内的生产力"`,
+		`<w:pStyle w:val="Caption"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Fig 1.2 同一时间段内的生产力</w:t></w:r>`,
+		`descr="Default Asset Description"`,
+		`<w:pStyle w:val="Caption"/></w:pPr><w:r><w:t xml:space="preserve">Default Asset Description</w:t></w:r>`,
+		`<w:keepNext/>`,
+	} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("document.xml missing %q\n%s", want, docXML)
+		}
+	}
+	// Suppressed image (explicit altText: "") must NOT render a third Caption paragraph.
+	if got := strings.Count(docXML, `<w:pStyle w:val="Caption"/>`); got != 2 {
+		t.Fatalf("expected exactly 2 Caption paragraphs (override + inherited), got %d:\n%s", got, docXML)
+	}
+}

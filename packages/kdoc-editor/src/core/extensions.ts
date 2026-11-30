@@ -1743,7 +1743,8 @@ export const insertKinds = [
   ["codeBlock", "代码块"],
   ["callout", "提示 Callout"],
   ["table", "表格"],
-  ["mathBlock", "数学公式 (LaTeX)"],
+  ["inlineMath", "行内公式 (LaTeX)"],
+  ["mathBlock", "块级公式 (LaTeX)"],
   ["image", "图片引用 (Asset)"],
   // P2-T025: 编辑器内直传入口（基线扩展，用户 2026-11-02 授权；素材库
   // 选取项保留）。由 DocumentEditor.insert 拦截打开文件选择器。

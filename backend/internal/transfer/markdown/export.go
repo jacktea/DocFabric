@@ -178,7 +178,7 @@ func (c *renderContext) renderBlock(blk transfer.ResolvedBlock) string {
 		return strings.Join(lines, "\n")
 
 	case "image":
-		alt, _ := blk.Attrs["altText"].(string)
+		alt := transfer.EffectiveImageAltText(blk)
 		if blk.Unavailable || blk.Asset == nil {
 			label := alt
 			if strings.TrimSpace(label) == "" {

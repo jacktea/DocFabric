@@ -731,7 +731,7 @@ func (g *generator) writeTaskList(b *strings.Builder, doc *transfer.ExportNode, 
 }
 
 func (g *generator) writeImage(b *strings.Builder, blk transfer.ResolvedBlock) {
-	alt, _ := blk.Attrs["altText"].(string)
+	alt := transfer.EffectiveImageAltText(blk)
 	align, _ := blk.Attrs["align"].(string)
 
 	if blk.Unavailable || blk.Asset == nil {

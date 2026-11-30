@@ -184,14 +184,14 @@ func headingLevel(block map[string]any) int {
 // another Project are masked exactly like a missing identity.
 func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.ExportAsset, error) {
 	var (
-		name, mediaType, sha, key string
-		size                      int64
+		name, defaultAlt, mediaType, sha, key string
+		size                                  int64
 	)
-	err := l.Q.QueryRow(ctx, `SELECT a.name,v.media_type,v.byte_size,v.sha256,v.object_key
+	err := l.Q.QueryRow(ctx, `SELECT a.name,a.default_alt_text,v.media_type,v.byte_size,v.sha256,v.object_key
  FROM asset_versions v JOIN assets a ON a.id=v.asset_id
  WHERE v.asset_id=$1 AND a.project_id=$2
    AND v.version=(SELECT max(version) FROM asset_versions WHERE asset_id=$1)`,
-		assetID, l.ProjectID).Scan(&name, &mediaType, &size, &sha, &key)
+		assetID, l.ProjectID).Scan(&name, &defaultAlt, &mediaType, &size, &sha, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errors.New("asset is absent or foreign")
 	}
@@ -209,11 +209,12 @@ func (l *Loader) ResolveAsset(ctx context.Context, assetID string) (*transfer.Ex
 		return nil, fmt.Errorf("asset %s bytes differ from committed metadata", assetID)
 	}
 	return &transfer.ExportAsset{
-		AssetID:   assetID,
-		Filename:  name,
-		MediaType: mediaType,
-		ByteSize:  size,
-		Data:      data,
+		AssetID:        assetID,
+		Filename:       name,
+		MediaType:      mediaType,
+		ByteSize:       size,
+		Data:           data,
+		DefaultAltText: defaultAlt,
 	}, nil
 }
 

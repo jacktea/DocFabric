@@ -3,11 +3,23 @@
 // 自研过滤逻辑：条目来源与 `+` 块菜单共用同一 insertKinds 定义（冻结规则
 // "`/` 与 + 打开同一 Block Insert Menu"的过滤形态——同一来源，防分叉）。
 // 纯逻辑，node:test 可测。
+import type { EditorState } from "@tiptap/pm/state";
 
 export interface SlashItem {
   kind: string;
   label: string;
   keywords?: string;
+  /** True when the item inserts inline content (allowed mid-sentence via `/`). */
+  inline?: boolean;
+}
+
+export interface SlashCursorContext {
+  query: string;
+  /** True when `/` is triggered mid-sentence or inside a non-paragraph textblock. */
+  inlineOnly: boolean;
+  /** Document range of `/query` (inclusive of `/`). */
+  from: number;
+  to: number;
 }
 
 /**
@@ -26,14 +38,63 @@ export function slashQueryFromParagraph(
   return query;
 }
 
+/**
+ * 解析光标处是否处于斜杠命令输入态（支持段首块级插入，也支持段落/标题等
+ * 文本流中在空白后输入 `/公式` 触发行内插入；排除 URL/路径中的 `a/b`）。
+ */
+export function slashContextAtCursor(
+  state: EditorState,
+): SlashCursorContext | null {
+  const { selection } = state;
+  if (!selection.empty) return null;
+  const { $from } = selection;
+  const parent = $from.parent;
+  if (!parent.isTextblock || parent.type.spec.code) return null;
+
+  const textBefore = parent.textBetween(0, $from.parentOffset, "\0", "\0");
+  const match = /(?:^|\s)(\/([^\s]*))$/.exec(textBefore);
+  if (!match) return null;
+
+  const token = match[1];
+  const query = match[2] ?? "";
+  const slashOffsetInParent = textBefore.length - token.length;
+  const atParagraphStart =
+    parent.type.name === "paragraph" &&
+    slashOffsetInParent === 0 &&
+    $from.parentOffset === parent.content.size;
+
+  return {
+    query,
+    inlineOnly: !atParagraphStart,
+    from: $from.start() + slashOffsetInParent,
+    to: $from.pos,
+  };
+}
+
+/** 判断按下 `/` 键时光标前是否允许唤起斜杠面板（段首或空白之后）。 */
+export function shouldOpenSlashOnKey(state: EditorState): boolean {
+  const { selection } = state;
+  if (!selection.empty) return false;
+  const { $from } = selection;
+  const parent = $from.parent;
+  if (!parent.isTextblock || parent.type.spec.code) return false;
+  if ($from.parentOffset === 0) return true;
+  const textBefore = parent.textBetween(0, $from.parentOffset, "\0", "\0");
+  return /\s$/.test(textBefore);
+}
+
 /** 按查询串过滤条目：label 的不区分大小写子串匹配（CJK 场景即包含匹配）。 */
 export function filterSlashItems(
   items: readonly SlashItem[],
   query: string,
+  options?: { inlineOnly?: boolean },
 ): SlashItem[] {
+  const pool = options?.inlineOnly
+    ? items.filter((item) => item.inline === true)
+    : [...items];
   const needle = query.trim().toLowerCase();
-  if (!needle) return [...items];
-  return items.filter(
+  if (!needle) return pool;
+  return pool.filter(
     (item) =>
       item.label.toLowerCase().includes(needle) ||
       Boolean(item.keywords && item.keywords.toLowerCase().includes(needle)),

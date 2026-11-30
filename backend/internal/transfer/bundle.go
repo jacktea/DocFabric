@@ -99,11 +99,12 @@ type DocumentRefContent struct {
 
 // ExportAsset represents one deduplicated Project asset collected for export.
 type ExportAsset struct {
-	AssetID   string
-	Filename  string
-	MediaType string
-	ByteSize  int64
-	Data      []byte
+	AssetID        string
+	Filename       string
+	MediaType      string
+	ByteSize       int64
+	Data           []byte
+	DefaultAltText string
 	// ZipPath is the canonical relative path inside an exported ZIP (e.g. "assets/diagram.png").
 	ZipPath string
 }

@@ -40,11 +40,13 @@ test("过滤：CJK 与英文标签的包含匹配", () => {
   assert.equal(filterSlashItems(items, "不存在的类别XYZ").length, 0);
 });
 
-test("条目来源与 + 菜单同源且含新增项（附件/上传图片）", () => {
+test("条目来源与 + 菜单同源且含新增项（附件/上传图片/行内公式）", () => {
   const kinds = items.map((i) => i.kind);
   assert.ok(kinds.includes("attachment"), "attachment entry");
   assert.ok(kinds.includes("image-upload"), "image-upload entry");
   assert.ok(kinds.includes("image"), "asset-picker image entry");
+  assert.ok(kinds.includes("inlineMath"), "inlineMath entry");
+  assert.ok(kinds.includes("mathBlock"), "mathBlock entry");
   assert.ok(kinds.includes("table"));
 });
 
