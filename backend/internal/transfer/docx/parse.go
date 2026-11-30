@@ -580,8 +580,6 @@ func (p *docxParser) buildTaskList(items []parsedParaItem) map[string]any {
 func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 	var pStyleID string
 	var directPP ParaProps
-	var numID string
-	var ilvl int
 	var hasBottomBorder bool
 
 	if pPr := para.child("pPr"); pPr != nil {
@@ -597,16 +595,6 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 				hasBottomBorder = true
 			}
 		}
-		if np := pPr.child("numPr"); np != nil {
-			if nid := np.child("numId"); nid != nil {
-				numID = nid.attr("val")
-			}
-			if il := np.child("ilvl"); il != nil {
-				if v, err := strconv.Atoi(il.attr("val")); err == nil && v >= 0 {
-					ilvl = v
-				}
-			}
-		}
 	}
 
 	resolvedStyle := p.styles.ResolveParagraphStyle(pStyleID)
@@ -618,7 +606,25 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 	if directPP.IndentTwips > 0 {
 		indentTwips = directPP.IndentTwips
 	}
+	hangingTwips := resolvedStyle.Para.HangingTwips
+	if directPP.HangingTwips > 0 {
+		hangingTwips = directPP.HangingTwips
+	}
 	hasLeftBorder := resolvedStyle.Para.HasLeftBorder || directPP.HasLeftBorder
+
+	// Effective auto-numbering: a paragraph-level numPr overrides the style chain.
+	numberingID := directPP.NumID
+	numberingLevel := 0
+	if directPP.NumILvl != nil {
+		numberingLevel = *directPP.NumILvl
+	}
+	if numberingID == "" && resolvedStyle.Para.NumID != "" {
+		numberingID = resolvedStyle.Para.NumID
+		numberingLevel = 0
+		if resolvedStyle.Para.NumILvl != nil {
+			numberingLevel = *resolvedStyle.Para.NumILvl
+		}
+	}
 
 	flow := p.parseParagraphInlineChildren(para.Children, resolvedStyle.Run, false)
 
@@ -649,7 +655,7 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 	}
 
 	// Check task list item prefix ("☑ " / "☐ ") written by writer.go.
-	if numID == "" {
+	if directPP.NumID == "" {
 		if checked, stripped, isTask := stripTaskPrefix(flow.inlines); isTask {
 			return parsedParaItem{
 				isTask:       true,
@@ -661,13 +667,49 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 		}
 	}
 
+	// Advance automatic numbering once per numbered paragraph so heading labels
+	// stay in sequence even when list items share the same numId.
+	ordered, start, isNumbered := p.numbering.Resolve(numberingID, numberingLevel)
+	numberLabel := ""
+	if isNumbered {
+		if lbl, ok := p.numbering.NextLabel(numberingID, numberingLevel); ok && resolvedStyle.HeadingLevel > 0 {
+			numberLabel = strings.TrimSpace(lbl)
+		}
+	}
+
+	// Heading style wins over numbering: Word headings that carry automatic
+	// multilevel numbers must stay headings, with the number materialized into
+	// the heading text so the rendered label survives import.
+	if resolvedStyle.HeadingLevel > 0 {
+		inlines := flow.inlines
+		if numberLabel != "" && len(inlines) > 0 {
+			inlines = append([]any{map[string]any{"type": "text", "text": numberLabel + " "}}, inlines...)
+		}
+		headingIndentTwips := indentTwips
+		if isNumbered {
+			// The left indent of a numbered heading only positions the label
+			// (hanging indent); it is not visual paragraph indentation.
+			headingIndentTwips = indentTwips - hangingTwips
+		}
+		return parsedParaItem{
+			isPara:        true,
+			headingLevel:  resolvedStyle.HeadingLevel,
+			align:         align,
+			indent:        indentLevelFromTwips(headingIndentTwips),
+			inlines:       inlines,
+			trailingImgs:  flow.trailingImgs,
+			extraBlocks:   flow.extraBlocks,
+			rawTextForHdr: plainTextFromKDocInlines(flow.inlines),
+		}
+	}
+
 	// Check numbering list item.
-	if ordered, start, isList := p.numbering.Resolve(numID, ilvl); isList {
+	if isNumbered {
 		return parsedParaItem{
 			isList:       true,
 			listOrdered:  ordered,
 			listStart:    start,
-			listLevel:    ilvl,
+			listLevel:    numberingLevel,
 			inlines:      flow.inlines,
 			trailingImgs: flow.trailingImgs,
 			extraBlocks:  flow.extraBlocks,
@@ -684,28 +726,30 @@ func (p *docxParser) parseParagraphNode(para *xmlNode) parsedParaItem {
 		}
 	}
 
-	indentLevel := 0
-	if indentTwips >= 180 {
-		indentLevel = (indentTwips + 180) / 360
-		if indentLevel < 1 {
-			indentLevel = 1
-		}
-		if indentLevel > 6 {
-			indentLevel = 6
-		}
-	}
-
 	return parsedParaItem{
 		isPara:        true,
-		isCaption:     resolvedStyle.IsCaption && resolvedStyle.HeadingLevel == 0,
-		headingLevel:  resolvedStyle.HeadingLevel,
+		isCaption:     resolvedStyle.IsCaption,
 		align:         align,
-		indent:        indentLevel,
+		indent:        indentLevelFromTwips(indentTwips),
 		inlines:       flow.inlines,
 		trailingImgs:  flow.trailingImgs,
 		extraBlocks:   flow.extraBlocks,
 		rawTextForHdr: plainTextFromKDocInlines(flow.inlines),
 	}
+}
+
+func indentLevelFromTwips(indentTwips int) int {
+	if indentTwips < 180 {
+		return 0
+	}
+	level := (indentTwips + 180) / 360
+	if level < 1 {
+		level = 1
+	}
+	if level > 6 {
+		level = 6
+	}
+	return level
 }
 
 func (p *docxParser) foldImageCaption(imgBlock map[string]any, inlines []any) bool {

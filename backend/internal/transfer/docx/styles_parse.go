@@ -3,6 +3,7 @@ package docx
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"io"
 	"math"
 	"strconv"
@@ -147,8 +148,12 @@ func ParseRelsXML(data []byte) (RelsMap, error) {
 // --- Numbering (word/numbering.xml) ---
 
 type NumLevelDef struct {
-	NumFmt string
-	Start  int
+	NumFmt  string
+	LvlText string
+	Start   int
+	// IsLegal mirrors w:isLgl: every placeholder renders as decimal regardless
+	// of the referenced level's own numFmt.
+	IsLegal bool
 }
 
 type NumInstanceDef struct {
@@ -159,12 +164,16 @@ type NumInstanceDef struct {
 type NumberingCatalog struct {
 	AbstractNums map[string]map[int]NumLevelDef
 	Nums         map[string]NumInstanceDef
+	// counters tracks the current value of each level per numbering instance
+	// so automatic heading numbers ("1.", "2.1.", "第一章") can be materialized.
+	counters map[string]map[int]int
 }
 
 func ParseNumberingXML(data []byte) (*NumberingCatalog, error) {
 	cat := &NumberingCatalog{
 		AbstractNums: make(map[string]map[int]NumLevelDef),
 		Nums:         make(map[string]NumInstanceDef),
+		counters:     make(map[string]map[int]int),
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
 		return cat, nil
@@ -188,13 +197,22 @@ func ParseNumberingXML(data []byte) (*NumberingCatalog, error) {
 			if nf := lvl.child("numFmt"); nf != nil {
 				numFmt = nf.attr("val")
 			}
+			lvlText := ""
+			if lt := lvl.child("lvlText"); lt != nil {
+				lvlText = lt.attr("val")
+			}
 			start := 1
 			if st := lvl.child("start"); st != nil {
 				if v, err := strconv.Atoi(st.attr("val")); err == nil && v > 0 {
 					start = v
 				}
 			}
-			levels[ilvl] = NumLevelDef{NumFmt: numFmt, Start: start}
+			levels[ilvl] = NumLevelDef{
+				NumFmt:  numFmt,
+				LvlText: lvlText,
+				Start:   start,
+				IsLegal: lvl.child("isLgl") != nil,
+			}
 		}
 		cat.AbstractNums[absID] = levels
 	}
@@ -229,37 +247,224 @@ func ParseNumberingXML(data []byte) (*NumberingCatalog, error) {
 
 // Resolve returns whether (numID, ilvl) is ordered and its starting number.
 func (c *NumberingCatalog) Resolve(numID string, ilvl int) (ordered bool, start int, ok bool) {
-	if c == nil || numID == "" || numID == "0" {
-		return false, 1, false
-	}
-	inst, found := c.Nums[numID]
+	inst, levels, effIlvl, lvl, found := c.lookupLevel(numID, ilvl)
 	if !found {
 		return false, 1, false
 	}
-	levels, found := c.AbstractNums[inst.AbstractNumID]
-	if !found {
-		return false, 1, false
-	}
-	lvl, found := levels[ilvl]
-	if !found {
-		lvl, found = levels[0]
-		if !found {
-			return false, 1, false
-		}
-	}
-	start = lvl.Start
-	if start < 1 {
-		start = 1
-	}
-	if ov, hasOv := inst.StartOverrides[ilvl]; hasOv && ov > 0 {
-		start = ov
-	}
+	start = levelStart(inst, levels, effIlvl)
 	switch strings.ToLower(lvl.NumFmt) {
 	case "bullet", "none", "":
 		return false, 1, true
 	default:
 		return true, start, true
 	}
+}
+
+// NextLabel consumes the next automatic number at (numID, ilvl) and renders the
+// level label, e.g. "1." or "第二章". Bullet and unknown levels consume nothing
+// and return ok=false.
+func (c *NumberingCatalog) NextLabel(numID string, ilvl int) (label string, ok bool) {
+	inst, levels, effIlvl, lvl, found := c.lookupLevel(numID, ilvl)
+	if !found {
+		return "", false
+	}
+	switch strings.ToLower(lvl.NumFmt) {
+	case "bullet", "none", "":
+		return "", false
+	}
+	if c.counters == nil {
+		c.counters = make(map[string]map[int]int)
+	}
+	counters := c.counters[numID]
+	if counters == nil {
+		counters = make(map[int]int)
+		c.counters[numID] = counters
+	}
+	for deeper := effIlvl + 1; deeper <= 9; deeper++ {
+		delete(counters, deeper)
+	}
+	start := levelStart(inst, levels, effIlvl)
+	current := counters[effIlvl]
+	if current < start-1 {
+		current = start - 1
+	}
+	current++
+	counters[effIlvl] = current
+	return renderNumLabel(lvl.LvlText, effIlvl, counters, levels, inst), true
+}
+
+func (c *NumberingCatalog) lookupLevel(numID string, ilvl int) (NumInstanceDef, map[int]NumLevelDef, int, NumLevelDef, bool) {
+	if c == nil || numID == "" || numID == "0" {
+		return NumInstanceDef{}, nil, 0, NumLevelDef{}, false
+	}
+	inst, found := c.Nums[numID]
+	if !found {
+		return NumInstanceDef{}, nil, 0, NumLevelDef{}, false
+	}
+	levels, found := c.AbstractNums[inst.AbstractNumID]
+	if !found {
+		return NumInstanceDef{}, nil, 0, NumLevelDef{}, false
+	}
+	if lvl, ok := levels[ilvl]; ok {
+		return inst, levels, ilvl, lvl, true
+	}
+	if lvl, ok := levels[0]; ok {
+		return inst, levels, 0, lvl, true
+	}
+	return NumInstanceDef{}, nil, 0, NumLevelDef{}, false
+}
+
+func levelStart(inst NumInstanceDef, levels map[int]NumLevelDef, ilvl int) int {
+	start := 1
+	if lvl, ok := levels[ilvl]; ok && lvl.Start > 0 {
+		start = lvl.Start
+	}
+	if ov, hasOv := inst.StartOverrides[ilvl]; hasOv && ov > 0 {
+		start = ov
+	}
+	return start
+}
+
+func renderNumLabel(lvlText string, lvl int, counters map[int]int, levels map[int]NumLevelDef, inst NumInstanceDef) string {
+	if lvlText == "" {
+		lvlText = "%" + strconv.Itoa(lvl+1) + "."
+	}
+	legal := false
+	if def, ok := levels[lvl]; ok && def.IsLegal {
+		legal = true
+	}
+	var b strings.Builder
+	for i := 0; i < len(lvlText); i++ {
+		ch := lvlText[i]
+		if ch == '%' && i+1 < len(lvlText) && lvlText[i+1] >= '1' && lvlText[i+1] <= '9' {
+			ref := int(lvlText[i+1]-'0') - 1
+			value := counters[ref]
+			numFmt := ""
+			if def, ok := levels[ref]; ok {
+				numFmt = def.NumFmt
+				if value <= 0 {
+					value = levelStart(inst, levels, ref)
+				}
+			} else if value <= 0 {
+				value = 1
+			}
+			if legal {
+				numFmt = "decimal"
+			}
+			b.WriteString(formatNumValue(value, numFmt))
+			i++
+			continue
+		}
+		b.WriteByte(ch)
+	}
+	return b.String()
+}
+
+func formatNumValue(value int, numFmt string) string {
+	if value <= 0 {
+		value = 1
+	}
+	switch strings.ToLower(numFmt) {
+	case "upperroman":
+		return strings.ToUpper(romanNumValue(value))
+	case "lowerroman":
+		return strings.ToLower(romanNumValue(value))
+	case "upperletter":
+		return letterNumValue(value, true)
+	case "lowerletter":
+		return letterNumValue(value, false)
+	case "decimalzero":
+		return fmt.Sprintf("%02d", value)
+	case "fullwidth":
+		return strings.Map(func(r rune) rune {
+			if r >= '0' && r <= '9' {
+				return r - '0' + '０'
+			}
+			return r
+		}, strconv.Itoa(value))
+	case "chinesecounting", "chinesecountingthousand", "ideographdigital", "taiwanesecounting", "japanesecounting":
+		return chineseNumValue(value)
+	case "decimalenclosedcircle", "decimalenclosedcirclechinese":
+		if value <= 20 {
+			return string(rune(0x2460 + value - 1))
+		}
+		return strconv.Itoa(value)
+	case "ideographtraditional":
+		// 甲乙丙丁... used by some CJK templates; fall back to readable digits.
+		if value <= 10 {
+			return string([]rune("甲乙丙丁戊己庚辛壬癸")[value-1])
+		}
+		return strconv.Itoa(value)
+	default:
+		return strconv.Itoa(value)
+	}
+}
+
+func romanNumValue(n int) string {
+	if n <= 0 || n > 3999 {
+		return strconv.Itoa(n)
+	}
+	values := []int{1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1}
+	symbols := []string{"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"}
+	var b strings.Builder
+	for i, v := range values {
+		for n >= v {
+			b.WriteString(symbols[i])
+			n -= v
+		}
+	}
+	return b.String()
+}
+
+func letterNumValue(n int, upper bool) string {
+	if n <= 0 {
+		return strconv.Itoa(n)
+	}
+	var out []rune
+	for n > 0 {
+		n--
+		out = append([]rune{rune('a' + n%26)}, out...)
+		n /= 26
+	}
+	s := string(out)
+	if upper {
+		return strings.ToUpper(s)
+	}
+	return s
+}
+
+func chineseNumValue(n int) string {
+	if n <= 0 || n >= 10000 {
+		return strconv.Itoa(n)
+	}
+	digits := []rune("零一二三四五六七八九")
+	units := []string{"", "十", "百", "千"}
+	var b strings.Builder
+	started := false
+	zeroPending := false
+	divisors := []int{1000, 100, 10, 1}
+	for i, div := range divisors {
+		d := n / div % 10
+		pos := 3 - i
+		if d == 0 {
+			if started {
+				zeroPending = true
+			}
+			continue
+		}
+		if zeroPending {
+			b.WriteRune('零')
+			zeroPending = false
+		}
+		b.WriteRune(digits[d])
+		b.WriteString(units[pos])
+		started = true
+	}
+	s := b.String()
+	if strings.HasPrefix(s, "一十") {
+		s = "十" + strings.TrimPrefix(s, "一十")
+	}
+	return s
 }
 
 // --- Styles (word/styles.xml) ---
@@ -278,8 +483,11 @@ type RunProps struct {
 type ParaProps struct {
 	Align         string
 	IndentTwips   int
+	HangingTwips  int
 	HasLeftBorder bool
 	OutlineLvl    *int
+	NumID         string
+	NumILvl       *int
 }
 
 type StyleDef struct {
@@ -516,6 +724,21 @@ func parseParaPropsNode(pPr *xmlNode) ParaProps {
 				pp.IndentTwips = v
 			}
 		}
+		if hangStr := ind.attr("hanging"); hangStr != "" {
+			if v, err := strconv.Atoi(hangStr); err == nil && v > 0 {
+				pp.HangingTwips = v
+			}
+		}
+	}
+	if np := pPr.child("numPr"); np != nil {
+		if nid := np.child("numId"); nid != nil {
+			pp.NumID = strings.TrimSpace(nid.attr("val"))
+		}
+		if il := np.child("ilvl"); il != nil {
+			if v, err := strconv.Atoi(il.attr("val")); err == nil && v >= 0 {
+				pp.NumILvl = &v
+			}
+		}
 	}
 	if pBdr := pPr.child("pBdr"); pBdr != nil {
 		if left := pBdr.child("left"); left != nil && left.attr("val") != "none" && left.attr("val") != "nil" {
@@ -598,11 +821,18 @@ func mergeParaProps(dst *ParaProps, src ParaProps) {
 	if src.IndentTwips > 0 {
 		dst.IndentTwips = src.IndentTwips
 	}
+	if src.HangingTwips > 0 {
+		dst.HangingTwips = src.HangingTwips
+	}
 	if src.HasLeftBorder {
 		dst.HasLeftBorder = true
 	}
 	if src.OutlineLvl != nil {
 		dst.OutlineLvl = src.OutlineLvl
+	}
+	if src.NumID != "" {
+		dst.NumID = src.NumID
+		dst.NumILvl = src.NumILvl
 	}
 }
 

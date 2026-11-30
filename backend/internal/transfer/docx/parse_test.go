@@ -322,6 +322,125 @@ func TestDocxStyleInheritanceAndUnsupportedElementWarnings(t *testing.T) {
 	}
 }
 
+func TestDocxHeadingWithAutomaticNumberingStaysHeading(t *testing.T) {
+	t.Parallel()
+
+	stylesXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="H1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:outlineLvl w:val="0"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="H2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:numPr><w:ilvl w:val="1"/><w:numId w:val="1"/></w:numPr><w:outlineLvl w:val="1"/></w:pPr></w:style>
+</w:styles>`
+
+	numberingXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:abstractNum w:abstractNumId="6">
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="chineseCounting"/><w:lvlText w:val="第%1章 "/></w:lvl>
+    <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:isLgl/><w:lvlText w:val="%1.%2."/></w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="18">
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>
+    <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2."/></w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="20">
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1"><w:abstractNumId w:val="6"/></w:num>
+  <w:num w:numId="2"><w:abstractNumId w:val="18"/></w:num>
+  <w:num w:numId="3"><w:abstractNumId w:val="20"/></w:num>
+</w:numbering>`
+
+	// Headings 1-2 carry paragraph-level numbering (numId=2); the appendix
+	// headings inherit numbering from the heading styles (numId=1, chinese
+	// counting). The plain numbered paragraph must still become a list.
+	documentXML := `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p><w:pPr><w:pStyle w:val="H1"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>目的</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H1"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>范围</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H2"/><w:numPr><w:ilvl w:val="1"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>标准</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H1"/></w:pPr><w:r><w:t>附录</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H2"/></w:pPr><w:r><w:t>附录A</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H1"/></w:pPr><w:r><w:t>参考文献</w:t></w:r></w:p>
+    <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t>列表项</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="H1"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr></w:p>
+  </w:body>
+</w:document>`
+
+	pkg := buildCustomDocx(t, map[string]string{
+		"word/document.xml":  documentXML,
+		"word/styles.xml":    stylesXML,
+		"word/numbering.xml": numberingXML,
+	})
+
+	parsed, err := docx.Parse(pkg, docx.ParseOptions{FileName: "numbered-headings.docx"})
+	if err != nil {
+		t.Fatalf("docx.Parse: %v", err)
+	}
+	assertDocxValidKDoc(t, parsed.Body)
+
+	blocks, _ := parsed.Body["content"].([]any)
+	var headingTexts []string
+	var headingLevels []int
+	var listTexts []string
+	for _, blk := range blocks {
+		m, ok := blk.(map[string]any)
+		if !ok {
+			continue
+		}
+		switch m["type"] {
+		case "heading":
+			headingTexts = append(headingTexts, inlinePlainText(m["content"]))
+			attrs, _ := m["attrs"].(map[string]any)
+			level, _ := attrs["level"].(float64)
+			headingLevels = append(headingLevels, int(level))
+		case "orderedList", "bulletList":
+			listTexts = append(listTexts, inlinePlainText(m["content"]))
+		}
+	}
+
+	wantTexts := []string{"1. 目的", "2. 范围", "2.1. 标准", "第一章 附录", "1.1. 附录A", "第二章 参考文献", ""}
+	if len(headingTexts) != len(wantTexts) {
+		raw, _ := json.Marshal(blocks)
+		t.Fatalf("expected %d headings, got %d: %v\nblocks=%s", len(wantTexts), len(headingTexts), headingTexts, raw)
+	}
+	for i, want := range wantTexts {
+		if headingTexts[i] != want {
+			t.Fatalf("heading %d text = %q, want %q (all=%v)", i, headingTexts[i], want, headingTexts)
+		}
+	}
+	wantLevels := []int{1, 1, 2, 1, 2, 1, 1}
+	for i, want := range wantLevels {
+		if headingLevels[i] != want {
+			t.Fatalf("heading %d level = %d, want %d (all=%v)", i, headingLevels[i], want, headingLevels)
+		}
+	}
+	if len(listTexts) != 1 || !strings.Contains(listTexts[0], "列表项") {
+		raw, _ := json.Marshal(blocks)
+		t.Fatalf("numbered non-heading paragraph must remain a list, got %v\nblocks=%s", listTexts, raw)
+	}
+}
+
+func inlinePlainText(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case []any:
+		var b strings.Builder
+		for _, item := range x {
+			b.WriteString(inlinePlainText(item))
+		}
+		return b.String()
+	case map[string]any:
+		if txt, ok := x["text"].(string); ok {
+			return txt
+		}
+		return inlinePlainText(x["content"])
+	default:
+		return ""
+	}
+}
+
 func TestDocxImageCaptionRoundTripNoDuplicateParagraph(t *testing.T) {
 	t.Parallel()
 
