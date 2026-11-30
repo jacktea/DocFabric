@@ -329,6 +329,21 @@ body {
   max-width: none;
 }
 
+/* 纸面方案：正文列是「纸」，画布区是「桌面」。纸面固定走 console surface
+   （亮色 = 白/暖白，深邃松夜 = 面板墨绿），桌面保留主题 canvas tint，以
+   console-line 细线分界。文档 / FAQ / 复用内容三个编辑器共用同一套类，
+   纸面语义一致；读者端 --reader-page 默认同为白/浅色纸面，编校所见逼近
+   发布观感。宽度三档 max-width 规则保持原文（P2-T094 守卫按文本匹配）。 */
+.editor-workspace .editor-canvas {
+  padding: 16px 16px 56px;
+}
+
+.editor-workspace .editor-canvas .editor-page {
+  background: var(--kdoc-editor-page, var(--console-surface, #ffffff));
+  border: 1px solid var(--console-line, var(--border));
+  border-radius: var(--radius, 0.5rem);
+}
+
 /* Ensure muted text inside the light editor canvas meets WCAG AA (>= 4.5:1) over canvas & snippet surfaces. */
 .document-editor .editor-page .kdoc-body,
 .editor-workspace .editor-page .kdoc-body {
@@ -349,7 +364,7 @@ body {
   --preview-muted: var(--muted-foreground);
   --preview-link: var(--console-accent-strong);
   --preview-border: var(--border);
-  --preview-page: var(--background);
+  --preview-page: var(--console-surface);
   --preview-container: var(--muted);
   --kdoc-inline-bg: var(--muted);
   --kdoc-inline-border: var(--border);
