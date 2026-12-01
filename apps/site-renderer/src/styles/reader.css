@@ -1422,6 +1422,19 @@ html[data-nav-collapsed="true"] .nav-resizer {
   padding: 0 0.55rem;
 }
 
+/* ui.html-style TOC header: a small outline icon beside the tracked label. */
+.toc-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toc-title-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
 /* The shared renderer's callout titles use the accent as text on its own
  * tinted background: below AA at this size in the light palettes. A reader-side
  * override darkens the light-mode title toward ink (the dark accents already
@@ -2280,59 +2293,65 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 
 .toc-list {
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   font-size: 0.75rem;
   border-left: 1px solid var(--reader-border);
   margin-left: 0.35rem;
-  padding-left: 0.65rem;
+  padding-left: 0;
 }
 
-/* The active row carries the class on its item: the aside draws a brand bar on
- * the guide line, the mobile drawer highlights the row itself. */
+/* ui.html / GitBook TOC: the active 2px accent sits on the guide line; the
+ * row has no pill, and hover only darkens the label. The mobile drawer keeps
+ * its tinted row because it has no guide line. */
 .toc-item {
-  position: relative;
-  margin-bottom: 0.4rem;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+}
+
+.toc-item.is-active {
+  border-left-color: var(--reader-brand);
 }
 
 .toc-item a {
-  color: var(--reader-muted);
   display: block;
+  padding: 0.375rem 0 0.375rem 0.75rem;
+  color: var(--reader-muted);
   line-height: 1.45;
-  border-radius: 6px;
   transition:
     color 0.15s var(--reader-ease),
     background-color 0.15s var(--reader-ease);
 }
 
 .toc-item a:hover {
-  color: var(--reader-brand);
+  color: var(--reader-text);
   text-decoration: none;
 }
 
 .toc-item.is-active > a,
 .toc-item a[aria-current="location"] {
-  color: var(--reader-brand);
+  color: var(--reader-brand-strong);
   font-weight: 500;
-}
-
-.toc-aside .toc-item.is-active::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: calc(-0.65rem - 1.5px);
-  top: 0.15rem;
-  bottom: 0.15rem;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--reader-brand);
 }
 
 .toc-drawer .toc-item.is-active > a {
   background: var(--reader-selected);
 }
 
+.toc-drawer .toc-item a {
+  border-radius: 6px;
+}
+
 .toc-drawer .toc-list {
   border-left: 0;
   margin-left: 0;
   padding: 0 1rem;
+}
+
+.toc-drawer .toc-item {
+  margin-left: 0;
+  border-left-color: transparent;
 }
 
 /* Footer ---------------------------------------------------------------

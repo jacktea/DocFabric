@@ -17,7 +17,25 @@ const t = readerMessages(locale);
   class:list={["sidebar-right", `toc-${variant}`]}
   aria-label={t.toc.title}
 >
-  <div class="toc-title">{t.toc.title}</div>
+  <div class="toc-title">
+    <svg
+      class="toc-title-icon"
+      viewBox="0 0 24 24"
+      width="13"
+      height="13"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 6h16M4 12h16M4 18h7"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      ></path>
+    </svg>
+    <span>{t.toc.title}</span>
+  </div>
   {headings.length === 0 ? (
     <p class="toc-empty">{t.toc.empty}</p>
   ) : (
