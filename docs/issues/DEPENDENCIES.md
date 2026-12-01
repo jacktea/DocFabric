@@ -355,3 +355,16 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 | [P2-T112](phase-2/P2-T112.md) | P2-T111（Done）→ **Done**（`self_review_passed`，自审） |
 | [P2-T114](phase-2/P2-T114.md) | P2-T104（Done）, P2-T105（Done）→ **Done**（2026-11-30 用户直报插入项，`self_review_passed`） |
 | [P2-T113](phase-2/P2-T113.md) | P2-T112（Done）, P2-T114（Done）→ **Done**（`self_review_passed`，自审） |
+
+## 2026-12-01 P2-E26 文档划词批注与异步评论体系
+
+`P2-T115`～`P2-T120` 于 2026-12-01 完成产品边界对齐与立项规划落盘（零业务代码/契约/迁移变更）。OpenAPI 增量升至 `0.92.0`、前向迁移 `0068_document_annotations.sql`（68 迁移 / 137 表）。`P2-T115` 设为 `Ready`（待用户授权开工，交接 [P2-T115-next-session.md](handoffs/P2-T115-next-session.md)），`P2-T116`～`P2-T120` 设为 `Planned`。[ADR-062](../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../design/document-annotations-spec.md) · [实施计划](../plans/document-annotations-plan.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T115](phase-2/P2-T115.md) | P2-T079（Done）, P2-T090（Done）, P2-T095（Done）, P2-T102（Done）→ **Ready** |
+| [P2-T116](phase-2/P2-T116.md) | P2-T115 |
+| [P2-T117](phase-2/P2-T117.md) | P2-T115 |
+| [P2-T118](phase-2/P2-T118.md) | P2-T116, P2-T117 |
+| [P2-T119](phase-2/P2-T119.md) | P2-T116, P2-T118 |
+| [P2-T120](phase-2/P2-T120.md) | P2-T119 |

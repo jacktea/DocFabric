@@ -5024,6 +5024,84 @@
         "evidence/P2-T113-acceptance.mjs",
         "evidence/P2-T113-report.json"
       ]
+    },
+    {
+      "id": "P2-T115",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "文档批注契约与数据库前向迁移底座（OpenAPI 0.92.0 / 迁移 0068）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T079",
+        "P2-T090",
+        "P2-T095",
+        "P2-T102"
+      ],
+      "path": "phase-2/P2-T115.md",
+      "handoff": "handoffs/P2-T115-next-session.md"
+    },
+    {
+      "id": "P2-T116",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "Core 文档批注运行时、安全 @提及 候选与站内收件箱 API",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T115"
+      ],
+      "path": "phase-2/P2-T116.md"
+    },
+    {
+      "id": "P2-T117",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "@docfabric/kdoc-editor 划词与整块批注锚定引擎及高亮视图层",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T115"
+      ],
+      "path": "phase-2/P2-T117.md"
+    },
+    {
+      "id": "P2-T118",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 @提及 UI",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T116",
+        "P2-T117"
+      ],
+      "path": "phase-2/P2-T118.md"
+    },
+    {
+      "id": "P2-T119",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T116",
+        "P2-T118"
+      ],
+      "path": "phase-2/P2-T119.md"
+    },
+    {
+      "id": "P2-T120",
+      "phase": 2,
+      "epic": "P2-E26",
+      "title": "文档批注全闭环真实栈联合验收、0067→0068 升级演练与导出/发布零污染验证",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": [
+        "P2-T119"
+      ],
+      "path": "phase-2/P2-T120.md"
     }
   ],
   "gates": [

@@ -267,3 +267,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T112 — Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI](P2-T112.md)
 - [P2-T114 — 导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案（插入项，交付顺序在 P2-T113 之前）](P2-T114.md)
 - [P2-T113 — 阶段 2 文档导入全闭环与双向往返真实栈联合验收](P2-T113.md)
+
+## P2-E26
+
+文档划词批注与异步评论体系（2026-12-01 立项规划，零业务代码/迁移/契约变更；[ADR-062](../../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../../design/document-annotations-spec.md) · [实施计划](../../plans/document-annotations-plan.md) · [首项交接](../handoffs/P2-T115-next-session.md)）。坚持 KDoc V1 零侵入、导出与站点零污染、不改写 `WorkingCopy` / 不触发 `If-Match` `412` 冲突，采用纯外置双因子锚点（`text_range` 单块/跨段划词 + `block` 非文本整块）与前端 L1/L2/L3 三级重定位和 `detached`（「原文已变更」）降级；覆盖 Document 编辑态与审阅态（存在未解决批注时「批准修订」仅非阻断提示）、4 角色权限矩阵（`read` 可发起/回复，发起人或 `edit` 以上可解决/重开/删除，归档 `409`）、严格实时 `read` 权限裁剪的 `@提及` 与站内「批注收件箱」抽屉深链定位（OpenAPI `0.92.0` / 迁移 `0068`）。当前 `P2-T115` 为 `Ready` 待用户授权开工，`P2-T116`～`P2-T120` 为 `Planned`。不重开既有历史 Gate。
+
+- [P2-T115 — 文档批注契约与数据库前向迁移底座（OpenAPI 0.92.0 / 迁移 0068）](P2-T115.md)
+- [P2-T116 — Core 文档批注运行时、安全 `@提及` 候选与站内收件箱 API](P2-T116.md)
+- [P2-T117 — `@docfabric/kdoc-editor` 划词与整块批注锚定引擎及高亮视图层](P2-T117.md)
+- [P2-T118 — Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 `@提及` UI](P2-T118.md)
+- [P2-T119 — Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位](P2-T119.md)
+- [P2-T120 — 文档批注全闭环真实栈联合验收、`0067→0068` 升级演练与导出/发布零污染验证](P2-T120.md)
