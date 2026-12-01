@@ -2119,6 +2119,8 @@ const SnippetEditorSurface = forwardRef<
     projectId,
     draft.locale,
     editable && real,
+    undefined,
+    previewHost,
   );
   return (
     <div className="snippet-editor">

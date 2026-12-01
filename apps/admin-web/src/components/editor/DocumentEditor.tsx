@@ -1905,6 +1905,7 @@ function EditorWorkspace({
       spaceName: s.snapshot.spaceName,
       body: latestValueRef.current,
     }),
+    previewHost,
   );
   const resolveReference = async (
     documentId: string,
@@ -5525,6 +5526,7 @@ function EditorWorkspace({
             spaceName: s.snapshot.spaceName,
             body: latestValueRef.current,
           }}
+          previewHost={previewHost}
           replacing={Boolean(referencePicker.referenceId)}
           onClose={() => setReferencePicker(null)}
           onPick={(documentId, blockId) => {

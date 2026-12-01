@@ -1,5 +1,9 @@
 import { useState } from "react";
 import type { KdocEditorProps } from "@docfabric/kdoc-editor";
+import type {
+  KdocPreviewHost,
+  KdocPreviewHostRef,
+} from "@docfabric/kdoc-editor/core";
 import type { DocumentLinkRequest } from "@docfabric/kdoc-editor/react";
 import {
   HttpEditorService,
@@ -17,6 +21,7 @@ export function useInlineDocumentLinks(
   locale: string,
   editable: boolean,
   getCurrentDocument?: () => CurrentDocumentContext,
+  previewHost?: KdocPreviewHost | KdocPreviewHostRef | null,
 ) {
   const [pending, setPending] = useState<{
     projectId: string;
@@ -52,6 +57,7 @@ export function useInlineDocumentLinks(
         projectId={projectId}
         locale={locale}
         currentDocument={getCurrentDocument?.()}
+        previewHost={previewHost}
         replacing={request.replacing}
         allowWholeDocument
         onClose={() => setPending(null)}

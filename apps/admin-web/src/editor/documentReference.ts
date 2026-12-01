@@ -312,7 +312,7 @@ interface RawNode {
 }
 
 /** Deep-normalize a Tiptap/KDoc subtree into the KDoc block shape. */
-function normalizeKdocNode(node: RawNode): KDocNode {
+function normalizeKdocNode(node: RawNode, keepLinks = false): KDocNode {
   const attrs = { ...(node.attrs ?? {}) };
   const id =
     typeof node.id === "string"
@@ -335,16 +335,49 @@ function normalizeKdocNode(node: RawNode): KDocNode {
       (mark) =>
         mark &&
         typeof mark === "object" &&
-        mark.type !== "link" &&
-        mark.type !== "documentLink",
+        (keepLinks || (mark.type !== "link" && mark.type !== "documentLink")),
     );
     if (marks.length > 0) out.marks = marks;
   }
   if (Array.isArray(node.content))
     out.content = node.content.map((child) =>
-      normalizeKdocNode(child as RawNode),
+      normalizeKdocNode(child as RawNode, keepLinks),
     );
   return out;
+}
+
+/**
+ * Normalize either KDoc or Tiptap body JSON into the node list the shared
+ * renderer expects. The editor keeps block ids inside `attrs.id` and writes
+ * `horizontalRule`, so a raw editor body would otherwise lose every block
+ * anchor. Links stay intact here: the picker preview is read-only, not a
+ * frozen excerpt.
+ */
+export function toKdocPreviewNodes(body: unknown): KDocNode[] {
+  const container = Array.isArray(body)
+    ? body
+    : body &&
+        typeof body === "object" &&
+        Array.isArray((body as RawNode).content)
+      ? ((body as RawNode).content ?? [])
+      : [];
+  return container.map((child) => normalizeKdocNode(child as RawNode, true));
+}
+
+/**
+ * Resolve a click inside rendered document HTML to the selectable excerpt
+ * root. `blockIdChain` starts at the deepest block and walks towards the body;
+ * inner blocks (list items, table cells, paragraphs inside a callout) are not
+ * excerpt roots, so the nearest ancestor in the selectable set wins.
+ */
+export function resolveSelectableBlockId(
+  blockIdChain: readonly string[],
+  selectable: ReadonlySet<string>,
+): string | null {
+  for (const id of blockIdChain) {
+    if (selectable.has(id)) return id;
+  }
+  return null;
 }
 
 /** A documentRef may target any block, but the frozen excerpt cannot contain

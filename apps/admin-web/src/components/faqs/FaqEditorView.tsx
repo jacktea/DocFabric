@@ -517,6 +517,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     projectId,
     locale,
     writable && !previewMode && !demoMode,
+    undefined,
+    previewHost,
   );
 
   const refreshDerived = useCallback(

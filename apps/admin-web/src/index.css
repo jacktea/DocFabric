@@ -380,6 +380,38 @@ body {
   --kdoc-callout-danger-bg: var(--destructive-surface);
 }
 
+/* 文档引用选择器：正文按共享渲染器只读呈现，只有摘录根块可点选。
+   可点选/选中状态由组件在注入 HTML 上写 data-picker-* 属性，样式统一在
+   这里表达，避免在 React 里复制块级排版。 */
+.reference-preview .kdoc-body {
+  background: var(--kdoc-page, #ffffff);
+}
+
+.reference-preview .kdoc-body [data-picker-selectable="true"] {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.reference-preview .kdoc-body [data-picker-selectable="true"]:hover {
+  background-color: color-mix(in srgb, var(--kdoc-link) 6%, transparent);
+}
+
+.reference-preview .kdoc-body [data-picker-selectable="true"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.reference-preview .kdoc-body [data-picker-selected="true"] {
+  background-color: color-mix(in srgb, var(--kdoc-link) 10%, transparent);
+  outline: 2px solid var(--kdoc-link);
+  outline-offset: 2px;
+}
+
+/* 选择器内的代码块只读：不展示无行为的复制/换行控件。 */
+.reference-preview .kdoc-body .kdoc-code-actions {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   .editor-workspace .editor-canvas .editor-page {
     padding-inline-end: 40px;

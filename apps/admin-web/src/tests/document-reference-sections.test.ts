@@ -9,6 +9,8 @@ import {
   findBodyBlock,
   readReferenceDraft,
   readReferenceSections,
+  resolveSelectableBlockId,
+  toKdocPreviewNodes,
 } from "../editor/documentReference.ts";
 import {
   EditorError,
@@ -274,6 +276,96 @@ test("findBodyBlock refuses subtrees that contain binding blocks", () => {
       content: [{ type: "text", text: "可引用" }],
     },
   ]);
+});
+
+test("toKdocPreviewNodes lifts editor block ids out of attrs and keeps links for the read-only preview", () => {
+  const tiptapBody = {
+    type: "doc",
+    content: [
+      {
+        type: "heading",
+        attrs: { id: "h-1", level: 2 },
+        content: [{ type: "text", text: "标题" }],
+      },
+      { type: "horizontalRule", attrs: { id: "hr-1" } },
+      {
+        type: "paragraph",
+        attrs: { id: "p-1" },
+        content: [
+          {
+            type: "text",
+            text: "带链接段落",
+            marks: [
+              { type: "bold" },
+              {
+                type: "link",
+                attrs: { href: "https://example.com" },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const nodes = toKdocPreviewNodes(tiptapBody);
+  assert.deepEqual(nodes, [
+    {
+      type: "heading",
+      id: "h-1",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "标题" }],
+    },
+    { type: "divider", id: "hr-1", attrs: {} },
+    {
+      type: "paragraph",
+      id: "p-1",
+      content: [
+        {
+          type: "text",
+          text: "带链接段落",
+          marks: [
+            { type: "bold" },
+            { type: "link", attrs: { href: "https://example.com" } },
+          ],
+        },
+      ],
+    },
+  ]);
+  // The excerpt path keeps its frozen-link degradation.
+  assert.deepEqual(findBodyBlock(tiptapBody, "p-1")?.content, [
+    {
+      type: "paragraph",
+      id: "p-1",
+      content: [
+        { type: "text", text: "带链接段落", marks: [{ type: "bold" }] },
+      ],
+    },
+  ]);
+  assert.deepEqual(toKdocPreviewNodes({ content: [] }), []);
+  assert.deepEqual(toKdocPreviewNodes(null), []);
+});
+
+test("resolveSelectableBlockId maps a click to the nearest excerpt root", () => {
+  const selectable = new Set(["list-1", "callout-1", "table-1"]);
+  // Inner list item / paragraph ids are not excerpt roots: the list wins.
+  assert.equal(
+    resolveSelectableBlockId(["item-1", "p-inner", "list-1"], selectable),
+    "list-1",
+  );
+  assert.equal(
+    resolveSelectableBlockId(["callout-1", "p-inner"], selectable),
+    "callout-1",
+  );
+  assert.equal(
+    resolveSelectableBlockId(["cell-1", "row-1", "table-1"], selectable),
+    "table-1",
+  );
+  // Binding blocks and stray ids never resolve.
+  assert.equal(
+    resolveSelectableBlockId(["image-1", "p-inner"], selectable),
+    null,
+  );
+  assert.equal(resolveSelectableBlockId([], selectable), null);
 });
 
 test("readReferenceSections uses live unsaved headings for current document without requiring approval", async () => {

@@ -1,4 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  attachKdocMermaid,
+  attachKdocTabs,
+  renderKdocHtml,
+} from "@docfabric/kdoc-renderer";
+import "@docfabric/kdoc-renderer/styles.css";
+import {
+  prepareKdocPreview,
+  type KdocPreviewHost,
+  type KdocPreviewHostRef,
+} from "@docfabric/kdoc-editor/core";
 import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
 import {
@@ -29,11 +44,14 @@ import {
   referenceRefreshMs,
   referenceUnavailable,
   referenceVariant,
+  resolveSelectableBlockId,
+  toKdocPreviewNodes,
   type CurrentDocumentContext,
   type ReferenceBlock,
   type ReferenceSections,
   type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
+import { canonicalJsonString } from "../../utils/canonicalJson.ts";
 
 const editorialLabel = {
   draft: "草稿",
@@ -59,6 +77,7 @@ export function DocumentReferencePicker({
   source,
   sourceSpaceName,
   currentDocument,
+  previewHost,
   replacing,
   allowWholeDocument = false,
   onClose,
@@ -70,6 +89,8 @@ export function DocumentReferencePicker({
   source?: ReferenceDocument;
   sourceSpaceName?: string;
   currentDocument?: CurrentDocumentContext;
+  /** Live display services: the read-only preview resolves images/snippets. */
+  previewHost?: KdocPreviewHost | KdocPreviewHostRef | null;
   replacing: boolean;
   /** Inline document links may target the whole document (blockId null). */
   allowWholeDocument?: boolean;
@@ -94,9 +115,16 @@ export function DocumentReferencePicker({
   const [targetError, setTargetError] = useState("");
   const [choice, setChoice] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [previewState, setPreviewState] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [previewError, setPreviewError] = useState("");
+  const [previewAttempt, setPreviewAttempt] = useState(0);
   const confirmation = useRef<AbortController | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const previewContainer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     (selectedId ? back.current : search.current)?.focus();
@@ -399,9 +427,6 @@ export function DocumentReferencePicker({
       ? extractBodyBlocks(currentDocument.body)
       : [];
   const blocks = blocksForSource(sections, activeSource);
-  const approvedBlockIds = new Set(
-    (sections?.approvedBlocks ?? []).map((block) => block.id),
-  );
   const draftOrLiveSource: ReferenceSectionSource | null =
     sections?.liveBlocks !== null && sections?.liveBlocks !== undefined
       ? "live"
@@ -417,6 +442,161 @@ export function DocumentReferencePicker({
     draftOrLiveSource &&
     !blocksEqual(draftOrLiveBlocks, sections.approvedBlocks),
   );
+  const selectableBlockIds = useMemo(
+    () => new Set(blocks.map((block) => block.id)),
+    [blocks],
+  );
+  const choiceBlock = choice
+    ? (blocks.find((block) => block.id === choice) ?? null)
+    : null;
+  // 表格/列表的纯文本摘要可能很长：选中状态只播报前缀，避免整段表格进
+  // 无障碍公告。
+  const choiceSummary = choiceBlock
+    ? `${choiceBlock.label}：${
+        choiceBlock.preview.length > 60
+          ? `${choiceBlock.preview.slice(0, 60)}…`
+          : choiceBlock.preview
+      }`
+    : "";
+
+  // 只读正文预览：把当前来源的正文交给共享渲染器/显示期宿主解析，与站点
+  // 预览、修订全文保持同一套块框架。轮询刷新带来的同内容新对象不重新准备，
+  // 否则每 15s 闪一次并丢掉滚动位置。
+  const previewBody =
+    activeSource === "live"
+      ? (currentDocument?.body ?? null)
+      : activeSource === "draft"
+        ? (sections?.draft?.body ?? null)
+        : activeSource === "approved"
+          ? (sections?.approved?.body ?? null)
+          : null;
+  const previewSourceKey = useMemo(
+    () => (previewBody ? canonicalJsonString(previewBody) : ""),
+    [previewBody],
+  );
+  const previewBodyRef = useRef(previewBody);
+  previewBodyRef.current = previewBody;
+
+  useEffect(() => {
+    if (!previewSourceKey) {
+      setPreviewHtml("");
+      setPreviewState("idle");
+      setPreviewError("");
+      return;
+    }
+    const body = previewBodyRef.current;
+    if (!body) return;
+    const nodes = toKdocPreviewNodes(body);
+    const host =
+      previewHost && "current" in previewHost
+        ? previewHost.current
+        : (previewHost ?? null);
+    let canceled = false;
+    let release: (() => void) | null = null;
+    setPreviewHtml("");
+    setPreviewState("loading");
+    setPreviewError("");
+    if (!host) {
+      setPreviewHtml(renderKdocHtml(nodes, { emitIds: false }));
+      setPreviewState("ready");
+      return;
+    }
+    prepareKdocPreview(nodes, host)
+      .then((prepared) => {
+        if (canceled) {
+          prepared.release();
+          return;
+        }
+        release = prepared.release;
+        setPreviewHtml(prepared.html);
+        setPreviewState("ready");
+      })
+      .catch(() => {
+        if (canceled) return;
+        setPreviewHtml("");
+        setPreviewState("error");
+        setPreviewError("无法准备内容预览。");
+      });
+    return () => {
+      canceled = true;
+      release?.();
+    };
+  }, [previewSourceKey, previewHost, previewAttempt]);
+
+  // 只读正文是注入的 HTML，不在 React 树里：渲染后把可点选/选中状态写回
+  // DOM，交给样式与无障碍属性表达。仅摘录根块（blocks）可被选择，列表项、
+  // 表格单元格等内部块不参与。
+  useEffect(() => {
+    const container = previewContainer.current;
+    if (!container) return;
+    for (const element of container.querySelectorAll<HTMLElement>(
+      "[data-block-id]",
+    )) {
+      const id = element.getAttribute("data-block-id") ?? "";
+      const selectable = id !== "" && selectableBlockIds.has(id);
+      if (selectable) {
+        element.setAttribute("data-picker-selectable", "true");
+        element.setAttribute("tabindex", "0");
+        element.setAttribute("role", "button");
+        element.setAttribute("aria-pressed", id === choice ? "true" : "false");
+        if (id === choice) element.setAttribute("data-picker-selected", "true");
+        else element.removeAttribute("data-picker-selected");
+      } else if (element.hasAttribute("data-picker-selectable")) {
+        // Never strip a role/attribute the shared renderer owns.
+        element.removeAttribute("data-picker-selectable");
+        element.removeAttribute("tabindex");
+        element.removeAttribute("role");
+        element.removeAttribute("aria-pressed");
+        element.removeAttribute("data-picker-selected");
+      }
+    }
+  }, [previewHtml, previewState, selectableBlockIds, choice]);
+
+  // tabs / Mermaid 与只读全文预览一样走共享渲染器的渐进增强行为。
+  useEffect(() => {
+    const container = previewContainer.current;
+    if (!container || previewState !== "ready") return;
+    const cleanups = [attachKdocTabs(container), attachKdocMermaid(container)];
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
+  }, [previewHtml, previewState]);
+
+  const previewBlockChain = (target: Element): string[] => {
+    const chain: string[] = [];
+    let node: Element | null = target;
+    while (node && node !== previewContainer.current) {
+      const id = node.getAttribute("data-block-id");
+      if (id) chain.push(id);
+      node = node.parentElement;
+    }
+    return chain;
+  };
+  const handlePreviewClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    // 预览里的链接/卡片不导航：点击只表达「选择这个块」。
+    event.preventDefault();
+    if (confirming) return;
+    const target = event.target as Element | null;
+    if (!target || target.closest("[data-copy-code], [data-wrap-code]")) return;
+    const blockId = resolveSelectableBlockId(
+      previewBlockChain(target),
+      selectableBlockIds,
+    );
+    if (blockId) setChoice(blockId);
+  };
+  const handlePreviewKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (confirming) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target as Element | null;
+    if (!target || target.closest("a, button, input, select, textarea")) return;
+    const blockId = resolveSelectableBlockId(
+      previewBlockChain(target),
+      selectableBlockIds,
+    );
+    if (!blockId) return;
+    event.preventDefault();
+    setChoice(blockId);
+  };
   const targetVariant =
     target && (referenceVariant(target, locale) ?? target.variants[0]);
   const dialogTitle = allowWholeDocument
@@ -431,7 +611,7 @@ export function DocumentReferencePicker({
       label={dialogTitle}
       title={dialogTitle}
       layout="panel"
-      size="lg"
+      size="4xl"
       onClose={onClose}
       footer={
         <>
@@ -766,42 +946,60 @@ export function DocumentReferencePicker({
                       )
                     )}
                     {blocks.length === 0 && <p>当前版本没有可引用的文本块。</p>}
-                    {blocks.length > 0 && (
-                      <ul className="min-w-0 space-y-1">
-                        {blocks.map((block) => {
-                          const isDraftOnly =
-                            activeSource !== "approved" &&
-                            Boolean(sections.approved) &&
-                            !approvedBlockIds.has(block.id);
-                          return (
-                            <li key={block.id} className="min-w-0">
-                              <label className="flex min-w-0 items-start gap-2 break-words">
-                                <input
-                                  className="mt-1 shrink-0"
-                                  type="radio"
-                                  name="reference-scope"
-                                  checked={choice === block.id}
-                                  onChange={() => setChoice(block.id)}
-                                />
-                                <span className="min-w-0 flex-1 space-y-0.5">
-                                  <span className="block text-[11px] text-muted-foreground">
-                                    {block.label}
-                                  </span>
-                                  <span className="block min-w-0 break-words">
-                                    {block.preview}
-                                  </span>
-                                </span>
-                                {isDraftOnly && (
-                                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                                    草稿
-                                  </span>
-                                )}
-                              </label>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <p className="text-xs text-muted-foreground">
+                          点击正文中的文本块选择引用范围；图片、片段与引用卡片不可作为段落引用。
+                        </p>
+                        {choiceBlock && (
+                          <p
+                            role="status"
+                            className="min-w-0 max-w-full truncate text-xs text-foreground"
+                          >
+                            已选择 · {choiceSummary}
+                          </p>
+                        )}
+                      </div>
+                      {previewState === "error" ? (
+                        <div role="alert" className="space-y-2 text-sm">
+                          <p>{previewError || "无法准备内容预览。"}</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setPreviewAttempt((value) => value + 1)
+                            }
+                          >
+                            重试内容预览
+                          </Button>
+                        </div>
+                      ) : previewState === "ready" ? (
+                        <div className="reference-preview">
+                          <div
+                            ref={previewContainer}
+                            role="group"
+                            aria-label="目标文档只读预览"
+                            data-testid="reference-block-preview"
+                            className="kdoc-body max-h-[52vh] min-h-[200px] select-text overflow-y-auto rounded-lg border border-border p-4 text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+                            onClick={handlePreviewClick}
+                            onKeyDown={handlePreviewKeyDown}
+                            dangerouslySetInnerHTML={{ __html: previewHtml }}
+                          />
+                        </div>
+                      ) : previewState === "loading" ? (
+                        <p
+                          role="status"
+                          className="text-sm text-muted-foreground"
+                        >
+                          正在准备内容预览…
+                        </p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          当前来源没有可显示的正文内容。
+                        </p>
+                      )}
+                    </div>
                   </>
                 )}
               </fieldset>

@@ -53,16 +53,24 @@ test("P3-T034: the admin and editor packages no longer reference cross-site auth
   );
 });
 
-test("P3-T034: the block picker renders type + preview inside a shrinkable list", () => {
+test("P3-T034: the block picker renders the target page read-only and selects by block", () => {
   const picker = read(
     "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
   );
-  assert.match(picker, /block\.label/);
-  assert.match(picker, /block\.preview/);
+  // The content area is the shared read-only KDoc rendering, wide enough for
+  // the page, not a plain radio list of extracted text.
+  assert.match(picker, /prepareKdocPreview/);
+  assert.match(picker, /dangerouslySetInnerHTML/);
+  assert.match(picker, /data-testid="reference-block-preview"/);
+  assert.match(picker, /size="4xl"/);
+  assert.match(picker, /attachKdocTabs/);
+  assert.match(picker, /attachKdocMermaid/);
+  // Only excerpt-root block ids resolve from a click; inner blocks walk up.
+  assert.match(picker, /resolveSelectableBlockId\(/);
+  assert.match(picker, /data-picker-selectable/);
+  assert.match(picker, /data-picker-selected/);
   assert.match(picker, /const blocks = blocksForSource/);
   assert.match(picker, /blocks\.length === 0/);
-  assert.match(picker, /<ul className="min-w-0 space-y-1">/);
-  assert.match(picker, /min-w-0 flex-1/);
   assert.match(picker, /disabled=\{confirming \|\| !choice\}/);
   // P3-T037: inline links may choose the whole document; block references
   // keep the non-empty block rule because the picker is only opened with
