@@ -4023,6 +4023,7 @@ function EditorWorkspace({
               highlightBlockId={highlightBlockId}
               highlightInlineTarget={highlightInlineTarget}
               annotations={editorAnnotationsInput}
+              draftAnnotationAnchor={draftAnnotationRequest?.anchor ?? null}
               activeAnnotationThreadId={activeAnnotationThreadId}
               focusedResolvedAnnotationThreadId={
                 focusedResolvedAnnotationThreadId

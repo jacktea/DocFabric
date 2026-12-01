@@ -303,6 +303,11 @@ export interface KdocEditorProps {
   aiAssistant?: KdocEditorAiAssistant;
   /** P2-T117：纯外置批注线程列表（只读渲染视图层高亮，不进 KDoc JSON）。 */
   annotations?: readonly AnnotationThreadInput[];
+  /**
+   * 正在起草的新批注锚点：点击气泡「批注」后宿主应原样回传，编辑器会用
+   * 临时视图高亮保持选中范围可见；提交/取消时置空即可清除。不写入 KDoc。
+   */
+  draftAnnotationAnchor?: AnnotationAnchor | null;
   /** 当前激活（高亮聚焦并自动滚动）的批注线程 ID。 */
   activeAnnotationThreadId?: string | null;
   /** 可选：临时聚焦的已解决批注线程 ID。 */
@@ -409,6 +414,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       highlightInlineTarget,
       aiAssistant,
       annotations,
+      draftAnnotationAnchor,
       activeAnnotationThreadId,
       focusedResolvedAnnotationThreadId,
       onRequestCreateAnnotation,
@@ -991,6 +997,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         threads: annotations ?? [],
         activeThreadId: activeAnnotationThreadId ?? null,
         focusedResolvedThreadId: focusedResolvedAnnotationThreadId ?? null,
+        draftAnchor: draftAnnotationAnchor ?? null,
       });
       notifyResolvedIfChanged(resolved);
 
@@ -1014,6 +1021,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     }, [
       editor,
       annotations,
+      draftAnnotationAnchor,
       activeAnnotationThreadId,
       focusedResolvedAnnotationThreadId,
       notifyResolvedIfChanged,

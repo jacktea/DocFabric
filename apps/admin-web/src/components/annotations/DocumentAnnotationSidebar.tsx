@@ -154,6 +154,11 @@ export const DocumentAnnotationSidebar: React.FC<
     string | null
   >(null);
   const [threadErrors, setThreadErrors] = useState<Record<string, string>>({});
+  // 单条批注卡片的纵向折叠状态：未记录时跟随 activeThreadId（激活即展开），
+  // 用户手动折叠后以显式状态为准，避免切换激活线程时反复弹开。
+  const [threadExpansion, setThreadExpansion] = useState<
+    Record<string, boolean>
+  >({});
 
   const [editingComment, setEditingComment] = useState<{
     threadId: string;
@@ -191,6 +196,10 @@ export const DocumentAnnotationSidebar: React.FC<
     }
 
     const isDetached = !anchorInfo || anchorInfo.resolvedState === "detached";
+    // 深链定位必须展开目标卡片，避免用户此前手动折叠后只看到标题。
+    setThreadExpansion((prev) =>
+      prev[targetId] === true ? prev : { ...prev, [targetId]: true },
+    );
     let cancelled = false;
     let rafId = 0;
     let attempts = 0;
@@ -361,6 +370,46 @@ export const DocumentAnnotationSidebar: React.FC<
     }
   };
 
+  const selectThreadAndExpand = (thread: DocumentAnnotationThread) => {
+    setThreadExpansion((prev) =>
+      prev[thread.threadId] === true
+        ? prev
+        : { ...prev, [thread.threadId]: true },
+    );
+    // 已是当前激活批注时不重复聚焦，避免点击评论正文导致正文区反复滚动。
+    if (thread.threadId !== activeThreadId) onSelectThread(thread);
+  };
+
+  const handleThreadCardClick = (
+    event: React.MouseEvent<HTMLDivElement>,
+    thread: DocumentAnnotationThread,
+  ) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    // 展开/折叠、解决/删除、回复输入等交互元素保持原有行为。
+    if (
+      target.closest(
+        "button, a, input, textarea, select, label, [role='button']",
+      )
+    ) {
+      return;
+    }
+    // 在卡片内拖选文字复制时不要顺手切换激活批注。
+    const selection =
+      typeof window !== "undefined" ? window.getSelection() : null;
+    if (
+      selection &&
+      !selection.isCollapsed &&
+      selection.rangeCount > 0 &&
+      event.currentTarget.contains(
+        selection.getRangeAt(0).commonAncestorContainer,
+      )
+    ) {
+      return;
+    }
+    selectThreadAndExpand(thread);
+  };
+
   const renderThreadCard = (item: OrderedAnnotationThreadItem) => {
     const { thread, resolvedState } = item;
     const isActive = thread.threadId === activeThreadId;
@@ -369,6 +418,11 @@ export const DocumentAnnotationSidebar: React.FC<
     const threadErr = threadErrors[thread.threadId] ?? "";
     const isBusy = threadActionBusyId === thread.threadId;
     const replyText = replyBodies[thread.threadId] ?? "";
+    const isExpanded = threadExpansion[thread.threadId] ?? isActive;
+    const commentsRegionId = `${panelId}-thread-${thread.threadId}-comments`;
+    const visibleCommentCount = thread.comments.filter(
+      (comment) => comment.deletedAt === null,
+    ).length;
 
     return (
       <div
@@ -380,7 +434,9 @@ export const DocumentAnnotationSidebar: React.FC<
         }}
         data-testid={`annotation-thread-${thread.threadId}`}
         data-annotation-state={resolvedState}
-        className={`rounded-lg border p-3 transition-colors ${
+        data-annotation-expanded={isExpanded ? "true" : "false"}
+        onClick={(event) => handleThreadCardClick(event, thread)}
+        className={`cursor-pointer rounded-lg border p-3 transition-colors ${
           isActive
             ? "border-primary bg-accent/25 ring-1 ring-primary/30"
             : "border-border bg-card hover:border-border/80"
@@ -393,7 +449,7 @@ export const DocumentAnnotationSidebar: React.FC<
             size="xs"
             data-testid={`annotation-thread-focus-${thread.threadId}`}
             className="h-auto min-w-0 flex-1 justify-start gap-1.5 px-1 py-0.5 text-left hover:bg-transparent"
-            onClick={() => onSelectThread(thread)}
+            onClick={() => selectThreadAndExpand(thread)}
           >
             <span className="truncate text-xs font-semibold text-foreground">
               {thread.createdBy?.displayName ?? "已移除成员"}
@@ -402,7 +458,17 @@ export const DocumentAnnotationSidebar: React.FC<
               · {formatAnnotationRelativeTime(thread.createdAt)}
             </span>
           </Button>
-          <div className="flex shrink-0 flex-wrap items-center gap-1">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+            {!isExpanded && (
+              <span
+                className="text-[10px] text-muted-foreground"
+                data-testid={`annotation-thread-summary-${thread.threadId}`}
+              >
+                {visibleCommentCount > 0
+                  ? `${visibleCommentCount} 条评论`
+                  : "暂无评论"}
+              </span>
+            )}
             {resolvedState === "detached" && (
               <Badge
                 variant="outline"
@@ -418,6 +484,29 @@ export const DocumentAnnotationSidebar: React.FC<
             >
               {thread.status === "open" ? "未解决" : "已解决"}
             </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="h-6 w-6 shrink-0 text-muted-foreground"
+              aria-expanded={isExpanded}
+              aria-controls={commentsRegionId}
+              aria-label={isExpanded ? "折叠此批注" : "展开此批注"}
+              title={isExpanded ? "折叠评论与回复" : "展开评论与回复"}
+              data-testid={`annotation-thread-toggle-${thread.threadId}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setThreadExpansion((prev) => ({
+                  ...prev,
+                  [thread.threadId]: !isExpanded,
+                }));
+              }}
+            >
+              <ConsoleIcon
+                name={isExpanded ? "expand_less" : "expand_more"}
+                size={14}
+              />
+            </Button>
           </div>
         </div>
 
@@ -518,138 +607,187 @@ export const DocumentAnnotationSidebar: React.FC<
             </div>
           )}
 
-        <ol
-          aria-label="批注评论列表"
-          className="mt-3 space-y-2.5 border-t border-border/70 pt-2.5"
-        >
-          {thread.comments.map((comment) => {
-            const isDeleted = comment.deletedAt !== null;
-            const isEditing = editingComment?.commentId === comment.commentId;
+        <div id={commentsRegionId} hidden={!isExpanded}>
+          <ol
+            aria-label="批注评论列表"
+            className="mt-3 space-y-2.5 border-t border-border/70 pt-2.5"
+          >
+            {thread.comments.map((comment) => {
+              const isDeleted = comment.deletedAt !== null;
+              const isEditing = editingComment?.commentId === comment.commentId;
 
-            return (
-              <li
-                key={comment.commentId}
-                data-testid={`annotation-comment-${comment.commentId}`}
-                className="space-y-1 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate font-medium text-foreground">
-                      {comment.author?.displayName ?? "已移除成员"}
-                    </span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {formatAnnotationRelativeTime(comment.createdAt)}
-                    </span>
-                    {comment.editedAt && !isDeleted && (
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
-                        (已编辑)
+              return (
+                <li
+                  key={comment.commentId}
+                  data-testid={`annotation-comment-${comment.commentId}`}
+                  className="space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium text-foreground">
+                        {comment.author?.displayName ?? "已移除成员"}
                       </span>
-                    )}
-                  </div>
-                  {!readOnly && !isDeleted && !isEditing && (
-                    <div className="flex shrink-0 items-center gap-1">
-                      {comment.canEdit && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          data-testid={`annotation-edit-comment-${comment.commentId}`}
-                          className="h-5 px-1.5 text-[11px] text-muted-foreground"
-                          onClick={() =>
-                            setEditingComment({
-                              threadId: thread.threadId,
-                              commentId: comment.commentId,
-                              etag: comment.etag,
-                              body: comment.body,
-                              mentionedUserIds: comment.mentions.map(
-                                (m) => m.userId,
-                              ),
-                            })
-                          }
-                        >
-                          编辑
-                        </Button>
+                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                        {formatAnnotationRelativeTime(comment.createdAt)}
+                      </span>
+                      {comment.editedAt && !isDeleted && (
+                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                          (已编辑)
+                        </span>
                       )}
-                      {!comment.isRoot && comment.canDelete && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          disabled={isBusy}
-                          data-testid={`annotation-delete-comment-${comment.commentId}`}
-                          className="h-5 px-1.5 text-[11px] text-muted-foreground hover:text-destructive"
-                          onClick={() =>
-                            void runThreadAction(thread.threadId, () =>
-                              onDeleteComment({
+                    </div>
+                    {!readOnly && !isDeleted && !isEditing && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {comment.canEdit && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            data-testid={`annotation-edit-comment-${comment.commentId}`}
+                            className="h-5 px-1.5 text-[11px] text-muted-foreground"
+                            onClick={() =>
+                              setEditingComment({
                                 threadId: thread.threadId,
                                 commentId: comment.commentId,
                                 etag: comment.etag,
-                              }),
-                            )
-                          }
-                        >
-                          删除
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {isDeleted ? (
-                  <p className="italic text-muted-foreground">该回复已删除</p>
-                ) : isEditing && editingComment ? (
-                  <div className="space-y-1.5 pt-1">
-                    <AnnotationMentionTextarea
-                      value={editingComment.body}
-                      disabled={editBusy}
-                      autoFocus
-                      rows={2}
-                      ariaLabel="编辑评论内容"
-                      testId={`annotation-edit-input-${comment.commentId}`}
-                      fetchCandidates={fetchMentionCandidates}
-                      onChange={(nextBody, ids) =>
-                        setEditingComment((prev) =>
-                          prev
-                            ? { ...prev, body: nextBody, mentionedUserIds: ids }
-                            : null,
-                        )
-                      }
-                      onSubmitShortcut={() => void saveCommentEdit()}
-                      onEscape={() => setEditingComment(null)}
-                    />
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        disabled={editBusy}
-                        onClick={() => setEditingComment(null)}
-                      >
-                        取消
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="xs"
-                        disabled={editBusy}
-                        data-testid={`annotation-edit-save-${comment.commentId}`}
-                        onClick={() => void saveCommentEdit()}
-                      >
-                        {editBusy ? "保存中…" : "保存"}
-                      </Button>
-                    </div>
+                                body: comment.body,
+                                mentionedUserIds: comment.mentions.map(
+                                  (m) => m.userId,
+                                ),
+                              })
+                            }
+                          >
+                            编辑
+                          </Button>
+                        )}
+                        {!comment.isRoot && comment.canDelete && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabled={isBusy}
+                            data-testid={`annotation-delete-comment-${comment.commentId}`}
+                            className="h-5 px-1.5 text-[11px] text-muted-foreground hover:text-destructive"
+                            onClick={() =>
+                              void runThreadAction(thread.threadId, () =>
+                                onDeleteComment({
+                                  threadId: thread.threadId,
+                                  commentId: comment.commentId,
+                                  etag: comment.etag,
+                                }),
+                              )
+                            }
+                          >
+                            删除
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <AnnotationBodyText
-                    body={comment.body}
-                    mentions={comment.mentions}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
 
+                  {isDeleted ? (
+                    <p className="italic text-muted-foreground">该回复已删除</p>
+                  ) : isEditing && editingComment ? (
+                    <div className="space-y-1.5 pt-1">
+                      <AnnotationMentionTextarea
+                        value={editingComment.body}
+                        disabled={editBusy}
+                        autoFocus
+                        rows={2}
+                        ariaLabel="编辑评论内容"
+                        testId={`annotation-edit-input-${comment.commentId}`}
+                        fetchCandidates={fetchMentionCandidates}
+                        onChange={(nextBody, ids) =>
+                          setEditingComment((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  body: nextBody,
+                                  mentionedUserIds: ids,
+                                }
+                              : null,
+                          )
+                        }
+                        onSubmitShortcut={() => void saveCommentEdit()}
+                        onEscape={() => setEditingComment(null)}
+                      />
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          disabled={editBusy}
+                          onClick={() => setEditingComment(null)}
+                        >
+                          取消
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="xs"
+                          disabled={editBusy}
+                          data-testid={`annotation-edit-save-${comment.commentId}`}
+                          onClick={() => void saveCommentEdit()}
+                        >
+                          {editBusy ? "保存中…" : "保存"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <AnnotationBodyText
+                      body={comment.body}
+                      mentions={comment.mentions}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+
+          {!readOnly && (
+            <div className="mt-3 space-y-1.5 border-t border-border/70 pt-2.5">
+              <AnnotationMentionTextarea
+                value={replyText}
+                disabled={replyBusyId === thread.threadId}
+                rows={2}
+                placeholder="回复批注，输入 @ 可提及成员…"
+                ariaLabel="回复批注"
+                testId={`annotation-reply-input-${thread.threadId}`}
+                fetchCandidates={fetchMentionCandidates}
+                onChange={(nextBody, ids) => {
+                  setReplyBodies((prev) => ({
+                    ...prev,
+                    [thread.threadId]: nextBody,
+                  }));
+                  setReplyMentions((prev) => ({
+                    ...prev,
+                    [thread.threadId]: ids,
+                  }));
+                }}
+                onSubmitShortcut={() => void submitReply(thread.threadId)}
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  disabled={
+                    replyBusyId === thread.threadId || !replyText.trim()
+                  }
+                  data-testid={`annotation-reply-submit-${thread.threadId}`}
+                  onClick={() => void submitReply(thread.threadId)}
+                >
+                  {replyBusyId === thread.threadId ? "发送中…" : "回复"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/*
+         * 操作/回复失败提示放在折叠区之外：折叠状态下仍必须让用户看到
+         * “解决/删除/回复”失败原因，而不是被 hidden 一并吞掉。
+         */}
         {threadErr && (
           <Alert variant="destructive" role="alert" className="mt-2 py-1.5">
             <ConsoleIcon name="error" size={14} />
@@ -657,43 +795,6 @@ export const DocumentAnnotationSidebar: React.FC<
               {threadErr}
             </AlertDescription>
           </Alert>
-        )}
-
-        {!readOnly && (
-          <div className="mt-3 space-y-1.5 border-t border-border/70 pt-2.5">
-            <AnnotationMentionTextarea
-              value={replyText}
-              disabled={replyBusyId === thread.threadId}
-              rows={2}
-              placeholder="回复批注，输入 @ 可提及成员…"
-              ariaLabel="回复批注"
-              testId={`annotation-reply-input-${thread.threadId}`}
-              fetchCandidates={fetchMentionCandidates}
-              onChange={(nextBody, ids) => {
-                setReplyBodies((prev) => ({
-                  ...prev,
-                  [thread.threadId]: nextBody,
-                }));
-                setReplyMentions((prev) => ({
-                  ...prev,
-                  [thread.threadId]: ids,
-                }));
-              }}
-              onSubmitShortcut={() => void submitReply(thread.threadId)}
-            />
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                disabled={replyBusyId === thread.threadId || !replyText.trim()}
-                data-testid={`annotation-reply-submit-${thread.threadId}`}
-                onClick={() => void submitReply(thread.threadId)}
-              >
-                {replyBusyId === thread.threadId ? "发送中…" : "回复"}
-              </Button>
-            </div>
-          </div>
         )}
       </div>
     );

@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { JSONContent } from "@tiptap/core";
 import {
   createAttachmentDisplayRef,
+  type AnnotationAnchor,
   type AnnotationClickHit,
   type AnnotationCreateRequest,
   type AnnotationThreadInput,
@@ -483,6 +484,89 @@ describe("KdocEditor annotations integration", () => {
       await flushPendingTimers();
 
       // 确认所有操作后仍未污染文档内容或撤销栈
+      assert.equal(changeEvents.length, 0);
+      assert.equal(editorRef.current?.canUndo(), false);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      await flushPendingTimers();
+      container.remove();
+    }
+  });
+
+  test("keeps the selected range highlighted while an annotation draft is open", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root: Root = createRoot(container);
+    const editorRef = React.createRef<KdocEditorHandle>();
+    const { imageDisplay, attachmentDisplay, previewHost } = makeDisplayRefs();
+    const changeEvents: JSONContent[] = [];
+
+    const textAnchor: AnnotationAnchor = {
+      kind: "text_range",
+      startBlockId: "b_para0001",
+      endBlockId: "b_para0001",
+      exactText: "划词批注",
+      prefix: "第一段可供",
+      suffix: "的正文内容",
+      startOffset: 5,
+      endOffset: 9,
+    };
+    const blockAnchor: AnnotationAnchor = {
+      kind: "block",
+      blockId: "b_img0001",
+      blockType: "image",
+      excerpt: "系统架构",
+    };
+
+    const renderWithDraft = async (draft: AnnotationAnchor | null) => {
+      await act(async () => {
+        root.render(
+          React.createElement(KdocEditor, {
+            ref: editorRef,
+            value: sampleDoc,
+            editable: true,
+            mode: "edit",
+            annotations: [],
+            draftAnnotationAnchor: draft,
+            onChange: (next) => changeEvents.push(next),
+            imageDisplay,
+            attachmentDisplay,
+            previewHost,
+          }),
+        );
+      });
+      await flushPendingTimers();
+    };
+
+    try {
+      // 划词批注起草态：正文保留临时高亮，且不暴露为正式线程命中。
+      await renderWithDraft(textAnchor);
+      const draftSpan = container.querySelector<HTMLElement>(
+        '[data-annotation-draft="true"]',
+      );
+      assert.ok(draftSpan, "draft range highlight should render");
+      assert.equal(draftSpan.textContent, "划词批注");
+      assert.match(draftSpan.className, /kdoc-annotation-draft/);
+      assert.equal(draftSpan.getAttribute("data-annotation-thread-ids"), null);
+
+      // 整块批注起草态同样保持可见。
+      await renderWithDraft(blockAnchor);
+      const draftBlock = container.querySelector<HTMLElement>(
+        '[data-annotation-draft="true"]',
+      );
+      assert.ok(draftBlock, "draft block highlight should render");
+      assert.match(draftBlock.className, /kdoc-annotation-block/);
+
+      // 取消或提交后清空锚点，临时高亮消失。
+      await renderWithDraft(null);
+      assert.equal(
+        container.querySelector('[data-annotation-draft="true"]'),
+        null,
+      );
+
+      // 起草态刷新走 addToHistory:false，不产生脏标记或撤销步骤。
       assert.equal(changeEvents.length, 0);
       assert.equal(editorRef.current?.canUndo(), false);
     } finally {

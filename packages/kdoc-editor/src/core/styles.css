@@ -3312,6 +3312,15 @@
   box-shadow: 0 0 0 2px var(--kdoc-editor-annotation-active-ring);
 }
 
+/* 批注起草态：点击「批注」后焦点进入侧栏、原生选区消失，用临时
+   Decoration 保持选中范围可见；提交或取消后由宿主清除。 */
+.kdoc-annotation-range.kdoc-annotation-draft {
+  background-color: var(--kdoc-editor-annotation-active-bg);
+  border-bottom: 2px dashed var(--kdoc-editor-annotation-active-underline);
+  box-shadow: 0 0 0 2px var(--kdoc-editor-annotation-active-ring);
+  cursor: text;
+}
+
 .kdoc-annotation-block {
   background-color: var(--kdoc-editor-annotation-block-bg);
   outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
@@ -3337,6 +3346,13 @@
   background-color: var(--kdoc-editor-annotation-block-active-bg);
   outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
   outline-offset: 2px;
+}
+
+.kdoc-annotation-block.kdoc-annotation-draft {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px dashed var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+  cursor: text;
 }
 
 .kdoc-annotation-range.kdoc-annotation-pulse,

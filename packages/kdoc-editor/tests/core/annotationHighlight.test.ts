@@ -201,6 +201,57 @@ describe("annotationHighlight: decorations, overlap, zero history & click hits",
     assert.match(resolvedSeg.class, /kdoc-annotation-resolved/);
   });
 
+  test("renders a temporary draft annotation highlight and clears it on null", () => {
+    const base = buildState();
+    const draftAnchor = {
+      kind: "text_range" as const,
+      startBlockId: "p-1",
+      endBlockId: "p-1",
+      exactText: "CDEF",
+      prefix: "AB",
+      suffix: "GHIJKL",
+      startOffset: 2,
+      endOffset: 6,
+    };
+
+    // 起草态：即使原生选区已因侧栏输入框聚焦而消失，正文仍保留高亮。
+    const { tr, state } = applyMeta(base, { draftAnchor });
+    assert.equal(tr.docChanged, false);
+    assert.equal(undoDepth(state), 0);
+    assert.deepEqual(state.doc.toJSON(), base.doc.toJSON());
+    const draftSummary = summarizeDecos(annotationHighlightDecorations(state));
+    assert.equal(draftSummary.length, 1);
+    assert.equal(
+      draftSummary[0].class,
+      "kdoc-annotation-range kdoc-annotation-draft",
+    );
+    assert.equal(draftSummary[0].ids, undefined);
+    assert.equal(draftSummary[0].count, undefined);
+
+    // 整块批注起草态复用块高亮样式。
+    const { state: blockState } = applyMeta(state, {
+      draftAnchor: {
+        kind: "block",
+        blockId: "img-1",
+        blockType: "image",
+        excerpt: "架构图",
+      },
+    });
+    const blockSummary = summarizeDecos(
+      annotationHighlightDecorations(blockState),
+    );
+    assert.equal(blockSummary.length, 1);
+    assert.match(blockSummary[0].class ?? "", /kdoc-annotation-block/);
+    assert.match(blockSummary[0].class ?? "", /kdoc-annotation-draft/);
+
+    // 取消/提交后清空草稿锚点，临时高亮随之移除。
+    const { state: clearedState } = applyMeta(blockState, {
+      draftAnchor: null,
+    });
+    assert.deepEqual(annotationHighlightDecorations(clearedState).find(), []);
+    assert.equal(undoDepth(clearedState), 0);
+  });
+
   test("never pollutes ProseMirror undo history or triggers docChanged", () => {
     let state = buildState();
     assert.equal(undoDepth(state), 0);

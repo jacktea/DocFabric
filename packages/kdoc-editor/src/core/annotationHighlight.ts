@@ -4,6 +4,7 @@
 // 2. 全部状态刷新事务显式设置 addToHistory: false，零撤销栈污染、零 onUpdate 脏标志；
 // 3. 支持未解决、重叠加深、选中激活、已解决临时聚焦、脉冲定位与正文点击命中识别。
 import type { Editor } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
   NodeSelection,
   Plugin,
@@ -31,6 +32,10 @@ export interface AnnotationHighlightPluginState {
   focusedResolvedThreadId: string | null;
   pulseThreadId: string | null;
   resolved: readonly ResolvedAnnotationAnchor[];
+  /** 正在起草的新批注锚点；仅用于临时视图高亮，不参与线程命中。 */
+  draftAnchor: AnnotationAnchor | null;
+  /** 草稿锚点解析后的正文区间；失锚时为空。 */
+  draftRanges: readonly AnnotationHighlightRange[];
 }
 
 export interface AnnotationHighlightMeta {
@@ -38,6 +43,8 @@ export interface AnnotationHighlightMeta {
   activeThreadId?: string | null;
   focusedResolvedThreadId?: string | null;
   pulseThreadId?: string | null;
+  /** 传入或清空（null）正在起草的批注锚点临时高亮。 */
+  draftAnchor?: AnnotationAnchor | null;
 }
 
 export interface AnnotationClickHit {
@@ -88,6 +95,24 @@ function isThreadVisible(
   );
 }
 
+const ANNOTATION_DRAFT_THREAD_ID = "__annotation_draft__";
+
+/**
+ * 解析正在起草的批注锚点。复用三级重定位引擎，保证草稿期间若正文发生
+ * 编辑仍能跟随原文；失锚时不渲染高亮。
+ */
+function resolveDraftRanges(
+  doc: ProseMirrorNode,
+  anchor: AnnotationAnchor | null,
+): readonly AnnotationHighlightRange[] {
+  if (!anchor) return [];
+  const resolved = resolveAnnotationAnchors(doc, [
+    { threadId: ANNOTATION_DRAFT_THREAD_ID, status: "open", anchor },
+  ]);
+  const item = resolved[0];
+  return item?.resolvedState === "anchored" ? item.ranges : [];
+}
+
 /** 构造用于比较重定位结果的稳定签名，避免无变化时重复通知宿主。 */
 export function resolvedAnnotationSignature(
   resolved: readonly ResolvedAnnotationAnchor[],
@@ -114,6 +139,8 @@ export const annotationHighlightPlugin = (
         focusedResolvedThreadId: null,
         pulseThreadId: null,
         resolved: [],
+        draftAnchor: null,
+        draftRanges: [],
       }),
       apply(tr, value): AnnotationHighlightPluginState {
         const meta = tr.getMeta(annotationHighlightKey) as
@@ -132,22 +159,33 @@ export const annotationHighlightPlugin = (
             meta.pulseThreadId !== undefined
               ? meta.pulseThreadId
               : value.pulseThreadId;
+          const draftAnchor =
+            meta.draftAnchor !== undefined
+              ? meta.draftAnchor
+              : value.draftAnchor;
           const resolved =
             meta.threads !== undefined || tr.docChanged
               ? resolveAnnotationAnchors(tr.doc, threads)
               : value.resolved;
+          const draftRanges =
+            meta.draftAnchor !== undefined || tr.docChanged
+              ? resolveDraftRanges(tr.doc, draftAnchor)
+              : value.draftRanges;
           return {
             threads,
             activeThreadId,
             focusedResolvedThreadId,
             pulseThreadId,
             resolved,
+            draftAnchor,
+            draftRanges,
           };
         }
         if (tr.docChanged) {
           return {
             ...value,
             resolved: resolveAnnotationAnchors(tr.doc, value.threads),
+            draftRanges: resolveDraftRanges(tr.doc, value.draftAnchor),
           };
         }
         return value;
@@ -213,14 +251,15 @@ export function annotationHighlightDecorations(
   state: EditorState,
 ): DecorationSet {
   const pluginState = annotationHighlightKey.getState(state);
-  if (!pluginState || pluginState.resolved.length === 0) {
-    return DecorationSet.empty;
-  }
+  if (!pluginState) return DecorationSet.empty;
 
   const visible = pluginState.resolved.filter((item) =>
     isThreadVisible(item, pluginState),
   );
-  if (visible.length === 0) return DecorationSet.empty;
+  const draftVisible = Boolean(
+    pluginState.draftAnchor && pluginState.draftRanges.length > 0,
+  );
+  if (visible.length === 0 && !draftVisible) return DecorationSet.empty;
 
   const docSize = state.doc.content.size;
   const decorations: Decoration[] = [];
@@ -326,6 +365,33 @@ export function annotationHighlightDecorations(
           ...(isActive ? { "data-annotation-active": "true" } : {}),
         }),
       );
+    }
+  }
+
+  // 3. 正在起草的批注锚点：与正式线程高亮分开渲染，使用独立样式与标记，
+  // 保证在气泡点击、焦点移入侧栏后选区视觉不丢失。
+  if (draftVisible) {
+    for (const range of pluginState.draftRanges) {
+      const from = Math.max(0, Math.min(docSize, range.from));
+      const to = Math.max(from, Math.min(docSize, range.to));
+      if (to <= from) continue;
+      if (range.kind === "block") {
+        const node = state.doc.nodeAt(from);
+        if (!node || from + node.nodeSize !== to) continue;
+        decorations.push(
+          Decoration.node(from, to, {
+            class: "kdoc-annotation-block kdoc-annotation-draft",
+            "data-annotation-draft": "true",
+          }),
+        );
+      } else {
+        decorations.push(
+          Decoration.inline(from, to, {
+            class: "kdoc-annotation-range kdoc-annotation-draft",
+            "data-annotation-draft": "true",
+          }),
+        );
+      }
     }
   }
 

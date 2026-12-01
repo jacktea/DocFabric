@@ -718,6 +718,17 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   assert.match(sidebarSrc, /data-testid="annotation-detached-group"/);
   assert.match(sidebarSrc, /data-testid="annotation-detached-badge"/);
   assert.match(sidebarSrc, /原文已变更/);
+  // 单条批注卡片：整卡点击命中 + 按线程纵向折叠评论/回复区域。
+  assert.match(
+    sidebarSrc,
+    /onClick=\{\(event\) => handleThreadCardClick\(event, thread\)\}/,
+  );
+  assert.match(sidebarSrc, /aria-expanded=\{isExpanded\}/);
+  assert.match(
+    sidebarSrc,
+    /data-testid=\{`annotation-thread-toggle-\$\{thread\.threadId\}`\}/,
+  );
+  assert.match(sidebarSrc, /hidden=\{!isExpanded\}/);
   // Role & root-comment & archive gating
   assert.match(sidebarSrc, /thread\.status === "open" && thread\.canResolve/);
   assert.match(
@@ -751,6 +762,11 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   assert.match(docEditorSrc, /listThreads\(d\.documentId,\s*d\.locale/);
   assert.match(docEditorSrc, /data-testid="editor-annotations-toggle"/);
   assert.match(docEditorSrc, /annotations=\{editorAnnotationsInput\}/);
+  // 起草中的批注锚点回传给编辑器，保证侧栏聚焦后正文临时高亮不丢失。
+  assert.match(
+    docEditorSrc,
+    /draftAnnotationAnchor=\{draftAnnotationRequest\?\.anchor \?\? null\}/,
+  );
   assert.match(
     docEditorSrc,
     /activeAnnotationThreadId=\{activeAnnotationThreadId\}/,
