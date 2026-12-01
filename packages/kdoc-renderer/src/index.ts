@@ -66,7 +66,22 @@ export {
   renderInline,
   renderKdocHtml,
 } from "./render.ts";
-export { highlightCode, normalizeCodeLanguage } from "./highlight.ts";
+export {
+  SUPPORTED_CODE_LANGUAGES,
+  highlightCode,
+  normalizeCodeLanguage,
+  tokenizeCode,
+} from "./highlight.ts";
+export type {
+  CodeToken,
+  CodeTokenKind,
+  SupportedCodeLanguage,
+} from "./highlight.ts";
+export {
+  CODE_CHECK_ICON_SVG,
+  CODE_COPY_ICON_SVG,
+  CODE_WRAP_ICON_SVG,
+} from "./render.ts";
 export { renderLatexToHtml } from "./math.ts";
 export type { LatexRenderOptions, LatexRenderResult } from "./math.ts";
 export {

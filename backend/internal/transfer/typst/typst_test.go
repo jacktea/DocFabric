@@ -1637,3 +1637,49 @@ func TestTypstEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 		t.Fatalf("expected mermaid PNG staged in SourcePackage.Files")
 	}
 }
+
+func TestTypstCodeBlockWithWrapAndUnknownLanguageDegradesCleanly(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb-wrap-1",
+				"attrs": map[string]any{"language": "c#", "wrap": true},
+				"content": []any{
+					map[string]any{"type": "text", "text": "var line = \"very_long_string_0123456789\";"},
+				},
+			},
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb-unknown-1",
+				"attrs": map[string]any{"language": "custom-dsl"},
+				"content": []any{
+					map[string]any{"type": "text", "text": "rule a -> b;"},
+				},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-code-typst",
+		Locale:     "zh-CN",
+		Title:      "CodeBlock PDF Degradation",
+		Body:       body,
+	}, testResolver())
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+	}
+	pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+	if err != nil {
+		t.Fatalf("typst.Generate err: %v", err)
+	}
+	for _, want := range []string{`#df-codeblock("c#"`, `#df-codeblock("custom-dsl"`, `rule a -> b;`} {
+		if !strings.Contains(pkg.MainTypst, want) {
+			t.Fatalf("expected %q in generated Typst source:\n%s", want, pkg.MainTypst)
+		}
+	}
+}

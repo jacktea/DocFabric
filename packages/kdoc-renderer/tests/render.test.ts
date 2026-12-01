@@ -281,7 +281,7 @@ test("code block highlights go, json, yaml, bash, sql, html, css and tsx safely"
         language: "bash",
         code: 'curl --silent "https://example.com" # fetch',
         expected: [
-          /tok-kw">curl</,
+          /tok-fn">curl</,
           /tok-key">--silent</,
           /tok-str">&quot;https:\/\/example\.com&quot;</,
           /tok-com"># fetch</,
@@ -329,6 +329,95 @@ test("code block highlights go, json, yaml, bash, sql, html, css and tsx safely"
       `${sample.language} must escape <script>`,
     );
   }
+});
+
+test("code block supports additional mainstream languages, wrap attr, icon buttons, and unknown fallback", () => {
+  const mainstream: Array<{
+    language: string;
+    code: string;
+    expected: RegExp[];
+  }> = [
+    {
+      language: "rust",
+      code: 'fn main() { let count = 42; println!("hi"); }',
+      expected: [
+        /tok-kw">fn</,
+        /tok-fn">main</,
+        /tok-num">42</,
+        /tok-str">&quot;hi&quot;</,
+      ],
+    },
+    {
+      language: "python",
+      code: 'def greet(name): # comment\n    return "hi"',
+      expected: [
+        /tok-kw">def</,
+        /tok-fn">greet</,
+        /tok-com"># comment</,
+        /tok-str">&quot;hi&quot;</,
+      ],
+    },
+    {
+      language: "java",
+      code: "public class App { int x = 7; }",
+      expected: [
+        /tok-kw">public</,
+        /tok-kw">class</,
+        /tok-fn">App</,
+        /tok-num">7</,
+      ],
+    },
+    {
+      language: "c++",
+      code: "int add(int a, int b) { return a + b; }",
+      expected: [/tok-kw">int</, /tok-fn">add</, /tok-kw">return</],
+    },
+    {
+      language: "c#",
+      code: "var ok = true; // note",
+      expected: [/tok-kw">var</, /tok-kw">true</, /tok-com">\/\/ note</],
+    },
+    {
+      language: "dockerfile",
+      code: 'FROM node:24-alpine\nRUN echo "ok"',
+      expected: [/tok-kw">FROM</, /tok-kw">RUN</, /tok-str">&quot;ok&quot;</],
+    },
+    {
+      language: "toml",
+      code: "[server]\nport = 8080",
+      expected: [/tok-key">port</, /tok-num">8080</],
+    },
+  ];
+  for (const sample of mainstream) {
+    const html = renderKdocHtml([
+      {
+        type: "codeBlock",
+        id: `code-${sample.language}`,
+        attrs: { language: sample.language },
+        content: [text(sample.code)],
+      },
+    ]);
+    for (const pattern of sample.expected) {
+      assert.match(html, pattern, `${sample.language} should match ${pattern}`);
+    }
+  }
+
+  const wrapped = renderKdocHtml([
+    {
+      type: "codeBlock",
+      id: "code-wrap",
+      attrs: { language: "my-custom-dsl", wrap: true },
+      content: [text("let very_long_line = 123;")],
+    },
+  ]);
+  assert.match(wrapped, /data-language="my-custom-dsl"/);
+  assert.match(wrapped, /data-wrap="true"/);
+  assert.match(wrapped, /data-wrap-code[^>]*aria-pressed="true"/);
+  assert.match(wrapped, /<button[^>]*data-wrap-code[^>]*><svg/);
+  assert.match(wrapped, /<button[^>]*data-copy-code[^>]*><svg/);
+  assert.doesNotMatch(wrapped, />复制<\/button>/);
+  assert.doesNotMatch(wrapped, />自动换行<\/button>/);
+  assert.doesNotMatch(wrapped, /class="tok-/);
 });
 
 test("image uses KDoc display attrs and the asset default alt text", () => {

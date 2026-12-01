@@ -11463,6 +11463,7 @@ type KDocCode struct {
 type KDocCodeBlock struct {
 	Attrs struct {
 		Language *string `json:"language,omitempty"`
+		Wrap     *bool   `json:"wrap,omitempty"`
 	} `json:"attrs"`
 	Content []KDocCodeText `json:"content"`
 

@@ -861,6 +861,27 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
           );
           return;
         }
+        const wrapBtn = target.closest<HTMLElement>("[data-wrap-code]");
+        if (wrapBtn) {
+          const figure = wrapBtn.closest<HTMLElement>(".kdoc-code");
+          if (figure) {
+            const next = figure.getAttribute("data-wrap") !== "true";
+            if (next) {
+              figure.setAttribute("data-wrap", "true");
+            } else {
+              figure.removeAttribute("data-wrap");
+            }
+            const wrapLabel =
+              wrapBtn.getAttribute("data-wrap-label") ?? t.common.copy;
+            const unwrapLabel =
+              wrapBtn.getAttribute("data-unwrap-label") ?? wrapLabel;
+            const label = next ? unwrapLabel : wrapLabel;
+            wrapBtn.setAttribute("aria-pressed", next ? "true" : "false");
+            wrapBtn.setAttribute("aria-label", label);
+            wrapBtn.title = label;
+          }
+          return;
+        }
         const copy = target.closest<HTMLElement>("[data-copy-code]");
         if (copy) {
           const code = copy.closest(".kdoc-code")?.querySelector("code");
@@ -868,12 +889,18 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             navigator.clipboard
               ?.writeText(code.textContent ?? "")
               .catch(() => {});
+            const copyLabel =
+              copy.getAttribute("data-copy-label") ?? t.common.copy;
+            const copiedLabel =
+              copy.getAttribute("data-copied-label") ?? t.common.copied;
             copy.classList.add("copied");
-            copy.textContent = t.common.copied;
+            copy.setAttribute("aria-label", copiedLabel);
+            copy.title = copiedLabel;
             window.setTimeout(() => {
               copy.classList.remove("copied");
-              copy.textContent = t.common.copy;
-            }, 1600);
+              copy.setAttribute("aria-label", copyLabel);
+              copy.title = copyLabel;
+            }, 1400);
           }
         }
       });

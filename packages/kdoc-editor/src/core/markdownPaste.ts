@@ -13,7 +13,7 @@ import { normalizeSafeHref } from "./clipboardPaste.ts";
 
 const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const HEADING = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
-const FENCE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.-]*)\s*$/;
+const FENCE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.#-]*)\s*$/;
 const MATH_FENCE_OPEN = /^\s*\$\$(.*)$/;
 const HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 

@@ -411,6 +411,9 @@ importers:
       mermaid:
         specifier: 12.4.0
         version: 12.4.0
+      prismjs:
+        specifier: 1.30.0
+        version: 1.30.0
     devDependencies:
       "@types/katex":
         specifier: ^0.16.8

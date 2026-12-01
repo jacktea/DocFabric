@@ -304,4 +304,35 @@
   --kdoc-table-border: var(--kdoc-editor-table-border);
 
   --kdoc-math-error: var(--kdoc-editor-math-error);
+
+  --kdoc-tok-kw: #7c3aed;
+  --kdoc-tok-str: #047857;
+  --kdoc-tok-num: #b45309;
+  --kdoc-tok-com: #64748b;
+  --kdoc-tok-fn: #1d4ed8;
+  --kdoc-tok-key: #0369a1;
+  --kdoc-tok-pun: #475569;
+}
+
+:where([data-console-appearance="dark"], [data-mode="dark"])
+  :where(
+    [data-kdoc-editor],
+    .document-editor,
+    .snippet-body-preview,
+    .kdoc-diff,
+    .kdoc-link-popover,
+    .editor-workspace,
+    [data-slot="dialog-content"]
+  )
+  .kdoc-body,
+:where([data-console-appearance="dark"], [data-mode="dark"])
+  .kdoc-diff-body.kdoc-body {
+  --kdoc-code-copied-fg: #4ade80;
+  --kdoc-tok-kw: #c084fc;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #8b949e;
+  --kdoc-tok-fn: #93c5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
 }

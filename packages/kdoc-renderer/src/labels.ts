@@ -14,6 +14,9 @@ export interface KdocUiLabels {
   codeFallback: string;
   copyCode: string;
   copyCodeAria: string;
+  copiedCode: string;
+  wrapCode: string;
+  unwrapCode: string;
   taskDone: string;
   taskOpen: string;
   attachment: string;
@@ -46,8 +49,11 @@ export interface KdocUiLabels {
 export const KDOC_ZH_LABELS: KdocUiLabels = {
   callouts: { info: "说明", tip: "提示", warning: "警告", danger: "重要" },
   codeFallback: "代码",
-  copyCode: "复制",
+  copyCode: "复制代码",
   copyCodeAria: "复制代码",
+  copiedCode: "已复制",
+  wrapCode: "自动换行",
+  unwrapCode: "取消自动换行",
   taskDone: "已完成",
   taskOpen: "未完成",
   attachment: "附件",
@@ -84,8 +90,11 @@ export const KDOC_EN_LABELS: KdocUiLabels = {
     danger: "Important",
   },
   codeFallback: "Code",
-  copyCode: "Copy",
+  copyCode: "Copy code",
   copyCodeAria: "Copy code",
+  copiedCode: "Copied",
+  wrapCode: "Wrap lines",
+  unwrapCode: "Disable line wrap",
   taskDone: "Done",
   taskOpen: "Not done",
   attachment: "Attachment",

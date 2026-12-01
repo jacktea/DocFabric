@@ -545,9 +545,9 @@ function codeBlockInputRules(
       },
     });
   return [
-    createRule(/^(?:```|~~~)([A-Za-z0-9_+.-]{0,64})\s$/, true),
+    createRule(/^(?:```|~~~)([A-Za-z0-9_+.#-]{0,64})\s$/, true),
     // Enter 触发时不挂 undoInputRule，避免 Tiptap 把 "\n" 当字面文本写回段落；Mod-z 仍可正常撤销。
-    createRule(/^(?:```|~~~)([A-Za-z0-9_+.-]{0,64})\n$/, false),
+    createRule(/^(?:```|~~~)([A-Za-z0-9_+.#-]{0,64})\n$/, false),
   ];
 }
 

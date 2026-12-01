@@ -2595,7 +2595,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
     const contextual =
       Boolean(contextualKey) ||
-      editor.isActive("codeBlock") ||
       editor.isActive("callout") ||
       editor.isActive("attachment") ||
       editor.isActive("snippetRef") ||
@@ -2713,46 +2712,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 left: selectionBlock.left,
               }}
             >
-              {editor.isActive("codeBlock") && (
-                <div className="text-xs">
-                  <label className="flex items-center gap-1.5">
-                    代码语言{" "}
-                    <Select
-                      value={
-                        editor.getAttributes("codeBlock").language || "text"
-                      }
-                      onValueChange={(value) =>
-                        editor.commands.updateAttributes("codeBlock", {
-                          language: value === "text" ? undefined : value,
-                        })
-                      }
-                    >
-                      <SelectTrigger size="sm" aria-label="代码语言">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="text">纯文本</SelectItem>
-                        <SelectItem value="shell">shell</SelectItem>
-                        <SelectItem value="javascript">javascript</SelectItem>
-                        <SelectItem value="json">json</SelectItem>
-                        <SelectItem value="mermaid">mermaid</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </label>
-                  {editor.getAttributes("codeBlock").language === "mermaid" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      className="ml-2"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => convertBlockTo("mermaidBlock")}
-                    >
-                      转为图表
-                    </Button>
-                  )}
-                </div>
-              )}
               {editor.isActive("callout") && (
                 <div className="text-xs">
                   <label className="flex items-center gap-1.5">
@@ -4071,10 +4030,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
 function contextualStateKey(editor: Editor): string {
   const parts: string[] = [];
-  if (editor.isActive("codeBlock"))
-    parts.push(
-      `codeBlock:${String(editor.getAttributes("codeBlock").language ?? "")}`,
-    );
   if (editor.isActive("callout"))
     parts.push(`callout:${String(editor.getAttributes("callout").kind ?? "")}`);
   if (editor.isActive("attachment"))

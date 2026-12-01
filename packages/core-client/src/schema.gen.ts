@@ -8836,6 +8836,7 @@ export interface components {
       id: components["schemas"]["KDoc_id"];
       attrs: {
         language?: string;
+        wrap?: boolean;
       };
       content: components["schemas"]["KDoc_codeText"][];
     };

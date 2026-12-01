@@ -41,7 +41,7 @@ const (
 var (
 	kdocIDPattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
 	kdocHex6Pattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	kdocLangPattern = regexp.MustCompile(`^[A-Za-z0-9_+.-]{1,64}$`)
+	kdocLangPattern = regexp.MustCompile(`^[A-Za-z0-9_+.#-]{1,64}$`)
 	// kdocLinkHrefPattern mirrors packages/kdoc-schema/schema.json link.attrs.href.
 	kdocLinkHrefPattern = regexp.MustCompile(`^(?:https?://[^ \t\n\x0b\f\r\x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}<>"\\]+|mailto:[^ \t\n\x0b\f\r\x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$`)
 )

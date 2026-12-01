@@ -41,5 +41,7 @@ export * from "./imageNodeView.ts";
 export * from "./attachmentNodeView.ts";
 export * from "./mathNodeView.ts";
 export * from "./mermaidNodeView.ts";
+export * from "./codeHighlight.ts";
+export * from "./codeBlockNodeView.ts";
 export * from "./aiAuthoring.ts";
 export * from "./snippetCopy.ts";

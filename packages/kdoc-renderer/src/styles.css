@@ -38,18 +38,30 @@
   --kdoc-link: var(--reader-link, var(--preview-link, #5945d4));
   --kdoc-inline-bg: var(--reader-inline-bg, #eeecf8);
   --kdoc-inline-border: var(--reader-inline-border, #dcd7f0);
-  --kdoc-code-bg: var(--reader-code-bg, #0f172a);
-  --kdoc-code-bar: var(--reader-code-bar, #162033);
-  --kdoc-code-border: var(--reader-code-border, #25334a);
-  --kdoc-code-text: var(--reader-code-text, #e2e8f0);
-  --kdoc-code-muted: var(--reader-code-muted, #94a3b8);
-  --kdoc-tok-kw: #93c5fd;
-  --kdoc-tok-str: #86efac;
-  --kdoc-tok-num: #fcd34d;
-  --kdoc-tok-com: #94a3b8;
-  --kdoc-tok-fn: #c4b5fd;
-  --kdoc-tok-key: #7dd3fc;
-  --kdoc-tok-pun: #cbd5e1;
+  --kdoc-code-bg: var(
+    --reader-code-bg,
+    color-mix(in srgb, var(--kdoc-inline-bg) 55%, var(--kdoc-page))
+  );
+  --kdoc-code-bar: var(--reader-code-bar, var(--kdoc-inline-bg));
+  --kdoc-code-border: var(--reader-code-border, var(--kdoc-inline-border));
+  --kdoc-code-text: var(--reader-code-text, var(--kdoc-text));
+  --kdoc-code-muted: var(--reader-code-muted, var(--kdoc-muted));
+  --kdoc-code-badge-bg: color-mix(in srgb, var(--kdoc-text) 6%, transparent);
+  --kdoc-code-btn-hover: color-mix(in srgb, var(--kdoc-text) 8%, transparent);
+  --kdoc-code-btn-active-bg: color-mix(
+    in srgb,
+    var(--kdoc-brand) 14%,
+    transparent
+  );
+  --kdoc-code-btn-active-fg: var(--kdoc-brand);
+  --kdoc-code-copied-fg: #047857;
+  --kdoc-tok-kw: #7c3aed;
+  --kdoc-tok-str: #047857;
+  --kdoc-tok-num: #b45309;
+  --kdoc-tok-com: #64748b;
+  --kdoc-tok-fn: #1d4ed8;
+  --kdoc-tok-key: #0369a1;
+  --kdoc-tok-pun: #475569;
   --kdoc-quote-border: var(--reader-quote-border, #bcb1ed);
   --kdoc-quote-bg: var(--reader-quote-bg, #f5f3ff);
   --kdoc-callout-info-accent: #2563eb;
@@ -151,6 +163,30 @@
 }
 
 [data-mode="dark"] .kdoc-body {
+  --kdoc-code-bg: var(
+    --reader-code-bg,
+    color-mix(in srgb, var(--kdoc-inline-bg) 75%, var(--kdoc-page))
+  );
+  --kdoc-code-bar: var(--reader-code-bar, var(--kdoc-inline-bg));
+  --kdoc-code-border: var(--reader-code-border, var(--kdoc-inline-border));
+  --kdoc-code-text: var(--reader-code-text, var(--kdoc-text));
+  --kdoc-code-muted: var(--reader-code-muted, var(--kdoc-muted));
+  --kdoc-code-badge-bg: color-mix(in srgb, var(--kdoc-text) 9%, transparent);
+  --kdoc-code-btn-hover: color-mix(in srgb, var(--kdoc-text) 10%, transparent);
+  --kdoc-code-btn-active-bg: color-mix(
+    in srgb,
+    var(--kdoc-brand) 18%,
+    transparent
+  );
+  --kdoc-code-btn-active-fg: var(--kdoc-brand);
+  --kdoc-code-copied-fg: #4ade80;
+  --kdoc-tok-kw: #c084fc;
+  --kdoc-tok-str: #86efac;
+  --kdoc-tok-num: #fcd34d;
+  --kdoc-tok-com: #8b949e;
+  --kdoc-tok-fn: #93c5fd;
+  --kdoc-tok-key: #7dd3fc;
+  --kdoc-tok-pun: #cbd5e1;
   --kdoc-inline-bg: rgba(148, 163, 184, 0.14);
   --kdoc-inline-border: rgba(148, 163, 184, 0.28);
   --kdoc-quote-border: var(--kdoc-brand);
@@ -268,17 +304,20 @@
   margin: var(--kdoc-gap-block) 0;
   border: 1px solid var(--kdoc-code-border);
   border-radius: 10px;
-  overflow: hidden;
   background: var(--kdoc-code-bg);
   color: var(--kdoc-code-text);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
 .kdoc-body .kdoc-code-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.45rem 0.85rem;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem 0.35rem 0.8rem;
   border-bottom: 1px solid var(--kdoc-code-border);
+  border-radius: 9px 9px 0 0;
   background: var(--kdoc-code-bar);
   font-size: 0.75rem;
 }
@@ -286,49 +325,107 @@
 .kdoc-body .kdoc-code-lang {
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.45rem;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  padding: 0.12rem 0.5rem;
+  border-radius: 5px;
+  background: var(--kdoc-code-badge-bg);
   font-family: var(--kdoc-mono);
   font-size: 0.6875rem;
-  color: var(--kdoc-code-text);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--kdoc-code-muted);
 }
 
+.kdoc-body .kdoc-code-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.kdoc-body .kdoc-code-btn,
 .kdoc-body .kdoc-copy {
-  font-family: inherit;
-  line-height: 1.5;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 5px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kdoc-code-muted);
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
+.kdoc-body .kdoc-code-btn svg,
+.kdoc-body .kdoc-copy svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.kdoc-body .kdoc-code-btn:hover,
 .kdoc-body .kdoc-copy:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.34);
+  color: var(--kdoc-code-text);
+  background: var(--kdoc-code-btn-hover);
+}
+
+.kdoc-body .kdoc-code-btn:focus-visible,
+.kdoc-body .kdoc-copy:focus-visible {
+  outline: 2px solid var(--kdoc-brand);
+  outline-offset: 1px;
+}
+
+.kdoc-body .kdoc-wrap[aria-pressed="true"] {
+  color: var(--kdoc-code-btn-active-fg);
+  background: var(--kdoc-code-btn-active-bg);
+}
+
+.kdoc-body .kdoc-copy [data-icon="check"] {
+  display: none;
 }
 
 .kdoc-body .kdoc-copy.copied {
-  color: #4ade80;
-  border-color: #4ade80;
+  color: var(--kdoc-code-copied-fg);
+  background: color-mix(in srgb, var(--kdoc-code-copied-fg) 12%, transparent);
+}
+
+.kdoc-body .kdoc-copy.copied [data-icon="copy"] {
+  display: none;
+}
+
+.kdoc-body .kdoc-copy.copied [data-icon="check"] {
+  display: block;
 }
 
 .kdoc-body .kdoc-code-scroll {
   overflow-x: auto;
-  padding: 0.95rem 1rem;
+  padding: 0.9rem 1rem;
   margin: 0;
+  border-radius: 0 0 9px 9px;
   font-family: var(--kdoc-mono);
 }
 
 .kdoc-body .kdoc-code-text {
+  display: block;
   font-family: var(--kdoc-mono);
   font-size: 0.8125rem;
-  line-height: 1.6;
+  line-height: 1.65;
   white-space: pre;
+}
+
+.kdoc-body .kdoc-code[data-wrap="true"] .kdoc-code-scroll {
+  overflow-x: visible;
+}
+
+.kdoc-body .kdoc-code[data-wrap="true"] .kdoc-code-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .kdoc-body .tok-kw {
@@ -1146,8 +1243,8 @@
   color: var(--kdoc-math-error, #b91c1c);
 }
 
-/* Read-only surfaces must not expose interactive affordances that the shared
- * markup only provides for the editor chrome. */
-.kdoc-body[contenteditable="false"] .kdoc-copy {
-  cursor: default;
+/* Read-only surfaces keep interactive code-bar affordances (copy / wrap) clickable. */
+.kdoc-body[contenteditable="false"] .kdoc-copy,
+.kdoc-body[contenteditable="false"] .kdoc-wrap {
+  cursor: pointer;
 }

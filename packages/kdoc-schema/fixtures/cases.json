@@ -1176,6 +1176,10 @@
           "message": "must be one of the allowed values"
         }
       ]
+    },
+    {
+      "file": "cases/valid-code-block-wrap-and-lang.json",
+      "expect": "valid"
     }
   ]
 }

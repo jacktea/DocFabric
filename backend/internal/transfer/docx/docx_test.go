@@ -615,6 +615,12 @@ func TestDocxEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 				"id":    "mmd-docx-cached",
 				"attrs": map[string]any{"code": srcCode, "align": "center"},
 			},
+			map[string]any{
+				"type":    "codeBlock",
+				"id":      "cb-after-mmd",
+				"attrs":   map[string]any{"language": "typescript"},
+				"content": []any{map[string]any{"type": "text", "text": "const ok = true;"}},
+			},
 		},
 	}
 	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
@@ -642,13 +648,24 @@ func TestDocxEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 	var docXML string
 	var mediaFound bool
 	for _, f := range zr.File {
+		rc, _ := f.Open()
+		b, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		if strings.HasSuffix(f.Name, ".xml") || strings.HasSuffix(f.Name, ".rels") {
+			dec := xml.NewDecoder(bytes.NewReader(b))
+			for {
+				if _, err := dec.Token(); err != nil {
+					if err == io.EOF {
+						break
+					}
+					t.Fatalf("malformed XML in %s: %v\n%s", f.Name, err, string(b))
+				}
+			}
+		}
 		if f.Name == "word/media/image1.png" {
 			mediaFound = true
 		}
 		if f.Name == "word/document.xml" {
-			rc, _ := f.Open()
-			b, _ := io.ReadAll(rc)
-			_ = rc.Close()
 			docXML = string(b)
 		}
 	}
@@ -657,5 +674,67 @@ func TestDocxEmbedsCachedMermaidPNGWithoutDegradedWarning(t *testing.T) {
 	}
 	if !strings.Contains(docXML, `<w:drawing>`) {
 		t.Fatalf("expected <w:drawing> in exported docx document.xml:\n%s", docXML)
+	}
+	if !strings.Contains(docXML, `const ok = true;`) {
+		t.Fatalf("expected codeBlock after mermaidBlock in exported docx document.xml:\n%s", docXML)
+	}
+}
+
+func TestDocxCodeBlockWithWrapAndUnknownLanguageDegradesCleanly(t *testing.T) {
+	t.Parallel()
+
+	body := map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb-wrap-custom",
+				"attrs": map[string]any{"language": "c#", "wrap": true},
+				"content": []any{
+					map[string]any{"type": "text", "text": "var longLine = \"0123456789abcdef0123456789abcdef\";"},
+				},
+			},
+			map[string]any{
+				"type":  "codeBlock",
+				"id":    "cb-unknown",
+				"attrs": map[string]any{"language": "custom-dsl"},
+				"content": []any{
+					map[string]any{"type": "text", "text": "rule x -> y;"},
+				},
+			},
+		},
+	}
+	bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+		DocumentID: "doc-code-degrade",
+		Locale:     "zh-CN",
+		Title:      "CodeBlock DOCX Degradation",
+		Body:       body,
+	}, nil)
+	if err != nil {
+		t.Fatalf("BuildSingleDocumentBundle: %v", err)
+	}
+	res, err := docx.ExportSingleDocument(bundle, docx.Options{})
+	if err != nil {
+		t.Fatalf("ExportSingleDocument: %v", err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(res.Data), int64(len(res.Data)))
+	if err != nil {
+		t.Fatalf("zip.NewReader: %v", err)
+	}
+	var docXML string
+	for _, f := range zr.File {
+		if f.Name == "word/document.xml" {
+			rc, _ := f.Open()
+			b, _ := io.ReadAll(rc)
+			_ = rc.Close()
+			docXML = string(b)
+		}
+	}
+	for _, want := range []string{"c#", "custom-dsl", "var longLine", "rule x -&gt; y;"} {
+		if !strings.Contains(docXML, want) {
+			t.Fatalf("expected %q in degraded docx codeBlock output:\n%s", want, docXML)
+		}
 	}
 }

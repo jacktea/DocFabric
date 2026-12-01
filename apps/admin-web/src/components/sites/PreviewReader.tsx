@@ -29,14 +29,37 @@ function copyCode(button: HTMLElement) {
   if (!code) return;
   void copyTextToClipboard(code).then((ok) => {
     if (!ok) return;
-    const previous = button.textContent;
-    button.textContent = "已复制";
+    const copyLabel = button.getAttribute("data-copy-label") ?? "复制代码";
+    const copiedLabel = button.getAttribute("data-copied-label") ?? "已复制";
     button.classList.add("copied");
+    button.setAttribute("aria-label", copiedLabel);
+    button.title = copiedLabel;
     window.setTimeout(() => {
-      button.textContent = previous ?? "复制";
       button.classList.remove("copied");
-    }, 1200);
+      button.setAttribute("aria-label", copyLabel);
+      button.title = copyLabel;
+    }, 1400);
   });
+}
+
+/** Toggle line wrapping for one code block in preview mode. */
+function toggleCodeWrap(button: HTMLElement) {
+  const figure = button.closest<HTMLElement>(".kdoc-code");
+  if (!figure) return;
+  const wrapped = figure.getAttribute("data-wrap") === "true";
+  const next = !wrapped;
+  if (next) {
+    figure.setAttribute("data-wrap", "true");
+  } else {
+    figure.removeAttribute("data-wrap");
+  }
+  const wrapLabel = button.getAttribute("data-wrap-label") ?? "自动换行";
+  const unwrapLabel =
+    button.getAttribute("data-unwrap-label") ?? "取消自动换行";
+  const label = next ? unwrapLabel : wrapLabel;
+  button.setAttribute("aria-pressed", next ? "true" : "false");
+  button.setAttribute("aria-label", label);
+  button.title = label;
 }
 
 export function PreviewReader({
@@ -286,6 +309,11 @@ export function PreviewReader({
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    const wrapBtn = target.closest<HTMLElement>("[data-wrap-code]");
+    if (wrapBtn) {
+      toggleCodeWrap(wrapBtn);
+      return;
+    }
     const copy = target.closest<HTMLElement>("[data-copy-code]");
     if (copy) {
       copyCode(copy);

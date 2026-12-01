@@ -22,6 +22,8 @@ import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { MathBlockNodeView, InlineMathNodeView } from "./mathNodeView.ts";
 import { MermaidBlockNodeView } from "./mermaidNodeView.ts";
+import { CodeBlockNodeView } from "./codeBlockNodeView.ts";
+import { codeHighlightPlugin } from "./codeHighlight.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
@@ -131,7 +133,12 @@ const containers: Record<
     defaults: { level: 2 },
   },
   blockquote: { content: "block+", tag: "blockquote" },
-  codeBlock: { content: "text*", tag: "pre", attrs: ["language"] },
+  codeBlock: {
+    content: "text*",
+    tag: "pre",
+    attrs: ["language", "wrap"],
+    defaults: { wrap: false },
+  },
   bulletList: { content: "listItem+", tag: "ul" },
   orderedList: {
     content: "listItem+",
@@ -262,10 +269,20 @@ const parseRulesFor = (name: string): TagParseRule[] => {
           preserveWhitespace: "full",
           getAttrs: (element) => {
             const html = element as HTMLElement;
-            const language = /(?:^|\s)language-([A-Za-z0-9_+.-]{1,64})/.exec(
+            const language = /(?:^|\s)language-([A-Za-z0-9_+.#-]{1,64})/.exec(
               html.querySelector("code")?.getAttribute("class") ?? "",
             )?.[1];
-            return language ? { language } : {};
+            const figure =
+              typeof html.closest === "function"
+                ? html.closest(".kdoc-code")
+                : null;
+            const wrap =
+              html.getAttribute("data-wrap") === "true" ||
+              figure?.getAttribute("data-wrap") === "true";
+            return {
+              ...(language ? { language } : {}),
+              ...(wrap ? { wrap: true } : {}),
+            };
           },
         },
       ];
@@ -482,6 +499,8 @@ export const editorStatePlugins = (
   aiAnchorHighlightPlugin(),
   // 2026-11-25: slash / insert AI live typewriter stream inside editor.
   aiLiveStreamPlugin(),
+  // 2026-12-01: codeBlock 同步 Prism 语法高亮（Decoration.inline，不改写文本/Marks）。
+  codeHighlightPlugin(),
   // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
   // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
   trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),
@@ -788,6 +807,18 @@ export const createEditorExtensions = (
                   new DetailsNodeView(props),
             }
           : {}),
+        ...(name === "codeBlock"
+          ? {
+              addNodeView:
+                () =>
+                (props: {
+                  node: ProseMirrorNode;
+                  view: EditorView;
+                  getPos: () => number | undefined;
+                }) =>
+                  new CodeBlockNodeView(props),
+            }
+          : {}),
         renderHTML: ({ node }) => {
           const tag = name === "heading" ? `h${node.attrs.level}` : spec.tag;
           // P2-T029：align/indent 是 KDoc 块级 attrs，编辑期按档位渲染
@@ -908,25 +939,40 @@ export const createEditorExtensions = (
               typeof node.attrs.language === "string"
                 ? node.attrs.language
                 : "";
+            const wrap = node.attrs.wrap === true;
             return [
               "figure",
               {
                 ...html,
-                "data-language": language,
+                ...(language ? { "data-language": language } : {}),
+                ...(wrap ? { "data-wrap": "true" } : {}),
               },
               [
                 "figcaption",
-                { class: "kdoc-code-bar" },
+                { class: "kdoc-code-bar", contenteditable: "false" },
                 ["span", { class: "kdoc-code-lang" }, language || "代码"],
                 [
-                  "button",
-                  {
-                    type: "button",
-                    class: "kdoc-copy",
-                    "data-copy-code": "",
-                    "aria-label": "复制代码",
-                  },
-                  "复制",
+                  "div",
+                  { class: "kdoc-code-actions" },
+                  [
+                    "button",
+                    {
+                      type: "button",
+                      class: "kdoc-code-btn kdoc-wrap",
+                      "data-wrap-code": "",
+                      "aria-pressed": wrap ? "true" : "false",
+                      "aria-label": wrap ? "取消自动换行" : "自动换行",
+                    },
+                  ],
+                  [
+                    "button",
+                    {
+                      type: "button",
+                      class: "kdoc-code-btn kdoc-copy",
+                      "data-copy-code": "",
+                      "aria-label": "复制代码",
+                    },
+                  ],
                 ],
               ],
               [
@@ -1454,13 +1500,14 @@ export const createEditorExtensions = (
                   button.closest(".kdoc-code")?.querySelector(".kdoc-code-text")
                     ?.textContent ?? "";
                 void navigator.clipboard?.writeText(code).catch(() => {});
-                const previous = button.textContent;
-                button.textContent = "已复制";
                 button.classList.add("copied");
+                button.setAttribute("aria-label", "已复制");
+                button.title = "已复制";
                 window.setTimeout(() => {
-                  button.textContent = previous ?? "复制";
                   button.classList.remove("copied");
-                }, 1200);
+                  button.setAttribute("aria-label", "复制代码");
+                  button.title = "复制代码";
+                }, 1400);
                 return true;
               },
             },
@@ -1798,6 +1845,18 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
     const attrs: Record<string, unknown> = { ...value.attrs };
     if (attrs.align === null || attrs.align === undefined) delete attrs.align;
     if (typeof attrs.code !== "string") attrs.code = "";
+    value.attrs = attrs;
+  }
+  if (value.type === "codeBlock" && value.attrs) {
+    const attrs: Record<string, unknown> = { ...value.attrs };
+    if (
+      attrs.language === null ||
+      attrs.language === undefined ||
+      attrs.language === ""
+    )
+      delete attrs.language;
+    if (attrs.wrap === false || attrs.wrap === null || attrs.wrap === undefined)
+      delete attrs.wrap;
     value.attrs = attrs;
   }
   return value;

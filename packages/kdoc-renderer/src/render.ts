@@ -35,6 +35,15 @@ import { highlightCode } from "./highlight.ts";
 import { renderLatexToHtml } from "./math.ts";
 import { renderMermaidToHtml } from "./mermaid.ts";
 
+export const CODE_WRAP_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>';
+
+export const CODE_COPY_ICON_SVG =
+  '<svg data-icon="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+export const CODE_CHECK_ICON_SVG =
+  '<svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
 const ESCAPES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -407,16 +416,31 @@ function renderBlock(
     case "codeBlock": {
       const language =
         typeof attrs.language === "string" &&
-        /^[A-Za-z0-9_+.-]{1,64}$/.test(attrs.language)
+        /^[A-Za-z0-9_+.#-]{1,64}$/.test(attrs.language)
           ? attrs.language
           : "";
+      const wrap = attrs.wrap === true;
+      const labels = labelsOf(options);
+      const wrapLabel = wrap ? labels.unwrapCode : labels.wrapCode;
       return `<figure${idAttr(node, options)} class="kdoc-code"${
         language ? ` data-language="${escapeHtml(language)}"` : ""
-      }><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
-        language || labelsOf(options).codeFallback,
-      )}</span><button type="button" class="kdoc-copy" data-copy-code aria-label="${escapeHtml(
-        labelsOf(options).copyCodeAria,
-      )}">${escapeHtml(labelsOf(options).copyCode)}</button></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
+      }${wrap ? ' data-wrap="true"' : ""}><figcaption class="kdoc-code-bar"><span class="kdoc-code-lang">${escapeHtml(
+        language || labels.codeFallback,
+      )}</span><div class="kdoc-code-actions"><button type="button" class="kdoc-code-btn kdoc-wrap" data-wrap-code aria-pressed="${
+        wrap ? "true" : "false"
+      }" aria-label="${escapeHtml(wrapLabel)}" title="${escapeHtml(
+        wrapLabel,
+      )}" data-wrap-label="${escapeHtml(
+        labels.wrapCode,
+      )}" data-unwrap-label="${escapeHtml(
+        labels.unwrapCode,
+      )}">${CODE_WRAP_ICON_SVG}</button><button type="button" class="kdoc-code-btn kdoc-copy" data-copy-code aria-label="${escapeHtml(
+        labels.copyCodeAria,
+      )}" title="${escapeHtml(labels.copyCode)}" data-copy-label="${escapeHtml(
+        labels.copyCode,
+      )}" data-copied-label="${escapeHtml(
+        labels.copiedCode,
+      )}">${CODE_COPY_ICON_SVG}${CODE_CHECK_ICON_SVG}</button></div></figcaption><pre class="kdoc-code-scroll" tabindex="0"><code class="kdoc-code-text">${highlightCode(
         codeText(node),
         language,
       )}</code></pre></figure>`;

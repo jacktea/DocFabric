@@ -1453,7 +1453,7 @@ func (p *docxParser) tryParseSpecialSingleCellTable(tbl *xmlNode) map[string]any
 				}
 			}
 			attrs := map[string]any{}
-			if lang != "" {
+			if transfer.IsValidKDocCodeLanguage(lang) {
 				attrs["language"] = lang
 			}
 			content := []any{}

@@ -405,9 +405,14 @@ test("TaskList: only taskItem and tabs among containers register NodeViews", () 
     "tab",
     "details",
   ];
-  // 2026-11-26：tabs / details 加入 NodeView 名单（横向页签顶栏与折叠块
-  // 展开壳都归 NodeView 自有 DOM，见 tabsNodeView.ts / detailsNodeView.ts）。
-  const nodeViewContainers = new Set(["taskItem", "tabs", "details"]);
+  // 2026-11-26：tabs / details 加入 NodeView 名单；2026-12-01：codeBlock 顶部语言栏与
+  // 自动换行/复制按钮交由 CodeBlockNodeView 托管，正文仍由 ProseMirror contentDOM 负责。
+  const nodeViewContainers = new Set([
+    "taskItem",
+    "tabs",
+    "details",
+    "codeBlock",
+  ]);
   const extensions = createEditorExtensions();
   for (const name of containers) {
     const ext = extensions.find((e) => e.name === name);
