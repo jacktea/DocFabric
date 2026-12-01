@@ -67824,6 +67824,1096 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-202",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "aij_faq1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "jobType": "generate_faq_drafts",
+            "status": "queued",
+            "targetKind": "project",
+            "targetId": "project-1",
+            "progressCurrent": 0,
+            "progressTotal": 0,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "inputPayload": {
+              "sourceDocumentIds": ["doc-1"],
+              "locale": "en",
+              "basis": "working_copy"
+            },
+            "resultPayload": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "appliedAt": null,
+            "createdAt": "2026-12-02T10:00:00Z",
+            "updatedAt": "2026-12-02T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-400",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-401",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-403",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action forbidden",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-404",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-409-archived",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-422-source-scope-invalid",
+      "operationId": "generateProjectFaqDrafts",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-protocol-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-source-scope-invalid",
+            "title": "AI source scope is invalid or unavailable",
+            "status": 422,
+            "code": "AI_SOURCE_SCOPE_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-201",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "aij_faq1",
+            "items": [
+              {
+                "faqId": "faq-1",
+                "locale": "en",
+                "question": "How do I start?",
+                "audience": "Internal",
+                "editorialState": "draft",
+                "workingCopyVersion": "wc-1"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-400",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-401",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-403",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action forbidden",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-404",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-409-already-applied",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-job-already-applied",
+            "title": "AI job result already applied",
+            "status": 409,
+            "code": "AI_JOB_ALREADY_APPLIED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-422-source-scope-invalid",
+      "operationId": "commitAiFaqDraftsJob",
+      "request": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-protocol-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": ["Open the Projects page."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-source-scope-invalid",
+            "title": "AI source scope is invalid or unavailable",
+            "status": 422,
+            "code": "AI_SOURCE_SCOPE_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-202",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 202,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "jobId": "aij_guide1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "jobType": "generate_api_guide",
+            "status": "queued",
+            "targetKind": "api_definition_revision",
+            "targetId": "api-1",
+            "progressCurrent": 0,
+            "progressTotal": 0,
+            "attempts": 0,
+            "maxAttempts": 3,
+            "inputPayload": {
+              "revision": 3,
+              "targetSpaceId": "space-1",
+              "locale": "en",
+              "operationIds": ["listProjects"]
+            },
+            "resultPayload": null,
+            "errorCode": null,
+            "errorMessage": null,
+            "appliedAt": null,
+            "createdAt": "2026-12-02T10:00:00Z",
+            "updatedAt": "2026-12-02T10:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-400",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-401",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-403",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action forbidden",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-404",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-409-archived",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-422-source-scope-invalid",
+      "operationId": "generateApiDefinitionGuide",
+      "request": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-protocol-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-source-scope-invalid",
+            "title": "AI source scope is invalid or unavailable",
+            "status": 422,
+            "code": "AI_SOURCE_SCOPE_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-201",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"wc-1\""
+          },
+          "body": {
+            "jobId": "aij_guide1",
+            "documentId": "doc-guide1",
+            "spaceId": "space-1",
+            "locale": "en",
+            "title": "Projects API Quickstart",
+            "slug": "projects-api-quickstart",
+            "audience": "Internal",
+            "parentNodeId": null,
+            "nodeId": "node-guide1",
+            "position": 1,
+            "workingCopyVersion": "wc-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-400",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-401",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-403",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action forbidden",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-404",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-409-already-applied",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-job-already-applied",
+            "title": "AI job result already applied",
+            "status": 409,
+            "code": "AI_JOB_ALREADY_APPLIED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-422-source-scope-invalid",
+      "operationId": "commitAiApiGuideJob",
+      "request": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-protocol-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:ai-source-scope-invalid",
+            "title": "AI source scope is invalid or unavailable",
+            "status": 422,
+            "code": "AI_SOURCE_SCOPE_INVALID",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

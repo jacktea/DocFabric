@@ -222,6 +222,61 @@ func TestTransferRoutesReportBusinessGap(t *testing.T) {
 	}
 }
 
+// P9-T011 declares the four Phase 9 stage 2 cross-entity generation
+// operations; P9-T013 owns the runtime. The no-pool skeleton must bind all
+// four routes and answer the honest business gap instead of fabricating a
+// queued job, FAQ draft or Document draft.
+func TestAiCrossEntityRoutesReportBusinessGap(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+	requests := []struct {
+		method string
+		path   string
+		body   string
+		header map[string]string
+	}{
+		{
+			http.MethodPost,
+			"/api/v1/projects/p-1/ai/generate-faq-drafts",
+			`{"sourceDocumentIds":["d-1"],"locale":"en","basis":"working_copy","maxItems":6}`,
+			map[string]string{"Idempotency-Key": "generate-faq-drafts-test-01"},
+		},
+		{
+			http.MethodPost,
+			"/api/v1/ai/jobs/j-1/commit-faq-drafts",
+			`{"items":[{"draftKey":"draft-1","question":"Why?","answerParagraphs":["Because."],"audience":"Internal"}],"linkSourceDocuments":true}`,
+			map[string]string{"Idempotency-Key": "commit-faq-drafts-test-01"},
+		},
+		{
+			http.MethodPost,
+			"/api/v1/api-definitions/api-1/revisions/1/ai/generate-guide",
+			`{"targetSpaceId":"s-1","parentNodeId":null,"locale":"en","operationIds":["listProjects"],"guideStyle":"quickstart"}`,
+			map[string]string{"Idempotency-Key": "generate-api-guide-test-01"},
+		},
+		{
+			http.MethodPost,
+			"/api/v1/ai/jobs/j-1/commit-api-guide",
+			`{"title":"Guide","audience":"Internal"}`,
+			map[string]string{"Idempotency-Key": "commit-api-guide-test-01"},
+		},
+	}
+	for _, request := range requests {
+		recorder := httptest.NewRecorder()
+		httpRequest := httptest.NewRequest(
+			request.method, request.path, strings.NewReader(request.body))
+		for name, value := range request.header {
+			httpRequest.Header.Set(name, value)
+		}
+		httpRequest.Header.Set("Content-Type", "application/json")
+		router.ServeHTTP(recorder, httpRequest)
+		if recorder.Code != http.StatusNotImplemented {
+			t.Fatalf("%s %s = %d, want 501", request.method, request.path, recorder.Code)
+		}
+		if body := recorder.Body.String(); !strings.Contains(body, "not implemented") {
+			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
+		}
+	}
+}
+
 // importMultipartBody builds one minimal multipart/form-data body for the
 // no-pool import routes. Only the part names the contract declares appear; a
 // file part carries a couple of Markdown bytes.

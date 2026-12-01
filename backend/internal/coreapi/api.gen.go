@@ -354,6 +354,66 @@ func (e AiConnectionTestResultSource) Valid() bool {
 	}
 }
 
+// Defines values for AiJobAlreadyAppliedProblemCode.
+const (
+	AIJOBALREADYAPPLIED AiJobAlreadyAppliedProblemCode = "AI_JOB_ALREADY_APPLIED"
+)
+
+// Valid indicates whether the value is a known member of the AiJobAlreadyAppliedProblemCode enum.
+func (e AiJobAlreadyAppliedProblemCode) Valid() bool {
+	switch e {
+	case AIJOBALREADYAPPLIED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobAlreadyAppliedProblemStatus.
+const (
+	AiJobAlreadyAppliedProblemStatusN409 AiJobAlreadyAppliedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AiJobAlreadyAppliedProblemStatus enum.
+func (e AiJobAlreadyAppliedProblemStatus) Valid() bool {
+	switch e {
+	case AiJobAlreadyAppliedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobAlreadyAppliedProblemTitle.
+const (
+	AIJobResultAlreadyApplied AiJobAlreadyAppliedProblemTitle = "AI job result already applied"
+)
+
+// Valid indicates whether the value is a known member of the AiJobAlreadyAppliedProblemTitle enum.
+func (e AiJobAlreadyAppliedProblemTitle) Valid() bool {
+	switch e {
+	case AIJobResultAlreadyApplied:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiJobAlreadyAppliedProblemType.
+const (
+	UrnDocfabricProblemAiJobAlreadyApplied AiJobAlreadyAppliedProblemType = "urn:docfabric:problem:ai-job-already-applied"
+)
+
+// Valid indicates whether the value is a known member of the AiJobAlreadyAppliedProblemType enum.
+func (e AiJobAlreadyAppliedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAiJobAlreadyApplied:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiJobNotApplicableProblemCode.
 const (
 	AIJOBNOTAPPLICABLE AiJobNotApplicableProblemCode = "AI_JOB_NOT_APPLICABLE"
@@ -594,6 +654,66 @@ const (
 func (e AiRateLimitedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemAiRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSourceScopeInvalidProblemCode.
+const (
+	AISOURCESCOPEINVALID AiSourceScopeInvalidProblemCode = "AI_SOURCE_SCOPE_INVALID"
+)
+
+// Valid indicates whether the value is a known member of the AiSourceScopeInvalidProblemCode enum.
+func (e AiSourceScopeInvalidProblemCode) Valid() bool {
+	switch e {
+	case AISOURCESCOPEINVALID:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSourceScopeInvalidProblemStatus.
+const (
+	AiSourceScopeInvalidProblemStatusN422 AiSourceScopeInvalidProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the AiSourceScopeInvalidProblemStatus enum.
+func (e AiSourceScopeInvalidProblemStatus) Valid() bool {
+	switch e {
+	case AiSourceScopeInvalidProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSourceScopeInvalidProblemTitle.
+const (
+	AISourceScopeIsInvalidOrUnavailable AiSourceScopeInvalidProblemTitle = "AI source scope is invalid or unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AiSourceScopeInvalidProblemTitle enum.
+func (e AiSourceScopeInvalidProblemTitle) Valid() bool {
+	switch e {
+	case AISourceScopeIsInvalidOrUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSourceScopeInvalidProblemType.
+const (
+	UrnDocfabricProblemAiSourceScopeInvalid AiSourceScopeInvalidProblemType = "urn:docfabric:problem:ai-source-scope-invalid"
+)
+
+// Valid indicates whether the value is a known member of the AiSourceScopeInvalidProblemType enum.
+func (e AiSourceScopeInvalidProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAiSourceScopeInvalid:
 		return true
 	default:
 		return false
@@ -3675,6 +3795,45 @@ const (
 func (e ForbiddenProblemStatus) Valid() bool {
 	switch e {
 	case ForbiddenProblemStatusN403:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerateApiGuideRequestGuideStyle.
+const (
+	Integration       GenerateApiGuideRequestGuideStyle = "integration"
+	Quickstart        GenerateApiGuideRequestGuideStyle = "quickstart"
+	ReferenceOverview GenerateApiGuideRequestGuideStyle = "reference_overview"
+)
+
+// Valid indicates whether the value is a known member of the GenerateApiGuideRequestGuideStyle enum.
+func (e GenerateApiGuideRequestGuideStyle) Valid() bool {
+	switch e {
+	case Integration:
+		return true
+	case Quickstart:
+		return true
+	case ReferenceOverview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GenerateFaqDraftsRequestBasis.
+const (
+	GenerateFaqDraftsRequestBasisApprovedRevision GenerateFaqDraftsRequestBasis = "approved_revision"
+	GenerateFaqDraftsRequestBasisWorkingCopy      GenerateFaqDraftsRequestBasis = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the GenerateFaqDraftsRequestBasis enum.
+func (e GenerateFaqDraftsRequestBasis) Valid() bool {
+	switch e {
+	case GenerateFaqDraftsRequestBasisApprovedRevision:
+		return true
+	case GenerateFaqDraftsRequestBasisWorkingCopy:
 		return true
 	default:
 		return false
@@ -8501,6 +8660,11 @@ type AiChatConfigWrite struct {
 	Temperature     nullable.Nullable[float32] `json:"temperature,omitempty"`
 }
 
+// AiCommitConflictProblem defines model for AiCommitConflictProblem.
+type AiCommitConflictProblem struct {
+	union json.RawMessage
+}
+
 // AiConnectionTestRequest defines model for AiConnectionTestRequest.
 type AiConnectionTestRequest struct {
 	Capability AiConnectionTestRequestCapability         `json:"capability"`
@@ -8550,6 +8714,14 @@ type AiEmbeddingConfigWrite struct {
 	ProviderType AiProviderType            `json:"providerType"`
 }
 
+// AiGeneratedDocumentTitle Author-confirmed title for a newly created guide draft.
+type AiGeneratedDocumentTitle = string
+
+// AiGenerationConflictProblem defines model for AiGenerationConflictProblem.
+type AiGenerationConflictProblem struct {
+	union json.RawMessage
+}
+
 // AiJob defines model for AiJob.
 type AiJob struct {
 	AppliedAt       nullable.Nullable[time.Time]              `json:"appliedAt"`
@@ -8560,6 +8732,8 @@ type AiJob struct {
 	ErrorMessage    nullable.Nullable[string]                 `json:"errorMessage"`
 	InputPayload    nullable.Nullable[map[string]interface{}] `json:"inputPayload,omitempty"`
 	JobId           Id                                        `json:"jobId"`
+
+	// JobType Closed job vocabulary. translate_variant is Phase 9 stage 1; generate_faq_drafts and generate_api_guide are Phase 9 stage 2. generate_asset_alt_text remains a reserved database value kept for backward-compatible job reads and filters; no Vision generation operation exposes it because that capability is deferred.
 	JobType         AiJobType                                 `json:"jobType"`
 	MaxAttempts     int                                       `json:"maxAttempts"`
 	OrganizationId  Id                                        `json:"organizationId"`
@@ -8572,6 +8746,27 @@ type AiJob struct {
 	TargetKind      string                                    `json:"targetKind"`
 	UpdatedAt       time.Time                                 `json:"updatedAt"`
 }
+
+// AiJobAlreadyAppliedProblem defines model for AiJobAlreadyAppliedProblem.
+type AiJobAlreadyAppliedProblem struct {
+	Code    AiJobAlreadyAppliedProblemCode   `json:"code"`
+	Status  AiJobAlreadyAppliedProblemStatus `json:"status"`
+	Title   AiJobAlreadyAppliedProblemTitle  `json:"title"`
+	TraceId Id                               `json:"traceId"`
+	Type    AiJobAlreadyAppliedProblemType   `json:"type"`
+}
+
+// AiJobAlreadyAppliedProblemCode defines model for AiJobAlreadyAppliedProblem.Code.
+type AiJobAlreadyAppliedProblemCode string
+
+// AiJobAlreadyAppliedProblemStatus defines model for AiJobAlreadyAppliedProblem.Status.
+type AiJobAlreadyAppliedProblemStatus int
+
+// AiJobAlreadyAppliedProblemTitle defines model for AiJobAlreadyAppliedProblem.Title.
+type AiJobAlreadyAppliedProblemTitle string
+
+// AiJobAlreadyAppliedProblemType defines model for AiJobAlreadyAppliedProblem.Type.
+type AiJobAlreadyAppliedProblemType string
 
 // AiJobConflictProblem defines model for AiJobConflictProblem.
 type AiJobConflictProblem struct {
@@ -8630,7 +8825,7 @@ type AiJobNotCancellableProblemType string
 // AiJobStatus defines model for AiJobStatus.
 type AiJobStatus string
 
-// AiJobType defines model for AiJobType.
+// AiJobType Closed job vocabulary. translate_variant is Phase 9 stage 1; generate_faq_drafts and generate_api_guide are Phase 9 stage 2. generate_asset_alt_text remains a reserved database value kept for backward-compatible job reads and filters; no Vision generation operation exposes it because that capability is deferred.
 type AiJobType string
 
 // AiProviderType defines model for AiProviderType.
@@ -8656,6 +8851,32 @@ type AiRateLimitedProblemTitle string
 
 // AiRateLimitedProblemType defines model for AiRateLimitedProblem.Type.
 type AiRateLimitedProblemType string
+
+// AiSourceScopeInvalidProblem Masked rejection of a source Document, exact API revision, operation subset or commit scope. No title, count or existence of the rejected source is disclosed.
+type AiSourceScopeInvalidProblem struct {
+	Code    AiSourceScopeInvalidProblemCode   `json:"code"`
+	Status  AiSourceScopeInvalidProblemStatus `json:"status"`
+	Title   AiSourceScopeInvalidProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    AiSourceScopeInvalidProblemType   `json:"type"`
+}
+
+// AiSourceScopeInvalidProblemCode defines model for AiSourceScopeInvalidProblem.Code.
+type AiSourceScopeInvalidProblemCode string
+
+// AiSourceScopeInvalidProblemStatus defines model for AiSourceScopeInvalidProblem.Status.
+type AiSourceScopeInvalidProblemStatus int
+
+// AiSourceScopeInvalidProblemTitle defines model for AiSourceScopeInvalidProblem.Title.
+type AiSourceScopeInvalidProblemTitle string
+
+// AiSourceScopeInvalidProblemType defines model for AiSourceScopeInvalidProblem.Type.
+type AiSourceScopeInvalidProblemType string
+
+// AiSourceScopeRejectionProblem defines model for AiSourceScopeRejectionProblem.
+type AiSourceScopeRejectionProblem struct {
+	union json.RawMessage
+}
 
 // AiUnavailableProblem defines model for AiUnavailableProblem.
 type AiUnavailableProblem struct {
@@ -9890,6 +10111,87 @@ type ChangePasswordRequest struct {
 
 // ChildrenDeletionStrategy defines model for ChildrenDeletionStrategy.
 type ChildrenDeletionStrategy string
+
+// CommitAiApiGuideRequest Author confirmation of the staged guide. Omitted target fields keep the job's staged values; membership never overwrites an existing draft.
+type CommitAiApiGuideRequest struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience *Audience `json:"audience,omitempty"`
+
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	Body         *EditorialKDoc                `json:"body,omitempty"`
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug          *ContentSlug `json:"slug,omitempty"`
+	TargetSpaceId *Id          `json:"targetSpaceId,omitempty"`
+
+	// Title Author-confirmed title for a newly created guide draft.
+	Title AiGeneratedDocumentTitle `json:"title"`
+}
+
+// CommitAiApiGuideResult defines model for CommitAiApiGuideResult.
+type CommitAiApiGuideResult struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience   Audience `json:"audience"`
+	DocumentId Id       `json:"documentId"`
+	JobId      Id       `json:"jobId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale       Locale                        `json:"locale"`
+	NodeId       Id                            `json:"nodeId"`
+	ParentNodeId nullable.Nullable[NullableId] `json:"parentNodeId"`
+	Position     int                           `json:"position"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug    ContentSlug `json:"slug"`
+	SpaceId Id          `json:"spaceId"`
+
+	// Title Author-confirmed title for a newly created guide draft.
+	Title              AiGeneratedDocumentTitle `json:"title"`
+	WorkingCopyVersion VersionToken             `json:"workingCopyVersion"`
+}
+
+// CommitAiFaqDraftItem One author-reviewed candidate. Exactly at least one of answerKdoc or answerParagraphs is required; answerParagraphs is converted to KDoc V1 server-side.
+type CommitAiFaqDraftItem struct {
+	// AnswerKdoc Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+	AnswerKdoc       *EditorialKDoc `json:"answerKdoc,omitempty"`
+	AnswerParagraphs *[]string      `json:"answerParagraphs,omitempty"`
+
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience    *Audience `json:"audience,omitempty"`
+	CategoryIds *[]Id     `json:"categoryIds,omitempty"`
+
+	// DraftKey Stable key of the staged candidate this item confirms.
+	DraftKey string `json:"draftKey"`
+	Question string `json:"question"`
+}
+
+// CommitAiFaqDraftResultItem defines model for CommitAiFaqDraftResultItem.
+type CommitAiFaqDraftResultItem struct {
+	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
+	Audience Audience `json:"audience"`
+
+	// EditorialState Editorial display only; no global published state and no API-definition review state
+	EditorialState EditorialState `json:"editorialState"`
+	FaqId          Id             `json:"faqId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale             Locale        `json:"locale"`
+	Question           string        `json:"question"`
+	WorkingCopyVersion *VersionToken `json:"workingCopyVersion,omitempty"`
+}
+
+// CommitAiFaqDraftsRequest The author's confirmed FAQ candidates. linkSourceDocuments appends a controlled documentLink reference paragraph to each answer.
+type CommitAiFaqDraftsRequest struct {
+	Items               []CommitAiFaqDraftItem `json:"items"`
+	LinkSourceDocuments *bool                  `json:"linkSourceDocuments,omitempty"`
+}
+
+// CommitAiFaqDraftsResult defines model for CommitAiFaqDraftsResult.
+type CommitAiFaqDraftsResult struct {
+	Items []CommitAiFaqDraftResultItem `json:"items"`
+	JobId Id                           `json:"jobId"`
+}
 
 // ConfirmActivation defines model for ConfirmActivation.
 type ConfirmActivation struct {
@@ -11342,6 +11644,43 @@ type ForbiddenProblem struct {
 
 // ForbiddenProblemStatus defines model for ForbiddenProblem.Status.
 type ForbiddenProblemStatus int
+
+// GenerateApiGuideRequest Grounds generation in one exact API definition revision and a live, editable target Space.
+type GenerateApiGuideRequest struct {
+	Guidance   *string                            `json:"guidance,omitempty"`
+	GuideStyle *GenerateApiGuideRequestGuideStyle `json:"guideStyle,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// OperationIds Optional operation subset; every value must exist in the exact revision.
+	OperationIds  *[]string                     `json:"operationIds,omitempty"`
+	ParentNodeId  nullable.Nullable[NullableId] `json:"parentNodeId,omitempty"`
+	TargetSpaceId Id                            `json:"targetSpaceId"`
+}
+
+// GenerateApiGuideRequestGuideStyle defines model for GenerateApiGuideRequest.GuideStyle.
+type GenerateApiGuideRequestGuideStyle string
+
+// GenerateFaqDraftsRequest Selects 1..5 live, readable source Documents in one Project and asks the Worker to extract candidate FAQ items into a staged AI job result.
+type GenerateFaqDraftsRequest struct {
+	// Basis Source content basis; approved_revision requires that exact Locale approval.
+	Basis *GenerateFaqDraftsRequestBasis `json:"basis,omitempty"`
+
+	// DefaultCategoryIds Optional Project-owned categories applied to every generated candidate.
+	DefaultCategoryIds *[]Id `json:"defaultCategoryIds,omitempty"`
+
+	// Guidance Optional author guidance for audience, tone or focus.
+	Guidance *string `json:"guidance,omitempty"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale            Locale `json:"locale"`
+	MaxItems          *int   `json:"maxItems,omitempty"`
+	SourceDocumentIds []Id   `json:"sourceDocumentIds"`
+}
+
+// GenerateFaqDraftsRequestBasis Source content basis; approved_revision requires that exact Locale approval.
+type GenerateFaqDraftsRequestBasis string
 
 // GovernanceDocument One Document identity in the governance list. Governance metadata and markers are Document-level; variants only describe the visible Locale summaries. Broken and unverified counts use the same current-content contexts as getDocumentHealth. No Publication state is implied: an active Publication keeps serving its frozen snapshot.
 type GovernanceDocument struct {
@@ -15720,8 +16059,17 @@ type TransferJobId = Id
 // UserId defines model for UserId.
 type UserId = Id
 
+// AiCommitConflict defines model for AiCommitConflict.
+type AiCommitConflict = AiCommitConflictProblem
+
+// AiGenerationConflict defines model for AiGenerationConflict.
+type AiGenerationConflict = AiGenerationConflictProblem
+
 // AiJobConflict defines model for AiJobConflict.
 type AiJobConflict = AiJobConflictProblem
+
+// AiSourceScopeRejected defines model for AiSourceScopeRejected.
+type AiSourceScopeRejected = AiSourceScopeRejectionProblem
 
 // AiTooManyRequests defines model for AiTooManyRequests.
 type AiTooManyRequests = AiRateLimitedProblem
@@ -15879,6 +16227,18 @@ type ApplyAiJobParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// CommitAiApiGuideJobParams defines parameters for CommitAiApiGuideJob.
+type CommitAiApiGuideJobParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CommitAiFaqDraftsJobParams defines parameters for CommitAiFaqDraftsJob.
+type CommitAiFaqDraftsJobParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // DeleteApiDefinitionParams defines parameters for DeleteApiDefinition.
 type DeleteApiDefinitionParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -15951,6 +16311,12 @@ type ImportApiDefinitionRevision409ApplicationProblemPlusJSONResponseBody struct
 // ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody defines parameters for ImportApiDefinitionRevision.
 type ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// GenerateApiDefinitionGuideParams defines parameters for GenerateApiDefinitionGuide.
+type GenerateApiDefinitionGuideParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // RenameAssetFolderParams defines parameters for RenameAssetFolder.
@@ -16557,6 +16923,12 @@ type CreateProjectParams struct {
 type UpdateProjectParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GenerateProjectFaqDraftsParams defines parameters for GenerateProjectFaqDrafts.
+type GenerateProjectFaqDraftsParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ListProjectAiJobsParams defines parameters for ListProjectAiJobs.
@@ -17273,6 +17645,12 @@ type ReplaceTeamMembersParams struct {
 // ApplyAiJobJSONRequestBody defines body for ApplyAiJob for application/json ContentType.
 type ApplyAiJobJSONRequestBody = ApplyAiJobRequest
 
+// CommitAiApiGuideJobJSONRequestBody defines body for CommitAiApiGuideJob for application/json ContentType.
+type CommitAiApiGuideJobJSONRequestBody = CommitAiApiGuideRequest
+
+// CommitAiFaqDraftsJobJSONRequestBody defines body for CommitAiFaqDraftsJob for application/json ContentType.
+type CommitAiFaqDraftsJobJSONRequestBody = CommitAiFaqDraftsRequest
+
 // DeleteApiDefinitionJSONRequestBody defines body for DeleteApiDefinition for application/json ContentType.
 type DeleteApiDefinitionJSONRequestBody = DeleteApiDefinitionRequest
 
@@ -17287,6 +17665,9 @@ type ImportApiDefinitionRevisionJSONRequestBody = ImportApiDefinitionRevision
 
 // PreflightApiDefinitionRevisionJSONRequestBody defines body for PreflightApiDefinitionRevision for application/json ContentType.
 type PreflightApiDefinitionRevisionJSONRequestBody = PreflightApiDefinitionRevision
+
+// GenerateApiDefinitionGuideJSONRequestBody defines body for GenerateApiDefinitionGuide for application/json ContentType.
+type GenerateApiDefinitionGuideJSONRequestBody = GenerateApiGuideRequest
 
 // RenameAssetFolderJSONRequestBody defines body for RenameAssetFolder for application/json ContentType.
 type RenameAssetFolderJSONRequestBody = RenameAssetFolder
@@ -17440,6 +17821,9 @@ type AskProjectAiJSONRequestBody = AiAskRequest
 
 // StreamProjectAiAuthoringJSONRequestBody defines body for StreamProjectAiAuthoring for application/json ContentType.
 type StreamProjectAiAuthoringJSONRequestBody = AiAuthoringStreamRequest
+
+// GenerateProjectFaqDraftsJSONRequestBody defines body for GenerateProjectFaqDrafts for application/json ContentType.
+type GenerateProjectFaqDraftsJSONRequestBody = GenerateFaqDraftsRequest
 
 // ReplaceProjectAiSettingsJSONRequestBody defines body for ReplaceProjectAiSettings for application/json ContentType.
 type ReplaceProjectAiSettingsJSONRequestBody = ReplaceProjectAiSettings
@@ -17612,6 +17996,234 @@ type UpdateTeamJSONRequestBody = UpdateTeam
 // ReplaceTeamMembersJSONRequestBody defines body for ReplaceTeamMembers for application/json ContentType.
 type ReplaceTeamMembersJSONRequestBody = ReplaceTeamMembers
 
+// AsArchivedProblem returns the union data inside the AiCommitConflictProblem as a ArchivedProblem
+func (t AiCommitConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AiCommitConflictProblem as the provided ArchivedProblem
+func (t *AiCommitConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AiCommitConflictProblem, using the provided ArchivedProblem
+func (t *AiCommitConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAiJobNotApplicableProblem returns the union data inside the AiCommitConflictProblem as a AiJobNotApplicableProblem
+func (t AiCommitConflictProblem) AsAiJobNotApplicableProblem() (AiJobNotApplicableProblem, error) {
+	var body AiJobNotApplicableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAiJobNotApplicableProblem overwrites any union data inside the AiCommitConflictProblem as the provided AiJobNotApplicableProblem
+func (t *AiCommitConflictProblem) FromAiJobNotApplicableProblem(v AiJobNotApplicableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAiJobNotApplicableProblem performs a merge with any union data inside the AiCommitConflictProblem, using the provided AiJobNotApplicableProblem
+func (t *AiCommitConflictProblem) MergeAiJobNotApplicableProblem(v AiJobNotApplicableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAiJobAlreadyAppliedProblem returns the union data inside the AiCommitConflictProblem as a AiJobAlreadyAppliedProblem
+func (t AiCommitConflictProblem) AsAiJobAlreadyAppliedProblem() (AiJobAlreadyAppliedProblem, error) {
+	var body AiJobAlreadyAppliedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAiJobAlreadyAppliedProblem overwrites any union data inside the AiCommitConflictProblem as the provided AiJobAlreadyAppliedProblem
+func (t *AiCommitConflictProblem) FromAiJobAlreadyAppliedProblem(v AiJobAlreadyAppliedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAiJobAlreadyAppliedProblem performs a merge with any union data inside the AiCommitConflictProblem, using the provided AiJobAlreadyAppliedProblem
+func (t *AiCommitConflictProblem) MergeAiJobAlreadyAppliedProblem(v AiJobAlreadyAppliedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AiCommitConflictProblem as a KeyReusedProblem
+func (t AiCommitConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AiCommitConflictProblem as the provided KeyReusedProblem
+func (t *AiCommitConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AiCommitConflictProblem, using the provided KeyReusedProblem
+func (t *AiCommitConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AiCommitConflictProblem as a KeyPendingProblem
+func (t AiCommitConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AiCommitConflictProblem as the provided KeyPendingProblem
+func (t *AiCommitConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AiCommitConflictProblem, using the provided KeyPendingProblem
+func (t *AiCommitConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AiCommitConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AiCommitConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AiGenerationConflictProblem as a ArchivedProblem
+func (t AiGenerationConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AiGenerationConflictProblem as the provided ArchivedProblem
+func (t *AiGenerationConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AiGenerationConflictProblem, using the provided ArchivedProblem
+func (t *AiGenerationConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AiGenerationConflictProblem as a KeyReusedProblem
+func (t AiGenerationConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AiGenerationConflictProblem as the provided KeyReusedProblem
+func (t *AiGenerationConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AiGenerationConflictProblem, using the provided KeyReusedProblem
+func (t *AiGenerationConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AiGenerationConflictProblem as a KeyPendingProblem
+func (t AiGenerationConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AiGenerationConflictProblem as the provided KeyPendingProblem
+func (t *AiGenerationConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AiGenerationConflictProblem, using the provided KeyPendingProblem
+func (t *AiGenerationConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AiGenerationConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AiGenerationConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsArchivedProblem returns the union data inside the AiJobConflictProblem as a ArchivedProblem
 func (t AiJobConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
 	var body ArchivedProblem
@@ -17670,6 +18282,68 @@ func (t AiJobConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AiJobConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the AiSourceScopeRejectionProblem as a InvalidProblem
+func (t AiSourceScopeRejectionProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the AiSourceScopeRejectionProblem as the provided InvalidProblem
+func (t *AiSourceScopeRejectionProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the AiSourceScopeRejectionProblem, using the provided InvalidProblem
+func (t *AiSourceScopeRejectionProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAiSourceScopeInvalidProblem returns the union data inside the AiSourceScopeRejectionProblem as a AiSourceScopeInvalidProblem
+func (t AiSourceScopeRejectionProblem) AsAiSourceScopeInvalidProblem() (AiSourceScopeInvalidProblem, error) {
+	var body AiSourceScopeInvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAiSourceScopeInvalidProblem overwrites any union data inside the AiSourceScopeRejectionProblem as the provided AiSourceScopeInvalidProblem
+func (t *AiSourceScopeRejectionProblem) FromAiSourceScopeInvalidProblem(v AiSourceScopeInvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAiSourceScopeInvalidProblem performs a merge with any union data inside the AiSourceScopeRejectionProblem, using the provided AiSourceScopeInvalidProblem
+func (t *AiSourceScopeRejectionProblem) MergeAiSourceScopeInvalidProblem(v AiSourceScopeInvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AiSourceScopeRejectionProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AiSourceScopeRejectionProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -25434,6 +26108,12 @@ type ServerInterface interface {
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(w http.ResponseWriter, r *http.Request, jobId JobId)
+	// CommitAiApiGuideJob Create a new Document draft from a succeeded AI API guide job
+	// (POST /ai/jobs/{jobId}/commit-api-guide)
+	CommitAiApiGuideJob(w http.ResponseWriter, r *http.Request, jobId JobId, params CommitAiApiGuideJobParams)
+	// CommitAiFaqDraftsJob Commit reviewed FAQ drafts from a succeeded AI generation job
+	// (POST /ai/jobs/{jobId}/commit-faq-drafts)
+	CommitAiFaqDraftsJob(w http.ResponseWriter, r *http.Request, jobId JobId, params CommitAiFaqDraftsJobParams)
 	// DeleteApiDefinition Move a Project-level API definition into Project API trash
 	// (DELETE /api-definitions/{apiDefinitionId})
 	DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params DeleteApiDefinitionParams)
@@ -25467,6 +26147,9 @@ type ServerInterface interface {
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
+	// GenerateApiDefinitionGuide Enqueue AI getting-started guide generation from an exact API revision
+	// (POST /api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide)
+	GenerateApiDefinitionGuide(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber, params GenerateApiDefinitionGuideParams)
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
@@ -25797,6 +26480,9 @@ type ServerInterface interface {
 	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
 	// (POST /projects/{projectId}/ai/authoring/stream)
 	StreamProjectAiAuthoring(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// GenerateProjectFaqDrafts Enqueue AI FAQ draft generation from 1..5 source Documents
+	// (POST /projects/{projectId}/ai/generate-faq-drafts)
+	GenerateProjectFaqDrafts(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GenerateProjectFaqDraftsParams)
 	// ListProjectAiJobs List asynchronous AI jobs for a Project
 	// (GET /projects/{projectId}/ai/jobs)
 	ListProjectAiJobs(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAiJobsParams)
@@ -26313,6 +26999,114 @@ func (siw *ServerInterfaceWrapper) CancelAiJob(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// CommitAiApiGuideJob operation middleware
+func (siw *ServerInterfaceWrapper) CommitAiApiGuideJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommitAiApiGuideJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitAiApiGuideJob(w, r, jobId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CommitAiFaqDraftsJob operation middleware
+func (siw *ServerInterfaceWrapper) CommitAiFaqDraftsJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId JobId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommitAiFaqDraftsJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitAiFaqDraftsJob(w, r, jobId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteApiDefinition operation middleware
 func (siw *ServerInterfaceWrapper) DeleteApiDefinition(w http.ResponseWriter, r *http.Request) {
 
@@ -26796,6 +27590,69 @@ func (siw *ServerInterfaceWrapper) GetApiDefinitionRevision(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetApiDefinitionRevision(w, r, apiDefinitionId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GenerateApiDefinitionGuide operation middleware
+func (siw *ServerInterfaceWrapper) GenerateApiDefinitionGuide(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "apiDefinitionId" -------------
+	var apiDefinitionId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "apiDefinitionId", r.PathValue("apiDefinitionId"), &apiDefinitionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "apiDefinitionId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revision" -------------
+	var revision RevisionNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision", r.PathValue("revision"), &revision, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GenerateApiDefinitionGuideParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GenerateApiDefinitionGuide(w, r, apiDefinitionId, revision, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -32031,6 +32888,60 @@ func (siw *ServerInterfaceWrapper) StreamProjectAiAuthoring(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StreamProjectAiAuthoring(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GenerateProjectFaqDrafts operation middleware
+func (siw *ServerInterfaceWrapper) GenerateProjectFaqDrafts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GenerateProjectFaqDraftsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GenerateProjectFaqDrafts(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38789,6 +39700,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ai/jobs/{jobId}", wrapper.GetAiJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/apply", wrapper.ApplyAiJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/cancel", wrapper.CancelAiJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/commit-api-guide", wrapper.CommitAiApiGuideJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ai/jobs/{jobId}/commit-faq-drafts", wrapper.CommitAiFaqDraftsJob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.DeleteApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.GetApiDefinition)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}", wrapper.UpdateApiDefinition)
@@ -38800,6 +39713,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions", wrapper.ImportApiDefinitionRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/preflight", wrapper.PreflightApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}", wrapper.GetApiDefinitionRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide", wrapper.GenerateApiDefinitionGuide)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/contract", wrapper.GetApiDefinitionContract)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.DeleteAssetFolder)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.GetAssetFolder)
@@ -38910,6 +39824,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/ask", wrapper.AskProjectAi)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/authoring/stream", wrapper.StreamProjectAiAuthoring)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/ai/generate-faq-drafts", wrapper.GenerateProjectFaqDrafts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/jobs", wrapper.ListProjectAiJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.GetProjectAiSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.ReplaceProjectAiSettings)
@@ -39047,6 +39962,24 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	return m
 }
 
+type AiCommitConflictResponseHeaders struct {
+	CacheControl string
+}
+type AiCommitConflictApplicationProblemPlusJSONResponse struct {
+	Body AiCommitConflictProblem
+
+	Headers AiCommitConflictResponseHeaders
+}
+
+type AiGenerationConflictResponseHeaders struct {
+	CacheControl string
+}
+type AiGenerationConflictApplicationProblemPlusJSONResponse struct {
+	Body AiGenerationConflictProblem
+
+	Headers AiGenerationConflictResponseHeaders
+}
+
 type AiJobConflictResponseHeaders struct {
 	CacheControl string
 }
@@ -39054,6 +39987,15 @@ type AiJobConflictApplicationProblemPlusJSONResponse struct {
 	Body AiJobConflictProblem
 
 	Headers AiJobConflictResponseHeaders
+}
+
+type AiSourceScopeRejectedResponseHeaders struct {
+	CacheControl string
+}
+type AiSourceScopeRejectedApplicationProblemPlusJSONResponse struct {
+	Body AiSourceScopeRejectionProblem
+
+	Headers AiSourceScopeRejectedResponseHeaders
 }
 
 type AiTooManyRequestsResponseHeaders struct {
@@ -39921,6 +40863,278 @@ type CancelAiJob422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CancelAiJob422ApplicationProblemPlusJSONResponse) VisitCancelAiJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJobRequestObject struct {
+	JobId  JobId `json:"jobId"`
+	Params CommitAiApiGuideJobParams
+	Body   *CommitAiApiGuideJobJSONRequestBody
+}
+
+type CommitAiApiGuideJobResponseObject interface {
+	VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error
+}
+
+type CommitAiApiGuideJob201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CommitAiApiGuideJob201JSONResponse struct {
+	Body    CommitAiApiGuideResult
+	Headers CommitAiApiGuideJob201ResponseHeaders
+}
+
+func (response CommitAiApiGuideJob201JSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob400ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob401ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob403ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob404ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob409ApplicationProblemPlusJSONResponse struct {
+	AiCommitConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob409ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiApiGuideJob422ApplicationProblemPlusJSONResponse struct {
+	AiSourceScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiApiGuideJob422ApplicationProblemPlusJSONResponse) VisitCommitAiApiGuideJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJobRequestObject struct {
+	JobId  JobId `json:"jobId"`
+	Params CommitAiFaqDraftsJobParams
+	Body   *CommitAiFaqDraftsJobJSONRequestBody
+}
+
+type CommitAiFaqDraftsJobResponseObject interface {
+	VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error
+}
+
+type CommitAiFaqDraftsJob201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CommitAiFaqDraftsJob201JSONResponse struct {
+	Body    CommitAiFaqDraftsResult
+	Headers CommitAiFaqDraftsJob201ResponseHeaders
+}
+
+func (response CommitAiFaqDraftsJob201JSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob400ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob401ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob403ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob404ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob409ApplicationProblemPlusJSONResponse struct {
+	AiCommitConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob409ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitAiFaqDraftsJob422ApplicationProblemPlusJSONResponse struct {
+	AiSourceScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CommitAiFaqDraftsJob422ApplicationProblemPlusJSONResponse) VisitCommitAiFaqDraftsJobResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -41471,6 +42685,142 @@ type GetApiDefinitionRevision422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetApiDefinitionRevision422ApplicationProblemPlusJSONResponse) VisitGetApiDefinitionRevisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuideRequestObject struct {
+	ApiDefinitionId Id             `json:"apiDefinitionId"`
+	Revision        RevisionNumber `json:"revision"`
+	Params          GenerateApiDefinitionGuideParams
+	Body            *GenerateApiDefinitionGuideJSONRequestBody
+}
+
+type GenerateApiDefinitionGuideResponseObject interface {
+	VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error
+}
+
+type GenerateApiDefinitionGuide202ResponseHeaders struct {
+	CacheControl string
+}
+
+type GenerateApiDefinitionGuide202JSONResponse struct {
+	Body    AiJob
+	Headers GenerateApiDefinitionGuide202ResponseHeaders
+}
+
+func (response GenerateApiDefinitionGuide202JSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide400ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide401ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide403ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide404ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide409ApplicationProblemPlusJSONResponse struct {
+	AiGenerationConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide409ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateApiDefinitionGuide422ApplicationProblemPlusJSONResponse struct {
+	AiSourceScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateApiDefinitionGuide422ApplicationProblemPlusJSONResponse) VisitGenerateApiDefinitionGuideResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -56544,6 +57894,141 @@ func (response StreamProjectAiAuthoring503ApplicationProblemPlusJSONResponse) Vi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDraftsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    GenerateProjectFaqDraftsParams
+	Body      *GenerateProjectFaqDraftsJSONRequestBody
+}
+
+type GenerateProjectFaqDraftsResponseObject interface {
+	VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error
+}
+
+type GenerateProjectFaqDrafts202ResponseHeaders struct {
+	CacheControl string
+}
+
+type GenerateProjectFaqDrafts202JSONResponse struct {
+	Body    AiJob
+	Headers GenerateProjectFaqDrafts202ResponseHeaders
+}
+
+func (response GenerateProjectFaqDrafts202JSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts400ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts401ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts403ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts404ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts409ApplicationProblemPlusJSONResponse struct {
+	AiGenerationConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts409ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateProjectFaqDrafts422ApplicationProblemPlusJSONResponse struct {
+	AiSourceScopeRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response GenerateProjectFaqDrafts422ApplicationProblemPlusJSONResponse) VisitGenerateProjectFaqDraftsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -74412,6 +75897,12 @@ type StrictServerInterface interface {
 	// CancelAiJob Cancel a queued or running AI job
 	// (POST /ai/jobs/{jobId}/cancel)
 	CancelAiJob(ctx context.Context, request CancelAiJobRequestObject) (CancelAiJobResponseObject, error)
+	// CommitAiApiGuideJob Create a new Document draft from a succeeded AI API guide job
+	// (POST /ai/jobs/{jobId}/commit-api-guide)
+	CommitAiApiGuideJob(ctx context.Context, request CommitAiApiGuideJobRequestObject) (CommitAiApiGuideJobResponseObject, error)
+	// CommitAiFaqDraftsJob Commit reviewed FAQ drafts from a succeeded AI generation job
+	// (POST /ai/jobs/{jobId}/commit-faq-drafts)
+	CommitAiFaqDraftsJob(ctx context.Context, request CommitAiFaqDraftsJobRequestObject) (CommitAiFaqDraftsJobResponseObject, error)
 	// DeleteApiDefinition Move a Project-level API definition into Project API trash
 	// (DELETE /api-definitions/{apiDefinitionId})
 	DeleteApiDefinition(ctx context.Context, request DeleteApiDefinitionRequestObject) (DeleteApiDefinitionResponseObject, error)
@@ -74445,6 +75936,9 @@ type StrictServerInterface interface {
 	// GetApiDefinitionRevision getApiDefinitionRevision
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision})
 	GetApiDefinitionRevision(ctx context.Context, request GetApiDefinitionRevisionRequestObject) (GetApiDefinitionRevisionResponseObject, error)
+	// GenerateApiDefinitionGuide Enqueue AI getting-started guide generation from an exact API revision
+	// (POST /api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide)
+	GenerateApiDefinitionGuide(ctx context.Context, request GenerateApiDefinitionGuideRequestObject) (GenerateApiDefinitionGuideResponseObject, error)
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(ctx context.Context, request GetApiDefinitionContractRequestObject) (GetApiDefinitionContractResponseObject, error)
@@ -74775,6 +76269,9 @@ type StrictServerInterface interface {
 	// StreamProjectAiAuthoring Stream inline AI authoring, rewriting, or selection translation as SSE
 	// (POST /projects/{projectId}/ai/authoring/stream)
 	StreamProjectAiAuthoring(ctx context.Context, request StreamProjectAiAuthoringRequestObject) (StreamProjectAiAuthoringResponseObject, error)
+	// GenerateProjectFaqDrafts Enqueue AI FAQ draft generation from 1..5 source Documents
+	// (POST /projects/{projectId}/ai/generate-faq-drafts)
+	GenerateProjectFaqDrafts(ctx context.Context, request GenerateProjectFaqDraftsRequestObject) (GenerateProjectFaqDraftsResponseObject, error)
 	// ListProjectAiJobs List asynchronous AI jobs for a Project
 	// (GET /projects/{projectId}/ai/jobs)
 	ListProjectAiJobs(ctx context.Context, request ListProjectAiJobsRequestObject) (ListProjectAiJobsResponseObject, error)
@@ -75301,6 +76798,74 @@ func (sh *strictHandler) CancelAiJob(w http.ResponseWriter, r *http.Request, job
 	}
 }
 
+// CommitAiApiGuideJob operation middleware
+func (sh *strictHandler) CommitAiApiGuideJob(w http.ResponseWriter, r *http.Request, jobId JobId, params CommitAiApiGuideJobParams) {
+	var request CommitAiApiGuideJobRequestObject
+
+	request.JobId = jobId
+	request.Params = params
+
+	var body CommitAiApiGuideJobJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CommitAiApiGuideJob(ctx, request.(CommitAiApiGuideJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CommitAiApiGuideJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CommitAiApiGuideJobResponseObject); ok {
+		if err := validResponse.VisitCommitAiApiGuideJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CommitAiFaqDraftsJob operation middleware
+func (sh *strictHandler) CommitAiFaqDraftsJob(w http.ResponseWriter, r *http.Request, jobId JobId, params CommitAiFaqDraftsJobParams) {
+	var request CommitAiFaqDraftsJobRequestObject
+
+	request.JobId = jobId
+	request.Params = params
+
+	var body CommitAiFaqDraftsJobJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CommitAiFaqDraftsJob(ctx, request.(CommitAiFaqDraftsJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CommitAiFaqDraftsJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CommitAiFaqDraftsJobResponseObject); ok {
+		if err := validResponse.VisitCommitAiFaqDraftsJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteApiDefinition operation middleware
 func (sh *strictHandler) DeleteApiDefinition(w http.ResponseWriter, r *http.Request, apiDefinitionId ApiDefinitionId, params DeleteApiDefinitionParams) {
 	var request DeleteApiDefinitionRequestObject
@@ -75626,6 +77191,41 @@ func (sh *strictHandler) GetApiDefinitionRevision(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetApiDefinitionRevisionResponseObject); ok {
 		if err := validResponse.VisitGetApiDefinitionRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GenerateApiDefinitionGuide operation middleware
+func (sh *strictHandler) GenerateApiDefinitionGuide(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber, params GenerateApiDefinitionGuideParams) {
+	var request GenerateApiDefinitionGuideRequestObject
+
+	request.ApiDefinitionId = apiDefinitionId
+	request.Revision = revision
+	request.Params = params
+
+	var body GenerateApiDefinitionGuideJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GenerateApiDefinitionGuide(ctx, request.(GenerateApiDefinitionGuideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GenerateApiDefinitionGuide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GenerateApiDefinitionGuideResponseObject); ok {
+		if err := validResponse.VisitGenerateApiDefinitionGuideResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -78933,6 +80533,40 @@ func (sh *strictHandler) StreamProjectAiAuthoring(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StreamProjectAiAuthoringResponseObject); ok {
 		if err := validResponse.VisitStreamProjectAiAuthoringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GenerateProjectFaqDrafts operation middleware
+func (sh *strictHandler) GenerateProjectFaqDrafts(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GenerateProjectFaqDraftsParams) {
+	var request GenerateProjectFaqDraftsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body GenerateProjectFaqDraftsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GenerateProjectFaqDrafts(ctx, request.(GenerateProjectFaqDraftsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GenerateProjectFaqDrafts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GenerateProjectFaqDraftsResponseObject); ok {
+		if err := validResponse.VisitGenerateProjectFaqDraftsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

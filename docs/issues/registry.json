@@ -4159,11 +4159,17 @@
       "phase": 9,
       "epic": "P9-E05",
       "title": "AI 二期跨实体知识生成契约收口（OpenAPI 0.93.0，零迁移变更）",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P9-T010", "P2-T120"],
+      "owner": "ZCode (deepseek-v4.1-flash-eco)",
+      "baseline": "codex/ai-phase2-cross-entity@7cb50e56",
+      "started_at": "2026-12-02",
+      "completed_at": "2026-12-02",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P9-T011.md"],
       "path": "phase-9/P9-T011.md",
-      "handoff": "handoffs/P9-T011-next-session.md"
+      "handoff": "handoffs/P9-T012-next-session.md"
     },
     {
       "id": "P9-T012",

@@ -65,18 +65,19 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 0.90.0 adds deleteTransferJob (one terminal record + its stored artifact).
   // 0.91.0 adds findMissingMermaidRenders and putMermaidRenderCache.
   // 0.92.0 (P2-T115) adds the 12 Document annotation, @mention and inbox operations.
-  assert.equal(report.operations, 257);
-  assert.equal(report.cases, 831);
+  // 0.93.0 (P9-T011) adds four Phase 9 stage 2 cross-entity generation operations.
+  assert.equal(report.operations, 261);
+  assert.equal(report.cases, 848);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    232,
+    241,
   );
 });
 
 test("0.92.0 additively defines Document annotation and inbox contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "DocumentAnnotationThreadStatus",
     "DocumentAnnotationThreadStatusFilter",
@@ -153,9 +154,60 @@ test("0.92.0 additively defines Document annotation and inbox contracts", async 
   );
 });
 
+test("0.93.0 additively defines Phase 9 stage 2 cross-entity generation contracts", async () => {
+  const api = await loadOpenAPI();
+  assert.equal(api.info.version, "0.93.0");
+  for (const name of [
+    "GenerateFaqDraftsRequest",
+    "CommitAiFaqDraftItem",
+    "CommitAiFaqDraftsRequest",
+    "CommitAiFaqDraftResultItem",
+    "CommitAiFaqDraftsResult",
+    "GenerateApiGuideRequest",
+    "CommitAiApiGuideRequest",
+    "CommitAiApiGuideResult",
+    "AiSourceScopeInvalidProblem",
+    "AiJobAlreadyAppliedProblem",
+  ]) {
+    const schema = api.components.schemas[name];
+    assert.ok(schema, `missing 0.93.0 schema ${name}`);
+    assert.equal(
+      schema.additionalProperties,
+      false,
+      `${name} must stay closed`,
+    );
+  }
+  assert.equal(api.components.schemas.AiGeneratedDocumentTitle.type, "string");
+  assert.equal(api.components.schemas.AiGeneratedDocumentTitle.maxLength, 200);
+  assert.equal(
+    api.components.schemas.AiSourceScopeInvalidProblem.properties.code.const,
+    "AI_SOURCE_SCOPE_INVALID",
+  );
+  assert.equal(
+    api.components.schemas.AiSourceScopeInvalidProblem.properties.status.const,
+    422,
+  );
+  assert.equal(
+    api.components.schemas.AiJobAlreadyAppliedProblem.properties.code.const,
+    "AI_JOB_ALREADY_APPLIED",
+  );
+  assert.equal(
+    api.components.schemas.AiJobAlreadyAppliedProblem.properties.status.const,
+    409,
+  );
+  assert.ok(api.paths["/projects/{projectId}/ai/generate-faq-drafts"].post);
+  assert.ok(api.paths["/ai/jobs/{jobId}/commit-faq-drafts"].post);
+  assert.ok(
+    api.paths[
+      "/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide"
+    ].post,
+  );
+  assert.ok(api.paths["/ai/jobs/{jobId}/commit-api-guide"].post);
+});
+
 test("0.88.0 additively defines document export and transfer job contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "DocumentExportRequest",
     "DocumentExportFormat",
@@ -286,7 +338,7 @@ test("0.88.0 additively defines document export and transfer job contracts", asy
 
 test("0.89.0 freezes the four stage-2 import operations and their closed vocabularies", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const [operationId, path, method] of [
     ["previewSpaceImport", "/spaces/{spaceId}/import/preview", "post"],
     ["commitSpaceImport", "/spaces/{spaceId}/import/commit", "post"],
@@ -396,7 +448,7 @@ test("0.89.0 freezes the four stage-2 import operations and their closed vocabul
 
 test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   const operation = api.paths["/transfer-jobs/{jobId}"]?.delete;
   assert.ok(operation, "missing DELETE /transfer-jobs/{jobId}");
   assert.equal(operation.operationId, "deleteTransferJob");
@@ -454,7 +506,7 @@ test("0.90.0 freezes deleteTransferJob and the not-deletable conflict problem", 
 
 test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   assert.ok(api.components.schemas.ImportAssetFromUrl);
   assert.ok(api.paths["/projects/{projectId}/assets/import-url"]?.post);
   assert.equal(
@@ -465,7 +517,7 @@ test("0.87.0 additively defines importAssetFromUrl and ImportAssetFromUrl schema
 
 test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "SearchMode",
     "AiAskHistoryRole",
@@ -511,7 +563,7 @@ test("0.85.0 additively defines hybrid search and Grounded RAG ask schemas", asy
 
 test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ variant contracts", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "LastActiveVariantProblem",
     "NotInTrashProblem",
@@ -566,7 +618,7 @@ test("0.84.0 defines content two-stage deletion, preflight, trash, and FAQ varia
 
 test("0.83.0 additively defines AI authoring SSE stream and variant translation/apply schemas", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "AiAuthoringTargetType",
     "AiAuthoringAction",
@@ -609,7 +661,7 @@ test("0.83.0 additively defines AI authoring SSE stream and variant translation/
 
 test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-only apiKey", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "AiProviderType",
     "AiChatConfig",
@@ -669,7 +721,7 @@ test("0.82.0 additively defines closed Phase 9 AI foundation schemas with write-
 
 test("0.81.0 additively defines SiteAppearance schemas and preserves overrides-only compatibility", async () => {
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   for (const name of [
     "SiteColorMode",
     "SiteHomeMode",
@@ -750,7 +802,7 @@ test("0.80.0 retires all ProjectVersion operations, schemas, properties, and ver
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   assert.equal(api.paths["/projects/{projectId}/versions"], undefined);
   assert.equal(api.paths["/versions/{versionId}"], undefined);
 });
@@ -774,7 +826,7 @@ test("0.79.0 retires all Collection operations, properties, and missing_collecti
     );
   }
   const api = await loadOpenAPI();
-  assert.equal(api.info.version, "0.92.0");
+  assert.equal(api.info.version, "0.93.0");
   assert.equal(api.paths["/spaces/{spaceId}/collections"], undefined);
   assert.equal(api.paths["/collections/{collectionId}"], undefined);
   assert.ok(api.paths["/spaces/{spaceId}/tree"]?.get);

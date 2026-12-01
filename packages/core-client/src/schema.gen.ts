@@ -2567,6 +2567,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue AI getting-started guide generation from an exact API revision
+     * @description Pins the exact immutable `ApiDefinitionRevision` and requires a live Project membership with API definition read access, target Space `edit` permission, an unarchived Project and target Space, an active Organization AI toggle (`enabled=true`), Project `authoringEnabled=true` and a required `Idempotency-Key`. When `operationIds` is present every value must exist in this exact revision; any missing operation or invalid revision/scope returns one masked `422 AI_SOURCE_SCOPE_INVALID`. Generation reads only the stored normalized contract, applies a 48,000-character operation-boundary budget, and never reads annotations. The guide is staged in `resultPayload`; nothing is written to a Document until `commitAiApiGuideJob`.
+     */
+    post: operations["generateApiDefinitionGuide"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract": {
     parameters: {
       query?: never;
@@ -3516,6 +3536,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/ai/generate-faq-drafts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enqueue AI FAQ draft generation from 1..5 source Documents
+     * @description Requires Project FAQ `edit` permission (editor, reviewer or administrator), an active Organization AI toggle (`enabled=true`), Project `authoringEnabled=true`, an unarchived Project and a required `Idempotency-Key`. Every `sourceDocumentIds` entry must belong to this Project, be live in the requested Locale, remain readable by the caller and (when `basis=approved_revision`) have an approved revision. Any failure returns one masked `422 AI_SOURCE_SCOPE_INVALID` without titles, counts or existence disclosure. Generation reads only KDoc V1 body text from the selected basis and never annotation threads or comments. Candidates are staged in the job `resultPayload`; nothing is written to FAQs until `commitAiFaqDraftsJob`.
+     */
+    post: operations["generateProjectFaqDrafts"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/sites/{siteId}/ai/settings": {
     parameters: {
       query?: never;
@@ -3712,6 +3754,50 @@ export interface paths {
      * @description Requires Editor or higher permission on the target entity, unarchived Project/Space/variant, and a matching target WorkingCopy strong `If-Match` validator. Writes only to the mutable draft without creating a Revision or publishing. Execution completes in P9-T004.
      */
     post: operations["applyAiJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ai/jobs/{jobId}/commit-faq-drafts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Commit reviewed FAQ drafts from a succeeded AI generation job
+     * @description Requires the owning Project's FAQ `edit` permission, an unarchived Project, a succeeded `generate_faq_drafts` job with `appliedAt: null` and a required `Idempotency-Key`. Revalidates FAQ categories and the source Document scope; any invalid scope is one masked `422 AI_SOURCE_SCOPE_INVALID`. When `linkSourceDocuments` is true (the default), each answer KDoc receives a controlled reference paragraph carrying a validated `documentLink` mark. The transaction creates only FAQ drafts (identity, draft locale variant and WorkingCopy) and sets `appliedAt`; it never creates a Revision, submits review, approves or publishes. A repeat commit returns `409 AI_JOB_ALREADY_APPLIED`.
+     */
+    post: operations["commitAiFaqDraftsJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ai/jobs/{jobId}/commit-api-guide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a new Document draft from a succeeded AI API guide job
+     * @description Requires the owning Project and target Space `edit` permission, an unarchived Project and target Space, a succeeded `generate_api_guide` job with `appliedAt: null`, a required `Idempotency-Key`, and a `title`. The optional `body` is rechecked against the exact revision's `apiRef` whitelist; an illegal or fabricated reference is rejected as `422 AI_SOURCE_SCOPE_INVALID` rather than persisted. The transaction creates a new Document, draft Locale variant, WorkingCopy and Space tree node, sets `appliedAt` and never overwrites an existing draft, creates a Revision, submits review, approves or publishes. A repeat commit returns `409 AI_JOB_ALREADY_APPLIED`.
+     */
+    post: operations["commitAiApiGuideJob"];
     delete?: never;
     options?: never;
     head?: never;
@@ -8208,7 +8294,10 @@ export interface components {
       readerQaEnabled: boolean;
       rateLimitRpm: number;
     };
-    /** @enum {string} */
+    /**
+     * @description Closed job vocabulary. translate_variant is Phase 9 stage 1; generate_faq_drafts and generate_api_guide are Phase 9 stage 2. generate_asset_alt_text remains a reserved database value kept for backward-compatible job reads and filters; no Vision generation operation exposes it because that capability is deferred.
+     * @enum {string}
+     */
     AiJobType:
       | "translate_variant"
       | "generate_faq_drafts"
@@ -8367,6 +8456,125 @@ export interface components {
       title: components["schemas"]["Name"];
       body: components["schemas"]["EditorialKDoc"];
     };
+    /** @description Selects 1..5 live, readable source Documents in one Project and asks the Worker to extract candidate FAQ items into a staged AI job result. */
+    GenerateFaqDraftsRequest: {
+      sourceDocumentIds: components["schemas"]["Id"][];
+      locale: components["schemas"]["Locale"];
+      /**
+       * @description Source content basis; approved_revision requires that exact Locale approval.
+       * @default working_copy
+       * @enum {string}
+       */
+      basis: "working_copy" | "approved_revision";
+      /** @default 6 */
+      maxItems: number;
+      /** @description Optional Project-owned categories applied to every generated candidate. */
+      defaultCategoryIds?: components["schemas"]["Id"][];
+      /** @description Optional author guidance for audience, tone or focus. */
+      guidance?: string;
+    };
+    /** @description One author-reviewed candidate. Exactly at least one of answerKdoc or answerParagraphs is required; answerParagraphs is converted to KDoc V1 server-side. */
+    CommitAiFaqDraftItem: {
+      /** @description Stable key of the staged candidate this item confirms. */
+      draftKey: string;
+      question: string;
+      answerKdoc?: components["schemas"]["EditorialKDoc"];
+      answerParagraphs?: string[];
+      categoryIds?: components["schemas"]["Id"][];
+      audience?: components["schemas"]["Audience"];
+    } & (unknown & unknown);
+    /** @description The author's confirmed FAQ candidates. linkSourceDocuments appends a controlled documentLink reference paragraph to each answer. */
+    CommitAiFaqDraftsRequest: {
+      items: components["schemas"]["CommitAiFaqDraftItem"][];
+      /** @default true */
+      linkSourceDocuments: boolean;
+    };
+    CommitAiFaqDraftResultItem: {
+      faqId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      question: string;
+      audience: components["schemas"]["Audience"];
+      editorialState: components["schemas"]["EditorialState"];
+      workingCopyVersion?: components["schemas"]["VersionToken"];
+    };
+    CommitAiFaqDraftsResult: {
+      jobId: components["schemas"]["Id"];
+      items: components["schemas"]["CommitAiFaqDraftResultItem"][];
+    };
+    /** @description Grounds generation in one exact API definition revision and a live, editable target Space. */
+    GenerateApiGuideRequest: {
+      targetSpaceId: components["schemas"]["Id"];
+      parentNodeId?: components["schemas"]["NullableId"];
+      locale: components["schemas"]["Locale"];
+      /** @description Optional operation subset; every value must exist in the exact revision. */
+      operationIds?: string[];
+      /**
+       * @default quickstart
+       * @enum {string}
+       */
+      guideStyle: "quickstart" | "integration" | "reference_overview";
+      guidance?: string;
+    };
+    /** @description Author confirmation of the staged guide. Omitted target fields keep the job's staged values; membership never overwrites an existing draft. */
+    CommitAiApiGuideRequest: {
+      title: components["schemas"]["AiGeneratedDocumentTitle"];
+      slug?: components["schemas"]["ContentSlug"];
+      audience?: components["schemas"]["Audience"];
+      targetSpaceId?: components["schemas"]["Id"];
+      parentNodeId?: components["schemas"]["NullableId"];
+      body?: components["schemas"]["EditorialKDoc"];
+    };
+    /** @description Author-confirmed title for a newly created guide draft. */
+    AiGeneratedDocumentTitle: string;
+    CommitAiApiGuideResult: {
+      jobId: components["schemas"]["Id"];
+      documentId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      title: components["schemas"]["AiGeneratedDocumentTitle"];
+      slug: components["schemas"]["ContentSlug"];
+      audience: components["schemas"]["Audience"];
+      parentNodeId: components["schemas"]["NullableId"];
+      nodeId: components["schemas"]["Id"];
+      position: number;
+      workingCopyVersion: components["schemas"]["VersionToken"];
+    };
+    /** @description Masked rejection of a source Document, exact API revision, operation subset or commit scope. No title, count or existence of the rejected source is disclosed. */
+    AiSourceScopeInvalidProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-source-scope-invalid";
+      /** @constant */
+      title: "AI source scope is invalid or unavailable";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "AI_SOURCE_SCOPE_INVALID";
+      traceId: components["schemas"]["Id"];
+    };
+    AiJobAlreadyAppliedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:ai-job-already-applied";
+      /** @constant */
+      title: "AI job result already applied";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "AI_JOB_ALREADY_APPLIED";
+      traceId: components["schemas"]["Id"];
+    };
+    AiSourceScopeRejectionProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["AiSourceScopeInvalidProblem"];
+    AiGenerationConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    AiCommitConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["AiJobNotApplicableProblem"]
+      | components["schemas"]["AiJobAlreadyAppliedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
     /** @description Applies a succeeded AI job's staged result into the target mutable draft without changing Editorial approval or Publication state. */
     ApplyAiJobRequest: {
       expectedApprovedRevision?: components["schemas"]["NullableRevisionNumber"];
@@ -10009,6 +10217,36 @@ export interface components {
       };
       content: {
         "application/problem+json": components["schemas"]["ApplyAiJobConflictProblem"];
+      };
+    };
+    /** @description Shape-invalid input, or an unauthorized/missing source Document, exact API revision, operation subset or commit scope. Scope failures are masked and never disclose a title, count or existence. */
+    AiSourceScopeRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiSourceScopeRejectionProblem"];
+      };
+    };
+    /** @description Archived Project or target Space (`ARCHIVED`) or an Idempotency-Key reused for another payload or still in progress. Nothing was queued. */
+    AiGenerationConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiGenerationConflictProblem"];
+      };
+    };
+    /** @description Archived scope, a job of the wrong type or state, an already applied result (`AI_JOB_ALREADY_APPLIED`), or an Idempotency-Key conflict. No FAQ, Document or tree node was created or changed. */
+    AiCommitConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AiCommitConflictProblem"];
       };
     };
     /** @description The offline Typst PDF toolchain is not deployed for this Worker, so the job cannot run. Nothing was queued and the same Idempotency-Key may be retried after the deployment is fixed; Markdown and Word export stay fully available. */
@@ -16478,6 +16716,43 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  generateApiDefinitionGuide: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        apiDefinitionId: components["schemas"]["Id"];
+        revision: components["schemas"]["RevisionNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateApiGuideRequest"];
+      };
+    };
+    responses: {
+      /** @description Queued AI getting-started guide generation job */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AiGenerationConflict"];
+      422: components["responses"]["AiSourceScopeRejected"];
+    };
+  };
   getApiDefinitionContract: {
     parameters: {
       query?: never;
@@ -18322,6 +18597,42 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  generateProjectFaqDrafts: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateFaqDraftsRequest"];
+      };
+    };
+    responses: {
+      /** @description Queued AI FAQ draft generation job */
+      202: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiJob"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AiGenerationConflict"];
+      422: components["responses"]["AiSourceScopeRejected"];
+    };
+  };
   getSiteAiSettings: {
     parameters: {
       query?: never;
@@ -18659,6 +18970,79 @@ export interface operations {
       412: components["responses"]["DraftPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  commitAiFaqDraftsJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommitAiFaqDraftsRequest"];
+      };
+    };
+    responses: {
+      /** @description FAQ drafts created; the same Idempotency-Key replays this result */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommitAiFaqDraftsResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AiCommitConflict"];
+      422: components["responses"]["AiSourceScopeRejected"];
+    };
+  };
+  commitAiApiGuideJob: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        jobId: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommitAiApiGuideRequest"];
+      };
+    };
+    responses: {
+      /** @description New draft Document created; the same Idempotency-Key replays this result */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommitAiApiGuideResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AiCommitConflict"];
+      422: components["responses"]["AiSourceScopeRejected"];
     };
   };
   exportDocument: {

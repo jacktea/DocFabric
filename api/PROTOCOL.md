@@ -1,5 +1,18 @@
 # Core HTTP protocol — P0-T010
 
+## P9-T011 — AI 二期跨实体知识生成契约（0.93.0）
+
+OpenAPI `0.93.0`（261 操作 / 848 contract cases / 1921 protocol cases / 51 protocol sequences）在 `AI` Tag 下增量引入 4 个向后兼容操作，并保持零数据库迁移（68 迁移 / 137 表 / 42 `z_core_change` 触发器逐字节不变，[ADR-063](../docs/adr/ADR-063-ai-phase2-cross-entity-generation.md)）：
+
+- **文档 → FAQ 草稿（`generate_faq_drafts`）**：
+  - `generateProjectFaqDrafts`（`POST /projects/{projectId}/ai/generate-faq-drafts`，必填 `Idempotency-Key`）接受 `sourceDocumentIds`（去重后 1..5 篇）、`locale`、`basis`（`working_copy` / `approved_revision`，默认前者）、`maxItems`（1..15，默认 6）、可选 `defaultCategoryIds` 与 ≤500 字符 `guidance`；要求项目 FAQ `edit` 权限、组织 AI 与项目 `authoringEnabled` 开启、Project 未归档，并对全部源文档具备实时 `read`、指定 Locale 变体未软删（`approved_revision` 时存在已批准修订）。任一来源不满足统一返回掩码 `422 AI_SOURCE_SCOPE_INVALID`，绝不泄露无权文档标题或存在性；返回 `202` + `AiJob`，候选暂存 `resultPayload`，不读取任何批注线程/评论。
+  - `commitAiFaqDraftsJob`（`POST /ai/jobs/{jobId}/commit-faq-drafts`，必填 `Idempotency-Key`）接受作者确认的 `items[]`（1..15，每项含 `draftKey`、`question`（1..300）、`answerKdoc` 或 `answerParagraphs` 至少一个、可选 `categoryIds` 与 `audience`）与 `linkSourceDocuments`（默认 `true`）；事务内复核 FAQ 分类与全部源文档实时 `read` 权限，开启关联时为答案 KDoc 追加受控 `documentLink` 参考段，批量创建 `Faq` + 草稿 Locale 变体 + `FaqWorkingCopy`，置 `applied_at` 并返回 `201 CommitAiFaqDraftsResult`。仅产草稿，绝不自动提审、批准、创建 Revision 或发布；同一任务重复提交返回 `409 AI_JOB_ALREADY_APPLIED`。
+- **OpenAPI → 入门指南（`generate_api_guide`）**：
+  - `generateApiDefinitionGuide`（`POST /api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide`，必填 `Idempotency-Key`）精确锁定一个有效 `ApiDefinitionRevision`，接受 `targetSpaceId`、可选 `parentNodeId`、`locale`、可选 `operationIds`（1..30，须全部真实存在于该修订）、`guideStyle`（`quickstart` / `integration` / `reference_overview`，默认 `quickstart`）与 ≤500 字符 `guidance`；要求 API `read`、目标 Space `edit` 且未归档、Project 未归档、AI 开关开启；无效修订/操作子集或权限不足统一 `422 AI_SOURCE_SCOPE_INVALID`；返回 `202` + `AiJob`，Worker 仅从 `normalized_contract` 提取并在 48,000 字符预算内按操作边界裁剪。
+  - `commitAiApiGuideJob`（`POST /ai/jobs/{jobId}/commit-api-guide`，必填 `Idempotency-Key`）接受 `title`（1..200）、可选 `slug`、`audience`、`targetSpaceId`、`parentNodeId` 与可选 `body`；二次核验 `apiRef` 白名单（仅允许本 `apiDefinitionId` 且 `operationId` 真实存在于该修订，伪造引用降级并记 `invalid_api_ref_stripped` 告警或拒绝），按统一 Space 树新建 `Document` + 草稿 Locale 变体 + `DocumentWorkingCopy` + `space_nodes` 节点，置 `applied_at` 并返回 `201 CommitAiApiGuideResult`。本期不覆盖已有草稿、不创建 Revision、不提审、不批准、不发布；重复提交返回 `409 AI_JOB_ALREADY_APPLIED`。
+- **封闭 Schema 与错误码**：新增 `GenerateFaqDraftsRequest`、`CommitAiFaqDraftItem`（`answerKdoc`/`answerParagraphs` 二选一由条件 Schema 约束）、`CommitAiFaqDraftsRequest`、`CommitAiFaqDraftResultItem`、`CommitAiFaqDraftsResult`、`GenerateApiGuideRequest`、`CommitAiApiGuideRequest`、`AiGeneratedDocumentTitle`、`CommitAiApiGuideResult`、`AiSourceScopeInvalidProblem`（`422`）与 `AiJobAlreadyAppliedProblem`（`409`）；`AiJobType` 保持既有封闭枚举（`translate_variant`、`generate_faq_drafts`、`generate_api_guide`、`generate_asset_alt_text`），其中 `generate_asset_alt_text` 继续仅为数据库预留值、不暴露为请求值。
+- **零正文计量与后续归属**：`ai_usage_events` 仅记录 `generate_faq_drafts` / `generate_api_guide` 的 token、延迟与状态元数据，严禁落盘文档正文、FAQ 文本或契约内容；本期仅交付契约与生成物，`backend/internal/core` 的 4 条路由诚实返回 `501`，生成引擎、Core 运行时与 Worker 消费分别归 `P9-T012` / `P9-T013`，Admin-Web 向导归 `P9-T014` / `P9-T015`。
+
 ## P2-T115 — 文档划词批注与异步评论契约（0.92.0）
 
 OpenAPI `0.92.0`（257 操作 / 831 contract cases / 1893 protocol cases / 51 protocol sequences）在 `Annotations` Tag 下增量引入 12 个向后兼容操作，并交付前向迁移 `0068_document_annotations.sql`（68 迁移 / 137 表 / 42 `z_core_change` 触发器，[ADR-062](../docs/adr/ADR-062-document-inline-annotations-and-comments.md)）：

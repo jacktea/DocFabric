@@ -22798,6 +22798,449 @@
         "body": {}
       },
       "expect": "invalid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-request",
+      "operationId": "generateProjectFaqDrafts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-fixture-01"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1", "doc-2"],
+          "locale": "en",
+          "basis": "working_copy",
+          "maxItems": 6,
+          "defaultCategoryIds": ["cat-1"],
+          "guidance": "Focus on onboarding."
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-response",
+      "operationId": "generateProjectFaqDrafts",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_faq1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "generate_faq_drafts",
+          "status": "queued",
+          "targetKind": "project",
+          "targetId": "project-1",
+          "progressCurrent": 0,
+          "progressTotal": 0,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "sourceDocumentIds": ["doc-1", "doc-2"],
+            "locale": "en",
+            "basis": "working_copy"
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-12-02T10:00:00Z",
+          "updatedAt": "2026-12-02T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-request",
+      "operationId": "commitAiFaqDraftsJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-fixture-01"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "How do I start?",
+              "answerParagraphs": [
+                "Open the Projects page and choose a Project."
+              ],
+              "categoryIds": ["cat-1"],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-response",
+      "operationId": "commitAiFaqDraftsJob",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_faq1",
+          "items": [
+            {
+              "faqId": "faq-1",
+              "locale": "en",
+              "question": "How do I start?",
+              "audience": "Internal",
+              "editorialState": "draft",
+              "workingCopyVersion": "wc-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-request",
+      "operationId": "generateApiDefinitionGuide",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-fixture-01"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "parentNodeId": null,
+          "locale": "en",
+          "operationIds": ["listProjects"],
+          "guideStyle": "quickstart",
+          "guidance": "Quickstart for new integrators."
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-response",
+      "operationId": "generateApiDefinitionGuide",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "jobId": "aij_guide1",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "createdByUserId": "user-1",
+          "jobType": "generate_api_guide",
+          "status": "queued",
+          "targetKind": "api_definition_revision",
+          "targetId": "api-1",
+          "progressCurrent": 0,
+          "progressTotal": 0,
+          "attempts": 0,
+          "maxAttempts": 3,
+          "inputPayload": {
+            "revision": 3,
+            "targetSpaceId": "space-1",
+            "locale": "en",
+            "operationIds": ["listProjects"]
+          },
+          "resultPayload": null,
+          "errorCode": null,
+          "errorMessage": null,
+          "appliedAt": null,
+          "createdAt": "2026-12-02T10:00:00Z",
+          "updatedAt": "2026-12-02T10:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-request",
+      "operationId": "commitAiApiGuideJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-fixture-01"
+        },
+        "body": {
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "targetSpaceId": "space-1",
+          "parentNodeId": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "commitAiApiGuideJob-response",
+      "operationId": "commitAiApiGuideJob",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"wc-1\""
+        },
+        "body": {
+          "jobId": "aij_guide1",
+          "documentId": "doc-guide1",
+          "spaceId": "space-1",
+          "locale": "en",
+          "title": "Projects API Quickstart",
+          "slug": "projects-api-quickstart",
+          "audience": "Internal",
+          "parentNodeId": null,
+          "nodeId": "node-guide1",
+          "position": 1,
+          "workingCopyVersion": "wc-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-invalid-empty-sources",
+      "operationId": "generateProjectFaqDrafts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-fixture-02"
+        },
+        "body": {
+          "sourceDocumentIds": [],
+          "locale": "en"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-invalid-too-many-sources",
+      "operationId": "generateProjectFaqDrafts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-fixture-03"
+        },
+        "body": {
+          "sourceDocumentIds": [
+            "doc-1",
+            "doc-2",
+            "doc-3",
+            "doc-4",
+            "doc-5",
+            "doc-6"
+          ],
+          "locale": "en"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "generateProjectFaqDrafts-invalid-basis",
+      "operationId": "generateProjectFaqDrafts",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "generate-faq-drafts-fixture-04"
+        },
+        "body": {
+          "sourceDocumentIds": ["doc-1"],
+          "locale": "en",
+          "basis": "active_publication"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-invalid-no-answer",
+      "operationId": "commitAiFaqDraftsJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-fixture-02"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "Why?"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitAiFaqDraftsJob-invalid-extra-field",
+      "operationId": "commitAiFaqDraftsJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_faq1"
+        },
+        "headers": {
+          "idempotency-key": "commit-faq-drafts-fixture-03"
+        },
+        "body": {
+          "items": [
+            {
+              "draftKey": "draft-1",
+              "question": "Why?",
+              "answerParagraphs": ["Because."],
+              "audience": "Internal"
+            }
+          ],
+          "linkSourceDocuments": true,
+          "forceOverwrite": true
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-invalid-too-many-operations",
+      "operationId": "generateApiDefinitionGuide",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-fixture-02"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "locale": "en",
+          "operationIds": [
+            "op-0",
+            "op-1",
+            "op-2",
+            "op-3",
+            "op-4",
+            "op-5",
+            "op-6",
+            "op-7",
+            "op-8",
+            "op-9",
+            "op-10",
+            "op-11",
+            "op-12",
+            "op-13",
+            "op-14",
+            "op-15",
+            "op-16",
+            "op-17",
+            "op-18",
+            "op-19",
+            "op-20",
+            "op-21",
+            "op-22",
+            "op-23",
+            "op-24",
+            "op-25",
+            "op-26",
+            "op-27",
+            "op-28",
+            "op-29",
+            "op-30"
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "generateApiDefinitionGuide-invalid-guide-style",
+      "operationId": "generateApiDefinitionGuide",
+      "direction": "request",
+      "input": {
+        "path": {
+          "apiDefinitionId": "api-1",
+          "revision": 3
+        },
+        "headers": {
+          "idempotency-key": "generate-api-guide-fixture-03"
+        },
+        "body": {
+          "targetSpaceId": "space-1",
+          "locale": "en",
+          "guideStyle": "tutorial"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitAiApiGuideJob-invalid-extra-field",
+      "operationId": "commitAiApiGuideJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-fixture-02"
+        },
+        "body": {
+          "title": "Guide",
+          "audience": "Internal",
+          "overwriteDocumentId": "doc-1"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "commitAiApiGuideJob-invalid-long-title",
+      "operationId": "commitAiApiGuideJob",
+      "direction": "request",
+      "input": {
+        "path": {
+          "jobId": "aij_guide1"
+        },
+        "headers": {
+          "idempotency-key": "commit-api-guide-fixture-03"
+        },
+        "body": {
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "audience": "Internal"
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

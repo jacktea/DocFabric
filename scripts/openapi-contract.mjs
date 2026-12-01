@@ -444,6 +444,17 @@ export const routes = {
     "post",
   ],
   applyAiJob: ["/ai/jobs/{jobId}/apply", "post"],
+  // P9-T011 (0.93.0) Phase 9 stage 2 cross-entity generation enqueue/commit.
+  generateProjectFaqDrafts: [
+    "/projects/{projectId}/ai/generate-faq-drafts",
+    "post",
+  ],
+  commitAiFaqDraftsJob: ["/ai/jobs/{jobId}/commit-faq-drafts", "post"],
+  generateApiDefinitionGuide: [
+    "/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide",
+    "post",
+  ],
+  commitAiApiGuideJob: ["/ai/jobs/{jobId}/commit-api-guide", "post"],
   // P9-T008 Phase 9 Grounded RAG Q&A SSE endpoints.
   askProjectAi: ["/projects/{projectId}/ai/ask", "post"],
   askPublicSiteAi: ["/public/sites/{siteId}/ai/ask", "post"],

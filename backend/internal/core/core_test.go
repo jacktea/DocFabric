@@ -49,6 +49,24 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.ApplyAiJob(context.Background(), coreapi.ApplyAiJobRequestObject{JobId: "j"})
 			return err
 		}},
+		// P9-T011 declares Phase 9 stage 2 cross-entity generation; P9-T012/
+		// P9-T013 own the engine and runtime. The skeleton must stay honest.
+		{"GenerateProjectFaqDrafts", func() error {
+			_, err := api.GenerateProjectFaqDrafts(context.Background(), coreapi.GenerateProjectFaqDraftsRequestObject{ProjectId: "p"})
+			return err
+		}},
+		{"CommitAiFaqDraftsJob", func() error {
+			_, err := api.CommitAiFaqDraftsJob(context.Background(), coreapi.CommitAiFaqDraftsJobRequestObject{JobId: "j"})
+			return err
+		}},
+		{"GenerateApiDefinitionGuide", func() error {
+			_, err := api.GenerateApiDefinitionGuide(context.Background(), coreapi.GenerateApiDefinitionGuideRequestObject{ApiDefinitionId: "a", Revision: 1})
+			return err
+		}},
+		{"CommitAiApiGuideJob", func() error {
+			_, err := api.CommitAiApiGuideJob(context.Background(), coreapi.CommitAiApiGuideJobRequestObject{JobId: "j"})
+			return err
+		}},
 		// P2-T103 declared the export contract and its storage; P2-T106 owns the
 		// execution pipeline. This list exercises the no-database skeleton, where
 		// every operation still reports the gap instead of streaming an empty

@@ -5,7 +5,7 @@
 本阶段包含：
 
 - **延后范围**：`P9-E01` 实时协同（Yjs），继续保持 `Deferred`；
-- **AI 二期已立项规划（2026-12-02）**：`P9-E05`（`P9-T011`～`P9-T016`，[ADR-063](../../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [规格](../../design/ai-phase2-cross-entity-spec.md) · [计划](../../plans/ai-phase2-cross-entity-plan.md) · [首项交接](../handoffs/P9-T011-next-session.md)）聚焦两项纯文本 Chat 跨实体知识生成（文档 → FAQ 草稿、OpenAPI → 入门指南），零新迁移、零 Embedding/Vision 依赖（`generate_asset_alt_text` 与 `vision` 继续延后）；当前 `P9-T011` 为 `Ready` 待用户授权开工，`P9-T012`～`P9-T016` 为 `Planned`。
+- **AI 二期已立项规划（2026-12-02）**：`P9-E05`（`P9-T011`～`P9-T016`，[ADR-063](../../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [规格](../../design/ai-phase2-cross-entity-spec.md) · [计划](../../plans/ai-phase2-cross-entity-plan.md) · [当前交接](../handoffs/P9-T012-next-session.md)）聚焦两项纯文本 Chat 跨实体知识生成（文档 → FAQ 草稿、OpenAPI → 入门指南），零新迁移、零 Embedding/Vision 依赖（`generate_asset_alt_text` 与 `vision` 继续延后）；当前 `P9-T011` 已 **Done / `self_review_passed`（自审）**（OpenAPI `0.93.0` / 261 操作 / 零迁移变更），`P9-T012`～`P9-T016` 为 `Planned` 待用户授权。
 - **AI 能力批次已交付（2026-11-27）**：按 **「先交付 AI 写作与整篇变体翻译（`P9-E02` + `P9-E03`），后交付双端语义检索与 RAG 知识问答（`P9-E04`）」** 的两阶段顺序立项的 3 个 Epic / 10 个 Issue（`P9-T001`～`P9-T010`）**全部完成（`Done` / `self_review_passed`）**。阶段 B（`P9-E04`：`P9-T007`～`P9-T010`）于 2026-11-26 经用户确认推后至 [`P2-E20`](../phase-2/README.md#p2-e20) 完成并合回 `codex/phase-9-ai` 后启动（迁移号顺延 `0064`、OpenAPI 顺延 `0.85.0`），已按该顺延契约收口：[联合验收证据](../evidence/P9-T010.md) 覆盖空库 `0001..0064` + 存量 `0061→0064` 无损升级、双组织 1024/1536 异构维度、作者侧知识库、双端隔离与激活/回滚不重启、受限 `401→403`、`429`/`keyword_fallback`/诚实拒答/零正文审计、5 模板 × 明暗 × `1440/390` + `@axe-core/playwright` 0 违规。二期「跨实体知识生成」尚未立项，待用户另行调度。
 
 ## P9-E01 — Realtime Collaboration (Yjs) — Deferred
@@ -39,11 +39,11 @@
 
 ## P9-E05
 
-Phase 9 AI 二期跨实体知识生成（2026-12-02 立项规划，零业务代码/契约/迁移变更；[ADR-063](../../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [规格](../../design/ai-phase2-cross-entity-spec.md) · [实施计划](../../plans/ai-phase2-cross-entity-plan.md) · [首项交接](../handoffs/P9-T011-next-session.md)）。完全复用 `0062_ai_foundation.sql` 的 `ai_jobs` 与 `ai_usage_events`，仅依赖纯文本 Chat LLM（零 Embedding、零 Vision、`generate_asset_alt_text` 继续延后），交付「文档 → FAQ 草稿（单篇与多选 ≤5 篇批量提取，预览勾选与 KDoc `documentLink` 关联源文档）」与「OpenAPI 精确修订 → 入门指南（预览确认并在指定 Space 新建文档草稿，白名单核验 `apiRef`）」；严守零批注读取、防越权探测、归档 `409` 与防重复提交 `409 AI_JOB_ALREADY_APPLIED`（OpenAPI `0.93.0`）。当前 `P9-T011` 为 `Ready` 待用户授权开工，`P9-T012`～`P9-T016` 为 `Planned`。
+Phase 9 AI 二期跨实体知识生成（2026-12-02 立项；`P9-T011` 已交付 OpenAPI `0.93.0` 契约、零迁移变更；[ADR-063](../../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [规格](../../design/ai-phase2-cross-entity-spec.md) · [实施计划](../../plans/ai-phase2-cross-entity-plan.md) · [当前交接](../handoffs/P9-T012-next-session.md)）。完全复用 `0062_ai_foundation.sql` 的 `ai_jobs` 与 `ai_usage_events`，仅依赖纯文本 Chat LLM（零 Embedding、零 Vision、`generate_asset_alt_text` 继续延后），交付「文档 → FAQ 草稿（单篇与多选 ≤5 篇批量提取，预览勾选与 KDoc `documentLink` 关联源文档）」与「OpenAPI 精确修订 → 入门指南（预览确认并在指定 Space 新建文档草稿，白名单核验 `apiRef`）」；严守零批注读取、防越权探测、归档 `409` 与防重复提交 `409 AI_JOB_ALREADY_APPLIED`（OpenAPI `0.93.0`）。当前 `P9-T011` 已 **Done / `self_review_passed`（自审）**（OpenAPI `0.93.0` / 261 操作 / 零迁移变更），`P9-T012`～`P9-T016` 为 `Planned` 待用户授权。
 
 | Issue | 标题 | 当前状态 | 依赖 |
 | --- | --- | --- | --- |
-| [P9-T011](P9-T011.md) | AI 二期跨实体知识生成契约收口（OpenAPI `0.93.0`，零迁移变更） | Ready | [P9-T010](P9-T010.md), [P2-T120](../phase-2/P2-T120.md) |
+| [P9-T011](P9-T011.md) | AI 二期跨实体知识生成契约收口（OpenAPI `0.93.0`，零迁移变更） | Done / `self_review_passed` | [P9-T010](P9-T010.md), [P2-T120](../phase-2/P2-T120.md) |
 | [P9-T012](P9-T012.md) | 纯 Go 跨实体生成引擎、OpenAPI 契约裁剪器与受控 KDoc 转换器 | Planned | [P9-T011](P9-T011.md) |
 | [P9-T013](P9-T013.md) | Core 跨实体生成入队/提交 API 与 Worker `ai.job.v1` 异步消费 | Planned | [P9-T012](P9-T012.md) |
 | [P9-T014](P9-T014.md) | Admin-Web「文档 → FAQ 草稿」生成向导与批量预览提交 UI | Planned | [P9-T013](P9-T013.md) |

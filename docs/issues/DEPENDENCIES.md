@@ -371,12 +371,12 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 ## 2026-12-02 P9-E05 Phase 9 AI 二期：跨实体知识生成（文档 → FAQ 草稿 & OpenAPI → 入门指南）
 
-`P9-T011`～`P9-T016` 于 2026-12-02 完成四项产品边界拍板与立项规划落盘（零业务代码/契约变更，零新增数据库迁移，继续延后 Vision 素材 AltText）。OpenAPI 增量规划升至 `0.93.0`（复用迁移 `0062`）。`P9-T011` 设为 `Ready`（待用户授权开工，交接 [P9-T011-next-session.md](handoffs/P9-T011-next-session.md)），`P9-T012`～`P9-T016` 设为 `Planned`。[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [Spec](../design/ai-phase2-cross-entity-spec.md) · [实施计划](../plans/ai-phase2-cross-entity-plan.md)
+`P9-T011`～`P9-T016` 于 2026-12-02 完成四项产品边界拍板与立项规划落盘（零业务代码/契约变更，零新增数据库迁移，继续延后 Vision 素材 AltText）。OpenAPI 增量规划升至 `0.93.0`（复用迁移 `0062`）。`P9-T011` 已 **Done / `self_review_passed`（自审）**（OpenAPI `0.93.0` / 261 操作，[证据](evidence/P9-T011.md)），`P9-T012`～`P9-T016` 为 `Planned` 待用户授权（交接 [P9-T012-next-session.md](handoffs/P9-T012-next-session.md)）。[ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md) · [Spec](../design/ai-phase2-cross-entity-spec.md) · [实施计划](../plans/ai-phase2-cross-entity-plan.md)
 
 | Issue | Depends on |
 | --- | --- |
-| [P9-T011](phase-9/P9-T011.md) | P9-T010（Done）, P2-T120（Done）→ **Ready** |
-| [P9-T012](phase-9/P9-T012.md) | P9-T011 |
+| [P9-T011](phase-9/P9-T011.md) | P9-T010（Done）, P2-T120（Done）→ **Done / `self_review_passed`** |
+| [P9-T012](phase-9/P9-T012.md) | P9-T011（Done）→ **Planned** |
 | [P9-T013](phase-9/P9-T013.md) | P9-T012 |
 | [P9-T014](phase-9/P9-T014.md) | P9-T013 |
 | [P9-T015](phase-9/P9-T015.md) | P9-T013 |

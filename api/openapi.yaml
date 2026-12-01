@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.92.0
+  version: 0.93.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -139,6 +139,16 @@ info:
     ANNOTATION_ROOT_COMMENT_UNDELETABLE`); strict live `read`-trimmed
     `@mention` candidate discovery and validation (`422
     ANNOTATION_MENTION_FORBIDDEN`); and the Project-scoped annotation inbox.
+    P9-T011 (ADR-063) additively introduces Phase 9 stage 2 cross-entity
+    generation contracts (4 AI operations): 202-queued
+    `generateProjectFaqDrafts` and `generateApiDefinitionGuide` jobs plus
+    201-committing `commitAiFaqDraftsJob` and `commitAiApiGuideJob` actions.
+    Both capabilities reuse the existing `ai_jobs`/`ai_usage_events` tables
+    with zero new migrations, write only drafts after explicit author
+    confirmation, never submit review, approve or publish, and never read
+    Document annotations. Source-scope failures use the masked
+    `422 AI_SOURCE_SCOPE_INVALID`; a second commit of one job returns
+    `409 AI_JOB_ALREADY_APPLIED`. Vision asset AltText stays deferred.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -7505,6 +7515,52 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  "/api-definitions/{apiDefinitionId}/revisions/{revision}/ai/generate-guide":
+    post:
+      tags: [AI]
+      operationId: generateApiDefinitionGuide
+      summary: Enqueue AI getting-started guide generation from an exact API revision
+      description: >-
+        Pins the exact immutable `ApiDefinitionRevision` and requires a live
+        Project membership with API definition read access, target Space `edit`
+        permission, an unarchived Project and target Space, an active
+        Organization AI toggle (`enabled=true`), Project `authoringEnabled=true`
+        and a required `Idempotency-Key`. When `operationIds` is present every
+        value must exist in this exact revision; any missing operation or
+        invalid revision/scope returns one masked `422
+        AI_SOURCE_SCOPE_INVALID`. Generation reads only the stored normalized
+        contract, applies a 48,000-character operation-boundary budget, and
+        never reads annotations. The guide is staged in `resultPayload`;
+        nothing is written to a Document until `commitAiApiGuideJob`.
+      parameters:
+        - name: apiDefinitionId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: revision
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/RevisionNumber" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateApiGuideRequest" }
+      responses:
+        "202":
+          description: Queued AI getting-started guide generation job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AiGenerationConflict" }
+        "422": { $ref: "#/components/responses/AiSourceScopeRejected" }
   "/api-definitions/{apiDefinitionId}/revisions/{revision}/contract":
     get:
       operationId: getApiDefinitionContract
@@ -9269,6 +9325,46 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/ai/generate-faq-drafts:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [AI]
+      operationId: generateProjectFaqDrafts
+      summary: Enqueue AI FAQ draft generation from 1..5 source Documents
+      description: >-
+        Requires Project FAQ `edit` permission (editor, reviewer or
+        administrator), an active Organization AI toggle (`enabled=true`),
+        Project `authoringEnabled=true`, an unarchived Project and a required
+        `Idempotency-Key`. Every `sourceDocumentIds` entry must belong to this
+        Project, be live in the requested Locale, remain readable by the caller
+        and (when `basis=approved_revision`) have an approved revision. Any
+        failure returns one masked `422 AI_SOURCE_SCOPE_INVALID` without titles,
+        counts or existence disclosure. Generation reads only KDoc V1 body text
+        from the selected basis and never annotation threads or comments.
+        Candidates are staged in the job `resultPayload`; nothing is written to
+        FAQs until `commitAiFaqDraftsJob`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateFaqDraftsRequest" }
+      responses:
+        "202":
+          description: Queued AI FAQ draft generation job
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiJob" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AiGenerationConflict" }
+        "422": { $ref: "#/components/responses/AiSourceScopeRejected" }
   /sites/{siteId}/ai/settings:
     parameters:
       - name: siteId
@@ -9602,6 +9698,85 @@ paths:
         "412": { $ref: "#/components/responses/DraftPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /ai/jobs/{jobId}/commit-faq-drafts:
+    parameters:
+      - { $ref: "#/components/parameters/JobId" }
+    post:
+      tags: [AI]
+      operationId: commitAiFaqDraftsJob
+      summary: Commit reviewed FAQ drafts from a succeeded AI generation job
+      description: >-
+        Requires the owning Project's FAQ `edit` permission, an unarchived
+        Project, a succeeded `generate_faq_drafts` job with `appliedAt: null`
+        and a required `Idempotency-Key`. Revalidates FAQ categories and the
+        source Document scope; any invalid scope is one masked `422
+        AI_SOURCE_SCOPE_INVALID`. When `linkSourceDocuments` is true (the
+        default), each answer KDoc receives a controlled reference paragraph
+        carrying a validated `documentLink` mark. The transaction creates only
+        FAQ drafts (identity, draft locale variant and WorkingCopy) and sets
+        `appliedAt`; it never creates a Revision, submits review, approves or
+        publishes. A repeat commit returns `409 AI_JOB_ALREADY_APPLIED`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommitAiFaqDraftsRequest" }
+      responses:
+        "201":
+          description: FAQ drafts created; the same Idempotency-Key replays this result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommitAiFaqDraftsResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AiCommitConflict" }
+        "422": { $ref: "#/components/responses/AiSourceScopeRejected" }
+  /ai/jobs/{jobId}/commit-api-guide:
+    parameters:
+      - { $ref: "#/components/parameters/JobId" }
+    post:
+      tags: [AI]
+      operationId: commitAiApiGuideJob
+      summary: Create a new Document draft from a succeeded AI API guide job
+      description: >-
+        Requires the owning Project and target Space `edit` permission, an
+        unarchived Project and target Space, a succeeded `generate_api_guide`
+        job with `appliedAt: null`, a required `Idempotency-Key`, and a `title`.
+        The optional `body` is rechecked against the exact revision's `apiRef`
+        whitelist; an illegal or fabricated reference is rejected as `422
+        AI_SOURCE_SCOPE_INVALID` rather than persisted. The transaction creates
+        a new Document, draft Locale variant, WorkingCopy and Space tree node,
+        sets `appliedAt` and never overwrites an existing draft, creates a
+        Revision, submits review, approves or publishes. A repeat commit
+        returns `409 AI_JOB_ALREADY_APPLIED`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommitAiApiGuideRequest" }
+      responses:
+        "201":
+          description: New draft Document created; the same Idempotency-Key replays this result
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommitAiApiGuideResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AiCommitConflict" }
+        "422": { $ref: "#/components/responses/AiSourceScopeRejected" }
   /documents/{documentId}/export:
     parameters:
       - { $ref: "#/components/parameters/DocumentId" }
@@ -11139,6 +11314,35 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ApplyAiJobConflictProblem" }
+    AiSourceScopeRejected:
+      description: >-
+        Shape-invalid input, or an unauthorized/missing source Document,
+        exact API revision, operation subset or commit scope. Scope failures
+        are masked and never disclose a title, count or existence.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiSourceScopeRejectionProblem" }
+    AiGenerationConflict:
+      description: >-
+        Archived Project or target Space (`ARCHIVED`) or an Idempotency-Key
+        reused for another payload or still in progress. Nothing was queued.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiGenerationConflictProblem" }
+    AiCommitConflict:
+      description: >-
+        Archived scope, a job of the wrong type or state, an already applied
+        result (`AI_JOB_ALREADY_APPLIED`), or an Idempotency-Key conflict. No
+        FAQ, Document or tree node was created or changed.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AiCommitConflictProblem" }
     ExportRendererUnavailable:
       description: >-
         The offline Typst PDF toolchain is not deployed for this Worker, so the
@@ -20770,6 +20974,12 @@ components:
         rateLimitRpm: { type: integer, minimum: 1, maximum: 120 }
     AiJobType:
       type: string
+      description: >-
+        Closed job vocabulary. translate_variant is Phase 9 stage 1;
+        generate_faq_drafts and generate_api_guide are Phase 9 stage 2.
+        generate_asset_alt_text remains a reserved database value kept for
+        backward-compatible job reads and filters; no Vision generation
+        operation exposes it because that capability is deferred.
       enum:
         [
           translate_variant,
@@ -21068,6 +21278,259 @@ components:
         sourceRevision: { $ref: "#/components/schemas/NullableRevisionNumber" }
         title: { $ref: "#/components/schemas/Name" }
         body: { $ref: "#/components/schemas/EditorialKDoc" }
+    GenerateFaqDraftsRequest:
+      type: object
+      additionalProperties: false
+      required: [sourceDocumentIds, locale]
+      description: >-
+        Selects 1..5 live, readable source Documents in one Project and asks the
+        Worker to extract candidate FAQ items into a staged AI job result.
+      properties:
+        sourceDocumentIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        basis:
+          type: string
+          enum: [working_copy, approved_revision]
+          default: working_copy
+          description: Source content basis; approved_revision requires that exact Locale approval.
+        maxItems:
+          type: integer
+          minimum: 1
+          maximum: 15
+          default: 6
+        defaultCategoryIds:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          description: Optional Project-owned categories applied to every generated candidate.
+          items: { $ref: "#/components/schemas/Id" }
+        guidance:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Optional author guidance for audience, tone or focus.
+    CommitAiFaqDraftItem:
+      type: object
+      additionalProperties: false
+      required: [draftKey, question]
+      description: >-
+        One author-reviewed candidate. Exactly at least one of answerKdoc or
+        answerParagraphs is required; answerParagraphs is converted to KDoc V1
+        server-side.
+      properties:
+        draftKey:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Stable key of the staged candidate this item confirms.
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        answerKdoc: { $ref: "#/components/schemas/EditorialKDoc" }
+        answerParagraphs:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { type: string, minLength: 1, maxLength: 5000 }
+        categoryIds:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+        audience: { $ref: "#/components/schemas/Audience" }
+      allOf:
+        - if:
+            not:
+              required: [answerKdoc]
+              properties:
+                answerKdoc: { $ref: "#/components/schemas/EditorialKDoc" }
+          then:
+            required: [answerParagraphs]
+            properties:
+              answerParagraphs:
+                type: array
+                minItems: 1
+                maxItems: 40
+                items: { type: string, minLength: 1, maxLength: 5000 }
+        - if:
+            not:
+              required: [answerParagraphs]
+              properties:
+                answerParagraphs:
+                  type: array
+                  minItems: 1
+                  maxItems: 40
+                  items: { type: string, minLength: 1, maxLength: 5000 }
+          then:
+            required: [answerKdoc]
+            properties:
+              answerKdoc: { $ref: "#/components/schemas/EditorialKDoc" }
+    CommitAiFaqDraftsRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      description: >-
+        The author's confirmed FAQ candidates. linkSourceDocuments appends a
+        controlled documentLink reference paragraph to each answer.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 15
+          items: { $ref: "#/components/schemas/CommitAiFaqDraftItem" }
+        linkSourceDocuments:
+          type: boolean
+          default: true
+    CommitAiFaqDraftResultItem:
+      type: object
+      additionalProperties: false
+      required: [faqId, locale, question, audience, editorialState]
+      properties:
+        faqId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        question: { type: string, minLength: 1, maxLength: 300 }
+        audience: { $ref: "#/components/schemas/Audience" }
+        editorialState: { $ref: "#/components/schemas/EditorialState" }
+        workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+    CommitAiFaqDraftsResult:
+      type: object
+      additionalProperties: false
+      required: [jobId, items]
+      properties:
+        jobId: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 15
+          items: { $ref: "#/components/schemas/CommitAiFaqDraftResultItem" }
+    GenerateApiGuideRequest:
+      type: object
+      additionalProperties: false
+      required: [targetSpaceId, locale]
+      description: >-
+        Grounds generation in one exact API definition revision and a live,
+        editable target Space.
+      properties:
+        targetSpaceId: { $ref: "#/components/schemas/Id" }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        operationIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          uniqueItems: true
+          description: Optional operation subset; every value must exist in the exact revision.
+          items: { type: string, minLength: 1, maxLength: 200 }
+        guideStyle:
+          type: string
+          enum: [quickstart, integration, reference_overview]
+          default: quickstart
+        guidance:
+          type: string
+          minLength: 1
+          maxLength: 500
+    CommitAiApiGuideRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      description: >-
+        Author confirmation of the staged guide. Omitted target fields keep the
+        job's staged values; membership never overwrites an existing draft.
+      properties:
+        title: { $ref: "#/components/schemas/AiGeneratedDocumentTitle" }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        targetSpaceId: { $ref: "#/components/schemas/Id" }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
+    AiGeneratedDocumentTitle:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Author-confirmed title for a newly created guide draft.
+    CommitAiApiGuideResult:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          jobId,
+          documentId,
+          spaceId,
+          locale,
+          title,
+          slug,
+          audience,
+          parentNodeId,
+          nodeId,
+          position,
+          workingCopyVersion,
+        ]
+      properties:
+        jobId: { $ref: "#/components/schemas/Id" }
+        documentId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        title: { $ref: "#/components/schemas/AiGeneratedDocumentTitle" }
+        slug: { $ref: "#/components/schemas/ContentSlug" }
+        audience: { $ref: "#/components/schemas/Audience" }
+        parentNodeId: { $ref: "#/components/schemas/NullableId" }
+        nodeId: { $ref: "#/components/schemas/Id" }
+        position: { type: integer, minimum: 1 }
+        workingCopyVersion: { $ref: "#/components/schemas/VersionToken" }
+    AiSourceScopeInvalidProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      description: >-
+        Masked rejection of a source Document, exact API revision, operation
+        subset or commit scope. No title, count or existence of the rejected
+        source is disclosed.
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-source-scope-invalid"
+        title:
+          type: string
+          const: "AI source scope is invalid or unavailable"
+        status: { type: integer, const: 422 }
+        code: { type: string, const: AI_SOURCE_SCOPE_INVALID }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AiJobAlreadyAppliedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:ai-job-already-applied"
+        title:
+          type: string
+          const: "AI job result already applied"
+        status: { type: integer, const: 409 }
+        code: { type: string, const: AI_JOB_ALREADY_APPLIED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AiSourceScopeRejectionProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/InvalidProblem" }
+        - { $ref: "#/components/schemas/AiSourceScopeInvalidProblem" }
+    AiGenerationConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+    AiCommitConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/AiJobNotApplicableProblem" }
+        - { $ref: "#/components/schemas/AiJobAlreadyAppliedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
     ApplyAiJobRequest:
       type: object
       additionalProperties: false

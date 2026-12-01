@@ -5022,6 +5022,36 @@ func (s *Server) GetApiDefinitionRevision(ctx context.Context, request coreapi.G
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GenerateApiDefinitionGuide(ctx context.Context, request coreapi.GenerateApiDefinitionGuideRequestObject) (coreapi.GenerateApiDefinitionGuideResponseObject, error) {
+	e, err := prepare(ctx, "generateApiDefinitionGuide", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.GenerateApiDefinitionGuide202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GenerateApiDefinitionGuide400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GenerateApiDefinitionGuide401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GenerateApiDefinitionGuide403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GenerateApiDefinitionGuide404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GenerateApiDefinitionGuide409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GenerateApiDefinitionGuide422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetApiDefinitionContract(ctx context.Context, request coreapi.GetApiDefinitionContractRequestObject) (coreapi.GetApiDefinitionContractResponseObject, error) {
 	e, err := prepare(ctx, "getApiDefinitionContract", request)
 	if err != nil {
@@ -6567,6 +6597,36 @@ func (s *Server) GetProjectAiUsage(ctx context.Context, request coreapi.GetProje
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GenerateProjectFaqDrafts(ctx context.Context, request coreapi.GenerateProjectFaqDraftsRequestObject) (coreapi.GenerateProjectFaqDraftsResponseObject, error) {
+	e, err := prepare(ctx, "generateProjectFaqDrafts", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.GenerateProjectFaqDrafts202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GenerateProjectFaqDrafts400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GenerateProjectFaqDrafts401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GenerateProjectFaqDrafts403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GenerateProjectFaqDrafts404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.GenerateProjectFaqDrafts409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GenerateProjectFaqDrafts422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) GetSiteAiSettings(ctx context.Context, request coreapi.GetSiteAiSettingsRequestObject) (coreapi.GetSiteAiSettingsResponseObject, error) {
 	e, err := prepare(ctx, "getSiteAiSettings", request)
 	if err != nil {
@@ -6890,6 +6950,66 @@ func (s *Server) ApplyAiJob(ctx context.Context, request coreapi.ApplyAiJobReque
 		return response, populate(&response, e)
 	case 428:
 		var response coreapi.ApplyAiJob428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CommitAiFaqDraftsJob(ctx context.Context, request coreapi.CommitAiFaqDraftsJobRequestObject) (coreapi.CommitAiFaqDraftsJobResponseObject, error) {
+	e, err := prepare(ctx, "commitAiFaqDraftsJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CommitAiFaqDraftsJob201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CommitAiFaqDraftsJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CommitAiFaqDraftsJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CommitAiFaqDraftsJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CommitAiFaqDraftsJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CommitAiFaqDraftsJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CommitAiFaqDraftsJob422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) CommitAiApiGuideJob(ctx context.Context, request coreapi.CommitAiApiGuideJobRequestObject) (coreapi.CommitAiApiGuideJobResponseObject, error) {
+	e, err := prepare(ctx, "commitAiApiGuideJob", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CommitAiApiGuideJob201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CommitAiApiGuideJob400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CommitAiApiGuideJob401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CommitAiApiGuideJob403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CommitAiApiGuideJob404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CommitAiApiGuideJob409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CommitAiApiGuideJob422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
