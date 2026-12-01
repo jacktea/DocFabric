@@ -359,10 +359,12 @@ html:not([data-os="mac"]) .search-kbd-mac {
   cursor: pointer;
 }
 
-.quick-search-option:hover,
+.quick-search-option:hover {
+  background: var(--reader-elevated);
+}
+
 .quick-search-option[aria-selected="true"] {
   background: var(--reader-selected);
-  box-shadow: inset 2px 0 var(--reader-brand);
 }
 
 .quick-search-option-title {

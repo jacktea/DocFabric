@@ -1381,6 +1381,17 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
   text-align: start;
 }
 
+/* Top-level groups read as GitBook section labels: small, uppercase, tracked
+ * and muted. Nested folders keep the row-sized type so they never compete
+ * with the page rows inside them. */
+.nav-section > .nav-group-toggle {
+  color: var(--reader-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .nav-group-toggle:hover {
   background: var(--reader-elevated);
   color: var(--reader-text);
@@ -1447,19 +1458,19 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 }
 
 .nav-tree .nav-link:hover {
-  background: var(--reader-page);
+  background: var(--reader-elevated);
   color: var(--reader-text);
   text-decoration: none;
 }
 
+/* GitBook-style selection: one tinted pill on the row itself. No inset brand
+ * bar and no drop shadow — the brand tint plus the strengthened ink carry the
+ * state in both modes (the plain brand on its own tint sits at ~4.4:1). */
 .nav-tree .nav-link.active,
 .nav-tree .nav-link[aria-current="page"] {
-  background: var(--reader-page);
-  color: var(--reader-brand);
+  background: var(--reader-selected);
+  color: var(--reader-brand-strong);
   font-weight: 600;
-  box-shadow:
-    inset 2px 0 var(--reader-brand),
-    0 1px 2px rgb(26 40 33 / 0.04);
 }
 
 .nav-page-unavailable {
@@ -2695,12 +2706,11 @@ html[data-mode="light"] .kdoc-body .kdoc-callout-title {
 }
 
 .faq-filter-button.active {
-  background: var(--reader-page);
+  background: var(--reader-selected);
   /* P3-T043: the active label inherits the brand pair on tinted page
    * backgrounds; the strengthened variant keeps AA in both modes. */
   color: var(--reader-brand-strong);
   font-weight: 600;
-  box-shadow: inset 2px 0 var(--reader-brand);
 }
 
 .faq-filter-count {
