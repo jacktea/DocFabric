@@ -358,10 +358,11 @@
 }
 /* 飞书风格块菜单（`+` 插入分类面板 & 有内容操作面板 + 二级弹出子菜单） */
 .editor-menu.editor-block-menu {
+  --editor-menu-padding: 6px;
   z-index: 20;
   width: 252px;
   max-width: calc(100vw - 16px);
-  padding: 6px;
+  padding: var(--editor-menu-padding);
   border: 1px solid var(--kdoc-editor-border);
   border-radius: 10px;
   box-shadow: var(--kdoc-editor-shadow-md);
@@ -370,6 +371,10 @@
   max-height: min(460px, 72vh);
   overflow-y: auto;
   scrollbar-width: thin;
+  /* 横向负边距抵消菜单内边距，让滚动条贴住菜单边框而不是浮在内容区内侧；
+     滚动区再补回内边距，内容位置保持不变。 */
+  margin-inline: calc(-1 * var(--editor-menu-padding, 6px));
+  padding-inline: var(--editor-menu-padding, 6px);
 }
 .editor-menu-section {
   padding: 2px 0;
