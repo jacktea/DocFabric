@@ -555,6 +555,20 @@
         "P2-T113"
       ],
       "path": "phase-2/README.md#p2-e25"
+    },
+    {
+      "id": "P9-E05",
+      "phase": 9,
+      "title": "Phase 9 AI 二期：跨实体知识生成（文档→FAQ 草稿 & OpenAPI→入门指南，2026-12-02 立项）",
+      "issue_ids": [
+        "P9-T011",
+        "P9-T012",
+        "P9-T013",
+        "P9-T014",
+        "P9-T015",
+        "P9-T016"
+      ],
+      "path": "phase-9/README.md#p9-e05"
     }
   ],
   "issues": [
@@ -4139,6 +4153,67 @@
       "completed_at": "2026-12-01",
       "review": "self_review_passed",
       "evidence": ["evidence/P2-T120.md"]
+    },
+    {
+      "id": "P9-T011",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "AI 二期跨实体知识生成契约收口（OpenAPI 0.93.0，零迁移变更）",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": ["P9-T010", "P2-T120"],
+      "path": "phase-9/P9-T011.md",
+      "handoff": "handoffs/P9-T011-next-session.md"
+    },
+    {
+      "id": "P9-T012",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "纯 Go 跨实体生成引擎、OpenAPI 契约裁剪器与受控 KDoc 转换器",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": ["P9-T011"],
+      "path": "phase-9/P9-T012.md"
+    },
+    {
+      "id": "P9-T013",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "Core 跨实体生成入队/提交 API 与 Worker ai.job.v1 异步消费",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": ["P9-T012"],
+      "path": "phase-9/P9-T013.md"
+    },
+    {
+      "id": "P9-T014",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "Admin-Web「文档 → FAQ 草稿」生成向导与批量预览提交 UI",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": ["P9-T013"],
+      "path": "phase-9/P9-T014.md"
+    },
+    {
+      "id": "P9-T015",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "Admin-Web「OpenAPI → 入门指南」向导与结构化预览新建文档 UI",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": ["P9-T013"],
+      "path": "phase-9/P9-T015.md"
+    },
+    {
+      "id": "P9-T016",
+      "phase": 9,
+      "epic": "P9-E05",
+      "title": "AI 二期跨实体知识生成真实隔离栈联合验收（零 Embedding / 零 Vision 闭环）",
+      "status": "Planned",
+      "specification": "outline",
+      "depends_on": ["P9-T014", "P9-T015"],
+      "path": "phase-9/P9-T016.md"
     }
   ],
   "gates": [

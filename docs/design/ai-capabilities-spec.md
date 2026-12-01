@@ -160,6 +160,8 @@
 
 ## 7. 二期扩展预留（仅契约留口，一期不实现业务）
 
+> **2026-12-02 二期立项更新**：已正式立项 `P9-E05`（`P9-T011`～`P9-T016`，见 [ADR-063](../adr/ADR-063-ai-phase2-cross-entity-generation.md)、[ai-phase2-cross-entity-spec.md](ai-phase2-cross-entity-spec.md) 与 [ai-phase2-cross-entity-plan.md](../plans/ai-phase2-cross-entity-plan.md)），落地其中两项纯文本 Chat 跨实体能力（「文档 → FAQ 草稿」`generate_faq_drafts` 与「OpenAPI → 入门指南」`generate_api_guide`）；`generate_asset_alt_text` 与 `vision` 前端入口经用户拍板继续延后。
+
 1. **`ai_jobs.job_type` 可扩展**：一期落库 `translate_variant`，约束预留二期值 `generate_faq_drafts`、`generate_api_guide`、`generate_asset_alt_text`；
 2. **`organization_ai_settings.vision` 槽位**：一期保留加密配置存储能力，供二期上传素材自动生成默认 `AltText` 复用；
 3. **草稿产出口径**：二期「文档 → FAQ 草稿」「OpenAPI → 入门指南」统一沿用 `ai_jobs.result_payload` + 作者预览确认生成 `draft WorkingCopy` 模式。
