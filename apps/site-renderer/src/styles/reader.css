@@ -514,22 +514,28 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
   display: block;
 }
 
-/* Desktop sidebar collapse/expand. Hidden by default; the header only shows it
- * once the head script marks scripts as available, and only at widths where
- * the header has room for it (phones and the narrow tablet band use the
- * drawer / keep the sidebar open). */
+/* Floating sidebar collapse/expand control: it lives in the resize shell at the
+ * sidebar's right edge, sticky with the shell so it stays visible while the
+ * article scrolls. Phones use the drawer instead (the shell is hidden). */
 .nav-panel-toggle {
-  display: none;
+  position: absolute;
+  top: 0.9rem;
+  left: 2px;
+  z-index: 6;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--reader-radius-sm);
-  border: 1px solid var(--reader-control-line);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--reader-border);
   background: var(--reader-page);
   color: var(--reader-secondary);
   cursor: pointer;
-  flex-shrink: 0;
+  pointer-events: auto;
+  box-shadow:
+    0 1px 2px rgb(26 40 33 / 0.08),
+    0 8px 20px -14px rgb(26 40 33 / 0.35);
 }
 
 .nav-panel-toggle:hover {
@@ -539,8 +545,8 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 }
 
 .nav-panel-toggle .nav-panel-icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   display: none;
 }
 
@@ -549,12 +555,6 @@ html:not([data-nav-collapsed="true"])
   .nav-panel-icon-expanded,
 html[data-nav-collapsed="true"] .nav-panel-toggle .nav-panel-icon-collapsed {
   display: block;
-}
-
-@media (min-width: 1024px) {
-  html.reader-js .nav-panel-toggle {
-    display: inline-flex;
-  }
 }
 
 .search-box {
@@ -1363,6 +1363,7 @@ html[data-nav-collapsed="true"] .nav-panel-toggle .nav-panel-icon-collapsed {
   height: calc(100vh - 57px);
   margin: 0 -12px 0 0;
   z-index: 5;
+  pointer-events: none;
 }
 
 .nav-resizer {
@@ -1371,6 +1372,7 @@ html[data-nav-collapsed="true"] .nav-panel-toggle .nav-panel-icon-collapsed {
   cursor: col-resize;
   touch-action: none;
   outline: none;
+  pointer-events: auto;
 }
 
 .nav-resizer > span {
@@ -1400,16 +1402,13 @@ html[data-nav-collapsed="true"] .nav-panel-toggle .nav-panel-icon-collapsed {
   }
 }
 
-/* The sidebar and its handle leave the layout when collapsed; the main column
- * takes the freed width. Scoped to the desktop tree id, so the mobile drawer's
- * own copy of the tree is untouched. Below 1024 the header hides the toggle
- * (the header itself needs the room), so the stored collapsed state only
- * applies once there is a control to undo it. */
-@media (min-width: 1024px) {
-  html[data-nav-collapsed="true"] #reader-nav,
-  html[data-nav-collapsed="true"] .nav-resizer-shell {
-    display: none;
-  }
+/* The sidebar and the resize line leave the layout when collapsed; the shell
+ * stays as the sticky anchor for the floating expand button, and the main
+ * column takes the freed width. Scoped to the desktop tree id, so the mobile
+ * drawer's own copy of the tree is untouched. */
+html[data-nav-collapsed="true"] #reader-nav,
+html[data-nav-collapsed="true"] .nav-resizer {
+  display: none;
 }
 
 .sidebar-title,
