@@ -4094,21 +4094,28 @@
       "phase": 2,
       "epic": "P2-E26",
       "title": "Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 @提及 UI",
-      "status": "Ready",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P2-T116", "P2-T117"],
       "path": "phase-2/P2-T118.md",
-      "handoff": "handoffs/P2-T118-next-session.md"
+      "handoff": "handoffs/P2-T118-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-annotations@0dda6f19",
+      "started_at": "2026-12-01",
+      "completed_at": "2026-12-01",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T118.md"]
     },
     {
       "id": "P2-T119",
       "phase": 2,
       "epic": "P2-E26",
       "title": "Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": ["P2-T116", "P2-T118"],
-      "path": "phase-2/P2-T119.md"
+      "path": "phase-2/P2-T119.md",
+      "handoff": "handoffs/P2-T119-next-session.md"
     },
     {
       "id": "P2-T120",

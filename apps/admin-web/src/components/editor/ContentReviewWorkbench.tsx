@@ -4,6 +4,8 @@ import { kdocToTiptap } from "@docfabric/kdoc-tiptap";
 import {
   inlineTextDiff,
   prepareKdocPreview,
+  type AnnotationClickHit,
+  type AnnotationSelectContext,
   type InlineHighlightTarget,
   type KdocPreviewHost,
   type KdocPreviewHostRef,
@@ -31,10 +33,12 @@ import {
   SheetContent,
   SheetTitle,
   Textarea,
+  toast,
 } from "@docfabric/ui";
 import {
   AsyncState,
   FormField,
+  ModalDialog,
   Section,
   StatusBadge,
   type StatusTone,
@@ -44,11 +48,35 @@ import {
   useLayoutPreferencesOptional,
 } from "../layout/layoutPreferences.tsx";
 import {
+  INLINE_INSPECTOR_MIN_WIDTH,
+  useContainerBreakpoint,
+} from "../layout/useContainerBreakpoint.ts";
+import {
   fullTextBlockVMs,
   parseReviewViewParam,
   type ReviewViewMode,
 } from "./revisionFullText.ts";
 import type { Revision } from "../../services/editorService.ts";
+import type {
+  DocumentAnnotationAnchor,
+  DocumentAnnotationAnchorContext,
+  DocumentAnnotationMentionCandidate,
+  DocumentAnnotationThread,
+  DocumentAnnotationThreadStatusFilter,
+} from "../../services/annotationService.ts";
+import {
+  AnnotationOverlapPicker,
+  DocumentAnnotationSidebar,
+  type AnnotationDraftRequest,
+} from "../annotations/index.ts";
+import {
+  applyReviewHighlightsToDom,
+  buildReviewProseMirrorDoc,
+  extractReviewAnchorFromDomSelection,
+  hitTestReviewAnnotationElement,
+  resolveReviewAnnotationAnchors,
+  scrollToReviewAnnotationInDom,
+} from "./reviewAnnotationAnchor.ts";
 
 export interface ContentReviewRevisionItem {
   revision: number;
@@ -77,6 +105,46 @@ export interface ContentReviewDraftTarget {
   body: ContentReviewRevisionItem["body"];
   workingCopyVersion?: string;
   dirty?: boolean;
+}
+
+export interface ContentReviewAnnotationsConfig {
+  threads: readonly DocumentAnnotationThread[];
+  loading?: boolean;
+  loadError?: string;
+  onRetryLoad?: () => void;
+  archived?: boolean;
+  offline?: boolean;
+  canAnnotate?: boolean;
+  fetchMentionCandidates: (
+    query: string,
+    signal?: AbortSignal,
+  ) => Promise<DocumentAnnotationMentionCandidate[]>;
+  onCreateThread: (input: {
+    anchor: DocumentAnnotationAnchor;
+    anchorContext?: DocumentAnnotationAnchorContext | null;
+    body: string;
+    mentionedUserIds: string[];
+  }) => Promise<void>;
+  onCreateComment: (input: {
+    threadId: string;
+    body: string;
+    mentionedUserIds: string[];
+  }) => Promise<void>;
+  onUpdateComment: (input: {
+    threadId: string;
+    commentId: string;
+    body: string;
+    mentionedUserIds: string[];
+    etag: string;
+  }) => Promise<void>;
+  onDeleteComment: (input: {
+    threadId: string;
+    commentId: string;
+    etag?: string;
+  }) => Promise<void>;
+  onResolveThread: (thread: DocumentAnnotationThread) => Promise<void>;
+  onReopenThread: (thread: DocumentAnnotationThread) => Promise<void>;
+  onDeleteThread: (thread: DocumentAnnotationThread) => Promise<void>;
 }
 
 export interface ContentReviewWorkbenchProps {
@@ -134,6 +202,7 @@ export interface ContentReviewWorkbenchProps {
   highlightInlineTarget?: InlineHighlightTarget | null;
   emptyDiffCopy?: string;
   fullTextEmptyCopy?: string;
+  annotations?: ContentReviewAnnotationsConfig;
 }
 
 /** 将 KDoc 正文转换为 KdocDiffView 所需的 Tiptap JSONContent 块列表。 */
@@ -231,6 +300,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   highlightInlineTarget,
   emptyDiffCopy,
   fullTextEmptyCopy,
+  annotations,
 }) => {
   const layoutPrefs = useLayoutPreferencesOptional();
   const [fallbackZen, setFallbackZen] = useState(false);
@@ -242,8 +312,52 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
   const setZenModeRef = useRef(setZenMode);
   setZenModeRef.current = setZenMode;
 
+  const reviewWorkspaceRef = useRef<HTMLDivElement>(null);
+  const compactWorkspace = useContainerBreakpoint(
+    reviewWorkspaceRef,
+    INLINE_INSPECTOR_MIN_WIDTH,
+  );
   const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
   const reviewDrawerTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const annotationTriggerRef = useRef<HTMLButtonElement>(null);
+  const [annotationSidebarOpen, setAnnotationSidebarOpen] = useState(false);
+  const [annotationFilter, setAnnotationFilter] =
+    useState<DocumentAnnotationThreadStatusFilter>("open");
+  const [activeAnnotationThreadId, setActiveAnnotationThreadId] = useState<
+    string | null
+  >(null);
+  const [
+    focusedResolvedAnnotationThreadId,
+    setFocusedResolvedAnnotationThreadId,
+  ] = useState<string | null>(null);
+  const [pulseAnnotationThreadId, setPulseAnnotationThreadId] = useState<
+    string | null
+  >(null);
+  const [pendingScrollThreadId, setPendingScrollThreadId] = useState<
+    string | null
+  >(null);
+  const [draftAnnotationRequest, setDraftAnnotationRequest] =
+    useState<AnnotationDraftRequest | null>(null);
+  const [overlapSelection, setOverlapSelection] = useState<{
+    hits: readonly AnnotationClickHit[];
+    context: AnnotationSelectContext;
+  } | null>(null);
+  const [selectionBubble, setSelectionBubble] = useState<{
+    anchor: DocumentAnnotationAnchor;
+    top: number;
+    left: number;
+  } | null>(null);
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  const pulseTimerRef = useRef<number>(0);
+
+  const openAnnotationCount = useMemo(
+    () =>
+      annotations
+        ? annotations.threads.filter((t) => t.status === "open").length
+        : 0,
+    [annotations],
+  );
 
   useEffect(() => {
     if (!zenMode) {
@@ -325,6 +439,185 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
     if (!fullPreview || diffViewMode !== "full" || !fullBody.current) return;
     return attachKdocMermaid(fullBody.current);
   }, [fullPreview, diffViewMode]);
+
+  const reviewPmDoc = useMemo(
+    () => (annotations ? buildReviewProseMirrorDoc(activeTargetBody) : null),
+    [annotations, activeTargetBody],
+  );
+
+  const resolvedReviewAnchors = useMemo(
+    () =>
+      annotations
+        ? resolveReviewAnnotationAnchors(reviewPmDoc, annotations.threads)
+        : [],
+    [annotations, reviewPmDoc],
+  );
+
+  useEffect(() => {
+    if (!annotations || !fullPreview || diffViewMode !== "full") {
+      setSelectionBubble(null);
+      return;
+    }
+    applyReviewHighlightsToDom(
+      fullBody.current,
+      reviewPmDoc,
+      resolvedReviewAnchors,
+      {
+        activeThreadId: activeAnnotationThreadId,
+        focusedResolvedThreadId: focusedResolvedAnnotationThreadId,
+        pulseThreadId: pulseAnnotationThreadId,
+      },
+    );
+  }, [
+    annotations,
+    fullPreview,
+    diffViewMode,
+    reviewPmDoc,
+    resolvedReviewAnchors,
+    activeAnnotationThreadId,
+    focusedResolvedAnnotationThreadId,
+    pulseAnnotationThreadId,
+  ]);
+
+  useEffect(() => {
+    if (
+      !pendingScrollThreadId ||
+      !fullPreview ||
+      diffViewMode !== "full" ||
+      !fullBody.current
+    ) {
+      return;
+    }
+    const scrolled = scrollToReviewAnnotationInDom(
+      fullBody.current,
+      pendingScrollThreadId,
+    );
+    if (scrolled) {
+      setPendingScrollThreadId(null);
+    }
+  }, [pendingScrollThreadId, fullPreview, diffViewMode, resolvedReviewAnchors]);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const focusReviewAnnotationThread = (
+    threadId: string,
+    status?: "open" | "resolved",
+  ) => {
+    setActiveAnnotationThreadId(threadId);
+    setFocusedResolvedAnnotationThreadId(
+      status === "resolved" ? threadId : null,
+    );
+    setPulseAnnotationThreadId(threadId);
+    if (pulseTimerRef.current) {
+      window.clearTimeout(pulseTimerRef.current);
+    }
+    pulseTimerRef.current = window.setTimeout(() => {
+      setPulseAnnotationThreadId(null);
+    }, 1600);
+    setAnnotationSidebarOpen(true);
+    if (status === "resolved") {
+      setAnnotationFilter((prev) => (prev === "open" ? "resolved" : prev));
+    } else if (status === "open") {
+      setAnnotationFilter((prev) => (prev === "resolved" ? "open" : prev));
+    }
+    if (diffViewMode !== "full") {
+      setDiffViewMode("full");
+      setPendingScrollThreadId(threadId);
+    } else if (!scrollToReviewAnnotationInDom(fullBody.current, threadId)) {
+      setPendingScrollThreadId(threadId);
+    }
+  };
+
+  const handleFullBodySelectionProbe = () => {
+    if (
+      !annotations ||
+      !annotations.canAnnotate ||
+      annotations.archived ||
+      annotations.offline ||
+      diffViewMode !== "full" ||
+      !fullBody.current ||
+      !reviewPmDoc
+    ) {
+      setSelectionBubble(null);
+      return;
+    }
+    const sel = typeof window !== "undefined" ? window.getSelection() : null;
+    const result = extractReviewAnchorFromDomSelection(
+      reviewPmDoc,
+      fullBody.current,
+      sel,
+    );
+    if (!result) {
+      setSelectionBubble(null);
+      return;
+    }
+    if (!result.ok) {
+      setSelectionBubble(null);
+      if (result.reason === "exceeds_max_length" && result.message) {
+        toast.warning(result.message);
+      }
+      return;
+    }
+    if (!result.anchor || !sel || sel.rangeCount === 0) {
+      setSelectionBubble(null);
+      return;
+    }
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    const viewportW = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const top = Math.max(12, rect.top - 42);
+    const left = Math.max(
+      12,
+      Math.min(rect.left + rect.width / 2 - 44, viewportW - 120),
+    );
+    setSelectionBubble({
+      anchor: result.anchor as DocumentAnnotationAnchor,
+      top,
+      left,
+    });
+  };
+
+  const handleFullBodyClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!annotations || !fullBody.current) return;
+    const sel = typeof window !== "undefined" ? window.getSelection() : null;
+    if (sel && !sel.isCollapsed) return;
+    const hits = hitTestReviewAnnotationElement(
+      event.target,
+      fullBody.current,
+      resolvedReviewAnchors,
+    );
+    if (hits.length === 0) return;
+    event.preventDefault();
+    if (hits.length === 1) {
+      setOverlapSelection(null);
+      focusReviewAnnotationThread(hits[0].threadId, hits[0].status);
+      return;
+    }
+    const rect =
+      event.target instanceof HTMLElement
+        ? event.target.getBoundingClientRect()
+        : undefined;
+    setOverlapSelection({
+      hits,
+      context: {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        rect: rect
+          ? {
+              top: rect.top,
+              left: rect.left,
+              bottom: rect.bottom,
+              right: rect.right,
+            }
+          : undefined,
+      },
+    });
+  };
 
   useEffect(() => {
     if (!highlightBlockId || !fullPreview || diffViewMode !== "full") return;
@@ -488,6 +781,9 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                   tabIndex={0}
                   aria-label="只读全文内容预览"
                   className="kdoc-body select-text focus-visible:outline-2 focus-visible:outline-ring rounded-md"
+                  onMouseUp={handleFullBodySelectionProbe}
+                  onKeyUp={handleFullBodySelectionProbe}
+                  onClick={handleFullBodyClick}
                   dangerouslySetInnerHTML={{
                     __html: fullPreview.html,
                   }}
@@ -607,7 +903,13 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 type="button"
                 variant="default"
                 size="sm"
-                onClick={() => void decisionPanel.onApprove()}
+                onClick={() => {
+                  if (annotations && openAnnotationCount > 0) {
+                    setApproveConfirmOpen(true);
+                    return;
+                  }
+                  void decisionPanel.onApprove();
+                }}
                 disabled={!decisionPanel.canApprove || decisionPanel.busy}
                 className="w-full"
               >
@@ -787,6 +1089,7 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
 
   return (
     <div
+      ref={reviewWorkspaceRef}
       className="editor-workspace console-palette flex-1 flex flex-col min-w-0 overflow-hidden bg-background text-foreground font-sans"
       data-entity-kind={entityKind}
       data-zen-mode={zenMode ? "true" : undefined}
@@ -821,6 +1124,32 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              {annotations && (
+                <Button
+                  ref={annotationTriggerRef}
+                  type="button"
+                  variant={annotationSidebarOpen ? "secondary" : "ghost"}
+                  size="xs"
+                  data-testid="review-annotations-toggle"
+                  aria-expanded={annotationSidebarOpen}
+                  onClick={() => {
+                    setReviewDrawerOpen(false);
+                    setAnnotationSidebarOpen((v) => !v);
+                  }}
+                >
+                  <ConsoleIcon name="comment" size={14} />
+                  <span>批注</span>
+                  {openAnnotationCount > 0 && (
+                    <Badge
+                      variant="warning"
+                      data-testid="review-annotations-badge"
+                      className="ml-0.5 px-1 py-0 text-[10px]"
+                    >
+                      {openAnnotationCount}
+                    </Badge>
+                  )}
+                </Button>
+              )}
               <Button
                 ref={reviewDrawerTriggerRef}
                 type="button"
@@ -829,7 +1158,10 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 data-testid="revision-review-drawer-toggle"
                 aria-expanded={reviewDrawerOpen}
                 aria-controls="revision-review-drawer-content"
-                onClick={() => setReviewDrawerOpen(true)}
+                onClick={() => {
+                  setAnnotationSidebarOpen(false);
+                  setReviewDrawerOpen(true);
+                }}
               >
                 <ConsoleIcon name="fact_check" size={14} />
                 <span>审校处置</span>
@@ -983,76 +1315,110 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
                 </div>
               </div>
 
-              {(revisions.length > 0 || isDraftTarget) && (
+              {(revisions.length > 0 || isDraftTarget || annotations) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={
-                      isDraftTarget
-                        ? "__draft__"
-                        : targetRev
-                          ? String(targetRev.revision)
-                          : ""
-                    }
-                    onValueChange={(value) => void onSelectTarget(value)}
-                  >
-                    <SelectTrigger
-                      aria-label="切换对比目标或修订"
+                  {annotations && (
+                    <Button
+                      ref={annotationTriggerRef}
+                      type="button"
+                      variant={annotationSidebarOpen ? "secondary" : "outline"}
                       size="sm"
-                      className="w-[200px]"
+                      data-testid="review-annotations-toggle"
+                      aria-expanded={annotationSidebarOpen}
+                      aria-label={
+                        openAnnotationCount > 0
+                          ? `批注（${openAnnotationCount} 条未解决）`
+                          : "批注"
+                      }
+                      onClick={() => setAnnotationSidebarOpen((v) => !v)}
                     >
-                      <SelectValue placeholder="选择对比目标" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {draftTarget && (
-                        <SelectItem value="__draft__">
-                          当前编辑草稿
-                          {draftTarget.dirty ? " (未保存)" : ""}
-                        </SelectItem>
+                      <ConsoleIcon name="comment" size={14} />
+                      <span>批注</span>
+                      {openAnnotationCount > 0 && (
+                        <Badge
+                          variant="warning"
+                          data-testid="review-annotations-badge"
+                          className="ml-0.5 px-1.5 py-0 text-[10px]"
+                        >
+                          {openAnnotationCount}
+                        </Badge>
                       )}
-                      {[...revisions]
-                        .sort((a, b) => b.revision - a.revision)
-                        .map((rev) => (
-                          <SelectItem
-                            key={rev.revision}
-                            value={String(rev.revision)}
-                          >
-                            修订 #{rev.revision}
-                            {rev.tag ? ` (${rev.tag})` : ""}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                    </Button>
+                  )}
+                  {(revisions.length > 0 || isDraftTarget) && (
+                    <>
+                      <Select
+                        value={
+                          isDraftTarget
+                            ? "__draft__"
+                            : targetRev
+                              ? String(targetRev.revision)
+                              : ""
+                        }
+                        onValueChange={(value) => void onSelectTarget(value)}
+                      >
+                        <SelectTrigger
+                          aria-label="切换对比目标或修订"
+                          size="sm"
+                          className="w-[200px]"
+                        >
+                          <SelectValue placeholder="选择对比目标" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {draftTarget && (
+                            <SelectItem value="__draft__">
+                              当前编辑草稿
+                              {draftTarget.dirty ? " (未保存)" : ""}
+                            </SelectItem>
+                          )}
+                          {[...revisions]
+                            .sort((a, b) => b.revision - a.revision)
+                            .map((rev) => (
+                              <SelectItem
+                                key={rev.revision}
+                                value={String(rev.revision)}
+                              >
+                                修订 #{rev.revision}
+                                {rev.tag ? ` (${rev.tag})` : ""}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
 
-                  <Select
-                    value={baseRev ? String(baseRev.revision) : "__initial__"}
-                    onValueChange={(value) => void onSelectBase(value)}
-                  >
-                    <SelectTrigger
-                      aria-label="切换对比基准修订"
-                      size="sm"
-                      className="w-[190px]"
-                    >
-                      <SelectValue placeholder="对比基准" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__initial__">
-                        基准：无上一修订 (初始)
-                      </SelectItem>
-                      {[...baseCandidates]
-                        .sort((a, b) => b.revision - a.revision)
-                        .map((rev) => (
-                          <SelectItem
-                            key={rev.revision}
-                            value={String(rev.revision)}
-                          >
-                            基准：修订 #{rev.revision}
-                            {rev.revision === approvedRevisionNumber
-                              ? " (已批准)"
-                              : ""}
+                      <Select
+                        value={
+                          baseRev ? String(baseRev.revision) : "__initial__"
+                        }
+                        onValueChange={(value) => void onSelectBase(value)}
+                      >
+                        <SelectTrigger
+                          aria-label="切换对比基准修订"
+                          size="sm"
+                          className="w-[190px]"
+                        >
+                          <SelectValue placeholder="对比基准" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__initial__">
+                            基准：无上一修订 (初始)
                           </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                          {[...baseCandidates]
+                            .sort((a, b) => b.revision - a.revision)
+                            .map((rev) => (
+                              <SelectItem
+                                key={rev.revision}
+                                value={String(rev.revision)}
+                              >
+                                基准：修订 #{rev.revision}
+                                {rev.revision === approvedRevisionNumber
+                                  ? " (已批准)"
+                                  : ""}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1061,6 +1427,31 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
               <Alert variant="destructive">
                 <ConsoleIcon name="error" size={16} />
                 <AlertDescription>{switchError}</AlertDescription>
+              </Alert>
+            )}
+
+            {annotations && openAnnotationCount > 0 && (
+              <Alert
+                variant="info"
+                role="status"
+                data-testid="review-open-annotations-banner"
+                className="py-2"
+              >
+                <ConsoleIcon name="comment" size={16} />
+                <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-2 text-xs leading-relaxed">
+                  <span>
+                    当前语种尚有 {openAnnotationCount}{" "}
+                    条未解决批注，仍可直接批准修订。
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setAnnotationSidebarOpen(true)}
+                  >
+                    查看批注
+                  </Button>
+                </AlertDescription>
               </Alert>
             )}
 
@@ -1125,14 +1516,185 @@ export const ContentReviewWorkbench: React.FC<ContentReviewWorkbenchProps> = ({
               </div>
             </section>
 
-            <aside
-              aria-label="审校处置与属性检查器"
-              className="flex w-full min-w-0 flex-shrink-0 flex-col border-t border-border bg-background xl:w-96 xl:overflow-y-auto xl:border-l xl:border-t-0"
-            >
-              {renderInspectorContent()}
-            </aside>
+            {!(annotationSidebarOpen && !compactWorkspace) && (
+              <aside
+                aria-label="审校处置与属性检查器"
+                className="flex w-full min-w-0 flex-shrink-0 flex-col border-t border-border bg-background xl:w-96 xl:overflow-y-auto xl:border-l xl:border-t-0"
+              >
+                {renderInspectorContent()}
+              </aside>
+            )}
+            {annotations && !compactWorkspace && (
+              <DocumentAnnotationSidebar
+                open={annotationSidebarOpen}
+                onClose={() => setAnnotationSidebarOpen(false)}
+                triggerRef={annotationTriggerRef}
+                containerRef={reviewWorkspaceRef}
+                threads={annotations.threads}
+                resolvedAnchors={resolvedReviewAnchors}
+                loading={annotations.loading}
+                loadError={annotations.loadError}
+                onRetryLoad={annotations.onRetryLoad}
+                filter={annotationFilter}
+                onFilterChange={setAnnotationFilter}
+                activeThreadId={activeAnnotationThreadId}
+                onSelectThread={(thread) =>
+                  focusReviewAnnotationThread(thread.threadId, thread.status)
+                }
+                draftRequest={draftAnnotationRequest}
+                onCancelDraft={() => setDraftAnnotationRequest(null)}
+                editorDirty={Boolean(isDraftTarget && draftTarget?.dirty)}
+                archived={annotations.archived}
+                offline={annotations.offline}
+                fetchMentionCandidates={annotations.fetchMentionCandidates}
+                onCreateThread={async (input) => {
+                  await annotations.onCreateThread(input);
+                  setDraftAnnotationRequest(null);
+                  setAnnotationFilter("open");
+                }}
+                onCreateComment={annotations.onCreateComment}
+                onUpdateComment={annotations.onUpdateComment}
+                onDeleteComment={annotations.onDeleteComment}
+                onResolveThread={annotations.onResolveThread}
+                onReopenThread={annotations.onReopenThread}
+                onDeleteThread={annotations.onDeleteThread}
+              />
+            )}
           </div>
         </>
+      )}
+
+      {annotations && (compactWorkspace || zenMode) && (
+        <DocumentAnnotationSidebar
+          open={annotationSidebarOpen}
+          forceDrawer
+          onClose={() => setAnnotationSidebarOpen(false)}
+          triggerRef={annotationTriggerRef}
+          containerRef={reviewWorkspaceRef}
+          threads={annotations.threads}
+          resolvedAnchors={resolvedReviewAnchors}
+          loading={annotations.loading}
+          loadError={annotations.loadError}
+          onRetryLoad={annotations.onRetryLoad}
+          filter={annotationFilter}
+          onFilterChange={setAnnotationFilter}
+          activeThreadId={activeAnnotationThreadId}
+          onSelectThread={(thread) =>
+            focusReviewAnnotationThread(thread.threadId, thread.status)
+          }
+          draftRequest={draftAnnotationRequest}
+          onCancelDraft={() => setDraftAnnotationRequest(null)}
+          editorDirty={Boolean(isDraftTarget && draftTarget?.dirty)}
+          archived={annotations.archived}
+          offline={annotations.offline}
+          fetchMentionCandidates={annotations.fetchMentionCandidates}
+          onCreateThread={async (input) => {
+            await annotations.onCreateThread(input);
+            setDraftAnnotationRequest(null);
+            setAnnotationFilter("open");
+          }}
+          onCreateComment={annotations.onCreateComment}
+          onUpdateComment={annotations.onUpdateComment}
+          onDeleteComment={annotations.onDeleteComment}
+          onResolveThread={annotations.onResolveThread}
+          onReopenThread={annotations.onReopenThread}
+          onDeleteThread={annotations.onDeleteThread}
+        />
+      )}
+
+      {selectionBubble && (
+        <div
+          style={{ top: selectionBubble.top, left: selectionBubble.left }}
+          className="fixed z-50 rounded-md border border-border bg-popover p-1 shadow-lg"
+        >
+          <Button
+            type="button"
+            variant="default"
+            size="xs"
+            data-testid="review-selection-annotate-btn"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setDraftAnnotationRequest({
+                anchor: selectionBubble.anchor,
+                anchorContext: isDraftTarget
+                  ? { source: "working_copy" }
+                  : {
+                      source: "revision",
+                      revisionNumber: targetRev?.revision ?? null,
+                    },
+              });
+              setSelectionBubble(null);
+              setAnnotationSidebarOpen(true);
+            }}
+          >
+            <ConsoleIcon name="comment" size={13} />
+            <span>批注</span>
+          </Button>
+        </div>
+      )}
+
+      {annotations && overlapSelection && (
+        <AnnotationOverlapPicker
+          hits={overlapSelection.hits}
+          context={overlapSelection.context}
+          threads={annotations.threads}
+          onSelectThread={(threadId) => {
+            const found = annotations.threads.find(
+              (t) => t.threadId === threadId,
+            );
+            focusReviewAnnotationThread(threadId, found?.status);
+          }}
+          onClose={() => setOverlapSelection(null)}
+        />
+      )}
+
+      {approveConfirmOpen && (
+        <ModalDialog
+          label="确认批准修订"
+          title="确认批准修订"
+          layout="panel"
+          size="md"
+          onClose={() => setApproveConfirmOpen(false)}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setApproveConfirmOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                data-testid="review-approve-confirm-submit"
+                onClick={() => {
+                  setApproveConfirmOpen(false);
+                  void decisionPanel.onApprove();
+                }}
+              >
+                仍要批准
+              </Button>
+            </>
+          }
+        >
+          <div
+            data-testid="review-approve-confirm-dialog"
+            className="space-y-3"
+          >
+            <Alert variant="warning" role="status">
+              <ConsoleIcon name="warning" size={16} />
+              <AlertDescription className="text-xs leading-relaxed">
+                注意：当前语种仍有 {openAnnotationCount}{" "}
+                条未解决批注，批准操作不会自动解决或关闭这些批注。
+              </AlertDescription>
+            </Alert>
+            <p className="text-[13px] leading-relaxed text-foreground">
+              确认批准修订 #{targetRev?.revision ?? "?"}
+              ？批准后该修订将作为后续发布快照可选取的候选版本。
+            </p>
+          </div>
+        </ModalDialog>
       )}
     </div>
   );

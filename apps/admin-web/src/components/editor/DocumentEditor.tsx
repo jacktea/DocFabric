@@ -27,6 +27,7 @@ import {
 import {
   Alert,
   AlertDescription,
+  Badge,
   Card,
   ConsoleIcon,
   DialogBody,
@@ -96,10 +97,28 @@ import {
 } from "@docfabric/kdoc-editor/core";
 import {
   KdocEditor,
+  type AnnotationClickHit,
+  type AnnotationCreateRequest,
+  type AnnotationSelectContext,
   type KdocAiAction,
   type KdocAssetRequest,
   type KdocEditorHandle,
+  type ResolvedAnnotationAnchor,
 } from "@docfabric/kdoc-editor";
+import {
+  FixtureAnnotationService,
+  HttpAnnotationService,
+  type AnnotationService,
+  type DocumentAnnotationAnchor,
+  type DocumentAnnotationAnchorContext,
+  type DocumentAnnotationThread,
+  type DocumentAnnotationThreadStatusFilter,
+} from "../../services/annotationService.ts";
+import {
+  AnnotationOverlapPicker,
+  DocumentAnnotationSidebar,
+  type AnnotationDraftRequest,
+} from "../annotations/index.ts";
 import { EditorIcon, type EditorIconName } from "@docfabric/kdoc-editor/react";
 import { EditorSession } from "../../editor/editorSession.ts";
 import {
@@ -279,6 +298,7 @@ export function DocumentEditor({
   trashService: injectedTrashService,
   writableSpaces,
   aiService: injectedAiService,
+  annotationService: injectedAnnotationService,
   dirtyBridgeRef,
   leftToolbarSlot,
   onSelectLocale,
@@ -306,6 +326,7 @@ export function DocumentEditor({
   trashService?: TrashService;
   writableSpaces?: SpaceItem[];
   aiService?: AiService;
+  annotationService?: AnnotationService;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   leftToolbarSlot?: React.ReactNode;
   onSelectLocale?: (locale: string, locate?: LocaleSwitchLocate) => void;
@@ -326,6 +347,14 @@ export function DocumentEditor({
       injectedAiService ??
       (demoMode ? new FixtureAiService() : defaultAiService),
     [injectedAiService, demoMode],
+  );
+  const annotationService = useMemo<AnnotationService>(
+    () =>
+      injectedAnnotationService ??
+      (demoMode
+        ? new FixtureAnnotationService()
+        : new HttpAnnotationService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedAnnotationService, demoMode],
   );
   const service = useMemo<EditorService>(
     () =>
@@ -628,6 +657,7 @@ export function DocumentEditor({
             assetService={assetService}
             teamService={teamService}
             apiDefinitionService={apiDefinitionService}
+            annotationService={annotationService}
             reviewIntent={reviewIntent}
             embeddedInWorkspace={embeddedInWorkspace}
             initialReviewMode={
@@ -683,6 +713,7 @@ function EditorWorkspace({
   assetService,
   teamService,
   apiDefinitionService,
+  annotationService,
   reviewIntent = false,
   embeddedInWorkspace = false,
   initialReviewMode = false,
@@ -710,6 +741,7 @@ function EditorWorkspace({
   assetService: AssetService;
   teamService: TeamService;
   apiDefinitionService: ApiDefinitionService;
+  annotationService: AnnotationService;
   reviewIntent?: boolean;
   embeddedInWorkspace?: boolean;
   initialReviewMode?: boolean;
@@ -1439,6 +1471,297 @@ function EditorWorkspace({
     s.recoveryPending;
   const d = s.snapshot.draft.value;
   const projectId = s.snapshot.document.projectId;
+  const isAnnotationReadOnly = Boolean(s.snapshot.frozen || s.offline);
+  const annotationTriggerRef = useRef<HTMLButtonElement>(null);
+  const [annotationThreads, setAnnotationThreads] = useState<
+    DocumentAnnotationThread[]
+  >([]);
+  const [annotationsLoading, setAnnotationsLoading] = useState(false);
+  const [annotationsError, setAnnotationsError] = useState("");
+  const [annotationsAttempt, setAnnotationsAttempt] = useState(0);
+  const [annotationFilter, setAnnotationFilter] =
+    useState<DocumentAnnotationThreadStatusFilter>("open");
+  const [annotationSidebarOpen, setAnnotationSidebarOpen] = useState(false);
+  const [activeAnnotationThreadId, setActiveAnnotationThreadId] = useState<
+    string | null
+  >(null);
+  const [
+    focusedResolvedAnnotationThreadId,
+    setFocusedResolvedAnnotationThreadId,
+  ] = useState<string | null>(null);
+  const [resolvedAnchors, setResolvedAnchors] = useState<
+    readonly ResolvedAnnotationAnchor[]
+  >([]);
+  const [draftAnnotationRequest, setDraftAnnotationRequest] =
+    useState<AnnotationDraftRequest | null>(null);
+  const [overlapSelection, setOverlapSelection] = useState<{
+    hits: readonly AnnotationClickHit[];
+    context: AnnotationSelectContext;
+  } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const controller = new AbortController();
+    setAnnotationsLoading(true);
+    setAnnotationsError("");
+    annotationService
+      .listThreads(d.documentId, d.locale, "all", controller.signal)
+      .then((res) => {
+        if (!live || controller.signal.aborted) return;
+        setAnnotationThreads(res.items);
+      })
+      .catch((err: unknown) => {
+        if (!live || controller.signal.aborted) return;
+        setAnnotationsError(
+          err instanceof Error ? err.message : "加载文档批注失败",
+        );
+      })
+      .finally(() => {
+        if (live && !controller.signal.aborted) {
+          setAnnotationsLoading(false);
+        }
+      });
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  }, [annotationService, d.documentId, d.locale, annotationsAttempt]);
+
+  useEffect(() => {
+    if (properties.open) {
+      setAnnotationSidebarOpen(false);
+    }
+  }, [properties.open]);
+
+  const openAnnotationSidebar = useCallback(() => {
+    properties.dismiss();
+    setAnnotationSidebarOpen(true);
+  }, [properties]);
+
+  const openAnnotationCount = useMemo(
+    () => annotationThreads.filter((t) => t.status === "open").length,
+    [annotationThreads],
+  );
+
+  const editorAnnotationsInput = useMemo(
+    () =>
+      annotationThreads.map((t) => ({
+        threadId: t.threadId,
+        status: t.status,
+        anchor: t.anchor,
+      })),
+    [annotationThreads],
+  );
+
+  const focusAnnotationThread = useCallback(
+    (threadId: string, status?: "open" | "resolved") => {
+      setActiveAnnotationThreadId(threadId);
+      setFocusedResolvedAnnotationThreadId(
+        status === "resolved" ? threadId : null,
+      );
+      openAnnotationSidebar();
+      if (status === "resolved") {
+        setAnnotationFilter((prev) => (prev === "open" ? "resolved" : prev));
+      } else if (status === "open") {
+        setAnnotationFilter((prev) => (prev === "resolved" ? "open" : prev));
+      }
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          kdocRef.current?.scrollToAnnotation(threadId);
+        });
+      } else {
+        kdocRef.current?.scrollToAnnotation(threadId);
+      }
+    },
+    [openAnnotationSidebar],
+  );
+
+  const handleRequestCreateAnnotation = useCallback(
+    (request: AnnotationCreateRequest) => {
+      if (isAnnotationReadOnly) return;
+      setOverlapSelection(null);
+      setDraftAnnotationRequest({
+        anchor: request.anchor as DocumentAnnotationAnchor,
+        anchorContext: { source: "working_copy" },
+      });
+      openAnnotationSidebar();
+    },
+    [isAnnotationReadOnly, openAnnotationSidebar],
+  );
+
+  const handleSelectAnnotationThreads = useCallback(
+    (hits: readonly AnnotationClickHit[], context: AnnotationSelectContext) => {
+      if (hits.length === 0) return;
+      if (hits.length === 1) {
+        setOverlapSelection(null);
+        focusAnnotationThread(hits[0].threadId, hits[0].status);
+        return;
+      }
+      setOverlapSelection({ hits, context });
+    },
+    [focusAnnotationThread],
+  );
+
+  const fetchAnnotationMentionCandidates = useCallback(
+    async (query: string, signal?: AbortSignal) => {
+      const res = await annotationService.listMentionCandidates(d.documentId, {
+        q: query,
+        limit: 10,
+        signal,
+      });
+      return res.items;
+    },
+    [annotationService, d.documentId],
+  );
+
+  const replaceAnnotationThread = useCallback(
+    (nextThread: DocumentAnnotationThread) => {
+      setAnnotationThreads((prev) => {
+        const exists = prev.some((t) => t.threadId === nextThread.threadId);
+        if (!exists) return [nextThread, ...prev];
+        return prev.map((t) =>
+          t.threadId === nextThread.threadId ? nextThread : t,
+        );
+      });
+    },
+    [],
+  );
+
+  const handleCreateAnnotationThread = useCallback(
+    async (input: {
+      anchor: DocumentAnnotationAnchor;
+      anchorContext?: DocumentAnnotationAnchorContext | null;
+      body: string;
+      mentionedUserIds: string[];
+    }) => {
+      const created = await annotationService.createThread(d.documentId, {
+        locale: d.locale,
+        anchor: input.anchor,
+        anchorContext: input.anchorContext ?? { source: "working_copy" },
+        body: input.body,
+        mentionedUserIds: input.mentionedUserIds,
+      });
+      replaceAnnotationThread(created.value);
+      setDraftAnnotationRequest(null);
+      setAnnotationFilter("open");
+      setActiveAnnotationThreadId(created.value.threadId);
+      setFocusedResolvedAnnotationThreadId(null);
+    },
+    [annotationService, d.documentId, d.locale, replaceAnnotationThread],
+  );
+
+  const handleCreateAnnotationComment = useCallback(
+    async (input: {
+      threadId: string;
+      body: string;
+      mentionedUserIds: string[];
+    }) => {
+      await annotationService.createComment(d.documentId, input.threadId, {
+        body: input.body,
+        mentionedUserIds: input.mentionedUserIds,
+      });
+      const updated = await annotationService.getThread(
+        d.documentId,
+        input.threadId,
+      );
+      replaceAnnotationThread(updated.value);
+    },
+    [annotationService, d.documentId, replaceAnnotationThread],
+  );
+
+  const handleUpdateAnnotationComment = useCallback(
+    async (input: {
+      threadId: string;
+      commentId: string;
+      body: string;
+      mentionedUserIds: string[];
+      etag: string;
+    }) => {
+      await annotationService.updateComment(
+        d.documentId,
+        input.threadId,
+        input.commentId,
+        {
+          body: input.body,
+          mentionedUserIds: input.mentionedUserIds,
+        },
+        input.etag,
+      );
+      const updated = await annotationService.getThread(
+        d.documentId,
+        input.threadId,
+      );
+      replaceAnnotationThread(updated.value);
+    },
+    [annotationService, d.documentId, replaceAnnotationThread],
+  );
+
+  const handleDeleteAnnotationComment = useCallback(
+    async (input: { threadId: string; commentId: string; etag?: string }) => {
+      await annotationService.deleteComment(
+        d.documentId,
+        input.threadId,
+        input.commentId,
+        input.etag,
+      );
+      const updated = await annotationService.getThread(
+        d.documentId,
+        input.threadId,
+      );
+      replaceAnnotationThread(updated.value);
+    },
+    [annotationService, d.documentId, replaceAnnotationThread],
+  );
+
+  const handleResolveAnnotationThread = useCallback(
+    async (thread: DocumentAnnotationThread) => {
+      const updated = await annotationService.resolveThread(
+        d.documentId,
+        thread.threadId,
+        thread.etag,
+      );
+      replaceAnnotationThread(updated.value);
+      if (focusedResolvedAnnotationThreadId === thread.threadId) {
+        setFocusedResolvedAnnotationThreadId(null);
+      }
+    },
+    [
+      annotationService,
+      d.documentId,
+      focusedResolvedAnnotationThreadId,
+      replaceAnnotationThread,
+    ],
+  );
+
+  const handleReopenAnnotationThread = useCallback(
+    async (thread: DocumentAnnotationThread) => {
+      const updated = await annotationService.reopenThread(
+        d.documentId,
+        thread.threadId,
+        thread.etag,
+      );
+      replaceAnnotationThread(updated.value);
+      setAnnotationFilter("open");
+    },
+    [annotationService, d.documentId, replaceAnnotationThread],
+  );
+
+  const handleDeleteAnnotationThread = useCallback(
+    async (thread: DocumentAnnotationThread) => {
+      await annotationService.deleteThread(
+        d.documentId,
+        thread.threadId,
+        thread.etag,
+      );
+      setAnnotationThreads((prev) =>
+        prev.filter((t) => t.threadId !== thread.threadId),
+      );
+      if (activeAnnotationThreadId === thread.threadId) {
+        setActiveAnnotationThreadId(null);
+      }
+    },
+    [activeAnnotationThreadId, annotationService, d.documentId],
+  );
   const aiAuthoringEnabled = Boolean(
     projectAiSettings?.organizationAiEnabled &&
     projectAiSettings?.authoringEnabled,
@@ -2602,6 +2925,7 @@ function EditorWorkspace({
         service={s.service}
         assetService={assetService}
         snippetService={snippetService}
+        annotationService={annotationService}
         demo={s.service.demo}
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
@@ -2614,6 +2938,7 @@ function EditorWorkspace({
           setSelectedBaseRev(undefined);
           setSelectedReviewView("diff");
           setLocalHighlight(null);
+          setAnnotationsAttempt((n) => n + 1);
           if (
             window.location.hash.includes("/review") ||
             window.location.hash.includes("mode=review")
@@ -2640,7 +2965,8 @@ function EditorWorkspace({
     purgeDeletedVariantTarget !== null ||
     discardConfirmOpen ||
     replaceServerConfirmOpen ||
-    pendingLeaveHash !== null;
+    pendingLeaveHash !== null ||
+    overlapSelection !== null;
 
   return (
     <div
@@ -2725,6 +3051,41 @@ function EditorWorkspace({
             demo={s.service.demo}
             testId="document-export-menu"
           />
+        }
+        annotationSlot={
+          <Button
+            ref={annotationTriggerRef}
+            type="button"
+            variant={annotationSidebarOpen ? "secondary" : "ghost"}
+            size="xs"
+            aria-expanded={annotationSidebarOpen}
+            aria-label={
+              openAnnotationCount > 0
+                ? `批注（${openAnnotationCount} 条未解决）`
+                : "批注"
+            }
+            title="文档批注"
+            data-testid="editor-annotations-toggle"
+            onClick={() => {
+              if (annotationSidebarOpen) {
+                setAnnotationSidebarOpen(false);
+              } else {
+                openAnnotationSidebar();
+              }
+            }}
+          >
+            <ConsoleIcon name="comment" size={14} />
+            <span>批注</span>
+            {openAnnotationCount > 0 && (
+              <Badge
+                variant="warning"
+                data-testid="editor-annotations-badge"
+                className="ml-0.5 px-1 py-0 text-[10px]"
+              >
+                {openAnnotationCount}
+              </Badge>
+            )}
+          </Button>
         }
         moreTriggerRef={moreMenuTriggerRef}
         moreTestId="editor-more-menu"
@@ -3516,6 +3877,16 @@ function EditorWorkspace({
               onDownloadAttachment={downloadAttachment}
               highlightBlockId={highlightBlockId}
               highlightInlineTarget={highlightInlineTarget}
+              annotations={editorAnnotationsInput}
+              activeAnnotationThreadId={activeAnnotationThreadId}
+              focusedResolvedAnnotationThreadId={
+                focusedResolvedAnnotationThreadId
+              }
+              onRequestCreateAnnotation={
+                isAnnotationReadOnly ? undefined : handleRequestCreateAnnotation
+              }
+              onSelectAnnotationThreads={handleSelectAnnotationThreads}
+              onAnnotationAnchorsResolved={setResolvedAnchors}
               emptyHint="从这里开始。输入内容，或输入 “/” 插入内容…"
             />
           </div>
@@ -4982,7 +5353,51 @@ function EditorWorkspace({
             </div>
           </div>
         </EditorProperties>
+        <DocumentAnnotationSidebar
+          open={!focus && annotationSidebarOpen}
+          onClose={() => setAnnotationSidebarOpen(false)}
+          triggerRef={annotationTriggerRef}
+          containerRef={workspaceRef}
+          threads={annotationThreads}
+          resolvedAnchors={resolvedAnchors}
+          loading={annotationsLoading}
+          loadError={annotationsError}
+          onRetryLoad={() => setAnnotationsAttempt((n) => n + 1)}
+          filter={annotationFilter}
+          onFilterChange={setAnnotationFilter}
+          activeThreadId={activeAnnotationThreadId}
+          onSelectThread={(thread) =>
+            focusAnnotationThread(thread.threadId, thread.status)
+          }
+          draftRequest={draftAnnotationRequest}
+          onCancelDraft={() => setDraftAnnotationRequest(null)}
+          editorDirty={s.dirty}
+          archived={s.snapshot.frozen}
+          offline={s.offline}
+          fetchMentionCandidates={fetchAnnotationMentionCandidates}
+          onCreateThread={handleCreateAnnotationThread}
+          onCreateComment={handleCreateAnnotationComment}
+          onUpdateComment={handleUpdateAnnotationComment}
+          onDeleteComment={handleDeleteAnnotationComment}
+          onResolveThread={handleResolveAnnotationThread}
+          onReopenThread={handleReopenAnnotationThread}
+          onDeleteThread={handleDeleteAnnotationThread}
+        />
       </div>
+      {overlapSelection && (
+        <AnnotationOverlapPicker
+          hits={overlapSelection.hits}
+          context={overlapSelection.context}
+          threads={annotationThreads}
+          onSelectThread={(threadId) => {
+            const found = annotationThreads.find(
+              (t) => t.threadId === threadId,
+            );
+            focusAnnotationThread(threadId, found?.status);
+          }}
+          onClose={() => setOverlapSelection(null)}
+        />
+      )}
       {modal === "submit" && (
         <ModalDialog
           label="提交精确修订审核"

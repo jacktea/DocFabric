@@ -30,6 +30,12 @@ import {
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
+import {
+  FixtureAnnotationService,
+  HttpAnnotationService,
+  type AnnotationService,
+  type DocumentAnnotationThread,
+} from "../../services/annotationService.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import {
   ContentReviewWorkbench,
@@ -56,6 +62,7 @@ export interface RevisionReviewProps {
   service?: EditorService;
   assetService?: AssetService;
   snippetService?: SnippetService;
+  annotationService?: AnnotationService;
   demo?: boolean;
   scenario?: string;
   initialView?: ReviewViewMode;
@@ -79,6 +86,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   service: customService,
   assetService: customAssetService,
   snippetService: customSnippetService,
+  annotationService: customAnnotationService,
   demo = false,
   scenario = "",
   initialView,
@@ -105,6 +113,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     if (demo) return new FixtureSnippetService();
     return new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS);
   }, [customSnippetService, demo]);
+
+  const annotationService = useMemo<AnnotationService>(() => {
+    if (customAnnotationService) return customAnnotationService;
+    if (demo) return new FixtureAnnotationService();
+    return new HttpAnnotationService(DEFAULT_API_BASE_URL, NO_HEADERS);
+  }, [customAnnotationService, demo]);
 
   const previewHost = useMemo(
     () =>
@@ -135,6 +149,55 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [annotationThreads, setAnnotationThreads] = useState<
+    DocumentAnnotationThread[]
+  >([]);
+  const [annotationsLoading, setAnnotationsLoading] = useState(false);
+  const [annotationsError, setAnnotationsError] = useState("");
+  const [annotationsAttempt, setAnnotationsAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    const controller = new AbortController();
+    setAnnotationThreads([]);
+    setAnnotationsLoading(true);
+    setAnnotationsError("");
+    annotationService
+      .listThreads(documentId, locale, "all", controller.signal)
+      .then((res) => {
+        if (!live || controller.signal.aborted) return;
+        setAnnotationThreads(res.items);
+      })
+      .catch((err: unknown) => {
+        if (!live || controller.signal.aborted) return;
+        setAnnotationsError(
+          err instanceof Error ? err.message : "加载文档批注失败",
+        );
+      })
+      .finally(() => {
+        if (live && !controller.signal.aborted) {
+          setAnnotationsLoading(false);
+        }
+      });
+    return () => {
+      live = false;
+      controller.abort();
+    };
+  }, [annotationService, documentId, locale, annotationsAttempt]);
+
+  const replaceAnnotationThread = useCallback(
+    (nextThread: DocumentAnnotationThread) => {
+      setAnnotationThreads((prev) => {
+        const exists = prev.some((t) => t.threadId === nextThread.threadId);
+        if (!exists) return [nextThread, ...prev];
+        return prev.map((t) =>
+          t.threadId === nextThread.threadId ? nextThread : t,
+        );
+      });
+    },
+    [],
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -791,6 +854,109 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       fullTextEmptyCopy={
         isDraftTarget ? "当前编辑文档没有内容块。" : "该修订没有内容块。"
       }
+      annotations={{
+        threads: annotationThreads,
+        loading: annotationsLoading,
+        loadError: annotationsError,
+        onRetryLoad: () => setAnnotationsAttempt((n) => n + 1),
+        archived: isArchived,
+        canAnnotate: !isArchived,
+        fetchMentionCandidates: async (query, signal) => {
+          const res = await annotationService.listMentionCandidates(
+            documentId,
+            {
+              q: query,
+              limit: 10,
+              signal,
+            },
+          );
+          return res.items;
+        },
+        onCreateThread: async (input) => {
+          const created = await annotationService.createThread(documentId, {
+            locale,
+            anchor: input.anchor,
+            anchorContext:
+              input.anchorContext ??
+              (isDraftTarget
+                ? { source: "working_copy" }
+                : {
+                    source: "revision",
+                    revisionNumber: targetRev?.revision ?? null,
+                  }),
+            body: input.body,
+            mentionedUserIds: input.mentionedUserIds,
+          });
+          replaceAnnotationThread(created.value);
+        },
+        onCreateComment: async (input) => {
+          await annotationService.createComment(documentId, input.threadId, {
+            body: input.body,
+            mentionedUserIds: input.mentionedUserIds,
+          });
+          const updated = await annotationService.getThread(
+            documentId,
+            input.threadId,
+          );
+          replaceAnnotationThread(updated.value);
+        },
+        onUpdateComment: async (input) => {
+          await annotationService.updateComment(
+            documentId,
+            input.threadId,
+            input.commentId,
+            {
+              body: input.body,
+              mentionedUserIds: input.mentionedUserIds,
+            },
+            input.etag,
+          );
+          const updated = await annotationService.getThread(
+            documentId,
+            input.threadId,
+          );
+          replaceAnnotationThread(updated.value);
+        },
+        onDeleteComment: async (input) => {
+          await annotationService.deleteComment(
+            documentId,
+            input.threadId,
+            input.commentId,
+            input.etag,
+          );
+          const updated = await annotationService.getThread(
+            documentId,
+            input.threadId,
+          );
+          replaceAnnotationThread(updated.value);
+        },
+        onResolveThread: async (thread) => {
+          const updated = await annotationService.resolveThread(
+            documentId,
+            thread.threadId,
+            thread.etag,
+          );
+          replaceAnnotationThread(updated.value);
+        },
+        onReopenThread: async (thread) => {
+          const updated = await annotationService.reopenThread(
+            documentId,
+            thread.threadId,
+            thread.etag,
+          );
+          replaceAnnotationThread(updated.value);
+        },
+        onDeleteThread: async (thread) => {
+          await annotationService.deleteThread(
+            documentId,
+            thread.threadId,
+            thread.etag,
+          );
+          setAnnotationThreads((prev) =>
+            prev.filter((t) => t.threadId !== thread.threadId),
+          );
+        },
+      }}
     />
   );
 };

@@ -48,6 +48,7 @@ export interface ContentEditorActionBarProps {
   onOpenHistory: () => void;
   historyTestId?: string;
   exportSlot?: React.ReactNode;
+  annotationSlot?: React.ReactNode;
   moreMenuItems?: React.ReactNode;
   moreTriggerRef?: React.RefObject<HTMLButtonElement | null>;
   moreTestId?: string;
@@ -83,6 +84,7 @@ export const ContentEditorActionBar: React.FC<ContentEditorActionBarProps> = ({
   onOpenHistory,
   historyTestId,
   exportSlot,
+  annotationSlot,
   moreMenuItems,
   moreTriggerRef,
   moreTestId = "editor-more-menu",
@@ -221,6 +223,7 @@ export const ContentEditorActionBar: React.FC<ContentEditorActionBarProps> = ({
             <span>修订历史</span>
           </Button>
           {exportSlot}
+          {annotationSlot}
           {moreMenuItems && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

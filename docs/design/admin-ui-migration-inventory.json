@@ -1452,6 +1452,38 @@
       "baseline_sha256": null,
       "evidence": "docs/issues/evidence/user-report-2026-11-25.md",
       "user_report_note": "站点设置语言字段组件化（用户直报）：LocaleSelect 预设词表+自定义输入、LocaleChips 启用语言多选 chips；词表与文档/FAQ 添加语言变体共用 localeCatalog。"
+    },
+    {
+      "path": "apps/admin-web/src/components/annotations/AnnotationBodyText.tsx",
+      "issue": "P2-T118",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T118.md",
+      "p2_t118_note": "Pure-text annotation comment renderer with @mention pills; zero dangerouslySetInnerHTML."
+    },
+    {
+      "path": "apps/admin-web/src/components/annotations/AnnotationMentionTextarea.tsx",
+      "issue": "P2-T118",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T118.md",
+      "p2_t118_note": "Accessible @mention textarea built on @docfabric/ui Textarea and Button listbox."
+    },
+    {
+      "path": "apps/admin-web/src/components/annotations/AnnotationOverlapPicker.tsx",
+      "issue": "P2-T118",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T118.md",
+      "p2_t118_note": "Overlapping annotation selection popover built on @docfabric/ui Badge/Button/ConsoleIcon."
+    },
+    {
+      "path": "apps/admin-web/src/components/annotations/DocumentAnnotationSidebar.tsx",
+      "issue": "P2-T118",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T118.md",
+      "p2_t118_note": "Responsive document annotation sidebar (inline >=1120px / Sheet drawer <1120px) with P2-E21 focus restoration and role/archive gating."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",

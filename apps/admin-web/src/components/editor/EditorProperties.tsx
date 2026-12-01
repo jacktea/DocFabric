@@ -58,12 +58,16 @@ export function useEditorProperties(
       trigger.current?.focus({ preventScroll: true });
     }
   }
+  function dismiss() {
+    setDrawerOpen(false);
+    setInlineOpen(false);
+  }
   function toggle() {
     if (compact) setDrawerOpen(!drawerOpen);
     else setInlineOpen(!inlineOpen);
   }
 
-  return { id, trigger, open, drawer, compact, close, toggle };
+  return { id, trigger, open, drawer, compact, close, dismiss, toggle };
 }
 
 type PropertiesState = ReturnType<typeof useEditorProperties>;
