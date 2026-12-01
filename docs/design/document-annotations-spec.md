@@ -1,6 +1,6 @@
 # 文档划词批注与异步评论体系 — 功能规格（Spec）
 
-- 状态：**Approved Scope / Planning Frozen（2026-12-01）**（用户已确认四项核心产品边界并批准立项 `P2-E26`，待依次调度执行 `P2-T115`～`P2-T120`）
+- 状态：**Delivered / Accepted（2026-12-01 全部落地并真实栈验收通过）**——`P2-E26` 六项 `P2-T115`～`P2-T120` 全部 `Done` / `self_review_passed`（自审，无独立第二执行者）；`P2-T120` 真实隔离全栈联合验收连续两轮 102 checks、0 fail / 0 unverified / 0 pageerror、`axe` 0 critical·serious，含空库 `0001..0068` 与存量 `0067→0068` 无损升级、划词/跨段/重叠/整块锚定、L2 重定位与 L3 失锚降级、`WorkingCopy` 零碰撞、4 角色权限矩阵、审阅非阻断、归档 `409`、软删/还原/复制/彻底删除级联、`@提及` 撤权即时清零，以及 13 类导出/发布/搜索产物 **100% 零批注污染**（[证据](../issues/evidence/P2-T120.md)）
 - 关联决策：[ADR-062](../adr/ADR-062-document-inline-annotations-and-comments.md)
 - 实施计划：[document-annotations-plan.md](../plans/document-annotations-plan.md)
 - 所属批次：`P2-E26`（[Phase 2 目录](../issues/phase-2/README.md#p2-e26)）

@@ -428,7 +428,12 @@ export class HttpAnnotationService implements AnnotationService {
         params: {
           path: { documentId },
           query: {
-            ...(options?.q !== undefined ? { q: options.q } : {}),
+            // P2-T120: the frozen contract declares `q` with minLength 1, so a
+            // bare "@" (empty query) must omit the parameter instead of
+            // sending `q=` and earning a 400 MALFORMED_REQUEST.
+            ...(options?.q !== undefined && options.q.trim() !== ""
+              ? { q: options.q }
+              : {}),
             ...(options?.limit !== undefined ? { limit: options.limit } : {}),
           },
         },

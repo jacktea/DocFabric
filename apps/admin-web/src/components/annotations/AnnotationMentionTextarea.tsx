@@ -228,6 +228,7 @@ export const AnnotationMentionTextarea: React.FC<
     popupOpen && candidates.length > 0
       ? (candidates[highlightIndex] ?? candidates[0])
       : null;
+  const hasSelectableOptions = popupOpen && candidates.length > 0;
 
   return (
     <div className="relative">
@@ -239,7 +240,7 @@ export const AnnotationMentionTextarea: React.FC<
         disabled={disabled}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        aria-expanded={popupOpen}
+        aria-haspopup="listbox"
         aria-controls={popupOpen ? listboxId : undefined}
         aria-activedescendant={
           activeCandidate
@@ -266,8 +267,16 @@ export const AnnotationMentionTextarea: React.FC<
       {popupOpen && (
         <div
           id={listboxId}
-          role="listbox"
-          aria-label="可 @提及 的文档成员"
+          /*
+           * P2-T120: `role="listbox"` implies `aria-required-children` of
+           * `role="option"`. While loading or when the query matches nobody the
+           * popup renders a status line instead, so the listbox role must be
+           * dropped (axe `aria-required-children`, critical) and the container
+           * becomes a plain `role="status"` region announcing the same text.
+           */
+          role={hasSelectableOptions ? "listbox" : "status"}
+          aria-label={hasSelectableOptions ? "可 @提及 的文档成员" : undefined}
+          aria-live={hasSelectableOptions ? undefined : "polite"}
           data-testid="annotation-mention-listbox"
           className="absolute left-0 right-0 top-full z-50 mt-1 max-h-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >

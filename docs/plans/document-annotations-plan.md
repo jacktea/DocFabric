@@ -1,7 +1,7 @@
 # 文档划词批注与异步评论体系 — 实施计划
 
 - 日期：2026-12-01
-- 状态：**Execution In Progress（2026-12-01 `P2-T115` 与 `P2-T116` 均已于 `codex/document-annotations` 完成并 `self_review_passed` 收口：OpenAPI `0.92.0` / 迁移 `0068` / Core 12 操作与 257/257 抓包全覆盖，[P2-T115 证据](../issues/evidence/P2-T115.md) · [P2-T116 证据](../issues/evidence/P2-T116.md)；当前 `P2-T117` 为 `Ready` 待用户授权开工，[交接](../issues/handoffs/P2-T117-next-session.md)，`P2-T118`～`P2-T120` 为 `Planned`）**
+- 状态：**Batch Complete（2026-12-01，`P2-E26` 六项 `P2-T115`～`P2-T120` 全部 `Done` / `self_review_passed`）**——契约 `0.92.0` / 迁移 `0068`（68 迁移 / 137 表 / 42 `z_core_change`，[P2-T115 证据](../issues/evidence/P2-T115.md)）→ Core 12 操作运行时（[P2-T116](../issues/evidence/P2-T116.md)）→ `kdoc-editor` 锚定引擎与高亮层（[P2-T117](../issues/evidence/P2-T117.md)）→ Admin 侧栏/双态/批准提示（[P2-T118](../issues/evidence/P2-T118.md)）→ 收件箱与深链（[P2-T119](../issues/evidence/P2-T119.md)）→ 真实隔离全栈联合验收 + `0067→0068` 无损升级 + 导出/发布/搜索零污染（[P2-T120](../issues/evidence/P2-T120.md)：连续两轮 102 checks，0 fail / 0 unverified / 0 pageerror，`axe` 0；验收暴露并修复 3 处真实缺陷）。registry 已无 `Planned`/`Ready`/`In Progress`，后续方向由用户调度（[批次收口交接](../issues/handoffs/P2-E26-closeout-next-session.md)）
 - 关联文档：[ADR-062](../adr/ADR-062-document-inline-annotations-and-comments.md) · [功能规格](../design/document-annotations-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e26) · [首项交接](../issues/handoffs/P2-T115-next-session.md)
 - 拟定批次：**`P2-E26`（`P2-T115`～`P2-T120`，共 6 个 Issue）**
 

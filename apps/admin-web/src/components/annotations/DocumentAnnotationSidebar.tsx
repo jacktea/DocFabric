@@ -9,9 +9,6 @@ import {
   Sheet,
   SheetContent,
   SheetTitle,
-  Tabs,
-  TabsList,
-  TabsTrigger,
 } from "@docfabric/ui";
 import {
   INLINE_INSPECTOR_MIN_WIDTH,
@@ -727,7 +724,12 @@ export const DocumentAnnotationSidebar: React.FC<
   );
 
   const sidebarBody = (
-    <div className="editor-properties-body space-y-3">
+    <div
+      id={`${panelId}-threads`}
+      role="tabpanel"
+      aria-labelledby={`${panelId}-filter-${filter}`}
+      className="editor-properties-body space-y-3"
+    >
       {archived && (
         <Alert
           variant="info"
@@ -749,36 +751,68 @@ export const DocumentAnnotationSidebar: React.FC<
         </Alert>
       )}
 
-      <Tabs
-        value={filter}
-        onValueChange={(next) =>
-          onFilterChange(next as DocumentAnnotationThreadStatusFilter)
-        }
+      {/*
+       * 批注状态筛选。使用显式 role="tablist"/"tab" + aria-controls 绑定真实
+       * 存在的 role="tabpanel" 容器：Radix `Tabs` 在没有 `TabsContent` 时会
+       * 生成悬空的 aria-controls（axe aria-valid-attr-value，critical）。
+       */}
+      <div
+        role="tablist"
+        aria-label="批注状态筛选"
+        className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground"
       >
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger
-            value="open"
-            data-testid="annotation-filter-open"
-            className="text-xs"
-          >
-            未解决 ({openCount})
-          </TabsTrigger>
-          <TabsTrigger
-            value="resolved"
-            data-testid="annotation-filter-resolved"
-            className="text-xs"
-          >
-            已解决 ({resolvedCount})
-          </TabsTrigger>
-          <TabsTrigger
-            value="all"
-            data-testid="annotation-filter-all"
-            className="text-xs"
-          >
-            全部 ({threads.length})
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+        {(
+          [
+            { value: "open", label: `未解决 (${openCount})` },
+            { value: "resolved", label: `已解决 (${resolvedCount})` },
+            { value: "all", label: `全部 (${threads.length})` },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.value;
+          return (
+            <Button
+              key={tab.value}
+              type="button"
+              role="tab"
+              id={`${panelId}-filter-${tab.value}`}
+              aria-selected={active}
+              aria-controls={`${panelId}-threads`}
+              tabIndex={active ? 0 : -1}
+              variant={active ? "secondary" : "ghost"}
+              size="xs"
+              data-testid={`annotation-filter-${tab.value}`}
+              data-state={active ? "active" : "inactive"}
+              className={`h-7 flex-1 text-xs ${
+                active
+                  ? "bg-surface text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              onClick={() =>
+                onFilterChange(
+                  tab.value as DocumentAnnotationThreadStatusFilter,
+                )
+              }
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
+                  return;
+                event.preventDefault();
+                const order = ["open", "resolved", "all"] as const;
+                const currentIndex = order.indexOf(tab.value);
+                const delta = event.key === "ArrowRight" ? 1 : -1;
+                const nextIndex =
+                  (currentIndex + delta + order.length) % order.length;
+                const next = order[nextIndex];
+                onFilterChange(next);
+                requestAnimationFrame(() => {
+                  document.getElementById(`${panelId}-filter-${next}`)?.focus();
+                });
+              }}
+            >
+              {tab.label}
+            </Button>
+          );
+        })}
+      </div>
 
       {draftRequest && !readOnly && (
         <div

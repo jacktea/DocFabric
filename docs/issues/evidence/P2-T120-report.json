@@ -1,0 +1,2079 @@
+{
+  "task": "P2-T120",
+  "epic": "P2-E26",
+  "generatedAt": "2026-12-01T15:02:54.643Z",
+  "baseline": "7be01b01837193b225d7372a077d4d85cd0dd674",
+  "environment": {
+    "postgres": {
+      "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+      "port": 37278
+    },
+    "rustfs": {
+      "container": "docfabric-p2t120-15561-storage",
+      "bucket": "docfabric-p2t120"
+    }
+  },
+  "runs": [
+    {
+      "startedAtMs": 1796136887884,
+      "label": "round-1",
+      "startedAt": "2026-12-01T14:54:47.884Z",
+      "finishedAt": "2026-12-01T14:56:51.900Z",
+      "result": "pass",
+      "baseline": "7be01b01837193b225d7372a077d4d85cd0dd674",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37275
+        },
+        "rustfs": {
+          "container": "docfabric-p2t120-7567-storage",
+          "bucket": "docfabric-p2t120"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+          "probe": {
+            "threads": 5,
+            "kinds": [
+              "text_range",
+              "text_range",
+              "text_range",
+              "text_range",
+              "block"
+            ],
+            "etagUnchanged": true,
+            "l2": "anchored",
+            "l3": "detached"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+          "probe": {
+            "viewerResolve": 403,
+            "rootDelete": 409,
+            "editorEdit": 403,
+            "staleEdit": 412
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+          "probe": {
+            "reviewBanner": true,
+            "spaceArchiveCreate": 409,
+            "projectArchiveCreate": 409,
+            "purgeCascade": {
+              "threads": 0,
+              "comments": 0,
+              "mentions": 0
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "@提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+          "crossSpace": "at_06h346q77qzk729w",
+          "crossLocale": "at_06h346q78fc34pve",
+          "inboxAxe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "probe": {
+            "candidates": [
+              "p2t120-admin",
+              "p2t120-editor",
+              "p2t120-reviewer",
+              "p2t120-viewer"
+            ],
+            "restrictedCandidates": [
+              "p2t120-admin"
+            ],
+            "forbiddenMention": 422,
+            "unreadBefore": "2",
+            "badgeCleared": true
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "导出 / Publication 发布渲染 / 双端搜索 100% 零批注污染",
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+          "probe": {
+            "combinations": 4
+          },
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "empty": {
+          "database": "p2t120_empty",
+          "migrations": 68,
+          "tables": 137,
+          "triggers": 42,
+          "annotationTables": 3,
+          "annotationTriggers": 0
+        }
+      },
+      "upgrade": {
+        "database": "p2t120_upgrade",
+        "from": 67,
+        "to": 68,
+        "tablesBefore": 133,
+        "tablesAfter": 137,
+        "contentDigestTables": 133,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "idempotentReplay": true
+      },
+      "containers": {
+        "workerImage": "docfabric-worker:p2t120",
+        "workerBuildOk": true
+      },
+      "annotations": [
+        {
+          "threadId": "at_06h346pg9pcbm2da",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 2
+        },
+        {
+          "threadId": "at_06h346phcw97r1gj",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h346phbx76022v",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h346phaqxf3hqd",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h346ph6bn164ys",
+          "status": "open",
+          "kind": "block",
+          "commentCount": 1
+        }
+      ],
+      "artifacts": [],
+      "pollution": {
+        "exports": {
+          "markdown": {
+            "contentType": "application/zip",
+            "bytes": 832,
+            "containsBodyMarker": true,
+            "containsAnnotationMarker": false
+          },
+          "docx": {
+            "bytes": 4332,
+            "parts": 7,
+            "containsBodyMarker": true
+          },
+          "pdf": {
+            "pages": 1,
+            "bytes": 35315,
+            "containsBodyMarker": true
+          },
+          "markdown_zip": {
+            "entries": 4,
+            "bytes": 1391,
+            "targetEntry": "批注锚定验收文档.md",
+            "containsBodyMarker": true
+          },
+          "docx_zip": {
+            "entries": 3,
+            "bytes": 9568,
+            "targetEntry": "批注锚定验收文档.docx",
+            "containsBodyMarker": true
+          },
+          "spacePdf": {
+            "pages": 5,
+            "bytes": 59923
+          }
+        },
+        "publication": {
+          "publicationId": "pub_06h346qvzhfqpa8x",
+          "buildId": "bld_06h346qw20fwvc5y",
+          "siteId": "site_06h346p7wzprcep8",
+          "mountPrefix": "/s/pi-zhu-ling-wu-ran-zhan-dian",
+          "readerRoute": "/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang",
+          "manifestDocuments": 1,
+          "htmlBytes": 13658,
+          "containsBodyMarker": true
+        },
+        "search": {
+          "adminTotal": 8,
+          "adminMarkerHits": 0,
+          "readerTotal": 1,
+          "readerMarkerHits": 0,
+          "adminIndexScanned": true
+        }
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light"
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark"
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light"
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark"
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0068：68 迁移 / 137 表 / 42 z_core_change / 0001..0068 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t120_empty",
+            "migrations": 68,
+            "tables": 137,
+            "triggers": 42,
+            "annotationTables": 3,
+            "annotationTriggers": 0
+          }
+        },
+        {
+          "label": "存量 0067→0068 无损升级：133 张既有表逐字节 md5 一致 / 零 outbox 与审计写入 / 幂等重放 / 三张批注表空表落地",
+          "status": "pass",
+          "detail": {
+            "database": "p2t120_upgrade",
+            "from": 67,
+            "to": 68,
+            "tablesBefore": 133,
+            "tablesAfter": 137,
+            "contentDigestTables": 133,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t120）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server / identity-bootstrap / admin-search-rebuild / reader-search-rebuild 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:63062（含 bootstrap SiteRuntime）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t120）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "多站点 site-renderer 就绪于 http://127.0.0.1:63064（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:63063（/api 反代真实 Core）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线就绪：锚定 d_06h346p50e3arcfd / 审阅 d_06h346p5aqvzsq0e / 站点 d_06h346p5fw80934s / 跨空间 d_06h346p5nefh7b4q / 跨语种 d_06h346p5va0r14d9 / 受限 d_06h346p6kfpzf1w3",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "站点就绪：site site_06h346p7wzprcep8 / slug pi-zhu-ling-wu-ran-zhan-dian / 挂载前缀 /s/pi-zhu-ling-wu-ran-zhan-dian / 公开只读发布空间",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "4 条批注（单块划词 / 整块 / 跨段 / 重叠）创建后 WorkingCopy ETag、workingCopyVersion 与 Revision 计数完全不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "重叠选区点击正文命中 2 条线程并弹出消歧列表，Escape 关闭且焦点恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "L2：块内偏移漂移（前置文字增删）后仍精确重匹配并高亮",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "L3：锚点文本被改写后降级 detached（「原文已变更」+ 原引文），历史评论完整并仍可继续回复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 划词/跨段/重叠/整块锚定、L2/L3 重定位与 WorkingCopy 零碰撞",
+          "status": "pass",
+          "detail": {
+            "threads": 5,
+            "kinds": [
+              "text_range",
+              "text_range",
+              "text_range",
+              "text_range",
+              "block"
+            ],
+            "etagUnchanged": true,
+            "l2": "anchored",
+            "l3": "detached"
+          }
+        },
+        {
+          "label": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer：可读列表、可发起含 @提及 的线程、可回复他人线程",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer：UI 隐藏且服务端 403 拒绝解决/重开/删除他人线程，自己的线程可解决",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "发起人可解决自身线程；editor 解决他人线程、reviewer 重开与再解决均成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "主评单删 409 ANNOTATION_ROOT_COMMENT_UNDELETABLE；他人回复编辑/删除 403；作者编辑与 412 陈旧版本、管理员删除均正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 4 角色权限矩阵与生命周期护栏",
+          "status": "pass",
+          "detail": {
+            "viewerResolve": 403,
+            "rootDelete": 409,
+            "editorEdit": 403,
+            "staleEdit": 412
+          }
+        },
+        {
+          "label": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "审阅态：存在未解决批注时展示非阻断提示与确认文案，批准仍成功且批注保持 open",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space 与归档 Project：新建/回复/解决批注全部 409 ARCHIVED，历史批注只读可见且 canResolve=false",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "文档软删：批注 404 掩码 + 收件箱消失；还原后批注与未读完整恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "复制文档：新文档零批注（UI 与数据库双向确认）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "彻底删除：批注线程/评论/提及 {\"threads\":1,\"comments\":1,\"mentions\":1} → 全部级联清零",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 审阅非阻断提示、归档冻结与软删/还原/复制/彻底删除生命周期",
+          "status": "pass",
+          "detail": {
+            "reviewBanner": true,
+            "spaceArchiveCreate": 409,
+            "projectArchiveCreate": 409,
+            "purgeCascade": {
+              "threads": 0,
+              "comments": 0,
+              "mentions": 0
+            }
+          }
+        },
+        {
+          "label": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "@提及候选 = 活跃成员 ∩ 文档实时 read 权限（受限文档只剩 1 人），越权 @提及 返回 422 ANNOTATION_MENTION_FORBIDDEN",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨空间与跨语种 @提及 进入收件箱（未读计数 2）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "收件箱抽屉（1440 无横向溢出、axe 0）→ 点击跨语种未读条目自动标为已读并深链到 en-US 文档定位高亮",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨空间深链：从收件箱直达另一 Space 的目标文档并定位线程",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤权即时生效：收件箱条目与未读计数立即消失、批注 404 掩码、隐藏线程标记已读计数 0；全部已读后顶栏角标消失",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 @提及候选权限交集、撤权清零、收件箱角标与深链定位",
+          "status": "pass",
+          "detail": {
+            "candidates": [
+              "p2t120-admin",
+              "p2t120-editor",
+              "p2t120-reviewer",
+              "p2t120-viewer"
+            ],
+            "restrictedCandidates": [
+              "p2t120-admin"
+            ],
+            "forbiddenMention": 422,
+            "unreadBefore": "2",
+            "badgeCleared": true
+          }
+        },
+        {
+          "label": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "单篇导出零污染：Markdown(application/zip) / OOXML DOCX / Typst PDF 均含正文标记且 0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "contentType": "application/zip",
+              "bytes": 832,
+              "containsBodyMarker": true,
+              "containsAnnotationMarker": false
+            },
+            "docx": {
+              "bytes": 4332,
+              "parts": 7,
+              "containsBodyMarker": true
+            },
+            "pdf": {
+              "pages": 1,
+              "bytes": 35315,
+              "containsBodyMarker": true
+            },
+            "markdown_zip": {
+              "entries": 4,
+              "bytes": 1391,
+              "targetEntry": "批注锚定验收文档.md",
+              "containsBodyMarker": true
+            },
+            "docx_zip": {
+              "entries": 3,
+              "bytes": 9568,
+              "targetEntry": "批注锚定验收文档.docx",
+              "containsBodyMarker": true
+            },
+            "spacePdf": {
+              "pages": 5,
+              "bytes": 59923
+            }
+          }
+        },
+        {
+          "label": "整库导出零污染：Markdown ZIP / Word ZIP / Typst PDF 全部含正文标记且 0 处批注内容",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "contentType": "application/zip",
+              "bytes": 832,
+              "containsBodyMarker": true,
+              "containsAnnotationMarker": false
+            },
+            "docx": {
+              "bytes": 4332,
+              "parts": 7,
+              "containsBodyMarker": true
+            },
+            "pdf": {
+              "pages": 1,
+              "bytes": 35315,
+              "containsBodyMarker": true
+            },
+            "markdown_zip": {
+              "entries": 4,
+              "bytes": 1391,
+              "targetEntry": "批注锚定验收文档.md",
+              "containsBodyMarker": true
+            },
+            "docx_zip": {
+              "entries": 3,
+              "bytes": 9568,
+              "targetEntry": "批注锚定验收文档.docx",
+              "containsBodyMarker": true
+            },
+            "spacePdf": {
+              "pages": 5,
+              "bytes": 59923
+            }
+          }
+        },
+        {
+          "label": "Publication 构建(bld_06h346qw20fwvc5y) + 激活 + site-renderer 渲染(/s/pi-zhu-ling-wu-ran-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang)：HTML/搜索页/根页/manifest 全部含正文且 0 处批注",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h346qvzhfqpa8x",
+            "buildId": "bld_06h346qw20fwvc5y",
+            "siteId": "site_06h346p7wzprcep8",
+            "mountPrefix": "/s/pi-zhu-ling-wu-ran-zhan-dian",
+            "readerRoute": "/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang",
+            "manifestDocuments": 1,
+            "htmlBytes": 13658,
+            "containsBodyMarker": true
+          }
+        },
+        {
+          "label": "管理端搜索命中 8 条、读者端命中 1 条正文，双端以批注标记搜索均 0 命中，索引体零批注",
+          "status": "pass",
+          "detail": {
+            "adminTotal": 8,
+            "adminMarkerHits": 0,
+            "readerTotal": 1,
+            "readerMarkerHits": 0,
+            "adminIndexScanned": true
+          }
+        },
+        {
+          "label": "S5 导出 / Publication 发布渲染 / 双端搜索 100% 零批注污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × midnight：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × pine：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × midnight：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 响应式与无障碍矩阵（4 组合）全部通过",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "label": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零写入总账：批注 13 线程 / 15 评论 / 5 提及全部落在独立业务表；OpenAPI 0.92.0 与 68 迁移不变",
+          "status": "pass",
+          "detail": {
+            "annotationRows": {
+              "threads": 13,
+              "comments": 15,
+              "mentions": 5
+            },
+            "outboxEvents": 186,
+            "coreChangeAudit": 182,
+            "openapiVersion": "0.92.0",
+            "migrationCount": 68
+          }
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroCollision": {
+        "annotationRows": {
+          "threads": 13,
+          "comments": 15,
+          "mentions": 5
+        },
+        "outboxEvents": 186,
+        "coreChangeAudit": 182,
+        "openapiVersion": "0.92.0",
+        "migrationCount": 68
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/ *",
+          "404 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/annotation-threads\\/.+\\/(resolve|reopen)$/ S2",
+          "403 /\\/annotation-threads\\/.+\\/comments\\/.+$/ S2",
+          "409 /\\/annotation-threads\\/.+\\/comments\\/.+$/ S2",
+          "409 /\\/annotation-threads/ S3",
+          "404 /\\/annotation-threads/ S3",
+          "404 /\\/annotation-threads/ S4",
+          "403 /\\/sites\\/[^/]+\\/(theme|sources|navigation|previews|publications)/ S4"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 401,
+            "source": "http://127.0.0.1:63063/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+            "status": 401,
+            "source": "http://127.0.0.1:63063/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+            "status": 401,
+            "source": "http://127.0.0.1:63063/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 401,
+            "source": "http://127.0.0.1:63063/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/navigation",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/sources",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/theme",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/publications?limit=100",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/previews",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/theme",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/sources",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/navigation",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/previews",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63063/api/v1/sites/site_06h346p7wzprcep8/publications?limit=100",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63063/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    },
+    {
+      "startedAtMs": 1796137251987,
+      "label": "round-2",
+      "startedAt": "2026-12-01T15:00:51.987Z",
+      "finishedAt": "2026-12-01T15:02:54.628Z",
+      "result": "pass",
+      "baseline": "7be01b01837193b225d7372a077d4d85cd0dd674",
+      "environment": {
+        "postgres": {
+          "image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+          "port": 37278
+        },
+        "rustfs": {
+          "container": "docfabric-p2t120-15561-storage",
+          "bucket": "docfabric-p2t120"
+        }
+      },
+      "scenes": [
+        {
+          "id": 1,
+          "title": "划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+          "probe": {
+            "threads": 5,
+            "kinds": [
+              "text_range",
+              "text_range",
+              "text_range",
+              "text_range",
+              "block"
+            ],
+            "etagUnchanged": true,
+            "l2": "anchored",
+            "l3": "detached"
+          },
+          "status": "pass"
+        },
+        {
+          "id": 2,
+          "title": "4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+          "probe": {
+            "viewerResolve": 403,
+            "rootDelete": 409,
+            "editorEdit": 403,
+            "staleEdit": 412
+          },
+          "status": "pass"
+        },
+        {
+          "id": 3,
+          "title": "审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+          "probe": {
+            "reviewBanner": true,
+            "spaceArchiveCreate": 409,
+            "projectArchiveCreate": 409,
+            "purgeCascade": {
+              "threads": 0,
+              "comments": 0,
+              "mentions": 0
+            }
+          },
+          "status": "pass"
+        },
+        {
+          "id": 4,
+          "title": "@提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+          "crossSpace": "at_06h3483kr403g3nz",
+          "crossLocale": "at_06h3483krtw3m41g",
+          "inboxAxe": {
+            "critical": 0,
+            "serious": 0,
+            "all": 0
+          },
+          "probe": {
+            "candidates": [
+              "p2t120-admin",
+              "p2t120-editor",
+              "p2t120-reviewer",
+              "p2t120-viewer"
+            ],
+            "restrictedCandidates": [
+              "p2t120-admin"
+            ],
+            "forbiddenMention": 422,
+            "unreadBefore": "2",
+            "badgeCleared": true
+          },
+          "status": "pass"
+        },
+        {
+          "id": 5,
+          "title": "导出 / Publication 发布渲染 / 双端搜索 100% 零批注污染",
+          "status": "pass"
+        },
+        {
+          "id": 6,
+          "title": "1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+          "probe": {
+            "combinations": 4
+          },
+          "status": "pass"
+        }
+      ],
+      "migrations": {
+        "empty": {
+          "database": "p2t120_empty",
+          "migrations": 68,
+          "tables": 137,
+          "triggers": 42,
+          "annotationTables": 3,
+          "annotationTriggers": 0
+        }
+      },
+      "upgrade": {
+        "database": "p2t120_upgrade",
+        "from": 67,
+        "to": 68,
+        "tablesBefore": 133,
+        "tablesAfter": 137,
+        "contentDigestTables": 133,
+        "outboxEvents": 1,
+        "auditRows": 0,
+        "documents": 3,
+        "revisions": 3,
+        "historicalChecksumsUnchanged": true,
+        "idempotentReplay": true
+      },
+      "containers": {
+        "workerImage": "docfabric-worker:p2t120",
+        "workerBuildOk": true
+      },
+      "annotations": [
+        {
+          "threadId": "at_06h3482wjg9sefjz",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 2
+        },
+        {
+          "threadId": "at_06h3482xm1t9jv73",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h3482xjz6xmxpx",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h3482xhptxpnq7",
+          "status": "open",
+          "kind": "text_range",
+          "commentCount": 1
+        },
+        {
+          "threadId": "at_06h3482xddc59prr",
+          "status": "open",
+          "kind": "block",
+          "commentCount": 1
+        }
+      ],
+      "artifacts": [],
+      "pollution": {
+        "exports": {
+          "markdown": {
+            "contentType": "application/zip",
+            "bytes": 832,
+            "containsBodyMarker": true,
+            "containsAnnotationMarker": false
+          },
+          "docx": {
+            "bytes": 4332,
+            "parts": 7,
+            "containsBodyMarker": true
+          },
+          "pdf": {
+            "pages": 1,
+            "bytes": 35315,
+            "containsBodyMarker": true
+          },
+          "markdown_zip": {
+            "entries": 4,
+            "bytes": 1391,
+            "targetEntry": "批注锚定验收文档.md",
+            "containsBodyMarker": true
+          },
+          "docx_zip": {
+            "entries": 3,
+            "bytes": 9568,
+            "targetEntry": "批注锚定验收文档.docx",
+            "containsBodyMarker": true
+          },
+          "spacePdf": {
+            "pages": 5,
+            "bytes": 59923
+          }
+        },
+        "publication": {
+          "publicationId": "pub_06h34847wjc905aa",
+          "buildId": "bld_06h34847y4mv5edc",
+          "siteId": "site_06h3482m3jjp7yfr",
+          "mountPrefix": "/s/pi-zhu-ling-wu-ran-zhan-dian",
+          "readerRoute": "/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang",
+          "manifestDocuments": 1,
+          "htmlBytes": 13658,
+          "containsBodyMarker": true
+        },
+        "search": {
+          "adminTotal": 8,
+          "adminMarkerHits": 0,
+          "readerTotal": 1,
+          "readerMarkerHits": 0,
+          "adminIndexScanned": true
+        }
+      },
+      "responsiveMatrix": [
+        {
+          "viewport": "1440x900",
+          "theme": "pine",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light"
+        },
+        {
+          "viewport": "1440x900",
+          "theme": "midnight",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark"
+        },
+        {
+          "viewport": "390x844",
+          "theme": "pine",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "light"
+        },
+        {
+          "viewport": "390x844",
+          "theme": "midnight",
+          "axe": {
+            "bubble": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "mention": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "sidebar": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            },
+            "drawer": {
+              "critical": 0,
+              "serious": 0,
+              "all": 0
+            }
+          },
+          "overflow": {
+            "mention": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "sidebar": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            },
+            "drawer": {
+              "documentOverflowPx": 0,
+              "rootOverflowPx": 0,
+              "offenders": []
+            }
+          },
+          "appearance": "dark"
+        }
+      ],
+      "checks": [
+        {
+          "label": "空库 0001..0068：68 迁移 / 137 表 / 42 z_core_change / 0001..0068 幂等重放",
+          "status": "pass",
+          "detail": {
+            "database": "p2t120_empty",
+            "migrations": 68,
+            "tables": 137,
+            "triggers": 42,
+            "annotationTables": 3,
+            "annotationTriggers": 0
+          }
+        },
+        {
+          "label": "存量 0067→0068 无损升级：133 张既有表逐字节 md5 一致 / 零 outbox 与审计写入 / 幂等重放 / 三张批注表空表落地",
+          "status": "pass",
+          "detail": {
+            "database": "p2t120_upgrade",
+            "from": 67,
+            "to": 68,
+            "tablesBefore": 133,
+            "tablesAfter": 137,
+            "contentDigestTables": 133,
+            "outboxEvents": 1,
+            "auditRows": 0,
+            "documents": 3,
+            "revisions": 3,
+            "historicalChecksumsUnchanged": true,
+            "idempotentReplay": true
+          }
+        },
+        {
+          "label": "一次性 RustFS + Meilisearch 就绪（bucket docfabric-p2t120）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产构建 apps/admin-web/dist 就绪（同源 /api 代理形态）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server / identity-bootstrap / admin-search-rebuild / reader-search-rebuild 编译完成（Go 1.25.5）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Organization / Project / Space 与四角色成员（administrator / editor / reviewer / viewer）落库",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Go Core Server 就绪于 127.0.0.1:63667（含 bootstrap SiteRuntime）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "真实 Worker 容器（docfabric-worker:p2t120）运行中，内嵌离线 typst 0.15.1 (9dfd3a08) 与 Noto CJK / mitex",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "多站点 site-renderer 就绪于 http://127.0.0.1:63669（mode=multi-site，无 DOCFABRIC_SITE_ID）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "生产 admin-web 同源托管于 http://127.0.0.1:63668（/api 反代真实 Core）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "administrator / editor / reviewer / viewer 真实密码会话建立",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "内容基线就绪：锚定 d_06h3482gz6rz8m2q / 审阅 d_06h3482hak0wthwb / 站点 d_06h3482hh7r7gzky / 跨空间 d_06h3482hpe67x1r1 / 跨语种 d_06h3482hx2d204h5 / 受限 d_06h3482jq1eph4sc",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "站点就绪：site site_06h3482m3jjp7yfr / slug pi-zhu-ling-wu-ran-zhan-dian / 挂载前缀 /s/pi-zhu-ling-wu-ran-zhan-dian / 公开只读发布空间",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "4 条批注（单块划词 / 整块 / 跨段 / 重叠）创建后 WorkingCopy ETag、workingCopyVersion 与 Revision 计数完全不变",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "重叠选区点击正文命中 2 条线程并弹出消歧列表，Escape 关闭且焦点恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "L2：块内偏移漂移（前置文字增删）后仍精确重匹配并高亮",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "L3：锚点文本被改写后降级 detached（「原文已变更」+ 原引文），历史评论完整并仍可继续回复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S1 划词/跨段/重叠/整块锚定、L2/L3 重定位与 WorkingCopy 零碰撞",
+          "status": "pass",
+          "detail": {
+            "threads": 5,
+            "kinds": [
+              "text_range",
+              "text_range",
+              "text_range",
+              "text_range",
+              "block"
+            ],
+            "etagUnchanged": true,
+            "l2": "anchored",
+            "l3": "detached"
+          }
+        },
+        {
+          "label": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer：可读列表、可发起含 @提及 的线程、可回复他人线程",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "viewer：UI 隐藏且服务端 403 拒绝解决/重开/删除他人线程，自己的线程可解决",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "发起人可解决自身线程；editor 解决他人线程、reviewer 重开与再解决均成功",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "主评单删 409 ANNOTATION_ROOT_COMMENT_UNDELETABLE；他人回复编辑/删除 403；作者编辑与 412 陈旧版本、管理员删除均正确",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S2 4 角色权限矩阵与生命周期护栏",
+          "status": "pass",
+          "detail": {
+            "viewerResolve": 403,
+            "rootDelete": 409,
+            "editorEdit": 403,
+            "staleEdit": 412
+          }
+        },
+        {
+          "label": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "审阅态：存在未解决批注时展示非阻断提示与确认文案，批准仍成功且批注保持 open",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "归档 Space 与归档 Project：新建/回复/解决批注全部 409 ARCHIVED，历史批注只读可见且 canResolve=false",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "文档软删：批注 404 掩码 + 收件箱消失；还原后批注与未读完整恢复",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "复制文档：新文档零批注（UI 与数据库双向确认）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "彻底删除：批注线程/评论/提及 {\"threads\":1,\"comments\":1,\"mentions\":1} → 全部级联清零",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S3 审阅非阻断提示、归档冻结与软删/还原/复制/彻底删除生命周期",
+          "status": "pass",
+          "detail": {
+            "reviewBanner": true,
+            "spaceArchiveCreate": 409,
+            "projectArchiveCreate": 409,
+            "purgeCascade": {
+              "threads": 0,
+              "comments": 0,
+              "mentions": 0
+            }
+          }
+        },
+        {
+          "label": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "@提及候选 = 活跃成员 ∩ 文档实时 read 权限（受限文档只剩 1 人），越权 @提及 返回 422 ANNOTATION_MENTION_FORBIDDEN",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨空间与跨语种 @提及 进入收件箱（未读计数 2）",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "收件箱抽屉（1440 无横向溢出、axe 0）→ 点击跨语种未读条目自动标为已读并深链到 en-US 文档定位高亮",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "跨空间深链：从收件箱直达另一 Space 的目标文档并定位线程",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "撤权即时生效：收件箱条目与未读计数立即消失、批注 404 掩码、隐藏线程标记已读计数 0；全部已读后顶栏角标消失",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S4 @提及候选权限交集、撤权清零、收件箱角标与深链定位",
+          "status": "pass",
+          "detail": {
+            "candidates": [
+              "p2t120-admin",
+              "p2t120-editor",
+              "p2t120-reviewer",
+              "p2t120-viewer"
+            ],
+            "restrictedCandidates": [
+              "p2t120-admin"
+            ],
+            "forbiddenMention": 422,
+            "unreadBefore": "2",
+            "badgeCleared": true
+          }
+        },
+        {
+          "label": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "单篇导出零污染：Markdown(application/zip) / OOXML DOCX / Typst PDF 均含正文标记且 0 处批注标记",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "contentType": "application/zip",
+              "bytes": 832,
+              "containsBodyMarker": true,
+              "containsAnnotationMarker": false
+            },
+            "docx": {
+              "bytes": 4332,
+              "parts": 7,
+              "containsBodyMarker": true
+            },
+            "pdf": {
+              "pages": 1,
+              "bytes": 35315,
+              "containsBodyMarker": true
+            },
+            "markdown_zip": {
+              "entries": 4,
+              "bytes": 1391,
+              "targetEntry": "批注锚定验收文档.md",
+              "containsBodyMarker": true
+            },
+            "docx_zip": {
+              "entries": 3,
+              "bytes": 9568,
+              "targetEntry": "批注锚定验收文档.docx",
+              "containsBodyMarker": true
+            },
+            "spacePdf": {
+              "pages": 5,
+              "bytes": 59923
+            }
+          }
+        },
+        {
+          "label": "整库导出零污染：Markdown ZIP / Word ZIP / Typst PDF 全部含正文标记且 0 处批注内容",
+          "status": "pass",
+          "detail": {
+            "markdown": {
+              "contentType": "application/zip",
+              "bytes": 832,
+              "containsBodyMarker": true,
+              "containsAnnotationMarker": false
+            },
+            "docx": {
+              "bytes": 4332,
+              "parts": 7,
+              "containsBodyMarker": true
+            },
+            "pdf": {
+              "pages": 1,
+              "bytes": 35315,
+              "containsBodyMarker": true
+            },
+            "markdown_zip": {
+              "entries": 4,
+              "bytes": 1391,
+              "targetEntry": "批注锚定验收文档.md",
+              "containsBodyMarker": true
+            },
+            "docx_zip": {
+              "entries": 3,
+              "bytes": 9568,
+              "targetEntry": "批注锚定验收文档.docx",
+              "containsBodyMarker": true
+            },
+            "spacePdf": {
+              "pages": 5,
+              "bytes": 59923
+            }
+          }
+        },
+        {
+          "label": "Publication 构建(bld_06h34847y4mv5edc) + 激活 + site-renderer 渲染(/s/pi-zhu-ling-wu-ran-zhan-dian/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang)：HTML/搜索页/根页/manifest 全部含正文且 0 处批注",
+          "status": "pass",
+          "detail": {
+            "publicationId": "pub_06h34847wjc905aa",
+            "buildId": "bld_06h34847y4mv5edc",
+            "siteId": "site_06h3482m3jjp7yfr",
+            "mountPrefix": "/s/pi-zhu-ling-wu-ran-zhan-dian",
+            "readerRoute": "/zh-CN/zhan-dian-fa-bu-yan-shou-wen-dang",
+            "manifestDocuments": 1,
+            "htmlBytes": 13658,
+            "containsBodyMarker": true
+          }
+        },
+        {
+          "label": "管理端搜索命中 8 条、读者端命中 1 条正文，双端以批注标记搜索均 0 命中，索引体零批注",
+          "status": "pass",
+          "detail": {
+            "adminTotal": 8,
+            "adminMarkerHits": 0,
+            "readerTotal": 1,
+            "readerMarkerHits": 0,
+            "adminIndexScanned": true
+          }
+        },
+        {
+          "label": "S5 导出 / Publication 发布渲染 / 双端搜索 100% 零批注污染",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × pine：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "1440x900 × midnight：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × pine：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "390x844 × midnight：批注侧栏/划词气泡/@提及 浮层/收件箱抽屉 0 横向溢出，axe 0 critical·serious，Escape 焦点还原，0 pageerror",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "S6 响应式与无障碍矩阵（4 组合）全部通过",
+          "status": "pass",
+          "detail": {
+            "combinations": 4
+          }
+        },
+        {
+          "label": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+          "status": "pass",
+          "detail": null
+        },
+        {
+          "label": "零写入总账：批注 13 线程 / 15 评论 / 5 提及全部落在独立业务表；OpenAPI 0.92.0 与 68 迁移不变",
+          "status": "pass",
+          "detail": {
+            "annotationRows": {
+              "threads": 13,
+              "comments": 15,
+              "mentions": 5
+            },
+            "outboxEvents": 186,
+            "coreChangeAudit": 182,
+            "openapiVersion": "0.92.0",
+            "migrationCount": 68
+          }
+        }
+      ],
+      "pageErrors": [],
+      "unverified": [],
+      "zeroCollision": {
+        "annotationRows": {
+          "threads": 13,
+          "comments": 15,
+          "mentions": 5
+        },
+        "outboxEvents": 186,
+        "coreChangeAudit": 182,
+        "openapiVersion": "0.92.0",
+        "migrationCount": 68
+      },
+      "expectedAbsenceReads": {
+        "patterns": [
+          "401 /\\/auth\\/session$/ *",
+          "404 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/organizations\\/.+\\/identity-provider$/ *",
+          "403 /\\/annotation-threads\\/.+\\/(resolve|reopen)$/ S2",
+          "403 /\\/annotation-threads\\/.+\\/comments\\/.+$/ S2",
+          "409 /\\/annotation-threads\\/.+\\/comments\\/.+$/ S2",
+          "409 /\\/annotation-threads/ S3",
+          "404 /\\/annotation-threads/ S3",
+          "404 /\\/annotation-threads/ S4",
+          "403 /\\/sites\\/[^/]+\\/(theme|sources|navigation|previews|publications)/ S4"
+        ],
+        "occurrences": [
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 401,
+            "source": "http://127.0.0.1:63668/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S1 划词/跨段/重叠/整块锚定、L2 重匹配、L3 失锚与 WorkingCopy 零碰撞",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+            "status": 401,
+            "source": "http://127.0.0.1:63668/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S2 4 角色权限矩阵、主评单删 409 与编删他人回复 403",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+            "status": 401,
+            "source": "http://127.0.0.1:63668/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S3 审阅非阻断批准提示、归档 409、软删/还原/复制/彻底删除级联",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 401,
+            "source": "http://127.0.0.1:63668/api/v1/auth/session",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/sources",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/publications?limit=100",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/previews",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/theme",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/navigation",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/navigation",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/previews",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/sources",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/theme",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S4 @提及候选实时权限交集、撤权即时清零、未读角标与跨空间/语种深链",
+            "status": 403,
+            "source": "http://127.0.0.1:63668/api/v1/sites/site_06h3482m3jjp7yfr/publications?limit=100",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          },
+          {
+            "scene": "S6 1440×900 / 390×844 × 明暗双主题响应式与 axe 0 critical/serious",
+            "status": 404,
+            "source": "http://127.0.0.1:63668/api/v1/organizations/org-p2t120/identity-provider",
+            "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+          }
+        ]
+      }
+    }
+  ],
+  "totalChecks": 102,
+  "pageErrors": [],
+  "unverified": [],
+  "passed": true,
+  "rounds": 2
+}

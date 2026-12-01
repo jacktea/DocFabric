@@ -261,6 +261,17 @@ test("HttpAnnotationService: covers all 12 Core 0.92.0 operations, Idempotency-K
       });
       assert.equal(candidates.items[0]?.userId, "u-2");
 
+      // P2-T120: a bare "@" produces an empty query; the frozen contract
+      // declares `q` with minLength 1, so `q=` must never reach Core.
+      const beforeBareMention = requests.length;
+      await svc.listMentionCandidates("doc-1", { q: "", limit: 10 });
+      const bareRequest = requests[beforeBareMention];
+      assert.ok(bareRequest, "empty-query candidate request issued");
+      assert.ok(
+        !new URL(bareRequest.url).searchParams.has("q"),
+        `empty q must be omitted: ${bareRequest.url}`,
+      );
+
       const inbox = await svc.listProjectInbox("proj-1", {
         scope: "mentioned",
         unreadOnly: true,
@@ -272,7 +283,7 @@ test("HttpAnnotationService: covers all 12 Core 0.92.0 operations, Idempotency-K
       });
       assert.equal(readRes.markedCount, 1);
 
-      assert.equal(requests.length, 12);
+      assert.equal(requests.length, 13);
       assert.equal(
         requests[1]?.headers.get("Idempotency-Key"),
         "idem-thread-1",
@@ -689,10 +700,21 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   );
   assert.match(sidebarSrc, /onCloseAutoFocus/);
   assert.match(sidebarSrc, /restoreTriggerFocus/);
-  // Segmented tabs & detached handling
-  assert.match(sidebarSrc, /data-testid="annotation-filter-open"/);
-  assert.match(sidebarSrc, /data-testid="annotation-filter-resolved"/);
-  assert.match(sidebarSrc, /data-testid="annotation-filter-all"/);
+  // Segmented tabs & detached handling.
+  // P2-T120: the status filter is now an explicit role="tablist"/"tab" group
+  // whose aria-controls binds a real role="tabpanel" container (Radix `Tabs`
+  // without `TabsContent` emits a dangling aria-controls -> axe critical).
+  assert.match(
+    sidebarSrc,
+    /data-testid=\{`annotation-filter-\$\{tab\.value\}`\}/,
+  );
+  assert.match(sidebarSrc, /role="tablist"/);
+  assert.match(sidebarSrc, /role="tab"/);
+  assert.match(sidebarSrc, /aria-controls=\{`\$\{panelId\}-threads`\}/);
+  assert.match(sidebarSrc, /role="tabpanel"/);
+  assert.match(sidebarSrc, /value: "open"/);
+  assert.match(sidebarSrc, /value: "resolved"/);
+  assert.match(sidebarSrc, /value: "all"/);
   assert.match(sidebarSrc, /data-testid="annotation-detached-group"/);
   assert.match(sidebarSrc, /data-testid="annotation-detached-badge"/);
   assert.match(sidebarSrc, /原文已变更/);
@@ -710,7 +732,15 @@ test("P2-T118 UI & integration contracts: safe rendering, Viewer/archive gating,
   const mentionTextareaSrc = readAdminSrc(
     "components/annotations/AnnotationMentionTextarea.tsx",
   );
-  assert.match(mentionTextareaSrc, /role="listbox"/);
+  // P2-T120: the listbox role is conditional - an empty/loading popup renders a
+  // status region instead so `aria-required-children` never fires.
+  assert.match(
+    mentionTextareaSrc,
+    /hasSelectableOptions \? "listbox" : "status"/,
+  );
+  assert.match(mentionTextareaSrc, /role="option"/);
+  assert.match(mentionTextareaSrc, /aria-activedescendant/);
+  assert.match(mentionTextareaSrc, /aria-haspopup="listbox"/);
   assert.match(mentionTextareaSrc, /role="option"/);
   assert.match(mentionTextareaSrc, /ArrowDown/);
   assert.match(mentionTextareaSrc, /ArrowUp/);
