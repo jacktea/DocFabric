@@ -520,14 +520,14 @@ html[data-color-pref="system"] .color-mode-toggle .mode-icon-system {
 .nav-panel-toggle {
   position: absolute;
   top: 0.9rem;
-  left: 2px;
+  left: 12px;
   z-index: 6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--reader-radius-sm);
   border: 1px solid var(--reader-border);
   background: var(--reader-page);
   color: var(--reader-secondary);
