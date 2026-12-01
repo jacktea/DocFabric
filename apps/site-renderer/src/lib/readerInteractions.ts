@@ -9,6 +9,12 @@ import {
   uiLocaleOf,
   type ReaderMessages,
 } from "./readerI18n.ts";
+import {
+  NAV_WIDTH_MAX,
+  NAV_WIDTH_MIN,
+  navPanelStorageKey,
+  navWidthStorageKey,
+} from "./navTree.ts";
 import { buildSearchUrl } from "./search.ts";
 import {
   QUICK_SEARCH_DEBOUNCE_MS,
@@ -256,6 +262,201 @@ export function mountNavToggles(doc: Document, storageKey: string): void {
     persistNavCollapse(doc, storageKey);
     toggle.focus(FOCUS_OPTIONS);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Desktop sidebar layout (width drag + collapse)
+// ---------------------------------------------------------------------------
+
+export interface NavLayoutOptions {
+  /** Site scope (`mountPrefix` or `/`) the preferences belong to. */
+  scope: string;
+  /** Shell Locale override; defaults to the page's `data-ui-locale`. */
+  locale?: string | null;
+  minWidth?: number;
+  maxWidth?: number;
+}
+
+export interface NavLayoutController {
+  width(): number;
+  collapsed(): boolean;
+  dispose(): void;
+}
+
+const NAV_RESIZE_STEP = 16;
+
+/**
+ * Desktop sidebar width drag, keyboard resize, double-click reset and the
+ * header collapse toggle. Preferences are stored per Site in localStorage; the
+ * inline head script has already applied them before the first paint, so this
+ * only keeps the ARIA state and the live values in step.
+ */
+export function mountNavLayout(
+  doc: Document,
+  options: NavLayoutOptions,
+): NavLayoutController | null {
+  const view = doc.defaultView;
+  const root = doc.documentElement;
+  const sidebar = doc.getElementById("reader-nav");
+  if (!view || !root || !sidebar) return null;
+
+  const t = readerMessages(options.locale ?? uiLocaleOf(root));
+  const resizer = doc.querySelector<HTMLElement>("[data-nav-resizer]");
+  const panelToggle = doc.querySelector<HTMLElement>("[data-nav-panel-toggle]");
+  const minWidth = options.minWidth ?? NAV_WIDTH_MIN;
+  const maxWidth = options.maxWidth ?? NAV_WIDTH_MAX;
+  const widthKey = navWidthStorageKey(options.scope);
+  const panelKey = navPanelStorageKey(options.scope);
+
+  const clamp = (value: number): number =>
+    Math.min(maxWidth, Math.max(minWidth, Math.round(value)));
+
+  const templateWidth = (): number => {
+    const raw = view
+      .getComputedStyle(root)
+      .getPropertyValue("--sidebar-w")
+      .trim();
+    const parsed = Number.parseFloat(raw);
+    return Number.isFinite(parsed) ? Math.round(parsed) : 260;
+  };
+  const defaultWidth = clamp(templateWidth());
+
+  const storedWidth = (): number | null => {
+    try {
+      const raw = view.localStorage.getItem(widthKey);
+      const parsed = raw === null ? Number.NaN : Number.parseInt(raw, 10);
+      return Number.isFinite(parsed) ? clamp(parsed) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let width = storedWidth() ?? defaultWidth;
+
+  const applyWidth = (): void => {
+    root.style.setProperty("--reader-nav-w", `${width}px`);
+    resizer?.setAttribute("aria-valuenow", String(width));
+  };
+
+  const persistWidth = (): void => {
+    try {
+      view.localStorage.setItem(widthKey, String(width));
+    } catch {
+      // Storage may be disabled; the in-page width still applies.
+    }
+  };
+
+  const collapsed = (): boolean =>
+    root.getAttribute("data-nav-collapsed") === "true";
+
+  const applyCollapsed = (next: boolean, persist: boolean): void => {
+    if (next) root.setAttribute("data-nav-collapsed", "true");
+    else root.removeAttribute("data-nav-collapsed");
+    if (panelToggle) {
+      const label = next ? t.header.expandNav : t.header.collapseNav;
+      panelToggle.setAttribute("aria-expanded", next ? "false" : "true");
+      panelToggle.setAttribute("aria-label", label);
+      panelToggle.setAttribute("title", label);
+    }
+    if (persist) {
+      try {
+        view.localStorage.setItem(panelKey, next ? "true" : "false");
+      } catch {
+        // Storage may be disabled; the in-page state still applies.
+      }
+    }
+  };
+
+  applyWidth();
+  applyCollapsed(collapsed(), false);
+
+  let drag: {
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+  } | null = null;
+
+  const endDrag = (persist: boolean): void => {
+    if (!drag) return;
+    drag = null;
+    resizer?.removeAttribute("data-dragging");
+    doc.body.style.userSelect = "";
+    doc.body.style.cursor = "";
+    view.removeEventListener("pointermove", onPointerMove);
+    view.removeEventListener("pointerup", onPointerUp);
+    view.removeEventListener("pointercancel", onPointerUp);
+    if (persist) persistWidth();
+  };
+
+  const onPointerMove = (event: PointerEvent): void => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+    width = clamp(drag.startWidth + (event.clientX - drag.startX));
+    applyWidth();
+  };
+
+  const onPointerUp = (event: PointerEvent): void => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    endDrag(true);
+  };
+
+  const onPointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: width,
+    };
+    resizer?.setAttribute("data-dragging", "true");
+    doc.body.style.userSelect = "none";
+    doc.body.style.cursor = "col-resize";
+    view.addEventListener("pointermove", onPointerMove);
+    view.addEventListener("pointerup", onPointerUp);
+    view.addEventListener("pointercancel", onPointerUp);
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    let next: number | null = null;
+    if (event.key === "ArrowLeft") next = width - NAV_RESIZE_STEP;
+    else if (event.key === "ArrowRight") next = width + NAV_RESIZE_STEP;
+    else if (event.key === "Home") next = minWidth;
+    else if (event.key === "End") next = maxWidth;
+    if (next === null) return;
+    event.preventDefault();
+    width = clamp(next);
+    applyWidth();
+    persistWidth();
+  };
+
+  const onDoubleClick = (): void => {
+    width = defaultWidth;
+    applyWidth();
+    persistWidth();
+  };
+
+  const onPanelToggle = (event: MouseEvent): void => {
+    const target = asElement(event.target)?.closest("[data-nav-panel-toggle]");
+    if (!target) return;
+    applyCollapsed(!collapsed(), true);
+  };
+
+  resizer?.addEventListener("pointerdown", onPointerDown);
+  resizer?.addEventListener("keydown", onKeyDown);
+  resizer?.addEventListener("dblclick", onDoubleClick);
+  doc.addEventListener("click", onPanelToggle);
+
+  return {
+    width: () => width,
+    collapsed,
+    dispose: () => {
+      endDrag(false);
+      resizer?.removeEventListener("pointerdown", onPointerDown);
+      resizer?.removeEventListener("keydown", onKeyDown);
+      resizer?.removeEventListener("dblclick", onDoubleClick);
+      doc.removeEventListener("click", onPanelToggle);
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

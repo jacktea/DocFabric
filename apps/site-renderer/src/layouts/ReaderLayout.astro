@@ -22,7 +22,15 @@ import {
 } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 import type { ReaderQaConfig } from "../lib/readerQa";
-import { navCollapseStorageKey, restoreNavCollapse } from "../lib/navTree";
+import {
+  NAV_WIDTH_MAX,
+  NAV_WIDTH_MIN,
+  navCollapseStorageKey,
+  navPanelStorageKey,
+  navWidthStorageKey,
+  restoreNavCollapse,
+  restoreNavLayout,
+} from "../lib/navTree";
 import { readerQuickSearchConfig } from "../lib/quickSearchServer";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
@@ -126,6 +134,12 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
 // endpoint: a managed page serializes mount-prefixed same-origin paths only.
 const navStorageKey = navCollapseStorageKey(mountPrefix || "/");
 const restoreNavScript = `(${restoreNavCollapse.toString()})(document, ${JSON.stringify(navStorageKey)});`;
+// Desktop sidebar width and collapsed state are localStorage preferences. The
+// head script applies them before the first paint; the tree's fold state above
+// stays session-scoped.
+const navWidthKey = navWidthStorageKey(mountPrefix || "/");
+const navPanelKey = navPanelStorageKey(mountPrefix || "/");
+const restoreNavLayoutScript = `(${restoreNavLayout.toString()})(document, ${JSON.stringify(navWidthKey)}, ${JSON.stringify(navPanelKey)}, ${NAV_WIDTH_MIN}, ${NAV_WIDTH_MAX});`;
 const quickSearch = readerQuickSearchConfig(source, currentLocale);
 const quickSearchJson = JSON.stringify(quickSearch).replace(/</g, "\\u003c");
 const qaEnabled = Boolean(
@@ -200,6 +214,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         } catch (_err) {}
       })();
     </script>
+    {showDesktopNav && <script is:inline set:html={restoreNavLayoutScript} />}
   </head>
   <body>
     <a class="skip-link" href="#reader-main">
@@ -270,6 +285,28 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
             navId="reader-nav"
             idPrefix="reader-nav"
           />
+        )}
+        {showDesktopNav && (
+          <div
+            class="nav-resizer-shell"
+            role="region"
+            aria-label={t.layout.resizeNav}
+          >
+            <div
+              class="nav-resizer"
+              data-nav-resizer
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t.layout.resizeNav}
+              aria-valuemin={NAV_WIDTH_MIN}
+              aria-valuemax={NAV_WIDTH_MAX}
+              aria-valuenow="260"
+              tabindex="0"
+              title={t.layout.resizeNavHint}
+            >
+              <span aria-hidden="true"></span>
+            </div>
+          </div>
         )}
 
         {hasDocTree && (
@@ -685,6 +722,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
       import {
         mountHeadingAnchors,
         mountLightbox,
+        mountNavLayout,
         mountNavToggles,
         mountQuickSearch,
         mountReaderQaDrawer,
@@ -974,6 +1012,7 @@ const qaConfigJson = JSON.stringify(qaConfig).replace(/</g, "\\u003c");
         });
       }
       mountNavToggles(document, navCollapseStorageKey(scope));
+      mountNavLayout(document, { scope, locale: uiLocale });
       mountScrollspy(document);
       mountHeadingAnchors(document, uiLocale);
       mountLightbox(document, uiLocale);

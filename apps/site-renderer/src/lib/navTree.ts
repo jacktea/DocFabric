@@ -157,6 +157,23 @@ export function navCollapseStorageKey(scope: string): string {
   return `${NAV_COLLAPSED_STORAGE_PREFIX}${scope || "/"}`;
 }
 
+/** Desktop sidebar width bounds (px) and its localStorage key prefix. */
+export const NAV_WIDTH_MIN = 200;
+export const NAV_WIDTH_MAX = 460;
+export const NAV_WIDTH_STORAGE_PREFIX = "docfabric:reader:nav-width:";
+/** Desktop sidebar collapsed flag, independent from the folded node ids. */
+export const NAV_PANEL_STORAGE_PREFIX = "docfabric:reader:nav-panel:";
+
+/** localStorage key of one Site's desktop sidebar width. */
+export function navWidthStorageKey(scope: string): string {
+  return `${NAV_WIDTH_STORAGE_PREFIX}${scope || "/"}`;
+}
+
+/** localStorage key of one Site's desktop sidebar collapsed flag. */
+export function navPanelStorageKey(scope: string): string {
+  return `${NAV_PANEL_STORAGE_PREFIX}${scope || "/"}`;
+}
+
 /** Tolerant read of the stored set: unknown shapes, non-strings and blanks
  * are dropped; a value that is not a JSON array means "everything expanded". */
 export function parseCollapsedIds(raw: string | null | undefined): string[] {
@@ -240,13 +257,19 @@ export function renderNavTreeHtml(
   const t = readerMessages(options.locale);
 
   const linkOrState = (page: NavTreePage): string => {
-    const unavailable = `title="${escapeHtml(unavailableTitle(page.targetKind, options.locale))}"`;
+    const label = `<span class="nav-label">${escapeHtml(page.label)}</span>`;
     if (page.route === null) {
-      return `<span class="nav-page-unavailable" ${unavailable}>${escapeHtml(page.label)}</span>`;
+      // The row title explains why it cannot open; the label keeps the full
+      // title available when the row truncates.
+      return `<span class="nav-page-unavailable" title="${escapeHtml(unavailableTitle(page.targetKind, options.locale))}"><span class="nav-label" title="${escapeHtml(page.label)}">${escapeHtml(page.label)}</span></span>`;
     }
     const active = page.route === currentRoute;
-    return `<a href="${escapeHtml(withMountPrefix(mountPrefix, page.route))}" class="nav-link${active ? " active" : ""}"${active ? ' aria-current="page"' : ""}>${escapeHtml(page.label)}</a>`;
+    return `<a href="${escapeHtml(withMountPrefix(mountPrefix, page.route))}" class="nav-link${active ? " active" : ""}"${active ? ' aria-current="page"' : ""} title="${escapeHtml(page.label)}">${label}</a>`;
   };
+
+  const groupToggle = (label: string, ariaControls: string): string =>
+    `<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="${ariaControls}" title="${escapeHtml(label)}">` +
+    `<span class="nav-toggle-label">${escapeHtml(label)}</span>${CHEVRON}</button>`;
 
   const renderNodes = (nodes: NavTreeNode[], path: string): string =>
     nodes
@@ -256,8 +279,7 @@ export function renderNavTreeHtml(
         if (node.kind === "folder") {
           return (
             `<li class="nav-tree-item nav-folder" data-nav-node="${escapeHtml(node.id)}">` +
-            `<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="${panelId}">` +
-            `<span class="nav-toggle-label">${escapeHtml(node.label)}</span>${CHEVRON}</button>` +
+            groupToggle(node.label, panelId) +
             `<ul class="nav-children" id="${panelId}">${renderNodes(node.children, key)}</ul>` +
             "</li>"
           );
@@ -286,8 +308,7 @@ export function renderNavTreeHtml(
       }
       return (
         `<div class="nav-section" data-nav-section data-nav-node="${escapeHtml(section.id)}">` +
-        `<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="${base}">` +
-        `<span class="nav-toggle-label">${escapeHtml(section.label)}</span>${CHEVRON}</button>` +
+        groupToggle(section.label, base) +
         `<ul class="nav-list" id="${base}">${items}</ul>` +
         "</div>"
       );
@@ -364,5 +385,44 @@ export function restoreNavCollapse(root: ParentNode, storageKey: string): void {
     }
   } catch {
     // Ignore: the DOM state is already applied.
+  }
+}
+
+/**
+ * Apply the stored desktop sidebar width and collapsed flag before the first
+ * paint.
+ *
+ * Self-contained on purpose: ReaderLayout serializes this function verbatim
+ * (`Function.prototype.toString`) into a blocking inline script in `<head>`,
+ * so a resized or collapsed sidebar never flashes at the template default.
+ * Do not reference module scope here.
+ */
+export function restoreNavLayout(
+  doc: Document,
+  widthKey: string,
+  panelKey: string,
+  minWidth: number,
+  maxWidth: number,
+): void {
+  const view: Window | null = doc.defaultView;
+  const html = doc.documentElement;
+  if (!view || !html) return;
+  try {
+    const raw = view.localStorage.getItem(widthKey);
+    const parsed = raw === null ? Number.NaN : Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed)) {
+      const clamped = Math.min(maxWidth, Math.max(minWidth, parsed));
+      html.style.setProperty("--reader-nav-w", `${clamped}px`);
+    }
+  } catch {
+    // Storage may be disabled (sandboxed or private contexts): use the
+    // template's own sidebar width.
+  }
+  try {
+    if (view.localStorage.getItem(panelKey) === "true") {
+      html.setAttribute("data-nav-collapsed", "true");
+    }
+  } catch {
+    // Storage may be disabled: keep the sidebar expanded.
   }
 }

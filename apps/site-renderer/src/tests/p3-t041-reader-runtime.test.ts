@@ -14,9 +14,11 @@ import {
 import {
   mountHeadingAnchors,
   mountLightbox,
+  mountNavLayout,
   mountNavToggles,
   mountScrollspy,
 } from "../lib/readerInteractions.ts";
+import { navPanelStorageKey, navWidthStorageKey } from "../lib/navTree.ts";
 import { treePublication } from "./p3-t041-harness.ts";
 
 const KEY = navCollapseStorageKey("/s/tree");
@@ -45,6 +47,8 @@ const TOC = (variant: "aside" | "drawer"): string => {
 const PAGE = `
 <header class="site-header">Tree Docs</header>
 <aside id="reader-nav" class="sidebar-left nav-tree">${treeHtml("reader-nav")}</aside>
+<div class="nav-resizer" data-nav-resizer role="separator" aria-orientation="vertical" tabindex="0"><span aria-hidden="true"></span></div>
+<button type="button" data-nav-panel-toggle aria-controls="reader-nav" aria-expanded="true" aria-label="收起文档目录">收起文档目录</button>
 <div id="nav-drawer">${treeHtml("nav-drawer")}</div>
 <div class="reader-shell" data-reader-scroll>
 <main id="reader-main">
@@ -811,4 +815,96 @@ test("a click inside the lightbox card does not close it; an image without AltTe
     true,
     "no AltText: no empty caption row",
   );
+});
+
+test("the desktop sidebar resizes by pointer and keyboard, and the header collapses it", () => {
+  const page = loadPage();
+  const { document, window } = page;
+  const resizer = document.querySelector<HTMLElement>("[data-nav-resizer]");
+  const toggle = document.querySelector<HTMLElement>("[data-nav-panel-toggle]");
+  assert(resizer && toggle);
+  const controller = mountNavLayout(document, {
+    scope: "/s/tree",
+    locale: "zh-CN",
+  });
+  assert(controller, "the desktop tree mounts the layout controller");
+  assert.equal(controller.width(), 260, "no stored width: template default");
+  assert.equal(resizer.getAttribute("aria-valuenow"), "260");
+
+  const pointer = (type: string, clientX: number): void => {
+    resizer.dispatchEvent(
+      new window.MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX,
+      }) as unknown as Event,
+    );
+  };
+  pointer("pointerdown", 300);
+  assert.equal(resizer.getAttribute("data-dragging"), "true");
+  pointer("pointermove", 380);
+  pointer("pointerup", 380);
+  assert.equal(controller.width(), 340);
+  assert.equal(
+    document.documentElement.style.getPropertyValue("--reader-nav-w"),
+    "340px",
+  );
+  assert.equal(
+    window.localStorage.getItem(navWidthStorageKey("/s/tree")),
+    "340",
+  );
+  assert.equal(resizer.hasAttribute("data-dragging"), false);
+
+  resizer.dispatchEvent(
+    new window.KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(controller.width(), 356, "arrow keys nudge by 16px");
+  resizer.dispatchEvent(
+    new window.KeyboardEvent("keydown", {
+      key: "Home",
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(controller.width(), 200, "Home jumps to the minimum");
+  resizer.dispatchEvent(
+    new window.MouseEvent("dblclick", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(controller.width(), 260, "double-click restores the template");
+
+  toggle.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(controller.collapsed(), true);
+  assert.equal(
+    document.documentElement.getAttribute("data-nav-collapsed"),
+    "true",
+  );
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(toggle.getAttribute("aria-label"), "展开文档目录");
+  assert.equal(
+    window.localStorage.getItem(navPanelStorageKey("/s/tree")),
+    "true",
+  );
+
+  toggle.dispatchEvent(
+    new window.MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as Event,
+  );
+  assert.equal(controller.collapsed(), false);
+  assert.equal(toggle.getAttribute("aria-label"), "收起文档目录");
+  controller.dispose();
 });

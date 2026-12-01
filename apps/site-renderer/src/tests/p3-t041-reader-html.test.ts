@@ -6,7 +6,11 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { GET as searchIndexEndpoint } from "../pages/search-index.json.ts";
 import { loadReaderSource } from "../lib/loader.ts";
-import { navCollapseStorageKey } from "../lib/navTree.ts";
+import {
+  navCollapseStorageKey,
+  navPanelStorageKey,
+  navWidthStorageKey,
+} from "../lib/navTree.ts";
 import {
   QUICK_SEARCH_GATEWAY_LIMIT,
   itemsFromSearchResponse,
@@ -140,11 +144,31 @@ test("a document page renders the tree twice with unique panel ids and the scope
       `(document, ${JSON.stringify(navCollapseStorageKey(PUBLIC_SITE.mountPrefix))});`,
     ),
   );
+  assert.match(
+    body,
+    /<script>\(function restoreNavLayout\(doc, widthKey, panelKey, minWidth, maxWidth\)/,
+    "the sidebar width and collapsed flag are restored before paint",
+  );
+  assert(
+    body.includes(
+      `${JSON.stringify(navWidthStorageKey(PUBLIC_SITE.mountPrefix))}, ${JSON.stringify(navPanelStorageKey(PUBLIC_SITE.mountPrefix))}`,
+    ),
+  );
   assert.match(body, /data-storage-scope="\/s\/tree"/);
+  assert.match(
+    body,
+    /<div class="nav-resizer" data-nav-resizer role="separator" aria-orientation="vertical" aria-label="[^"]+" aria-valuemin="200" aria-valuemax="460"/,
+    "the desktop tree offers a keyboard-focusable resize handle",
+  );
+  assert.match(
+    body,
+    /<button type="button" class="nav-panel-toggle" data-nav-panel-toggle aria-controls="reader-nav"/,
+    "the header offers a sidebar collapse toggle",
+  );
 
   assert.match(
     body,
-    /<a href="\/s\/tree\/en\/guide\/advanced\/deep-dive" class="nav-link active" aria-current="page">Deep dive<\/a>/,
+    /<a href="\/s\/tree\/en\/guide\/advanced\/deep-dive" class="nav-link active" aria-current="page" title="Deep dive"><span class="nav-label">Deep dive<\/span><\/a>/,
     "the active page is marked on its link, inside the mount prefix",
   );
   assert.equal(

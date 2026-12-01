@@ -81,6 +81,8 @@ const en = {
     localeFallbackSuffix: " (untranslated)",
     localeMissingSuffix: " (not available)",
     openNav: "Open documentation navigation",
+    collapseNav: "Collapse documentation navigation",
+    expandNav: "Expand documentation navigation",
   },
   footer: {
     navAria: "Footer navigation",
@@ -103,6 +105,9 @@ const en = {
     navDrawerLabel: "Documentation navigation",
     navDrawerTitle: "Documentation",
     closeNavDrawer: "Close documentation navigation",
+    resizeNav: "Resize documentation navigation",
+    resizeNavHint:
+      "Drag to resize, double-click to reset, or use the arrow keys",
     tocOpen: "Open the page table of contents",
     tocDrawerTitle: "On this page",
     closeTocDrawer: "Close the page table of contents",
@@ -626,6 +631,8 @@ const zhCN: ReaderMessages = {
     localeFallbackSuffix: "（未翻译）",
     localeMissingSuffix: "（暂无翻译）",
     openNav: "打开文档目录",
+    collapseNav: "收起文档目录",
+    expandNav: "展开文档目录",
   },
   footer: {
     navAria: "页脚导航",
@@ -648,6 +655,8 @@ const zhCN: ReaderMessages = {
     navDrawerLabel: "文档目录抽屉",
     navDrawerTitle: "文档目录",
     closeNavDrawer: "关闭文档目录",
+    resizeNav: "调整文档目录宽度",
+    resizeNavHint: "拖拽调整宽度，双击恢复默认，或按左右方向键微调",
     tocOpen: "打开本页目录",
     tocDrawerTitle: "本页内容",
     closeTocDrawer: "关闭本页目录",

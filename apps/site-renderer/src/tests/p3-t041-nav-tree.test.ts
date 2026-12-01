@@ -8,13 +8,18 @@ import { Window } from "happy-dom";
 import type { PublicationManifestV3 } from "../types.ts";
 import {
   NAV_COLLAPSED_MAX_IDS,
+  NAV_WIDTH_MAX,
+  NAV_WIDTH_MIN,
   activeAncestorIds,
   effectiveCollapsedIds,
   navCollapseStorageKey,
+  navPanelStorageKey,
+  navWidthStorageKey,
   parseCollapsedIds,
   readerNavTree,
   renderNavTreeHtml,
   restoreNavCollapse,
+  restoreNavLayout,
   unavailableTitle,
 } from "../lib/navTree.ts";
 import { treePublication } from "./p3-t041-harness.ts";
@@ -129,7 +134,7 @@ test("a Folder is one full-row button that folds and never a link", () => {
   assert(section, "the top-level group renders as a section");
   assert.match(
     section,
-    /^<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s1">/,
+    /^<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s1" title="Get started">/,
   );
   assert.match(section, /<span class="nav-toggle-label">Get started<\/span>/);
   assert.doesNotMatch(section, /<a[\s>]/, "a Folder header is not a link");
@@ -140,7 +145,7 @@ test("a Folder is one full-row button that folds and never a link", () => {
   assert(folder, "the nested Folder renders as a Folder item");
   assert.match(
     folder,
-    /^<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s1-1">/,
+    /^<button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s1-1" title="Core concepts">/,
   );
   assert.match(folder, /Core concepts/);
   assert.doesNotMatch(
@@ -159,18 +164,18 @@ test("a parent document is a link plus its own fold button; a leaf is only a lin
   assert(parent, "the parent document renders a two-control row");
   assert.equal(
     parent,
-    '<a href="/s/tree/en/guide" class="nav-link active" aria-current="page">Guide</a>' +
+    '<a href="/s/tree/en/guide" class="nav-link active" aria-current="page" title="Guide"><span class="nav-label">Guide</span></a>' +
       '<button type="button" class="nav-branch-toggle" data-nav-toggle aria-expanded="true" aria-controls="reader-nav-s2-0" aria-label="展开或折叠 Guide 的子文档">' +
       '<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" focusable="false"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>',
     "the link opens the page; the separate button only names the fold action",
   );
   assert.match(
     desktop,
-    /<li class="nav-tree-item nav-page-item"><a href="\/s\/tree\/en\/intro" class="nav-link">Introduction<\/a><\/li>/,
+    /<li class="nav-tree-item nav-page-item"><a href="\/s\/tree\/en\/intro" class="nav-link" title="Introduction"><span class="nav-label">Introduction<\/span><\/a><\/li>/,
     "a leaf document has a link and no fold control",
   );
   const retiredRow =
-    /<div class="nav-parent-row">(<span class="nav-page-unavailable"[^>]*>Retired page<\/span>)/.exec(
+    /<div class="nav-parent-row">(<span class="nav-page-unavailable"[^>]*>[\s\S]*?<\/span><\/span>)/.exec(
       desktop,
     )?.[1];
   assert(
@@ -180,7 +185,7 @@ test("a parent document is a link plus its own fold button; a leaf is only a lin
   assert.match(retiredRow, /title="内容未包含在当前发布中"/);
   assert.match(
     desktop,
-    /title="请通过站点 FAQ 导航进入">Reset password<\/span>/,
+    /title="请通过站点 FAQ 导航进入"><span class="nav-label" title="Reset password">Reset password<\/span><\/span>/,
   );
 });
 
@@ -230,7 +235,7 @@ test("labels are escaped, links stay inside the mount prefix, no id leaks", () =
   assert.match(desktop, /Q &amp; &quot;A&quot; &lt;b&gt;/);
   assert.match(
     desktop,
-    /<a href="\/s\/tree\/en\/intro" class="nav-link active" aria-current="page">/,
+    /<a href="\/s\/tree\/en\/intro" class="nav-link active" aria-current="page" title="[^"]*">/,
   );
 });
 
@@ -463,4 +468,66 @@ test("the serialized function is standalone: it runs from its own source text", 
   assert.deepEqual(stateOf(window, "start"), ["false", true]);
   assert.deepEqual(stateOf(window, "guides"), ["true", false]);
   assert.equal(window.sessionStorage.getItem(KEY), JSON.stringify(["start"]));
+});
+
+test("the desktop sidebar width and collapsed flag are applied before paint", () => {
+  const window = new Window({
+    url: "https://tree.example.test/s/tree/en/guide",
+  });
+  const document = window.document as unknown as Document;
+  const widthKey = navWidthStorageKey("/s/tree");
+  const panelKey = navPanelStorageKey("/s/tree");
+  assert.equal(widthKey, "docfabric:reader:nav-width:/s/tree");
+  assert.equal(panelKey, "docfabric:reader:nav-panel:/s/tree");
+
+  window.localStorage.setItem(widthKey, "9999");
+  window.localStorage.setItem(panelKey, "true");
+  const source = restoreNavLayout.toString();
+  assert.doesNotMatch(
+    source,
+    /\b(?:navTree|exports|import)\b/,
+    "no module scope leaks into the text",
+  );
+  window.eval(
+    `(${source})(document, ${JSON.stringify(widthKey)}, ${JSON.stringify(panelKey)}, ${NAV_WIDTH_MIN}, ${NAV_WIDTH_MAX});`,
+  );
+  assert.equal(
+    document.documentElement.style.getPropertyValue("--reader-nav-w"),
+    `${NAV_WIDTH_MAX}px`,
+    "a hand-edited width is clamped to the allowed maximum",
+  );
+  assert.equal(
+    document.documentElement.getAttribute("data-nav-collapsed"),
+    "true",
+  );
+});
+
+test("a disabled localStorage keeps the template width and expanded sidebar", () => {
+  const window = new Window({
+    url: "https://tree.example.test/s/tree/en/guide",
+  });
+  const document = window.document as unknown as Document;
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get() {
+      throw new Error("SecurityError");
+    },
+  });
+  assert.doesNotThrow(() =>
+    restoreNavLayout(
+      document,
+      navWidthStorageKey("/s/tree"),
+      navPanelStorageKey("/s/tree"),
+      NAV_WIDTH_MIN,
+      NAV_WIDTH_MAX,
+    ),
+  );
+  assert.equal(
+    document.documentElement.style.getPropertyValue("--reader-nav-w"),
+    "",
+  );
+  assert.equal(
+    document.documentElement.getAttribute("data-nav-collapsed"),
+    null,
+  );
 });
