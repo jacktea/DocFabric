@@ -870,14 +870,64 @@ func (g *generator) writeTable(b *strings.Builder, doc *transfer.ExportNode, blk
 		maxCols = 1
 	}
 
-	colSpec := make([]string, maxCols)
-	rawWidths, _ := blk.Attrs["colWidths"].([]any)
-	for i := 0; i < maxCols; i++ {
-		if i < len(rawWidths) {
-			if w := intFromAny(rawWidths[i]); w > 0 {
-				colSpec[i] = fmt.Sprintf("%dfr", w)
-				continue
+	// KDoc carries column widths on each cell as `colwidth` (one resolved CSS
+	// px entry per spanned grid column); there is no table-level width list.
+	// Derive one weight per grid column so Typst's `fr` units preserve the
+	// authored ratios while scaling the table to the printable width.
+	colWeights := make([]int, maxCols)
+	occupied = make(map[[2]int]bool)
+	for rIdx, row := range rows {
+		cIdx := 0
+		for _, cell := range row.Content {
+			for occupied[[2]int{rIdx, cIdx}] {
+				cIdx++
 			}
+			colspan := max(1, intAttr(cell.Attrs, "colspan", 1))
+			rowspan := max(1, intAttr(cell.Attrs, "rowspan", 1))
+			if rIdx+rowspan > len(rows) {
+				rowspan = max(1, len(rows)-rIdx)
+			}
+			if cIdx+colspan > maxCols {
+				colspan = max(1, maxCols-cIdx)
+			}
+			for dr := 0; dr < rowspan; dr++ {
+				for dc := 0; dc < colspan; dc++ {
+					occupied[[2]int{rIdx + dr, cIdx + dc}] = true
+				}
+			}
+			rawWidths, _ := cell.Attrs["colwidth"].([]any)
+			for dc := 0; dc < colspan && dc < len(rawWidths); dc++ {
+				if w := intFromAny(rawWidths[dc]); w > 0 && cIdx+dc < maxCols && colWeights[cIdx+dc] == 0 {
+					colWeights[cIdx+dc] = w
+				}
+			}
+			cIdx += colspan
+		}
+	}
+
+	// Columns the author never sized fall back to the mean known width; unlike
+	// a bare 1fr this keeps every column on one comparable scale.
+	knownSum, knownCols := 0, 0
+	for _, w := range colWeights {
+		if w > 0 {
+			knownSum += w
+			knownCols++
+		}
+	}
+	if knownCols > 0 {
+		fallback := max(1, knownSum/knownCols)
+		for i, w := range colWeights {
+			if w == 0 {
+				colWeights[i] = fallback
+			}
+		}
+	}
+
+	colSpec := make([]string, maxCols)
+	for i, w := range colWeights {
+		if w > 0 {
+			colSpec[i] = fmt.Sprintf("%dfr", w)
+			continue
 		}
 		colSpec[i] = "1fr"
 	}

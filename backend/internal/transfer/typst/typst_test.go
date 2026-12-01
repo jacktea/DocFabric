@@ -282,6 +282,143 @@ func TestTypstInjectionEscapingAndMergedTableSpans(t *testing.T) {
 	}
 }
 
+// kdocTableBody builds a single-document KDoc body containing one table.
+func kdocTableBody(rows ...[]any) map[string]any {
+	rowNodes := make([]any, 0, len(rows))
+	for rowIndex, cells := range rows {
+		rowNodes = append(rowNodes, map[string]any{
+			"type":    "tableRow",
+			"id":      fmt.Sprintf("row-%d", rowIndex),
+			"content": cells,
+		})
+	}
+	return map[string]any{
+		"schema":  "kdoc",
+		"version": float64(1),
+		"type":    "document",
+		"content": []any{
+			map[string]any{
+				"type":    "table",
+				"id":      "tbl-1",
+				"attrs":   map[string]any{},
+				"content": rowNodes,
+			},
+		},
+	}
+}
+
+func kdocTableCell(cellType, id string, attrs map[string]any, text string) map[string]any {
+	cell := map[string]any{
+		"type": cellType,
+		"id":   id,
+		"content": []any{
+			map[string]any{
+				"type":    "paragraph",
+				"id":      id + "-p",
+				"content": []any{map[string]any{"type": "text", "text": text}},
+			},
+		},
+	}
+	if attrs != nil {
+		cell["attrs"] = attrs
+	}
+	return cell
+}
+
+func TestTypstTableColumnsFollowCellColwidth(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		body map[string]any
+		want string
+	}{
+		{
+			name: "known widths keep ratios and unsized columns fall back to the mean",
+			body: kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "h1", map[string]any{"colwidth": []any{float64(151)}}, "H1"),
+					kdocTableCell("tableHeader", "h2", map[string]any{"colwidth": []any{float64(230)}}, "H2"),
+					kdocTableCell("tableHeader", "h3", map[string]any{"colwidth": []any{float64(96)}}, "H3"),
+					kdocTableCell("tableHeader", "h4", nil, "H4"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "c1", map[string]any{"colwidth": []any{float64(151)}}, "A"),
+					kdocTableCell("tableCell", "c2", map[string]any{"colwidth": []any{float64(230)}}, "B"),
+					kdocTableCell("tableCell", "c3", map[string]any{"colwidth": []any{float64(96)}}, "C"),
+					kdocTableCell("tableCell", "c4", nil, "D"),
+				},
+			),
+			want: "columns: (151fr, 230fr, 96fr, 159fr)",
+		},
+		{
+			name: "colspan colwidth entries map onto grid columns",
+			body: kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "h1", map[string]any{"colspan": float64(2), "colwidth": []any{float64(200), float64(300)}}, "Merged"),
+					kdocTableCell("tableHeader", "h2", map[string]any{"colwidth": []any{float64(100)}}, "H3"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "c1", map[string]any{"colwidth": []any{float64(200)}}, "A"),
+					kdocTableCell("tableCell", "c2", map[string]any{"colwidth": []any{float64(300)}}, "B"),
+					kdocTableCell("tableCell", "c3", map[string]any{"colwidth": []any{float64(100)}}, "C"),
+				},
+			),
+			want: "columns: (200fr, 300fr, 100fr)",
+		},
+		{
+			name: "rowspan cells keep later rows aligned with their grid columns",
+			body: kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "h1", map[string]any{"rowspan": float64(2), "colwidth": []any{float64(120)}}, "Tall"),
+					kdocTableCell("tableHeader", "h2", map[string]any{"colwidth": []any{float64(240)}}, "H2"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "c2", map[string]any{"colwidth": []any{float64(240)}}, "B"),
+				},
+			),
+			want: "columns: (120fr, 240fr)",
+		},
+		{
+			name: "tables without authored widths stay equal",
+			body: kdocTableBody(
+				[]any{
+					kdocTableCell("tableHeader", "h1", nil, "H1"),
+					kdocTableCell("tableHeader", "h2", nil, "H2"),
+				},
+				[]any{
+					kdocTableCell("tableCell", "c1", nil, "A"),
+					kdocTableCell("tableCell", "c2", nil, "B"),
+				},
+			),
+			want: "columns: (1fr, 1fr)",
+		},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			bundle, err := transfer.BuildSingleDocumentBundle(context.Background(), &transfer.DocumentContent{
+				DocumentID: "doc-table-width",
+				Locale:     "zh-CN",
+				Title:      "Table width",
+				Body:       tc.body,
+			}, nil)
+			if err != nil {
+				t.Fatalf("BuildSingleDocumentBundle err: %v", err)
+			}
+			pkg, err := typst.Generate(bundle, typst.Options{SingleDocument: true})
+			if err != nil {
+				t.Fatalf("Generate err: %v", err)
+			}
+			if !strings.Contains(pkg.MainTypst, tc.want) {
+				t.Fatalf("expected %q in generated Typst source:\n%s", tc.want, pkg.MainTypst)
+			}
+		})
+	}
+}
+
 func TestSpaceBookOptionsHeadingOffsetAndCrossDocLinks(t *testing.T) {
 	t.Parallel()
 
