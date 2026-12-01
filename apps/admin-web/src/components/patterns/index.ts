@@ -5,6 +5,7 @@ export * from "./DataTable.tsx";
 export * from "./FilterToolbar.tsx";
 export * from "./FormActions.tsx";
 export * from "./FormField.tsx";
+export * from "./HelpTip.tsx";
 export * from "./ModalDialog.tsx";
 export * from "./OverlayFocusRestorer.tsx";
 export * from "./PageHeader.tsx";

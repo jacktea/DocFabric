@@ -24,6 +24,7 @@ export function ModalDialog({
   label,
   title,
   description,
+  titleAction,
   footer,
   flushBody = false,
   onClose,
@@ -34,11 +35,17 @@ export function ModalDialog({
   overlayClassName = "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4",
   fallbackFocusRef,
   fallbackFocusElement,
+  initialFocusRef,
   children,
 }: {
   label: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
+  /**
+   * Optional inline control rendered right after the title. It stays outside
+   * the heading element so the dialog's accessible name remains the title.
+   */
+  titleAction?: React.ReactNode;
   footer?: React.ReactNode;
   flushBody?: boolean;
   onClose: () => void;
@@ -49,6 +56,11 @@ export function ModalDialog({
   overlayClassName?: string;
   fallbackFocusRef?: React.RefObject<HTMLElement | null>;
   fallbackFocusElement?: HTMLElement | null;
+  /**
+   * Open-animation focus target. Without it the first tabbable element wins,
+   * which may be a secondary header affordance instead of the primary control.
+   */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }) {
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -76,6 +88,12 @@ export function ModalDialog({
         overlayClassName={`console-palette ${overlayClassName}`}
         className={`console-palette ${resolvedPanelClassName}`}
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          if (initialFocusRef?.current) {
+            event.preventDefault();
+            initialFocusRef.current.focus();
+          }
+        }}
         onEscapeKeyDown={(event) => {
           event.preventDefault();
           const overlays = document.querySelectorAll(
@@ -100,7 +118,14 @@ export function ModalDialog({
         {isPanel ? (
           <>
             <DialogHeader>
-              <DialogTitle>{title ?? label}</DialogTitle>
+              {titleAction ? (
+                <div className="flex items-center gap-1.5">
+                  <DialogTitle>{title ?? label}</DialogTitle>
+                  {titleAction}
+                </div>
+              ) : (
+                <DialogTitle>{title ?? label}</DialogTitle>
+              )}
               {description && (
                 <DialogDescription>{description}</DialogDescription>
               )}

@@ -663,6 +663,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/HelpTip.tsx",
+      "issue": "user-report-2026-12-01",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/user-report-2026-12-01.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/ModalDialog.tsx",
       "issue": "P2-T064",
       "status": "Done",

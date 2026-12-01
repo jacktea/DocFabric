@@ -11,7 +11,7 @@ import {
   Switch,
   toast,
 } from "@docfabric/ui";
-import { ModalDialog } from "../patterns/index.ts";
+import { HelpTip, ModalDialog } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AssetPickerModal } from "../assets/AssetPickerModal.tsx";
 import type { AssetService } from "../../services/assetService.ts";
@@ -187,6 +187,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
 
   const idempotencyKeyRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const initialFocusRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     idempotencyKeyRef.current = null;
@@ -310,7 +311,14 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
       <ModalDialog
         label={rootNode ? "导出子树" : "导出知识库"}
         title={rootNode ? "导出子树内容" : "导出知识空间"}
-        description="按当前账号实时可见权限裁剪导出范围；仅导出一门选定语言，缺失语种或未批准文档将记录为结构化告警。"
+        titleAction={
+          <HelpTip
+            label="查看导出范围说明"
+            side="bottom"
+            content="按当前账号实时可见权限裁剪导出范围；仅导出一门选定语言，缺失语种或未批准文档将记录为结构化告警。"
+          />
+        }
+        initialFocusRef={initialFocusRef}
         layout="panel"
         size="xl"
         showCloseButton={!submitting}
@@ -369,6 +377,7 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
                         value={opt.value}
                         disabled={submitting}
                         className="mt-0.5"
+                        ref={opt.value === "pdf" ? initialFocusRef : undefined}
                         data-testid={`export-space-format-${opt.value}`}
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
@@ -810,9 +819,10 @@ export const ExportSpaceModal: React.FC<ExportSpaceModalProps> = ({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-6 py-3.5">
-            <span className="text-xs text-muted-foreground">
-              导出制品存于隔离存储并保留 24 小时，仅发起人与项目管理员可下载。
-            </span>
+            <HelpTip
+              label="查看导出制品说明"
+              content="导出制品存于隔离存储并保留 24 小时，仅发起人与项目管理员可下载。"
+            />
             <div className="flex items-center gap-2">
               <Button
                 type="button"
