@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.91.0
+  version: 0.92.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -128,6 +128,17 @@ info:
     IMPORT_ARCHIVE_UNSAFE, IMPORT_TREE_DEPTH_EXCEEDED, IMPORT_PREVIEW_EXPIRED,
     IMPORT_PAYLOAD_TOO_LARGE), and an archive with blocking errors stays
     uncommittable because it has no previewJobId.
+    P2-T115 (ADR-062) additively introduces the Document inline/block annotation
+    and comment collaboration contract (`Annotations` tag, 12 operations):
+    pure external dual-factor anchors (`text_range` and `block`) mounted by
+    `(documentId, locale)` without modifying KDoc V1, WorkingCopy ETags,
+    Revisions, exports, Publications or search projections; reuse of the 4
+    existing Document roles (`read` may create/reply, thread creator or `edit+`
+    may resolve/reopen/delete, author or `administrator` may edit/delete
+    non-root replies, root comments return `409
+    ANNOTATION_ROOT_COMMENT_UNDELETABLE`); strict live `read`-trimmed
+    `@mention` candidate discovery and validation (`422
+    ANNOTATION_MENTION_FORBIDDEN`); and the Project-scoped annotation inbox.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
@@ -146,6 +157,7 @@ tags:
   - name: Analytics
   - name: AI
   - name: Transfers
+  - name: Annotations
 paths:
   /sites/{siteId}/history:
     {
@@ -10172,6 +10184,399 @@ paths:
         "413": { $ref: "#/components/responses/ImportPayloadTooLarge" }
         "422": { $ref: "#/components/responses/ImportRejected" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/annotation-threads:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Annotations]
+      operationId: listDocumentAnnotationThreads
+      summary: List annotation threads for one Document locale variant
+      description: >-
+        Returns active (non-deleted) annotation threads and their chronological
+        comments for `(documentId, locale)`. Readable by any caller with live
+        `read` permission on the Document, including archived Spaces/Projects;
+        absent, trashed or unreadable Documents mask to `404`.
+      parameters:
+        - { $ref: "#/components/parameters/Locale" }
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/DocumentAnnotationThreadStatusFilter"
+      responses:
+        "200":
+          description: Annotation threads for the requested Document locale
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/DocumentAnnotationThreadList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Annotations]
+      operationId: createDocumentAnnotationThread
+      summary: Create one inline or block annotation thread with its root comment
+      description: >-
+        Creates an external annotation thread and its undeletable root comment
+        for `(documentId, locale)` without modifying KDoc V1, WorkingCopy ETags
+        or Revisions. Any caller with live `read` permission on the Document may
+        create threads; archived Projects/Spaces return `409 ARCHIVED`, and
+        `mentionedUserIds` must belong to active Organization members with live
+        `read` permission on the Document (`422 ANNOTATION_MENTION_FORBIDDEN`).
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/CreateDocumentAnnotationThreadRequest",
+              }
+      responses:
+        "201":
+          description: Created annotation thread with its root comment
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AnnotationCreateConflict" }
+        "422": { $ref: "#/components/responses/AnnotationMentionRejected" }
+  /documents/{documentId}/annotation-threads/{threadId}:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/AnnotationThreadId" }
+    get:
+      tags: [Annotations]
+      operationId: getDocumentAnnotationThread
+      summary: Get one annotation thread and its comments
+      description: >-
+        Returns a single non-deleted annotation thread and its strong ETag for
+        any caller with live `read` permission on the owning Document.
+      responses:
+        "200":
+          description: Annotation thread detail
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Annotations]
+      operationId: deleteDocumentAnnotationThread
+      summary: Soft-delete one annotation thread
+      description: >-
+        Soft-deletes the entire annotation thread (the required path to remove a
+        thread and its root comment). Allowed only for the thread creator or a
+        caller with live `edit` permission on the Document; `viewer` callers on
+        foreign threads receive `403`. Archived Projects/Spaces return `409
+        ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatchOptionalAnnotation" }
+      responses:
+        "204":
+          description: Annotation thread soft-deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/annotation-threads/{threadId}/comments:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/AnnotationThreadId" }
+    post:
+      tags: [Annotations]
+      operationId: createDocumentAnnotationComment
+      summary: Append a reply comment to an annotation thread
+      description: >-
+        Appends a reply (`isRoot=false`) to an active annotation thread. Allowed
+        for any caller with live `read` permission on the Document; archived
+        Projects/Spaces return `409 ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/CreateDocumentAnnotationCommentRequest",
+              }
+      responses:
+        "201":
+          description: Created annotation reply comment
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/AnnotationCreateConflict" }
+        "422": { $ref: "#/components/responses/AnnotationMentionRejected" }
+  /documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/AnnotationThreadId" }
+      - { $ref: "#/components/parameters/AnnotationCommentId" }
+    patch:
+      tags: [Annotations]
+      operationId: updateDocumentAnnotationComment
+      summary: Edit an annotation comment body and mentions under strong If-Match
+      description: >-
+        Updates the comment body and replaces its `@mentions` under strong
+        `If-Match` concurrency protection. Allowed only for the comment author
+        or a Project administrator. Archived Projects/Spaces return `409
+        ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/UpdateDocumentAnnotationCommentRequest",
+              }
+      responses:
+        "200":
+          description: Updated annotation comment with rotated ETag
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationComment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/AnnotationMentionRejected" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Annotations]
+      operationId: deleteDocumentAnnotationComment
+      summary: Soft-delete one non-root reply comment
+      description: >-
+        Soft-deletes a reply comment (`isRoot=false`). Allowed only for the
+        comment author or a Project administrator. Root comments cannot be
+        deleted independently and return `409
+        ANNOTATION_ROOT_COMMENT_UNDELETABLE`. Archived Projects/Spaces return
+        `409 ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatchOptionalAnnotation" }
+      responses:
+        "204":
+          description: Reply comment soft-deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          { $ref: "#/components/responses/AnnotationCommentDeleteConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/annotation-threads/{threadId}/resolve:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/AnnotationThreadId" }
+    post:
+      tags: [Annotations]
+      operationId: resolveDocumentAnnotationThread
+      summary: Resolve an annotation thread (idempotent)
+      description: >-
+        Marks an annotation thread as `resolved` (idempotent if already
+        resolved). Allowed only for the thread creator or a caller with live
+        `edit` permission on the Document. Archived Projects/Spaces return `409
+        ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatchOptionalAnnotation" }
+      responses:
+        "200":
+          description: Resolved annotation thread
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/annotation-threads/{threadId}/reopen:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+      - { $ref: "#/components/parameters/AnnotationThreadId" }
+    post:
+      tags: [Annotations]
+      operationId: reopenDocumentAnnotationThread
+      summary: Reopen a resolved annotation thread (idempotent)
+      description: >-
+        Reopens a `resolved` annotation thread back to `open` (idempotent if
+        already open). Allowed only for the thread creator or a caller with live
+        `edit` permission on the Document. Archived Projects/Spaces return `409
+        ARCHIVED`.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatchOptionalAnnotation" }
+      responses:
+        "200":
+          description: Reopened annotation thread
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /documents/{documentId}/annotation-mention-candidates:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Annotations]
+      operationId: listDocumentAnnotationMentionCandidates
+      summary: List active Organization members with live read access to mention
+      description: >-
+        Returns active Organization members who currently hold live `read`
+        permission on the target Document, optionally filtered by `q`
+        (displayName/username). Never discloses non-readers or members outside
+        the Document's permission boundary.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        "200":
+          description: Eligible mention candidates for the Document
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                {
+                  $ref: "#/components/schemas/DocumentAnnotationMentionCandidateList",
+                }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/annotations/inbox:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Annotations]
+      operationId: listProjectAnnotationInbox
+      summary: List Project annotation inbox items filtered by live Document access
+      description: >-
+        Lists annotation inbox entries for the caller within `projectId`,
+        enforcing live Document `read` permissions and excluding trashed
+        Documents/variants/threads so revoked members never see hidden titles,
+        excerpts or unread counts.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/AnnotationInboxScope" }
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/DocumentAnnotationThreadStatusFilter"
+        - name: unreadOnly
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated annotation inbox and live unread mention count
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnotationInboxList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/annotations/inbox/mark-read:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Annotations]
+      operationId: markProjectAnnotationInboxRead
+      summary: Mark personal annotation mentions in the Project inbox as read
+      description: >-
+        Marks either specific `threadIds` or all personal `@mentions` in
+        `projectId` as read for the authenticated caller and returns the
+        updated live `unreadMentionCount`. Allowed even when the Project is
+        archived so members can clear personal unread badges.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/MarkProjectAnnotationInboxReadRequest",
+              }
+      responses:
+        "200":
+          description: Updated personal unread mention count
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                {
+                  $ref: "#/components/schemas/MarkProjectAnnotationInboxReadResponse",
+                }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
     bearerAuth:
@@ -10350,6 +10755,27 @@ components:
       required: true
       description: Document transfer job identity, distinct from an AI job
       schema: { $ref: "#/components/schemas/Id" }
+    AnnotationThreadId:
+      name: threadId
+      in: path
+      required: true
+      description: Document annotation thread identity (`at_...`)
+      schema: { $ref: "#/components/schemas/Id" }
+    AnnotationCommentId:
+      name: commentId
+      in: path
+      required: true
+      description: Document annotation comment identity (`ac_...`)
+      schema: { $ref: "#/components/schemas/Id" }
+    IfMatchOptionalAnnotation:
+      name: If-Match
+      in: header
+      required: false
+      description: >-
+        Optional strong ETag from the target annotation thread or comment
+        representation. No wildcard, weak tag or list. Malformed syntax is 400;
+        a stale tag is 412.
+      schema: { $ref: "#/components/schemas/StrongETag" }
   headers:
     CacheControl:
       description: Never cache authorized content, errors or replay results
@@ -10811,6 +11237,38 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ImportCommitProblem" }
+    AnnotationCreateConflict:
+      description: >-
+        Annotation thread or comment creation conflict: the owning Project/Space
+        is archived (`ARCHIVED`) or the `Idempotency-Key` was already used for a
+        different payload or is still in progress.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/AnnotationCreateConflictProblem" }
+    AnnotationCommentDeleteConflict:
+      description: >-
+        Annotation comment deletion conflict: the owning Project/Space is
+        archived (`ARCHIVED`) or the target comment is the thread's root comment
+        (`ANNOTATION_ROOT_COMMENT_UNDELETABLE`).
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/AnnotationCommentDeleteProblem" }
+    AnnotationMentionRejected:
+      description: >-
+        Annotation validation failure or one or more `@mentioned` users are
+        inactive or lack live `read` permission on the Document.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/AnnotationMentionInvalidProblem" }
   schemas:
     TransferJobDirection:
       type: string
@@ -21876,3 +22334,410 @@ components:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/KeyReusedProblem" }
         - { $ref: "#/components/schemas/KeyPendingProblem" }
+    DocumentAnnotationThreadStatus:
+      type: string
+      enum: [open, resolved]
+    DocumentAnnotationThreadStatusFilter:
+      type: string
+      enum: [open, resolved, all]
+    DocumentAnnotationAnchorKind:
+      type: string
+      enum: [text_range, block]
+    DocumentAnnotationTextRangeAnchor:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          kind,
+          startBlockId,
+          endBlockId,
+          exactText,
+          prefix,
+          suffix,
+          startOffset,
+          endOffset,
+        ]
+      properties:
+        kind:
+          type: string
+          enum: [text_range]
+        startBlockId: { $ref: "#/components/schemas/Id" }
+        endBlockId: { $ref: "#/components/schemas/Id" }
+        exactText: { type: string, minLength: 1, maxLength: 1000 }
+        prefix: { type: string, maxLength: 64 }
+        suffix: { type: string, maxLength: 64 }
+        startOffset: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        endOffset: { type: integer, minimum: 0, maximum: 9007199254740991 }
+    DocumentAnnotationBlockAnchor:
+      type: object
+      additionalProperties: false
+      required: [kind, blockId, blockType, excerpt]
+      properties:
+        kind:
+          type: string
+          enum: [block]
+        blockId: { $ref: "#/components/schemas/Id" }
+        blockType: { type: string, minLength: 1, maxLength: 64 }
+        excerpt: { type: string, maxLength: 200 }
+    DocumentAnnotationAnchor:
+      oneOf:
+        - { $ref: "#/components/schemas/DocumentAnnotationTextRangeAnchor" }
+        - { $ref: "#/components/schemas/DocumentAnnotationBlockAnchor" }
+    DocumentAnnotationAnchorContextSource:
+      type: string
+      enum: [working_copy, revision]
+    DocumentAnnotationAnchorContext:
+      type: object
+      additionalProperties: false
+      required: [source]
+      properties:
+        source:
+          $ref: "#/components/schemas/DocumentAnnotationAnchorContextSource"
+        revisionNumber: { $ref: "#/components/schemas/NullableRevisionNumber" }
+    DocumentAnnotationUserSummary:
+      type: object
+      additionalProperties: false
+      required: [userId, displayName, username]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        displayName: { $ref: "#/components/schemas/Name" }
+        username:
+          anyOf:
+            - { $ref: "#/components/schemas/Username" }
+            - { type: "null" }
+    DocumentAnnotationMentionSummary:
+      type: object
+      additionalProperties: false
+      required: [userId, displayName, username, readAt]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        displayName: { $ref: "#/components/schemas/Name" }
+        username:
+          anyOf:
+            - { $ref: "#/components/schemas/Username" }
+            - { type: "null" }
+        readAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    DocumentAnnotationComment:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          commentId,
+          threadId,
+          isRoot,
+          body,
+          author,
+          mentions,
+          editedAt,
+          deletedAt,
+          createdAt,
+          updatedAt,
+          etag,
+          canEdit,
+          canDelete,
+        ]
+      properties:
+        commentId: { $ref: "#/components/schemas/Id" }
+        threadId: { $ref: "#/components/schemas/Id" }
+        isRoot: { type: boolean }
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        author:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationUserSummary" }
+            - { type: "null" }
+        mentions:
+          type: array
+          maxItems: 20
+          items:
+            { $ref: "#/components/schemas/DocumentAnnotationMentionSummary" }
+        editedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        deletedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        etag: { $ref: "#/components/schemas/StrongETag" }
+        canEdit: { type: boolean }
+        canDelete: { type: boolean }
+    DocumentAnnotationThread:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          threadId,
+          organizationId,
+          projectId,
+          documentId,
+          locale,
+          status,
+          anchor,
+          anchorContext,
+          createdBy,
+          resolvedBy,
+          resolvedAt,
+          commentCount,
+          lastActivityAt,
+          createdAt,
+          updatedAt,
+          comments,
+          etag,
+          canResolve,
+          canReopen,
+          canDelete,
+        ]
+      properties:
+        threadId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        status: { $ref: "#/components/schemas/DocumentAnnotationThreadStatus" }
+        anchor: { $ref: "#/components/schemas/DocumentAnnotationAnchor" }
+        anchorContext:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationAnchorContext" }
+            - { type: "null" }
+        createdBy:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationUserSummary" }
+            - { type: "null" }
+        resolvedBy:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationUserSummary" }
+            - { type: "null" }
+        resolvedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        commentCount: { type: integer, minimum: 0 }
+        lastActivityAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        comments:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentAnnotationComment" }
+        etag: { $ref: "#/components/schemas/StrongETag" }
+        canResolve: { type: boolean }
+        canReopen: { type: boolean }
+        canDelete: { type: boolean }
+    DocumentAnnotationThreadList:
+      type: object
+      additionalProperties: false
+      required: [documentId, locale, openCount, resolvedCount, items]
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        openCount: { type: integer, minimum: 0 }
+        resolvedCount: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentAnnotationThread" }
+    CreateDocumentAnnotationThreadRequest:
+      type: object
+      additionalProperties: false
+      required: [locale, anchor, body]
+      properties:
+        locale: { $ref: "#/components/schemas/Locale" }
+        anchor: { $ref: "#/components/schemas/DocumentAnnotationAnchor" }
+        anchorContext:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationAnchorContext" }
+            - { type: "null" }
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: "\\S"
+        mentionedUserIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+    CreateDocumentAnnotationCommentRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: "\\S"
+        mentionedUserIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+    UpdateDocumentAnnotationCommentRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: "\\S"
+        mentionedUserIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+    DocumentAnnotationMentionCandidate:
+      type: object
+      additionalProperties: false
+      required: [userId, displayName, username]
+      properties:
+        userId: { $ref: "#/components/schemas/Id" }
+        displayName: { $ref: "#/components/schemas/Name" }
+        username:
+          anyOf:
+            - { $ref: "#/components/schemas/Username" }
+            - { type: "null" }
+    DocumentAnnotationMentionCandidateList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            { $ref: "#/components/schemas/DocumentAnnotationMentionCandidate" }
+    AnnotationInboxScope:
+      type: string
+      enum: [mentioned, participating, all_open]
+    AnnotationInboxItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          threadId,
+          projectId,
+          spaceId,
+          spaceName,
+          documentId,
+          documentTitle,
+          locale,
+          status,
+          anchor,
+          latestCommentId,
+          latestCommentExcerpt,
+          latestCommentAuthor,
+          latestActivityAt,
+          unread,
+          unreadMentionCount,
+        ]
+      properties:
+        threadId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        spaceName: { $ref: "#/components/schemas/Name" }
+        documentId: { $ref: "#/components/schemas/Id" }
+        documentTitle: { type: string, minLength: 1, maxLength: 200 }
+        locale: { $ref: "#/components/schemas/Locale" }
+        status: { $ref: "#/components/schemas/DocumentAnnotationThreadStatus" }
+        anchor: { $ref: "#/components/schemas/DocumentAnnotationAnchor" }
+        latestCommentId: { $ref: "#/components/schemas/Id" }
+        latestCommentExcerpt: { type: string, minLength: 1, maxLength: 300 }
+        latestCommentAuthor:
+          anyOf:
+            - { $ref: "#/components/schemas/DocumentAnnotationUserSummary" }
+            - { type: "null" }
+        latestActivityAt: { type: string, format: date-time }
+        unread: { type: boolean }
+        unreadMentionCount: { type: integer, minimum: 0 }
+    AnnotationInboxList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, unreadMentionCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AnnotationInboxItem" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        unreadMentionCount: { type: integer, minimum: 0 }
+    MarkProjectAnnotationInboxReadRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        threadIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/Id" }
+        markAll: { type: boolean }
+    MarkProjectAnnotationInboxReadResponse:
+      type: object
+      additionalProperties: false
+      required: [markedCount, unreadMentionCount]
+      properties:
+        markedCount: { type: integer, minimum: 0 }
+        unreadMentionCount: { type: integer, minimum: 0 }
+    AnnotationRootCommentUndeletableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:annotation-root-comment-undeletable",
+          }
+        title:
+          {
+            type: string,
+            const: "Root annotation comment cannot be deleted directly",
+          }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: "ANNOTATION_ROOT_COMMENT_UNDELETABLE" }
+        traceId: { $ref: "#/components/schemas/Id" }
+    AnnotationMentionForbiddenProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId, forbiddenUserIds]
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:annotation-mention-forbidden",
+          }
+        title:
+          {
+            type: string,
+            const: "One or more mentioned users cannot access this document",
+          }
+        status: { type: integer, const: 422 }
+        code: { type: string, const: "ANNOTATION_MENTION_FORBIDDEN" }
+        traceId: { $ref: "#/components/schemas/Id" }
+        forbiddenUserIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/Id" }
+    AnnotationCreateConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/KeyReusedProblem" }
+        - { $ref: "#/components/schemas/KeyPendingProblem" }
+    AnnotationCommentDeleteProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - {
+            $ref: "#/components/schemas/AnnotationRootCommentUndeletableProblem",
+          }
+    AnnotationMentionInvalidProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/InvalidProblem" }
+        - { $ref: "#/components/schemas/AnnotationMentionForbiddenProblem" }

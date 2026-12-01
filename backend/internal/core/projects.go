@@ -220,6 +220,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "transfer-job-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "direction": true, "status": true, "jobType": true}
 	}
+	if operation == opAnnotationThreadsList {
+		allowed = map[string]bool{"locale": true, "status": true}
+	}
+	if operation == opAnnotationMentionCandidates {
+		allowed = map[string]bool{"q": true, "limit": true}
+	}
+	if operation == opAnnotationInboxList {
+		allowed = map[string]bool{"scope": true, "status": true, "unreadOnly": true, "cursor": true, "limit": true}
+	}
 	// P2-T111 import operations: only the two document-scoped ones declare the
 	// exact Locale query parameter. The Space-scoped preview/commit take none.
 	// Import is dispatched by the Core router (ImportHTTP), not projectOperation,
@@ -646,6 +655,32 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.translateDocumentVariant(id)
 	case opAiJobApply:
 		response, err = s.applyAiJob(id)
+	case opAnnotationThreadsList:
+		response, err = s.listDocumentAnnotationThreads(id, query)
+	case opAnnotationThreadCreate:
+		response, err = s.createDocumentAnnotationThread(id)
+	case opAnnotationThreadGet:
+		response, err = s.getDocumentAnnotationThread(id, request.(string))
+	case opAnnotationThreadDelete:
+		response, err = s.deleteDocumentAnnotationThread(id, request.(string))
+	case opAnnotationCommentCreate:
+		response, err = s.createDocumentAnnotationComment(id, request.(string))
+	case opAnnotationCommentUpdate:
+		ids := request.([2]string)
+		response, err = s.updateDocumentAnnotationComment(id, ids[0], ids[1])
+	case opAnnotationCommentDelete:
+		ids := request.([2]string)
+		response, err = s.deleteDocumentAnnotationComment(id, ids[0], ids[1])
+	case opAnnotationThreadResolve:
+		response, err = s.transitionDocumentAnnotationThreadStatus(id, request.(string), "resolved")
+	case opAnnotationThreadReopen:
+		response, err = s.transitionDocumentAnnotationThreadStatus(id, request.(string), "open")
+	case opAnnotationMentionCandidates:
+		response, err = s.listDocumentAnnotationMentionCandidates(id, query)
+	case opAnnotationInboxList:
+		response, err = s.listProjectAnnotationInbox(id, query)
+	case opAnnotationInboxMarkRead:
+		response, err = s.markProjectAnnotationInboxRead(id)
 	default:
 		response, err = s.project(id, operation == "update")
 	}

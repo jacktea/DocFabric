@@ -469,6 +469,55 @@ export const routes = {
     "post",
   ],
   putMermaidRenderCache: ["/projects/{projectId}/mermaid-cache", "put"],
+  // 0.92.0 (P2-T115) Document inline/block annotations, comments and inbox.
+  listDocumentAnnotationThreads: [
+    "/documents/{documentId}/annotation-threads",
+    "get",
+  ],
+  createDocumentAnnotationThread: [
+    "/documents/{documentId}/annotation-threads",
+    "post",
+  ],
+  getDocumentAnnotationThread: [
+    "/documents/{documentId}/annotation-threads/{threadId}",
+    "get",
+  ],
+  deleteDocumentAnnotationThread: [
+    "/documents/{documentId}/annotation-threads/{threadId}",
+    "delete",
+  ],
+  createDocumentAnnotationComment: [
+    "/documents/{documentId}/annotation-threads/{threadId}/comments",
+    "post",
+  ],
+  updateDocumentAnnotationComment: [
+    "/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}",
+    "patch",
+  ],
+  deleteDocumentAnnotationComment: [
+    "/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}",
+    "delete",
+  ],
+  resolveDocumentAnnotationThread: [
+    "/documents/{documentId}/annotation-threads/{threadId}/resolve",
+    "post",
+  ],
+  reopenDocumentAnnotationThread: [
+    "/documents/{documentId}/annotation-threads/{threadId}/reopen",
+    "post",
+  ],
+  listDocumentAnnotationMentionCandidates: [
+    "/documents/{documentId}/annotation-mention-candidates",
+    "get",
+  ],
+  listProjectAnnotationInbox: [
+    "/projects/{projectId}/annotations/inbox",
+    "get",
+  ],
+  markProjectAnnotationInboxRead: [
+    "/projects/{projectId}/annotations/inbox/mark-read",
+    "post",
+  ],
 };
 
 // Anonymous login/session operations and the management operations that may

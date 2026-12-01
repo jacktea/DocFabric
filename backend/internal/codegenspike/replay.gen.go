@@ -7349,3 +7349,354 @@ func (s *Server) ApplyDocumentImport(ctx context.Context, request coreapi.ApplyD
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListDocumentAnnotationThreads(ctx context.Context, request coreapi.ListDocumentAnnotationThreadsRequestObject) (coreapi.ListDocumentAnnotationThreadsResponseObject, error) {
+	e, err := prepare(ctx, "listDocumentAnnotationThreads", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListDocumentAnnotationThreads200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListDocumentAnnotationThreads400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListDocumentAnnotationThreads401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListDocumentAnnotationThreads403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListDocumentAnnotationThreads404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateDocumentAnnotationThread(ctx context.Context, request coreapi.CreateDocumentAnnotationThreadRequestObject) (coreapi.CreateDocumentAnnotationThreadResponseObject, error) {
+	e, err := prepare(ctx, "createDocumentAnnotationThread", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateDocumentAnnotationThread201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDocumentAnnotationThread401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDocumentAnnotationThread403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDocumentAnnotationThread404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDocumentAnnotationThread409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDocumentAnnotationThread422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetDocumentAnnotationThread(ctx context.Context, request coreapi.GetDocumentAnnotationThreadRequestObject) (coreapi.GetDocumentAnnotationThreadResponseObject, error) {
+	e, err := prepare(ctx, "getDocumentAnnotationThread", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDocumentAnnotationThread200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDocumentAnnotationThread401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDocumentAnnotationThread403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDocumentAnnotationThread404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) DeleteDocumentAnnotationThread(ctx context.Context, request coreapi.DeleteDocumentAnnotationThreadRequestObject) (coreapi.DeleteDocumentAnnotationThreadResponseObject, error) {
+	e, err := prepare(ctx, "deleteDocumentAnnotationThread", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteDocumentAnnotationThread204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteDocumentAnnotationThread401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteDocumentAnnotationThread403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteDocumentAnnotationThread404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteDocumentAnnotationThread409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteDocumentAnnotationThread412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteDocumentAnnotationThread422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) CreateDocumentAnnotationComment(ctx context.Context, request coreapi.CreateDocumentAnnotationCommentRequestObject) (coreapi.CreateDocumentAnnotationCommentResponseObject, error) {
+	e, err := prepare(ctx, "createDocumentAnnotationComment", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateDocumentAnnotationComment201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) UpdateDocumentAnnotationComment(ctx context.Context, request coreapi.UpdateDocumentAnnotationCommentRequestObject) (coreapi.UpdateDocumentAnnotationCommentResponseObject, error) {
+	e, err := prepare(ctx, "updateDocumentAnnotationComment", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateDocumentAnnotationComment200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateDocumentAnnotationComment412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateDocumentAnnotationComment428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) DeleteDocumentAnnotationComment(ctx context.Context, request coreapi.DeleteDocumentAnnotationCommentRequestObject) (coreapi.DeleteDocumentAnnotationCommentResponseObject, error) {
+	e, err := prepare(ctx, "deleteDocumentAnnotationComment", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteDocumentAnnotationComment204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.DeleteDocumentAnnotationComment400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteDocumentAnnotationComment401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteDocumentAnnotationComment403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteDocumentAnnotationComment404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteDocumentAnnotationComment409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.DeleteDocumentAnnotationComment412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteDocumentAnnotationComment422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) ResolveDocumentAnnotationThread(ctx context.Context, request coreapi.ResolveDocumentAnnotationThreadRequestObject) (coreapi.ResolveDocumentAnnotationThreadResponseObject, error) {
+	e, err := prepare(ctx, "resolveDocumentAnnotationThread", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResolveDocumentAnnotationThread200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResolveDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResolveDocumentAnnotationThread401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ResolveDocumentAnnotationThread403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResolveDocumentAnnotationThread404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ResolveDocumentAnnotationThread409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ResolveDocumentAnnotationThread412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResolveDocumentAnnotationThread422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ReopenDocumentAnnotationThread(ctx context.Context, request coreapi.ReopenDocumentAnnotationThreadRequestObject) (coreapi.ReopenDocumentAnnotationThreadResponseObject, error) {
+	e, err := prepare(ctx, "reopenDocumentAnnotationThread", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReopenDocumentAnnotationThread200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReopenDocumentAnnotationThread400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReopenDocumentAnnotationThread401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReopenDocumentAnnotationThread403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReopenDocumentAnnotationThread404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReopenDocumentAnnotationThread409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.ReopenDocumentAnnotationThread412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReopenDocumentAnnotationThread422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListDocumentAnnotationMentionCandidates(ctx context.Context, request coreapi.ListDocumentAnnotationMentionCandidatesRequestObject) (coreapi.ListDocumentAnnotationMentionCandidatesResponseObject, error) {
+	e, err := prepare(ctx, "listDocumentAnnotationMentionCandidates", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListDocumentAnnotationMentionCandidates200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListDocumentAnnotationMentionCandidates400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListDocumentAnnotationMentionCandidates401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListDocumentAnnotationMentionCandidates403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListDocumentAnnotationMentionCandidates404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ListProjectAnnotationInbox(ctx context.Context, request coreapi.ListProjectAnnotationInboxRequestObject) (coreapi.ListProjectAnnotationInboxResponseObject, error) {
+	e, err := prepare(ctx, "listProjectAnnotationInbox", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectAnnotationInbox200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectAnnotationInbox400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectAnnotationInbox401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectAnnotationInbox403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectAnnotationInbox404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) MarkProjectAnnotationInboxRead(ctx context.Context, request coreapi.MarkProjectAnnotationInboxReadRequestObject) (coreapi.MarkProjectAnnotationInboxReadResponseObject, error) {
+	e, err := prepare(ctx, "markProjectAnnotationInboxRead", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.MarkProjectAnnotationInboxRead200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.MarkProjectAnnotationInboxRead400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.MarkProjectAnnotationInboxRead401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.MarkProjectAnnotationInboxRead403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.MarkProjectAnnotationInboxRead404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.MarkProjectAnnotationInboxRead422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}

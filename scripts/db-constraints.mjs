@@ -1881,7 +1881,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b134\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133; 0067 adds mermaid_render_cache to 134.
+      /\b137\b/, // 0060 retires 3 to 125; 0062 adds 5 AI tables to 130; 0064 adds 2 chunk tables to 132; 0066 adds document_transfer_jobs to 133; 0067 adds mermaid_render_cache to 134; 0068 adds 3 annotation tables to 137.
     );
     assert.equal(
       query(
@@ -3186,6 +3186,146 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     }
     console.log(
       "PASS: 0067 mermaid_render_cache enforces sha256/dimensions/size/media_type/project FK constraints.",
+    );
+
+    // 0068: document_annotation_{threads,comments,mentions} constraints and zero z_core_change triggers.
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_trigger
+          WHERE tgname = 'z_core_change'
+            AND tgrelid IN (
+              'public.document_annotation_threads'::regclass,
+              'public.document_annotation_comments'::regclass,
+              'public.document_annotation_mentions'::regclass
+            );`,
+      ),
+      "0",
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT count(*) FROM pg_indexes
+          WHERE schemaname = 'public'
+            AND indexname IN (
+              'document_annotation_threads_doc_locale_status_idx',
+              'document_annotation_threads_project_status_idx',
+              'document_annotation_threads_idempotency_idx',
+              'document_annotation_comments_one_root_per_thread_idx',
+              'document_annotation_comments_thread_order_idx',
+              'document_annotation_comments_idempotency_idx',
+              'document_annotation_mentions_inbox_idx'
+            );`,
+      ),
+      "7",
+    );
+    query(
+      db,
+      `INSERT INTO document_annotation_threads(
+         id, organization_id, project_id, document_id, locale, status,
+         created_by_user_id, anchor_kind, anchor_payload, anchor_context, comment_count
+       ) VALUES (
+         'at_valid_1', 'org', 'project', 'doc', 'en-US', 'open',
+         'user', 'text_range',
+         '{"kind":"text_range","startBlockId":"b1","endBlockId":"b1","exactText":"hello","prefix":"","suffix":"","startOffset":0,"endOffset":5}'::jsonb,
+         '{"source":"working_copy"}'::jsonb,
+         2
+       );
+       INSERT INTO document_annotation_comments(
+         id, thread_id, organization_id, project_id, document_id, author_user_id, is_root, body
+       ) VALUES (
+         'ac_root_1', 'at_valid_1', 'org', 'project', 'doc', 'user', true, 'Initial annotation comment'
+       ), (
+         'ac_reply_1', 'at_valid_1', 'org', 'project', 'doc', 'user2', false, 'Reply @User'
+       );
+       INSERT INTO document_annotation_mentions(
+         comment_id, thread_id, organization_id, project_id, document_id, mentioned_user_id
+       ) VALUES (
+         'ac_reply_1', 'at_valid_1', 'org', 'project', 'doc', 'user'
+       );
+       UPDATE document_annotation_threads
+          SET status = 'resolved', resolved_by_user_id = 'user2', resolved_at = clock_timestamp()
+        WHERE id = 'at_valid_1';`,
+    );
+    for (const [sql, err] of /** @type {const} */ ([
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,status,anchor_kind,anchor_payload) VALUES ('at_bad_status','org','project','doc','en-US','closed','block','{"kind":"block","blockId":"b1","blockType":"image","excerpt":""}'::jsonb)`,
+        /document_annotation_threads_(status|resolved_state)_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,status,resolved_at,anchor_kind,anchor_payload) VALUES ('at_open_resolved_at','org','project','doc','en-US','open',clock_timestamp(),'block','{"kind":"block","blockId":"b1","blockType":"image","excerpt":""}'::jsonb)`,
+        /document_annotation_threads_resolved_state_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,status,resolved_by_user_id,anchor_kind,anchor_payload) VALUES ('at_open_resolved_by','org','project','doc','en-US','open','user','block','{"kind":"block","blockId":"b1","blockType":"image","excerpt":""}'::jsonb)`,
+        /document_annotation_threads_resolved_state_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,status,resolved_at,anchor_kind,anchor_payload) VALUES ('at_resolved_no_time','org','project','doc','en-US','resolved',NULL,'block','{"kind":"block","blockId":"b1","blockType":"image","excerpt":""}'::jsonb)`,
+        /document_annotation_threads_resolved_state_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload) VALUES ('at_bad_kind','org','project','doc','en-US','line','{"blockId":"b1"}'::jsonb)`,
+        /document_annotation_threads_anchor_kind_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload) VALUES ('at_array_payload','org','project','doc','en-US','block','[]'::jsonb)`,
+        /document_annotation_threads_anchor_payload_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload,anchor_context) VALUES ('at_scalar_ctx','org','project','doc','en-US','block','{"blockId":"b1"}'::jsonb,'"bad"'::jsonb)`,
+        /document_annotation_threads_anchor_context_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload,comment_count) VALUES ('at_neg_count','org','project','doc','en-US','block','{"blockId":"b1"}'::jsonb,-1)`,
+        /document_annotation_threads_comment_count_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload) VALUES ('at_missing_variant','org','project','doc','fr-FR','block','{"blockId":"b1"}'::jsonb)`,
+        /document_annotation_threads_variant_fkey/,
+      ],
+      [
+        `INSERT INTO document_annotation_comments(id,thread_id,organization_id,project_id,document_id,author_user_id,is_root,body) VALUES ('ac_second_root','at_valid_1','org','project','doc','user',true,'Duplicate root')`,
+        /document_annotation_comments_one_root_per_thread_idx/,
+      ],
+      [
+        `INSERT INTO document_annotation_comments(id,thread_id,organization_id,project_id,document_id,author_user_id,is_root,body) VALUES ('ac_blank_body','at_valid_1','org','project','doc','user',false,'   ')`,
+        /document_annotation_comments_body_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_comments(id,thread_id,organization_id,project_id,document_id,author_user_id,is_root,body) VALUES ('ac_long_body','at_valid_1','org','project','doc','user',false,repeat('x',4001))`,
+        /document_annotation_comments_body_check/,
+      ],
+      [
+        `INSERT INTO document_annotation_mentions(comment_id,thread_id,organization_id,project_id,document_id,mentioned_user_id) VALUES ('ac_reply_1','at_valid_1','org','project','doc','user')`,
+        /document_annotation_mentions_pkey/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    // Verify variant deletion cascades cleanly to threads, comments and mentions.
+    query(
+      db,
+      `INSERT INTO document_variants(document_id,locale) VALUES ('doc','de-DE');
+       INSERT INTO document_annotation_threads(id,organization_id,project_id,document_id,locale,anchor_kind,anchor_payload)
+       VALUES ('at_cascade_1','org','project','doc','de-DE','block','{"kind":"block","blockId":"b2","blockType":"divider","excerpt":""}'::jsonb);
+       INSERT INTO document_annotation_comments(id,thread_id,organization_id,project_id,document_id,author_user_id,is_root,body)
+       VALUES ('ac_cascade_1','at_cascade_1','org','project','doc','user',true,'Cascade check');
+       INSERT INTO document_annotation_mentions(comment_id,thread_id,organization_id,project_id,document_id,mentioned_user_id)
+       VALUES ('ac_cascade_1','at_cascade_1','org','project','doc','user2');
+       DELETE FROM document_variants WHERE document_id='doc' AND locale='de-DE';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT (SELECT count(*) FROM document_annotation_threads WHERE id='at_cascade_1')
+              + (SELECT count(*) FROM document_annotation_comments WHERE id='ac_cascade_1')
+              + (SELECT count(*) FROM document_annotation_mentions WHERE comment_id='ac_cascade_1');`,
+      ),
+      "0",
+    );
+    console.log(
+      "PASS: 0068 document_annotation_{threads,comments,mentions} enforces status/resolved_at pairing, anchor_kind/JSONB shapes, single root comment per thread, 1..4000 body length, variant cascade and zero z_core_change triggers.",
     );
 
     console.log(

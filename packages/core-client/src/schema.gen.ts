@@ -4017,6 +4017,228 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/annotation-threads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List annotation threads for one Document locale variant
+     * @description Returns active (non-deleted) annotation threads and their chronological comments for `(documentId, locale)`. Readable by any caller with live `read` permission on the Document, including archived Spaces/Projects; absent, trashed or unreadable Documents mask to `404`.
+     */
+    get: operations["listDocumentAnnotationThreads"];
+    put?: never;
+    /**
+     * Create one inline or block annotation thread with its root comment
+     * @description Creates an external annotation thread and its undeletable root comment for `(documentId, locale)` without modifying KDoc V1, WorkingCopy ETags or Revisions. Any caller with live `read` permission on the Document may create threads; archived Projects/Spaces return `409 ARCHIVED`, and `mentionedUserIds` must belong to active Organization members with live `read` permission on the Document (`422 ANNOTATION_MENTION_FORBIDDEN`).
+     */
+    post: operations["createDocumentAnnotationThread"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-threads/{threadId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Get one annotation thread and its comments
+     * @description Returns a single non-deleted annotation thread and its strong ETag for any caller with live `read` permission on the owning Document.
+     */
+    get: operations["getDocumentAnnotationThread"];
+    put?: never;
+    post?: never;
+    /**
+     * Soft-delete one annotation thread
+     * @description Soft-deletes the entire annotation thread (the required path to remove a thread and its root comment). Allowed only for the thread creator or a caller with live `edit` permission on the Document; `viewer` callers on foreign threads receive `403`. Archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    delete: operations["deleteDocumentAnnotationThread"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-threads/{threadId}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Append a reply comment to an annotation thread
+     * @description Appends a reply (`isRoot=false`) to an active annotation thread. Allowed for any caller with live `read` permission on the Document; archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    post: operations["createDocumentAnnotationComment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+        /** @description Document annotation comment identity (`ac_...`) */
+        commentId: components["parameters"]["AnnotationCommentId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Soft-delete one non-root reply comment
+     * @description Soft-deletes a reply comment (`isRoot=false`). Allowed only for the comment author or a Project administrator. Root comments cannot be deleted independently and return `409 ANNOTATION_ROOT_COMMENT_UNDELETABLE`. Archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    delete: operations["deleteDocumentAnnotationComment"];
+    options?: never;
+    head?: never;
+    /**
+     * Edit an annotation comment body and mentions under strong If-Match
+     * @description Updates the comment body and replaces its `@mentions` under strong `If-Match` concurrency protection. Allowed only for the comment author or a Project administrator. Archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    patch: operations["updateDocumentAnnotationComment"];
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-threads/{threadId}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resolve an annotation thread (idempotent)
+     * @description Marks an annotation thread as `resolved` (idempotent if already resolved). Allowed only for the thread creator or a caller with live `edit` permission on the Document. Archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    post: operations["resolveDocumentAnnotationThread"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-threads/{threadId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reopen a resolved annotation thread (idempotent)
+     * @description Reopens a `resolved` annotation thread back to `open` (idempotent if already open). Allowed only for the thread creator or a caller with live `edit` permission on the Document. Archived Projects/Spaces return `409 ARCHIVED`.
+     */
+    post: operations["reopenDocumentAnnotationThread"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/annotation-mention-candidates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List active Organization members with live read access to mention
+     * @description Returns active Organization members who currently hold live `read` permission on the target Document, optionally filtered by `q` (displayName/username). Never discloses non-readers or members outside the Document's permission boundary.
+     */
+    get: operations["listDocumentAnnotationMentionCandidates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/annotations/inbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Project annotation inbox items filtered by live Document access
+     * @description Lists annotation inbox entries for the caller within `projectId`, enforcing live Document `read` permissions and excluding trashed Documents/variants/threads so revoked members never see hidden titles, excerpts or unread counts.
+     */
+    get: operations["listProjectAnnotationInbox"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/annotations/inbox/mark-read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark personal annotation mentions in the Project inbox as read
+     * @description Marks either specific `threadIds` or all personal `@mentions` in `projectId` as read for the authenticated caller and returns the updated live `unreadMentionCount`. Allowed even when the Project is archived so members can clear personal unread badges.
+     */
+    post: operations["markProjectAnnotationInboxRead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8772,6 +8994,191 @@ export interface components {
       | components["schemas"]["ArchivedProblem"]
       | components["schemas"]["KeyReusedProblem"]
       | components["schemas"]["KeyPendingProblem"];
+    /** @enum {string} */
+    DocumentAnnotationThreadStatus: "open" | "resolved";
+    /** @enum {string} */
+    DocumentAnnotationThreadStatusFilter: "open" | "resolved" | "all";
+    /** @enum {string} */
+    DocumentAnnotationAnchorKind: "text_range" | "block";
+    DocumentAnnotationTextRangeAnchor: {
+      /** @enum {string} */
+      kind: "text_range";
+      startBlockId: components["schemas"]["Id"];
+      endBlockId: components["schemas"]["Id"];
+      exactText: string;
+      prefix: string;
+      suffix: string;
+      startOffset: number;
+      endOffset: number;
+    };
+    DocumentAnnotationBlockAnchor: {
+      /** @enum {string} */
+      kind: "block";
+      blockId: components["schemas"]["Id"];
+      blockType: string;
+      excerpt: string;
+    };
+    DocumentAnnotationAnchor:
+      | components["schemas"]["DocumentAnnotationTextRangeAnchor"]
+      | components["schemas"]["DocumentAnnotationBlockAnchor"];
+    /** @enum {string} */
+    DocumentAnnotationAnchorContextSource: "working_copy" | "revision";
+    DocumentAnnotationAnchorContext: {
+      source: components["schemas"]["DocumentAnnotationAnchorContextSource"];
+      revisionNumber?: components["schemas"]["NullableRevisionNumber"];
+    };
+    DocumentAnnotationUserSummary: {
+      userId: components["schemas"]["Id"];
+      displayName: components["schemas"]["Name"];
+      username: components["schemas"]["Username"] | null;
+    };
+    DocumentAnnotationMentionSummary: {
+      userId: components["schemas"]["Id"];
+      displayName: components["schemas"]["Name"];
+      username: components["schemas"]["Username"] | null;
+      readAt: string | null;
+    };
+    DocumentAnnotationComment: {
+      commentId: components["schemas"]["Id"];
+      threadId: components["schemas"]["Id"];
+      isRoot: boolean;
+      body: string;
+      author: components["schemas"]["DocumentAnnotationUserSummary"] | null;
+      mentions: components["schemas"]["DocumentAnnotationMentionSummary"][];
+      editedAt: string | null;
+      deletedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      etag: components["schemas"]["StrongETag"];
+      canEdit: boolean;
+      canDelete: boolean;
+    };
+    DocumentAnnotationThread: {
+      threadId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      status: components["schemas"]["DocumentAnnotationThreadStatus"];
+      anchor: components["schemas"]["DocumentAnnotationAnchor"];
+      anchorContext:
+        components["schemas"]["DocumentAnnotationAnchorContext"] | null;
+      createdBy: components["schemas"]["DocumentAnnotationUserSummary"] | null;
+      resolvedBy: components["schemas"]["DocumentAnnotationUserSummary"] | null;
+      resolvedAt: string | null;
+      commentCount: number;
+      /** Format: date-time */
+      lastActivityAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      comments: components["schemas"]["DocumentAnnotationComment"][];
+      etag: components["schemas"]["StrongETag"];
+      canResolve: boolean;
+      canReopen: boolean;
+      canDelete: boolean;
+    };
+    DocumentAnnotationThreadList: {
+      documentId: components["schemas"]["Id"];
+      locale: components["schemas"]["Locale"];
+      openCount: number;
+      resolvedCount: number;
+      items: components["schemas"]["DocumentAnnotationThread"][];
+    };
+    CreateDocumentAnnotationThreadRequest: {
+      locale: components["schemas"]["Locale"];
+      anchor: components["schemas"]["DocumentAnnotationAnchor"];
+      anchorContext?:
+        components["schemas"]["DocumentAnnotationAnchorContext"] | null;
+      body: string;
+      mentionedUserIds?: components["schemas"]["Id"][];
+    };
+    CreateDocumentAnnotationCommentRequest: {
+      body: string;
+      mentionedUserIds?: components["schemas"]["Id"][];
+    };
+    UpdateDocumentAnnotationCommentRequest: {
+      body: string;
+      mentionedUserIds?: components["schemas"]["Id"][];
+    };
+    DocumentAnnotationMentionCandidate: {
+      userId: components["schemas"]["Id"];
+      displayName: components["schemas"]["Name"];
+      username: components["schemas"]["Username"] | null;
+    };
+    DocumentAnnotationMentionCandidateList: {
+      items: components["schemas"]["DocumentAnnotationMentionCandidate"][];
+    };
+    /** @enum {string} */
+    AnnotationInboxScope: "mentioned" | "participating" | "all_open";
+    AnnotationInboxItem: {
+      threadId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      spaceName: components["schemas"]["Name"];
+      documentId: components["schemas"]["Id"];
+      documentTitle: string;
+      locale: components["schemas"]["Locale"];
+      status: components["schemas"]["DocumentAnnotationThreadStatus"];
+      anchor: components["schemas"]["DocumentAnnotationAnchor"];
+      latestCommentId: components["schemas"]["Id"];
+      latestCommentExcerpt: string;
+      latestCommentAuthor:
+        components["schemas"]["DocumentAnnotationUserSummary"] | null;
+      /** Format: date-time */
+      latestActivityAt: string;
+      unread: boolean;
+      unreadMentionCount: number;
+    };
+    AnnotationInboxList: {
+      items: components["schemas"]["AnnotationInboxItem"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      unreadMentionCount: number;
+    };
+    MarkProjectAnnotationInboxReadRequest: {
+      threadIds?: components["schemas"]["Id"][];
+      markAll?: boolean;
+    };
+    MarkProjectAnnotationInboxReadResponse: {
+      markedCount: number;
+      unreadMentionCount: number;
+    };
+    AnnotationRootCommentUndeletableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:annotation-root-comment-undeletable";
+      /** @constant */
+      title: "Root annotation comment cannot be deleted directly";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ANNOTATION_ROOT_COMMENT_UNDELETABLE";
+      traceId: components["schemas"]["Id"];
+    };
+    AnnotationMentionForbiddenProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:annotation-mention-forbidden";
+      /** @constant */
+      title: "One or more mentioned users cannot access this document";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "ANNOTATION_MENTION_FORBIDDEN";
+      traceId: components["schemas"]["Id"];
+      forbiddenUserIds: components["schemas"]["Id"][];
+    };
+    AnnotationCreateConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
+    AnnotationCommentDeleteProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["AnnotationRootCommentUndeletableProblem"];
+    AnnotationMentionInvalidProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["AnnotationMentionForbiddenProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -9694,6 +10101,36 @@ export interface components {
         "application/problem+json": components["schemas"]["ImportCommitProblem"];
       };
     };
+    /** @description Annotation thread or comment creation conflict: the owning Project/Space is archived (`ARCHIVED`) or the `Idempotency-Key` was already used for a different payload or is still in progress. */
+    AnnotationCreateConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AnnotationCreateConflictProblem"];
+      };
+    };
+    /** @description Annotation comment deletion conflict: the owning Project/Space is archived (`ARCHIVED`) or the target comment is the thread's root comment (`ANNOTATION_ROOT_COMMENT_UNDELETABLE`). */
+    AnnotationCommentDeleteConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AnnotationCommentDeleteProblem"];
+      };
+    };
+    /** @description Annotation validation failure or one or more `@mentioned` users are inactive or lack live `read` permission on the Document. */
+    AnnotationMentionRejected: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AnnotationMentionInvalidProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -9731,6 +10168,12 @@ export interface components {
     ApiDefinitionId: components["schemas"]["Id"];
     /** @description Document transfer job identity, distinct from an AI job */
     TransferJobId: components["schemas"]["Id"];
+    /** @description Document annotation thread identity (`at_...`) */
+    AnnotationThreadId: components["schemas"]["Id"];
+    /** @description Document annotation comment identity (`ac_...`) */
+    AnnotationCommentId: components["schemas"]["Id"];
+    /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
+    IfMatchOptionalAnnotation: components["schemas"]["StrongETag"];
   };
   requestBodies: never;
   headers: {
@@ -18717,6 +19160,422 @@ export interface operations {
       413: components["responses"]["ImportPayloadTooLarge"];
       422: components["responses"]["ImportRejected"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listDocumentAnnotationThreads: {
+    parameters: {
+      query: {
+        /** @description Exact Locale variant; never silently fall back to a different variant */
+        locale: components["parameters"]["Locale"];
+        status?: components["schemas"]["DocumentAnnotationThreadStatusFilter"];
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Annotation threads for the requested Document locale */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationThreadList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createDocumentAnnotationThread: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentAnnotationThreadRequest"];
+      };
+    };
+    responses: {
+      /** @description Created annotation thread with its root comment */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationThread"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AnnotationCreateConflict"];
+      422: components["responses"]["AnnotationMentionRejected"];
+    };
+  };
+  getDocumentAnnotationThread: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Annotation thread detail */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationThread"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  deleteDocumentAnnotationThread: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
+        "If-Match"?: components["parameters"]["IfMatchOptionalAnnotation"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Annotation thread soft-deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createDocumentAnnotationComment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateDocumentAnnotationCommentRequest"];
+      };
+    };
+    responses: {
+      /** @description Created annotation reply comment */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationComment"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AnnotationCreateConflict"];
+      422: components["responses"]["AnnotationMentionRejected"];
+    };
+  };
+  deleteDocumentAnnotationComment: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
+        "If-Match"?: components["parameters"]["IfMatchOptionalAnnotation"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+        /** @description Document annotation comment identity (`ac_...`) */
+        commentId: components["parameters"]["AnnotationCommentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reply comment soft-deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["AnnotationCommentDeleteConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDocumentAnnotationComment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+        /** @description Document annotation comment identity (`ac_...`) */
+        commentId: components["parameters"]["AnnotationCommentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateDocumentAnnotationCommentRequest"];
+      };
+    };
+    responses: {
+      /** @description Updated annotation comment with rotated ETag */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationComment"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["AnnotationMentionRejected"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  resolveDocumentAnnotationThread: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
+        "If-Match"?: components["parameters"]["IfMatchOptionalAnnotation"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Resolved annotation thread */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationThread"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  reopenDocumentAnnotationThread: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412. */
+        "If-Match"?: components["parameters"]["IfMatchOptionalAnnotation"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+        /** @description Document annotation thread identity (`at_...`) */
+        threadId: components["parameters"]["AnnotationThreadId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reopened annotation thread */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationThread"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listDocumentAnnotationMentionCandidates: {
+    parameters: {
+      query?: {
+        q?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Eligible mention candidates for the Document */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAnnotationMentionCandidateList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listProjectAnnotationInbox: {
+    parameters: {
+      query?: {
+        scope?: components["schemas"]["AnnotationInboxScope"];
+        status?: components["schemas"]["DocumentAnnotationThreadStatusFilter"];
+        unreadOnly?: boolean;
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Paginated annotation inbox and live unread mention count */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnnotationInboxList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  markProjectAnnotationInboxRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarkProjectAnnotationInboxReadRequest"];
+      };
+    };
+    responses: {
+      /** @description Updated personal unread mention count */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarkProjectAnnotationInboxReadResponse"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
 }

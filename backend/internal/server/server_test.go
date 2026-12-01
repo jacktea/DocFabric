@@ -313,3 +313,107 @@ func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
 		t.Fatalf("/api/v1/projects binding failure = %d, want 400", recorder.Code)
 	}
 }
+
+// P2-T115 declares the 12 Document annotation, @mention and inbox operations
+// in OpenAPI 0.92.0 while their runtime handlers belong to P2-T116. All 12
+// routes must bind cleanly and report an honest 501 business gap.
+func TestAnnotationRoutesReportBusinessGap(t *testing.T) {
+	router := NewRouter(stubPinger{}, core.New())
+	requests := []struct {
+		method string
+		path   string
+		body   string
+		header map[string]string
+	}{
+		{
+			http.MethodGet,
+			"/api/v1/documents/d-1/annotation-threads?locale=en-US",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/annotation-threads",
+			`{"locale":"en-US","anchor":{"kind":"block","blockId":"b1","blockType":"image","excerpt":""},"body":"Initial comment"}`,
+			map[string]string{"Idempotency-Key": "annotation-route-key-01"},
+		},
+		{
+			http.MethodGet,
+			"/api/v1/documents/d-1/annotation-threads/at_1",
+			"",
+			nil,
+		},
+		{
+			http.MethodDelete,
+			"/api/v1/documents/d-1/annotation-threads/at_1",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/annotation-threads/at_1/comments",
+			`{"body":"Reply text"}`,
+			map[string]string{"Idempotency-Key": "annotation-route-key-02"},
+		},
+		{
+			http.MethodPatch,
+			"/api/v1/documents/d-1/annotation-threads/at_1/comments/ac_1",
+			`{"body":"Edited reply"}`,
+			map[string]string{"If-Match": `"cmt-v1"`},
+		},
+		{
+			http.MethodDelete,
+			"/api/v1/documents/d-1/annotation-threads/at_1/comments/ac_1",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/annotation-threads/at_1/resolve",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/documents/d-1/annotation-threads/at_1/reopen",
+			"",
+			nil,
+		},
+		{
+			http.MethodGet,
+			"/api/v1/documents/d-1/annotation-mention-candidates?q=bob&limit=10",
+			"",
+			nil,
+		},
+		{
+			http.MethodGet,
+			"/api/v1/projects/p-1/annotations/inbox?scope=mentioned&status=open&unreadOnly=true",
+			"",
+			nil,
+		},
+		{
+			http.MethodPost,
+			"/api/v1/projects/p-1/annotations/inbox/mark-read",
+			`{"markAll":true}`,
+			nil,
+		},
+	}
+	for _, request := range requests {
+		recorder := httptest.NewRecorder()
+		httpRequest := httptest.NewRequest(
+			request.method, request.path, strings.NewReader(request.body))
+		for name, value := range request.header {
+			httpRequest.Header.Set(name, value)
+		}
+		if request.body != "" {
+			httpRequest.Header.Set("Content-Type", "application/json")
+		}
+		router.ServeHTTP(recorder, httpRequest)
+		if recorder.Code != http.StatusNotImplemented {
+			t.Fatalf("%s %s = %d, want 501 (body=%q)", request.method, request.path, recorder.Code, recorder.Body.String())
+		}
+		if body := recorder.Body.String(); !strings.Contains(body, "not implemented") {
+			t.Errorf("%s %s body %q does not state the gap", request.method, request.path, body)
+		}
+	}
+}

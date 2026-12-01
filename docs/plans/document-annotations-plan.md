@@ -1,7 +1,7 @@
 # 文档划词批注与异步评论体系 — 实施计划
 
 - 日期：2026-12-01
-- 状态：**Planning Frozen — 已完成产品边界对齐与批注架构立项（2026-12-01），`P2-T115` 设为 `Ready` 待用户授权开工，`P2-T116`～`P2-T120` 设为 `Planned`；零业务代码/迁移/OpenAPI 变更，不重开既有历史 Gate。**
+- 状态：**Execution In Progress（2026-12-01 `P2-T115` 与 `P2-T116` 均已于 `codex/document-annotations` 完成并 `self_review_passed` 收口：OpenAPI `0.92.0` / 迁移 `0068` / Core 12 操作与 257/257 抓包全覆盖，[P2-T115 证据](../issues/evidence/P2-T115.md) · [P2-T116 证据](../issues/evidence/P2-T116.md)；当前 `P2-T117` 为 `Ready` 待用户授权开工，[交接](../issues/handoffs/P2-T117-next-session.md)，`P2-T118`～`P2-T120` 为 `Planned`）**
 - 关联文档：[ADR-062](../adr/ADR-062-document-inline-annotations-and-comments.md) · [功能规格](../design/document-annotations-spec.md) · [Phase 2 目录](../issues/phase-2/README.md#p2-e26) · [首项交接](../issues/handoffs/P2-T115-next-session.md)
 - 拟定批次：**`P2-E26`（`P2-T115`～`P2-T120`，共 6 个 Issue）**
 
@@ -59,22 +59,23 @@ P2-T079（Done） + P2-T090（Done） + P2-T095（Done） + P2-T102（Done）
 
 全部新增端点向后兼容，统一使用 `Annotations` Tag：
 
-| 操作 ID | 方法与路径 | 说明与关键规则 |
-| --- | --- | --- |
-| `listDocumentAnnotationThreads` | `GET /api/v1/documents/{documentId}/annotation-threads` | 参数 `locale`（必填）、`status=open\|resolved\|all`（默认 `all`）；返回 `items[]`（含完整评论与提及用户摘要）及 `openCount` / `resolvedCount` |
-| `createDocumentAnnotationThread` | `POST /api/v1/documents/{documentId}/annotation-threads` | 必填 `Idempotency-Key`；创建线程 + 主评 + `@提及`，返回 `201` + 强 `ETag`；`read` 权限即可（归档 `409` / 无权掩码 `404`） |
-| `getDocumentAnnotationThread` | `GET /api/v1/documents/{documentId}/annotation-threads/{threadId}` | 返回单个线程完整详情与强 `ETag` |
-| `createDocumentAnnotationComment` | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments` | 必填 `Idempotency-Key`；追加回复 + `mentionedUserIds?`，更新 `comment_count`/`last_activity_at`，返回 `201` |
-| `updateDocumentAnnotationComment` | `PATCH /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}` | 编辑评论正文与提及，支持强 `If-Match`（或线程/评论条件版本），仅作者本人或 `administrator` |
-| `deleteDocumentAnnotationComment` | `DELETE /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}` | 软删单条回复，仅作者本人或 `administrator`；若为 `is_root = true` 主评返回 `409 ANNOTATION_ROOT_COMMENT_UNDELETABLE` |
-| `resolveDocumentAnnotationThread` | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/resolve` | 解决线程（幂等），仅发起人本人或实时 `edit` 以上；支持可选强 `If-Match` |
-| `reopenDocumentAnnotationThread` | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/reopen` | 重开线程（幂等），仅发起人本人或实时 `edit` 以上 |
-| `deleteDocumentAnnotationThread` | `DELETE /api/v1/documents/{documentId}/annotation-threads/{threadId}` | 软删整个线程，仅发起人本人或实时 `edit` 以上，返回 `204` |
-| `listDocumentAnnotationMentionCandidates` | `GET /api/v1/documents/{documentId}/annotation-mention-candidates` | 参数 `q?`、`limit?`；返回活跃组织成员 ∩ 对该文档有实时 `read` 权限的用户 |
-| `listProjectAnnotationInbox` | `GET /api/v1/projects/{projectId}/annotations/inbox` | 参数 `scope=mentioned\|participating\|all_open`、`status=open\|resolved\|all`、`unreadOnly`、`cursor`、`limit`；严格实时过滤权限，返回条目及 `unreadMentionCount` |
-| `markProjectAnnotationInboxRead` | `POST /api/v1/projects/{projectId}/annotations/inbox/mark-read` | 请求 `{ threadIds?: Id[], markAll?: boolean }`，标记个人 `@提及` 为已读并返回最新 `unreadMentionCount` |
+| 操作 ID                                   | 方法与路径                                                                                 | 说明与关键规则                                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listDocumentAnnotationThreads`           | `GET /api/v1/documents/{documentId}/annotation-threads`                                    | 参数 `locale`（必填）、`status=open\|resolved\|all`（默认 `all`）；返回 `items[]`（含完整评论与提及用户摘要）及 `openCount` / `resolvedCount`                     |
+| `createDocumentAnnotationThread`          | `POST /api/v1/documents/{documentId}/annotation-threads`                                   | 必填 `Idempotency-Key`；创建线程 + 主评 + `@提及`，返回 `201` + 强 `ETag`；`read` 权限即可（归档 `409` / 无权掩码 `404`）                                         |
+| `getDocumentAnnotationThread`             | `GET /api/v1/documents/{documentId}/annotation-threads/{threadId}`                         | 返回单个线程完整详情与强 `ETag`                                                                                                                                   |
+| `createDocumentAnnotationComment`         | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments`               | 必填 `Idempotency-Key`；追加回复 + `mentionedUserIds?`，更新 `comment_count`/`last_activity_at`，返回 `201`                                                       |
+| `updateDocumentAnnotationComment`         | `PATCH /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}`  | 编辑评论正文与提及，支持强 `If-Match`（或线程/评论条件版本），仅作者本人或 `administrator`                                                                        |
+| `deleteDocumentAnnotationComment`         | `DELETE /api/v1/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}` | 软删单条回复，仅作者本人或 `administrator`；若为 `is_root = true` 主评返回 `409 ANNOTATION_ROOT_COMMENT_UNDELETABLE`                                              |
+| `resolveDocumentAnnotationThread`         | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/resolve`                | 解决线程（幂等），仅发起人本人或实时 `edit` 以上；支持可选强 `If-Match`                                                                                           |
+| `reopenDocumentAnnotationThread`          | `POST /api/v1/documents/{documentId}/annotation-threads/{threadId}/reopen`                 | 重开线程（幂等），仅发起人本人或实时 `edit` 以上                                                                                                                  |
+| `deleteDocumentAnnotationThread`          | `DELETE /api/v1/documents/{documentId}/annotation-threads/{threadId}`                      | 软删整个线程，仅发起人本人或实时 `edit` 以上，返回 `204`                                                                                                          |
+| `listDocumentAnnotationMentionCandidates` | `GET /api/v1/documents/{documentId}/annotation-mention-candidates`                         | 参数 `q?`、`limit?`；返回活跃组织成员 ∩ 对该文档有实时 `read` 权限的用户                                                                                          |
+| `listProjectAnnotationInbox`              | `GET /api/v1/projects/{projectId}/annotations/inbox`                                       | 参数 `scope=mentioned\|participating\|all_open`、`status=open\|resolved\|all`、`unreadOnly`、`cursor`、`limit`；严格实时过滤权限，返回条目及 `unreadMentionCount` |
+| `markProjectAnnotationInboxRead`          | `POST /api/v1/projects/{projectId}/annotations/inbox/mark-read`                            | 请求 `{ threadIds?: Id[], markAll?: boolean }`，标记个人 `@提及` 为已读并返回最新 `unreadMentionCount`                                                            |
 
 **新增 Problem 错误码（写入 `api/PROTOCOL.md`）**：
+
 - `ANNOTATION_ROOT_COMMENT_UNDELETABLE`（409）：尝试单独删除线程首条主评；
 - `ANNOTATION_MENTION_FORBIDDEN`（422）：`mentionedUserIds` 包含不存在、已停用或对当前文档无 `read` 权限的成员；
 - 复用既有标准错误码：`ARCHIVE_READ_ONLY`（409）、`FORBIDDEN`（403）、`NOT_FOUND`（404 权限/软删掩码）、`PRECONDITION_FAILED`（412）、`PRECONDITION_REQUIRED`（428）。
@@ -83,22 +84,22 @@ P2-T079（Done） + P2-T090（Done） + P2-T095（Done） + P2-T102（Done）
 
 ## 4. Issue 拆解汇总（`P2-E26`）
 
-| Issue ID | 标题 | 核心交付物 | 主要验证门禁 |
-| --- | --- | --- | --- |
-| **`P2-T115`** | 文档批注契约与数据库前向迁移底座（OpenAPI `0.92.0` / 迁移 `0068`） | `0068_document_annotations.sql`、约束测试、OpenAPI `0.92.0`（12 操作）+ `PROTOCOL.md` + fixtures + `codegen` + Go `501` 路由存根 | `validate-contracts`、`codegen:check`、`db:smoke`、`db:constraints`、`lint`/`test`/`build` |
-| **`P2-T116`** | Core 文档批注运行时、安全 `@提及` 候选与站内收件箱 API | `backend/internal/core/document_annotations.go`、4 角色权限矩阵、归档 `409`、软删联动、实时权限裁剪、审计（零 `outbox`） | `core:integration`（全操作真实抓包）、Go 权限/安全/并发单测 |
-| **`P2-T117`** | `@docfabric/kdoc-editor` 划词与整块批注锚定引擎及高亮视图层 | `annotationAnchor.ts`（UTF-16/跨段/L1-L2-L3 重定位）、`annotationHighlight.ts`（Decoration 重叠高亮）、划词气泡与整块触发、审阅态选区支持 | `kdoc-editor` lint / vitest（锚点漂移与跨段单测矩阵）/ build |
-| **`P2-T118`** | Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 `@提及` UI | `annotationService.ts`、`DocumentAnnotationSidebar`、`DocumentEditor` / `RevisionReview` 接入、批准非阻断提示、`@提及` 浮层 | `admin-web` lint / test / build、组件交互与键盘焦点单测 |
-| **`P2-T119`** | Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位 | `TopBar` 未读数角标、`AnnotationInboxDrawer`、点击跳转目标文档+`locale`+`?annotationThreadId=...` 自动定位高亮 | `admin-web` lint / test / build、深链与撤权防泄露测试 |
-| **`P2-T120`** | 文档批注全闭环真实栈联合验收、`0067→0068` 升级演练与导出/发布零污染验证 | 空库 `0001..0068` + `0067→0068` 无损升级、真实 Core/Worker/Renderer/Admin/Chromium 验收（单块/跨段/整块/漂移/失锚/4角色/归档/批准提示/收件箱/@提及/导出与站点 0 泄露） | 连续两轮真实栈 E2E + `1440/390` × 明暗双主题 + `axe 0` + 根全量门禁 |
+| Issue ID      | 标题                                                                    | 核心交付物                                                                                                                                                             | 主要验证门禁                                                                               |
+| ------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **`P2-T115`** | 文档批注契约与数据库前向迁移底座（OpenAPI `0.92.0` / 迁移 `0068`）      | `0068_document_annotations.sql`、约束测试、OpenAPI `0.92.0`（12 操作）+ `PROTOCOL.md` + fixtures + `codegen` + Go `501` 路由存根                                       | `validate-contracts`、`codegen:check`、`db:smoke`、`db:constraints`、`lint`/`test`/`build` |
+| **`P2-T116`** | Core 文档批注运行时、安全 `@提及` 候选与站内收件箱 API                  | `backend/internal/core/document_annotations.go`、4 角色权限矩阵、归档 `409`、软删联动、实时权限裁剪、审计（零 `outbox`）                                               | `core:integration`（全操作真实抓包）、Go 权限/安全/并发单测                                |
+| **`P2-T117`** | `@docfabric/kdoc-editor` 划词与整块批注锚定引擎及高亮视图层             | `annotationAnchor.ts`（UTF-16/跨段/L1-L2-L3 重定位）、`annotationHighlight.ts`（Decoration 重叠高亮）、划词气泡与整块触发、审阅态选区支持                              | `kdoc-editor` lint / vitest（锚点漂移与跨段单测矩阵）/ build                               |
+| **`P2-T118`** | Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 `@提及` UI        | `annotationService.ts`、`DocumentAnnotationSidebar`、`DocumentEditor` / `RevisionReview` 接入、批准非阻断提示、`@提及` 浮层                                            | `admin-web` lint / test / build、组件交互与键盘焦点单测                                    |
+| **`P2-T119`** | Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位                | `TopBar` 未读数角标、`AnnotationInboxDrawer`、点击跳转目标文档+`locale`+`?annotationThreadId=...` 自动定位高亮                                                         | `admin-web` lint / test / build、深链与撤权防泄露测试                                      |
+| **`P2-T120`** | 文档批注全闭环真实栈联合验收、`0067→0068` 升级演练与导出/发布零污染验证 | 空库 `0001..0068` + `0067→0068` 无损升级、真实 Core/Worker/Renderer/Admin/Chromium 验收（单块/跨段/整块/漂移/失锚/4角色/归档/批准提示/收件箱/@提及/导出与站点 0 泄露） | 连续两轮真实栈 E2E + `1440/390` × 明暗双主题 + `axe 0` + 根全量门禁                        |
 
 ---
 
 ## 5. 风险与缓解清单
 
-| 风险 | 影响 | 缓解措施 |
-| --- | --- | --- |
-| 长篇文档频繁键入导致 L2 重定位频繁扫描卡顿 | 编辑输入掉帧 | `annotationHighlight` 在纯文本未变更或仅局部块变更时优先走 L1 块级精准校验，仅对受影响块或视口触发重定位，且严格使用 ProseMirror `tr.mapping` 同步更新缓存区间 |
-| 重叠划词高亮层数过多导致文字对比度下降 | WCAG AA 失败 | 限制浅色/深色半透明叠加上限（最多 2 层视觉加深），高亮文本仅作底色+细下划线，不改变前景文字色；选中态改用高对比边框标示 |
-| 导出或发布流水线意外读取/泄露批注 | 违反平台核心红线 | 保持 KDoc 零侵入且不写 `outbox_events`；在 `P2-T120` 中用含活跃/已解决批注的文档真实执行 MD/DOCX/PDF 导出与 Site Publication 构建渲染，断言输出字节 0 匹配批注文本 |
-| 撤权成员仍通过收件箱或 `@提及` 看到受限文档标题 | 安全漏洞 | 候选人查询、评论创建与收件箱列表三端均强制调用实时 Document `read` 权限判定，并在 `P2-T116`/`P2-T120` 写入撤权回归用例 |
+| 风险                                            | 影响             | 缓解措施                                                                                                                                                           |
+| ----------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 长篇文档频繁键入导致 L2 重定位频繁扫描卡顿      | 编辑输入掉帧     | `annotationHighlight` 在纯文本未变更或仅局部块变更时优先走 L1 块级精准校验，仅对受影响块或视口触发重定位，且严格使用 ProseMirror `tr.mapping` 同步更新缓存区间     |
+| 重叠划词高亮层数过多导致文字对比度下降          | WCAG AA 失败     | 限制浅色/深色半透明叠加上限（最多 2 层视觉加深），高亮文本仅作底色+细下划线，不改变前景文字色；选中态改用高对比边框标示                                            |
+| 导出或发布流水线意外读取/泄露批注               | 违反平台核心红线 | 保持 KDoc 零侵入且不写 `outbox_events`；在 `P2-T120` 中用含活跃/已解决批注的文档真实执行 MD/DOCX/PDF 导出与 Site Publication 构建渲染，断言输出字节 0 匹配批注文本 |
+| 撤权成员仍通过收件箱或 `@提及` 看到受限文档标题 | 安全漏洞         | 候选人查询、评论创建与收件箱列表三端均强制调用实时 Document `read` 权限判定，并在 `P2-T116`/`P2-T120` 写入撤权回归用例                                             |

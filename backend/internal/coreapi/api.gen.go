@@ -864,6 +864,147 @@ func (e AnalyticsUnavailableProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AnnotationInboxScope.
+const (
+	AllOpen       AnnotationInboxScope = "all_open"
+	Mentioned     AnnotationInboxScope = "mentioned"
+	Participating AnnotationInboxScope = "participating"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationInboxScope enum.
+func (e AnnotationInboxScope) Valid() bool {
+	switch e {
+	case AllOpen:
+		return true
+	case Mentioned:
+		return true
+	case Participating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationMentionForbiddenProblemCode.
+const (
+	ANNOTATIONMENTIONFORBIDDEN AnnotationMentionForbiddenProblemCode = "ANNOTATION_MENTION_FORBIDDEN"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationMentionForbiddenProblemCode enum.
+func (e AnnotationMentionForbiddenProblemCode) Valid() bool {
+	switch e {
+	case ANNOTATIONMENTIONFORBIDDEN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationMentionForbiddenProblemStatus.
+const (
+	AnnotationMentionForbiddenProblemStatusN422 AnnotationMentionForbiddenProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the AnnotationMentionForbiddenProblemStatus enum.
+func (e AnnotationMentionForbiddenProblemStatus) Valid() bool {
+	switch e {
+	case AnnotationMentionForbiddenProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationMentionForbiddenProblemTitle.
+const (
+	OneOrMoreMentionedUsersCannotAccessThisDocument AnnotationMentionForbiddenProblemTitle = "One or more mentioned users cannot access this document"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationMentionForbiddenProblemTitle enum.
+func (e AnnotationMentionForbiddenProblemTitle) Valid() bool {
+	switch e {
+	case OneOrMoreMentionedUsersCannotAccessThisDocument:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationMentionForbiddenProblemType.
+const (
+	UrnDocfabricProblemAnnotationMentionForbidden AnnotationMentionForbiddenProblemType = "urn:docfabric:problem:annotation-mention-forbidden"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationMentionForbiddenProblemType enum.
+func (e AnnotationMentionForbiddenProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAnnotationMentionForbidden:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationRootCommentUndeletableProblemCode.
+const (
+	ANNOTATIONROOTCOMMENTUNDELETABLE AnnotationRootCommentUndeletableProblemCode = "ANNOTATION_ROOT_COMMENT_UNDELETABLE"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationRootCommentUndeletableProblemCode enum.
+func (e AnnotationRootCommentUndeletableProblemCode) Valid() bool {
+	switch e {
+	case ANNOTATIONROOTCOMMENTUNDELETABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationRootCommentUndeletableProblemStatus.
+const (
+	AnnotationRootCommentUndeletableProblemStatusN409 AnnotationRootCommentUndeletableProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AnnotationRootCommentUndeletableProblemStatus enum.
+func (e AnnotationRootCommentUndeletableProblemStatus) Valid() bool {
+	switch e {
+	case AnnotationRootCommentUndeletableProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationRootCommentUndeletableProblemTitle.
+const (
+	RootAnnotationCommentCannotBeDeletedDirectly AnnotationRootCommentUndeletableProblemTitle = "Root annotation comment cannot be deleted directly"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationRootCommentUndeletableProblemTitle enum.
+func (e AnnotationRootCommentUndeletableProblemTitle) Valid() bool {
+	switch e {
+	case RootAnnotationCommentCannotBeDeletedDirectly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnotationRootCommentUndeletableProblemType.
+const (
+	UrnDocfabricProblemAnnotationRootCommentUndeletable AnnotationRootCommentUndeletableProblemType = "urn:docfabric:problem:annotation-root-comment-undeletable"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationRootCommentUndeletableProblemType enum.
+func (e AnnotationRootCommentUndeletableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAnnotationRootCommentUndeletable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiContractParameterIn.
 const (
 	ApiContractParameterInCookie ApiContractParameterIn = "cookie"
@@ -2163,6 +2304,93 @@ const (
 func (e DefaultRuntimeRequiredProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemDefaultRuntimeRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentAnnotationAnchorContextSource.
+const (
+	DocumentAnnotationAnchorContextSourceRevision    DocumentAnnotationAnchorContextSource = "revision"
+	DocumentAnnotationAnchorContextSourceWorkingCopy DocumentAnnotationAnchorContextSource = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the DocumentAnnotationAnchorContextSource enum.
+func (e DocumentAnnotationAnchorContextSource) Valid() bool {
+	switch e {
+	case DocumentAnnotationAnchorContextSourceRevision:
+		return true
+	case DocumentAnnotationAnchorContextSourceWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentAnnotationBlockAnchorKind.
+const (
+	Block DocumentAnnotationBlockAnchorKind = "block"
+)
+
+// Valid indicates whether the value is a known member of the DocumentAnnotationBlockAnchorKind enum.
+func (e DocumentAnnotationBlockAnchorKind) Valid() bool {
+	switch e {
+	case Block:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentAnnotationTextRangeAnchorKind.
+const (
+	TextRange DocumentAnnotationTextRangeAnchorKind = "text_range"
+)
+
+// Valid indicates whether the value is a known member of the DocumentAnnotationTextRangeAnchorKind enum.
+func (e DocumentAnnotationTextRangeAnchorKind) Valid() bool {
+	switch e {
+	case TextRange:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentAnnotationThreadStatus.
+const (
+	DocumentAnnotationThreadStatusOpen     DocumentAnnotationThreadStatus = "open"
+	DocumentAnnotationThreadStatusResolved DocumentAnnotationThreadStatus = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the DocumentAnnotationThreadStatus enum.
+func (e DocumentAnnotationThreadStatus) Valid() bool {
+	switch e {
+	case DocumentAnnotationThreadStatusOpen:
+		return true
+	case DocumentAnnotationThreadStatusResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentAnnotationThreadStatusFilter.
+const (
+	DocumentAnnotationThreadStatusFilterAll      DocumentAnnotationThreadStatusFilter = "all"
+	DocumentAnnotationThreadStatusFilterOpen     DocumentAnnotationThreadStatusFilter = "open"
+	DocumentAnnotationThreadStatusFilterResolved DocumentAnnotationThreadStatusFilter = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the DocumentAnnotationThreadStatusFilter enum.
+func (e DocumentAnnotationThreadStatusFilter) Valid() bool {
+	switch e {
+	case DocumentAnnotationThreadStatusFilterAll:
+		return true
+	case DocumentAnnotationThreadStatusFilterOpen:
+		return true
+	case DocumentAnnotationThreadStatusFilterResolved:
 		return true
 	default:
 		return false
@@ -8650,6 +8878,95 @@ type AnalyticsUnavailableProblemTitle string
 // AnalyticsUnavailableProblemType defines model for AnalyticsUnavailableProblem.Type.
 type AnalyticsUnavailableProblemType string
 
+// AnnotationCommentDeleteProblem defines model for AnnotationCommentDeleteProblem.
+type AnnotationCommentDeleteProblem struct {
+	union json.RawMessage
+}
+
+// AnnotationCreateConflictProblem defines model for AnnotationCreateConflictProblem.
+type AnnotationCreateConflictProblem struct {
+	union json.RawMessage
+}
+
+// AnnotationInboxItem defines model for AnnotationInboxItem.
+type AnnotationInboxItem struct {
+	Anchor               DocumentAnnotationAnchor                         `json:"anchor"`
+	DocumentId           Id                                               `json:"documentId"`
+	DocumentTitle        string                                           `json:"documentTitle"`
+	LatestActivityAt     time.Time                                        `json:"latestActivityAt"`
+	LatestCommentAuthor  nullable.Nullable[DocumentAnnotationUserSummary] `json:"latestCommentAuthor"`
+	LatestCommentExcerpt string                                           `json:"latestCommentExcerpt"`
+	LatestCommentId      Id                                               `json:"latestCommentId"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale             Locale                         `json:"locale"`
+	ProjectId          Id                             `json:"projectId"`
+	SpaceId            Id                             `json:"spaceId"`
+	SpaceName          Name                           `json:"spaceName"`
+	Status             DocumentAnnotationThreadStatus `json:"status"`
+	ThreadId           Id                             `json:"threadId"`
+	Unread             bool                           `json:"unread"`
+	UnreadMentionCount int                            `json:"unreadMentionCount"`
+}
+
+// AnnotationInboxList defines model for AnnotationInboxList.
+type AnnotationInboxList struct {
+	Items              []AnnotationInboxItem          `json:"items"`
+	NextCursor         nullable.Nullable[CursorToken] `json:"nextCursor"`
+	UnreadMentionCount int                            `json:"unreadMentionCount"`
+}
+
+// AnnotationInboxScope defines model for AnnotationInboxScope.
+type AnnotationInboxScope string
+
+// AnnotationMentionForbiddenProblem defines model for AnnotationMentionForbiddenProblem.
+type AnnotationMentionForbiddenProblem struct {
+	Code             AnnotationMentionForbiddenProblemCode   `json:"code"`
+	ForbiddenUserIds []Id                                    `json:"forbiddenUserIds"`
+	Status           AnnotationMentionForbiddenProblemStatus `json:"status"`
+	Title            AnnotationMentionForbiddenProblemTitle  `json:"title"`
+	TraceId          Id                                      `json:"traceId"`
+	Type             AnnotationMentionForbiddenProblemType   `json:"type"`
+}
+
+// AnnotationMentionForbiddenProblemCode defines model for AnnotationMentionForbiddenProblem.Code.
+type AnnotationMentionForbiddenProblemCode string
+
+// AnnotationMentionForbiddenProblemStatus defines model for AnnotationMentionForbiddenProblem.Status.
+type AnnotationMentionForbiddenProblemStatus int
+
+// AnnotationMentionForbiddenProblemTitle defines model for AnnotationMentionForbiddenProblem.Title.
+type AnnotationMentionForbiddenProblemTitle string
+
+// AnnotationMentionForbiddenProblemType defines model for AnnotationMentionForbiddenProblem.Type.
+type AnnotationMentionForbiddenProblemType string
+
+// AnnotationMentionInvalidProblem defines model for AnnotationMentionInvalidProblem.
+type AnnotationMentionInvalidProblem struct {
+	union json.RawMessage
+}
+
+// AnnotationRootCommentUndeletableProblem defines model for AnnotationRootCommentUndeletableProblem.
+type AnnotationRootCommentUndeletableProblem struct {
+	Code    AnnotationRootCommentUndeletableProblemCode   `json:"code"`
+	Status  AnnotationRootCommentUndeletableProblemStatus `json:"status"`
+	Title   AnnotationRootCommentUndeletableProblemTitle  `json:"title"`
+	TraceId Id                                            `json:"traceId"`
+	Type    AnnotationRootCommentUndeletableProblemType   `json:"type"`
+}
+
+// AnnotationRootCommentUndeletableProblemCode defines model for AnnotationRootCommentUndeletableProblem.Code.
+type AnnotationRootCommentUndeletableProblemCode string
+
+// AnnotationRootCommentUndeletableProblemStatus defines model for AnnotationRootCommentUndeletableProblem.Status.
+type AnnotationRootCommentUndeletableProblemStatus int
+
+// AnnotationRootCommentUndeletableProblemTitle defines model for AnnotationRootCommentUndeletableProblem.Title.
+type AnnotationRootCommentUndeletableProblemTitle string
+
+// AnnotationRootCommentUndeletableProblemType defines model for AnnotationRootCommentUndeletableProblem.Type.
+type AnnotationRootCommentUndeletableProblemType string
+
 // ApiContractConstraints defines model for ApiContractConstraints.
 type ApiContractConstraints struct {
 	Default   nullable.Nullable[string]  `json:"default"`
@@ -9703,6 +10020,23 @@ type CreateDocument struct {
 	Title Name         `json:"title"`
 }
 
+// CreateDocumentAnnotationCommentRequest defines model for CreateDocumentAnnotationCommentRequest.
+type CreateDocumentAnnotationCommentRequest struct {
+	Body             string `json:"body"`
+	MentionedUserIds *[]Id  `json:"mentionedUserIds,omitempty"`
+}
+
+// CreateDocumentAnnotationThreadRequest defines model for CreateDocumentAnnotationThreadRequest.
+type CreateDocumentAnnotationThreadRequest struct {
+	Anchor        DocumentAnnotationAnchor                           `json:"anchor"`
+	AnchorContext nullable.Nullable[DocumentAnnotationAnchorContext] `json:"anchorContext,omitempty"`
+	Body          string                                             `json:"body"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale           Locale `json:"locale"`
+	MentionedUserIds *[]Id  `json:"mentionedUserIds,omitempty"`
+}
+
 // CreateDocumentVariant Add a new Locale variant to an existing Document, either cloned from an existing locale or created as a blank draft.
 type CreateDocumentVariant struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
@@ -10055,6 +10389,134 @@ type Document struct {
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
 	Variants       []VariantSummary `json:"variants"`
+}
+
+// DocumentAnnotationAnchor defines model for DocumentAnnotationAnchor.
+type DocumentAnnotationAnchor struct {
+	union json.RawMessage
+}
+
+// DocumentAnnotationAnchorContext defines model for DocumentAnnotationAnchorContext.
+type DocumentAnnotationAnchorContext struct {
+	// RevisionNumber Exact revision for this Document/Locale, or null when none
+	RevisionNumber nullable.Nullable[NullableRevisionNumber] `json:"revisionNumber,omitempty"`
+	Source         DocumentAnnotationAnchorContextSource     `json:"source"`
+}
+
+// DocumentAnnotationAnchorContextSource defines model for DocumentAnnotationAnchorContextSource.
+type DocumentAnnotationAnchorContextSource string
+
+// DocumentAnnotationBlockAnchor defines model for DocumentAnnotationBlockAnchor.
+type DocumentAnnotationBlockAnchor struct {
+	BlockId   Id                                `json:"blockId"`
+	BlockType string                            `json:"blockType"`
+	Excerpt   string                            `json:"excerpt"`
+	Kind      DocumentAnnotationBlockAnchorKind `json:"kind"`
+}
+
+// DocumentAnnotationBlockAnchorKind defines model for DocumentAnnotationBlockAnchor.Kind.
+type DocumentAnnotationBlockAnchorKind string
+
+// DocumentAnnotationComment defines model for DocumentAnnotationComment.
+type DocumentAnnotationComment struct {
+	Author    nullable.Nullable[DocumentAnnotationUserSummary] `json:"author"`
+	Body      string                                           `json:"body"`
+	CanDelete bool                                             `json:"canDelete"`
+	CanEdit   bool                                             `json:"canEdit"`
+	CommentId Id                                               `json:"commentId"`
+	CreatedAt time.Time                                        `json:"createdAt"`
+	DeletedAt nullable.Nullable[time.Time]                     `json:"deletedAt"`
+	EditedAt  nullable.Nullable[time.Time]                     `json:"editedAt"`
+	Etag      StrongETag                                       `json:"etag"`
+	IsRoot    bool                                             `json:"isRoot"`
+	Mentions  []DocumentAnnotationMentionSummary               `json:"mentions"`
+	ThreadId  Id                                               `json:"threadId"`
+	UpdatedAt time.Time                                        `json:"updatedAt"`
+}
+
+// DocumentAnnotationMentionCandidate defines model for DocumentAnnotationMentionCandidate.
+type DocumentAnnotationMentionCandidate struct {
+	DisplayName Name                        `json:"displayName"`
+	UserId      Id                          `json:"userId"`
+	Username    nullable.Nullable[Username] `json:"username"`
+}
+
+// DocumentAnnotationMentionCandidateList defines model for DocumentAnnotationMentionCandidateList.
+type DocumentAnnotationMentionCandidateList struct {
+	Items []DocumentAnnotationMentionCandidate `json:"items"`
+}
+
+// DocumentAnnotationMentionSummary defines model for DocumentAnnotationMentionSummary.
+type DocumentAnnotationMentionSummary struct {
+	DisplayName Name                         `json:"displayName"`
+	ReadAt      nullable.Nullable[time.Time] `json:"readAt"`
+	UserId      Id                           `json:"userId"`
+	Username    nullable.Nullable[Username]  `json:"username"`
+}
+
+// DocumentAnnotationTextRangeAnchor defines model for DocumentAnnotationTextRangeAnchor.
+type DocumentAnnotationTextRangeAnchor struct {
+	EndBlockId   Id                                    `json:"endBlockId"`
+	EndOffset    int                                   `json:"endOffset"`
+	ExactText    string                                `json:"exactText"`
+	Kind         DocumentAnnotationTextRangeAnchorKind `json:"kind"`
+	Prefix       string                                `json:"prefix"`
+	StartBlockId Id                                    `json:"startBlockId"`
+	StartOffset  int                                   `json:"startOffset"`
+	Suffix       string                                `json:"suffix"`
+}
+
+// DocumentAnnotationTextRangeAnchorKind defines model for DocumentAnnotationTextRangeAnchor.Kind.
+type DocumentAnnotationTextRangeAnchorKind string
+
+// DocumentAnnotationThread defines model for DocumentAnnotationThread.
+type DocumentAnnotationThread struct {
+	Anchor         DocumentAnnotationAnchor                           `json:"anchor"`
+	AnchorContext  nullable.Nullable[DocumentAnnotationAnchorContext] `json:"anchorContext"`
+	CanDelete      bool                                               `json:"canDelete"`
+	CanReopen      bool                                               `json:"canReopen"`
+	CanResolve     bool                                               `json:"canResolve"`
+	CommentCount   int                                                `json:"commentCount"`
+	Comments       []DocumentAnnotationComment                        `json:"comments"`
+	CreatedAt      time.Time                                          `json:"createdAt"`
+	CreatedBy      nullable.Nullable[DocumentAnnotationUserSummary]   `json:"createdBy"`
+	DocumentId     Id                                                 `json:"documentId"`
+	Etag           StrongETag                                         `json:"etag"`
+	LastActivityAt time.Time                                          `json:"lastActivityAt"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale         Locale                                           `json:"locale"`
+	OrganizationId Id                                               `json:"organizationId"`
+	ProjectId      Id                                               `json:"projectId"`
+	ResolvedAt     nullable.Nullable[time.Time]                     `json:"resolvedAt"`
+	ResolvedBy     nullable.Nullable[DocumentAnnotationUserSummary] `json:"resolvedBy"`
+	Status         DocumentAnnotationThreadStatus                   `json:"status"`
+	ThreadId       Id                                               `json:"threadId"`
+	UpdatedAt      time.Time                                        `json:"updatedAt"`
+}
+
+// DocumentAnnotationThreadList defines model for DocumentAnnotationThreadList.
+type DocumentAnnotationThreadList struct {
+	DocumentId Id                         `json:"documentId"`
+	Items      []DocumentAnnotationThread `json:"items"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale        Locale `json:"locale"`
+	OpenCount     int    `json:"openCount"`
+	ResolvedCount int    `json:"resolvedCount"`
+}
+
+// DocumentAnnotationThreadStatus defines model for DocumentAnnotationThreadStatus.
+type DocumentAnnotationThreadStatus string
+
+// DocumentAnnotationThreadStatusFilter defines model for DocumentAnnotationThreadStatusFilter.
+type DocumentAnnotationThreadStatusFilter string
+
+// DocumentAnnotationUserSummary defines model for DocumentAnnotationUserSummary.
+type DocumentAnnotationUserSummary struct {
+	DisplayName Name                        `json:"displayName"`
+	UserId      Id                          `json:"userId"`
+	Username    nullable.Nullable[Username] `json:"username"`
 }
 
 // DocumentConflict defines model for DocumentConflict.
@@ -12047,6 +12509,18 @@ type MalformedProblemTitle string
 
 // MalformedProblemType defines model for MalformedProblem.Type.
 type MalformedProblemType string
+
+// MarkProjectAnnotationInboxReadRequest defines model for MarkProjectAnnotationInboxReadRequest.
+type MarkProjectAnnotationInboxReadRequest struct {
+	MarkAll   *bool `json:"markAll,omitempty"`
+	ThreadIds *[]Id `json:"threadIds,omitempty"`
+}
+
+// MarkProjectAnnotationInboxReadResponse defines model for MarkProjectAnnotationInboxReadResponse.
+type MarkProjectAnnotationInboxReadResponse struct {
+	MarkedCount        int `json:"markedCount"`
+	UnreadMentionCount int `json:"unreadMentionCount"`
+}
 
 // MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 type MediaType = string
@@ -14984,6 +15458,12 @@ type UpdateAsset struct {
 	Name           *Name    `json:"name,omitempty"`
 }
 
+// UpdateDocumentAnnotationCommentRequest defines model for UpdateDocumentAnnotationCommentRequest.
+type UpdateDocumentAnnotationCommentRequest struct {
+	Body             string `json:"body"`
+	MentionedUserIds *[]Id  `json:"mentionedUserIds,omitempty"`
+}
+
 // UpdateFaqCategory defines model for UpdateFaqCategory.
 type UpdateFaqCategory struct {
 	Name      *Name `json:"name,omitempty"`
@@ -15156,6 +15636,12 @@ type WorkingCopy struct {
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
+// AnnotationCommentId defines model for AnnotationCommentId.
+type AnnotationCommentId = Id
+
+// AnnotationThreadId defines model for AnnotationThreadId.
+type AnnotationThreadId = Id
+
 // ApiDefinitionId defines model for ApiDefinitionId.
 type ApiDefinitionId = Id
 
@@ -15188,6 +15674,9 @@ type IfMatch = StrongETag
 
 // IfMatchOptional defines model for IfMatchOptional.
 type IfMatchOptional = StrongETag
+
+// IfMatchOptionalAnnotation defines model for IfMatchOptionalAnnotation.
+type IfMatchOptionalAnnotation = StrongETag
 
 // IfNoneMatch defines model for IfNoneMatch.
 type IfNoneMatch string
@@ -15242,6 +15731,15 @@ type AiUnavailable = AiUnavailableProblem
 
 // AnalyticsUnavailable defines model for AnalyticsUnavailable.
 type AnalyticsUnavailable = AnalyticsUnavailableProblem
+
+// AnnotationCommentDeleteConflict defines model for AnnotationCommentDeleteConflict.
+type AnnotationCommentDeleteConflict = AnnotationCommentDeleteProblem
+
+// AnnotationCreateConflict defines model for AnnotationCreateConflict.
+type AnnotationCreateConflict = AnnotationCreateConflictProblem
+
+// AnnotationMentionRejected defines model for AnnotationMentionRejected.
+type AnnotationMentionRejected = AnnotationMentionInvalidProblem
 
 // ApplyAiJobConflict defines model for ApplyAiJobConflict.
 type ApplyAiJobConflict = ApplyAiJobConflictProblem
@@ -15513,6 +16011,61 @@ type GetDocumentParams struct {
 type TranslateDocumentVariantParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListDocumentAnnotationMentionCandidatesParams defines parameters for ListDocumentAnnotationMentionCandidates.
+type ListDocumentAnnotationMentionCandidatesParams struct {
+	Q     *string `form:"q,omitempty" json:"q,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListDocumentAnnotationThreadsParams defines parameters for ListDocumentAnnotationThreads.
+type ListDocumentAnnotationThreadsParams struct {
+	// Locale Exact Locale variant; never silently fall back to a different variant
+	Locale Locale                                `form:"locale" json:"locale"`
+	Status *DocumentAnnotationThreadStatusFilter `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// CreateDocumentAnnotationThreadParams defines parameters for CreateDocumentAnnotationThread.
+type CreateDocumentAnnotationThreadParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteDocumentAnnotationThreadParams defines parameters for DeleteDocumentAnnotationThread.
+type DeleteDocumentAnnotationThreadParams struct {
+	// IfMatch Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412.
+	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
+}
+
+// CreateDocumentAnnotationCommentParams defines parameters for CreateDocumentAnnotationComment.
+type CreateDocumentAnnotationCommentParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteDocumentAnnotationCommentParams defines parameters for DeleteDocumentAnnotationComment.
+type DeleteDocumentAnnotationCommentParams struct {
+	// IfMatch Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412.
+	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
+}
+
+// UpdateDocumentAnnotationCommentParams defines parameters for UpdateDocumentAnnotationComment.
+type UpdateDocumentAnnotationCommentParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
+// ReopenDocumentAnnotationThreadParams defines parameters for ReopenDocumentAnnotationThread.
+type ReopenDocumentAnnotationThreadParams struct {
+	// IfMatch Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412.
+	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
+}
+
+// ResolveDocumentAnnotationThreadParams defines parameters for ResolveDocumentAnnotationThread.
+type ResolveDocumentAnnotationThreadParams struct {
+	// IfMatch Optional strong ETag from the target annotation thread or comment representation. No wildcard, weak tag or list. Malformed syntax is 400; a stale tag is 412.
+	IfMatch *IfMatchOptionalAnnotation `json:"If-Match,omitempty"`
 }
 
 // GetDocumentDeletePreflightParams defines parameters for GetDocumentDeletePreflight.
@@ -16040,6 +16593,17 @@ type GetProjectAnalyticsParams struct {
 
 	// EndDate Inclusive UTC end date. No future dates. The inclusive range is at most 366 days.
 	EndDate *openapi_types.Date `form:"endDate,omitempty" json:"endDate,omitempty"`
+}
+
+// ListProjectAnnotationInboxParams defines parameters for ListProjectAnnotationInbox.
+type ListProjectAnnotationInboxParams struct {
+	Scope      *AnnotationInboxScope                 `form:"scope,omitempty" json:"scope,omitempty"`
+	Status     *DocumentAnnotationThreadStatusFilter `form:"status,omitempty" json:"status,omitempty"`
+	UnreadOnly *bool                                 `form:"unreadOnly,omitempty" json:"unreadOnly,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListApiDefinitionsParams defines parameters for ListApiDefinitions.
@@ -16754,6 +17318,15 @@ type TranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
 // StreamTranslateDocumentVariantJSONRequestBody defines body for StreamTranslateDocumentVariant for application/json ContentType.
 type StreamTranslateDocumentVariantJSONRequestBody = TranslateDocumentVariantRequest
 
+// CreateDocumentAnnotationThreadJSONRequestBody defines body for CreateDocumentAnnotationThread for application/json ContentType.
+type CreateDocumentAnnotationThreadJSONRequestBody = CreateDocumentAnnotationThreadRequest
+
+// CreateDocumentAnnotationCommentJSONRequestBody defines body for CreateDocumentAnnotationComment for application/json ContentType.
+type CreateDocumentAnnotationCommentJSONRequestBody = CreateDocumentAnnotationCommentRequest
+
+// UpdateDocumentAnnotationCommentJSONRequestBody defines body for UpdateDocumentAnnotationComment for application/json ContentType.
+type UpdateDocumentAnnotationCommentJSONRequestBody = UpdateDocumentAnnotationCommentRequest
+
 // SaveWorkingCopyJSONRequestBody defines body for SaveWorkingCopy for application/json ContentType.
 type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
 
@@ -16870,6 +17443,9 @@ type StreamProjectAiAuthoringJSONRequestBody = AiAuthoringStreamRequest
 
 // ReplaceProjectAiSettingsJSONRequestBody defines body for ReplaceProjectAiSettings for application/json ContentType.
 type ReplaceProjectAiSettingsJSONRequestBody = ReplaceProjectAiSettings
+
+// MarkProjectAnnotationInboxReadJSONRequestBody defines body for MarkProjectAnnotationInboxRead for application/json ContentType.
+type MarkProjectAnnotationInboxReadJSONRequestBody = MarkProjectAnnotationInboxReadRequest
 
 // CreateApiDefinitionJSONRequestBody defines body for CreateApiDefinition for application/json ContentType.
 type CreateApiDefinitionJSONRequestBody = CreateApiDefinition
@@ -17094,6 +17670,218 @@ func (t AiJobConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *AiJobConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AnnotationCommentDeleteProblem as a ArchivedProblem
+func (t AnnotationCommentDeleteProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AnnotationCommentDeleteProblem as the provided ArchivedProblem
+func (t *AnnotationCommentDeleteProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AnnotationCommentDeleteProblem, using the provided ArchivedProblem
+func (t *AnnotationCommentDeleteProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnnotationRootCommentUndeletableProblem returns the union data inside the AnnotationCommentDeleteProblem as a AnnotationRootCommentUndeletableProblem
+func (t AnnotationCommentDeleteProblem) AsAnnotationRootCommentUndeletableProblem() (AnnotationRootCommentUndeletableProblem, error) {
+	var body AnnotationRootCommentUndeletableProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnnotationRootCommentUndeletableProblem overwrites any union data inside the AnnotationCommentDeleteProblem as the provided AnnotationRootCommentUndeletableProblem
+func (t *AnnotationCommentDeleteProblem) FromAnnotationRootCommentUndeletableProblem(v AnnotationRootCommentUndeletableProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnnotationRootCommentUndeletableProblem performs a merge with any union data inside the AnnotationCommentDeleteProblem, using the provided AnnotationRootCommentUndeletableProblem
+func (t *AnnotationCommentDeleteProblem) MergeAnnotationRootCommentUndeletableProblem(v AnnotationRootCommentUndeletableProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AnnotationCommentDeleteProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AnnotationCommentDeleteProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AnnotationCreateConflictProblem as a ArchivedProblem
+func (t AnnotationCreateConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AnnotationCreateConflictProblem as the provided ArchivedProblem
+func (t *AnnotationCreateConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AnnotationCreateConflictProblem, using the provided ArchivedProblem
+func (t *AnnotationCreateConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AnnotationCreateConflictProblem as a KeyReusedProblem
+func (t AnnotationCreateConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AnnotationCreateConflictProblem as the provided KeyReusedProblem
+func (t *AnnotationCreateConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AnnotationCreateConflictProblem, using the provided KeyReusedProblem
+func (t *AnnotationCreateConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AnnotationCreateConflictProblem as a KeyPendingProblem
+func (t AnnotationCreateConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AnnotationCreateConflictProblem as the provided KeyPendingProblem
+func (t *AnnotationCreateConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AnnotationCreateConflictProblem, using the provided KeyPendingProblem
+func (t *AnnotationCreateConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AnnotationCreateConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AnnotationCreateConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the AnnotationMentionInvalidProblem as a InvalidProblem
+func (t AnnotationMentionInvalidProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the AnnotationMentionInvalidProblem as the provided InvalidProblem
+func (t *AnnotationMentionInvalidProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the AnnotationMentionInvalidProblem, using the provided InvalidProblem
+func (t *AnnotationMentionInvalidProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnnotationMentionForbiddenProblem returns the union data inside the AnnotationMentionInvalidProblem as a AnnotationMentionForbiddenProblem
+func (t AnnotationMentionInvalidProblem) AsAnnotationMentionForbiddenProblem() (AnnotationMentionForbiddenProblem, error) {
+	var body AnnotationMentionForbiddenProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnnotationMentionForbiddenProblem overwrites any union data inside the AnnotationMentionInvalidProblem as the provided AnnotationMentionForbiddenProblem
+func (t *AnnotationMentionInvalidProblem) FromAnnotationMentionForbiddenProblem(v AnnotationMentionForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnnotationMentionForbiddenProblem performs a merge with any union data inside the AnnotationMentionInvalidProblem, using the provided AnnotationMentionForbiddenProblem
+func (t *AnnotationMentionInvalidProblem) MergeAnnotationMentionForbiddenProblem(v AnnotationMentionForbiddenProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AnnotationMentionInvalidProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AnnotationMentionInvalidProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -17622,6 +18410,68 @@ func (t CreationProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CreationProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsDocumentAnnotationTextRangeAnchor returns the union data inside the DocumentAnnotationAnchor as a DocumentAnnotationTextRangeAnchor
+func (t DocumentAnnotationAnchor) AsDocumentAnnotationTextRangeAnchor() (DocumentAnnotationTextRangeAnchor, error) {
+	var body DocumentAnnotationTextRangeAnchor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDocumentAnnotationTextRangeAnchor overwrites any union data inside the DocumentAnnotationAnchor as the provided DocumentAnnotationTextRangeAnchor
+func (t *DocumentAnnotationAnchor) FromDocumentAnnotationTextRangeAnchor(v DocumentAnnotationTextRangeAnchor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDocumentAnnotationTextRangeAnchor performs a merge with any union data inside the DocumentAnnotationAnchor, using the provided DocumentAnnotationTextRangeAnchor
+func (t *DocumentAnnotationAnchor) MergeDocumentAnnotationTextRangeAnchor(v DocumentAnnotationTextRangeAnchor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDocumentAnnotationBlockAnchor returns the union data inside the DocumentAnnotationAnchor as a DocumentAnnotationBlockAnchor
+func (t DocumentAnnotationAnchor) AsDocumentAnnotationBlockAnchor() (DocumentAnnotationBlockAnchor, error) {
+	var body DocumentAnnotationBlockAnchor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDocumentAnnotationBlockAnchor overwrites any union data inside the DocumentAnnotationAnchor as the provided DocumentAnnotationBlockAnchor
+func (t *DocumentAnnotationAnchor) FromDocumentAnnotationBlockAnchor(v DocumentAnnotationBlockAnchor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDocumentAnnotationBlockAnchor performs a merge with any union data inside the DocumentAnnotationAnchor, using the provided DocumentAnnotationBlockAnchor
+func (t *DocumentAnnotationAnchor) MergeDocumentAnnotationBlockAnchor(v DocumentAnnotationBlockAnchor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DocumentAnnotationAnchor) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DocumentAnnotationAnchor) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -24689,6 +25539,36 @@ type ServerInterface interface {
 	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
 	// (POST /documents/{documentId}/ai/translate-variant/stream)
 	StreamTranslateDocumentVariant(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentAnnotationMentionCandidates List active Organization members with live read access to mention
+	// (GET /documents/{documentId}/annotation-mention-candidates)
+	ListDocumentAnnotationMentionCandidates(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentAnnotationMentionCandidatesParams)
+	// ListDocumentAnnotationThreads List annotation threads for one Document locale variant
+	// (GET /documents/{documentId}/annotation-threads)
+	ListDocumentAnnotationThreads(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentAnnotationThreadsParams)
+	// CreateDocumentAnnotationThread Create one inline or block annotation thread with its root comment
+	// (POST /documents/{documentId}/annotation-threads)
+	CreateDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentAnnotationThreadParams)
+	// DeleteDocumentAnnotationThread Soft-delete one annotation thread
+	// (DELETE /documents/{documentId}/annotation-threads/{threadId})
+	DeleteDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params DeleteDocumentAnnotationThreadParams)
+	// GetDocumentAnnotationThread Get one annotation thread and its comments
+	// (GET /documents/{documentId}/annotation-threads/{threadId})
+	GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId)
+	// CreateDocumentAnnotationComment Append a reply comment to an annotation thread
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/comments)
+	CreateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params CreateDocumentAnnotationCommentParams)
+	// DeleteDocumentAnnotationComment Soft-delete one non-root reply comment
+	// (DELETE /documents/{documentId}/annotation-threads/{threadId}/comments/{commentId})
+	DeleteDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, commentId AnnotationCommentId, params DeleteDocumentAnnotationCommentParams)
+	// UpdateDocumentAnnotationComment Edit an annotation comment body and mentions under strong If-Match
+	// (PATCH /documents/{documentId}/annotation-threads/{threadId}/comments/{commentId})
+	UpdateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, commentId AnnotationCommentId, params UpdateDocumentAnnotationCommentParams)
+	// ReopenDocumentAnnotationThread Reopen a resolved annotation thread (idempotent)
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/reopen)
+	ReopenDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params ReopenDocumentAnnotationThreadParams)
+	// ResolveDocumentAnnotationThread Resolve an annotation thread (idempotent)
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/resolve)
+	ResolveDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params ResolveDocumentAnnotationThreadParams)
 	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
 	// (GET /documents/{documentId}/delete-preflight)
 	GetDocumentDeletePreflight(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentDeletePreflightParams)
@@ -24932,6 +25812,12 @@ type ServerInterface interface {
 	// GetProjectAnalytics Read site access, reader search and feedback metrics
 	// (GET /projects/{projectId}/analytics)
 	GetProjectAnalytics(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectAnalyticsParams)
+	// ListProjectAnnotationInbox List Project annotation inbox items filtered by live Document access
+	// (GET /projects/{projectId}/annotations/inbox)
+	ListProjectAnnotationInbox(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAnnotationInboxParams)
+	// MarkProjectAnnotationInboxRead Mark personal annotation mentions in the Project inbox as read
+	// (POST /projects/{projectId}/annotations/inbox/mark-read)
+	MarkProjectAnnotationInboxRead(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListApiDefinitions listApiDefinitions
 	// (GET /projects/{projectId}/api-definitions)
 	ListApiDefinitions(w http.ResponseWriter, r *http.Request, projectId Id, params ListApiDefinitionsParams)
@@ -26716,6 +27602,585 @@ func (siw *ServerInterfaceWrapper) StreamTranslateDocumentVariant(w http.Respons
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StreamTranslateDocumentVariant(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentAnnotationMentionCandidates operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentAnnotationMentionCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDocumentAnnotationMentionCandidatesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentAnnotationMentionCandidates(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentAnnotationThreads operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentAnnotationThreads(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDocumentAnnotationThreadsParams
+
+	// ------------- Required query parameter "locale" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentAnnotationThreads(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentAnnotationThread operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentAnnotationThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentAnnotationThreadParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentAnnotationThread(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocumentAnnotationThread operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocumentAnnotationThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentAnnotationThreadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatchOptionalAnnotation
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocumentAnnotationThread(w, r, documentId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentAnnotationThread operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentAnnotationThread(w, r, documentId, threadId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDocumentAnnotationComment operation middleware
+func (siw *ServerInterfaceWrapper) CreateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDocumentAnnotationCommentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDocumentAnnotationComment(w, r, documentId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDocumentAnnotationComment operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDocumentAnnotationComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "commentId" -------------
+	var commentId AnnotationCommentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "commentId", r.PathValue("commentId"), &commentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "commentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteDocumentAnnotationCommentParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatchOptionalAnnotation
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDocumentAnnotationComment(w, r, documentId, threadId, commentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDocumentAnnotationComment operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "commentId" -------------
+	var commentId AnnotationCommentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "commentId", r.PathValue("commentId"), &commentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "commentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDocumentAnnotationCommentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDocumentAnnotationComment(w, r, documentId, threadId, commentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReopenDocumentAnnotationThread operation middleware
+func (siw *ServerInterfaceWrapper) ReopenDocumentAnnotationThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReopenDocumentAnnotationThreadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatchOptionalAnnotation
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReopenDocumentAnnotationThread(w, r, documentId, threadId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolveDocumentAnnotationThread operation middleware
+func (siw *ServerInterfaceWrapper) ResolveDocumentAnnotationThread(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "threadId" -------------
+	var threadId AnnotationThreadId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "threadId", r.PathValue("threadId"), &threadId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "threadId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResolveDocumentAnnotationThreadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatchOptionalAnnotation
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolveDocumentAnnotationThread(w, r, documentId, threadId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30850,6 +32315,126 @@ func (siw *ServerInterfaceWrapper) GetProjectAnalytics(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetProjectAnalytics(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectAnnotationInbox operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectAnnotationInbox(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectAnnotationInboxParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unreadOnly" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unreadOnly", r.URL.Query(), &params.UnreadOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unreadOnly"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unreadOnly", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectAnnotationInbox(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkProjectAnnotationInboxRead operation middleware
+func (siw *ServerInterfaceWrapper) MarkProjectAnnotationInboxRead(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkProjectAnnotationInboxRead(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37239,6 +38824,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant", wrapper.TranslateDocumentVariant)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/ai/translate-variant/stream", wrapper.StreamTranslateDocumentVariant)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/annotation-mention-candidates", wrapper.ListDocumentAnnotationMentionCandidates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/annotation-threads", wrapper.ListDocumentAnnotationThreads)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads", wrapper.CreateDocumentAnnotationThread)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}", wrapper.DeleteDocumentAnnotationThread)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}", wrapper.GetDocumentAnnotationThread)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/comments", wrapper.CreateDocumentAnnotationComment)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}", wrapper.DeleteDocumentAnnotationComment)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/comments/{commentId}", wrapper.UpdateDocumentAnnotationComment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/reopen", wrapper.ReopenDocumentAnnotationThread)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/annotation-threads/{threadId}/resolve", wrapper.ResolveDocumentAnnotationThread)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/delete-preflight", wrapper.GetDocumentDeletePreflight)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.GetWorkingCopy)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
@@ -37320,6 +38915,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/ai/settings", wrapper.ReplaceProjectAiSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/ai/usage", wrapper.GetProjectAiUsage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/analytics", wrapper.GetProjectAnalytics)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/annotations/inbox", wrapper.ListProjectAnnotationInbox)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/annotations/inbox/mark-read", wrapper.MarkProjectAnnotationInboxRead)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.ListApiDefinitions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.CreateApiDefinition)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions/trash", wrapper.ListProjectApiDefinitionTrash)
@@ -37488,6 +39085,33 @@ type AnalyticsUnavailableApplicationProblemPlusJSONResponse struct {
 	Body AnalyticsUnavailableProblem
 
 	Headers AnalyticsUnavailableResponseHeaders
+}
+
+type AnnotationCommentDeleteConflictResponseHeaders struct {
+	CacheControl string
+}
+type AnnotationCommentDeleteConflictApplicationProblemPlusJSONResponse struct {
+	Body AnnotationCommentDeleteProblem
+
+	Headers AnnotationCommentDeleteConflictResponseHeaders
+}
+
+type AnnotationCreateConflictResponseHeaders struct {
+	CacheControl string
+}
+type AnnotationCreateConflictApplicationProblemPlusJSONResponse struct {
+	Body AnnotationCreateConflictProblem
+
+	Headers AnnotationCreateConflictResponseHeaders
+}
+
+type AnnotationMentionRejectedResponseHeaders struct {
+	CacheControl string
+}
+type AnnotationMentionRejectedApplicationProblemPlusJSONResponse struct {
+	Body AnnotationMentionInvalidProblem
+
+	Headers AnnotationMentionRejectedResponseHeaders
 }
 
 type ApplyAiJobConflictResponseHeaders struct {
@@ -42748,6 +44372,1353 @@ func (response StreamTranslateDocumentVariant503ApplicationProblemPlusJSONRespon
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationMentionCandidatesRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ListDocumentAnnotationMentionCandidatesParams
+}
+
+type ListDocumentAnnotationMentionCandidatesResponseObject interface {
+	VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentAnnotationMentionCandidates200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListDocumentAnnotationMentionCandidates200JSONResponse struct {
+	Body    DocumentAnnotationMentionCandidateList
+	Headers ListDocumentAnnotationMentionCandidates200ResponseHeaders
+}
+
+func (response ListDocumentAnnotationMentionCandidates200JSONResponse) VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationMentionCandidates400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationMentionCandidates400ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationMentionCandidates401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationMentionCandidates401ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationMentionCandidates403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationMentionCandidates403ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationMentionCandidates404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationMentionCandidates404ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationMentionCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationThreadsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     ListDocumentAnnotationThreadsParams
+}
+
+type ListDocumentAnnotationThreadsResponseObject interface {
+	VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentAnnotationThreads200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListDocumentAnnotationThreads200JSONResponse struct {
+	Body    DocumentAnnotationThreadList
+	Headers ListDocumentAnnotationThreads200ResponseHeaders
+}
+
+func (response ListDocumentAnnotationThreads200JSONResponse) VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationThreads400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationThreads400ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationThreads401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationThreads401ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationThreads403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationThreads403ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotationThreads404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListDocumentAnnotationThreads404ApplicationProblemPlusJSONResponse) VisitListDocumentAnnotationThreadsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThreadRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     CreateDocumentAnnotationThreadParams
+	Body       *CreateDocumentAnnotationThreadJSONRequestBody
+}
+
+type CreateDocumentAnnotationThreadResponseObject interface {
+	VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentAnnotationThread201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentAnnotationThread201JSONResponse struct {
+	Body    DocumentAnnotationThread
+	Headers CreateDocumentAnnotationThread201ResponseHeaders
+}
+
+func (response CreateDocumentAnnotationThread201JSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread400ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread401ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread403ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread404ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread409ApplicationProblemPlusJSONResponse struct {
+	AnnotationCreateConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread409ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationThread422ApplicationProblemPlusJSONResponse struct {
+	AnnotationMentionRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationThread422ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThreadRequestObject struct {
+	DocumentId DocumentId         `json:"documentId"`
+	ThreadId   AnnotationThreadId `json:"threadId"`
+	Params     DeleteDocumentAnnotationThreadParams
+}
+
+type DeleteDocumentAnnotationThreadResponseObject interface {
+	VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocumentAnnotationThread204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentAnnotationThread204Response struct {
+	Headers DeleteDocumentAnnotationThread204ResponseHeaders
+}
+
+func (response DeleteDocumentAnnotationThread204Response) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationThread422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationThread422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentAnnotationThreadRequestObject struct {
+	DocumentId DocumentId         `json:"documentId"`
+	ThreadId   AnnotationThreadId `json:"threadId"`
+}
+
+type GetDocumentAnnotationThreadResponseObject interface {
+	VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentAnnotationThread200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetDocumentAnnotationThread200JSONResponse struct {
+	Body    DocumentAnnotationThread
+	Headers GetDocumentAnnotationThread200ResponseHeaders
+}
+
+func (response GetDocumentAnnotationThread200JSONResponse) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentAnnotationThread400ApplicationProblemPlusJSONResponse) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentAnnotationThread401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentAnnotationThread401ApplicationProblemPlusJSONResponse) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentAnnotationThread403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentAnnotationThread403ApplicationProblemPlusJSONResponse) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentAnnotationThread404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentAnnotationThread404ApplicationProblemPlusJSONResponse) VisitGetDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationCommentRequestObject struct {
+	DocumentId DocumentId         `json:"documentId"`
+	ThreadId   AnnotationThreadId `json:"threadId"`
+	Params     CreateDocumentAnnotationCommentParams
+	Body       *CreateDocumentAnnotationCommentJSONRequestBody
+}
+
+type CreateDocumentAnnotationCommentResponseObject interface {
+	VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error
+}
+
+type CreateDocumentAnnotationComment201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateDocumentAnnotationComment201JSONResponse struct {
+	Body    DocumentAnnotationComment
+	Headers CreateDocumentAnnotationComment201ResponseHeaders
+}
+
+func (response CreateDocumentAnnotationComment201JSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse struct {
+	AnnotationCreateConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse struct {
+	AnnotationMentionRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse) VisitCreateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationCommentRequestObject struct {
+	DocumentId DocumentId          `json:"documentId"`
+	ThreadId   AnnotationThreadId  `json:"threadId"`
+	CommentId  AnnotationCommentId `json:"commentId"`
+	Params     DeleteDocumentAnnotationCommentParams
+}
+
+type DeleteDocumentAnnotationCommentResponseObject interface {
+	VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error
+}
+
+type DeleteDocumentAnnotationComment204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteDocumentAnnotationComment204Response struct {
+	Headers DeleteDocumentAnnotationComment204ResponseHeaders
+}
+
+func (response DeleteDocumentAnnotationComment204Response) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteDocumentAnnotationComment400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment400ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment401ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment403ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment404ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment409ApplicationProblemPlusJSONResponse struct {
+	AnnotationCommentDeleteConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment409ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment412ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDocumentAnnotationComment422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDocumentAnnotationComment422ApplicationProblemPlusJSONResponse) VisitDeleteDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationCommentRequestObject struct {
+	DocumentId DocumentId          `json:"documentId"`
+	ThreadId   AnnotationThreadId  `json:"threadId"`
+	CommentId  AnnotationCommentId `json:"commentId"`
+	Params     UpdateDocumentAnnotationCommentParams
+	Body       *UpdateDocumentAnnotationCommentJSONRequestBody
+}
+
+type UpdateDocumentAnnotationCommentResponseObject interface {
+	VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error
+}
+
+type UpdateDocumentAnnotationComment200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateDocumentAnnotationComment200JSONResponse struct {
+	Body    DocumentAnnotationComment
+	Headers UpdateDocumentAnnotationComment200ResponseHeaders
+}
+
+func (response UpdateDocumentAnnotationComment200JSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment412ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse struct {
+	AnnotationMentionRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentAnnotationComment428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentAnnotationComment428ApplicationProblemPlusJSONResponse) VisitUpdateDocumentAnnotationCommentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThreadRequestObject struct {
+	DocumentId DocumentId         `json:"documentId"`
+	ThreadId   AnnotationThreadId `json:"threadId"`
+	Params     ReopenDocumentAnnotationThreadParams
+}
+
+type ReopenDocumentAnnotationThreadResponseObject interface {
+	VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error
+}
+
+type ReopenDocumentAnnotationThread200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReopenDocumentAnnotationThread200JSONResponse struct {
+	Body    DocumentAnnotationThread
+	Headers ReopenDocumentAnnotationThread200ResponseHeaders
+}
+
+func (response ReopenDocumentAnnotationThread200JSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread400ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread401ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread403ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread404ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread409ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread412ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenDocumentAnnotationThread422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenDocumentAnnotationThread422ApplicationProblemPlusJSONResponse) VisitReopenDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThreadRequestObject struct {
+	DocumentId DocumentId         `json:"documentId"`
+	ThreadId   AnnotationThreadId `json:"threadId"`
+	Params     ResolveDocumentAnnotationThreadParams
+}
+
+type ResolveDocumentAnnotationThreadResponseObject interface {
+	VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error
+}
+
+type ResolveDocumentAnnotationThread200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ResolveDocumentAnnotationThread200JSONResponse struct {
+	Body    DocumentAnnotationThread
+	Headers ResolveDocumentAnnotationThread200ResponseHeaders
+}
+
+func (response ResolveDocumentAnnotationThread200JSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread400ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread401ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread403ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread404ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread409ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread412ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResolveDocumentAnnotationThread422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResolveDocumentAnnotationThread422ApplicationProblemPlusJSONResponse) VisitResolveDocumentAnnotationThreadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54230,6 +57201,223 @@ func (response GetProjectAnalytics503ApplicationProblemPlusJSONResponse) VisitGe
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationInboxRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectAnnotationInboxParams
+}
+
+type ListProjectAnnotationInboxResponseObject interface {
+	VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error
+}
+
+type ListProjectAnnotationInbox200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectAnnotationInbox200JSONResponse struct {
+	Body    AnnotationInboxList
+	Headers ListProjectAnnotationInbox200ResponseHeaders
+}
+
+func (response ListProjectAnnotationInbox200JSONResponse) VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationInbox400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAnnotationInbox400ApplicationProblemPlusJSONResponse) VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationInbox401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAnnotationInbox401ApplicationProblemPlusJSONResponse) VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationInbox403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAnnotationInbox403ApplicationProblemPlusJSONResponse) VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationInbox404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectAnnotationInbox404ApplicationProblemPlusJSONResponse) VisitListProjectAnnotationInboxResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxReadRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *MarkProjectAnnotationInboxReadJSONRequestBody
+}
+
+type MarkProjectAnnotationInboxReadResponseObject interface {
+	VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error
+}
+
+type MarkProjectAnnotationInboxRead200ResponseHeaders struct {
+	CacheControl string
+}
+
+type MarkProjectAnnotationInboxRead200JSONResponse struct {
+	Body    MarkProjectAnnotationInboxReadResponse
+	Headers MarkProjectAnnotationInboxRead200ResponseHeaders
+}
+
+func (response MarkProjectAnnotationInboxRead200JSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxRead400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response MarkProjectAnnotationInboxRead400ApplicationProblemPlusJSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxRead401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response MarkProjectAnnotationInboxRead401ApplicationProblemPlusJSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxRead403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response MarkProjectAnnotationInboxRead403ApplicationProblemPlusJSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxRead404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response MarkProjectAnnotationInboxRead404ApplicationProblemPlusJSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MarkProjectAnnotationInboxRead422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response MarkProjectAnnotationInboxRead422ApplicationProblemPlusJSONResponse) VisitMarkProjectAnnotationInboxReadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -71329,6 +74517,36 @@ type StrictServerInterface interface {
 	// StreamTranslateDocumentVariant Stream structured Document Locale variant translation as SSE
 	// (POST /documents/{documentId}/ai/translate-variant/stream)
 	StreamTranslateDocumentVariant(ctx context.Context, request StreamTranslateDocumentVariantRequestObject) (StreamTranslateDocumentVariantResponseObject, error)
+	// ListDocumentAnnotationMentionCandidates List active Organization members with live read access to mention
+	// (GET /documents/{documentId}/annotation-mention-candidates)
+	ListDocumentAnnotationMentionCandidates(ctx context.Context, request ListDocumentAnnotationMentionCandidatesRequestObject) (ListDocumentAnnotationMentionCandidatesResponseObject, error)
+	// ListDocumentAnnotationThreads List annotation threads for one Document locale variant
+	// (GET /documents/{documentId}/annotation-threads)
+	ListDocumentAnnotationThreads(ctx context.Context, request ListDocumentAnnotationThreadsRequestObject) (ListDocumentAnnotationThreadsResponseObject, error)
+	// CreateDocumentAnnotationThread Create one inline or block annotation thread with its root comment
+	// (POST /documents/{documentId}/annotation-threads)
+	CreateDocumentAnnotationThread(ctx context.Context, request CreateDocumentAnnotationThreadRequestObject) (CreateDocumentAnnotationThreadResponseObject, error)
+	// DeleteDocumentAnnotationThread Soft-delete one annotation thread
+	// (DELETE /documents/{documentId}/annotation-threads/{threadId})
+	DeleteDocumentAnnotationThread(ctx context.Context, request DeleteDocumentAnnotationThreadRequestObject) (DeleteDocumentAnnotationThreadResponseObject, error)
+	// GetDocumentAnnotationThread Get one annotation thread and its comments
+	// (GET /documents/{documentId}/annotation-threads/{threadId})
+	GetDocumentAnnotationThread(ctx context.Context, request GetDocumentAnnotationThreadRequestObject) (GetDocumentAnnotationThreadResponseObject, error)
+	// CreateDocumentAnnotationComment Append a reply comment to an annotation thread
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/comments)
+	CreateDocumentAnnotationComment(ctx context.Context, request CreateDocumentAnnotationCommentRequestObject) (CreateDocumentAnnotationCommentResponseObject, error)
+	// DeleteDocumentAnnotationComment Soft-delete one non-root reply comment
+	// (DELETE /documents/{documentId}/annotation-threads/{threadId}/comments/{commentId})
+	DeleteDocumentAnnotationComment(ctx context.Context, request DeleteDocumentAnnotationCommentRequestObject) (DeleteDocumentAnnotationCommentResponseObject, error)
+	// UpdateDocumentAnnotationComment Edit an annotation comment body and mentions under strong If-Match
+	// (PATCH /documents/{documentId}/annotation-threads/{threadId}/comments/{commentId})
+	UpdateDocumentAnnotationComment(ctx context.Context, request UpdateDocumentAnnotationCommentRequestObject) (UpdateDocumentAnnotationCommentResponseObject, error)
+	// ReopenDocumentAnnotationThread Reopen a resolved annotation thread (idempotent)
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/reopen)
+	ReopenDocumentAnnotationThread(ctx context.Context, request ReopenDocumentAnnotationThreadRequestObject) (ReopenDocumentAnnotationThreadResponseObject, error)
+	// ResolveDocumentAnnotationThread Resolve an annotation thread (idempotent)
+	// (POST /documents/{documentId}/annotation-threads/{threadId}/resolve)
+	ResolveDocumentAnnotationThread(ctx context.Context, request ResolveDocumentAnnotationThreadRequestObject) (ResolveDocumentAnnotationThreadResponseObject, error)
 	// GetDocumentDeletePreflight Inspect child documents, soft references, and active Site bindings before deletion
 	// (GET /documents/{documentId}/delete-preflight)
 	GetDocumentDeletePreflight(ctx context.Context, request GetDocumentDeletePreflightRequestObject) (GetDocumentDeletePreflightResponseObject, error)
@@ -71572,6 +74790,12 @@ type StrictServerInterface interface {
 	// GetProjectAnalytics Read site access, reader search and feedback metrics
 	// (GET /projects/{projectId}/analytics)
 	GetProjectAnalytics(ctx context.Context, request GetProjectAnalyticsRequestObject) (GetProjectAnalyticsResponseObject, error)
+	// ListProjectAnnotationInbox List Project annotation inbox items filtered by live Document access
+	// (GET /projects/{projectId}/annotations/inbox)
+	ListProjectAnnotationInbox(ctx context.Context, request ListProjectAnnotationInboxRequestObject) (ListProjectAnnotationInboxResponseObject, error)
+	// MarkProjectAnnotationInboxRead Mark personal annotation mentions in the Project inbox as read
+	// (POST /projects/{projectId}/annotations/inbox/mark-read)
+	MarkProjectAnnotationInboxRead(ctx context.Context, request MarkProjectAnnotationInboxReadRequestObject) (MarkProjectAnnotationInboxReadResponseObject, error)
 	// ListApiDefinitions listApiDefinitions
 	// (GET /projects/{projectId}/api-definitions)
 	ListApiDefinitions(ctx context.Context, request ListApiDefinitionsRequestObject) (ListApiDefinitionsResponseObject, error)
@@ -73098,6 +76322,305 @@ func (sh *strictHandler) StreamTranslateDocumentVariant(w http.ResponseWriter, r
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StreamTranslateDocumentVariantResponseObject); ok {
 		if err := validResponse.VisitStreamTranslateDocumentVariantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentAnnotationMentionCandidates operation middleware
+func (sh *strictHandler) ListDocumentAnnotationMentionCandidates(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentAnnotationMentionCandidatesParams) {
+	var request ListDocumentAnnotationMentionCandidatesRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDocumentAnnotationMentionCandidates(ctx, request.(ListDocumentAnnotationMentionCandidatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentAnnotationMentionCandidates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentAnnotationMentionCandidatesResponseObject); ok {
+		if err := validResponse.VisitListDocumentAnnotationMentionCandidatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentAnnotationThreads operation middleware
+func (sh *strictHandler) ListDocumentAnnotationThreads(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListDocumentAnnotationThreadsParams) {
+	var request ListDocumentAnnotationThreadsRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListDocumentAnnotationThreads(ctx, request.(ListDocumentAnnotationThreadsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentAnnotationThreads")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentAnnotationThreadsResponseObject); ok {
+		if err := validResponse.VisitListDocumentAnnotationThreadsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentAnnotationThread operation middleware
+func (sh *strictHandler) CreateDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, params CreateDocumentAnnotationThreadParams) {
+	var request CreateDocumentAnnotationThreadRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body CreateDocumentAnnotationThreadJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentAnnotationThread(ctx, request.(CreateDocumentAnnotationThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentAnnotationThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentAnnotationThreadResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentAnnotationThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocumentAnnotationThread operation middleware
+func (sh *strictHandler) DeleteDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params DeleteDocumentAnnotationThreadParams) {
+	var request DeleteDocumentAnnotationThreadRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocumentAnnotationThread(ctx, request.(DeleteDocumentAnnotationThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocumentAnnotationThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentAnnotationThreadResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentAnnotationThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentAnnotationThread operation middleware
+func (sh *strictHandler) GetDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId) {
+	var request GetDocumentAnnotationThreadRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentAnnotationThread(ctx, request.(GetDocumentAnnotationThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentAnnotationThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentAnnotationThreadResponseObject); ok {
+		if err := validResponse.VisitGetDocumentAnnotationThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateDocumentAnnotationComment operation middleware
+func (sh *strictHandler) CreateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params CreateDocumentAnnotationCommentParams) {
+	var request CreateDocumentAnnotationCommentRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.Params = params
+
+	var body CreateDocumentAnnotationCommentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDocumentAnnotationComment(ctx, request.(CreateDocumentAnnotationCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDocumentAnnotationComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDocumentAnnotationCommentResponseObject); ok {
+		if err := validResponse.VisitCreateDocumentAnnotationCommentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDocumentAnnotationComment operation middleware
+func (sh *strictHandler) DeleteDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, commentId AnnotationCommentId, params DeleteDocumentAnnotationCommentParams) {
+	var request DeleteDocumentAnnotationCommentRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.CommentId = commentId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteDocumentAnnotationComment(ctx, request.(DeleteDocumentAnnotationCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDocumentAnnotationComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDocumentAnnotationCommentResponseObject); ok {
+		if err := validResponse.VisitDeleteDocumentAnnotationCommentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDocumentAnnotationComment operation middleware
+func (sh *strictHandler) UpdateDocumentAnnotationComment(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, commentId AnnotationCommentId, params UpdateDocumentAnnotationCommentParams) {
+	var request UpdateDocumentAnnotationCommentRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.CommentId = commentId
+	request.Params = params
+
+	var body UpdateDocumentAnnotationCommentJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateDocumentAnnotationComment(ctx, request.(UpdateDocumentAnnotationCommentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDocumentAnnotationComment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDocumentAnnotationCommentResponseObject); ok {
+		if err := validResponse.VisitUpdateDocumentAnnotationCommentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReopenDocumentAnnotationThread operation middleware
+func (sh *strictHandler) ReopenDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params ReopenDocumentAnnotationThreadParams) {
+	var request ReopenDocumentAnnotationThreadRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReopenDocumentAnnotationThread(ctx, request.(ReopenDocumentAnnotationThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReopenDocumentAnnotationThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReopenDocumentAnnotationThreadResponseObject); ok {
+		if err := validResponse.VisitReopenDocumentAnnotationThreadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResolveDocumentAnnotationThread operation middleware
+func (sh *strictHandler) ResolveDocumentAnnotationThread(w http.ResponseWriter, r *http.Request, documentId DocumentId, threadId AnnotationThreadId, params ResolveDocumentAnnotationThreadParams) {
+	var request ResolveDocumentAnnotationThreadRequestObject
+
+	request.DocumentId = documentId
+	request.ThreadId = threadId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResolveDocumentAnnotationThread(ctx, request.(ResolveDocumentAnnotationThreadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResolveDocumentAnnotationThread")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResolveDocumentAnnotationThreadResponseObject); ok {
+		if err := validResponse.VisitResolveDocumentAnnotationThreadResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -75551,6 +79074,66 @@ func (sh *strictHandler) GetProjectAnalytics(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetProjectAnalyticsResponseObject); ok {
 		if err := validResponse.VisitGetProjectAnalyticsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectAnnotationInbox operation middleware
+func (sh *strictHandler) ListProjectAnnotationInbox(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAnnotationInboxParams) {
+	var request ListProjectAnnotationInboxRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectAnnotationInbox(ctx, request.(ListProjectAnnotationInboxRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectAnnotationInbox")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectAnnotationInboxResponseObject); ok {
+		if err := validResponse.VisitListProjectAnnotationInboxResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MarkProjectAnnotationInboxRead operation middleware
+func (sh *strictHandler) MarkProjectAnnotationInboxRead(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request MarkProjectAnnotationInboxReadRequestObject
+
+	request.ProjectId = projectId
+
+	var body MarkProjectAnnotationInboxReadJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MarkProjectAnnotationInboxRead(ctx, request.(MarkProjectAnnotationInboxReadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MarkProjectAnnotationInboxRead")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MarkProjectAnnotationInboxReadResponseObject); ok {
+		if err := validResponse.VisitMarkProjectAnnotationInboxReadResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

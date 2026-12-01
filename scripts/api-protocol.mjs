@@ -28,6 +28,7 @@ function listIdentity(item) {
     item.categoryId ??
     item.teamId ??
     item.userId ??
+    item.threadId ??
     item.documentId ??
     item.nodeId ??
     item.spaceId ??
@@ -210,7 +211,8 @@ export function checkResponseSemantics(operation, status, input) {
         operation !== "listProjectGovernance" &&
         operation !== "listProjectAiJobs" &&
         operation !== "listSitePublicationHistory" &&
-        operation !== "listProjectTransferJobs"
+        operation !== "listProjectTransferJobs" &&
+        operation !== "listProjectAnnotationInbox"
       )
         fail(
           identities.every(
@@ -550,6 +552,11 @@ export function checkResponseSemantics(operation, status, input) {
         "deleteApiDefinition",
         "restoreApiDefinition",
         "purgeApiDefinition",
+        "updateDocumentAnnotationComment",
+        "deleteDocumentAnnotationComment",
+        "resolveDocumentAnnotationThread",
+        "reopenDocumentAnnotationThread",
+        "deleteDocumentAnnotationThread",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -1439,7 +1446,8 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
           previousId !== undefined &&
           id <= previousId &&
           current.operationId !== "listProjectGovernance" &&
-          current.operationId !== "listProjectAiJobs"
+          current.operationId !== "listProjectAiJobs" &&
+          current.operationId !== "listProjectAnnotationInbox"
         )
           errors.push("list order is not strictly ascending");
         previousId = id;

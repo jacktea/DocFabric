@@ -199,52 +199,52 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 六项均已 Done / `self_review_passed`（自审），批次于 2026-11-20 收口；证据 [P3-T025](evidence/P3-T025.md)。[实施计划](../plans/site-runtime-delivery-plan.md) · [Spec](../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                         |
+| ----------------------------- | ---------------------------------- |
 | [P3-T020](phase-3/P3-T020.md) | P3-EXIT, P3-T018, P7-EXIT, P2-T073 |
-| [P3-T021](phase-3/P3-T021.md) | P3-T020 |
-| [P3-T022](phase-3/P3-T022.md) | P3-T021, P7-T009, P8-EXIT |
-| [P3-T023](phase-3/P3-T023.md) | P3-T020, P2-T067 |
-| [P3-T024](phase-3/P3-T024.md) | P3-T020, P3-T023, P2-T067 |
-| [P3-T025](phase-3/P3-T025.md) | P3-T022, P3-T024 |
+| [P3-T021](phase-3/P3-T021.md) | P3-T020                            |
+| [P3-T022](phase-3/P3-T022.md) | P3-T021, P7-T009, P8-EXIT          |
+| [P3-T023](phase-3/P3-T023.md) | P3-T020, P2-T067                   |
+| [P3-T024](phase-3/P3-T024.md) | P3-T020, P3-T023, P2-T067          |
+| [P3-T025](phase-3/P3-T025.md) | P3-T022, P3-T024                   |
 
 ## 2026-11-20 P3-E06 站点访问入口生命周期：还原与释放
 
 `P3-T026` 与 `P3-T027` 均已完成（Done / `self_review_passed`，证据 [P3-T026](evidence/P3-T026.md)、[P3-T027](evidence/P3-T027.md)）；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，自审，证据 [P3-E06](evidence/P3-E06.md)），不重开 `P3-EXIT` 历史结论。[实施计划](../plans/site-entrypoint-lifecycle-plan.md) · [Spec](../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on               |
+| ----------------------------- | ------------------------ |
 | [P3-T026](phase-3/P3-T026.md) | P3-T024, P3-T025（Done） |
-| [P3-T027](phase-3/P3-T027.md) | P3-T026（Done） |
+| [P3-T027](phase-3/P3-T027.md) | P3-T026（Done）          |
 
 ## 2026-11-20 P3-E07 部署打包收口：管理端嵌入 Core 与三单元交付
 
 `P3-T028` 管理端内嵌 `/admin` 与 `P3-T029` renderer/Go 镜像 + compose `apps` profile 均已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；批次门槛复核已于 2026-11-20 在基线 `76b607e` 上完成，交付验证全部复现（容器 e2e 15 PASS、`core:integration` 3549/189/1493、admin 565、renderer 104、契约与 lint 全 0），Pass / `self_review_passed`（自审，证据 [P3-E07](evidence/P3-E07.md)）。后续由用户调度。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P3-T028](phase-3/P3-T028.md) | P7-T009（Done） |
+| Issue                         | Depends on                       |
+| ----------------------------- | -------------------------------- |
+| [P3-T028](phase-3/P3-T028.md) | P7-T009（Done）                  |
 | [P3-T029](phase-3/P3-T029.md) | P3-T028（Done）, P3-T025（Done） |
 
 ## 2026-11-20 P3-E08 站点 slug 与默认托管地址 1:1 派生收敛
 
 `P3-T030`（迁移/契约/Core）与 `P3-T031`（Admin/联合验收）于 2026-11-20 登记，均已 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T030](evidence/P3-T030.md)、[P3-T031](evidence/P3-T031.md)）。目标语义：`managed_default` 改为 slug 一对一原地派生（无撤销/还原/释放），`custom_domain`/`external` 保留三态生命周期；`sites.slug` 组织内唯一，`(host, basePath)` 地址空间全局唯一。[实施计划](../plans/site-slug-derived-address-plan.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                       |
+| ----------------------------- | -------------------------------- |
 | [P3-T030](phase-3/P3-T030.md) | P3-T025（Done）, P3-T027（Done） |
-| [P3-T031](phase-3/P3-T031.md) | P3-T030 |
+| [P3-T031](phase-3/P3-T031.md) | P3-T030                          |
 
 ## 2026-11-21 P3-E09 作者侧文档链接、发布期降级与冻结段落摘录
 
 `P3-T032`～`P3-T036` 于 2026-11-21 登记；`P3-T032`、`P3-T033`、`P3-T034`、`P3-T035` 已完成（Done / `self_review_passed`，自审，证据 [P3-T032](evidence/P3-T032.md)、[P3-T033](evidence/P3-T033.md)、[P3-T034](evidence/P3-T034.md)、[P3-T035](evidence/P3-T035.md)），`P3-T036` 已完成（Done / `self_review_passed`，自审，证据 [P3-T036](evidence/P3-T036.md)）。按 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役 ADR-049 跨站点引用：KDoc 保持 V1，`documentRef` 要求 `blockId`；Publication 升 V2 并新增冻结 `excerpts[]`；文档间链接目标缺失退化为作者文字且不阻断构建；跨站点语法/入口/follow-arrive/handoff/三张表整体删除，旧 V2 内容按[实施计划](../plans/document-links-excerpts-plan.md)清理。T032 合同/迁移、T033 Core/Worker 构建语义、T034 Admin 编校与站点预览、T035 Reader V2 浮层与跨站运行时代码删除、T036 真实栈联合验收与数据清理演练均已落地；P3-E09 批次已收口。
 
-| Issue | Depends on |
-| --- | --- |
-| [P3-T032](phase-3/P3-T032.md) | P3-T031（Done）；T032 本身 Done / `self_review_passed` |
-| [P3-T033](phase-3/P3-T033.md) | P3-T032（Done）；T033 本身 Done / `self_review_passed` |
-| [P3-T034](phase-3/P3-T034.md) | P3-T032, P3-T033（Done）；T034 本身 Done / `self_review_passed` |
-| [P3-T035](phase-3/P3-T035.md) | P3-T032, P3-T033（Done）；T035 本身 Done / `self_review_passed` |
+| Issue                         | Depends on                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| [P3-T032](phase-3/P3-T032.md) | P3-T031（Done）；T032 本身 Done / `self_review_passed`                      |
+| [P3-T033](phase-3/P3-T033.md) | P3-T032（Done）；T033 本身 Done / `self_review_passed`                      |
+| [P3-T034](phase-3/P3-T034.md) | P3-T032, P3-T033（Done）；T034 本身 Done / `self_review_passed`             |
+| [P3-T035](phase-3/P3-T035.md) | P3-T032, P3-T033（Done）；T035 本身 Done / `self_review_passed`             |
 | [P3-T036](phase-3/P3-T036.md) | P3-T033, P3-T034, P3-T035（均 Done）；T036 本身 Done / `self_review_passed` |
 
 P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
@@ -253,118 +253,118 @@ P3-E09 五项全部 Done / `self_review_passed`（自审）；批次已收口。
 
 `P2-T080`～`P2-T085` 于 2026-11-23 登记并已全部完成（六项均 `Done` / `self_review_passed`，自审；批次收口证据 [P2-T085](evidence/P2-T085.md)）。按 [ADR-057](../adr/ADR-057-retire-product-versions-and-publication-v3.md) 彻底退役 `ProjectVersion`（Superseded ADR-013，废止冻结规则 #8），新立 Publication V3 与 FAQ Payload V3（V1/V2 保留只读与回滚兼容），OpenAPI 升级至 `0.80.0`，迁移 `0060` 原地清理 3 表 1 枚举与关联列并清洗 `sites.draft`。[Spec](../design/retire-product-versions-spec.md) · [实施计划](../plans/retire-product-versions-plan.md) · [首项交接](handoffs/P2-T080-next-session.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T080](phase-2/P2-T080.md) | P2-EXIT（Done）, P2-T079（Done） |
-| [P2-T081](phase-2/P2-T081.md) | P2-T080 |
-| [P2-T082](phase-2/P2-T082.md) | P2-T080, P2-T081 |
-| [P2-T083](phase-2/P2-T083.md) | P2-T080, P2-T081, P2-T082 |
-| [P2-T084](phase-2/P2-T084.md) | P2-T081, P2-T082, P2-T083 |
+| Issue                         | Depends on                                  |
+| ----------------------------- | ------------------------------------------- |
+| [P2-T080](phase-2/P2-T080.md) | P2-EXIT（Done）, P2-T079（Done）            |
+| [P2-T081](phase-2/P2-T081.md) | P2-T080                                     |
+| [P2-T082](phase-2/P2-T082.md) | P2-T080, P2-T081                            |
+| [P2-T083](phase-2/P2-T083.md) | P2-T080, P2-T081, P2-T082                   |
+| [P2-T084](phase-2/P2-T084.md) | P2-T081, P2-T082, P2-T083                   |
 | [P2-T085](phase-2/P2-T085.md) | P2-T080, P2-T081, P2-T082, P2-T083, P2-T084 |
 
 ## 2026-11-24 P3-E10 站点模板体系、受控外观与读者端阅读体验升级
 
 `P3-T038`～`P3-T043` 于 2026-11-24 立项登记，`P3-T038` 已 Done / `self_review_passed`（OpenAPI `0.81.0` / Publication V3 外观扩展 / 迁移 `0061`，证据 [P3-T038](evidence/P3-T038.md)），开放 `P3-T039`、`P3-T040`（`P3-T039`～`P3-T043` 仍为 `Planned` 待授权开工）。按 [ADR-058](../adr/ADR-058-site-templates-appearance-and-reader-ux.md) 落实 5 套双模式预设模板、受控外观 `SiteAppearance`、可折叠文档树（Folder 仅折叠 / 父文档可打开可折叠）与 4 项阅读交互；[Spec](../design/site-templates-spec.md) · [实施计划](../plans/site-templates-plan.md) · [首项交接](handoffs/P3-T038-next-session.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P3-T038](phase-3/P3-T038.md) | P3-T025（Done）, P2-T085（Done） |
-| [P3-T039](phase-3/P3-T039.md) | P3-T038 |
-| [P3-T040](phase-3/P3-T040.md) | P3-T038 |
-| [P3-T041](phase-3/P3-T041.md) | P3-T040 |
-| [P3-T042](phase-3/P3-T042.md) | P3-T039, P3-T040 |
+| Issue                         | Depends on                         |
+| ----------------------------- | ---------------------------------- |
+| [P3-T038](phase-3/P3-T038.md) | P3-T025（Done）, P2-T085（Done）   |
+| [P3-T039](phase-3/P3-T039.md) | P3-T038                            |
+| [P3-T040](phase-3/P3-T040.md) | P3-T038                            |
+| [P3-T041](phase-3/P3-T041.md) | P3-T040                            |
+| [P3-T042](phase-3/P3-T042.md) | P3-T039, P3-T040                   |
 | [P3-T043](phase-3/P3-T043.md) | P3-T039, P3-T040, P3-T041, P3-T042 |
 
 ## 2026-11-25 P9-E02～P9-E04 Phase 9 AI 能力（先写作翻译、后知识问答）
 
 `P9-T001`～`P9-T010` 于 2026-11-25 立项登记（保留 `P9-E01` 实时协同 Yjs 为 `Deferred`）。阶段 A（`P9-T001`～`P9-T006`）均已 `Done` / `self_review_passed`。2026-11-26 经用户确认，阶段 B（`P9-E04`：`P9-T007`～`P9-T010`）推后至 `P2-E20` 完成并合并回 `codex/phase-9-ai` 之后启动，迁移号顺延至 `0064`、OpenAPI 顺延至 `0.85.0`。[ADR-059](../adr/ADR-059-ai-authoring-translation-and-rag-knowledge-assistant.md) · [Spec](../design/ai-capabilities-spec.md) · [实施计划](../plans/ai-capabilities-plan.md) · [P9-T007 交接](handoffs/P9-T007-next-session.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P9-T001](phase-9/P9-T001.md) | P3-T043（Done）, P8-EXIT（Done） |
-| [P9-T002](phase-9/P9-T002.md) | P9-T001 |
-| [P9-T003](phase-9/P9-T003.md) | P9-T002 |
-| [P9-T004](phase-9/P9-T004.md) | P9-T002 |
-| [P9-T005](phase-9/P9-T005.md) | P9-T003, P9-T004 |
-| [P9-T006](phase-9/P9-T006.md) | P9-T005 |
+| Issue                         | Depends on                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| [P9-T001](phase-9/P9-T001.md) | P3-T043（Done）, P8-EXIT（Done）                                               |
+| [P9-T002](phase-9/P9-T002.md) | P9-T001                                                                        |
+| [P9-T003](phase-9/P9-T003.md) | P9-T002                                                                        |
+| [P9-T004](phase-9/P9-T004.md) | P9-T002                                                                        |
+| [P9-T005](phase-9/P9-T005.md) | P9-T003, P9-T004                                                               |
+| [P9-T006](phase-9/P9-T006.md) | P9-T005                                                                        |
 | [P9-T007](phase-9/P9-T007.md) | P9-T002（Done）, P9-T006（Done）, P2-T090（Done，已合并回 `codex/phase-9-ai`） |
-| [P9-T008](phase-9/P9-T008.md) | P9-T003（Done）, P9-T007 |
-| [P9-T009](phase-9/P9-T009.md) | P9-T008 |
-| [P9-T010](phase-9/P9-T010.md) | P9-T006（Done）, P9-T009 |
+| [P9-T008](phase-9/P9-T008.md) | P9-T003（Done）, P9-T007                                                       |
+| [P9-T009](phase-9/P9-T009.md) | P9-T008                                                                        |
+| [P9-T010](phase-9/P9-T010.md) | P9-T006（Done）, P9-T009                                                       |
 
 ## 2026-11-26 P2-E20 内容两级删除（回收站 → 彻底删除）、单语种移除与站点强制解绑
 
 `P2-T086`～`P2-T090` 于 2026-11-26 立项登记，按 [ADR-060](../adr/ADR-060-content-deletion-trash-and-force-unbind.md) 为 Document（含单语种）、FAQ（含单语种）与 API 文档建立统一两级删除与回收站、文档子节点 `promote`/`cascade` 与活跃站点 `force:true` 同事务原子解绑（OpenAPI `0.84.0` / 迁移 `0063`）。已在 `codex/content-deletion-trash` 全部完成（Done / `self_review_passed`，联合验收证据 [P2-T090](evidence/P2-T090.md)）并合并回 `codex/phase-9-ai`。下一顺延候选为 [`P9-T007`](phase-9/P9-T007.md)（[交接](handoffs/P9-T007-next-session.md)，`Planned` 待授权）。[Spec](../design/content-deletion-and-trash-spec.md) · [实施计划](../plans/content-deletion-and-trash-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                       |
+| ----------------------------- | -------------------------------- |
 | [P2-T086](phase-2/P2-T086.md) | P2-T085（Done）, P9-T006（Done） |
-| [P2-T087](phase-2/P2-T087.md) | P2-T086 |
-| [P2-T088](phase-2/P2-T088.md) | P2-T086 |
-| [P2-T089](phase-2/P2-T089.md) | P2-T087, P2-T088 |
-| [P2-T090](phase-2/P2-T090.md) | P2-T087, P2-T088, P2-T089 |
+| [P2-T087](phase-2/P2-T087.md) | P2-T086                          |
+| [P2-T088](phase-2/P2-T088.md) | P2-T086                          |
+| [P2-T089](phase-2/P2-T089.md) | P2-T087, P2-T088                 |
+| [P2-T090](phase-2/P2-T090.md) | P2-T087, P2-T088, P2-T089        |
 
 ## 2026-11-27 P2-E21 管理端工作区空间优化与布局治理
 
 `P2-T091`～`P2-T095` 于 2026-11-27 立项登记于分支 `codex/admin-workspace-layout`（零后端 / 零契约 / 零数据库迁移变更），五项均已完成（Done / `self_review_passed`，联合验收证据 [P2-T095](evidence/P2-T095.md)）。[Spec](../design/admin-workspace-layout-spec.md) · [实施计划](../plans/admin-workspace-layout-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                       |
+| ----------------------------- | -------------------------------- |
 | [P2-T091](phase-2/P2-T091.md) | P2-T078（Done）, P9-T010（Done） |
-| [P2-T092](phase-2/P2-T092.md) | P2-T091 |
-| [P2-T093](phase-2/P2-T093.md) | P2-T091 |
-| [P2-T094](phase-2/P2-T094.md) | P2-T092, P2-T093 |
-| [P2-T095](phase-2/P2-T095.md) | P2-T094 |
+| [P2-T092](phase-2/P2-T092.md) | P2-T091                          |
+| [P2-T093](phase-2/P2-T093.md) | P2-T091                          |
+| [P2-T094](phase-2/P2-T094.md) | P2-T092, P2-T093                 |
+| [P2-T095](phase-2/P2-T095.md) | P2-T094                          |
 
 ## 2026-11-27 P2-E22 复用内容（Snippet）双模式插入与解除关联
 
 `P2-T096`～`P2-T098` 于 2026-11-27 立项登记、2026-11-28 批次收口（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零数据库迁移变更）。三项均 `Done` / `self_review_passed`（自审）：[P2-T096](phase-2/P2-T096.md) · [P2-T097](phase-2/P2-T097.md) · [P2-T098](phase-2/P2-T098.md)（真实栈 Chromium + `@axe-core/playwright` 连续两轮 `23/23 PASS / 0 unverified`，[证据](evidence/P2-T098.md)）。[Spec](../design/snippet-dual-mode-insertion-spec.md) · [实施计划](../plans/snippet-dual-mode-insertion-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                                        |
+| ----------------------------- | ------------------------------------------------- |
 | [P2-T096](phase-2/P2-T096.md) | P2-T010（Done）, P2-T034（Done）, P2-T094（Done） |
-| [P2-T097](phase-2/P2-T097.md) | P2-T096 |
-| [P2-T098](phase-2/P2-T098.md) | P2-T097 |
+| [P2-T097](phase-2/P2-T097.md) | P2-T096                                           |
+| [P2-T098](phase-2/P2-T098.md) | P2-T097                                           |
 
 ## 2026-11-28 P2-E23 文档差异对比重构（统一多视图富文本 Diff 与全屏专注模式）
 
 `P2-T099`～`P2-T102` 于 2026-11-28 立项登记（零后端 / 零 OpenAPI 契约 / 零 KDoc Schema / 零 Publication / 零 `packages/kdoc-renderer` / 零数据库迁移变更）；四项已于 2026-11-28 全部 Done / `self_review_passed`（自审）收口，`P2-T102` 真实栈联合验收连续两轮 `44/44 PASS / 0 unverified / 0 pageerror`（[证据](evidence/P2-T102.md)）。批次收口交接见 [P2-E23-closeout-next-session.md](handoffs/P2-E23-closeout-next-session.md)；registry 中当前无 `Planned` / `Ready` / `In Progress` 任务。[Spec](../design/document-diff-redesign-spec.md) · [实施计划](../plans/document-diff-redesign-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
+| Issue                         | Depends on                                                         |
+| ----------------------------- | ------------------------------------------------------------------ |
 | [P2-T099](phase-2/P2-T099.md) | P2-T010（Done）, P2-T034（Done）, P2-T094（Done）, P2-T098（Done） |
-| [P2-T100](phase-2/P2-T100.md) | P2-T099 |
-| [P2-T101](phase-2/P2-T101.md) | P2-T100 |
-| [P2-T102](phase-2/P2-T102.md) | P2-T101 |
+| [P2-T100](phase-2/P2-T100.md) | P2-T099                                                            |
+| [P2-T101](phase-2/P2-T101.md) | P2-T100                                                            |
+| [P2-T102](phase-2/P2-T102.md) | P2-T101                                                            |
 
 ## 2026-11-29 P2-E24 & P2-E25 管理端文档导入导出（Markdown / Word `.docx` / Typst PDF）
 
 `P2-T103`～`P2-T113` 于 2026-11-29 完成 `/grill-me` 拍板与 `/plan` 批准立项（仅立项落盘，零业务代码/契约/迁移变更）。按两阶段交付：阶段 1 `P2-E24`（`P2-T103`～`P2-T108`，底座 + 全格式导出与整库带目录 Typst PDF，OpenAPI `0.88.0` / 迁移 `0066`）→ 阶段 2 `P2-E25`（`P2-T109`～`P2-T113`，全格式两步预检导入与双向对称建树，OpenAPI `0.89.0`）。`P2-T103` 已完成（`Done` / `self_review_passed`，自审）：OpenAPI `0.88.0` / 迁移 `0066`（66 迁移 / 133 表）；`P2-T104`（纯 Go 导出转换引擎）与 `P2-T105`（Typst PDF 出版引擎与 `worker` 离线容器升级）亦已完成（`Done` / `self_review_passed`，自审）；`P2-T106`（Core 导出 API、Worker 异步导出流水线与 24h 制品留存清理）已完成（`Done` / `self_review_passed`，自审；证据 [P2-T106.md](evidence/P2-T106.md)）；`P2-T107`（Admin-Web 全触点导出界面、整库配置弹窗与任务抽屉）亦已完成（`Done` / `self_review_passed`，自审；证据 [P2-T107.md](evidence/P2-T107.md)）；`P2-T108` 已完成（`Done` / `self_review_passed`，自审；阶段 1 真实栈联合验收连续两轮 38/38 PASS，证据 [P2-T108.md](evidence/P2-T108.md)、脚本 [P2-T108-acceptance.mjs](evidence/P2-T108-acceptance.mjs)、报告 [P2-T108-report.json](evidence/P2-T108-report.json)），阶段 1 `P2-E24` 收口；`P2-T109` 已完成阶段 2 导入契约收口（OpenAPI `0.89.0` / 242 操作 / 790 cases / 1802 protocol cases；4 个导入操作、27 个 Schema、5 个导入错误码与 19 项降级告警分类、策略先行护栏、零迁移变更；`Done` / `self_review_passed`，自审；证据 [P2-T109.md](evidence/P2-T109.md)）；`P2-T110` 已完成纯 Go 导入解析引擎（goldmark MD / 对称 ZIP 建树 / OOXML `.docx`，`Done` / `self_review_passed`，自审；证据 [P2-T110.md](evidence/P2-T110.md)）；`P2-T111` 已完成 Core 两步预检与落盘、图片 SHA-256 去重/SSRF 降级与 Worker 批量 ZIP 建树（`Done` / `self_review_passed`，自审；证据 [P2-T111.md](evidence/P2-T111.md)）；`P2-T112` 已完成 Admin-Web 两步导入向导与文档 `KdocDiffView` 覆盖对比 UI（`Done` / `self_review_passed`，自审；证据 [P2-T112.md](evidence/P2-T112.md)）。2026-11-30 用户直报插入 `P2-T114`（导出 PDF 排版调优、文内锚点跳转修复与模板 locale 文案）已完成（`Done` / `self_review_passed`，自审；证据 [P2-T114.md](evidence/P2-T114.md)）；阶段 2 收口项 `P2-T113`（阶段 2 文档导入全闭环与双向往返真实栈联合验收）已完成（`Done` / `self_review_passed`，自审；连续两轮真实隔离全栈全绿，覆盖单篇 `.md`/真实 `.docx` 两步预检导入、`Space → MD ZIP → 新 Space` 双向往返与同包 `documentLink` 跳转、图片 SHA-256 去重、外链 SSRF 降级、恶意归档/暂存过期拦截、覆盖 `If-Match` + `412` 冲突恢复、权限/归档/检索/Publication 零变化与 1440/390 × 明暗 axe 0；证据 [P2-T113.md](evidence/P2-T113.md)、脚本 [P2-T113-acceptance.mjs](evidence/P2-T113-acceptance.mjs)、报告 [P2-T113-report.json](evidence/P2-T113-report.json)），阶段 2 `P2-E25` 与文档导入导出体系（`P2-E24` + `P2-E25`）整体收口（交接 [P2-E25-closeout-next-session.md](handoffs/P2-E25-closeout-next-session.md)）。[ADR-061](../adr/ADR-061-document-import-export-and-typst-publishing.md) · [Spec](../design/document-import-export-spec.md) · [实施计划](../plans/document-import-export-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T103](phase-2/P2-T103.md) | P2-T079（Done）, P2-T090（Done）, P2-T102（Done）→ **Done** |
-| [P2-T104](phase-2/P2-T104.md) | P2-T103（Done）→ **Done** |
-| [P2-T105](phase-2/P2-T105.md) | P2-T103（Done）→ **Done** |
-| [P2-T106](phase-2/P2-T106.md) | P2-T104（Done）, P2-T105（Done）→ **Done** |
-| [P2-T107](phase-2/P2-T107.md) | P2-T106（Done）→ **Done** |
-| [P2-T108](phase-2/P2-T108.md) | P2-T107（Done）→ **Done** |
-| [P2-T109](phase-2/P2-T109.md) | P2-T108（Done）→ **Done** |
-| [P2-T110](phase-2/P2-T110.md) | P2-T109（Done）→ **Done** |
-| [P2-T111](phase-2/P2-T111.md) | P2-T110（Done）→ **Done**（`self_review_passed`，自审） |
-| [P2-T112](phase-2/P2-T112.md) | P2-T111（Done）→ **Done**（`self_review_passed`，自审） |
+| Issue                         | Depends on                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| [P2-T103](phase-2/P2-T103.md) | P2-T079（Done）, P2-T090（Done）, P2-T102（Done）→ **Done**                                   |
+| [P2-T104](phase-2/P2-T104.md) | P2-T103（Done）→ **Done**                                                                     |
+| [P2-T105](phase-2/P2-T105.md) | P2-T103（Done）→ **Done**                                                                     |
+| [P2-T106](phase-2/P2-T106.md) | P2-T104（Done）, P2-T105（Done）→ **Done**                                                    |
+| [P2-T107](phase-2/P2-T107.md) | P2-T106（Done）→ **Done**                                                                     |
+| [P2-T108](phase-2/P2-T108.md) | P2-T107（Done）→ **Done**                                                                     |
+| [P2-T109](phase-2/P2-T109.md) | P2-T108（Done）→ **Done**                                                                     |
+| [P2-T110](phase-2/P2-T110.md) | P2-T109（Done）→ **Done**                                                                     |
+| [P2-T111](phase-2/P2-T111.md) | P2-T110（Done）→ **Done**（`self_review_passed`，自审）                                       |
+| [P2-T112](phase-2/P2-T112.md) | P2-T111（Done）→ **Done**（`self_review_passed`，自审）                                       |
 | [P2-T114](phase-2/P2-T114.md) | P2-T104（Done）, P2-T105（Done）→ **Done**（2026-11-30 用户直报插入项，`self_review_passed`） |
-| [P2-T113](phase-2/P2-T113.md) | P2-T112（Done）, P2-T114（Done）→ **Done**（`self_review_passed`，自审） |
+| [P2-T113](phase-2/P2-T113.md) | P2-T112（Done）, P2-T114（Done）→ **Done**（`self_review_passed`，自审）                      |
 
 ## 2026-12-01 P2-E26 文档划词批注与异步评论体系
 
 `P2-T115`～`P2-T120` 于 2026-12-01 完成产品边界对齐与立项规划落盘（零业务代码/契约/迁移变更）。OpenAPI 增量升至 `0.92.0`、前向迁移 `0068_document_annotations.sql`（68 迁移 / 137 表）。`P2-T115` 设为 `Ready`（待用户授权开工，交接 [P2-T115-next-session.md](handoffs/P2-T115-next-session.md)），`P2-T116`～`P2-T120` 设为 `Planned`。[ADR-062](../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../design/document-annotations-spec.md) · [实施计划](../plans/document-annotations-plan.md)
 
-| Issue | Depends on |
-| --- | --- |
-| [P2-T115](phase-2/P2-T115.md) | P2-T079（Done）, P2-T090（Done）, P2-T095（Done）, P2-T102（Done）→ **Ready** |
-| [P2-T116](phase-2/P2-T116.md) | P2-T115 |
-| [P2-T117](phase-2/P2-T117.md) | P2-T115 |
-| [P2-T118](phase-2/P2-T118.md) | P2-T116, P2-T117 |
-| [P2-T119](phase-2/P2-T119.md) | P2-T116, P2-T118 |
-| [P2-T120](phase-2/P2-T120.md) | P2-T119 |
+| Issue                         | Depends on                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [P2-T115](phase-2/P2-T115.md) | P2-T079（Done）, P2-T090（Done）, P2-T095（Done）, P2-T102（Done）→ **Done**（`self_review_passed`，自审） |
+| [P2-T116](phase-2/P2-T116.md) | P2-T115（Done）→ **Done**（`self_review_passed`，自审）                                                    |
+| [P2-T117](phase-2/P2-T117.md) | P2-T115（Done）→ **Ready**                                                                                 |
+| [P2-T118](phase-2/P2-T118.md) | P2-T116（Done）, P2-T117                                                                                   |
+| [P2-T119](phase-2/P2-T119.md) | P2-T116, P2-T118                                                                                           |
+| [P2-T120](phase-2/P2-T120.md) | P2-T119                                                                                                    |

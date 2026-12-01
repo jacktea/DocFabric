@@ -21712,6 +21712,1092 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listDocumentAnnotationThreads-request",
+      "operationId": "listDocumentAnnotationThreads",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "locale": "en-US",
+          "status": "open"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentAnnotationThreads-response",
+      "operationId": "listDocumentAnnotationThreads",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "doc-1",
+          "locale": "en-US",
+          "openCount": 1,
+          "resolvedCount": 0,
+          "items": [
+            {
+              "threadId": "at_01jf00000000000001",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "documentId": "doc-1",
+              "locale": "en-US",
+              "status": "open",
+              "anchor": {
+                "kind": "text_range",
+                "startBlockId": "b1",
+                "endBlockId": "b1",
+                "exactText": "highlighted phrase",
+                "prefix": "Before ",
+                "suffix": " after.",
+                "startOffset": 7,
+                "endOffset": 25
+              },
+              "anchorContext": {
+                "source": "working_copy",
+                "revisionNumber": null
+              },
+              "createdBy": {
+                "userId": "user-1",
+                "displayName": "Alice",
+                "username": "alice"
+              },
+              "resolvedBy": null,
+              "resolvedAt": null,
+              "commentCount": 2,
+              "lastActivityAt": "2026-12-01T08:05:00Z",
+              "createdAt": "2026-12-01T08:00:00Z",
+              "updatedAt": "2026-12-01T08:05:00Z",
+              "comments": [
+                {
+                  "commentId": "ac_01jf00000000000001",
+                  "threadId": "at_01jf00000000000001",
+                  "isRoot": true,
+                  "body": "Please clarify this step @bob",
+                  "author": {
+                    "userId": "user-1",
+                    "displayName": "Alice",
+                    "username": "alice"
+                  },
+                  "mentions": [
+                    {
+                      "userId": "user-2",
+                      "displayName": "Bob",
+                      "username": "bob",
+                      "readAt": null
+                    }
+                  ],
+                  "editedAt": null,
+                  "deletedAt": null,
+                  "createdAt": "2026-12-01T08:00:00Z",
+                  "updatedAt": "2026-12-01T08:00:00Z",
+                  "etag": "\"cmt-v1\"",
+                  "canEdit": true,
+                  "canDelete": false
+                },
+                {
+                  "commentId": "ac_01jf00000000000002",
+                  "threadId": "at_01jf00000000000001",
+                  "isRoot": false,
+                  "body": "Updated wording @alice",
+                  "author": {
+                    "userId": "user-2",
+                    "displayName": "Bob",
+                    "username": "bob"
+                  },
+                  "mentions": [
+                    {
+                      "userId": "user-1",
+                      "displayName": "Alice",
+                      "username": "alice",
+                      "readAt": null
+                    }
+                  ],
+                  "editedAt": null,
+                  "deletedAt": null,
+                  "createdAt": "2026-12-01T08:05:00Z",
+                  "updatedAt": "2026-12-01T08:05:00Z",
+                  "etag": "\"cmt-v1\"",
+                  "canEdit": true,
+                  "canDelete": true
+                }
+              ],
+              "etag": "\"thr-v1\"",
+              "canResolve": true,
+              "canReopen": false,
+              "canDelete": true
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-request",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "annotation-thread-create-01"
+        },
+        "body": {
+          "locale": "en-US",
+          "anchor": {
+            "kind": "text_range",
+            "startBlockId": "b1",
+            "endBlockId": "b1",
+            "exactText": "highlighted phrase",
+            "prefix": "Before ",
+            "suffix": " after.",
+            "startOffset": 7,
+            "endOffset": 25
+          },
+          "anchorContext": {
+            "source": "working_copy",
+            "revisionNumber": null
+          },
+          "body": "Please clarify this step @bob",
+          "mentionedUserIds": ["user-2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-request-block",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "annotation-thread-create-02"
+        },
+        "body": {
+          "locale": "en-US",
+          "anchor": {
+            "kind": "block",
+            "blockId": "b2",
+            "blockType": "mermaidBlock",
+            "excerpt": "flowchart LR"
+          },
+          "anchorContext": {
+            "source": "revision",
+            "revisionNumber": 3
+          },
+          "body": "Check mermaid layout"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-response",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"thr-v1\""
+        },
+        "body": {
+          "threadId": "at_01jf00000000000001",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "documentId": "doc-1",
+          "locale": "en-US",
+          "status": "open",
+          "anchor": {
+            "kind": "text_range",
+            "startBlockId": "b1",
+            "endBlockId": "b1",
+            "exactText": "highlighted phrase",
+            "prefix": "Before ",
+            "suffix": " after.",
+            "startOffset": 7,
+            "endOffset": 25
+          },
+          "anchorContext": {
+            "source": "working_copy",
+            "revisionNumber": null
+          },
+          "createdBy": {
+            "userId": "user-1",
+            "displayName": "Alice",
+            "username": "alice"
+          },
+          "resolvedBy": null,
+          "resolvedAt": null,
+          "commentCount": 2,
+          "lastActivityAt": "2026-12-01T08:05:00Z",
+          "createdAt": "2026-12-01T08:00:00Z",
+          "updatedAt": "2026-12-01T08:05:00Z",
+          "comments": [
+            {
+              "commentId": "ac_01jf00000000000001",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": true,
+              "body": "Please clarify this step @bob",
+              "author": {
+                "userId": "user-1",
+                "displayName": "Alice",
+                "username": "alice"
+              },
+              "mentions": [
+                {
+                  "userId": "user-2",
+                  "displayName": "Bob",
+                  "username": "bob",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:00:00Z",
+              "updatedAt": "2026-12-01T08:00:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": false
+            },
+            {
+              "commentId": "ac_01jf00000000000002",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": false,
+              "body": "Updated wording @alice",
+              "author": {
+                "userId": "user-2",
+                "displayName": "Bob",
+                "username": "bob"
+              },
+              "mentions": [
+                {
+                  "userId": "user-1",
+                  "displayName": "Alice",
+                  "username": "alice",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:05:00Z",
+              "updatedAt": "2026-12-01T08:05:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": true
+            }
+          ],
+          "etag": "\"thr-v1\"",
+          "canResolve": true,
+          "canReopen": false,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-invalid-anchor-kind",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "annotation-thread-invalid-01"
+        },
+        "body": {
+          "locale": "en-US",
+          "anchor": {
+            "kind": "line",
+            "blockId": "b1"
+          },
+          "body": "Bad anchor kind"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-invalid-blank-body",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "annotation-thread-invalid-02"
+        },
+        "body": {
+          "locale": "en-US",
+          "anchor": {
+            "kind": "block",
+            "blockId": "b2",
+            "blockType": "mermaidBlock",
+            "excerpt": "flowchart LR"
+          },
+          "body": "   "
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createDocumentAnnotationThread-invalid-too-many-mentions",
+      "operationId": "createDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "idempotency-key": "annotation-thread-invalid-03"
+        },
+        "body": {
+          "locale": "en-US",
+          "anchor": {
+            "kind": "block",
+            "blockId": "b2",
+            "blockType": "mermaidBlock",
+            "excerpt": "flowchart LR"
+          },
+          "body": "Too many mentions",
+          "mentionedUserIds": [
+            "user-1",
+            "user-2",
+            "user-3",
+            "user-4",
+            "user-5",
+            "user-6",
+            "user-7",
+            "user-8",
+            "user-9",
+            "user-10",
+            "user-11",
+            "user-12",
+            "user-13",
+            "user-14",
+            "user-15",
+            "user-16",
+            "user-17",
+            "user-18",
+            "user-19",
+            "user-20",
+            "user-21"
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getDocumentAnnotationThread-request",
+      "operationId": "getDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentAnnotationThread-response",
+      "operationId": "getDocumentAnnotationThread",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"thr-v1\""
+        },
+        "body": {
+          "threadId": "at_01jf00000000000001",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "documentId": "doc-1",
+          "locale": "en-US",
+          "status": "open",
+          "anchor": {
+            "kind": "text_range",
+            "startBlockId": "b1",
+            "endBlockId": "b1",
+            "exactText": "highlighted phrase",
+            "prefix": "Before ",
+            "suffix": " after.",
+            "startOffset": 7,
+            "endOffset": 25
+          },
+          "anchorContext": {
+            "source": "working_copy",
+            "revisionNumber": null
+          },
+          "createdBy": {
+            "userId": "user-1",
+            "displayName": "Alice",
+            "username": "alice"
+          },
+          "resolvedBy": null,
+          "resolvedAt": null,
+          "commentCount": 2,
+          "lastActivityAt": "2026-12-01T08:05:00Z",
+          "createdAt": "2026-12-01T08:00:00Z",
+          "updatedAt": "2026-12-01T08:05:00Z",
+          "comments": [
+            {
+              "commentId": "ac_01jf00000000000001",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": true,
+              "body": "Please clarify this step @bob",
+              "author": {
+                "userId": "user-1",
+                "displayName": "Alice",
+                "username": "alice"
+              },
+              "mentions": [
+                {
+                  "userId": "user-2",
+                  "displayName": "Bob",
+                  "username": "bob",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:00:00Z",
+              "updatedAt": "2026-12-01T08:00:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": false
+            },
+            {
+              "commentId": "ac_01jf00000000000002",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": false,
+              "body": "Updated wording @alice",
+              "author": {
+                "userId": "user-2",
+                "displayName": "Bob",
+                "username": "bob"
+              },
+              "mentions": [
+                {
+                  "userId": "user-1",
+                  "displayName": "Alice",
+                  "username": "alice",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:05:00Z",
+              "updatedAt": "2026-12-01T08:05:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": true
+            }
+          ],
+          "etag": "\"thr-v1\"",
+          "canResolve": true,
+          "canReopen": false,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentAnnotationThread-request",
+      "operationId": "deleteDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentAnnotationThread-response",
+      "operationId": "deleteDocumentAnnotationThread",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationComment-request",
+      "operationId": "createDocumentAnnotationComment",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        },
+        "headers": {
+          "idempotency-key": "annotation-comment-create-01"
+        },
+        "body": {
+          "body": "Updated wording @alice",
+          "mentionedUserIds": ["user-1"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createDocumentAnnotationComment-response",
+      "operationId": "createDocumentAnnotationComment",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"cmt-v1\""
+        },
+        "body": {
+          "commentId": "ac_01jf00000000000002",
+          "threadId": "at_01jf00000000000001",
+          "isRoot": false,
+          "body": "Updated wording @alice",
+          "author": {
+            "userId": "user-2",
+            "displayName": "Bob",
+            "username": "bob"
+          },
+          "mentions": [
+            {
+              "userId": "user-1",
+              "displayName": "Alice",
+              "username": "alice",
+              "readAt": null
+            }
+          ],
+          "editedAt": null,
+          "deletedAt": null,
+          "createdAt": "2026-12-01T08:05:00Z",
+          "updatedAt": "2026-12-01T08:05:00Z",
+          "etag": "\"cmt-v1\"",
+          "canEdit": true,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentAnnotationComment-request",
+      "operationId": "updateDocumentAnnotationComment",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001",
+          "commentId": "ac_01jf00000000000002"
+        },
+        "headers": {
+          "if-match": "\"cmt-v1\""
+        },
+        "body": {
+          "body": "Edited reply text",
+          "mentionedUserIds": []
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentAnnotationComment-response",
+      "operationId": "updateDocumentAnnotationComment",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"cmt-v2\""
+        },
+        "body": {
+          "commentId": "ac_01jf00000000000002",
+          "threadId": "at_01jf00000000000001",
+          "isRoot": false,
+          "body": "Edited reply text",
+          "author": {
+            "userId": "user-2",
+            "displayName": "Bob",
+            "username": "bob"
+          },
+          "mentions": [],
+          "editedAt": "2026-12-01T08:06:00Z",
+          "deletedAt": null,
+          "createdAt": "2026-12-01T08:05:00Z",
+          "updatedAt": "2026-12-01T08:06:00Z",
+          "etag": "\"cmt-v2\"",
+          "canEdit": true,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentAnnotationComment-invalid-weak-etag",
+      "operationId": "updateDocumentAnnotationComment",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001",
+          "commentId": "ac_01jf00000000000002"
+        },
+        "headers": {
+          "if-match": "W/\"cmt-v1\""
+        },
+        "body": {
+          "body": "Edited reply text"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "deleteDocumentAnnotationComment-request",
+      "operationId": "deleteDocumentAnnotationComment",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001",
+          "commentId": "ac_01jf00000000000002"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteDocumentAnnotationComment-response",
+      "operationId": "deleteDocumentAnnotationComment",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveDocumentAnnotationThread-request",
+      "operationId": "resolveDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        },
+        "headers": {
+          "if-match": "\"thr-v1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveDocumentAnnotationThread-response",
+      "operationId": "resolveDocumentAnnotationThread",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"thr-v2\""
+        },
+        "body": {
+          "threadId": "at_01jf00000000000001",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "documentId": "doc-1",
+          "locale": "en-US",
+          "status": "resolved",
+          "anchor": {
+            "kind": "text_range",
+            "startBlockId": "b1",
+            "endBlockId": "b1",
+            "exactText": "highlighted phrase",
+            "prefix": "Before ",
+            "suffix": " after.",
+            "startOffset": 7,
+            "endOffset": 25
+          },
+          "anchorContext": {
+            "source": "working_copy",
+            "revisionNumber": null
+          },
+          "createdBy": {
+            "userId": "user-1",
+            "displayName": "Alice",
+            "username": "alice"
+          },
+          "resolvedBy": {
+            "userId": "user-2",
+            "displayName": "Bob",
+            "username": "bob"
+          },
+          "resolvedAt": "2026-12-01T08:10:00Z",
+          "commentCount": 2,
+          "lastActivityAt": "2026-12-01T08:05:00Z",
+          "createdAt": "2026-12-01T08:00:00Z",
+          "updatedAt": "2026-12-01T08:05:00Z",
+          "comments": [
+            {
+              "commentId": "ac_01jf00000000000001",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": true,
+              "body": "Please clarify this step @bob",
+              "author": {
+                "userId": "user-1",
+                "displayName": "Alice",
+                "username": "alice"
+              },
+              "mentions": [
+                {
+                  "userId": "user-2",
+                  "displayName": "Bob",
+                  "username": "bob",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:00:00Z",
+              "updatedAt": "2026-12-01T08:00:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": false
+            },
+            {
+              "commentId": "ac_01jf00000000000002",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": false,
+              "body": "Updated wording @alice",
+              "author": {
+                "userId": "user-2",
+                "displayName": "Bob",
+                "username": "bob"
+              },
+              "mentions": [
+                {
+                  "userId": "user-1",
+                  "displayName": "Alice",
+                  "username": "alice",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:05:00Z",
+              "updatedAt": "2026-12-01T08:05:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": true
+            }
+          ],
+          "etag": "\"thr-v2\"",
+          "canResolve": false,
+          "canReopen": true,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "reopenDocumentAnnotationThread-request",
+      "operationId": "reopenDocumentAnnotationThread",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1",
+          "threadId": "at_01jf00000000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "reopenDocumentAnnotationThread-response",
+      "operationId": "reopenDocumentAnnotationThread",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"thr-v3\""
+        },
+        "body": {
+          "threadId": "at_01jf00000000000001",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "documentId": "doc-1",
+          "locale": "en-US",
+          "status": "open",
+          "anchor": {
+            "kind": "text_range",
+            "startBlockId": "b1",
+            "endBlockId": "b1",
+            "exactText": "highlighted phrase",
+            "prefix": "Before ",
+            "suffix": " after.",
+            "startOffset": 7,
+            "endOffset": 25
+          },
+          "anchorContext": {
+            "source": "working_copy",
+            "revisionNumber": null
+          },
+          "createdBy": {
+            "userId": "user-1",
+            "displayName": "Alice",
+            "username": "alice"
+          },
+          "resolvedBy": null,
+          "resolvedAt": null,
+          "commentCount": 2,
+          "lastActivityAt": "2026-12-01T08:05:00Z",
+          "createdAt": "2026-12-01T08:00:00Z",
+          "updatedAt": "2026-12-01T08:05:00Z",
+          "comments": [
+            {
+              "commentId": "ac_01jf00000000000001",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": true,
+              "body": "Please clarify this step @bob",
+              "author": {
+                "userId": "user-1",
+                "displayName": "Alice",
+                "username": "alice"
+              },
+              "mentions": [
+                {
+                  "userId": "user-2",
+                  "displayName": "Bob",
+                  "username": "bob",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:00:00Z",
+              "updatedAt": "2026-12-01T08:00:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": false
+            },
+            {
+              "commentId": "ac_01jf00000000000002",
+              "threadId": "at_01jf00000000000001",
+              "isRoot": false,
+              "body": "Updated wording @alice",
+              "author": {
+                "userId": "user-2",
+                "displayName": "Bob",
+                "username": "bob"
+              },
+              "mentions": [
+                {
+                  "userId": "user-1",
+                  "displayName": "Alice",
+                  "username": "alice",
+                  "readAt": null
+                }
+              ],
+              "editedAt": null,
+              "deletedAt": null,
+              "createdAt": "2026-12-01T08:05:00Z",
+              "updatedAt": "2026-12-01T08:05:00Z",
+              "etag": "\"cmt-v1\"",
+              "canEdit": true,
+              "canDelete": true
+            }
+          ],
+          "etag": "\"thr-v3\"",
+          "canResolve": true,
+          "canReopen": false,
+          "canDelete": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentAnnotationMentionCandidates-request",
+      "operationId": "listDocumentAnnotationMentionCandidates",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "query": {
+          "q": "bob",
+          "limit": 10
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listDocumentAnnotationMentionCandidates-response",
+      "operationId": "listDocumentAnnotationMentionCandidates",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "userId": "user-2",
+              "displayName": "Bob",
+              "username": "bob"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAnnotationInbox-request",
+      "operationId": "listProjectAnnotationInbox",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "scope": "mentioned",
+          "status": "open",
+          "unreadOnly": true,
+          "limit": 20
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectAnnotationInbox-response",
+      "operationId": "listProjectAnnotationInbox",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "threadId": "at_01jf00000000000001",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "spaceName": "Guides",
+              "documentId": "doc-1",
+              "documentTitle": "Getting Started",
+              "locale": "en-US",
+              "status": "open",
+              "anchor": {
+                "kind": "text_range",
+                "startBlockId": "b1",
+                "endBlockId": "b1",
+                "exactText": "highlighted phrase",
+                "prefix": "Before ",
+                "suffix": " after.",
+                "startOffset": 7,
+                "endOffset": 25
+              },
+              "latestCommentId": "ac_01jf00000000000002",
+              "latestCommentExcerpt": "Updated wording @alice",
+              "latestCommentAuthor": {
+                "userId": "user-2",
+                "displayName": "Bob",
+                "username": "bob"
+              },
+              "latestActivityAt": "2026-12-01T08:05:00Z",
+              "unread": true,
+              "unreadMentionCount": 1
+            }
+          ],
+          "nextCursor": null,
+          "unreadMentionCount": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "markProjectAnnotationInboxRead-request",
+      "operationId": "markProjectAnnotationInboxRead",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "threadIds": ["at_01jf00000000000001"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "markProjectAnnotationInboxRead-request-all",
+      "operationId": "markProjectAnnotationInboxRead",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "markAll": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "markProjectAnnotationInboxRead-response",
+      "operationId": "markProjectAnnotationInboxRead",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "markedCount": 1,
+          "unreadMentionCount": 0
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "markProjectAnnotationInboxRead-invalid-empty",
+      "operationId": "markProjectAnnotationInboxRead",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {}
+      },
+      "expect": "invalid"
     }
   ]
 }

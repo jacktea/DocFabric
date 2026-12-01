@@ -87,8 +87,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // adds 48 stage-2 import exchanges (4 operations x success/denial matrix).
   // 0.90.0 adds 8 deleteTransferJob exchanges (204 + every declared 4xx/5xx).
   // 0.91.0 adds 14 Mermaid render cache exchanges (2 operations x full status matrix).
-  assert.equal(report.cases, 1824);
-  assert.equal(report.sequences, 50);
+  // 0.92.0 (P2-T115) adds 69 Document annotation exchanges and 1 idempotency sequence.
+  assert.equal(report.cases, 1893);
+  assert.equal(report.sequences, 51);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected

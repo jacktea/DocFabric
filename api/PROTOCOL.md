@@ -1,5 +1,19 @@
 # Core HTTP protocol — P0-T010
 
+## P2-T115 — 文档划词批注与异步评论契约（0.92.0）
+
+OpenAPI `0.92.0`（257 操作 / 831 contract cases / 1893 protocol cases / 51 protocol sequences）在 `Annotations` Tag 下增量引入 12 个向后兼容操作，并交付前向迁移 `0068_document_annotations.sql`（68 迁移 / 137 表 / 42 `z_core_change` 触发器，[ADR-062](../docs/adr/ADR-062-document-inline-annotations-and-comments.md)）：
+
+- **纯外置双因子锚点与零侵入边界**：批注线程按 `(documentId, locale)` 挂载在外部业务表，**绝不写入 `KDoc Schema V1`**、**绝不改写 `WorkingCopy`** 或触发正文强 `ETag` `412` 冲突、**绝不生成 `Revision`**，且不注册 `z_core_change` / `outbox_events`（确保导出 MD/DOCX/PDF、Site Publication、搜索投影与 AI 管道 100% 零污染）。封闭联合体 `DocumentAnnotationAnchor` 包含 `text_range`（单块或跨段 UTF-16 划词：`startBlockId`/`endBlockId`/`exactText`/`prefix`/`suffix`/`startOffset`/`endOffset`）与 `block`（非文本或整块批注：`blockId`/`blockType`/`excerpt`），附可选溯源 `anchorContext`（`working_copy` / `revision`）。
+- **12 个端点与幂等/并发保护**：
+  - 线程与评论：`listDocumentAnnotationThreads`（`GET /documents/{documentId}/annotation-threads?locale=&status=`）、`createDocumentAnnotationThread`（`POST .../annotation-threads`，必选 `Idempotency-Key` 24h 重放，返回 `201` + 强 `ETag`）、`getDocumentAnnotationThread`（`GET .../annotation-threads/{threadId}` + 强 `ETag`）、`deleteDocumentAnnotationThread`（`DELETE .../annotation-threads/{threadId}`，支持可选 `If-Match`，`204`）、`createDocumentAnnotationComment`（`POST .../comments`，必选 `Idempotency-Key`，返回 `201` + 强 `ETag`）、`updateDocumentAnnotationComment`（`PATCH .../comments/{commentId}`，必选强 `If-Match`：`428`/`400`/`412`，轮换 `ETag`）、`deleteDocumentAnnotationComment`（`DELETE .../comments/{commentId}`，支持可选 `If-Match`，`204`）、`resolveDocumentAnnotationThread` / `reopenDocumentAnnotationThread`（`POST .../resolve` / `POST .../reopen`，幂等状态切换，支持可选强 `If-Match`）。
+  - 安全 `@提及` 与站内收件箱：`listDocumentAnnotationMentionCandidates`（`GET /documents/{documentId}/annotation-mention-candidates?q=&limit=`，仅返回活跃组织成员 ∩ 对目标文档具备实时 `read` 权限的成员）、`listProjectAnnotationInbox`（`GET /projects/{projectId}/annotations/inbox?scope=&status=&unreadOnly=&cursor=&limit=`，严格按实时 `read` 权限裁剪并排除回收站文档，返回 `unreadMentionCount`）、`markProjectAnnotationInboxRead`（`POST /projects/{projectId}/annotations/inbox/mark-read`，按 `threadIds[]` 或 `markAll: true` 标为已读；归档态允许清理个人已读态）。
+- **权限与新增 Problem 错误码**：
+  - 复用既有 4 类 Document 角色（`read` 可读/发起/回复/查候选人，线程发起人本人或实时 `edit` 以上可解决/重开/删除整线程，评论作者本人或 `administrator` 可编辑/软删非主评回复；无权或软删文档掩码 `404`；归档态写入返回 `409 ARCHIVED`）。
+  - `ANNOTATION_ROOT_COMMENT_UNDELETABLE`（409）：尝试单独删除线程首条主评（`isRoot=true`）时拒绝，须通过删除整个线程移除。
+  - `ANNOTATION_MENTION_FORBIDDEN`（422）：提交的 `mentionedUserIds` 包含不存在、已停用或对当前文档无实时 `read` 权限的成员，拒绝创建/编辑并附 `forbiddenUserIds[]`。
+  - 在 `P2-T115` 阶段仅交付契约、迁移、codegen 与 `ErrNotImplemented`（`501`）最小路由存根；完整业务运行时归 `P2-T116`。
+
 ## Mermaid 渲染缓存契约（0.91.0）
 
 OpenAPI `0.91.0`（245 操作 / 800 contract cases / 1824 protocol cases / 50 protocol sequences）为 PDF（Typst）与 Word（`.docx`）文档导出提供浏览器预渲染图形缓存（Markdown 导出仍保留 ` ```mermaid ` 源码围栏与往返语义）：

@@ -3,6 +3,7 @@
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
 本阶段原批 15 个 Issue，归为 4 个 Epic；退出后陆续登记 post-gate 批次 P2-E05～P2-E17（用户实测反馈修复与管理端治理）。原批 15/15 + P2-EXIT 与各批次均 Done / self_review_passed（自审口径见各 Issue Execution Record）；早期进展记录见 [归档](../../history/phase-status-notes.md#phase-2)。状态始终以注册表为准。
+
 ## P2-E01
 
 Shell & Content Management
@@ -270,7 +271,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E26
 
-文档划词批注与异步评论体系（2026-12-01 立项规划，零业务代码/迁移/契约变更；[ADR-062](../../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../../design/document-annotations-spec.md) · [实施计划](../../plans/document-annotations-plan.md) · [首项交接](../handoffs/P2-T115-next-session.md)）。坚持 KDoc V1 零侵入、导出与站点零污染、不改写 `WorkingCopy` / 不触发 `If-Match` `412` 冲突，采用纯外置双因子锚点（`text_range` 单块/跨段划词 + `block` 非文本整块）与前端 L1/L2/L3 三级重定位和 `detached`（「原文已变更」）降级；覆盖 Document 编辑态与审阅态（存在未解决批注时「批准修订」仅非阻断提示）、4 角色权限矩阵（`read` 可发起/回复，发起人或 `edit` 以上可解决/重开/删除，归档 `409`）、严格实时 `read` 权限裁剪的 `@提及` 与站内「批注收件箱」抽屉深链定位（OpenAPI `0.92.0` / 迁移 `0068`）。当前 `P2-T115` 为 `Ready` 待用户授权开工，`P2-T116`～`P2-T120` 为 `Planned`。不重开既有历史 Gate。
+文档划词批注与异步评论体系（2026-12-01 立项规划并已推进至 `P2-T116` Done：`P2-T115` 落地 OpenAPI `0.92.0` / 迁移 `0068`（[证据](../evidence/P2-T115.md)）；`P2-T116` 已于 `codex/document-annotations` 完成 Core 12 操作运行时、4 角色权限、归档 `409`、安全 `@提及` 与收件箱 API 并移除 `core:integration` 豁免（3956 响应 / 257 操作全覆盖 / 零 `outbox_events`，`self_review_passed`，[证据](../evidence/P2-T116.md)）；[ADR-062](../../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../../design/document-annotations-spec.md) · [实施计划](../../plans/document-annotations-plan.md) · [下一项交接](../handoffs/P2-T117-next-session.md)）。当前 `P2-T117` 为 `Ready` 待用户授权开工，`P2-T118`～`P2-T120` 为 `Planned`。不重开既有历史 Gate。
 
 - [P2-T115 — 文档批注契约与数据库前向迁移底座（OpenAPI 0.92.0 / 迁移 0068）](P2-T115.md)
 - [P2-T116 — Core 文档批注运行时、安全 `@提及` 候选与站内收件箱 API](P2-T116.md)

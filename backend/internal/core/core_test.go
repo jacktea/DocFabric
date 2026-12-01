@@ -114,6 +114,56 @@ func TestOperationsReportNotImplemented(t *testing.T) {
 			_, err := api.PutMermaidRenderCache(context.Background(), coreapi.PutMermaidRenderCacheRequestObject{ProjectId: "p"})
 			return err
 		}},
+		// P2-T115 declares the 12 Document annotation, @mention and inbox operations
+		// in OpenAPI 0.92.0; full business runtime handlers belong to P2-T116.
+		{"ListDocumentAnnotationThreads", func() error {
+			_, err := api.ListDocumentAnnotationThreads(context.Background(), coreapi.ListDocumentAnnotationThreadsRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"CreateDocumentAnnotationThread", func() error {
+			_, err := api.CreateDocumentAnnotationThread(context.Background(), coreapi.CreateDocumentAnnotationThreadRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"GetDocumentAnnotationThread", func() error {
+			_, err := api.GetDocumentAnnotationThread(context.Background(), coreapi.GetDocumentAnnotationThreadRequestObject{DocumentId: "d", ThreadId: "at_1"})
+			return err
+		}},
+		{"DeleteDocumentAnnotationThread", func() error {
+			_, err := api.DeleteDocumentAnnotationThread(context.Background(), coreapi.DeleteDocumentAnnotationThreadRequestObject{DocumentId: "d", ThreadId: "at_1"})
+			return err
+		}},
+		{"CreateDocumentAnnotationComment", func() error {
+			_, err := api.CreateDocumentAnnotationComment(context.Background(), coreapi.CreateDocumentAnnotationCommentRequestObject{DocumentId: "d", ThreadId: "at_1"})
+			return err
+		}},
+		{"UpdateDocumentAnnotationComment", func() error {
+			_, err := api.UpdateDocumentAnnotationComment(context.Background(), coreapi.UpdateDocumentAnnotationCommentRequestObject{DocumentId: "d", ThreadId: "at_1", CommentId: "ac_1"})
+			return err
+		}},
+		{"DeleteDocumentAnnotationComment", func() error {
+			_, err := api.DeleteDocumentAnnotationComment(context.Background(), coreapi.DeleteDocumentAnnotationCommentRequestObject{DocumentId: "d", ThreadId: "at_1", CommentId: "ac_1"})
+			return err
+		}},
+		{"ResolveDocumentAnnotationThread", func() error {
+			_, err := api.ResolveDocumentAnnotationThread(context.Background(), coreapi.ResolveDocumentAnnotationThreadRequestObject{DocumentId: "d", ThreadId: "at_1"})
+			return err
+		}},
+		{"ReopenDocumentAnnotationThread", func() error {
+			_, err := api.ReopenDocumentAnnotationThread(context.Background(), coreapi.ReopenDocumentAnnotationThreadRequestObject{DocumentId: "d", ThreadId: "at_1"})
+			return err
+		}},
+		{"ListDocumentAnnotationMentionCandidates", func() error {
+			_, err := api.ListDocumentAnnotationMentionCandidates(context.Background(), coreapi.ListDocumentAnnotationMentionCandidatesRequestObject{DocumentId: "d"})
+			return err
+		}},
+		{"ListProjectAnnotationInbox", func() error {
+			_, err := api.ListProjectAnnotationInbox(context.Background(), coreapi.ListProjectAnnotationInboxRequestObject{ProjectId: "p"})
+			return err
+		}},
+		{"MarkProjectAnnotationInboxRead", func() error {
+			_, err := api.MarkProjectAnnotationInboxRead(context.Background(), coreapi.MarkProjectAnnotationInboxReadRequestObject{ProjectId: "p"})
+			return err
+		}},
 	}
 	for _, op := range operations {
 		if err := op.call(); !errors.Is(err, ErrNotImplemented) {

@@ -329,7 +329,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		docAiTranslateVariant := len(segment) == 4 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && r.Method == "POST"
 		docAiTranslateVariantStream := len(segment) == 5 && segment[0] == "documents" && segment[2] == "ai" && segment[3] == "translate-variant" && segment[4] == "stream" && r.Method == "POST"
 		aiRoute := orgAiSettings || orgAiTest || orgAiUsage || projAiSettings || projAiJobs || projAiUsage || siteAiSettings || aiJobSingle || aiJobCancel || aiJobApply || projAiAuthoringStream || projAiAsk || docAiTranslateVariant || docAiTranslateVariantStream
-		if !(importRoute || transferRoute || aiRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
+		// P2-T116 (ADR-062) Document annotations, @mention candidates and inbox routes.
+		docAnnotationThreads := len(segment) == 3 && segment[0] == "documents" && segment[2] == "annotation-threads" && (r.Method == "GET" || r.Method == "POST")
+		docAnnotationThreadSingle := len(segment) == 4 && segment[0] == "documents" && segment[2] == "annotation-threads" && (r.Method == "GET" || r.Method == "DELETE")
+		docAnnotationComments := len(segment) == 5 && segment[0] == "documents" && segment[2] == "annotation-threads" && segment[4] == "comments" && r.Method == "POST"
+		docAnnotationCommentSingle := len(segment) == 6 && segment[0] == "documents" && segment[2] == "annotation-threads" && segment[4] == "comments" && (r.Method == "PATCH" || r.Method == "DELETE")
+		docAnnotationResolve := len(segment) == 5 && segment[0] == "documents" && segment[2] == "annotation-threads" && segment[4] == "resolve" && r.Method == "POST"
+		docAnnotationReopen := len(segment) == 5 && segment[0] == "documents" && segment[2] == "annotation-threads" && segment[4] == "reopen" && r.Method == "POST"
+		docAnnotationMentionCandidates := len(segment) == 3 && segment[0] == "documents" && segment[2] == "annotation-mention-candidates" && r.Method == "GET"
+		projectAnnotationInbox := len(segment) == 4 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && r.Method == "GET"
+		projectAnnotationInboxMarkRead := len(segment) == 5 && segment[0] == "projects" && segment[2] == "annotations" && segment[3] == "inbox" && segment[4] == "mark-read" && r.Method == "POST"
+		annotationRoute := docAnnotationThreads || docAnnotationThreadSingle || docAnnotationComments || docAnnotationCommentSingle || docAnnotationResolve || docAnnotationReopen || docAnnotationMentionCandidates || projectAnnotationInbox || projectAnnotationInboxMarkRead
+		if !(importRoute || transferRoute || aiRoute || annotationRoute || publicSiteAiAsk || apiDefinitionRoute || faqRoute || history || rollback || rollbackSingle || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || spaceSingle || spaceArchive ||
 			spaceTree || spaceTrash || spaceTrashEmpty || spaceFolders || spaceNodeSingle ||
 			documentSingle || documentDeletePreflight || documentRestore || documentPurge || documentDuplicate || documentVariants || documentVariantSingle || documentVariantRestore || documentVariantPurge || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetImportUrl || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
@@ -385,7 +396,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || transferJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary || aiJobCancel || transferJobCancel || documentVariantRestore || faqRestore || faqVariantRestore || apiDefinitionRestore || docAnnotationResolve || docAnnotationReopen {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -416,7 +427,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				wire.body = body
 			}
 		} else if r.Method == "DELETE" {
-			if documentVariantSingle || faqSingle || faqVariantSingle || buildSingle || rollbackSingle || sitePublicationSingle {
+			if documentVariantSingle || faqSingle || faqVariantSingle || buildSingle || rollbackSingle || sitePublicationSingle || (docAnnotationThreadSingle && r.Method == "DELETE") || (docAnnotationCommentSingle && r.Method == "DELETE") {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -1253,6 +1264,78 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetDocumentHealthResponse(w)
 			}
+		case docAnnotationThreads && r.Method == "GET":
+			result, e := a.ListDocumentAnnotationThreads(ctx, coreapi.ListDocumentAnnotationThreadsRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListDocumentAnnotationThreadsResponse(w)
+			}
+		case docAnnotationThreads:
+			result, e := a.CreateDocumentAnnotationThread(ctx, coreapi.CreateDocumentAnnotationThreadRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentAnnotationThreadResponse(w)
+			}
+		case docAnnotationThreadSingle && r.Method == "GET":
+			result, e := a.GetDocumentAnnotationThread(ctx, coreapi.GetDocumentAnnotationThreadRequestObject{DocumentId: segment[1], ThreadId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitGetDocumentAnnotationThreadResponse(w)
+			}
+		case docAnnotationThreadSingle:
+			result, e := a.DeleteDocumentAnnotationThread(ctx, coreapi.DeleteDocumentAnnotationThreadRequestObject{DocumentId: segment[1], ThreadId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteDocumentAnnotationThreadResponse(w)
+			}
+		case docAnnotationComments:
+			result, e := a.CreateDocumentAnnotationComment(ctx, coreapi.CreateDocumentAnnotationCommentRequestObject{DocumentId: segment[1], ThreadId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentAnnotationCommentResponse(w)
+			}
+		case docAnnotationCommentSingle && r.Method == "PATCH":
+			result, e := a.UpdateDocumentAnnotationComment(ctx, coreapi.UpdateDocumentAnnotationCommentRequestObject{DocumentId: segment[1], ThreadId: segment[3], CommentId: segment[5]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateDocumentAnnotationCommentResponse(w)
+			}
+		case docAnnotationCommentSingle:
+			result, e := a.DeleteDocumentAnnotationComment(ctx, coreapi.DeleteDocumentAnnotationCommentRequestObject{DocumentId: segment[1], ThreadId: segment[3], CommentId: segment[5]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteDocumentAnnotationCommentResponse(w)
+			}
+		case docAnnotationResolve:
+			result, e := a.ResolveDocumentAnnotationThread(ctx, coreapi.ResolveDocumentAnnotationThreadRequestObject{DocumentId: segment[1], ThreadId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitResolveDocumentAnnotationThreadResponse(w)
+			}
+		case docAnnotationReopen:
+			result, e := a.ReopenDocumentAnnotationThread(ctx, coreapi.ReopenDocumentAnnotationThreadRequestObject{DocumentId: segment[1], ThreadId: segment[3]})
+			err = e
+			if err == nil {
+				err = result.VisitReopenDocumentAnnotationThreadResponse(w)
+			}
+		case docAnnotationMentionCandidates:
+			result, e := a.ListDocumentAnnotationMentionCandidates(ctx, coreapi.ListDocumentAnnotationMentionCandidatesRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListDocumentAnnotationMentionCandidatesResponse(w)
+			}
+		case projectAnnotationInbox:
+			result, e := a.ListProjectAnnotationInbox(ctx, coreapi.ListProjectAnnotationInboxRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListProjectAnnotationInboxResponse(w)
+			}
+		case projectAnnotationInboxMarkRead:
+			result, e := a.MarkProjectAnnotationInboxRead(ctx, coreapi.MarkProjectAnnotationInboxReadRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitMarkProjectAnnotationInboxReadResponse(w)
+			}
 		case documentExport:
 			result, e := a.ExportDocument(ctx, coreapi.ExportDocumentRequestObject{DocumentId: segment[1]})
 			err = e
@@ -1909,6 +1992,9 @@ func problem(code string) *projectResponse {
 		"AI_FEATURE_DISABLED":    {403, "AI feature disabled", "ai-feature-disabled"},
 		"AI_RATE_LIMITED":        {429, "AI request rate limit exceeded", "ai-rate-limited"},
 		"AI_UNAVAILABLE":         {503, "AI provider unavailable", "ai-unavailable"},
+		// P2-T115/P2-T116 document inline annotations & @mention problems (ADR-062).
+		"ANNOTATION_ROOT_COMMENT_UNDELETABLE": {409, "Root annotation comment cannot be deleted directly", "annotation-root-comment-undeletable"},
+		"ANNOTATION_MENTION_FORBIDDEN":        {422, "One or more mentioned users cannot access this document", "annotation-mention-forbidden"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}
