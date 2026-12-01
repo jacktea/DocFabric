@@ -54,11 +54,14 @@ import {
   editorJSON,
   endBlockDrag,
   EXTERNAL_IMAGE_IMPORT_CONCURRENCY,
+  extractAnnotationAnchorFromSelection,
+  extractBlockAnnotationAnchor,
   extractDataUriImageFile,
   extractDocumentToc,
   extractDocumentTocFromJson,
   filterSlashItems,
   fontSizeOptions,
+  getAnnotationHighlightState,
   getImageImportSlotPos,
   HANDLE_SIZE,
   highlightColor,
@@ -83,13 +86,16 @@ import {
   planSnippetDetachTransaction,
   resolveDefaultInsertWidth,
   resolveImageInsertPos,
+  resolvedAnnotationSignature,
   safeNodeAt,
   sameBlock,
+  scrollToAnnotationInEditor,
   selectBlockInTransaction,
   selectOrConvertInlineMath,
   selectionBlockPos,
   setAiAnchorHighlight,
   setAiLiveStream,
+  setAnnotationHighlightState,
   setDocumentLiveStream,
   setAlign,
   setTableBorder,
@@ -105,6 +111,10 @@ import {
   validateUploadFile,
   type AiApplyMode,
   type AiTriggerMode,
+  type AnnotationAnchor,
+  type AnnotationClickHit,
+  type AnnotationSelectContext,
+  type AnnotationThreadInput,
   type AttachmentActions,
   type AttachmentDisplayRef,
   type BlockAlign,
@@ -121,6 +131,7 @@ import {
   type KdocEditorAiAssistant,
   type KdocPreviewHostRef,
   type PastedExternalImage,
+  type ResolvedAnnotationAnchor,
   type SnippetCopyResult,
 } from "../core/index.ts";
 import { AiAuthoringPanel } from "./chrome/AiAuthoringPanel.tsx";
@@ -162,6 +173,38 @@ export type {
   KdocAiTone,
   KdocEditorAiAssistant,
 } from "../core/aiAuthoring.ts";
+export type {
+  AnnotationAnchor,
+  AnnotationAnchorContext,
+  AnnotationAnchorContextSource,
+  AnnotationBlockAnchor,
+  AnnotationHighlightRange,
+  AnnotationTextRangeAnchor,
+  AnnotationThreadInput,
+  AnnotationThreadStatus,
+  ResolvedAnnotationAnchor,
+  ResolvedAnnotationState,
+  ResolvedAnnotationTier,
+} from "../core/annotationAnchor.ts";
+export type {
+  AnnotationClickHit,
+  AnnotationSelectContext,
+} from "../core/annotationHighlight.ts";
+
+export type AnnotationCreateSource =
+  | "selection_bubble"
+  | "block_menu"
+  | "image_bubble"
+  | "attachment_bubble"
+  | "code_block_bar"
+  | "table_toolbar"
+  | "block_toolbar";
+
+export interface AnnotationCreateRequest {
+  anchor: AnnotationAnchor;
+  source: AnnotationCreateSource;
+  blockId?: string | null;
+}
 import { useKdocEditor } from "./useKdocEditor.ts";
 
 export type KdocEditorMode = "edit" | "preview";
@@ -258,6 +301,23 @@ export interface KdocEditorProps {
   highlightInlineTarget?: InlineHighlightTarget | null;
   /** 可选行内 AI 写作/改写配置；未传入或 enabled=false 时保持零 UI 变化。 */
   aiAssistant?: KdocEditorAiAssistant;
+  /** P2-T117：纯外置批注线程列表（只读渲染视图层高亮，不进 KDoc JSON）。 */
+  annotations?: readonly AnnotationThreadInput[];
+  /** 当前激活（高亮聚焦并自动滚动）的批注线程 ID。 */
+  activeAnnotationThreadId?: string | null;
+  /** 可选：临时聚焦的已解决批注线程 ID。 */
+  focusedResolvedAnnotationThreadId?: string | null;
+  /** 从划词气泡或非文本块入口发起新批注时触发。 */
+  onRequestCreateAnnotation?: (request: AnnotationCreateRequest) => void;
+  /** 点击正文高亮区域命中单条或多条重叠线程时触发。 */
+  onSelectAnnotationThreads?: (
+    hits: readonly AnnotationClickHit[],
+    context: AnnotationSelectContext,
+  ) => void;
+  /** 文档树与批注集合重定位完成后回调（携带 resolvedState/ranges/文档序）。 */
+  onAnnotationAnchorsResolved?: (
+    resolved: readonly ResolvedAnnotationAnchor[],
+  ) => void;
 }
 
 export interface KdocEditorHandle {
@@ -288,6 +348,7 @@ export interface KdocEditorHandle {
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   scrollToBlock(blockId: string): boolean;
+  scrollToAnnotation(threadId: string): boolean;
   setLiveStream(live: { text: string; streaming: boolean } | null): void;
   replaceKdocDocument(kdocDoc: unknown): boolean;
   appendKdocDocument(kdocDoc: unknown): boolean;
@@ -347,6 +408,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       highlightBlockId,
       highlightInlineTarget,
       aiAssistant,
+      annotations,
+      activeAnnotationThreadId,
+      focusedResolvedAnnotationThreadId,
+      onRequestCreateAnnotation,
+      onSelectAnnotationThreads,
+      onAnnotationAnchorsResolved,
     },
     ref,
   ) {
@@ -365,6 +432,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const preview = mode === "preview";
     const disabled = preview || !editable;
     const aiEnabled = Boolean(aiAssistant?.enabled && !disabled);
+    const canAnnotate = Boolean(onRequestCreateAnnotation);
 
     const callbacksRef = useRef({
       onChange,
@@ -375,6 +443,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onOpenSnippet,
       onCopyBlockLink,
       onDownloadAttachment,
+      onRequestCreateAnnotation,
+      onSelectAnnotationThreads,
+      onAnnotationAnchorsResolved,
     });
     callbacksRef.current = {
       onChange,
@@ -385,6 +456,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onOpenSnippet,
       onCopyBlockLink,
       onDownloadAttachment,
+      onRequestCreateAnnotation,
+      onSelectAnnotationThreads,
+      onAnnotationAnchorsResolved,
     };
     const previewHostPropRef = useRef(previewHost);
     previewHostPropRef.current = previewHost;
@@ -431,6 +505,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [uploads, setUploads] = useState<UploadCard[]>([]);
     const uploadInputRef = useRef<HTMLInputElement>(null);
     const scrollHighlightTimerRef = useRef<number>(0);
+    const annotationPulseTimerRef = useRef<number>(0);
+    const noticeTimerRef = useRef<number>(0);
+    const lastResolvedSignatureRef = useRef<string>("");
+    const lastActiveThreadIdRef = useRef<string | null>(null);
+    const requestBlockAnnotationRef = useRef<(blockId: string) => void>(
+      () => {},
+    );
     const [lightbox, setLightbox] = useState<ImageLightboxTarget | null>(null);
     const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
     const [notice, setNotice] = useState("");
@@ -609,7 +690,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       };
       if (sel instanceof NodeSelection) {
         const name = sel.node.type.name;
-        if (name !== "image" && name !== "attachment") {
+        const allowReadonlyBlockBubble =
+          (preview || !editable) && canAnnotate && sel.node.isBlock;
+        if (
+          name !== "image" &&
+          name !== "attachment" &&
+          !allowReadonlyBlockBubble
+        ) {
           setBubbleAnchor(null);
           return;
         }
@@ -751,6 +838,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     // 选区/文档变化时立即按 ProseMirror state 定位，并在下一帧再测一次
     // （字体/布局落定、DOM Selection 同步完成后的最终位置）。
     const floatingFrameRef = useRef(0);
+    const canAnnotateRef = useRef(canAnnotate);
+    canAnnotateRef.current = canAnnotate;
+    const notifyResolvedIfChanged = useCallback(
+      (resolved: readonly ResolvedAnnotationAnchor[]) => {
+        const sig = resolvedAnnotationSignature(resolved);
+        if (sig === lastResolvedSignatureRef.current) return;
+        lastResolvedSignatureRef.current = sig;
+        callbacksRef.current.onAnnotationAnchorsResolved?.(resolved);
+      },
+      [],
+    );
     const scheduleFloating = useCallback(
       (e: Editor) => {
         if (e.isDestroyed) return;
@@ -783,6 +881,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               : undefined,
           ensureTrailingBlock: editable && !preview,
           documentLinkProject,
+          onRequestBlockAnnotation: (blockId: string) =>
+            requestBlockAnnotationRef.current(blockId),
+          onSelectAnnotationThreads: (hits, context) =>
+            callbacksRef.current.onSelectAnnotationThreads?.(hits, context),
         },
       },
       ariaLabel,
@@ -837,6 +939,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           if (!transaction.docChanged) return;
           syncToc(e);
           syncContextual(e);
+          const resolved = getAnnotationHighlightState(e.state)?.resolved;
+          if (resolved) notifyResolvedIfChanged(resolved);
           if (!e.isEditable) return;
           callbacksRef.current.onChange?.(editorJSON(e));
           syncSlash(e);
@@ -871,13 +975,63 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       setMenu(null);
       setSlash(null);
       setTablePicker(null);
-      setBubbleAnchor(null);
+      if (!canAnnotateRef.current) {
+        setBubbleAnchor(null);
+      }
       setHoverBlock(null);
       setColorPickerOpen(false);
       setLinkOpen(false);
       setLinkPreview(null);
       setCropTarget(null);
     }, [disabled]);
+
+    useEffect(() => {
+      if (!editor || editor.isDestroyed) return;
+      const resolved = setAnnotationHighlightState(editor, {
+        threads: annotations ?? [],
+        activeThreadId: activeAnnotationThreadId ?? null,
+        focusedResolvedThreadId: focusedResolvedAnnotationThreadId ?? null,
+      });
+      notifyResolvedIfChanged(resolved);
+
+      const nextActive = activeAnnotationThreadId ?? null;
+      if (nextActive && nextActive !== lastActiveThreadIdRef.current) {
+        lastActiveThreadIdRef.current = nextActive;
+        const raf = requestAnimationFrame(() => {
+          if (!editor.isDestroyed) {
+            scrollToAnnotationInEditor(editor, nextActive, {
+              pulse: true,
+              pulseTimerRef: annotationPulseTimerRef,
+            });
+          }
+        });
+        return () => cancelAnimationFrame(raf);
+      }
+      if (!nextActive) {
+        lastActiveThreadIdRef.current = null;
+      }
+      return undefined;
+    }, [
+      editor,
+      annotations,
+      activeAnnotationThreadId,
+      focusedResolvedAnnotationThreadId,
+      notifyResolvedIfChanged,
+    ]);
+
+    useEffect(
+      () => () => {
+        if (annotationPulseTimerRef.current) {
+          window.clearTimeout(annotationPulseTimerRef.current);
+          annotationPulseTimerRef.current = 0;
+        }
+        if (noticeTimerRef.current) {
+          window.clearTimeout(noticeTimerRef.current);
+          noticeTimerRef.current = 0;
+        }
+      },
+      [],
+    );
 
     useEffect(() => () => inlineMathPopoverCloseRef.current?.(), []);
 
@@ -2519,6 +2673,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           }, 2600);
           return true;
         },
+        scrollToAnnotation(threadId) {
+          return scrollToAnnotationInEditor(editor, threadId, {
+            pulse: true,
+            pulseTimerRef: annotationPulseTimerRef,
+          });
+        },
         setLiveStream(live) {
           externalLiveStreamRef.current = live;
           setDocumentLiveStream(editor, live);
@@ -2575,6 +2735,71 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     if (!editor) return null;
 
+    const showNotice = (msg: string) => {
+      setNotice(msg);
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => {
+        setNotice("");
+        noticeTimerRef.current = 0;
+      }, 3000);
+    };
+
+    const triggerSelectionAnnotation = (source: AnnotationCreateSource) => {
+      if (!canAnnotate) return;
+      const result = extractAnnotationAnchorFromSelection(
+        editor.state.doc,
+        editor.state.selection,
+        { overflowMode: "reject" },
+      );
+      if (result.ok && result.anchor) {
+        callbacksRef.current.onRequestCreateAnnotation?.({
+          anchor: result.anchor,
+          source,
+          blockId:
+            result.anchor.kind === "block"
+              ? result.anchor.blockId
+              : result.anchor.startBlockId,
+        });
+        return;
+      }
+      if (result.reason === "exceeds_max_length") {
+        showNotice(result.message ?? "单次划词批注最多支持 1000 个字符");
+      }
+    };
+
+    const triggerBlockAnnotation = (
+      target: number | string,
+      source: AnnotationCreateSource,
+    ) => {
+      if (!canAnnotate) return;
+      const result = extractBlockAnnotationAnchor(editor.state.doc, target);
+      if (result.ok && result.anchor) {
+        callbacksRef.current.onRequestCreateAnnotation?.({
+          anchor: result.anchor,
+          source,
+          blockId:
+            result.anchor.kind === "block" ? result.anchor.blockId : null,
+        });
+      }
+    };
+
+    requestBlockAnnotationRef.current = (blockId: string) => {
+      triggerBlockAnnotation(blockId, "code_block_bar");
+    };
+
+    const currentTableRootPos = (): number | null => {
+      const { $from } = editor.state.selection;
+      for (let d = $from.depth; d >= 1; d -= 1) {
+        if ($from.node(d).type.name === "table") {
+          return $from.before(d);
+        }
+      }
+      const pos = selectionBlockPos(editor);
+      return safeNodeAt(editor.state.doc, pos)?.type.name === "table"
+        ? pos
+        : null;
+    };
+
     const documentLinkRange = onRequestDocumentLink
       ? documentLinkSelection(editor.state)
       : null;
@@ -2583,13 +2808,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       (selection || Boolean(documentLinkRange?.occurrenceId)) &&
       !dragging &&
       !menu &&
-      !disabled;
-    const bubbleIdle = !(
-      editorFocused ||
-      linkOpen ||
-      colorPickerOpen ||
-      Boolean(aiSession)
-    );
+      (!disabled || canAnnotate);
+    const bubbleIdle =
+      disabled && canAnnotate
+        ? false
+        : !(editorFocused || linkOpen || colorPickerOpen || Boolean(aiSession));
     const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
     const handleVisible =
       !!handleBlock && (hoverBlock !== null || editorFocused || menu !== null);
@@ -2617,6 +2840,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ref={setRootNode}
         data-kdoc-editor=""
         data-editor-mode={mode}
+        data-can-annotate={canAnnotate ? "true" : undefined}
       >
         {!disabled &&
           chromeOptions.blockRail &&
@@ -3039,6 +3263,28 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   })()}
                 </div>
               )}
+              {canAnnotate &&
+                (editor.isActive("callout") ||
+                  editor.isActive("attachment") ||
+                  editor.isActive("mathBlock") ||
+                  editor.isActive("mermaidBlock") ||
+                  editor.isActive("snippetRef")) && (
+                  <div className="ml-auto flex items-center pl-2">
+                    <IconButton
+                      icon="comment"
+                      label="添加批注"
+                      title="对该块添加整块批注"
+                      data-testid="block-toolbar-annotation-btn"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() =>
+                        triggerBlockAnnotation(
+                          selectionBlockPos(editor),
+                          "block_toolbar",
+                        )
+                      }
+                    />
+                  </div>
+                )}
             </div>
           )}
         {menu && !disabled && chromeOptions.blockMenu && (
@@ -3057,6 +3303,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             canMoveUp={canMoveUp}
             canMoveDown={canMoveDown}
             aiEnabled={aiEnabled}
+            canAnnotate={canAnnotate}
             onOpenAi={() => {
               const targetMode: AiTriggerMode =
                 menu === "insert" ? "insert" : "block";
@@ -3066,6 +3313,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   ? { top: menuAnchor.top, left: menuAnchor.left }
                   : undefined,
               });
+            }}
+            onAnnotateBlock={() => {
+              const pos = selectionBlockPos(editor);
+              closeMenu(false);
+              triggerBlockAnnotation(pos, "block_menu");
             }}
             onClose={closeMenu}
             onInsert={(kind, forceAfter) => insert(kind, null, forceAfter)}
@@ -3230,7 +3482,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           chromeOptions.selectionBubble &&
           (() => {
             const sel = editor.state.selection;
-            const view = bubbleView(sel, editor.isActive("table"));
+            const view = bubbleView(sel, editor.isActive("table"), {
+              editable: !disabled,
+              canAnnotate,
+            });
             const bubbleContext = view.context;
             const inlineMarks = view.inlineMarks;
             const labels = {
@@ -3238,6 +3493,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               table: "表格操作",
               image: "图片操作",
               attachment: "附件操作",
+              annotation: "添加批注",
             } as const;
             const attrsOf = () => {
               const node = sel instanceof NodeSelection ? sel.node : null;
@@ -3472,6 +3728,21 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     />
                   </>
                 )}
+                {canAnnotate && (
+                  <>
+                    <span className="editor-bubble-sep" />
+                    <IconButton
+                      icon="comment"
+                      label="批注"
+                      title="对选中文本添加划词批注"
+                      data-testid="bubble-annotation-btn"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() =>
+                        triggerSelectionAnnotation("selection_bubble")
+                      }
+                    />
+                  </>
+                )}
               </>
             );
             return (
@@ -3518,15 +3789,47 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   setEditorFocused(false);
                 }}
               >
-                {bubbleContext !== "table" && inlineMarks && textTools}
-                {bubbleContext === "table" && (
+                {view.annotationOnly && canAnnotate && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="editor-bubble-comment-btn"
+                    data-testid="bubble-annotation-btn"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() =>
+                      triggerSelectionAnnotation("selection_bubble")
+                    }
+                  >
+                    <EditorIcon name="comment" size={14} />
+                    <span>批注</span>
+                  </Button>
+                )}
+                {!view.annotationOnly &&
+                  bubbleContext !== "table" &&
+                  inlineMarks &&
+                  textTools}
+                {!view.annotationOnly && bubbleContext === "table" && (
                   <TablePopToolbar
                     editor={editor}
                     onDone={() => editor.commands.focus()}
                     onPickerOpenChange={setColorPickerOpen}
+                    canAnnotate={canAnnotate}
+                    onAnnotateSelection={
+                      inlineMarks
+                        ? () => triggerSelectionAnnotation("table_toolbar")
+                        : undefined
+                    }
+                    onAnnotateTable={() => {
+                      const tPos = currentTableRootPos();
+                      if (tPos !== null) {
+                        triggerBlockAnnotation(tPos, "table_toolbar");
+                      }
+                    }}
                   />
                 )}
-                {bubbleContext === "image" &&
+                {!view.annotationOnly &&
+                  bubbleContext === "image" &&
                   (() => {
                     const attrs = attrsOf();
                     const current = imageAlignOf(attrs.align);
@@ -3652,6 +3955,23 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                             });
                           }}
                         />
+                        {canAnnotate && (
+                          <IconButton
+                            icon="comment"
+                            label="添加批注"
+                            title="对该图片添加整块批注"
+                            data-testid="image-bubble-annotation-btn"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              if (typeof attrs.id === "string") {
+                                triggerBlockAnnotation(
+                                  attrs.id,
+                                  "image_bubble",
+                                );
+                              }
+                            }}
+                          />
+                        )}
                         <IconButton
                           icon="trash"
                           label="删除图片"
@@ -3662,7 +3982,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       </div>
                     );
                   })()}
-                {bubbleContext === "attachment" &&
+                {!view.annotationOnly &&
+                  bubbleContext === "attachment" &&
                   (() => {
                     const attrs = attrsOf();
                     return (
@@ -3698,6 +4019,23 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                             });
                           }}
                         />
+                        {canAnnotate && (
+                          <IconButton
+                            icon="comment"
+                            label="添加批注"
+                            title="对该附件添加整块批注"
+                            data-testid="attachment-bubble-annotation-btn"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              if (typeof attrs.id === "string") {
+                                triggerBlockAnnotation(
+                                  attrs.id,
+                                  "attachment_bubble",
+                                );
+                              }
+                            }}
+                          />
+                        )}
                         <IconButton
                           icon="trash"
                           label="删除"

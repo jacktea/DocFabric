@@ -3285,3 +3285,99 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* P2-T117: 纯视图层批注高亮（划词与整块），浅/深双模式满足 WCAG AA。 */
+.kdoc-annotation-range {
+  background-color: var(--kdoc-editor-annotation-bg);
+  border-bottom: 2px solid var(--kdoc-editor-annotation-underline);
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.kdoc-annotation-range.kdoc-annotation-overlap {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-annotation-range.kdoc-annotation-resolved {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  border-bottom: 2px dashed var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-annotation-range.kdoc-annotation-active {
+  background-color: var(--kdoc-editor-annotation-active-bg);
+  border-bottom-color: var(--kdoc-editor-annotation-active-underline);
+  box-shadow: 0 0 0 2px var(--kdoc-editor-annotation-active-ring);
+}
+
+.kdoc-annotation-block {
+  background-color: var(--kdoc-editor-annotation-block-bg);
+  outline: 1.5px solid var(--kdoc-editor-annotation-block-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+}
+
+.kdoc-annotation-block.kdoc-annotation-overlap {
+  background-color: var(--kdoc-editor-annotation-overlap-bg);
+}
+
+.kdoc-annotation-block.kdoc-annotation-resolved {
+  background-color: var(--kdoc-editor-annotation-resolved-bg);
+  outline-style: dashed;
+  outline-color: var(--kdoc-editor-annotation-resolved-underline);
+}
+
+.kdoc-annotation-block.kdoc-annotation-active {
+  background-color: var(--kdoc-editor-annotation-block-active-bg);
+  outline: 2px solid var(--kdoc-editor-annotation-block-active-border);
+  outline-offset: 2px;
+}
+
+.kdoc-annotation-range.kdoc-annotation-pulse,
+.kdoc-annotation-block.kdoc-annotation-pulse {
+  animation: kdoc-annotation-pulse-flash 1.6s ease-out;
+}
+
+@keyframes kdoc-annotation-pulse-flash {
+  0% {
+    box-shadow: 0 0 0 4px var(--kdoc-editor-annotation-active-ring);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* 只读/Viewer 轻量「批注」气泡按钮样式 */
+.editor-bubble[data-bubble-context="annotation"] {
+  padding: 3px 6px;
+  gap: 4px;
+}
+
+.editor-bubble-comment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kdoc-editor-text);
+  white-space: nowrap;
+}
+
+.editor-bubble-comment-btn:hover {
+  background: var(--kdoc-editor-hover);
+  color: var(--kdoc-editor-accent-strong);
+}
+
+/* 宿主未启用批注回调时，隐藏代码块工具条内的「添加批注」按钮。 */
+[data-kdoc-editor]:not([data-can-annotate="true"]) .kdoc-code-annotate {
+  display: none;
+}

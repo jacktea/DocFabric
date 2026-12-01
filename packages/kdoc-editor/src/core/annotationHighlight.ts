@@ -1,0 +1,478 @@
+// ProseMirror 纯视图层批注高亮插件（ADR-062 D1 / P2-T117）。
+// 仅在 EditorState 插件状态中维护 Decoration.inline / Decoration.node：
+// 1. 绝不写入 KDoc JSON 或节点属性；
+// 2. 全部状态刷新事务显式设置 addToHistory: false，零撤销栈污染、零 onUpdate 脏标志；
+// 3. 支持未解决、重叠加深、选中激活、已解决临时聚焦、脉冲定位与正文点击命中识别。
+import type { Editor } from "@tiptap/core";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  type EditorState,
+} from "@tiptap/pm/state";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import {
+  resolveAnnotationAnchors,
+  type AnnotationAnchor,
+  type AnnotationHighlightRange,
+  type AnnotationThreadInput,
+  type AnnotationThreadStatus,
+  type ResolvedAnnotationAnchor,
+  type ResolvedAnnotationState,
+} from "./annotationAnchor.ts";
+import { revealTabSection } from "./tabsNodeView.ts";
+
+export const annotationHighlightKey =
+  new PluginKey<AnnotationHighlightPluginState>("annotationHighlight");
+
+export interface AnnotationHighlightPluginState {
+  threads: readonly AnnotationThreadInput[];
+  activeThreadId: string | null;
+  focusedResolvedThreadId: string | null;
+  pulseThreadId: string | null;
+  resolved: readonly ResolvedAnnotationAnchor[];
+}
+
+export interface AnnotationHighlightMeta {
+  threads?: readonly AnnotationThreadInput[];
+  activeThreadId?: string | null;
+  focusedResolvedThreadId?: string | null;
+  pulseThreadId?: string | null;
+}
+
+export interface AnnotationClickHit {
+  threadId: string;
+  status: AnnotationThreadStatus;
+  anchor: AnnotationAnchor;
+  resolvedState: ResolvedAnnotationState;
+  ranges: readonly AnnotationHighlightRange[];
+  documentOrder: number;
+}
+
+export interface AnnotationSelectContext {
+  clientX: number;
+  clientY: number;
+  rect?: { top: number; left: number; bottom: number; right: number };
+}
+
+export interface AnnotationHighlightPluginOptions {
+  onSelectThreads?: (
+    hits: readonly AnnotationClickHit[],
+    context: AnnotationSelectContext,
+  ) => void;
+}
+
+function toClickHit(item: ResolvedAnnotationAnchor): AnnotationClickHit {
+  return {
+    threadId: item.threadId,
+    status: item.status,
+    anchor: item.anchor,
+    resolvedState: item.resolvedState,
+    ranges: item.ranges,
+    documentOrder: item.documentOrder,
+  };
+}
+
+function isThreadVisible(
+  item: ResolvedAnnotationAnchor,
+  state: AnnotationHighlightPluginState,
+): boolean {
+  if (item.resolvedState !== "anchored" || item.ranges.length === 0) {
+    return false;
+  }
+  return (
+    item.status === "open" ||
+    item.threadId === state.activeThreadId ||
+    item.threadId === state.focusedResolvedThreadId ||
+    item.threadId === state.pulseThreadId
+  );
+}
+
+/** 构造用于比较重定位结果的稳定签名，避免无变化时重复通知宿主。 */
+export function resolvedAnnotationSignature(
+  resolved: readonly ResolvedAnnotationAnchor[],
+): string {
+  return resolved
+    .map(
+      (item) =>
+        `${item.threadId}:${item.status}:${item.resolvedState}:${item.tier}:${item.documentOrder}:${item.ranges
+          .map((r) => `${r.blockId}@${r.from}-${r.to}`)
+          .join(",")}`,
+    )
+    .join("|");
+}
+
+export const annotationHighlightPlugin = (
+  options: AnnotationHighlightPluginOptions = {},
+) =>
+  new Plugin<AnnotationHighlightPluginState>({
+    key: annotationHighlightKey,
+    state: {
+      init: (): AnnotationHighlightPluginState => ({
+        threads: [],
+        activeThreadId: null,
+        focusedResolvedThreadId: null,
+        pulseThreadId: null,
+        resolved: [],
+      }),
+      apply(tr, value): AnnotationHighlightPluginState {
+        const meta = tr.getMeta(annotationHighlightKey) as
+          AnnotationHighlightMeta | undefined;
+        if (meta !== undefined) {
+          const threads = meta.threads ?? value.threads;
+          const activeThreadId =
+            meta.activeThreadId !== undefined
+              ? meta.activeThreadId
+              : value.activeThreadId;
+          const focusedResolvedThreadId =
+            meta.focusedResolvedThreadId !== undefined
+              ? meta.focusedResolvedThreadId
+              : value.focusedResolvedThreadId;
+          const pulseThreadId =
+            meta.pulseThreadId !== undefined
+              ? meta.pulseThreadId
+              : value.pulseThreadId;
+          const resolved =
+            meta.threads !== undefined || tr.docChanged
+              ? resolveAnnotationAnchors(tr.doc, threads)
+              : value.resolved;
+          return {
+            threads,
+            activeThreadId,
+            focusedResolvedThreadId,
+            pulseThreadId,
+            resolved,
+          };
+        }
+        if (tr.docChanged) {
+          return {
+            ...value,
+            resolved: resolveAnnotationAnchors(tr.doc, value.threads),
+          };
+        }
+        return value;
+      },
+    },
+    props: {
+      decorations: annotationHighlightDecorations,
+      handleDOMEvents: {
+        click(view: EditorView, event: MouseEvent) {
+          if (!options.onSelectThreads) return false;
+          const target = event.target as HTMLElement | null;
+          if (!target) return false;
+          if (
+            target.closest(
+              "button, a, input, select, textarea, .kdoc-code-bar, .kdoc-snippet-actions, .kdoc-link-popover, .kdoc-tabs-bar, .kdoc-details-summary",
+            )
+          ) {
+            return false;
+          }
+          const sel = view.state.selection;
+          if (!sel.empty && !(sel instanceof NodeSelection)) {
+            return false;
+          }
+
+          let hits = extractAnnotationHitsFromElement(view.state, target);
+          if (hits.length === 0) {
+            const coords = view.posAtCoords({
+              left: event.clientX,
+              top: event.clientY,
+            });
+            if (coords) {
+              hits = findAnnotationHitsAtPos(view.state, coords.pos);
+            }
+          }
+          if (hits.length === 0) return false;
+
+          const hitEl = target.closest<HTMLElement>(
+            "[data-annotation-thread-ids]",
+          );
+          const domRect = hitEl?.getBoundingClientRect();
+          options.onSelectThreads(hits, {
+            clientX: event.clientX,
+            clientY: event.clientY,
+            ...(domRect
+              ? {
+                  rect: {
+                    top: domRect.top,
+                    left: domRect.left,
+                    bottom: domRect.bottom,
+                    right: domRect.right,
+                  },
+                }
+              : {}),
+          });
+          return false;
+        },
+      },
+    },
+  });
+
+/** 根据当前 PluginState 生成纯视图层 DecorationSet。 */
+export function annotationHighlightDecorations(
+  state: EditorState,
+): DecorationSet {
+  const pluginState = annotationHighlightKey.getState(state);
+  if (!pluginState || pluginState.resolved.length === 0) {
+    return DecorationSet.empty;
+  }
+
+  const visible = pluginState.resolved.filter((item) =>
+    isThreadVisible(item, pluginState),
+  );
+  if (visible.length === 0) return DecorationSet.empty;
+
+  const docSize = state.doc.content.size;
+  const decorations: Decoration[] = [];
+
+  // 1. 整块批注：按 (from, to) 聚合，防止同块多批注叠加重复 Decoration.node。
+  const blockGroups = new Map<
+    string,
+    { from: number; to: number; items: ResolvedAnnotationAnchor[] }
+  >();
+  // 2. 划词批注：按 blockId 分组做扫描线切分，确保每个 Decoration.inline 严格落在单文本块内且正确标注重叠计数。
+  const rangesByBlock = new Map<
+    string,
+    Array<{ from: number; to: number; item: ResolvedAnnotationAnchor }>
+  >();
+
+  for (const item of visible) {
+    for (const range of item.ranges) {
+      const from = Math.max(0, Math.min(docSize, range.from));
+      const to = Math.max(from, Math.min(docSize, range.to));
+      if (to <= from) continue;
+      if (range.kind === "block") {
+        const key = `${from}:${to}`;
+        const existing = blockGroups.get(key);
+        if (existing) {
+          existing.items.push(item);
+        } else {
+          blockGroups.set(key, { from, to, items: [item] });
+        }
+      } else {
+        const list = rangesByBlock.get(range.blockId);
+        if (list) {
+          list.push({ from, to, item });
+        } else {
+          rangesByBlock.set(range.blockId, [{ from, to, item }]);
+        }
+      }
+    }
+  }
+
+  for (const group of blockGroups.values()) {
+    const node = state.doc.nodeAt(group.from);
+    if (!node || group.from + node.nodeSize !== group.to) continue;
+    const isActive = group.items.some(
+      (item) => item.threadId === pluginState.activeThreadId,
+    );
+    const isPulsing = group.items.some(
+      (item) => item.threadId === pluginState.pulseThreadId,
+    );
+    const hasOpen = group.items.some((item) => item.status === "open");
+    const classes = ["kdoc-annotation-block"];
+    if (group.items.length > 1) classes.push("kdoc-annotation-overlap");
+    if (!hasOpen) classes.push("kdoc-annotation-resolved");
+    if (isActive) classes.push("kdoc-annotation-active");
+    if (isPulsing) classes.push("kdoc-annotation-pulse");
+    decorations.push(
+      Decoration.node(group.from, group.to, {
+        class: classes.join(" "),
+        "data-annotation-thread-ids": group.items
+          .map((item) => item.threadId)
+          .join(","),
+        "data-annotation-count": String(group.items.length),
+        ...(isActive ? { "data-annotation-active": "true" } : {}),
+      }),
+    );
+  }
+
+  for (const entries of rangesByBlock.values()) {
+    const pointsSet = new Set<number>();
+    for (const entry of entries) {
+      pointsSet.add(entry.from);
+      pointsSet.add(entry.to);
+    }
+    const points = Array.from(pointsSet).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < points.length; i += 1) {
+      const segFrom = points[i];
+      const segTo = points[i + 1];
+      if (segTo <= segFrom) continue;
+      const covering = entries
+        .filter((entry) => entry.from <= segFrom && entry.to >= segTo)
+        .map((entry) => entry.item);
+      if (covering.length === 0) continue;
+
+      const isActive = covering.some(
+        (item) => item.threadId === pluginState.activeThreadId,
+      );
+      const isPulsing = covering.some(
+        (item) => item.threadId === pluginState.pulseThreadId,
+      );
+      const hasOpen = covering.some((item) => item.status === "open");
+      const classes = ["kdoc-annotation-range"];
+      if (covering.length > 1) classes.push("kdoc-annotation-overlap");
+      if (!hasOpen) classes.push("kdoc-annotation-resolved");
+      if (isActive) classes.push("kdoc-annotation-active");
+      if (isPulsing) classes.push("kdoc-annotation-pulse");
+
+      decorations.push(
+        Decoration.inline(segFrom, segTo, {
+          class: classes.join(" "),
+          "data-annotation-thread-ids": covering
+            .map((item) => item.threadId)
+            .join(","),
+          "data-annotation-count": String(covering.length),
+          ...(isActive ? { "data-annotation-active": "true" } : {}),
+        }),
+      );
+    }
+  }
+
+  return decorations.length > 0
+    ? DecorationSet.create(state.doc, decorations)
+    : DecorationSet.empty;
+}
+
+/** 读取当前编辑器批注插件状态。 */
+export function getAnnotationHighlightState(
+  state: EditorState,
+): AnnotationHighlightPluginState | undefined {
+  return annotationHighlightKey.getState(state);
+}
+
+/** 根据 ProseMirror 文档坐标查找命中的可见批注线程列表（支持重叠选区返回多条候选）。 */
+export function findAnnotationHitsAtPos(
+  state: EditorState,
+  pos: number,
+): AnnotationClickHit[] {
+  const pluginState = annotationHighlightKey.getState(state);
+  if (!pluginState) return [];
+  const visible = pluginState.resolved.filter((item) =>
+    isThreadVisible(item, pluginState),
+  );
+  const strictMatches = visible.filter((item) =>
+    item.ranges.some((range) => pos >= range.from && pos < range.to),
+  );
+  if (strictMatches.length > 0) {
+    return strictMatches.map(toClickHit);
+  }
+  const inclusiveMatches = visible.filter((item) =>
+    item.ranges.some((range) => pos >= range.from && pos <= range.to),
+  );
+  return inclusiveMatches.map(toClickHit);
+}
+
+/** 从被点击的高亮 DOM 元素提取命中的批注线程（保持正文文档序）。 */
+export function extractAnnotationHitsFromElement(
+  state: EditorState,
+  target: EventTarget | null,
+): AnnotationClickHit[] {
+  if (!(target instanceof HTMLElement)) return [];
+  const pluginState = annotationHighlightKey.getState(state);
+  if (!pluginState) return [];
+  const el = target.closest<HTMLElement>("[data-annotation-thread-ids]");
+  if (!el) return [];
+  const rawIds = el.getAttribute("data-annotation-thread-ids") ?? "";
+  const idSet = new Set(
+    rawIds
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+  if (idSet.size === 0) return [];
+  return pluginState.resolved
+    .filter(
+      (item) => idSet.has(item.threadId) && isThreadVisible(item, pluginState),
+    )
+    .map(toClickHit);
+}
+
+/**
+ * 同步更新批注高亮状态（显式 `addToHistory: false`），确保零 KDoc 写入、
+ * 零撤销栈污染、零 `onUpdate` 脏标志。
+ */
+export function setAnnotationHighlightState(
+  editor: Editor | null | undefined,
+  meta: AnnotationHighlightMeta,
+): readonly ResolvedAnnotationAnchor[] {
+  if (!editor || editor.isDestroyed || !editor.view) return [];
+  const tr = editor.view.state.tr
+    .setMeta(annotationHighlightKey, meta)
+    .setMeta("addToHistory", false);
+  editor.view.dispatch(tr);
+  return annotationHighlightKey.getState(editor.view.state)?.resolved ?? [];
+}
+
+function findDomElementForThread(
+  view: EditorView,
+  resolved: ResolvedAnnotationAnchor,
+): HTMLElement | null {
+  const candidates = view.dom.querySelectorAll<HTMLElement>(
+    "[data-annotation-thread-ids]",
+  );
+  for (const el of candidates) {
+    const raw = el.getAttribute("data-annotation-thread-ids") ?? "";
+    if (raw.split(",").includes(resolved.threadId)) {
+      return el;
+    }
+  }
+
+  const firstRange = resolved.ranges[0];
+  if (!firstRange) return null;
+  if (firstRange.kind === "block") {
+    const dom = view.nodeDOM(firstRange.from);
+    if (dom instanceof HTMLElement) return dom;
+  }
+  try {
+    const domAt = view.domAtPos(
+      Math.min(firstRange.from + 1, view.state.doc.content.size),
+    );
+    const el =
+      domAt.node instanceof HTMLElement ? domAt.node : domAt.node.parentElement;
+    if (el) return el;
+  } catch {
+    // ignore invalid position during async unmount
+  }
+  return null;
+}
+
+/**
+ * 滚动至指定批注的正文锚点并触发可选脉冲高亮（不进撤销历史）。
+ * 若目标落在折叠页签内，自动切开对应页签。
+ */
+export function scrollToAnnotationInEditor(
+  editor: Editor | null | undefined,
+  threadId: string,
+  options: { pulse?: boolean; pulseTimerRef?: { current: number } } = {},
+): boolean {
+  if (!editor || editor.isDestroyed || !editor.view || !threadId) return false;
+  const pluginState = annotationHighlightKey.getState(editor.view.state);
+  const item = pluginState?.resolved.find(
+    (entry) =>
+      entry.threadId === threadId && entry.resolvedState === "anchored",
+  );
+  if (!item || item.ranges.length === 0) return false;
+
+  if (options.pulse !== false) {
+    if (options.pulseTimerRef?.current) {
+      window.clearTimeout(options.pulseTimerRef.current);
+      options.pulseTimerRef.current = 0;
+    }
+    setAnnotationHighlightState(editor, { pulseThreadId: threadId });
+    if (options.pulseTimerRef) {
+      options.pulseTimerRef.current = window.setTimeout(() => {
+        if (!editor.isDestroyed) {
+          setAnnotationHighlightState(editor, { pulseThreadId: null });
+        }
+        if (options.pulseTimerRef) options.pulseTimerRef.current = 0;
+      }, 1800);
+    }
+  }
+
+  const el = findDomElementForThread(editor.view, item);
+  if (!el) return false;
+  revealTabSection(el);
+  el.scrollIntoView?.({ block: "center" });
+  return true;
+}

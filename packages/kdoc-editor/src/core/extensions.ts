@@ -28,6 +28,11 @@ import { TaskItemNodeView } from "./taskItem.ts";
 import { DetailsNodeView } from "./detailsNodeView.ts";
 import { TabsNodeView } from "./tabsNodeView.ts";
 import { aiAnchorHighlightPlugin, aiLiveStreamPlugin } from "./aiAuthoring.ts";
+import {
+  annotationHighlightPlugin,
+  type AnnotationClickHit,
+  type AnnotationSelectContext,
+} from "./annotationHighlight.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
 import { imageImportPlugin, type PastedExternalImage } from "./imageImport.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
@@ -434,6 +439,13 @@ export interface EditorHostHooks {
   onExternalImages?: (items: PastedExternalImage[]) => void;
   /** 编辑或操作文档末尾非空块时自动在末尾生成下一个空段落块。 */
   ensureTrailingBlock?: boolean;
+  /** 代码块工具条「添加批注」回调。 */
+  onRequestBlockAnnotation?: (blockId: string) => void;
+  /** 点击正文批注高亮区间/整块时回调（支持多条重叠候选）。 */
+  onSelectAnnotationThreads?: (
+    hits: readonly AnnotationClickHit[],
+    context: AnnotationSelectContext,
+  ) => void;
 }
 
 /**
@@ -493,6 +505,11 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
+  // P2-T117: 纯视图层划词与整块批注高亮插件（Decoration，零 KDoc 写入/零撤销栈污染）。
+  annotationHighlightPlugin({
+    onSelectThreads: (hits, context) =>
+      hooks.onSelectAnnotationThreads?.(hits, context),
+  }),
   // 后台下载外部粘贴图片的占位装饰插件（只驻留视图层，不写 KDoc）。
   imageImportPlugin(),
   // P9-T005: keep selection/block highlighted while AI panel holds focus.
@@ -816,7 +833,11 @@ export const createEditorExtensions = (
                   view: EditorView;
                   getPos: () => number | undefined;
                 }) =>
-                  new CodeBlockNodeView(props),
+                  new CodeBlockNodeView({
+                    ...props,
+                    onRequestBlockAnnotation:
+                      hostHooks?.onRequestBlockAnnotation,
+                  }),
             }
           : {}),
         renderHTML: ({ node }) => {

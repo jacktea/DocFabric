@@ -21,7 +21,11 @@ interface NodeViewConstructorProps {
   node: ProseMirrorNode;
   view: EditorView;
   getPos: () => number | undefined;
+  onRequestBlockAnnotation?: (blockId: string) => void;
 }
+
+const CODE_ANNOTATE_ICON_SVG =
+  '<svg data-icon="comment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
 interface LanguageSuggestion {
   id: string;
@@ -106,6 +110,7 @@ export class CodeBlockNodeView implements NodeView {
   private mermaidConvertBtn: HTMLButtonElement | null = null;
   private wrapBtn: HTMLButtonElement;
   private copyBtn: HTMLButtonElement;
+  private onRequestBlockAnnotation?: (blockId: string) => void;
   private localWrap: boolean;
   private menuOpen = false;
   private suppressBlurCommit = false;
@@ -115,10 +120,16 @@ export class CodeBlockNodeView implements NodeView {
   private blurTimer: number | null = null;
   private onDocPointerDown: ((e: PointerEvent) => void) | null = null;
 
-  constructor({ node, view, getPos }: NodeViewConstructorProps) {
+  constructor({
+    node,
+    view,
+    getPos,
+    onRequestBlockAnnotation,
+  }: NodeViewConstructorProps) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
+    this.onRequestBlockAnnotation = onRequestBlockAnnotation;
     this.localWrap = node.attrs.wrap === true;
 
     const figure = document.createElement("figure");
@@ -165,6 +176,24 @@ export class CodeBlockNodeView implements NodeView {
     });
     this.copyBtn = copyBtn;
 
+    if (onRequestBlockAnnotation) {
+      const annotateBtn = document.createElement("button");
+      annotateBtn.type = "button";
+      annotateBtn.className = "kdoc-code-btn kdoc-annotate";
+      annotateBtn.setAttribute("data-annotate-code", "");
+      annotateBtn.setAttribute("aria-label", "添加批注");
+      annotateBtn.title = "对该代码块添加整块批注";
+      annotateBtn.innerHTML = CODE_ANNOTATE_ICON_SVG;
+      annotateBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      annotateBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const blockId =
+          typeof this.node.attrs?.id === "string" ? this.node.attrs.id : "";
+        if (blockId) this.onRequestBlockAnnotation?.(blockId);
+      });
+      actions.append(annotateBtn);
+    }
     actions.append(wrapBtn, copyBtn);
     bar.append(langWrap, actions);
 

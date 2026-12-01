@@ -4077,21 +4077,28 @@
       "phase": 2,
       "epic": "P2-E26",
       "title": "@docfabric/kdoc-editor 划词与整块批注锚定引擎及高亮视图层",
-      "status": "Ready",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": ["P2-T115"],
       "path": "phase-2/P2-T117.md",
-      "handoff": "handoffs/P2-T117-next-session.md"
+      "handoff": "handoffs/P2-T117-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-annotations@5d627216",
+      "started_at": "2026-12-01",
+      "completed_at": "2026-12-01",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T117.md"]
     },
     {
       "id": "P2-T118",
       "phase": 2,
       "epic": "P2-E26",
       "title": "Admin-Web 文档批注侧栏、草稿/审阅双态集成、批准提示与 @提及 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": ["P2-T116", "P2-T117"],
-      "path": "phase-2/P2-T118.md"
+      "path": "phase-2/P2-T118.md",
+      "handoff": "handoffs/P2-T118-next-session.md"
     },
     {
       "id": "P2-T119",

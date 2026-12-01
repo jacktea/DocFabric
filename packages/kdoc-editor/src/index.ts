@@ -3,6 +3,18 @@
 // subpath so the package boundary keeps workflow UI in the host.
 export { KdocEditor } from "./react/KdocEditor.tsx";
 export type {
+  AnnotationAnchor,
+  AnnotationAnchorContext,
+  AnnotationAnchorContextSource,
+  AnnotationBlockAnchor,
+  AnnotationClickHit,
+  AnnotationCreateRequest,
+  AnnotationCreateSource,
+  AnnotationHighlightRange,
+  AnnotationSelectContext,
+  AnnotationTextRangeAnchor,
+  AnnotationThreadInput,
+  AnnotationThreadStatus,
   KdocAiAction,
   KdocAiAuthoringRequest,
   KdocAiContextMeta,
@@ -15,5 +27,8 @@ export type {
   KdocEditorMode,
   KdocEditorProps,
   KdocInsertKind,
+  ResolvedAnnotationAnchor,
+  ResolvedAnnotationState,
+  ResolvedAnnotationTier,
   SnippetCopyResult,
 } from "./react/KdocEditor.tsx";

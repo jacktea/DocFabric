@@ -271,7 +271,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E26
 
-文档划词批注与异步评论体系（2026-12-01 立项规划并已推进至 `P2-T116` Done：`P2-T115` 落地 OpenAPI `0.92.0` / 迁移 `0068`（[证据](../evidence/P2-T115.md)）；`P2-T116` 已于 `codex/document-annotations` 完成 Core 12 操作运行时、4 角色权限、归档 `409`、安全 `@提及` 与收件箱 API 并移除 `core:integration` 豁免（3956 响应 / 257 操作全覆盖 / 零 `outbox_events`，`self_review_passed`，[证据](../evidence/P2-T116.md)）；[ADR-062](../../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../../design/document-annotations-spec.md) · [实施计划](../../plans/document-annotations-plan.md) · [下一项交接](../handoffs/P2-T117-next-session.md)）。当前 `P2-T117` 为 `Ready` 待用户授权开工，`P2-T118`～`P2-T120` 为 `Planned`。不重开既有历史 Gate。
+文档划词批注与异步评论体系（2026-12-01 立项规划并已推进至 `P2-T117` Done：`P2-T115` 落地 OpenAPI `0.92.0` / 迁移 `0068`（[证据](../evidence/P2-T115.md)）；`P2-T116` 已完成 Core 12 操作运行时、4 角色权限、归档 `409`、安全 `@提及` 与收件箱 API（[证据](../evidence/P2-T116.md)）；`P2-T117` 已于 `codex/document-annotations` 完成 `@docfabric/kdoc-editor` 纯外置锚定引擎、三级重定位、纯视图高亮插件与只读/编辑态触发接口（185/185 单测全绿，`self_review_passed`，[证据](../evidence/P2-T117.md)）；[ADR-062](../../adr/ADR-062-document-inline-annotations-and-comments.md) · [Spec](../../design/document-annotations-spec.md) · [实施计划](../../plans/document-annotations-plan.md) · [下一项交接](../handoffs/P2-T118-next-session.md)）。当前 `P2-T118` 为 `Ready` 待用户授权开工，`P2-T119`～`P2-T120` 为 `Planned`。不重开既有历史 Gate。
 
 - [P2-T115 — 文档批注契约与数据库前向迁移底座（OpenAPI 0.92.0 / 迁移 0068）](P2-T115.md)
 - [P2-T116 — Core 文档批注运行时、安全 `@提及` 候选与站内收件箱 API](P2-T116.md)

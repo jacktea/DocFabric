@@ -31,12 +31,18 @@ interface TablePopToolbarProps {
   onDone?: () => void;
   /** 取色浮层（portal）开合：交给父级维持气泡可见并收起编辑器焦点。 */
   onPickerOpenChange?: (open: boolean) => void;
+  canAnnotate?: boolean;
+  onAnnotateSelection?: () => void;
+  onAnnotateTable?: () => void;
 }
 
 export function TablePopToolbar({
   editor,
   onDone,
   onPickerOpenChange,
+  canAnnotate = false,
+  onAnnotateSelection,
+  onAnnotateTable,
 }: TablePopToolbarProps) {
   const [openDropdown, setOpenDropdown] = useState<
     "type" | "align" | "more" | null
@@ -457,6 +463,30 @@ export function TablePopToolbar({
           </div>
         )}
       </div>
+
+      {canAnnotate && (onAnnotateSelection || onAnnotateTable) && (
+        <>
+          <span className="w-px h-4 bg-slate-200 mx-0.5" />
+          {onAnnotateSelection && (
+            <IconButton
+              icon="comment"
+              label="划词批注"
+              title="对选中文字添加批注"
+              data-testid="bubble-annotation-btn"
+              onClick={onAnnotateSelection}
+            />
+          )}
+          {onAnnotateTable && (
+            <IconButton
+              icon="comment"
+              label="批注表格"
+              title="对整个表格添加块批注"
+              data-testid="table-toolbar-annotation-btn"
+              onClick={onAnnotateTable}
+            />
+          )}
+        </>
+      )}
 
       <IconButton
         icon="trash"

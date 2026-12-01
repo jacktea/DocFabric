@@ -9,30 +9,64 @@
 import { NodeSelection, TextSelection, type Selection } from "@tiptap/pm/state";
 import { isCellSelection } from "./tableCommands.ts";
 
-export type BubbleContext = "text" | "table" | "image" | "attachment";
+export type BubbleContext =
+  "text" | "table" | "image" | "attachment" | "annotation";
+
+export interface BubbleViewOptions {
+  /** 是否处于可编辑状态（默认 true）。只读/Viewer 态若允许批注则仅渲染轻量「批注」气泡。 */
+  editable?: boolean;
+  /** 宿主是否开启批注发起能力（如传入 onRequestCreateAnnotation）。 */
+  canAnnotate?: boolean;
+}
 
 export interface BubbleView {
   context: BubbleContext;
   /** 是否并列渲染行内格式组（B/I/U/S/code/highlight + 链接）。 */
   inlineMarks: boolean;
+  /** 是否在气泡内展示「批注」动作按钮（仅启用批注时返回）。 */
+  canAnnotate?: boolean;
+  /** 只读/Viewer 模式下仅展示「批注」单一按钮，不渲染格式与编辑操作。 */
+  annotationOnly?: boolean;
 }
 
 export function bubbleView(
   selection: Selection,
   tableActive: boolean,
+  options: BubbleViewOptions = {},
 ): BubbleView {
-  if (isCellSelection(selection))
-    return { context: "table", inlineMarks: false };
-  if (tableActive && !selection.empty)
+  const editable = options.editable ?? true;
+  const canAnnotate = options.canAnnotate ?? false;
+
+  if (!editable) {
+    if (canAnnotate && !selection.empty) {
+      return {
+        context: "annotation",
+        inlineMarks: false,
+        canAnnotate: true,
+        annotationOnly: true,
+      };
+    }
     return {
+      context: "text",
+      inlineMarks: false,
+    };
+  }
+
+  const withAnnotate = (base: BubbleView): BubbleView =>
+    canAnnotate ? { ...base, canAnnotate: true } : base;
+
+  if (isCellSelection(selection))
+    return withAnnotate({ context: "table", inlineMarks: false });
+  if (tableActive && !selection.empty)
+    return withAnnotate({
       context: "table",
       inlineMarks: selection instanceof TextSelection,
-    };
+    });
   if (selection instanceof NodeSelection) {
     if (selection.node.type.name === "image")
-      return { context: "image", inlineMarks: false };
+      return withAnnotate({ context: "image", inlineMarks: false });
     if (selection.node.type.name === "attachment")
-      return { context: "attachment", inlineMarks: false };
+      return withAnnotate({ context: "attachment", inlineMarks: false });
   }
-  return { context: "text", inlineMarks: true };
+  return withAnnotate({ context: "text", inlineMarks: true });
 }

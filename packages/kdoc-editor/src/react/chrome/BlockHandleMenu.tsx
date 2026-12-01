@@ -52,7 +52,9 @@ export interface BlockHandleMenuProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   aiEnabled?: boolean;
+  canAnnotate?: boolean;
   onOpenAi?: () => void;
+  onAnnotateBlock?: () => void;
   onClose: () => void;
   onInsert: (kind: string, forceAfter: boolean) => void;
   onInsertTable: (rows: number, cols: number, forceAfter: boolean) => void;
@@ -240,7 +242,9 @@ export function BlockHandleMenu({
   canMoveUp,
   canMoveDown,
   aiEnabled = false,
+  canAnnotate = false,
   onOpenAi,
+  onAnnotateBlock,
   onClose,
   onInsert,
   onInsertTable,
@@ -767,6 +771,23 @@ export function BlockHandleMenu({
             <div className="editor-menu-divider" role="separator" />
 
             <div className="editor-menu-list">
+              {canAnnotate && onAnnotateBlock && (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  role="menuitem"
+                  className="editor-menu-list-btn"
+                  data-testid="block-menu-annotate"
+                  onMouseEnter={scheduleSubmenuClose}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={onAnnotateBlock}
+                >
+                  <span className="editor-menu-item-icon">
+                    <EditorIcon name="comment" size={16} />
+                  </span>
+                  <span className="editor-menu-item-label">添加批注</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 type="button"

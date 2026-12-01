@@ -135,6 +135,20 @@
   --kdoc-editor-anchor-highlight-bg: rgb(
     var(--kdoc-editor-accent-channels) / 0.12
   );
+
+  /* -------------------------------------- Inline & block annotation tokens (WCAG AA) */
+  --kdoc-editor-annotation-bg: rgb(245 158 11 / 0.16);
+  --kdoc-editor-annotation-underline: #b45309;
+  --kdoc-editor-annotation-overlap-bg: rgb(245 158 11 / 0.28);
+  --kdoc-editor-annotation-active-bg: rgb(217 119 6 / 0.34);
+  --kdoc-editor-annotation-active-underline: #92400e;
+  --kdoc-editor-annotation-active-ring: rgb(217 119 6 / 0.32);
+  --kdoc-editor-annotation-resolved-bg: rgb(100 116 139 / 0.16);
+  --kdoc-editor-annotation-resolved-underline: #475569;
+  --kdoc-editor-annotation-block-border: rgb(217 119 6 / 0.65);
+  --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.08);
+  --kdoc-editor-annotation-block-active-border: #b45309;
+  --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.18);
 }
 
 :where([data-console-appearance="dark"], [data-mode="dark"])
@@ -229,6 +243,19 @@
   --kdoc-editor-anchor-highlight-bg: rgb(
     var(--kdoc-editor-accent-channels) / 0.18
   );
+
+  --kdoc-editor-annotation-bg: rgb(245 158 11 / 0.22);
+  --kdoc-editor-annotation-underline: #fbbf24;
+  --kdoc-editor-annotation-overlap-bg: rgb(245 158 11 / 0.34);
+  --kdoc-editor-annotation-active-bg: rgb(245 158 11 / 0.4);
+  --kdoc-editor-annotation-active-underline: #fde68a;
+  --kdoc-editor-annotation-active-ring: rgb(251 191 36 / 0.38);
+  --kdoc-editor-annotation-resolved-bg: rgb(148 163 184 / 0.22);
+  --kdoc-editor-annotation-resolved-underline: #cbd5e1;
+  --kdoc-editor-annotation-block-border: rgb(251 191 36 / 0.65);
+  --kdoc-editor-annotation-block-bg: rgb(245 158 11 / 0.12);
+  --kdoc-editor-annotation-block-active-border: #fbbf24;
+  --kdoc-editor-annotation-block-active-bg: rgb(245 158 11 / 0.24);
 }
 
 /* Bridge standalone editor theme variables into `.kdoc-body` inside editor,
