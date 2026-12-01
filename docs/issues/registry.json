@@ -4111,21 +4111,28 @@
       "phase": 2,
       "epic": "P2-E26",
       "title": "Admin-Web 顶栏未读角标、站内「批注收件箱」抽屉与深链定位",
-      "status": "Ready",
+      "status": "Done",
       "specification": "outline",
       "depends_on": ["P2-T116", "P2-T118"],
       "path": "phase-2/P2-T119.md",
-      "handoff": "handoffs/P2-T119-next-session.md"
+      "handoff": "handoffs/P2-T119-next-session.md",
+      "owner": "Antigravity (Gemini 4 Hydrogen)",
+      "baseline": "codex/document-annotations@31a6b462",
+      "started_at": "2026-12-01",
+      "completed_at": "2026-12-01",
+      "review": "self_review_passed",
+      "evidence": ["evidence/P2-T119.md"]
     },
     {
       "id": "P2-T120",
       "phase": 2,
       "epic": "P2-E26",
       "title": "文档批注全闭环真实栈联合验收、0067→0068 升级演练与导出/发布零污染验证",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "outline",
       "depends_on": ["P2-T119"],
-      "path": "phase-2/P2-T120.md"
+      "path": "phase-2/P2-T120.md",
+      "handoff": "handoffs/P2-T120-next-session.md"
     }
   ],
   "gates": [

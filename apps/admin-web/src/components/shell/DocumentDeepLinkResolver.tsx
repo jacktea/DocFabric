@@ -430,6 +430,7 @@ export const DocumentDeepLinkResolver: React.FC<
           onSelectLocale={(nextLoc, locate) => {
             const nextQuery = new URLSearchParams(query);
             nextQuery.set("locale", nextLoc);
+            nextQuery.delete("annotationThreadId");
             if (locate?.blockId) nextQuery.set("blockId", locate.blockId);
             else nextQuery.delete("blockId");
             if (locate?.referenceType)

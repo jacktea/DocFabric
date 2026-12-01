@@ -53,6 +53,7 @@ export interface DocumentAnnotationSidebarProps {
   filter: DocumentAnnotationThreadStatusFilter;
   onFilterChange: (filter: DocumentAnnotationThreadStatusFilter) => void;
   activeThreadId: string | null;
+  deepLinkFocus?: { threadId: string; seq: number } | null;
   onSelectThread: (thread: DocumentAnnotationThread) => void;
   draftRequest: AnnotationDraftRequest | null;
   onCancelDraft: () => void;
@@ -112,6 +113,7 @@ export const DocumentAnnotationSidebar: React.FC<
   filter,
   onFilterChange,
   activeThreadId,
+  deepLinkFocus = null,
   onSelectThread,
   draftRequest,
   onCancelDraft,
@@ -136,6 +138,7 @@ export const DocumentAnnotationSidebar: React.FC<
   const readOnly = archived || offline;
   const inlinePanelRef = useRef<HTMLElement>(null);
   const threadCardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const handledDeepLinkFocusKeyRef = useRef("");
 
   const [draftBody, setDraftBody] = useState("");
   const [draftMentions, setDraftMentions] = useState<string[]>([]);
@@ -177,6 +180,56 @@ export const DocumentAnnotationSidebar: React.FC<
       cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [open, activeThreadId]);
+
+  // When deep-linking to a detached thread, scroll and move keyboard focus to its sidebar card.
+  useEffect(() => {
+    if (!open || !deepLinkFocus) return;
+    const targetId = deepLinkFocus.threadId;
+    const focusKey = `${deepLinkFocus.seq}:${compact ? "sheet" : "aside"}`;
+    if (handledDeepLinkFocusKeyRef.current === focusKey) return;
+
+    const anchorInfo = resolvedAnchors.find((r) => r.threadId === targetId);
+    if (threads.length > 0 && resolvedAnchors.length === 0) {
+      return;
+    }
+
+    const isDetached = !anchorInfo || anchorInfo.resolvedState === "detached";
+    let cancelled = false;
+    let rafId = 0;
+    let attempts = 0;
+
+    const applyFocus = () => {
+      if (cancelled) return;
+      const cardEl = threadCardRefs.current.get(targetId);
+      if (!cardEl || !cardEl.isConnected) {
+        if (attempts < 4 && typeof requestAnimationFrame === "function") {
+          attempts += 1;
+          rafId = requestAnimationFrame(applyFocus);
+        }
+        return;
+      }
+      handledDeepLinkFocusKeyRef.current = focusKey;
+      if (typeof cardEl.scrollIntoView === "function") {
+        cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      if (!isDetached) return;
+      const focusTarget =
+        cardEl.querySelector<HTMLElement>(
+          `[data-testid="annotation-thread-focus-${targetId}"]`,
+        ) ?? cardEl;
+      focusTarget.focus({ preventScroll: true });
+    };
+
+    if (typeof requestAnimationFrame === "function") {
+      rafId = requestAnimationFrame(applyFocus);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(rafId);
+      };
+    }
+    applyFocus();
+    return undefined;
+  }, [open, compact, deepLinkFocus, resolvedAnchors, threads.length]);
 
   const { anchored, detached, openCount, resolvedCount } = useMemo(
     () => orderAndFilterAnnotationThreads(threads, resolvedAnchors, filter),
@@ -323,6 +376,7 @@ export const DocumentAnnotationSidebar: React.FC<
     return (
       <div
         key={thread.threadId}
+        tabIndex={-1}
         ref={(el) => {
           if (el) threadCardRefs.current.set(thread.threadId, el);
           else threadCardRefs.current.delete(thread.threadId);
@@ -885,6 +939,16 @@ export const DocumentAnnotationSidebar: React.FC<
           data-drawer=""
           data-testid="document-annotation-sidebar"
           aria-labelledby={`${panelId}-title`}
+          onOpenAutoFocus={(event) => {
+            if (deepLinkFocus && deepLinkFocus.threadId === activeThreadId) {
+              const anchorInfo = resolvedAnchors.find(
+                (r) => r.threadId === deepLinkFocus.threadId,
+              );
+              if (!anchorInfo || anchorInfo.resolvedState === "detached") {
+                event.preventDefault();
+              }
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             triggerRef?.current?.focus({ preventScroll: true });

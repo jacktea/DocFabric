@@ -155,6 +155,7 @@ export interface SpaceDocHashOptions {
   baseRevision?: number | string | null;
   view?: string | null;
   intent?: string | null;
+  annotationThreadId?: string | null;
   extraQuery?: URLSearchParams;
 }
 
@@ -225,6 +226,7 @@ export function buildSpaceDocHash(options: SpaceDocHashOptions): string {
   appendOptParam(params, "baseRevision", options.baseRevision);
   appendOptParam(params, "view", options.view);
   appendOptParam(params, "intent", options.intent);
+  appendOptParam(params, "annotationThreadId", options.annotationThreadId);
 
   const qs = params.toString();
 

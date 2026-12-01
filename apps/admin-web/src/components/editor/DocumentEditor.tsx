@@ -106,8 +106,10 @@ import {
   type ResolvedAnnotationAnchor,
 } from "@docfabric/kdoc-editor";
 import {
-  FixtureAnnotationService,
-  HttpAnnotationService,
+  ANNOTATION_DEEP_LINK_EVENT,
+  createAnnotationService,
+  emitAnnotationInboxChanged,
+  type AnnotationDeepLinkDetail,
   type AnnotationService,
   type DocumentAnnotationAnchor,
   type DocumentAnnotationAnchorContext,
@@ -117,6 +119,7 @@ import {
 import {
   AnnotationOverlapPicker,
   DocumentAnnotationSidebar,
+  parseAnnotationThreadIdFromHash,
   type AnnotationDraftRequest,
 } from "../annotations/index.ts";
 import { EditorIcon, type EditorIconName } from "@docfabric/kdoc-editor/react";
@@ -349,11 +352,7 @@ export function DocumentEditor({
     [injectedAiService, demoMode],
   );
   const annotationService = useMemo<AnnotationService>(
-    () =>
-      injectedAnnotationService ??
-      (demoMode
-        ? new FixtureAnnotationService()
-        : new HttpAnnotationService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    () => injectedAnnotationService ?? createAnnotationService(demoMode),
     [injectedAnnotationService, demoMode],
   );
   const service = useMemo<EditorService>(
@@ -487,6 +486,22 @@ export function DocumentEditor({
     },
     [commitLocaleSwitch, currentLocale, session],
   );
+
+  useEffect(() => {
+    const onAnnotationDeepLink = (event: Event) => {
+      const detail = (event as CustomEvent<AnnotationDeepLinkDetail>).detail;
+      if (!detail || detail.documentId !== documentId) return;
+      if (detail.locale && detail.locale !== currentLocale) {
+        switchLocale(detail.locale);
+      }
+    };
+    window.addEventListener(ANNOTATION_DEEP_LINK_EVENT, onAnnotationDeepLink);
+    return () =>
+      window.removeEventListener(
+        ANNOTATION_DEEP_LINK_EVENT,
+        onAnnotationDeepLink,
+      );
+  }, [documentId, currentLocale, switchLocale]);
 
   useEffect(() => {
     let live = true;
@@ -1476,7 +1491,8 @@ function EditorWorkspace({
   const [annotationThreads, setAnnotationThreads] = useState<
     DocumentAnnotationThread[]
   >([]);
-  const [annotationsLoading, setAnnotationsLoading] = useState(false);
+  const [annotationsLoading, setAnnotationsLoading] = useState(true);
+  const [annotationsLoadedKey, setAnnotationsLoadedKey] = useState("");
   const [annotationsError, setAnnotationsError] = useState("");
   const [annotationsAttempt, setAnnotationsAttempt] = useState(0);
   const [annotationFilter, setAnnotationFilter] =
@@ -1498,7 +1514,26 @@ function EditorWorkspace({
     hits: readonly AnnotationClickHit[];
     context: AnnotationSelectContext;
   } | null>(null);
+  const deepLinkSeqRef = useRef(1);
+  const lastDeepLinkRef = useRef<{ threadId: string; hash: string }>({
+    threadId: "",
+    hash: "",
+  });
+  const [pendingDeepLink, setPendingDeepLink] = useState<{
+    threadId: string;
+    seq: number;
+  } | null>(() => {
+    const threadId = parseAnnotationThreadIdFromHash(window.location.hash);
+    if (!threadId) return null;
+    lastDeepLinkRef.current = { threadId, hash: window.location.hash };
+    return { threadId, seq: 1 };
+  });
+  const [sidebarDeepLinkFocus, setSidebarDeepLinkFocus] = useState<{
+    threadId: string;
+    seq: number;
+  } | null>(null);
 
+  const expectedAnnotationsKey = `${d.documentId}:${d.locale}:${annotationsAttempt}`;
   useEffect(() => {
     let live = true;
     const controller = new AbortController();
@@ -1509,12 +1544,14 @@ function EditorWorkspace({
       .then((res) => {
         if (!live || controller.signal.aborted) return;
         setAnnotationThreads(res.items);
+        setAnnotationsLoadedKey(expectedAnnotationsKey);
       })
       .catch((err: unknown) => {
         if (!live || controller.signal.aborted) return;
         setAnnotationsError(
           err instanceof Error ? err.message : "加载文档批注失败",
         );
+        setAnnotationsLoadedKey(expectedAnnotationsKey);
       })
       .finally(() => {
         if (live && !controller.signal.aborted) {
@@ -1525,7 +1562,7 @@ function EditorWorkspace({
       live = false;
       controller.abort();
     };
-  }, [annotationService, d.documentId, d.locale, annotationsAttempt]);
+  }, [annotationService, d.documentId, d.locale, expectedAnnotationsKey]);
 
   useEffect(() => {
     if (properties.open) {
@@ -1554,13 +1591,19 @@ function EditorWorkspace({
   );
 
   const focusAnnotationThread = useCallback(
-    (threadId: string, status?: "open" | "resolved") => {
+    (
+      threadId: string,
+      status?: "open" | "resolved",
+      options?: { fromDeepLink?: boolean },
+    ) => {
       setActiveAnnotationThreadId(threadId);
       setFocusedResolvedAnnotationThreadId(
         status === "resolved" ? threadId : null,
       );
       openAnnotationSidebar();
-      if (status === "resolved") {
+      if (options?.fromDeepLink && status) {
+        setAnnotationFilter(status);
+      } else if (status === "resolved") {
         setAnnotationFilter((prev) => (prev === "open" ? "resolved" : prev));
       } else if (status === "open") {
         setAnnotationFilter((prev) => (prev === "resolved" ? "open" : prev));
@@ -1575,6 +1618,94 @@ function EditorWorkspace({
     },
     [openAnnotationSidebar],
   );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const nextHash = window.location.hash;
+      const nextThreadId = parseAnnotationThreadIdFromHash(nextHash);
+      if (
+        nextThreadId &&
+        (nextThreadId !== lastDeepLinkRef.current.threadId ||
+          nextHash !== lastDeepLinkRef.current.hash)
+      ) {
+        const nextParams = new URLSearchParams(nextHash.split("?")[1] ?? "");
+        if (nextParams.get("mode") !== "review") {
+          setViewMode("editor");
+        }
+        const seq = ++deepLinkSeqRef.current;
+        lastDeepLinkRef.current = { threadId: nextThreadId, hash: nextHash };
+        setPendingDeepLink({ threadId: nextThreadId, seq });
+      }
+    };
+    const onAnnotationDeepLink = (event: Event) => {
+      const detail = (event as CustomEvent<AnnotationDeepLinkDetail>).detail;
+      if (
+        !detail ||
+        detail.documentId !== d.documentId ||
+        (detail.locale && detail.locale !== d.locale) ||
+        !detail.threadId
+      ) {
+        return;
+      }
+      setViewMode("editor");
+      const seq = ++deepLinkSeqRef.current;
+      lastDeepLinkRef.current = {
+        threadId: detail.threadId,
+        hash: window.location.hash,
+      };
+      setPendingDeepLink({ threadId: detail.threadId, seq });
+    };
+    window.addEventListener("hashchange", onHashChange);
+    window.addEventListener(ANNOTATION_DEEP_LINK_EVENT, onAnnotationDeepLink);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener(
+        ANNOTATION_DEEP_LINK_EVENT,
+        onAnnotationDeepLink,
+      );
+    };
+  }, [d.documentId, d.locale]);
+
+  useEffect(() => {
+    if (
+      !pendingDeepLink ||
+      annotationsLoading ||
+      annotationsLoadedKey !== expectedAnnotationsKey
+    ) {
+      return;
+    }
+    if (annotationsError) {
+      openAnnotationSidebar();
+      setPendingDeepLink(null);
+      return;
+    }
+    const target = annotationThreads.find(
+      (t) => t.threadId === pendingDeepLink.threadId,
+    );
+    if (!target) {
+      openAnnotationSidebar();
+      toast.info("未在当前语言找到目标批注线程，可能已被删除。");
+      setPendingDeepLink(null);
+      return;
+    }
+    focusAnnotationThread(target.threadId, target.status, {
+      fromDeepLink: true,
+    });
+    setSidebarDeepLinkFocus({
+      threadId: target.threadId,
+      seq: pendingDeepLink.seq,
+    });
+    setPendingDeepLink(null);
+  }, [
+    pendingDeepLink,
+    annotationsLoading,
+    annotationsLoadedKey,
+    expectedAnnotationsKey,
+    annotationsError,
+    annotationThreads,
+    focusAnnotationThread,
+    openAnnotationSidebar,
+  ]);
 
   const handleRequestCreateAnnotation = useCallback(
     (request: AnnotationCreateRequest) => {
@@ -1646,8 +1777,15 @@ function EditorWorkspace({
       setAnnotationFilter("open");
       setActiveAnnotationThreadId(created.value.threadId);
       setFocusedResolvedAnnotationThreadId(null);
+      emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, d.locale, replaceAnnotationThread],
+    [
+      annotationService,
+      d.documentId,
+      d.locale,
+      projectId,
+      replaceAnnotationThread,
+    ],
   );
 
   const handleCreateAnnotationComment = useCallback(
@@ -1665,8 +1803,9 @@ function EditorWorkspace({
         input.threadId,
       );
       replaceAnnotationThread(updated.value);
+      emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, replaceAnnotationThread],
+    [annotationService, d.documentId, projectId, replaceAnnotationThread],
   );
 
   const handleUpdateAnnotationComment = useCallback(
@@ -1692,8 +1831,9 @@ function EditorWorkspace({
         input.threadId,
       );
       replaceAnnotationThread(updated.value);
+      emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, replaceAnnotationThread],
+    [annotationService, d.documentId, projectId, replaceAnnotationThread],
   );
 
   const handleDeleteAnnotationComment = useCallback(
@@ -1709,8 +1849,9 @@ function EditorWorkspace({
         input.threadId,
       );
       replaceAnnotationThread(updated.value);
+      emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, replaceAnnotationThread],
+    [annotationService, d.documentId, projectId, replaceAnnotationThread],
   );
 
   const handleResolveAnnotationThread = useCallback(
@@ -1724,11 +1865,13 @@ function EditorWorkspace({
       if (focusedResolvedAnnotationThreadId === thread.threadId) {
         setFocusedResolvedAnnotationThreadId(null);
       }
+      emitAnnotationInboxChanged({ projectId });
     },
     [
       annotationService,
       d.documentId,
       focusedResolvedAnnotationThreadId,
+      projectId,
       replaceAnnotationThread,
     ],
   );
@@ -1742,8 +1885,9 @@ function EditorWorkspace({
       );
       replaceAnnotationThread(updated.value);
       setAnnotationFilter("open");
+      emitAnnotationInboxChanged({ projectId });
     },
-    [annotationService, d.documentId, replaceAnnotationThread],
+    [annotationService, d.documentId, projectId, replaceAnnotationThread],
   );
 
   const handleDeleteAnnotationThread = useCallback(
@@ -1759,8 +1903,9 @@ function EditorWorkspace({
       if (activeAnnotationThreadId === thread.threadId) {
         setActiveAnnotationThreadId(null);
       }
+      emitAnnotationInboxChanged({ projectId });
     },
-    [activeAnnotationThreadId, annotationService, d.documentId],
+    [activeAnnotationThreadId, annotationService, d.documentId, projectId],
   );
   const aiAuthoringEnabled = Boolean(
     projectAiSettings?.organizationAiEnabled &&
@@ -5366,6 +5511,7 @@ function EditorWorkspace({
           filter={annotationFilter}
           onFilterChange={setAnnotationFilter}
           activeThreadId={activeAnnotationThreadId}
+          deepLinkFocus={sidebarDeepLinkFocus}
           onSelectThread={(thread) =>
             focusAnnotationThread(thread.threadId, thread.status)
           }

@@ -58,6 +58,17 @@ import { NavigationDrawer } from "../layout/NavigationDrawer.tsx";
 import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
 import { ProjectKnowledgeDrawer } from "../ai/ProjectKnowledgeDrawer.tsx";
 import { TransferJobsDrawer } from "../transfer/TransferJobsDrawer.tsx";
+import { AnnotationInboxDrawer } from "../annotations/AnnotationInboxDrawer.tsx";
+import {
+  ANNOTATION_INBOX_POLL_INTERVAL_MS,
+  formatUnreadMentionBadge,
+} from "../annotations/annotationInboxModel.ts";
+import {
+  ANNOTATION_INBOX_CHANGED_EVENT,
+  createAnnotationService,
+  type AnnotationInboxChangedDetail,
+  type AnnotationService,
+} from "../../services/annotationService.ts";
 import {
   createTransferService,
   isTransferJobActive,
@@ -380,6 +391,87 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     () => createTransferService(demo),
     [demo],
   );
+  const [annotationInboxOpen, setAnnotationInboxOpen] = useState(false);
+  const [unreadMentionCount, setUnreadMentionCount] = useState(0);
+  const annotationInboxTriggerRef = useRef<HTMLButtonElement>(null);
+  const annotationInboxGenRef = useRef(0);
+  const annotationService = React.useMemo<AnnotationService>(
+    () => createAnnotationService(demo),
+    [demo],
+  );
+  const refreshUnreadMentionCount = React.useCallback(async () => {
+    if (!projectId) {
+      setUnreadMentionCount(0);
+      return;
+    }
+    const gen = ++annotationInboxGenRef.current;
+    try {
+      const res = await annotationService.listProjectInbox(projectId, {
+        scope: "mentioned",
+        limit: 1,
+      });
+      if (gen === annotationInboxGenRef.current) {
+        setUnreadMentionCount(res.unreadMentionCount);
+      }
+    } catch {
+      // Keep previous badge quiet when background inbox refresh fails
+    }
+  }, [projectId, annotationService]);
+  useEffect(() => {
+    setAnnotationInboxOpen(false);
+    setUnreadMentionCount(0);
+  }, [projectId, demo]);
+  useEffect(() => {
+    void refreshUnreadMentionCount();
+  }, [
+    refreshUnreadMentionCount,
+    activeRoute,
+    parsedRoute?.spaceId,
+    parsedRoute?.documentId,
+    parsedRoute?.queryString,
+  ]);
+  useEffect(() => {
+    if (!projectId) return;
+    const onFocus = () => {
+      void refreshUnreadMentionCount();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "hidden") {
+        void refreshUnreadMentionCount();
+      }
+    };
+    const onInboxChanged = (event: Event) => {
+      const detail = (event as CustomEvent<AnnotationInboxChangedDetail>)
+        .detail;
+      if (detail?.projectId && detail.projectId !== projectId) return;
+      if (typeof detail?.unreadMentionCount === "number") {
+        annotationInboxGenRef.current += 1;
+        setUnreadMentionCount(detail.unreadMentionCount);
+      } else {
+        void refreshUnreadMentionCount();
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener(ANNOTATION_INBOX_CHANGED_EVENT, onInboxChanged);
+    const timer = window.setInterval(() => {
+      if (
+        typeof document === "undefined" ||
+        document.visibilityState !== "hidden"
+      ) {
+        void refreshUnreadMentionCount();
+      }
+    }, ANNOTATION_INBOX_POLL_INTERVAL_MS);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener(
+        ANNOTATION_INBOX_CHANGED_EVENT,
+        onInboxChanged,
+      );
+      window.clearInterval(timer);
+    };
+  }, [projectId, refreshUnreadMentionCount]);
   const refreshActiveTransferCount = React.useCallback(async () => {
     if (!projectId) {
       setActiveTransferCount(0);
@@ -408,6 +500,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       const detail = (event as CustomEvent<OpenTransferDrawerDetail>).detail;
       if (detail?.projectId && detail.projectId !== projectId) return;
       setKnowledgeOpen(false);
+      setAnnotationInboxOpen(false);
       setTransferHighlightJobId(detail?.jobId ?? null);
       setTransferDrawerOpen(true);
     };
@@ -540,6 +633,42 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
               <div className="flex items-center gap-1.5">
                 {projectId && (
                   <Button
+                    ref={annotationInboxTriggerRef}
+                    type="button"
+                    variant={annotationInboxOpen ? "secondary" : "outline"}
+                    size="sm"
+                    data-testid="topbar-annotation-inbox-btn"
+                    aria-label={
+                      unreadMentionCount > 0
+                        ? `批注收件箱（${unreadMentionCount} 条未读提及）`
+                        : "批注收件箱"
+                    }
+                    title="批注收件箱"
+                    aria-haspopup="dialog"
+                    aria-controls="project-annotation-inbox-drawer"
+                    aria-expanded={annotationInboxOpen}
+                    onClick={() => {
+                      setKnowledgeOpen(false);
+                      setTransferDrawerOpen(false);
+                      setAnnotationInboxOpen((prev) => !prev);
+                    }}
+                    className="gap-1.5"
+                  >
+                    <ConsoleIcon name="inbox" size={15} />
+                    <span className="hidden md:inline">批注收件箱</span>
+                    {unreadMentionCount > 0 && (
+                      <Badge
+                        variant="warning"
+                        data-testid="topbar-annotation-inbox-badge"
+                        className="px-1.5 py-0 font-mono text-[10px] leading-4"
+                      >
+                        {formatUnreadMentionBadge(unreadMentionCount)}
+                      </Badge>
+                    )}
+                  </Button>
+                )}
+                {projectId && (
+                  <Button
                     ref={transferTriggerRef}
                     type="button"
                     variant={transferDrawerOpen ? "secondary" : "outline"}
@@ -555,6 +684,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                     aria-expanded={transferDrawerOpen}
                     onClick={() => {
                       setKnowledgeOpen(false);
+                      setAnnotationInboxOpen(false);
                       setTransferDrawerOpen((prev) => !prev);
                     }}
                     className="gap-1.5"
@@ -587,6 +717,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                     aria-expanded={knowledgeOpen}
                     onClick={() => {
                       setTransferDrawerOpen(false);
+                      setAnnotationInboxOpen(false);
                       setKnowledgeOpen((prev) => !prev);
                     }}
                     className="gap-1.5"
@@ -722,6 +853,19 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           triggerRef={transferTriggerRef}
           onClose={() => setTransferDrawerOpen(false)}
           onActiveCountChange={setActiveTransferCount}
+        />
+      )}
+
+      {projectId && (
+        <AnnotationInboxDrawer
+          open={annotationInboxOpen}
+          projectId={projectId}
+          projectName={currentProject.name}
+          demo={demo}
+          annotationService={annotationService}
+          triggerRef={annotationInboxTriggerRef}
+          onClose={() => setAnnotationInboxOpen(false)}
+          onUnreadCountChange={setUnreadMentionCount}
         />
       )}
     </div>

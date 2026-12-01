@@ -1,5 +1,5 @@
 import { createCoreClient, type components } from "@docfabric/core-client";
-import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import { apiFetch, DEFAULT_API_BASE_URL, NO_HEADERS } from "./http.ts";
 import { randomId } from "../utils/randomId.ts";
 
 type Schemas = components["schemas"];
@@ -794,8 +794,91 @@ function defaultSeedThreads(): DocumentAnnotationThread[] {
         },
       ],
     },
+    {
+      threadId: "at_fx_05",
+      organizationId: "org-1",
+      projectId: "project-airplm",
+      documentId: "doc-2",
+      locale: "en-US",
+      status: "open",
+      anchor: {
+        kind: "text_range",
+        startBlockId: "sso-desc",
+        endBlockId: "sso-desc",
+        exactText: "SAML 2.0 及 OIDC 协议",
+        prefix: "对接 ",
+        suffix: "时的凭据格式、证书信任链及断言校验规则。",
+        startOffset: 44,
+        endOffset: 61,
+      },
+      anchorContext: { source: "working_copy", revisionNumber: null },
+      createdBy: {
+        userId: "usr-chen",
+        displayName: "陈思琪",
+        username: "siqi.chen",
+      },
+      resolvedBy: null,
+      resolvedAt: null,
+      commentCount: 1,
+      lastActivityAt: iso(8),
+      createdAt: iso(8),
+      updatedAt: iso(8),
+      etag: '"at_fx_05-v1"',
+      canResolve: true,
+      canReopen: true,
+      canDelete: true,
+      comments: [
+        {
+          commentId: "ac_fx_06",
+          threadId: "at_fx_05",
+          isRoot: true,
+          body: "英文版页面请同步确认 SAML 2.0 断言时钟容差配置 @wenhua",
+          author: {
+            userId: "usr-chen",
+            displayName: "陈思琪",
+            username: "siqi.chen",
+          },
+          mentions: [
+            {
+              userId: "demo-user",
+              displayName: "李文华",
+              username: "wenhua",
+              readAt: null,
+            },
+          ],
+          editedAt: null,
+          deletedAt: null,
+          createdAt: iso(8),
+          updatedAt: iso(8),
+          etag: '"ac_fx_06-v1"',
+          canEdit: false,
+          canDelete: false,
+        },
+      ],
+    },
   ];
 }
+
+const FIXTURE_DOC_META: Record<
+  string,
+  { spaceId: string; spaceName: string; documentTitle: string }
+> = {
+  "doc-1": {
+    spaceId: "space-user-guide",
+    spaceName: "用户指南",
+    documentTitle: "用户与角色权限配置指南",
+  },
+  "doc-2": {
+    spaceId: "space-user-guide",
+    spaceName: "用户指南",
+    documentTitle: "SSO 统一身份认证集成与 SAML 规范",
+  },
+  "doc-3": {
+    spaceId: "space-dev-knowledge",
+    spaceName: "开发者知识",
+    documentTitle: "OpenAPI 鉴权与网关接入",
+  },
+};
 
 export class FixtureAnnotationService implements AnnotationService {
   readonly demo = true;
@@ -1467,13 +1550,18 @@ export class FixtureAnnotationService implements AnnotationService {
       );
       const latest =
         activeComments[activeComments.length - 1] ?? thread.comments[0];
+      const docMeta = FIXTURE_DOC_META[thread.documentId] ?? {
+        spaceId: "space-user-guide",
+        spaceName: "用户指南",
+        documentTitle: thread.documentId,
+      };
       items.push({
         threadId: thread.threadId,
         projectId: thread.projectId,
-        spaceId: "space-product",
-        spaceName: "产品说明",
+        spaceId: docMeta.spaceId,
+        spaceName: docMeta.spaceName,
         documentId: thread.documentId,
-        documentTitle: "配置用户与角色权限",
+        documentTitle: docMeta.documentTitle,
         locale: thread.locale,
         status: thread.status,
         anchor: { ...thread.anchor },
@@ -1488,9 +1576,16 @@ export class FixtureAnnotationService implements AnnotationService {
 
     items.sort((a, b) => b.latestActivityAt.localeCompare(a.latestActivityAt));
     const limit = Math.min(Math.max(options?.limit ?? 20, 1), 100);
+    const rawOffset = options?.cursor?.startsWith("offset:")
+      ? Number.parseInt(options.cursor.slice("offset:".length), 10)
+      : 0;
+    const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+    const pagedItems = items.slice(offset, offset + limit);
+    const nextCursor =
+      offset + limit < items.length ? `offset:${offset + limit}` : null;
     return {
-      items: items.slice(0, limit),
-      nextCursor: null,
+      items: pagedItems,
+      nextCursor,
       unreadMentionCount,
     };
   }
@@ -1549,4 +1644,52 @@ export class FixtureAnnotationService implements AnnotationService {
 
     return { markedCount, unreadMentionCount };
   }
+}
+
+const sharedFixtureAnnotationService = new FixtureAnnotationService();
+const sharedHttpAnnotationService = new HttpAnnotationService(
+  DEFAULT_API_BASE_URL,
+  NO_HEADERS,
+);
+
+export function createAnnotationService(demo: boolean): AnnotationService {
+  return demo ? sharedFixtureAnnotationService : sharedHttpAnnotationService;
+}
+
+export const ANNOTATION_INBOX_CHANGED_EVENT =
+  "docfabric:annotation-inbox-changed";
+export const ANNOTATION_DEEP_LINK_EVENT = "docfabric:annotation-deep-link";
+
+export interface AnnotationInboxChangedDetail {
+  projectId?: string;
+  unreadMentionCount?: number;
+}
+
+export interface AnnotationDeepLinkDetail {
+  projectId: string;
+  spaceId?: string | null;
+  documentId: string;
+  locale: string;
+  threadId: string;
+}
+
+export function emitAnnotationInboxChanged(
+  detail: AnnotationInboxChangedDetail = {},
+): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<AnnotationInboxChangedDetail>(
+      ANNOTATION_INBOX_CHANGED_EVENT,
+      { detail },
+    ),
+  );
+}
+
+export function emitAnnotationDeepLink(detail: AnnotationDeepLinkDetail): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<AnnotationDeepLinkDetail>(ANNOTATION_DEEP_LINK_EVENT, {
+      detail,
+    }),
+  );
 }

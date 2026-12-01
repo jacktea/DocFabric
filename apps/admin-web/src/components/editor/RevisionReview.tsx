@@ -31,8 +31,8 @@ import {
   type SnippetService,
 } from "../../services/snippetService.ts";
 import {
-  FixtureAnnotationService,
-  HttpAnnotationService,
+  createAnnotationService,
+  emitAnnotationInboxChanged,
   type AnnotationService,
   type DocumentAnnotationThread,
 } from "../../services/annotationService.ts";
@@ -116,8 +116,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const annotationService = useMemo<AnnotationService>(() => {
     if (customAnnotationService) return customAnnotationService;
-    if (demo) return new FixtureAnnotationService();
-    return new HttpAnnotationService(DEFAULT_API_BASE_URL, NO_HEADERS);
+    return createAnnotationService(demo);
   }, [customAnnotationService, demo]);
 
   const previewHost = useMemo(
@@ -888,6 +887,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             mentionedUserIds: input.mentionedUserIds,
           });
           replaceAnnotationThread(created.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onCreateComment: async (input) => {
           await annotationService.createComment(documentId, input.threadId, {
@@ -899,6 +899,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             input.threadId,
           );
           replaceAnnotationThread(updated.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onUpdateComment: async (input) => {
           await annotationService.updateComment(
@@ -916,6 +917,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             input.threadId,
           );
           replaceAnnotationThread(updated.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onDeleteComment: async (input) => {
           await annotationService.deleteComment(
@@ -929,6 +931,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             input.threadId,
           );
           replaceAnnotationThread(updated.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onResolveThread: async (thread) => {
           const updated = await annotationService.resolveThread(
@@ -937,6 +940,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             thread.etag,
           );
           replaceAnnotationThread(updated.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onReopenThread: async (thread) => {
           const updated = await annotationService.reopenThread(
@@ -945,6 +949,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             thread.etag,
           );
           replaceAnnotationThread(updated.value);
+          emitAnnotationInboxChanged({ projectId });
         },
         onDeleteThread: async (thread) => {
           await annotationService.deleteThread(
@@ -955,6 +960,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           setAnnotationThreads((prev) =>
             prev.filter((t) => t.threadId !== thread.threadId),
           );
+          emitAnnotationInboxChanged({ projectId });
         },
       }}
     />

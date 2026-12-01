@@ -1462,6 +1462,14 @@
       "p2_t118_note": "Pure-text annotation comment renderer with @mention pills; zero dangerouslySetInnerHTML."
     },
     {
+      "path": "apps/admin-web/src/components/annotations/AnnotationInboxDrawer.tsx",
+      "issue": "P2-T119",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T119.md",
+      "p2_t119_note": "Project-scoped Annotation Inbox Sheet drawer with scope tabs, status/unread filters, cursor pagination, mark-read sync, and deep-link navigation."
+    },
+    {
       "path": "apps/admin-web/src/components/annotations/AnnotationMentionTextarea.tsx",
       "issue": "P2-T118",
       "status": "Done",
