@@ -757,6 +757,10 @@ func authoringDocumentActionGuidance(action, tone, targetLocale string) string {
 	}
 }
 
+const authoringMarkdownFormatRules = "Produce clean Markdown using only standard headings, paragraphs, lists, task lists, blockquotes, callouts (> [!TIP]), fenced code blocks, dividers, pipe tables, :::steps, :::tabs, or :::details containers. " +
+	"Container rules: use a plain ordered list (1. 2. 3.) for simple sequential points; reserve :::steps for multi-stage procedural workflows and wrap each step in its own :::step[Title] ... ::: block (omit redundant leading numbers like '1.' in Title, and never put a single ordered list inside :::steps); wrap each tab inside :::tabs with :::tab[Label] ... :::. " +
+	"Never output raw HTML, <script> tags, javascript: URLs, or invented image/document/snippet/api references."
+
 func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.AuthoringContext) ai.ChatRequest {
 	if prepared.req.scope == "document" {
 		docContent := strings.TrimSpace(prepared.req.selectedText)
@@ -767,8 +771,7 @@ func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.Auth
 			"Output ONLY the complete updated document body in clean Markdown. " +
 			"Do not add conversational preamble, explanations, labels like 'Result:', or outer markdown code fences wrapping the whole response. " +
 			authoringDocumentActionGuidance(prepared.req.action, prepared.req.tone, prepared.req.targetLocale) + " " +
-			"Produce clean Markdown using only standard headings, paragraphs, lists, task lists, blockquotes, callouts (> [!TIP]), fenced code blocks, dividers, pipe tables, :::steps, :::tabs, or :::details containers. " +
-			"Never output raw HTML, <script> tags, javascript: URLs, or invented image/document/snippet/api references."
+			authoringMarkdownFormatRules
 
 		var user strings.Builder
 		fmt.Fprintf(&user, "TargetType: %s\nLocale: %s\nScope: document\nAction: %s\n", prepared.req.targetType, prepared.req.locale, prepared.req.action)
@@ -823,8 +826,7 @@ func buildAuthoringChatRequest(prepared preparedAuthoringStream, authCtx ai.Auth
 		"Never repeat, summarize, or rewrite ReferenceContext (Title, Outline, or SurroundingContext), and never generate extra sections or headings unless explicitly requested. " +
 		"Do not add conversational preamble, explanations, labels like 'Result:', or outer markdown code fences wrapping the whole response. " +
 		authoringActionGuidance(prepared.req.action, prepared.req.tone, prepared.req.targetLocale) + " " +
-		"Produce clean Markdown using only standard headings, paragraphs, lists, task lists, blockquotes, callouts (> [!TIP]), fenced code blocks, dividers, pipe tables, :::steps, :::tabs, or :::details containers. " +
-		"Never output raw HTML, <script> tags, javascript: URLs, or invented image/document/snippet/api references."
+		authoringMarkdownFormatRules
 
 	var user strings.Builder
 	fmt.Fprintf(&user, "TargetType: %s\nLocale: %s\nAction: %s\n", prepared.req.targetType, prepared.req.locale, prepared.req.action)

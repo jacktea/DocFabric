@@ -25,8 +25,7 @@ import {
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
   TableMap,
-  addColumnAfter,
-  addColumnBefore,
+  addColumn,
   addRowAfter,
   addRowBefore,
   deleteColumn,
@@ -45,6 +44,12 @@ import {
 } from "@tiptap/pm/tables";
 
 import { borderAttrsOf, readBorder, type BorderState } from "./border.ts";
+import { measureTableFit, roundPreservingSum } from "./tableColumnResize.ts";
+import {
+  CONTRACT_MAX_WIDTH,
+  EDITOR_DRAG_MIN_WIDTH,
+  isContractWidth,
+} from "./tableDisplay.ts";
 
 export type EditorCommand = (editor: Editor) => boolean;
 
@@ -113,14 +118,227 @@ const wrap =
   (editor) =>
     fn(editor.state, editor.view.dispatch);
 
+/**
+ * 从表格节点提取逐列已解析宽度；若全表均未设置定宽则返回 null（保持无
+ * colwidth 的等宽自适应形态）。
+ */
+export const extractTableColumnWidths = (
+  tableNode: ProseMirrorNode,
+): number[] | null => {
+  const map = TableMap.get(tableNode);
+  const widths = new Array<number>(map.width).fill(-1);
+  const seen = new Set<number>();
+  for (let row = 0; row < map.height; row++) {
+    for (let col = 0; col < map.width; col++) {
+      const cellOffset = map.map[row * map.width + col];
+      if (seen.has(cellOffset)) continue;
+      seen.add(cellOffset);
+      const cellNode = tableNode.nodeAt(cellOffset);
+      const colwidth = cellNode?.attrs.colwidth;
+      if (!Array.isArray(colwidth)) continue;
+      const cellRect = map.findCell(cellOffset);
+      const span = cellRect.right - cellRect.left;
+      if (colwidth.length !== span) continue;
+      for (let j = 0; j < span; j++) {
+        const entry = colwidth[j];
+        const target = cellRect.left + j;
+        if (isContractWidth(entry) && (span === 1 || widths[target] < 0)) {
+          widths[target] = entry;
+        }
+      }
+    }
+  }
+  const known = widths.filter((width) => width >= 1);
+  if (known.length === 0) return null;
+  const fallback = Math.min(
+    CONTRACT_MAX_WIDTH,
+    Math.max(
+      1,
+      Math.round(known.reduce((sum, width) => sum + width, 0) / known.length),
+    ),
+  );
+  return widths.map((width) => (width >= 1 ? width : fallback));
+};
+
+/**
+ * 为已定宽表格在 insertIndex 处插入新列时重算全部列宽：
+ * 从既有列宽中按可收缩余量匀出新列宽度，保持总宽不膨胀（若既有总宽已
+ * 溢出容器且容器能容纳新列 ≥70px，则顺势收敛到容器可用内宽）。
+ */
+export const computeInsertedColumnWidths = (
+  oldWidths: number[],
+  insertIndex: number,
+  minDragWidth = EDITOR_DRAG_MIN_WIDTH,
+  maxTotalWidth?: number,
+): number[] => {
+  const oldCols = oldWidths.length;
+  const newCols = oldCols + 1;
+  const clampedInsert = Math.min(Math.max(0, insertIndex), oldCols);
+  const oldTotal = Math.max(
+    oldCols,
+    Math.round(oldWidths.reduce((sum, width) => sum + width, 0)),
+  );
+  const cappedTotal =
+    maxTotalWidth !== undefined &&
+    oldTotal > maxTotalWidth &&
+    maxTotalWidth >= newCols * minDragWidth
+      ? maxTotalWidth
+      : oldTotal;
+  const targetTotal = Math.max(
+    newCols,
+    Math.min(CONTRACT_MAX_WIDTH * newCols, Math.round(cappedTotal)),
+  );
+  const idealNew = Math.round(targetTotal / newCols);
+  let newColWidth: number;
+  let shrunkOld: number[];
+  if (targetTotal >= newCols * minDragWidth) {
+    newColWidth = Math.min(
+      CONTRACT_MAX_WIDTH,
+      Math.max(minDragWidth, Math.min(idealNew, targetTotal - oldCols)),
+    );
+    const maxAllowedNew = Math.max(
+      minDragWidth,
+      targetTotal -
+        oldWidths.reduce(
+          (sum, width) => sum + Math.min(minDragWidth, width),
+          0,
+        ),
+    );
+    newColWidth = Math.min(newColWidth, maxAllowedNew);
+    const remaining = Math.max(oldCols, targetTotal - newColWidth);
+    const shrink = oldTotal - remaining;
+    if (shrink > 0) {
+      const headroom = oldWidths.map((width) =>
+        Math.max(0, width - minDragWidth),
+      );
+      const totalHeadroom = headroom.reduce((sum, value) => sum + value, 0);
+      const floats =
+        totalHeadroom >= shrink && totalHeadroom > 0
+          ? oldWidths.map(
+              (width, index) =>
+                width - (shrink * headroom[index]) / totalHeadroom,
+            )
+          : oldWidths;
+      shrunkOld = roundPreservingSum(floats, remaining, 1);
+    } else {
+      shrunkOld = roundPreservingSum(oldWidths, remaining, 1);
+    }
+  } else {
+    newColWidth = Math.min(
+      CONTRACT_MAX_WIDTH,
+      Math.max(1, Math.min(idealNew, targetTotal - oldCols)),
+    );
+    const remaining = Math.max(oldCols, targetTotal - newColWidth);
+    shrunkOld = roundPreservingSum(oldWidths, remaining, 1);
+  }
+  const result = shrunkOld.map((width) =>
+    Math.min(CONTRACT_MAX_WIDTH, Math.max(1, width)),
+  );
+  result.splice(
+    clampedInsert,
+    0,
+    Math.min(CONTRACT_MAX_WIDTH, Math.max(1, newColWidth)),
+  );
+  return result;
+};
+
+const readTableMaxFitInner = (
+  editor: Editor,
+  tablePos: number,
+  columns: number,
+): number | undefined => {
+  const view = editor.view as
+    { nodeDOM?: (pos: number) => globalThis.Node | null } | undefined;
+  if (!view?.nodeDOM || typeof HTMLElement === "undefined") return undefined;
+  const dom = view.nodeDOM(tablePos);
+  const tableDom =
+    dom instanceof HTMLTableElement
+      ? dom
+      : dom instanceof HTMLElement
+        ? dom.querySelector("table")
+        : null;
+  if (!(tableDom instanceof HTMLTableElement)) return undefined;
+  const firstRow = tableDom.rows[0];
+  const measured: number[] = [];
+  if (firstRow) {
+    for (const cell of Array.from(firstRow.cells)) {
+      const span = Math.max(1, cell.colSpan || 1);
+      const per = cell.getBoundingClientRect().width / span;
+      for (let s = 0; s < span; s++) measured.push(per);
+    }
+  }
+  if (measured.length === 0) {
+    for (let c = 0; c < columns; c++) measured.push(0);
+  }
+  return measureTableFit(tableDom, tableDom.getBoundingClientRect(), measured)
+    .maxFitInner;
+};
+
+const insertColumnAtSelection =
+  (side: "before" | "after"): EditorCommand =>
+  (editor) => {
+    const { state, view } = editor;
+    if (!isInTable(state)) return false;
+    const rect = selectedRect(state);
+    const insertCol = side === "before" ? rect.left : rect.right;
+    const oldWidths = extractTableColumnWidths(rect.table);
+    const tr = addColumn(state.tr, rect, insertCol);
+    if (oldWidths !== null) {
+      const tablePos = rect.tableStart - 1;
+      const maxFitInner = readTableMaxFitInner(
+        editor,
+        tablePos,
+        rect.map.width + 1,
+      );
+      const newWidths = computeInsertedColumnWidths(
+        oldWidths,
+        insertCol,
+        EDITOR_DRAG_MIN_WIDTH,
+        maxFitInner,
+      );
+      const newTable = tr.doc.nodeAt(tablePos);
+      if (newTable && newTable.type.name === "table") {
+        const newMap = TableMap.get(newTable);
+        const seen = new Set<number>();
+        for (let row = 0; row < newMap.height; row++) {
+          for (let col = 0; col < newMap.width; col++) {
+            const cellOffset = newMap.map[row * newMap.width + col];
+            if (seen.has(cellOffset)) continue;
+            seen.add(cellOffset);
+            const cellNode = newTable.nodeAt(cellOffset);
+            if (!cellNode) continue;
+            const cellRect = newMap.findCell(cellOffset);
+            const entries = newWidths.slice(cellRect.left, cellRect.right);
+            const existing = cellNode.attrs.colwidth;
+            if (
+              Array.isArray(existing) &&
+              existing.length === entries.length &&
+              entries.every((value, index) => existing[index] === value)
+            ) {
+              continue;
+            }
+            tr.setNodeMarkup(tablePos + 1 + cellOffset, undefined, {
+              ...cellNode.attrs,
+              colwidth: entries,
+            });
+          }
+        }
+      }
+    }
+    view.dispatch(tr);
+    return true;
+  };
+
 // 行列数下限守护：KDoc 要求 table ≥1 行、每行 ≥1 单元格。prosemirror-tables
 // 的 deleteRow/deleteColumn 在最后一行/列上的行为是删除整表——这里改为拒绝
 // 执行（返回 false，菜单按钮按 metrics.rows/cols 置灰），删除整表走显式的
 // removeTable，避免误触一键丢表。
 export const insertTableRowAbove: EditorCommand = wrap(addRowBefore);
 export const insertTableRowBelow: EditorCommand = wrap(addRowAfter);
-export const insertTableColumnBefore: EditorCommand = wrap(addColumnBefore);
-export const insertTableColumnAfter: EditorCommand = wrap(addColumnAfter);
+export const insertTableColumnBefore: EditorCommand =
+  insertColumnAtSelection("before");
+export const insertTableColumnAfter: EditorCommand =
+  insertColumnAtSelection("after");
 
 export const deleteTableRow: EditorCommand = (editor) => {
   const metrics = tableMetrics(editor.state);
@@ -701,8 +919,8 @@ export const insertTableColumnAtIndex = (
     const tr = state.tr.setSelection(CellSelection.create(state.doc, cellPos));
     view.dispatch(tr);
     return colIndex < 0
-      ? addColumnBefore(editor.state, view.dispatch)
-      : addColumnAfter(editor.state, view.dispatch);
+      ? insertTableColumnBefore(editor)
+      : insertTableColumnAfter(editor);
   } catch {
     return false;
   }

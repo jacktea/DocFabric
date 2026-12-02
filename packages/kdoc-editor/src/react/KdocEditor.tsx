@@ -2806,19 +2806,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       triggerBlockAnnotation(blockId, "code_block_bar");
     };
 
-    const currentTableRootPos = (): number | null => {
-      const { $from } = editor.state.selection;
-      for (let d = $from.depth; d >= 1; d -= 1) {
-        if ($from.node(d).type.name === "table") {
-          return $from.before(d);
-        }
-      }
-      const pos = selectionBlockPos(editor);
-      return safeNodeAt(editor.state.doc, pos)?.type.name === "table"
-        ? pos
-        : null;
-    };
-
     const documentLinkRange = onRequestDocumentLink
       ? documentLinkSelection(editor.state)
       : null;
@@ -3839,12 +3826,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         ? () => triggerSelectionAnnotation("table_toolbar")
                         : undefined
                     }
-                    onAnnotateTable={() => {
-                      const tPos = currentTableRootPos();
-                      if (tPos !== null) {
-                        triggerBlockAnnotation(tPos, "table_toolbar");
-                      }
-                    }}
                   />
                 )}
                 {!view.annotationOnly &&

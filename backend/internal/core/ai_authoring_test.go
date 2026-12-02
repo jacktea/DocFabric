@@ -152,3 +152,21 @@ func TestBuildAuthoringChatRequest_InjectsProjectKnowledgeContext(t *testing.T) 
 		t.Fatalf("expected project knowledge block in document prompt, got: %s", docReq.Messages[1].Content)
 	}
 }
+
+func TestBuildAuthoringChatRequest_IncludesStepsContainerRules(t *testing.T) {
+	for _, scope := range []string{"", "document"} {
+		req := buildAuthoringChatRequest(preparedAuthoringStream{
+			req: parsedAuthoringStreamRequest{
+				targetType:   "document",
+				locale:       "zh-CN",
+				action:       "structurize",
+				scope:        scope,
+				selectedText: "1. 第一步\n2. 第二步",
+			},
+		}, ai.AuthoringContext{TargetTitle: "操作指南"})
+		sys := req.Messages[0].Content
+		if !strings.Contains(sys, ":::step[Title] ... :::") || !strings.Contains(sys, "never put a single ordered list inside :::steps") {
+			t.Fatalf("scope=%q missing explicit :::steps/:::step format rules in system prompt: %s", scope, sys)
+		}
+	}
+}

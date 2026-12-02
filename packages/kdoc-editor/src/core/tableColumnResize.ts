@@ -115,6 +115,8 @@ interface ColumnDrag {
   column: number;
   startX: number;
   startTableWidth: number;
+  maxFitInner?: number;
+  normalizeOverflow: boolean;
   tableDom: HTMLTableElement;
   originalTableStyle: string;
   /** 拖拽起点逐列实测渲染宽度（px，保留小数）。 */
@@ -251,7 +253,7 @@ export const getCellDOM = (
  * 指针。`minValue` 保证每列至少 1px（KDoc colwidth 合同下限），必要时从
  * 最宽列扣回。
  */
-const roundPreservingSum = (
+export const roundPreservingSum = (
   values: number[],
   total: number,
   minValue = 1,
@@ -293,11 +295,50 @@ const roundPreservingSum = (
 };
 
 export interface ColumnResizeFrame {
-  /** 提交到 KDoc 的逐列 colwidth（px 整数，合计与拖拽前一致）。 */
+  /** 提交到 KDoc 的逐列 colwidth（px 整数，合计与拖拽前一致或按溢出边界收窄）。 */
   stored: number[];
   /** 预览应呈现的逐列渲染宽度（px 整数）。 */
   rendered: number[];
 }
+
+export interface ColumnResizeOptions {
+  /** 表格滚动容器内在不触发横向滚动的最大列宽总和（px）。 */
+  maxFitInner?: number;
+  /** 是否在提交阶段把溢出总宽归一化到 maxFitInner（各列仍可保持 >= 70px 时）。 */
+  normalizeOverflow?: boolean;
+}
+
+export interface TableFitMetrics {
+  containerWidth: number;
+  borderOverhead: number;
+  maxFitInner: number;
+  isOverflowing: boolean;
+}
+
+/** 测量表格所在滚动容器的可用内宽与当前是否处于横向溢出状态。 */
+export const measureTableFit = (
+  tableDom: HTMLTableElement,
+  tableRect: DOMRect,
+  measured: number[],
+): TableFitMetrics => {
+  const scrollWrapper = tableDom.closest(".kdoc-table-scroll, .tableWrapper");
+  const hasScrollBox =
+    typeof HTMLElement !== "undefined" &&
+    scrollWrapper instanceof HTMLElement &&
+    scrollWrapper.clientWidth > 0;
+  const containerWidth = hasScrollBox
+    ? scrollWrapper.clientWidth
+    : tableRect.width;
+  const measuredSum = measured.reduce((sum, width) => sum + width, 0);
+  const borderOverhead = Math.max(0, tableRect.width - measuredSum);
+  const maxFitInner = Math.max(
+    Math.max(1, measured.length),
+    Math.floor(containerWidth - borderOverhead),
+  );
+  const isOverflowing =
+    hasScrollBox && scrollWrapper.scrollWidth > scrollWrapper.clientWidth;
+  return { containerWidth, borderOverhead, maxFitInner, isOverflowing };
+};
 
 /**
  * 把指针位移换算成一组新的列宽。
@@ -310,19 +351,22 @@ export interface ColumnResizeFrame {
  *
  * 被拖边界一侧的列负责补偿：目标列变宽时，右侧列按可收缩余量比例变窄；
  * 变窄时右侧列按当前宽度比例变宽；目标列是最后一列时改用左侧列。
+ * 若表格当前处于横向溢出且拖住最右列左移，优先收窄表总宽直至贴合容器，
+ * 随后再按常规规则把剩余位移分摊给左侧列。
  */
 export const computeColumnResizeFrame = (
   startRendered: number[],
   storedWidths: number[],
   targetColumn: number,
   dx: number,
+  options?: ColumnResizeOptions,
 ): ColumnResizeFrame => {
   const columns = startRendered.length;
   const rendered = [...startRendered];
-  const renderedTotal = Math.round(
+  const initialRenderedTotal = Math.round(
     rendered.reduce((sum, width) => sum + width, 0),
   );
-  const storedTotal = Math.max(
+  const initialStoredTotal = Math.max(
     columns,
     Math.round(storedWidths.reduce((sum, width) => sum + width, 0)),
   );
@@ -333,9 +377,44 @@ export const computeColumnResizeFrame = (
       stored: storedWidths.map((width) =>
         Math.min(CONTRACT_MAX_WIDTH, Math.max(1, Math.round(width))),
       ),
-      rendered: roundPreservingSum(rendered, renderedTotal),
+      rendered: roundPreservingSum(rendered, initialRenderedTotal),
     };
   }
+
+  let effectiveRenderedTotal = initialRenderedTotal;
+  let effectiveStoredTotal = initialStoredTotal;
+  let effectiveDx = dx;
+  const maxFitInner = options?.maxFitInner;
+
+  if (
+    maxFitInner !== undefined &&
+    initialRenderedTotal > maxFitInner &&
+    target === columns - 1 &&
+    dx < 0
+  ) {
+    const overflowRoom = initialRenderedTotal - maxFitInner;
+    const lastShrinkRoom = Math.max(
+      0,
+      rendered[target] - EDITOR_DRAG_MIN_WIDTH,
+    );
+    const tableShrink = Math.min(-dx, overflowRoom, lastShrinkRoom);
+    if (tableShrink > 0) {
+      rendered[target] -= tableShrink;
+      effectiveRenderedTotal = Math.max(
+        columns,
+        Math.round(initialRenderedTotal - tableShrink),
+      );
+      effectiveStoredTotal = Math.max(
+        columns,
+        Math.round(
+          (initialStoredTotal * effectiveRenderedTotal) /
+            Math.max(1, initialRenderedTotal),
+        ),
+      );
+      effectiveDx = dx + tableShrink;
+    }
+  }
+
   const side: number[] = [];
   if (target < columns - 1) {
     for (let index = target + 1; index < columns; index += 1) side.push(index);
@@ -343,7 +422,7 @@ export const computeColumnResizeFrame = (
     for (let index = 0; index < target; index += 1) side.push(index);
   }
 
-  let targetWidth = clampDragWidth(rendered[target] + dx);
+  let targetWidth = clampDragWidth(rendered[target] + effectiveDx);
   if (targetWidth > rendered[target] && side.length > 0) {
     // 变宽不能把同侧列挤到 70px 以下。
     const capacity = side.reduce(
@@ -376,12 +455,27 @@ export const computeColumnResizeFrame = (
   }
   rendered[target] = targetWidth;
 
-  const renderedInts = roundPreservingSum(rendered, renderedTotal);
+  const renderedInts = roundPreservingSum(rendered, effectiveRenderedTotal);
+  const targetStoredTotal =
+    options?.normalizeOverflow &&
+    maxFitInner !== undefined &&
+    effectiveStoredTotal > maxFitInner &&
+    maxFitInner >= columns * EDITOR_DRAG_MIN_WIDTH
+      ? maxFitInner
+      : effectiveStoredTotal;
+  const didNormalizeOverflow = targetStoredTotal !== effectiveStoredTotal;
+  const minFloor =
+    didNormalizeOverflow &&
+    renderedInts.every((width) => width >= EDITOR_DRAG_MIN_WIDTH)
+      ? EDITOR_DRAG_MIN_WIDTH
+      : 1;
   // 宽表（colwidth 接近 2000）继续放大邻列时可能超出合同上限；按上限夹紧，
   // 宁可让存储尺度略缩也不写出非法 colwidth。
-  const stored = roundPreservingSum(renderedInts, storedTotal).map((width) =>
-    Math.min(CONTRACT_MAX_WIDTH, Math.max(1, width)),
-  );
+  const stored = roundPreservingSum(
+    renderedInts,
+    targetStoredTotal,
+    minFloor,
+  ).map((width) => Math.min(CONTRACT_MAX_WIDTH, Math.max(1, width)));
   return { stored, rendered: renderedInts };
 };
 
@@ -399,7 +493,6 @@ const previewWidth = (drag: ColumnDrag, frame: ColumnResizeFrame) => {
       total += frame.stored[write.columnStart + offset] ?? 0;
     }
     write.dom.style.width = `${total}px`;
-    write.dom.style.minWidth = `${total}px`;
   }
 
   // 通知 TableInsertGuide 等外部组件重算导轨位置
@@ -441,6 +534,10 @@ const commitDrag = (drag: ColumnDrag, dx: number) => {
     drag.storedWidths,
     drag.column,
     dx,
+    {
+      maxFitInner: drag.maxFitInner,
+      normalizeOverflow: drag.normalizeOverflow,
+    },
   );
   const tr = drag.view.state.tr;
   let changed = false;
@@ -573,17 +670,37 @@ export const startColumnResizeDrag = (
       measured[c] = fallbackColumnWidth(startTableWidth, map.width);
     }
   }
-  // 没有存储 colwidth 的列以渲染尺度取整（总和与渲染宽度一致），这样纯
-  // 新建表格的存储尺度恒等于渲染尺度，拖拽结果与旧行为完全一致。
-  const renderedInts = roundPreservingSum(
-    measured,
-    Math.round(measured.reduce((sum, width) => sum + width, 0)),
+  const fit = measureTableFit(tableDom, tableRect, measured);
+  const hadStored = stored.map((width) => width >= 1);
+  const hasAnyStored = hadStored.some(Boolean);
+  const measuredTotal = Math.round(
+    measured.reduce((sum, width) => sum + width, 0),
   );
-  for (let c = 0; c < map.width; c++) {
-    if (stored[c] < 1) {
+  if (!hasAnyStored) {
+    // 没有存储 colwidth 的列以渲染尺度取整（但不超过容器内可用宽度，避免
+    // border-collapse 1px 外框或小数进位把表格撑出横向滚动条）。
+    const targetTotal = Math.max(
+      map.width,
+      Math.min(measuredTotal, fit.maxFitInner),
+    );
+    const renderedInts = roundPreservingSum(measured, targetTotal);
+    for (let c = 0; c < map.width; c++) {
       stored[c] = renderedInts[c];
     }
+  } else if (hadStored.some((present) => !present)) {
+    // 部分列有 colwidth、部分缺失（如外部粘贴/历史残缺文档）：把缺列按比例补齐，
+    // 若合计超过容器内宽且能容纳全列，整体收敛到 maxFitInner。
+    const renderedInts = roundPreservingSum(measured, measuredTotal);
+    for (let c = 0; c < map.width; c++) {
+      if (stored[c] < 1) {
+        stored[c] = renderedInts[c];
+      }
+    }
   }
+  const storedSum = stored.reduce((sum, width) => sum + width, 0);
+  const normalizeOverflow =
+    fit.isOverflowing ||
+    (fit.containerWidth > 0 && storedSum > fit.maxFitInner);
   if (writes.length === 0) return false;
 
   try {
@@ -604,6 +721,8 @@ export const startColumnResizeDrag = (
     column,
     startX: event.clientX,
     startTableWidth,
+    maxFitInner: fit.maxFitInner,
+    normalizeOverflow,
     tableDom,
     originalTableStyle: tableDom.getAttribute("style") ?? "",
     renderedWidths: measured,
@@ -620,6 +739,7 @@ export const startColumnResizeDrag = (
           drag.storedWidths,
           drag.column,
           moveEvent.clientX - drag.startX,
+          { maxFitInner: drag.maxFitInner },
         ),
       );
     },

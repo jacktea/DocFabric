@@ -25,7 +25,7 @@ interface NodeViewConstructorProps {
 }
 
 const CODE_ANNOTATE_ICON_SVG =
-  '<svg data-icon="comment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  '<svg data-icon="comment" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v14l4-4h12a2 2 0 0 0 2-2v-2"/><path d="M18 3v6"/><path d="M15 6h6"/><path d="M7 8h6"/><path d="M7 12h4"/></svg>';
 
 interface LanguageSuggestion {
   id: string;

@@ -33,7 +33,6 @@ interface TablePopToolbarProps {
   onPickerOpenChange?: (open: boolean) => void;
   canAnnotate?: boolean;
   onAnnotateSelection?: () => void;
-  onAnnotateTable?: () => void;
 }
 
 export function TablePopToolbar({
@@ -42,7 +41,6 @@ export function TablePopToolbar({
   onPickerOpenChange,
   canAnnotate = false,
   onAnnotateSelection,
-  onAnnotateTable,
 }: TablePopToolbarProps) {
   const [openDropdown, setOpenDropdown] = useState<
     "type" | "align" | "more" | null
@@ -464,27 +462,16 @@ export function TablePopToolbar({
         )}
       </div>
 
-      {canAnnotate && (onAnnotateSelection || onAnnotateTable) && (
+      {canAnnotate && onAnnotateSelection && (
         <>
           <span className="w-px h-4 bg-slate-200 mx-0.5" />
-          {onAnnotateSelection && (
-            <IconButton
-              icon="comment"
-              label="划词批注"
-              title="对选中文字添加批注"
-              data-testid="bubble-annotation-btn"
-              onClick={onAnnotateSelection}
-            />
-          )}
-          {onAnnotateTable && (
-            <IconButton
-              icon="comment"
-              label="批注表格"
-              title="对整个表格添加块批注"
-              data-testid="table-toolbar-annotation-btn"
-              onClick={onAnnotateTable}
-            />
-          )}
+          <IconButton
+            icon="comment"
+            label="划词批注"
+            title="对选中文字添加批注"
+            data-testid="bubble-annotation-btn"
+            onClick={onAnnotateSelection}
+          />
         </>
       )}
 

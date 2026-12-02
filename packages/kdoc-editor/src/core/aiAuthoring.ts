@@ -760,6 +760,9 @@ const STREAM_HR_RE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const STREAM_LIST_RE = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const STREAM_CALLOUT_OPEN_RE =
   /^:::\s*callout(?:\[([a-zA-Z]+)\]|\s+([a-zA-Z]+))?\s*$/;
+const STREAM_STEPS_OPEN_RE = /^:::\s*steps(?:\s|\[|\{|$)/;
+const STREAM_STEP_OPEN_RE =
+  /^:::\s*step(?:\[([^\]]+)\]|(?:\{title="([^"]+)"\})|\s+(.+))?\s*$/;
 const STREAM_TAB_OPEN_RE =
   /^:::\s*tab(?:\[([^\]]+)\]|(?:\{label="([^"]+)"\})|\s+(.+))?\s*$/;
 const STREAM_DETAILS_OPEN_RE =
@@ -923,7 +926,7 @@ export function parseStreamingInline(text: string): KDocNode[] {
 
 function isStreamContainerStart(trimmed: string): boolean {
   return (
-    trimmed.startsWith(":::steps") ||
+    STREAM_STEPS_OPEN_RE.test(trimmed) ||
     trimmed.startsWith(":::tabs") ||
     trimmed.startsWith(":::details") ||
     STREAM_CALLOUT_OPEN_RE.test(trimmed)
@@ -931,8 +934,8 @@ function isStreamContainerStart(trimmed: string): boolean {
 }
 
 function streamDirectiveKind(trimmed: string): string | null {
-  if (trimmed.startsWith(":::steps")) return "steps";
-  if (trimmed === ":::step" || trimmed.startsWith(":::step ")) return "step";
+  if (STREAM_STEPS_OPEN_RE.test(trimmed)) return "steps";
+  if (STREAM_STEP_OPEN_RE.test(trimmed)) return "step";
   if (trimmed.startsWith(":::tabs")) return "tabs";
   if (trimmed.startsWith(":::tab")) return "tab";
   if (trimmed.startsWith(":::details")) return "details";
@@ -948,25 +951,36 @@ function collectStreamDirectiveBody(
   const stack = [kind];
   const body: string[] = [];
   let i = start;
+  let inFence = false;
   while (i < lines.length) {
     const trimmed = lines[i].trim();
-    if (trimmed === ":::") {
-      stack.pop();
-      if (stack.length === 0) {
-        return { body, next: i + 1 };
-      }
+    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+      inFence = !inFence;
       body.push(lines[i]);
       i += 1;
       continue;
     }
-    const subKind = streamDirectiveKind(trimmed);
-    if (subKind) {
-      const top = stack[stack.length - 1];
-      if (!(
-        (subKind === "step" && top === "step") ||
-        (subKind === "tab" && top === "tab")
-      )) {
-        stack.push(subKind);
+    if (!inFence) {
+      if (trimmed === ":::") {
+        stack.pop();
+        if (stack.length === 0) {
+          return { body, next: i + 1 };
+        }
+        body.push(lines[i]);
+        i += 1;
+        continue;
+      }
+      const subKind = streamDirectiveKind(trimmed);
+      if (subKind) {
+        const top = stack[stack.length - 1];
+        if (
+          !(
+            (subKind === "step" && top === "step") ||
+            (subKind === "tab" && top === "tab")
+          )
+        ) {
+          stack.push(subKind);
+        }
       }
     }
     body.push(lines[i]);
@@ -978,20 +992,75 @@ function collectStreamDirectiveBody(
 function parseStreamStepsBody(inner: string[]): KDocNode[] {
   const steps: KDocNode[] = [];
   let i = 0;
+  let looseLines: string[] = [];
+
+  const flushLoose = () => {
+    if (looseLines.length === 0) return;
+    const children = parseStreamingBlocks(looseLines);
+    looseLines = [];
+    let canAppendToLast = false;
+    for (const blk of children) {
+      if (blk.type === "orderedList" || blk.type === "bulletList") {
+        for (const li of blk.content ?? []) {
+          if (li.content && li.content.length > 0) {
+            steps.push({ type: "step", content: li.content });
+            canAppendToLast = true;
+          }
+        }
+        continue;
+      }
+      if (blk.type === "heading") {
+        steps.push({ type: "step", content: [blk] });
+        canAppendToLast = true;
+        continue;
+      }
+      if (canAppendToLast && steps.length > 0) {
+        steps[steps.length - 1].content = [
+          ...(steps[steps.length - 1].content ?? []),
+          blk,
+        ];
+        continue;
+      }
+      steps.push({ type: "step", content: [blk] });
+    }
+  };
+
   while (i < inner.length) {
     const trimmed = inner[i].trim();
-    if (trimmed === ":::step" || trimmed.startsWith(":::step ")) {
-      const title = trimmed.slice(":::step".length).trim();
+    const stepMatch = STREAM_STEP_OPEN_RE.exec(trimmed);
+    if (stepMatch) {
+      flushLoose();
+      const title = (stepMatch[1] ?? stepMatch[2] ?? stepMatch[3] ?? "").trim();
       i += 1;
-      const itemLines: string[] = title ? [title] : [];
+      const itemLines: string[] = title ? [`### ${title}`] : [];
+      let nestedDepth = 0;
+      let inFence = false;
       while (i < inner.length) {
         const cur = inner[i].trim();
-        if (cur === ":::") {
+        if (cur.startsWith("```") || cur.startsWith("~~~")) {
+          inFence = !inFence;
+          itemLines.push(inner[i]);
           i += 1;
-          break;
+          continue;
         }
-        if (cur === ":::step" || cur.startsWith(":::step ")) {
-          break;
+        if (!inFence) {
+          if (cur === ":::") {
+            if (nestedDepth > 0) {
+              nestedDepth -= 1;
+              itemLines.push(inner[i]);
+              i += 1;
+              continue;
+            }
+            i += 1;
+            break;
+          }
+          if (nestedDepth === 0 && STREAM_STEP_OPEN_RE.test(cur)) {
+            break;
+          }
+          const subKind = streamDirectiveKind(cur);
+          if (subKind && subKind !== "step") {
+            nestedDepth += 1;
+          }
         }
         itemLines.push(inner[i]);
         i += 1;
@@ -1002,28 +1071,10 @@ function parseStreamStepsBody(inner: string[]): KDocNode[] {
       }
       continue;
     }
-    if (!trimmed) {
-      i += 1;
-      continue;
-    }
-    // 兼容 steps 内直接写编号或列表项的流式写法
-    const rest = inner.slice(i);
-    const children = parseStreamingBlocks(rest);
-    if (children.length > 0) {
-      for (const blk of children) {
-        if (blk.type === "orderedList" || blk.type === "bulletList") {
-          for (const li of blk.content ?? []) {
-            if (li.content && li.content.length > 0) {
-              steps.push({ type: "step", content: li.content });
-            }
-          }
-        } else {
-          steps.push({ type: "step", content: [blk] });
-        }
-      }
-    }
-    break;
+    looseLines.push(inner[i]);
+    i += 1;
   }
+  flushLoose();
   return steps;
 }
 
@@ -1198,7 +1249,7 @@ function parseStreamingBlocks(lines: string[]): KDocNode[] {
     }
 
     if (trimmed.startsWith(":::")) {
-      if (trimmed.startsWith(":::steps")) {
+      if (STREAM_STEPS_OPEN_RE.test(trimmed)) {
         const { body, next } = collectStreamDirectiveBody(
           lines,
           i + 1,

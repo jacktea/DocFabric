@@ -44,6 +44,8 @@ var (
 	fenceOpenRe    = regexp.MustCompile("^```([A-Za-z0-9_+.-]{1,64})?\\s*$")
 	jsonFenceRe    = regexp.MustCompile("(?s)^\\s*```(?:json|kdoc)?\\s*\\n([\\s\\S]*?)\\n```\\s*$")
 	calloutOpenRe  = regexp.MustCompile(`^:::\s*callout(?:\[([a-zA-Z]+)\]|\s+([a-zA-Z]+))?\s*$`)
+	stepsOpenRe    = regexp.MustCompile(`^:::\s*steps(?:\s|\[|\{|$)`)
+	stepOpenRe     = regexp.MustCompile(`^:::\s*step(?:\[([^\]]+)\]|(?:\{title="([^"]+)"\})|\s+(.+))?\s*$`)
 	tabOpenRe      = regexp.MustCompile(`^:::\s*tab(?:\[([^\]]+)\]|(?:\{label="([^"]+)"\})|\s+(.+))?\s*$`)
 	detailsOpenRe  = regexp.MustCompile(`^:::\s*details(?:\[([^\]]+)\]|(?:\{summary="([^"]+)"\})|\s+(.+))?\s*$`)
 	blockquoteNote = regexp.MustCompile(`^\[!(NOTE|INFO|TIP|WARNING|CAUTION|DANGER)\]\s*(.*)$`)
@@ -1186,7 +1188,7 @@ func (c *kdocConverter) parseMarkdownBlocks(lines []string) []map[string]any {
 func (c *kdocConverter) parseContainerDirective(lines []string, start int) (map[string]any, int, bool) {
 	head := strings.TrimSpace(lines[start])
 	switch {
-	case strings.HasPrefix(head, ":::steps"):
+	case stepsOpenRe.MatchString(head):
 		inner, endIdx := collectDirectiveBody(lines, start+1, "steps")
 		steps := parseStepDirectiveItems(c, inner)
 		if len(steps) == 0 {
@@ -1257,7 +1259,7 @@ func (c *kdocConverter) parseContainerDirective(lines []string, start int) (map[
 }
 
 func isContainerDirectiveStart(trimmed string) bool {
-	return strings.HasPrefix(trimmed, ":::steps") ||
+	return stepsOpenRe.MatchString(trimmed) ||
 		strings.HasPrefix(trimmed, ":::tabs") ||
 		strings.HasPrefix(trimmed, ":::details") ||
 		calloutOpenRe.MatchString(trimmed)
@@ -1267,21 +1269,30 @@ func collectDirectiveBody(lines []string, start int, kind string) ([]string, int
 	stack := []string{kind}
 	var body []string
 	i := start
+	inFence := false
 	for i < len(lines) {
 		trimmed := strings.TrimSpace(lines[i])
-		if trimmed == ":::" {
-			stack = stack[:len(stack)-1]
-			if len(stack) == 0 {
-				return body, i + 1
-			}
+		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			inFence = !inFence
 			body = append(body, lines[i])
 			i++
 			continue
 		}
-		if subKind, isOpen := directiveLineKind(trimmed); isOpen {
-			top := stack[len(stack)-1]
-			if !((subKind == "step" && top == "step") || (subKind == "tab" && top == "tab")) {
-				stack = append(stack, subKind)
+		if !inFence {
+			if trimmed == ":::" {
+				stack = stack[:len(stack)-1]
+				if len(stack) == 0 {
+					return body, i + 1
+				}
+				body = append(body, lines[i])
+				i++
+				continue
+			}
+			if subKind, isOpen := directiveLineKind(trimmed); isOpen {
+				top := stack[len(stack)-1]
+				if !((subKind == "step" && top == "step") || (subKind == "tab" && top == "tab")) {
+					stack = append(stack, subKind)
+				}
 			}
 		}
 		body = append(body, lines[i])
@@ -1292,9 +1303,9 @@ func collectDirectiveBody(lines []string, start int, kind string) ([]string, int
 
 func directiveLineKind(trimmed string) (string, bool) {
 	switch {
-	case strings.HasPrefix(trimmed, ":::steps"):
+	case stepsOpenRe.MatchString(trimmed):
 		return "steps", true
-	case trimmed == ":::step" || strings.HasPrefix(trimmed, ":::step "):
+	case stepOpenRe.MatchString(trimmed):
 		return "step", true
 	case strings.HasPrefix(trimmed, ":::tabs"):
 		return "tabs", true
@@ -1311,12 +1322,10 @@ func directiveLineKind(trimmed string) (string, bool) {
 
 func parseStepDirectiveItems(c *kdocConverter, inner []string) []any {
 	steps := make([]any, 0)
-	var current []string
-	flushStep := func() {
-		if len(current) == 0 {
-			return
-		}
-		children := c.parseMarkdownBlocks(current)
+	var loose []string
+
+	appendExplicitStep := func(stepLines []string) {
+		children := c.parseMarkdownBlocks(stepLines)
 		if len(children) == 0 {
 			children = []map[string]any{c.emptyParagraph()}
 		}
@@ -1325,33 +1334,113 @@ func parseStepDirectiveItems(c *kdocConverter, inner []string) []any {
 			"id":      c.nextID(),
 			"content": mapsToAny(children),
 		})
-		current = nil
+	}
+
+	flushLooseSteps := func() {
+		if len(loose) == 0 {
+			return
+		}
+		blocks := c.parseMarkdownBlocks(loose)
+		loose = nil
+		if len(blocks) == 0 {
+			return
+		}
+		canAppendToLast := false
+		for _, blk := range blocks {
+			blkType := stringValue(blk["type"])
+			if blkType == "orderedList" || blkType == "bulletList" {
+				items, _ := blk["content"].([]any)
+				for _, rawItem := range items {
+					itemMap, ok := rawItem.(map[string]any)
+					if !ok {
+						continue
+					}
+					itemContent, _ := itemMap["content"].([]any)
+					if len(itemContent) == 0 {
+						itemContent = []any{c.emptyParagraph()}
+					}
+					steps = append(steps, map[string]any{
+						"type":    "step",
+						"id":      c.nextID(),
+						"content": itemContent,
+					})
+					canAppendToLast = true
+				}
+				continue
+			}
+			if blkType == "heading" {
+				steps = append(steps, map[string]any{
+					"type":    "step",
+					"id":      c.nextID(),
+					"content": []any{blk},
+				})
+				canAppendToLast = true
+				continue
+			}
+			if canAppendToLast && len(steps) > 0 {
+				if lastStep, ok := steps[len(steps)-1].(map[string]any); ok {
+					existing, _ := lastStep["content"].([]any)
+					lastStep["content"] = append(existing, blk)
+					continue
+				}
+			}
+			steps = append(steps, map[string]any{
+				"type":    "step",
+				"id":      c.nextID(),
+				"content": []any{blk},
+			})
+		}
 	}
 
 	i := 0
 	for i < len(inner) {
 		trimmed := strings.TrimSpace(inner[i])
-		if trimmed == ":::step" || strings.HasPrefix(trimmed, ":::step ") {
-			flushStep()
-			stepTitle := strings.TrimSpace(strings.TrimPrefix(trimmed, ":::step"))
+		if m := stepOpenRe.FindStringSubmatch(trimmed); m != nil {
+			flushLooseSteps()
+			var stepLines []string
+			stepTitle := firstNonEmptyTrimmed(m[1], m[2], m[3], "")
 			if stepTitle != "" {
-				current = append(current, "### "+stepTitle)
+				stepLines = append(stepLines, "### "+stepTitle)
 			}
 			i++
-			for i < len(inner) && strings.TrimSpace(inner[i]) != ":::" && !strings.HasPrefix(strings.TrimSpace(inner[i]), ":::step") {
-				current = append(current, inner[i])
+			nestedDepth := 0
+			inFence := false
+			for i < len(inner) {
+				curTrim := strings.TrimSpace(inner[i])
+				if strings.HasPrefix(curTrim, "```") || strings.HasPrefix(curTrim, "~~~") {
+					inFence = !inFence
+					stepLines = append(stepLines, inner[i])
+					i++
+					continue
+				}
+				if !inFence {
+					if curTrim == ":::" {
+						if nestedDepth > 0 {
+							nestedDepth--
+							stepLines = append(stepLines, inner[i])
+							i++
+							continue
+						}
+						i++
+						break
+					}
+					if nestedDepth == 0 && stepOpenRe.MatchString(curTrim) {
+						break
+					}
+					if subKind, isOpen := directiveLineKind(curTrim); isOpen && subKind != "step" {
+						nestedDepth++
+					}
+				}
+				stepLines = append(stepLines, inner[i])
 				i++
 			}
-			if i < len(inner) && strings.TrimSpace(inner[i]) == ":::" {
-				i++
-			}
-			flushStep()
+			appendExplicitStep(stepLines)
 			continue
 		}
-		current = append(current, inner[i])
+		loose = append(loose, inner[i])
 		i++
 	}
-	flushStep()
+	flushLooseSteps()
 	return steps
 }
 

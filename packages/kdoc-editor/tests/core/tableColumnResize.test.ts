@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeColumnResizeFrame } from "../../src/core/tableColumnResize.ts";
+import { computeInsertedColumnWidths } from "../../src/core/tableCommands.ts";
 
 // A Word-imported table: KDoc colwidth totals 551px while the width:100%
 // table renders at ~819px, so the browser stretches every column by ~1.49x.
@@ -83,4 +84,79 @@ test("wide tables never emit colwidth above the contract maximum", () => {
       `colwidth ${width} stays in 1..2000`,
     );
   }
+});
+
+test("dragging the last column left on an overflowing table shrinks total width toward container fit", () => {
+  // Table overflowed to 959px in a 719px inner container (e.g. from wide mode
+  // or legacy unscaled insert). Dragging the right edge left reduces total
+  // width directly first, then transfers any remaining delta to left columns.
+  const overflowed = [480, 239, 240];
+  const previewFrame = computeColumnResizeFrame(
+    overflowed,
+    overflowed,
+    2,
+    -100,
+    {
+      maxFitInner: 719,
+    },
+  );
+  assert.deepEqual(previewFrame.rendered, [480, 239, 140]);
+  assert.equal(sum(previewFrame.rendered), 859);
+
+  // On commit with normalizeOverflow, stored widths settle cleanly to maxFitInner.
+  const commitFrame = computeColumnResizeFrame(
+    overflowed,
+    overflowed,
+    2,
+    -100,
+    {
+      maxFitInner: 719,
+      normalizeOverflow: true,
+    },
+  );
+  assert.equal(sum(commitFrame.stored), 719);
+  assert.ok(commitFrame.stored.every((w) => w >= 70));
+
+  // Dragging any inner column on an overflowing 3-col table also heals back to maxFitInner on commit.
+  const innerCommit = computeColumnResizeFrame(overflowed, overflowed, 0, -40, {
+    maxFitInner: 719,
+    normalizeOverflow: true,
+  });
+  assert.equal(sum(innerCommit.stored), 719);
+  assert.ok(innerCommit.stored.every((w) => w >= 70));
+});
+
+test("overflowing table with too many columns to fit 70px floor stays scrollable instead of crushing columns", () => {
+  const manyCols = new Array(12).fill(80); // 960px total, 12 * 70 = 840 > 719
+  const commitFrame = computeColumnResizeFrame(manyCols, manyCols, 0, 20, {
+    maxFitInner: 719,
+    normalizeOverflow: true,
+  });
+  assert.equal(sum(commitFrame.stored), 960);
+});
+
+test("computeInsertedColumnWidths keeps total width invariant and guarantees visible new column", () => {
+  const next = computeInsertedColumnWidths([480, 239], 2);
+  assert.equal(next.length, 3);
+  assert.equal(sum(next), 719);
+  assert.ok(next.every((w) => w >= 70));
+
+  // Preserves narrow 70px neighbor by shrinking wider column headroom first.
+  const withFloor = computeInsertedColumnWidths([649, 70], 1);
+  assert.equal(sum(withFloor), 719);
+  assert.equal(withFloor[2], 70);
+  assert.ok(withFloor[1] >= 70);
+
+  // Word-imported narrow widths keep their stored scale without inflating <70px columns.
+  const word = computeInsertedColumnWidths(STORED, 2);
+  assert.equal(word.length, STORED.length + 1);
+  assert.equal(sum(word), sum(STORED));
+  assert.ok(word[2] >= 70);
+  assert.equal(word[0], 53);
+
+  // If existing total already overflowed container, inserting heals to maxTotalWidth.
+  const healed = computeInsertedColumnWidths([480, 239, 240], 1, 70, 719);
+  assert.equal(healed.length, 4);
+  assert.equal(sum(healed), 719);
+  assert.ok(healed.every((w) => w >= 70));
 });

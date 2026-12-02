@@ -421,7 +421,7 @@ describe("KdocEditor annotations integration", () => {
       assert.equal(changeEvents.length, 0);
       assert.equal(editorRef.current?.canUndo(), false);
 
-      // 3. 验证表格内划词与整表批注入口、以及附件工具条「添加批注」入口
+      // 3. 验证表格内划词批注入口（不再在表格气泡内重复渲染整表批注按钮），以及图片/附件工具条「添加批注」入口
       const cellPara = container.querySelector<HTMLElement>(
         '.tiptap td p[data-block-id="b_cell0001"]',
       );
@@ -445,7 +445,11 @@ describe("KdocEditor annotations integration", () => {
           '[data-testid="table-toolbar-annotation-btn"]',
         );
       assert.ok(tableSelAnnotateBtn);
-      assert.ok(tableWholeAnnotateBtn);
+      assert.equal(
+        tableWholeAnnotateBtn,
+        null,
+        "table toolbar should not render a duplicate whole-table annotation button",
+      );
 
       await act(async () => {
         tableSelAnnotateBtn.click();
@@ -453,18 +457,6 @@ describe("KdocEditor annotations integration", () => {
       assert.equal(createRequests.length, 4);
       assert.equal(createRequests[3].source, "table_toolbar");
       assert.equal(createRequests[3].anchor.kind, "text_range");
-
-      await act(async () => {
-        tableWholeAnnotateBtn.click();
-      });
-      assert.equal(createRequests.length, 5);
-      assert.equal(createRequests[4].source, "table_toolbar");
-      assert.deepEqual(createRequests[4].anchor, {
-        kind: "block",
-        blockId: "b_tbl0001",
-        blockType: "table",
-        excerpt: "表格单元格",
-      });
 
       // 切换回 image 块并点击图片节点触发 image 气泡「添加批注」
       const imgEl = container.querySelector<HTMLElement>(

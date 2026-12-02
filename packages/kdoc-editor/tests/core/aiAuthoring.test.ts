@@ -544,6 +544,39 @@ test("renderStreamingMarkdownToHtml renders live Markdown/KDoc blocks safely wit
   assert.match(containersHtml, /class="kdoc-steps"/);
   assert.match(containersHtml, /第一步：初始化/);
   assert.match(containersHtml, /<details open class="kdoc-details"/);
+
+  const implicitStepsHtml = renderStreamingMarkdownToHtml(
+    [
+      ":::steps",
+      "1. 明确测试范围",
+      "补充说明：关注边界条件",
+      "2. 拆解测试点",
+      ":::",
+    ].join("\n"),
+    false,
+  );
+  assert.equal((implicitStepsHtml.match(/class="kdoc-step"/g) ?? []).length, 2);
+  assert.match(implicitStepsHtml, /补充说明：关注边界条件/);
+
+  const bracketStepsHtml = renderStreamingMarkdownToHtml(
+    [
+      ":::steps",
+      ":::step[1. 分析需求与拆解功能]",
+      "目标是弄清楚要验证什么。",
+      "- 逐条阅读需求",
+      "- 识别输入输出",
+      ":::",
+      ":::step[2. 提取测试点]",
+      "确定验证维度。",
+      ":::",
+      ":::",
+    ].join("\n"),
+    false,
+  );
+  assert.equal((bracketStepsHtml.match(/class="kdoc-step"/g) ?? []).length, 2);
+  assert.doesNotMatch(bracketStepsHtml, /:::step/);
+  assert.match(bracketStepsHtml, /分析需求与拆解功能/);
+  assert.match(bracketStepsHtml, /提取测试点/);
 });
 
 test("aiLiveStreamPlugin renders in-editor live widget on empty paragraph without mutating doc and clears atomically on apply", () => {

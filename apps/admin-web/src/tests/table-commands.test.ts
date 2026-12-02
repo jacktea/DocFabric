@@ -19,6 +19,7 @@ import {
 import {
   insertTableRowBelow,
   tableMetrics,
+  insertTableColumnBefore,
   insertTableColumnAfter,
   deleteTableRow,
   deleteTableColumn,
@@ -521,4 +522,111 @@ test("含合并单元格的表格拒绝列拖拽换位（行内下标≠map 列�
   const before = holder.state.doc.toJSON();
   assert.equal(moveTableColumn(editorOf(holder), tablePos, 2, 1), false);
   assert.deepEqual(holder.state.doc.toJSON(), before, "拒绝时零副作用");
+});
+
+test("已定宽表格插入列：新列立即获得正整数宽度且总宽不变（不挤出 0px 隐藏列或溢出滚动条）", () => {
+  const sizedCell = (
+    id: string,
+    text: string,
+    colwidth: number[],
+    colspan = 1,
+  ): AnyNode => ({
+    type: "tableCell",
+    attrs: { id, colwidth, ...(colspan > 1 ? { colspan } : {}) },
+    content: [paragraph(`${id}-p`, text)],
+  });
+
+  // 1. 普通定宽表：480 + 239 = 719px，光标在首列右侧插列
+  const holder = holderFor(
+    tableDoc([
+      row("tr-1", [
+        sizedCell("c-11", "甲", [480]),
+        sizedCell("c-12", "乙", [239]),
+      ]),
+      row("tr-2", [
+        sizedCell("c-21", "丙", [480]),
+        sizedCell("c-22", "丁", [239]),
+      ]),
+    ]),
+  );
+  assert.ok(run(holder, insertTableColumnAfter));
+  let table = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  let rows = (table?.content ?? []) as AnyNode[];
+  for (const r of rows) {
+    assert.equal(r.content?.length, 3);
+    const widths = r.content?.map((c) => {
+      const cw = c.attrs?.colwidth as number[] | undefined;
+      assert.ok(
+        Array.isArray(cw) && cw.length === 1 && cw[0] >= 70,
+        `resolved width >= 70, got ${JSON.stringify(cw)}`,
+      );
+      return cw[0];
+    });
+    assert.equal(
+      widths?.reduce((s, w) => s + w, 0),
+      719,
+      "列宽总和保持 719px 不膨胀",
+    );
+  }
+  assertKdocRoundtrip(holder.state);
+
+  // 2. 通过 insertTableColumnBefore / insertTableColumnAtIndex(-1) 插入首列前同样重算并保持总和
+  let tablePos = -1;
+  holder.state.doc.descendants((node, pos) => {
+    if (node.type.name === "table" && tablePos === -1) tablePos = pos;
+  });
+  assert.ok(insertTableColumnAtIndex(editorOf(holder), tablePos, -1));
+  table = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  rows = (table?.content ?? []) as AnyNode[];
+  for (const r of rows) {
+    assert.equal(r.content?.length, 4);
+    const widths = r.content?.map((c) => (c.attrs?.colwidth as number[])[0]);
+    assert.ok(widths?.every((w) => Number.isInteger(w) && w >= 70));
+    assert.equal(
+      widths?.reduce((s, w) => s + w, 0),
+      719,
+    );
+  }
+  assertKdocRoundtrip(holder.state);
+
+  // 3. 含横向合并单元格时在合并区间内部插入列：合并单元格 colwidth 同步补齐为正整数数组（无 0 填充项）
+  const mergedHolder = holderFor(
+    tableDoc([
+      row("tr-1", [sizedCell("c-11", "跨两列", [480, 239], 2)]),
+      row("tr-2", [
+        sizedCell("c-21", "丙", [480]),
+        sizedCell("c-22", "丁", [239]),
+      ]),
+    ]),
+    "c-21-p",
+  );
+  assert.ok(run(mergedHolder, insertTableColumnAfter));
+  const mergedTable = (mergedHolder.state.doc.toJSON() as AnyNode).content?.[1];
+  const mergedRow0 = (mergedTable?.content?.[0].content ?? []) as AnyNode[];
+  assert.equal(mergedRow0.length, 1);
+  assert.equal(mergedRow0[0].attrs?.colspan, 3);
+  const mergedCw = mergedRow0[0].attrs?.colwidth as number[];
+  assert.equal(mergedCw.length, 3);
+  assert.ok(mergedCw.every((w) => Number.isInteger(w) && w >= 70));
+  assert.equal(
+    mergedCw.reduce((s, w) => s + w, 0),
+    719,
+  );
+  assertKdocRoundtrip(mergedHolder.state);
+  // 也在首列之前插入一次，覆盖 insertTableColumnBefore 路径
+  assert.ok(run(mergedHolder, insertTableColumnBefore));
+  assertKdocRoundtrip(mergedHolder.state);
+});
+
+test("未定宽表格插入列仍保持 colwidth 为空（维持等宽自适应形态）", () => {
+  const holder = holderFor(defaultTable());
+  assert.ok(run(holder, insertTableColumnAfter));
+  const table = (holder.state.doc.toJSON() as AnyNode).content?.[1];
+  const rows = (table?.content ?? []) as AnyNode[];
+  for (const r of rows) {
+    for (const c of r.content ?? []) {
+      assert.equal(c.attrs?.colwidth ?? null, null);
+    }
+  }
+  assertKdocRoundtrip(holder.state);
 });

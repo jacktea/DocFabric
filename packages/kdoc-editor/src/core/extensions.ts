@@ -64,7 +64,6 @@ import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   cellBackgroundStyle,
   cellWidthStyle,
-  isResolvedColwidth,
   isUnsetOrPartialColwidth,
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
@@ -861,9 +860,6 @@ export const createEditorExtensions = (
             ...(name === "tableCell" || name === "tableHeader"
               ? [
                   cellWidthStyle(node.attrs.colwidth),
-                  isResolvedColwidth(node.attrs.colwidth)
-                    ? `min-width: ${node.attrs.colwidth.reduce((sum: number, entry: number) => sum + entry, 0)}px`
-                    : null,
                   cellBackgroundStyle(
                     node.attrs.backgroundColor,
                     node.attrs.backgroundOpacity,

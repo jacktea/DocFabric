@@ -33,7 +33,7 @@ const ICONS = {
   "columns-even":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M9 3v18"/>\n  <path d="M15 3v18"/>\n</svg>',
   comment:
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>\n</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12 4H5a2 2 0 0 0-2 2v14l4-4h12a2 2 0 0 0 2-2v-2"/>\n  <path d="M18 3v6"/>\n  <path d="M15 6h6"/>\n  <path d="M7 8h6"/>\n  <path d="M7 12h4"/>\n</svg>',
   copy: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="9" y="9" width="12" height="12" rx="2"/>\n  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>\n</svg>',
   crop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M6 2v14a2 2 0 0 0 2 2h14"/>\n  <path d="M18 22V8a2 2 0 0 0-2-2H2"/>\n</svg>',
   divider:
@@ -70,7 +70,7 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="19" y1="4" x2="10" y2="4"/>\n  <line x1="14" y1="20" x2="5" y2="20"/>\n  <line x1="15" y1="4" x2="9" y2="20"/>\n</svg>',
   link: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>\n  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>\n</svg>',
   "merge-cells":
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M8 3H5a2 2 0 0 0-2 2v3"/>\n  <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>\n  <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>\n  <path d="M3 16v3a2 2 0 0 0 2 2h3"/>\n  <path d="M8 12h8"/>\n  <path d="M12 8v8"/>\n</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M9 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"/>\n  <path d="M15 8V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-3"/>\n  <path d="M6 12h4.5"/>\n  <path d="m8.5 10 2 2-2 2"/>\n  <path d="M18 12h-4.5"/>\n  <path d="m15.5 10-2 2 2 2"/>\n</svg>',
   "more-horizontal":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/>\n  <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>\n  <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/>\n</svg>',
   "no-color":
@@ -103,7 +103,7 @@ const ICONS = {
   snippet:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m12 2 3.5 3.5L12 9 8.5 5.5Z"/>\n  <path d="m12 15 3.5 3.5L12 22l-3.5-3.5Z"/>\n  <path d="m5.5 8.5 3.5 3.5-3.5 3.5L2 12Z"/>\n  <path d="m18.5 8.5 3.5 3.5-3.5 3.5L15 12Z"/>\n</svg>',
   "split-cells":
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <line x1="12" y1="3" x2="12" y2="21"/>\n  <line x1="3" y1="12" x2="21" y2="12"/>\n  <path d="M9 6h6"/>\n  <path d="M6 9v6"/>\n</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 8V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/>\n  <path d="M20 8V5a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3"/>\n  <path d="M7 12H2"/>\n  <path d="m4 10-2 2 2 2"/>\n  <path d="M17 12h5"/>\n  <path d="m20 10 2 2-2 2"/>\n</svg>',
   strikethrough:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M16 4H9a3 3 0 0 0-2.83 4"/>\n  <path d="M14 12a4 4 0 0 1 0 8H6"/>\n  <line x1="4" y1="12" x2="20" y2="12"/>\n</svg>',
   "table-header-column":

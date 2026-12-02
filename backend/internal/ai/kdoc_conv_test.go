@@ -273,3 +273,108 @@ func TestConvertAuthoringOutputSupportsMermaidBlock(t *testing.T) {
 		t.Fatalf("unexpected mermaid code attrs: %+v", attrs)
 	}
 }
+
+func TestConvertAuthoringOutputToKDoc_StepsSplitsImplicitListsAndPreservesExplicitNestedLists(t *testing.T) {
+	// 1. :::steps containing an ordered list without :::step must split into N steps (not 1 step wrapping orderedList).
+	implicitMD := `:::steps
+1. **明确测试范围与目标**：确认被测功能。
+2. **分析需求与设计资料**：梳理业务规则。
+   补充说明：包括异常与边界条件。
+3. **拆解测试点**：按模块拆分。
+:::`
+	res, err := ConvertAuthoringOutputToKDoc(implicitMD, ConvertOptions{IDPrefix: "stp_ai"})
+	if err != nil {
+		t.Fatalf("ConvertAuthoringOutputToKDoc failed: %v", err)
+	}
+	assertValidKDoc(t, res.Document)
+	blocks := res.Document["content"].([]any)
+	if len(blocks) != 1 {
+		t.Fatalf("expected 1 top-level steps block, got %d: %+v", len(blocks), blocks)
+	}
+	stepsNode := blocks[0].(map[string]any)
+	if stepsNode["type"] != "steps" {
+		t.Fatalf("expected steps block, got %v", stepsNode["type"])
+	}
+	stepItems := stepsNode["content"].([]any)
+	if len(stepItems) != 3 {
+		t.Fatalf("expected 3 separate step items, got %d: %+v", len(stepItems), stepItems)
+	}
+	// Step 2 should retain its continuation paragraph instead of creating a 4th step.
+	step2Content := stepItems[1].(map[string]any)["content"].([]any)
+	if len(step2Content) != 2 {
+		t.Fatalf("expected step 2 to contain 2 blocks (title + continuation), got %d: %+v", len(step2Content), step2Content)
+	}
+
+	// 2. Explicit :::step blocks with blank lines between them must not spawn empty phantom steps,
+	// and an orderedList explicitly inside :::step must remain a nested list inside that step.
+	explicitMD := `:::steps
+
+:::step 准备工作
+1. 安装依赖
+2. 配置密钥
+:::
+
+:::step 运行验证
+执行测试命令。
+:::
+
+:::`
+	expRes, err := ConvertAuthoringOutputToKDoc(explicitMD, ConvertOptions{IDPrefix: "stp_exp"})
+	if err != nil {
+		t.Fatalf("explicit steps conversion failed: %v", err)
+	}
+	assertValidKDoc(t, expRes.Document)
+	expSteps := expRes.Document["content"].([]any)[0].(map[string]any)["content"].([]any)
+	if len(expSteps) != 2 {
+		t.Fatalf("expected 2 explicit steps, got %d: %+v", len(expSteps), expSteps)
+	}
+	firstStepBlocks := expSteps[0].(map[string]any)["content"].([]any)
+	if len(firstStepBlocks) != 2 || firstStepBlocks[1].(map[string]any)["type"] != "orderedList" {
+		t.Fatalf("expected nested orderedList preserved inside explicit :::step, got %+v", firstStepBlocks)
+	}
+
+	// 3. :::step[Title] and :::step{title="..."} syntax with bullet lists and nested callouts must stay inside :::steps.
+	bracketMD := `## 编写流程
+
+:::steps
+:::step[1. 分析需求与拆解功能]
+目标是弄清楚“要验证什么”。
+
+- 逐条阅读需求，形成问题清单
+- 识别功能的输入与输出
+
+:::callout[tip]
+优先确认歧义点
+:::
+
+输出物：需求疑问清单。
+:::
+
+:::step[2. 提取测试点]
+目标是确定“验证的维度”。
+
+- 按功能点展开
+:::
+
+:::step{title="3. 设计并编写用例"}
+编写正向与反向用例。
+:::
+:::`
+	bracketRes, err := ConvertAuthoringOutputToKDoc(bracketMD, ConvertOptions{IDPrefix: "stp_brk"})
+	if err != nil {
+		t.Fatalf("bracket steps conversion failed: %v", err)
+	}
+	assertValidKDoc(t, bracketRes.Document)
+	topBlocks := bracketRes.Document["content"].([]any)
+	if len(topBlocks) != 2 || topBlocks[1].(map[string]any)["type"] != "steps" {
+		t.Fatalf("expected exactly 2 top-level blocks (heading + steps), got %d: %+v", len(topBlocks), topBlocks)
+	}
+	brkSteps := topBlocks[1].(map[string]any)["content"].([]any)
+	if len(brkSteps) != 3 {
+		t.Fatalf("expected 3 steps from :::step[...] and :::step{title=...}, got %d: %+v", len(brkSteps), brkSteps)
+	}
+	s0Blocks := brkSteps[0].(map[string]any)["content"].([]any)
+	if len(s0Blocks) != 5 || s0Blocks[0].(map[string]any)["type"] != "heading" || s0Blocks[2].(map[string]any)["type"] != "bulletList" || s0Blocks[3].(map[string]any)["type"] != "callout" {
+		t.Fatalf("expected step 1 to keep heading + paragraph + bulletList + callout + paragraph, got %+v", s0Blocks)
+	}
+}
